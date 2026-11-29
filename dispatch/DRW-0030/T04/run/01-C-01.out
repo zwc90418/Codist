@@ -1,0 +1,16 @@
+F
+======================================================================
+FAIL: test_write_drain_exec_and_confirmed_resume_once (tests.test_supervisor_adhoc.Adhoc.test_write_drain_exec_and_confirmed_resume_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_adhoc.py", line 1220, in test_write_drain_exec_and_confirmed_resume_once
+    self.assertEqual(lt_coord.sync_drain(stale_f14_events, now=t_core + timedelta(seconds=18, milliseconds=870)).status, "running", "stale snapshot without STARTED must NOT release running slot to drained")
+AssertionError: 'drained' != 'running'
+- drained
++ running
+ : stale snapshot without STARTED must NOT release running slot to drained
+
+----------------------------------------------------------------------
+Ran 1 test in 4.509s
+
+FAILED (failures=1)

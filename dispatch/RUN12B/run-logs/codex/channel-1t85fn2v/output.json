@@ -1,0 +1,72 @@
+{
+  "request_hash": "380a7ea6c673f0ba4380febf9a2b90fd3ac4a8b4b6e9b8857178e71134eb9576",
+  "result": {
+    "status": "blocked",
+    "summary": "DRW-0001 rev1 已通过官方门禁并注册。整班未能完工：指定模型的终态自评审未生成结论，且指定的外部回执目录不在可写沙箱内。",
+    "registration": {
+      "status": "done",
+      "milestone": "M1",
+      "drawing_id": "DRW-0001",
+      "revision": 1,
+      "drawing_hash": "7ff677881010014e707de94944116b8f81acb334d15358676242375b25fcac06",
+      "registry": "F:\\codist_run12\\drawings\\REGISTRY.json",
+      "ledger_event": "drawing.validated",
+      "ledger_seq": 5,
+      "registered_at": "2026-11-29T05:32:30.247Z",
+      "last_gate": {
+        "command": ".\\tool\\bin\\codist.cmd ledger verify --full",
+        "exit_code": 0
+      }
+    },
+    "counts": {
+      "tasks": 8,
+      "steps": 55,
+      "red_steps": 9,
+      "deliverables": 11,
+      "requirements": 10,
+      "acceptance_criteria": 13,
+      "cases": 26
+    },
+    "gates": {
+      "calls": 6,
+      "nonzero": 2,
+      "drawing_full_attempts": 2,
+      "first_round": {
+        "total": 3,
+        "blocking_total": 0,
+        "codes": {
+          "W_E2E_COVERS_DECLARED": 3
+        }
+      },
+      "final_full": {
+        "exit_code": 0,
+        "codes": {
+          "W_E2E_COVERS_DECLARED": 3
+        }
+      }
+    },
+    "confirmation": {
+      "by": "supervisor",
+      "at": "2026-11-29T13:32:18.226+08:00",
+      "drawing_hash": "7ff677881010014e707de94944116b8f81acb334d15358676242375b25fcac06",
+      "capability_ref": "operator@2026-11-29:RUN12 冷启动复跑授权（RUN12B 为同一授权的门禁注册续跑）；范围仅 F:\\codist_run12 的 DRW-0001 rev1 confirmation。不代表 operator 亲签、独立终审 pass 或开工许可。"
+    },
+    "self_review": {
+      "model": "gpt-6.2-astra",
+      "attempts": 2,
+      "completed_rounds": 0,
+      "findings": {"P0": null, "P1": null, "P2": null, "P3": null},
+      "blockers": [
+        "首次初始化 app-server 失败：os error 5。",
+        "改用沙箱内的运行目录重试，TLS 失败：invalid peer certificate: UnknownIssuer。"
+      ]
+    },
+    "artifacts": {
+      "worker_report": "F:\\codist_run12\\run\\calls\\RUN12B-worker-report.md",
+      "receipt": "F:\\codist_run12\\run\\calls\\RUN12B-receipt.md",
+      "review_task": "F:\\codist_run12\\run\\calls\\RUN12B-review-task-r1.md",
+      "gate_log": "F:\\codist_run12\\run\\gates.log"
+    },
+    "not_proven": ["case 或负例实跑", "E2E 实际覆盖", "终态自评审通过", "独立干跑或终审", "开工许可"]
+  }
+}

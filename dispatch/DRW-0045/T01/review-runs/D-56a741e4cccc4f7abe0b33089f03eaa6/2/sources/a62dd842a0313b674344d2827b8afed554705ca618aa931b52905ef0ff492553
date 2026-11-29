@@ -1,0 +1,654 @@
+"""Offline tests for DRW-0045/T01 host-executed review bridge (REQ-182 / AC-208)."""
+
+from __future__ import annotations
+
+import contextlib
+import ctypes
+import io
+import json
+import os
+import sys
+import threading
+import time
+import unittest
+from datetime import datetime, timedelta, timezone
+from difflib import diff_bytes, unified_diff
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from codist import channel_adapter, code_bundle, review, review_channel, review_schema, worker, worker_prompt
+from tests.review_fakes import FakeAdapter, baseline_answer, confirm_discipline
+
+SEED_AT = "2026-11-29T01:00:00+08:00"
+TASK = "DRW-0045/T01"
+DISPATCH_ID = "D-bridge-001"
+RUN_ID = "run-bridge-001"
+
+
+def _write_json(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _build_task_bundle(root: Path, task: str = TASK, content: bytes = b"value = 1\n") -> tuple[Path, Path]:
+    source = root / "example.py"
+    source.write_bytes(content)
+    manifest = root / code_bundle.task_path(task)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    diff_file = manifest.with_name("task.diff")
+    diff_file.write_bytes(b"".join(diff_bytes(
+        unified_diff, [], source.read_bytes().splitlines(keepends=True),
+        fromfile=b"/dev/null", tofile=b"b/example.py",
+    )))
+    drawing_id, task_id = task.split("/")
+    bundle = code_bundle.build_bundle(
+        root, drawing_id, task_id, ["example.py"], ["example.py"],
+        {"diff_path": diff_file.relative_to(root).as_posix(), "arch_check": {"exit": 0}, "tests": {"exit": 0}},
+        SEED_AT,
+    )
+    manifest.write_bytes(bundle.to_bytes())
+    return manifest, diff_file
+
+
+def _in_process_review_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = review.main(list(argv))
+    return rc, out.getvalue(), err.getvalue()
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = k32.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong(0)
+            if not k32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == 259
+        finally:
+            k32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _wait_for_pids(marker: Path, expected: int = 2, deadline_s: float = 15.0) -> list[int]:
+    end = time.monotonic() + deadline_s
+    while time.monotonic() < end:
+        if marker.is_file():
+            lines = [line.strip() for line in marker.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if len(lines) >= expected:
+                return [int(line) for line in lines[:expected]]
+        time.sleep(0.05)
+    raise AssertionError(f"timed out waiting for {expected} pids in {marker}")
+
+
+def _wait_dead(pids: list[int], deadline_s: float = 5.0) -> None:
+    end = time.monotonic() + deadline_s
+    while time.monotonic() < end:
+        if not any(_pid_alive(pid) for pid in pids):
+            return
+        time.sleep(0.05)
+    alive = [pid for pid in pids if _pid_alive(pid)]
+    raise AssertionError(f"orphan process(es) still alive: {alive}")
+
+
+class _FakeClock:
+    def __init__(self, start: datetime) -> None:
+        self._now = start
+        self._lock = threading.Lock()
+
+    def __call__(self) -> datetime:
+        with self._lock:
+            return self._now
+
+    def advance(self, seconds: float) -> datetime:
+        with self._lock:
+            self._now = self._now + timedelta(seconds=seconds)
+            return self._now
+
+
+class HostReview(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = self.enterContext(TemporaryDirectory())
+        base = Path(temporary).resolve()
+        self.codist_home = base / "codist-home"
+        self.root = base / "repo"
+        self.root.mkdir()
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.codist_home)}))
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+        self.clock = _FakeClock(datetime.fromisoformat(SEED_AT))
+
+    def _seed_fake_repo(self, *, model: str = "configured-fake", max_rounds: int = 3) -> Path:
+        confirm_discipline(self.root)
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "fake",
+                "provider": "offline-host",
+                "model": model,
+                "effort": "high",
+                "priority": 1,
+                "timeout_s": 10,
+                "read_only": True,
+            }],
+            "max_self_review_rounds": max_rounds,
+        })
+        _build_task_bundle(self.root, TASK)
+        return self.root / "dispatch" / TASK
+
+    def _request_path(self, suffix: object = 1) -> Path:
+        return self.root / "dispatch" / TASK / f"review-request-{suffix}.json"
+
+    def _receipt_path(self, suffix: object = 1) -> Path:
+        return self.root / "dispatch" / TASK / f"review-result-{suffix}.json"
+
+    def test_bad_binding_rejected(self) -> None:
+        """AC-208/c1: missing fields, mismatched binding, round > limit, bad type, duplicate round -> E_FIELD_OUT_OF_RANGE, zero launches."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(max_rounds=2)
+        adapter = FakeAdapter(baseline_answer())
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        base_req = {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 1}
+
+        bad_cases: list[tuple[str, object, object]] = [
+            ("missing_task", 1, {k: v for k, v in base_req.items() if k != "task"}),
+            ("missing_dispatch_id", 1, {k: v for k, v in base_req.items() if k != "dispatch_id"}),
+            ("missing_run_id", 1, {k: v for k, v in base_req.items() if k != "run_id"}),
+            ("missing_round", 1, {k: v for k, v in base_req.items() if k != "round"}),
+            ("wrong_run_id", 1, {**base_req, "run_id": "run-other"}),
+            ("wrong_task", 1, {**base_req, "task": "DRW-9999/T99"}),
+            ("wrong_dispatch_id", 1, {**base_req, "dispatch_id": "D-other"}),
+            ("round_over_limit", 3, {**base_req, "round": 3}),
+            ("round_zero", 0, {**base_req, "round": 0}),
+            ("round_bool", 1, {**base_req, "round": True}),
+            ("round_filename_mismatch", 1, {**base_req, "round": 2}),
+            ("bad_type", 1, {**base_req, "type": "custom"}),
+            ("non_dict", 1, ["not", "an", "object"]),
+        ]
+        with patch.object(channel_adapter, "_default", adapter):
+            for name, suffix, payload in bad_cases:
+                with self.subTest(case=name):
+                    req = self._request_path(suffix)
+                    _write_json(req, payload)
+                    receipt = host.process_request(req)
+                    self.assertFalse(receipt["ok"])
+                    self.assertEqual(receipt["status"], "rejected")
+                    self.assertEqual(receipt["code"], "E_FIELD_OUT_OF_RANGE")
+                    self.assertIsNone(receipt["report"])
+                    self.assertEqual(host.launch_count, 0)
+                    self.assertEqual(adapter.calls, [])
+                    self.assertFalse((self.root / "reviews").exists() and list((self.root / "reviews").glob("*.json")))
+                    saved = json.loads(self._receipt_path(suffix).read_bytes())
+                    self.assertEqual(saved, receipt)
+                    self.assertEqual(receipt["bound_run_id"], RUN_ID)
+                    self.assertEqual(receipt["bound_dispatch_id"], DISPATCH_ID)
+                    self.assertTrue(len(receipt["request_sha256"]) == 64)
+                    if name == "wrong_run_id":
+                        self.assertEqual(receipt["run_id"], "run-other")
+                    req.unlink()
+                    self._receipt_path(suffix).unlink()
+
+            # Oversized (>64 KiB) request is rejected once and deduplicated on subsequent polls (F-07).
+            oversized = self._request_path(1)
+            oversized.write_bytes(b"{" + b" " * 70000 + b"}")
+            first_over = host.poll_once()
+            self.assertEqual(len(first_over), 1)
+            self.assertEqual((first_over[0]["ok"], first_over[0]["status"], first_over[0]["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(host.launch_count, 0)
+            self.assertEqual(host.poll_once(), [])
+            oversized.unlink()
+            self._receipt_path(1).unlink()
+
+            # Pre-existing stale request from a prior run does not clobber review-result-1.json on new session startup (F-05).
+            stale_req = self._request_path(1)
+            old_rcpt = self._receipt_path(1)
+            _write_json(stale_req, {**base_req, "run_id": "run-previous", "dispatch_id": "D-previous"})
+            _write_json(old_rcpt, {"sentinel": "keep-prior-receipt"})
+            fresh_host = review_channel.HostReview(
+                self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+                max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+            )
+            self.assertEqual(fresh_host.poll_once(), [])
+            self.assertEqual(json.loads(old_rcpt.read_bytes()), {"sentinel": "keep-prior-receipt"})
+            stale_req.unlink()
+            old_rcpt.unlink()
+
+            # UTF-8 BOM and malformed JSON are also rejected with E_FIELD_OUT_OF_RANGE and zero launches.
+            for name, raw in (("bom", b"\xef\xbb\xbf" + json.dumps(base_req).encode("utf-8")), ("broken_json", b"{bad")):
+                with self.subTest(case=name):
+                    req = self._request_path(1)
+                    req.write_bytes(raw)
+                    receipt = host.process_request(req)
+                    self.assertEqual((receipt["ok"], receipt["status"], receipt["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+                    self.assertEqual(host.launch_count, 0)
+                    req.unlink()
+                    self._receipt_path(1).unlink()
+
+            # Valid request omitting `type` defaults to `code` and succeeds once.
+            req1 = self._request_path(1)
+            _write_json(req1, base_req)
+            first = host.poll_once()
+            self.assertEqual(len(first), 1)
+            self.assertTrue(first[0]["ok"], first[0])
+            self.assertEqual(first[0]["type"], "code")
+            self.assertEqual(first[0]["report"], f"reviews/{DISPATCH_ID}.json")
+            self.assertEqual(host.launch_count, 1)
+            report_file = self.root / "reviews" / f"{DISPATCH_ID}.json"
+            original_report = report_file.read_bytes()
+
+            # Untouched request on subsequent poll is a no-op (not re-executed, not rejected).
+            self.assertEqual(host.poll_once(), [])
+            self.assertEqual(host.launch_count, 1)
+
+            # Duplicate delivery of round 1 (rewritten request + poll_once AND direct process_request) -> rejected, zero new launches.
+            _write_json(req1, {**base_req, "type": "code"})
+            dup_poll = host.poll_once()
+            self.assertEqual(len(dup_poll), 1)
+            self.assertEqual((dup_poll[0]["ok"], dup_poll[0]["status"], dup_poll[0]["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(host.launch_count, 1)
+            self.assertEqual(len(adapter.calls), 1)
+            self.assertEqual(report_file.read_bytes(), original_report)
+
+            dup_direct = host.process_request(req1)
+            self.assertEqual((dup_direct["ok"], dup_direct["status"], dup_direct["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(host.launch_count, 1)
+            self.assertEqual(report_file.read_bytes(), original_report)
+
+    def test_group_choice_ignored(self) -> None:
+        """AC-208/c2: unauthorized group/model/rubric/report fields are ignored and recorded in ignored_fields."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="host-configured-model")
+        adapter = FakeAdapter(baseline_answer())
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        req1 = self._request_path(1)
+        _write_json(req1, {
+            "task": TASK,
+            "dispatch_id": DISPATCH_ID,
+            "run_id": RUN_ID,
+            "round": 1,
+            "group": "worker-picked-group",
+            "channel": "codex",
+            "provider": "worker-provider",
+            "model": "worker-picked-model",
+            "rubric": "worker-custom-rubric",
+            "report": "reviews/hijacked.json",
+            "report_path": "reviews/hijacked-2.json",
+        })
+        with patch.object(channel_adapter, "_default", adapter):
+            receipts = host.poll_once()
+
+        self.assertEqual(len(receipts), 1)
+        receipt = receipts[0]
+        self.assertTrue(receipt["ok"], receipt)
+        self.assertEqual(receipt["status"], "completed")
+        self.assertEqual(receipt["report"], f"reviews/{DISPATCH_ID}.json")
+        self.assertEqual(
+            receipt["ignored_fields"],
+            ["channel", "group", "model", "provider", "report", "report_path", "rubric"],
+        )
+        self.assertEqual(len(adapter.calls), 1)
+        self.assertEqual(adapter.calls[0][0]["model"], "host-configured-model")
+        self.assertFalse((self.root / "reviews" / "hijacked.json").exists())
+        self.assertFalse((self.root / "reviews" / "hijacked-2.json").exists())
+
+        report_path = self.root / "reviews" / f"{DISPATCH_ID}.json"
+        self.assertTrue(report_path.is_file())
+        doc = json.loads(report_path.read_bytes())
+        self.assertEqual(doc["reviewer"]["channel"]["model"], "host-configured-model")
+        self.assertEqual(doc["rubric"]["run_channel"]["probe"]["actual_group"]["model"], "host-configured-model")
+        self.assertEqual(doc["input"]["rubric"], review_schema.RUBRIC)
+
+        check_rc, _, check_err = _in_process_review_runner(["check", "--type", "code", "--root", str(self.root)], self.root)
+        self.assertEqual(check_rc, 0, check_err)
+
+    def test_timeout_and_no_orphan(self) -> None:
+        """AC-208/c3: hard timeout (default 900s via injected clock) produces distinguishable receipt and kills process tree; session exit leaves no orphans."""
+        confirm_discipline(self.root)
+        _build_task_bundle(self.root, TASK)
+        marker_timeout = self.root / "pids-timeout.txt"
+        marker_exit = self.root / "pids-exit.txt"
+        sleeper_script = self.root / "offline_sleeper.py"
+        sleeper_script.write_text(
+            "import os, subprocess, sys, time\n"
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+            "with open(sys.argv[1], 'w', encoding='utf-8') as fh:\n"
+            "    fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
+            "    fh.flush()\n"
+            "time.sleep(60)\n",
+            encoding="utf-8",
+        )
+
+        # Part 1: Hard timeout with default 900s driven solely by injected clock.
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "custom-cli",
+                "provider": "offline-hang",
+                "model": "hang-1",
+                "effort": "high",
+                "priority": 1,
+                "timeout_s": 120,
+                "read_only": True,
+                "argv": [sys.executable, str(sleeper_script), str(marker_timeout)],
+            }],
+            "max_self_review_rounds": 3,
+        })
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            now=self.clock, poll_interval_s=0.02, auto_start=False,
+        )
+        self.assertEqual(host.timeout_s, 900)
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 1})
+        box: list[dict] = []
+        worker_thread = threading.Thread(target=lambda: box.extend(host.poll_once()), daemon=True)
+        worker_thread.start()
+        pids_timeout = _wait_for_pids(marker_timeout)
+        self.clock.advance(901)
+        worker_thread.join(timeout=10)
+        self.assertFalse(worker_thread.is_alive(), "timeout did not terminate review run")
+        self.assertEqual(len(box), 1)
+        receipt = box[0]
+        self.assertFalse(receipt["ok"])
+        self.assertEqual(receipt["status"], "timed_out")
+        self.assertEqual(receipt["reason"], "timeout")
+        self.assertEqual(receipt["error_kind"], "system_fault")
+        self.assertIsNone(receipt["report"])
+        self.assertEqual(json.loads(self._receipt_path(1).read_bytes()), receipt)
+        self.assertFalse((self.root / "reviews" / f"{DISPATCH_ID}.json").exists())
+        _wait_dead(pids_timeout)
+
+        # Part 2: Exiting HostReview context manager kills active review subprocess and its descendants.
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "custom-cli",
+                "provider": "offline-hang",
+                "model": "hang-2",
+                "effort": "high",
+                "priority": 1,
+                "timeout_s": 120,
+                "read_only": True,
+                "argv": [sys.executable, str(sleeper_script), str(marker_exit)],
+            }],
+            "max_self_review_rounds": 3,
+        })
+        self._request_path(1).unlink()
+        self._receipt_path(1).unlink()
+        with review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-bridge-exit", run_id="run-bridge-exit",
+            now=self.clock, poll_interval_s=0.02,
+        ):
+            _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-bridge-exit", "run_id": "run-bridge-exit", "round": 1})
+            pids_exit = _wait_for_pids(marker_exit)
+        _wait_dead(pids_exit)
+        self.assertFalse((self.root / "reviews" / "D-bridge-exit.json").exists())
+
+        # Part 3: Process finishing right after crossing the deadline is still timed_out, never completed (F-03).
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "fake", "provider": "offline", "model": "late-1",
+                "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+            }],
+            "max_self_review_rounds": 3,
+        })
+        self._request_path(1).unlink(missing_ok=True)
+        self._receipt_path(1).unlink(missing_ok=True)
+        late_clock = _FakeClock(datetime.fromisoformat(SEED_AT))
+        adapter = FakeAdapter(baseline_answer())
+
+        def late_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+            res = _in_process_review_runner(argv, cwd)
+            late_clock.advance(905)
+            return res
+
+        late_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-bridge-late", run_id="run-bridge-late",
+            now=late_clock, runner=late_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-bridge-late", "run_id": "run-bridge-late", "round": 1})
+        with patch.object(channel_adapter, "_default", adapter):
+            late_res = late_host.poll_once()
+        self.assertEqual(len(late_res), 1)
+        self.assertFalse(late_res[0]["ok"])
+        self.assertEqual(late_res[0]["status"], "timed_out")
+        self.assertEqual(late_res[0]["reason"], "timeout")
+        self.assertIsNone(late_res[0]["report"])
+
+    def test_offline_fake_channel(self) -> None:
+        """AC-208/c4: fake channel runs offline (socket blocked) across multi-round and worker.execute_prepared lifecycle."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="fake-offline-v1", max_rounds=3)
+        adapter = FakeAdapter(baseline_answer())
+
+        # Round 1 -> reviews/<dispatch>.json, Round 2 -> reviews/<dispatch>-r2.json.
+        with patch.object(channel_adapter, "_default", adapter):
+            host = review_channel.HostReview(
+                self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+                now=self.clock, runner=_in_process_review_runner, auto_start=False,
+            )
+            _write_json(self._request_path(1), {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 1})
+            r1 = host.poll_once()
+            self.assertEqual(len(r1), 1)
+            self.assertTrue(r1[0]["ok"], r1[0])
+            self.assertEqual(r1[0]["report"], f"reviews/{DISPATCH_ID}.json")
+            self.assertTrue((self.root / "reviews" / f"{DISPATCH_ID}.json").is_file())
+
+            # Update source + bundle for round 2 delta review.
+            self.clock.advance(60)
+            _build_task_bundle(self.root, TASK, content=b"value = 2\n")
+            delta_answer = baseline_answer()
+            delta_answer["lenses"]["biz"]["coverage"] = []
+            adapter.answer = delta_answer
+            _write_json(self._request_path(2), {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 2})
+            r2 = host.poll_once()
+            self.assertEqual(len(r2), 1)
+            self.assertTrue(r2[0]["ok"], r2[0])
+            self.assertEqual(r2[0]["report"], f"reviews/{DISPATCH_ID}-r2.json")
+            self.assertTrue((self.root / "reviews" / f"{DISPATCH_ID}-r2.json").is_file())
+
+        # End-to-end through worker.execute_prepared: zero requests -> zero review launches; with request -> host executes.
+        for with_request in (False, True):
+            with self.subTest(worker_with_request=with_request):
+                with TemporaryDirectory() as tmp:
+                    repo = Path(tmp).resolve()
+                    confirm_discipline(repo)
+                    _write_json(repo / ".codist" / "agents.json", {
+                        "review": [{
+                            "channel": "fake", "provider": "offline", "model": "rev-m",
+                            "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+                        }],
+                        "worker": {"code": [{
+                            "channel": "fake", "provider": "offline", "model": "wrk-m",
+                            "effort": "high", "priority": 1, "timeout_s": 10,
+                        }]},
+                        "max_self_review_rounds": 3,
+                    })
+                    _build_task_bundle(repo, TASK)
+                    did, rid = "D-exec-01", "run-exec-01"
+                    run_dir = repo / "run" / "workers" / rid
+                    prepared = worker.PreparedRun(
+                        root=repo, run_dir=run_dir, run_id=rid,
+                        route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                        prompt="offline test prompt",
+                        group={"channel": "fake", "provider": "offline", "model": "wrk-m", "effort": "high", "priority": 1, "timeout_s": 10},
+                        config_digest="0" * 64, l1_bytes=64, gates=(), dispatch_id=did, head_hash=None,
+                    )
+                    review_adapter = FakeAdapter(baseline_answer())
+                    runner_calls: list[list[str]] = []
+
+                    def counting_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                        runner_calls.append(list(argv))
+                        return _in_process_review_runner(argv, cwd)
+
+                    def fake_worker_execute(group, request):
+                        if request.read_only:
+                            return review_adapter.execute(group, request)
+                        if with_request:
+                            req = repo / "dispatch" / TASK / "review-request-1.json"
+                            rcpt = repo / "dispatch" / TASK / "review-result-1.json"
+                            _write_json(req, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                            end = time.monotonic() + 5.0
+                            while not rcpt.is_file() and time.monotonic() < end:
+                                time.sleep(0.01)
+                            if not rcpt.is_file():
+                                raise AssertionError("host bridge did not write review-result-1.json during worker execution")
+                        return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+
+                    with (
+                        patch.object(review_channel.HostReview, "_DEFAULT_RUNNER", staticmethod(counting_runner)),
+                        patch.object(channel_adapter, "execute", side_effect=fake_worker_execute),
+                        patch.object(channel_adapter, "_default", review_adapter),
+                    ):
+                        outcome = worker.execute_prepared(prepared, self.clock)
+                    self.assertEqual(outcome["terminal_state"], "ready_to_accept")
+                    if with_request:
+                        self.assertEqual(len(runner_calls), 1)
+                        self.assertTrue((repo / "reviews" / f"{did}.json").is_file())
+                        rcpt_data = json.loads((repo / "dispatch" / TASK / "review-result-1.json").read_bytes())
+                        self.assertTrue(rcpt_data["ok"])
+                        self.assertEqual((rcpt_data["dispatch_id"], rcpt_data["run_id"]), (did, rid))
+                    else:
+                        self.assertEqual(runner_calls, [])
+                        self.assertFalse((repo / "reviews" / f"{did}.json").exists())
+
+        # Unbound run (dispatch_id=None) yields a no-op context manager from real HostReview.for_run (F-08).
+        unbound = worker.PreparedRun(
+            root=self.root, run_dir=self.root / "r", run_id="r0",
+            route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+            prompt="", group=None, config_digest="0" * 64, l1_bytes=0, gates=(), dispatch_id=None, head_hash=None,
+        )
+        self.assertNotIsInstance(review_channel.HostReview.for_run(unbound, now=self.clock), review_channel.HostReview)
+
+    def test_no_request_zero_calls(self) -> None:
+        """No review-request files -> zero launches and zero artifacts created."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo()
+        with review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            now=self.clock, poll_interval_s=0.01,
+        ) as host:
+            time.sleep(0.05)
+        self.assertEqual(host.launch_count, 0)
+        self.assertFalse((self.root / "reviews" / f"{DISPATCH_ID}.json").exists())
+        self.assertFalse(self._receipt_path(1).exists())
+
+    def test_prompt_no_inline_review(self) -> None:
+        """W-04 & F-04: worker prompt uses request -> wait for receipt -> read report only when completed."""
+        route = {"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"}
+        prompt = worker_prompt.render_worker_prompt(
+            route, b'{"self_review":{"limit":3,"rounds":0}}', None, {"current_task": {"task_id": "T01"}},
+            dispatch_id=DISPATCH_ID, run_id=RUN_ID, rel_run_dir=f"run/workers/{RUN_ID}", gates=(),
+        )
+        self.assertNotIn("Use review run with", prompt)
+        self.assertIn(f"dispatch/{TASK}/review-request-<round>.json", prompt)
+        self.assertIn(f"dispatch/{TASK}/review-result-<round>.json", prompt)
+        self.assertIn(f"reviews/{DISPATCH_ID}.json", prompt)
+        self.assertIn("status!=completed", prompt)
+        self.assertIn("status==completed", prompt)
+        self.assertIn("request_sha256", prompt)
+        for token in ("task", "dispatch_id", "run_id", "round", "propose_pending", "terminal.json"):
+            self.assertIn(token, prompt)
+
+    def test_hardening_isolation_retry_and_error_classification(self) -> None:
+        """Covers F-01 (isolated -I code source), F-02 (receipt retry without re-launch), F-09 (JSON error mapping), F-10 (bounded read)."""
+        # F-01: trap src/codist/review.py inside repo + poisoned PYTHONPATH must NEVER be imported by isolated host subprocess.
+        trap = self.root / "src" / "codist" / "review.py"
+        trap.parent.mkdir(parents=True, exist_ok=True)
+        (self.root / "src" / "codist" / "__init__.py").write_text("", encoding="utf-8")
+        trap.write_text("raise SystemExit(99)\n", encoding="utf-8")
+        confirm_discipline(self.root)
+        _write_json(self.root / ".codist" / "agents.json", {"max_self_review_rounds": 3})
+        _build_task_bundle(self.root, TASK)
+        with patch.dict(os.environ, {"PYTHONPATH": str(self.root / "src")}):
+            iso_host = review_channel.HostReview(self.root, task=TASK, dispatch_id="D-iso-01", run_id="run-iso-01", now=self.clock, auto_start=False)
+            self.addCleanup(iso_host.close)
+            _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-iso-01", "run_id": "run-iso-01", "round": 1})
+            res = iso_host.poll_once()
+        # F-01 + F-09: real codist.review ran (not trap exit 99!) and returned rc=2 with structured no_channel JSON finding.
+        self.assertEqual(len(res), 1)
+        self.assertNotEqual(res[0]["exit_code"], 99)
+        self.assertEqual(res[0]["status"], "failed")
+        self.assertEqual(res[0]["code"], "E_FIELD_MISSING")
+        self.assertEqual(res[0]["reason"], "no_channel")
+        self.assertEqual(res[0]["error_kind"], "business_reject")
+        self._request_path(1).unlink()
+        self._receipt_path(1).unlink()
+
+        # F-02: transient receipt write failure retries publish on next poll without launching review a second time.
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="retry-model")
+        adapter = FakeAdapter(baseline_answer())
+        retry_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-retry-01", run_id="run-retry-01",
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-retry-01", "run_id": "run-retry-01", "round": 1})
+        orig_replace = os.replace
+        failed_once = [False]
+
+        def flaky_replace(src, dst, *a, **kw):
+            if not failed_once[0]:
+                failed_once[0] = True
+                raise OSError("transient replace failure")
+            return orig_replace(src, dst, *a, **kw)
+
+        with patch.object(channel_adapter, "_default", adapter), patch("os.replace", side_effect=flaky_replace):
+            first = retry_host.poll_once()
+            self.assertEqual(len(first), 1)
+            self.assertTrue(first[0]["ok"])
+            self.assertEqual(retry_host.launch_count, 1)
+            self.assertFalse(self._receipt_path(1).exists())
+            # Next poll flushes pending receipt without re-launching review.
+            self.assertEqual(retry_host.poll_once(), [])
+            self.assertEqual(retry_host.launch_count, 1)
+            self.assertTrue(self._receipt_path(1).is_file())
+            self.assertEqual(json.loads(self._receipt_path(1).read_bytes()), first[0])
+
+        # F-09: input validation failure (rc=2, missing code-bundle.json) maps to input_error/input_incomplete, not aborted.
+        (self.root / code_bundle.task_path(TASK)).unlink()
+        err_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-err-01", run_id="run-err-01",
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-err-01", "run_id": "run-err-01", "round": 1})
+        err_res = err_host.poll_once()
+        self.assertEqual(len(err_res), 1)
+        self.assertEqual(err_res[0]["status"], "failed")
+        self.assertEqual(err_res[0]["error_kind"], "input_error")
+        self.assertEqual(err_res[0]["reason"], "input_incomplete")
+        self.assertNotEqual(err_res[0]["reason"], "aborted")
+
+        # F-01 self-hosting snapshot: when package lives inside target root, snapshot copies outside root and cleans up.
+        repo_root = Path(review_channel.__file__).resolve().parents[2]
+        snap_root, snap_tmp = review_channel._snapshot_code_dir(repo_root)
+        self.assertIsNotNone(snap_tmp)
+        try:
+            self.assertFalse(snap_root.is_relative_to(repo_root))
+            self.assertTrue((snap_root / "codist" / "review.py").is_file())
+        finally:
+            if snap_tmp is not None:
+                snap_tmp.cleanup()
+        self.assertFalse(snap_root.exists())
+
+        # F-10: _read_bounded strictly caps read bytes to limit.
+        big = self.root / "big.log"
+        big.write_bytes(b"a" * 200000)
+        self.assertEqual(len(review_channel._read_bounded(big, limit=65536)), 65536)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

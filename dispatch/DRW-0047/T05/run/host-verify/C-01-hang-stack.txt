@@ -1,0 +1,22 @@
+
+=== run start ===
+Current thread 0x00005244 (most recent call first):
+  File "F:\codist\run\tmp\diag_stack.py", line 11 in dump
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1433 in run
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x00007c40 (most recent call first):
+  File "F:\codist\src\codist\supervisor_wake.py", line 73 in wait
+  File "F:\codist\src\codist\supervisor.py", line 292 in run
+  File "F:\codist\src\codist\supervisor.py", line 399 in main
+  File "F:\codist\tests\test_supervisor_budget.py", line 289 in test_unknown_subcommand_rejected
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py", line 589 in _callTestMethod
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py", line 634 in run
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py", line 690 in __call__
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\suite.py", line 122 in run
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\suite.py", line 84 in __call__
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\runner.py", line 240 in run
+  File "F:\codist\run\tmp\diag_stack.py", line 20 in <module>

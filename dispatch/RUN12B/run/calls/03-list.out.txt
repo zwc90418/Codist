@@ -1,0 +1,22 @@
+E_DRY_RUN_OPEN dispatch\DRW-0001\dry-run.md: 干跑记录不是这一稿（需完整 64 位 drawing_hash: 行）
+  fix: 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC）
+E_PLACEHOLDER_SHAPE /artifact/hash: 占位指向 hash='216f3c7dc1e7fb154a5779767092b7636f91f488cc8f6fcdc91cef3ec1faa242'，本次注册是 'aa9bae5f90a435e3401d6fe2ea8307cc8f6a71d9dbdf4477ef2ff14821d04300'
+  fix: 按 placeholder@1 重写占位：artifact{kind,id,rev,hash}、reason、target_milestone、固定模板 prompt、created_by、at
+E_RESOLUTION_ORDER /architecture/entrypoints/0: 入口 EP-01 的 resolution_by 顺序与链上首次触达顺序不一致：声明 T05 → T06 → T02 → T04 → T03 → T01，期望 T05 → T06 → T02 → T04 → T01 → T03
+  fix: resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等：按期望顺序重写数组，漏的补上、多的删掉、换序的改回来
+E_RESOLUTION_ORDER /architecture/entrypoints/1: 入口 EP-02 的 resolution_by 顺序与链上首次触达顺序不一致：声明 T05 → T06 → T02 → T04 → T03 → T01，期望 T05 → T06 → T02 → T04 → T01 → T03
+  fix: resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等：按期望顺序重写数组，漏的补上、多的删掉、换序的改回来
+E_RESOLUTION_ORDER /architecture/entrypoints/2: 入口 EP-03 的 resolution_by 顺序与链上首次触达顺序不一致：声明 T05 → T06 → T02 → T04 → T03 → T01，期望 T05 → T06 → T02 → T04 → T01 → T03
+  fix: resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等：按期望顺序重写数组，漏的补上、多的删掉、换序的改回来
+E_RESOLUTION_ORDER /architecture/entrypoints/3: 入口 EP-04 的 resolution_by 顺序与链上首次触达顺序不一致：声明 T05 → T06 → T02 → T04 → T03 → T01，期望 T05 → T06 → T02 → T04 → T01 → T03
+  fix: resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等：按期望顺序重写数组，漏的补上、多的删掉、换序的改回来
+W_E2E_COVERS_DECLARED /architecture/entrypoints/3/e2e/covers: 入口 EP-04 的 e2e 是测试命令 {python} -m unittest tests.test_contract_ledger_rotation，与 invoke {python} -m codist.ledger rotate --force --root tests/fixtures/m1_empty_ledger 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名
+E_RESOLUTION_ORDER /architecture/entrypoints/4: 入口 EP-05 的 resolution_by 顺序与链上首次触达顺序不一致：声明 T05 → T06 → T02 → T04 → T03 → T01，期望 T05 → T06 → T02 → T04 → T01 → T03
+  fix: resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等：按期望顺序重写数组，漏的补上、多的删掉、换序的改回来
+W_E2E_COVERS_DECLARED /architecture/entrypoints/4/e2e/covers: 入口 EP-05 的 e2e 是测试命令 {python} -m unittest tests.test_contract_cache_recovery，与 invoke {python} -m codist.ledger recover --root tests/fixtures/m1_clean_ledger 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名
+E_RESOLUTION_ORDER /architecture/entrypoints/5: 入口 EP-06 的 resolution_by 顺序与链上首次触达顺序不一致：声明 T05 → T06 → T02 → T04 → T03 → T01，期望 T05 → T06 → T02 → T04 → T01 → T03
+  fix: resolution_by 的顺序必须与入口可达链的首次触达顺序逐项相等：按期望顺序重写数组，漏的补上、多的删掉、换序的改回来
+W_E2E_COVERS_DECLARED /architecture/entrypoints/5/e2e/covers: 入口 EP-06 的 e2e 是测试命令 {python} -m unittest tests.test_contract_readonly_queries，与 invoke {python} -m codist.ledger query [--format table|json] [--sql SELECT_SQL] [--task ID] [--since-seq SEQ] [--root PATH] 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名

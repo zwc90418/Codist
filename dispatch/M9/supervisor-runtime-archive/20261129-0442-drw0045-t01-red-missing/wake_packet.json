@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-28T20:42:23.751313+00:00","evidence":["run/inbox/b1a1fb65c90446919c0d049ee12a477c.done.json"],"reason":"missing historical failure record for C-01 in report.md","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0045/T01","trigger":"red_evidence_missing"}

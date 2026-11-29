@@ -1,0 +1,2489 @@
+"""Offline tests for DRW-0045/T01 host-executed review bridge (REQ-182 / AC-208)."""
+
+from __future__ import annotations
+
+import contextlib
+import ctypes
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import unittest
+from datetime import datetime, timedelta, timezone
+from difflib import diff_bytes, unified_diff
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from codist import agents_config, channel_adapter, code_bundle, review, review_channel, review_schema, worker, worker_prompt
+from tests.review_fakes import FakeAdapter, baseline_answer, confirm_discipline
+
+SEED_AT = "2026-11-29T01:00:00+08:00"
+TASK = "DRW-0045/T01"
+DISPATCH_ID = "D-bridge-001"
+RUN_ID = "run-bridge-001"
+
+
+def _write_json(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _build_task_bundle(root: Path, task: str = TASK, content: bytes = b"value = 1\n") -> tuple[Path, Path]:
+    source = root / "example.py"
+    source.write_bytes(content)
+    manifest = root / code_bundle.task_path(task)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    diff_file = manifest.with_name("task.diff")
+    diff_file.write_bytes(b"".join(diff_bytes(
+        unified_diff, [], source.read_bytes().splitlines(keepends=True),
+        fromfile=b"/dev/null", tofile=b"b/example.py",
+    )))
+    drawing_id, task_id = task.split("/")
+    bundle = code_bundle.build_bundle(
+        root, drawing_id, task_id, ["example.py"], ["example.py"],
+        {"diff_path": diff_file.relative_to(root).as_posix(), "arch_check": {"exit": 0}, "tests": {"exit": 0}},
+        SEED_AT,
+    )
+    manifest.write_bytes(bundle.to_bytes())
+    return manifest, diff_file
+
+
+def _in_process_review_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = review.main(list(argv))
+    return rc, out.getvalue(), err.getvalue()
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        k32.GetExitCodeProcess.restype = wintypes.BOOL
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        k32.CloseHandle.restype = wintypes.BOOL
+        handle = k32.OpenProcess(0x1000, False, pid)
+        if not handle:
+            err = ctypes.get_last_error()
+            if err == 87:  # ERROR_INVALID_PARAMETER: PID no longer exists
+                return False
+            raise OSError(err, f"OpenProcess({pid}) failed with WinError {err}")
+        try:
+            code = wintypes.DWORD(0)
+            if not k32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                err = ctypes.get_last_error()
+                raise OSError(err, f"GetExitCodeProcess({pid}) failed with WinError {err}")
+            return code.value == 259
+        finally:
+            k32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _wait_for_pids(marker: Path, expected: int = 2, deadline_s: float = 15.0) -> list[int]:
+    end = time.monotonic() + deadline_s
+    while time.monotonic() < end:
+        if marker.is_file():
+            lines = [line.strip() for line in marker.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if len(lines) >= expected:
+                return [int(line) for line in lines[:expected]]
+        time.sleep(0.05)
+    raise AssertionError(f"timed out waiting for {expected} pids in {marker}")
+
+
+def _wait_dead(pids: list[int], deadline_s: float = 5.0) -> None:
+    end = time.monotonic() + deadline_s
+    while time.monotonic() < end:
+        if not any(_pid_alive(pid) for pid in pids):
+            return
+        time.sleep(0.05)
+    alive = [pid for pid in pids if _pid_alive(pid)]
+    raise AssertionError(f"orphan process(es) still alive: {alive}")
+
+
+class _FakeClock:
+    def __init__(self, start: datetime) -> None:
+        self._now = start
+        self._lock = threading.Lock()
+
+    def __call__(self) -> datetime:
+        with self._lock:
+            return self._now
+
+    def advance(self, seconds: float) -> datetime:
+        with self._lock:
+            self._now = self._now + timedelta(seconds=seconds)
+            return self._now
+
+
+class HostReview(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = self.enterContext(TemporaryDirectory())
+        base = Path(temporary).resolve()
+        self.codist_home = base / "codist-home"
+        self.root = base / "repo"
+        self.root.mkdir()
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.codist_home)}))
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+        self.clock = _FakeClock(datetime.fromisoformat(SEED_AT))
+
+    def _seed_fake_repo(self, *, model: str = "configured-fake", max_rounds: int = 3) -> Path:
+        confirm_discipline(self.root)
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "fake",
+                "provider": "offline-host",
+                "model": model,
+                "effort": "high",
+                "priority": 1,
+                "timeout_s": 10,
+                "read_only": True,
+            }],
+            "max_self_review_rounds": max_rounds,
+        })
+        _build_task_bundle(self.root, TASK)
+        return self.root / "dispatch" / TASK
+
+    def _request_path(self, suffix: object = 1) -> Path:
+        return self.root / "dispatch" / TASK / f"review-request-{suffix}.json"
+
+    def _receipt_path(self, suffix: object = 1) -> Path:
+        return self.root / "dispatch" / TASK / f"review-result-{suffix}.json"
+
+    def test_bad_binding_rejected(self) -> None:
+        """AC-208/c1: missing fields, mismatched binding, round > limit, bad type, duplicate round -> E_FIELD_OUT_OF_RANGE, zero launches."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(max_rounds=2)
+        adapter = FakeAdapter(baseline_answer())
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        base_req = {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 1}
+
+        bad_cases: list[tuple[str, object, object]] = [
+            ("missing_task", 1, {k: v for k, v in base_req.items() if k != "task"}),
+            ("missing_dispatch_id", 1, {k: v for k, v in base_req.items() if k != "dispatch_id"}),
+            ("missing_run_id", 1, {k: v for k, v in base_req.items() if k != "run_id"}),
+            ("missing_round", 1, {k: v for k, v in base_req.items() if k != "round"}),
+            ("wrong_run_id", 1, {**base_req, "run_id": "run-other"}),
+            ("wrong_task", 1, {**base_req, "task": "DRW-9999/T99"}),
+            ("wrong_dispatch_id", 1, {**base_req, "dispatch_id": "D-other"}),
+            ("round_over_limit", 3, {**base_req, "round": 3}),
+            ("round_zero", 0, {**base_req, "round": 0}),
+            ("round_bool", 1, {**base_req, "round": True}),
+            ("round_filename_mismatch", 1, {**base_req, "round": 2}),
+            ("bad_type", 1, {**base_req, "type": "custom"}),
+            ("non_dict", 1, ["not", "an", "object"]),
+        ]
+        with patch.object(channel_adapter, "_default", adapter):
+            for name, suffix, payload in bad_cases:
+                with self.subTest(case=name):
+                    req = self._request_path(suffix)
+                    _write_json(req, payload)
+                    receipt = host.process_request(req)
+                    self.assertFalse(receipt["ok"])
+                    self.assertEqual(receipt["status"], "rejected")
+                    self.assertEqual(receipt["code"], "E_FIELD_OUT_OF_RANGE")
+                    self.assertIsNone(receipt["report"])
+                    self.assertEqual(host.launch_count, 0)
+                    self.assertEqual(adapter.calls, [])
+                    self.assertFalse((self.root / "reviews").exists() and list((self.root / "reviews").glob("*.json")))
+                    saved = json.loads(self._receipt_path(suffix).read_bytes())
+                    self.assertEqual(saved, receipt)
+                    self.assertEqual(receipt["bound_run_id"], RUN_ID)
+                    self.assertEqual(receipt["bound_dispatch_id"], DISPATCH_ID)
+                    self.assertTrue(len(receipt["request_sha256"]) == 64)
+                    if name == "wrong_run_id":
+                        self.assertEqual(receipt["run_id"], "run-other")
+                    req.unlink()
+                    self._receipt_path(suffix).unlink()
+
+            # Oversized (>64 KiB) request is rejected once with matching round + streamed request_sha256, then deduplicated (F-07 & F-12).
+            oversized = self._request_path(1)
+            oversized_bytes = b"{" + b" " * 70000 + b"}"
+            oversized.write_bytes(oversized_bytes)
+            first_over = host.poll_once()
+            self.assertEqual(len(first_over), 1)
+            self.assertEqual((first_over[0]["ok"], first_over[0]["status"], first_over[0]["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(first_over[0]["round"], 1)
+            self.assertEqual(first_over[0]["bound_dispatch_id"], DISPATCH_ID)
+            self.assertEqual(first_over[0]["bound_run_id"], RUN_ID)
+            self.assertEqual(first_over[0]["request_sha256"], hashlib.sha256(oversized_bytes).hexdigest())
+            self.assertEqual(host.launch_count, 0)
+            self.assertEqual(host.poll_once(), [])
+            oversized.unlink()
+            self._receipt_path(1).unlink()
+
+            # Lone unicode surrogate in unknown key is cleanly rejected without crashing or leaking handles (F-02).
+            surr = self._request_path(1)
+            surr.write_bytes(
+                ('{"task":"' + TASK + '","dispatch_id":"' + DISPATCH_ID + '","run_id":"' + RUN_ID + '","round":1,"bad\\ud800":1}').encode("utf-8")
+            )
+            surr_res = host.process_request(surr)
+            self.assertEqual((surr_res["ok"], surr_res["status"], surr_res["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertTrue(self._receipt_path(1).is_file())
+            surr.unlink()
+            self._receipt_path(1).unlink()
+
+            # Pre-existing stale request from a prior run does not clobber review-result-1.json on new session startup (F-05).
+            stale_req = self._request_path(1)
+            old_rcpt = self._receipt_path(1)
+            _write_json(stale_req, {**base_req, "run_id": "run-previous", "dispatch_id": "D-previous"})
+            _write_json(old_rcpt, {"sentinel": "keep-prior-receipt"})
+            fresh_host = review_channel.HostReview(
+                self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+                max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+            )
+            self.assertEqual(fresh_host.poll_once(), [])
+            self.assertEqual(json.loads(old_rcpt.read_bytes()), {"sentinel": "keep-prior-receipt"})
+            stale_req.unlink()
+            old_rcpt.unlink()
+
+            # Pre-existing request missing run_id is NOT treated as a stale foreign run; first poll must reject it (F-14).
+            _write_json(stale_req, {"task": TASK, "dispatch_id": DISPATCH_ID, "round": 1})
+            missing_host = review_channel.HostReview(
+                self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+                max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+            )
+            missing_res = missing_host.poll_once()
+            self.assertEqual(len(missing_res), 1)
+            self.assertEqual((missing_res[0]["ok"], missing_res[0]["status"], missing_res[0]["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(missing_host.launch_count, 0)
+            stale_req.unlink()
+            old_rcpt.unlink()
+
+            # UTF-8 BOM and malformed JSON are also rejected with E_FIELD_OUT_OF_RANGE and zero launches.
+            for name, raw in (("bom", b"\xef\xbb\xbf" + json.dumps(base_req).encode("utf-8")), ("broken_json", b"{bad")):
+                with self.subTest(case=name):
+                    req = self._request_path(1)
+                    req.write_bytes(raw)
+                    receipt = host.process_request(req)
+                    self.assertEqual((receipt["ok"], receipt["status"], receipt["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+                    self.assertEqual(host.launch_count, 0)
+                    req.unlink()
+                    self._receipt_path(1).unlink()
+
+            # Valid request omitting `type` defaults to `code` and succeeds once.
+            req1 = self._request_path(1)
+            _write_json(req1, base_req)
+            first = host.poll_once()
+            self.assertEqual(len(first), 1)
+            self.assertTrue(first[0]["ok"], first[0])
+            self.assertEqual(first[0]["type"], "code")
+            self.assertEqual(first[0]["report"], f"reviews/{DISPATCH_ID}.json")
+            self.assertEqual(host.launch_count, 1)
+            report_file = self.root / "reviews" / f"{DISPATCH_ID}.json"
+            original_report = report_file.read_bytes()
+
+            # Untouched request on subsequent poll is a no-op (not re-executed, not rejected).
+            self.assertEqual(host.poll_once(), [])
+            self.assertEqual(host.launch_count, 1)
+
+            # Duplicate delivery of round 1 (rewritten request + poll_once AND direct process_request) -> rejected, zero new launches.
+            _write_json(req1, {**base_req, "type": "code"})
+            dup_poll = host.poll_once()
+            self.assertEqual(len(dup_poll), 1)
+            self.assertEqual((dup_poll[0]["ok"], dup_poll[0]["status"], dup_poll[0]["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(host.launch_count, 1)
+            self.assertEqual(len(adapter.calls), 1)
+            self.assertEqual(report_file.read_bytes(), original_report)
+
+            dup_direct = host.process_request(req1)
+            self.assertEqual((dup_direct["ok"], dup_direct["status"], dup_direct["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(host.launch_count, 1)
+            self.assertEqual(report_file.read_bytes(), original_report)
+
+    def test_group_choice_ignored(self) -> None:
+        """AC-208/c2: unauthorized group/model/rubric/report fields are ignored and recorded in ignored_fields."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="host-configured-model")
+        adapter = FakeAdapter(baseline_answer())
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        req1 = self._request_path(1)
+        _write_json(req1, {
+            "task": TASK,
+            "dispatch_id": DISPATCH_ID,
+            "run_id": RUN_ID,
+            "round": 1,
+            "group": "worker-picked-group",
+            "channel": "codex",
+            "provider": "worker-provider",
+            "model": "worker-picked-model",
+            "rubric": "worker-custom-rubric",
+            "report": "reviews/hijacked.json",
+            "report_path": "reviews/hijacked-2.json",
+        })
+        with patch.object(channel_adapter, "_default", adapter):
+            receipts = host.poll_once()
+
+        self.assertEqual(len(receipts), 1)
+        receipt = receipts[0]
+        self.assertTrue(receipt["ok"], receipt)
+        self.assertEqual(receipt["status"], "completed")
+        self.assertEqual(receipt["report"], f"reviews/{DISPATCH_ID}.json")
+        self.assertEqual(
+            receipt["ignored_fields"],
+            ["channel", "group", "model", "provider", "report", "report_path", "rubric"],
+        )
+        self.assertEqual(len(adapter.calls), 1)
+        self.assertEqual(adapter.calls[0][0]["model"], "host-configured-model")
+        self.assertFalse((self.root / "reviews" / "hijacked.json").exists())
+        self.assertFalse((self.root / "reviews" / "hijacked-2.json").exists())
+
+        report_path = self.root / "reviews" / f"{DISPATCH_ID}.json"
+        self.assertTrue(report_path.is_file())
+        doc = json.loads(report_path.read_bytes())
+        self.assertEqual(doc["reviewer"]["channel"]["model"], "host-configured-model")
+        self.assertEqual(doc["rubric"]["run_channel"]["probe"]["actual_group"]["model"], "host-configured-model")
+        self.assertEqual(doc["input"]["rubric"], review_schema.RUBRIC)
+
+        check_rc, _, check_err = _in_process_review_runner(["check", "--type", "code", "--root", str(self.root)], self.root)
+        self.assertEqual(check_rc, 0, check_err)
+
+    def test_timeout_and_no_orphan(self) -> None:
+        """AC-208/c3: hard timeout (default 900s via injected clock) produces distinguishable receipt and kills process tree; session exit leaves no orphans."""
+        confirm_discipline(self.root)
+        _build_task_bundle(self.root, TASK)
+        marker_timeout = self.root.parent / "pids-timeout.txt"
+        marker_exit = self.root.parent / "pids-exit.txt"
+        sleeper_script = self.root.parent / "offline_sleeper.py"
+        sleeper_script.write_text(
+            "import os, subprocess, sys, time\n"
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+            "with open(sys.argv[1], 'w', encoding='utf-8') as fh:\n"
+            "    fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
+            "    fh.flush()\n"
+            "time.sleep(60)\n",
+            encoding="utf-8",
+        )
+
+        # Part 1: Hard timeout with default 900s driven solely by injected clock.
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "custom-cli",
+                "provider": "offline-hang",
+                "model": "hang-1",
+                "effort": "high",
+                "priority": 1,
+                "timeout_s": 120,
+                "read_only": True,
+                "argv": [sys.executable, str(sleeper_script), str(marker_timeout)],
+            }],
+            "max_self_review_rounds": 3,
+        })
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            now=self.clock, poll_interval_s=0.02, auto_start=False,
+        )
+        self.assertEqual(host.timeout_s, 900)
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 1})
+        box: list[dict] = []
+        worker_thread = threading.Thread(target=lambda: box.extend(host.poll_once()), daemon=True)
+        worker_thread.start()
+        pids_timeout = _wait_for_pids(marker_timeout)
+        self.assertTrue(all(_pid_alive(pid) for pid in pids_timeout), f"expected live timeout pids: {pids_timeout}")
+        self.clock.advance(901)
+        worker_thread.join(timeout=10)
+        self.assertFalse(worker_thread.is_alive(), "timeout did not terminate review run")
+        self.assertEqual(len(box), 1)
+        receipt = box[0]
+        self.assertFalse(receipt["ok"])
+        self.assertEqual(receipt["status"], "timed_out")
+        self.assertEqual(receipt["reason"], "timeout")
+        self.assertEqual(receipt["error_kind"], "system_fault")
+        self.assertIsNone(receipt["report"])
+        self.assertEqual(json.loads(self._receipt_path(1).read_bytes()), receipt)
+        self.assertFalse((self.root / "reviews" / f"{DISPATCH_ID}.json").exists())
+        _wait_dead(pids_timeout)
+
+        # Part 2: Exiting HostReview context manager kills active review subprocess and its descendants.
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "custom-cli",
+                "provider": "offline-hang",
+                "model": "hang-2",
+                "effort": "high",
+                "priority": 1,
+                "timeout_s": 120,
+                "read_only": True,
+                "argv": [sys.executable, str(sleeper_script), str(marker_exit)],
+            }],
+            "max_self_review_rounds": 3,
+        })
+        self._request_path(1).unlink()
+        self._receipt_path(1).unlink()
+        with review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-bridge-exit", run_id="run-bridge-exit",
+            now=self.clock, poll_interval_s=0.02,
+        ):
+            _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-bridge-exit", "run_id": "run-bridge-exit", "round": 1})
+            pids_exit = _wait_for_pids(marker_exit)
+            self.assertTrue(all(_pid_alive(pid) for pid in pids_exit), f"expected live exit pids: {pids_exit}")
+        _wait_dead(pids_exit)
+        self.assertFalse((self.root / "reviews" / "D-bridge-exit.json").exists())
+
+        # Part 3: Process finishing right after crossing the deadline is still timed_out, never completed (F-03).
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "fake", "provider": "offline", "model": "late-1",
+                "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+            }],
+            "max_self_review_rounds": 3,
+        })
+        self._request_path(1).unlink(missing_ok=True)
+        self._receipt_path(1).unlink(missing_ok=True)
+        late_clock = _FakeClock(datetime.fromisoformat(SEED_AT))
+        adapter = FakeAdapter(baseline_answer())
+
+        def late_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+            res = _in_process_review_runner(argv, cwd)
+            late_clock.advance(905)
+            return res
+
+        late_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-bridge-late", run_id="run-bridge-late",
+            now=late_clock, runner=late_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-bridge-late", "run_id": "run-bridge-late", "round": 1})
+        with patch.object(channel_adapter, "_default", adapter):
+            late_res = late_host.poll_once()
+        self.assertEqual(len(late_res), 1)
+        self.assertFalse(late_res[0]["ok"])
+        self.assertEqual(late_res[0]["status"], "timed_out")
+        self.assertEqual(late_res[0]["reason"], "timeout")
+        self.assertIsNone(late_res[0]["report"])
+        # F-13: even if review.main wrote the report before deadline check, worker._round_report MUST reject it for release.
+        self.assertTrue((self.root / "reviews" / "D-bridge-late.json").is_file())
+        late_prepared = worker.PreparedRun(
+            root=self.root, run_dir=self.root / "run" / "workers" / "run-bridge-late", run_id="run-bridge-late",
+            route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+            prompt="", group=None, config_digest="0" * 64, l1_bytes=0, gates=(), dispatch_id="D-bridge-late", head_hash=None,
+        )
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, "D-bridge-late", "run-bridge-late", "reviews/D-bridge-late.json"))
+        self.assertIsNone(worker._round_report(late_prepared))
+
+    def test_offline_fake_channel(self) -> None:
+        """AC-208/c4: fake channel runs offline (socket blocked) across multi-round and worker.execute_prepared lifecycle."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="fake-offline-v1", max_rounds=3)
+        adapter = FakeAdapter(baseline_answer())
+
+        # Round 1 -> reviews/<dispatch>.json, Round 2 -> reviews/<dispatch>-r2.json.
+        with patch.object(channel_adapter, "_default", adapter):
+            host = review_channel.HostReview(
+                self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+                now=self.clock, runner=_in_process_review_runner, auto_start=False,
+            )
+            _write_json(self._request_path(1), {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 1})
+            r1 = host.poll_once()
+            self.assertEqual(len(r1), 1)
+            self.assertTrue(r1[0]["ok"], r1[0])
+            self.assertEqual(r1[0]["report"], f"reviews/{DISPATCH_ID}.json")
+            self.assertTrue((self.root / "reviews" / f"{DISPATCH_ID}.json").is_file())
+
+            # Update source + bundle for round 2 delta review.
+            self.clock.advance(60)
+            _build_task_bundle(self.root, TASK, content=b"value = 2\n")
+            delta_answer = baseline_answer()
+            delta_answer["lenses"]["biz"]["coverage"] = []
+            adapter.answer = delta_answer
+            _write_json(self._request_path(2), {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 2})
+            r2 = host.poll_once()
+            self.assertEqual(len(r2), 1)
+            self.assertTrue(r2[0]["ok"], r2[0])
+            self.assertEqual(r2[0]["report"], f"reviews/{DISPATCH_ID}-r2.json")
+            self.assertTrue((self.root / "reviews" / f"{DISPATCH_ID}-r2.json").is_file())
+
+        # End-to-end through worker.execute_prepared: zero requests -> zero review launches; with request -> host executes.
+        for with_request in (False, True):
+            with self.subTest(worker_with_request=with_request):
+                with TemporaryDirectory() as tmp:
+                    repo = Path(tmp).resolve()
+                    confirm_discipline(repo)
+                    _write_json(repo / ".codist" / "agents.json", {
+                        "review": [{
+                            "channel": "fake", "provider": "offline", "model": "rev-m",
+                            "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+                        }],
+                        "worker": {"code": [{
+                            "channel": "fake", "provider": "offline", "model": "wrk-m",
+                            "effort": "high", "priority": 1, "timeout_s": 10,
+                        }]},
+                        "max_self_review_rounds": 3,
+                    })
+                    _build_task_bundle(repo, TASK)
+                    did, rid = "D-exec-01", "run-exec-01"
+                    run_dir = repo / "run" / "workers" / rid
+                    prepared = worker.PreparedRun(
+                        root=repo, run_dir=run_dir, run_id=rid,
+                        route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                        prompt="offline test prompt",
+                        group={"channel": "fake", "provider": "offline", "model": "wrk-m", "effort": "high", "priority": 1, "timeout_s": 10},
+                        config_digest=agents_config.resolve(repo).config_digest, l1_bytes=64, gates=(), dispatch_id=did, head_hash=None,
+                    )
+                    review_adapter = FakeAdapter(baseline_answer())
+                    runner_calls: list[list[str]] = []
+
+                    def counting_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                        runner_calls.append(list(argv))
+                        return _in_process_review_runner(argv, cwd)
+
+                    def fake_worker_execute(group, request):
+                        if request.read_only:
+                            return review_adapter.execute(group, request)
+                        if with_request:
+                            req = repo / "dispatch" / TASK / "review-request-1.json"
+                            rcpt = repo / "dispatch" / TASK / "review-result-1.json"
+                            _write_json(req, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                            end = time.monotonic() + 5.0
+                            while not rcpt.is_file() and time.monotonic() < end:
+                                time.sleep(0.01)
+                            if not rcpt.is_file():
+                                raise AssertionError("host bridge did not write review-result-1.json during worker execution")
+                        return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+
+                    with (
+                        patch.object(review_channel.HostReview, "_DEFAULT_RUNNER", staticmethod(counting_runner)),
+                        patch.object(channel_adapter, "execute", side_effect=fake_worker_execute),
+                        patch.object(channel_adapter, "_default", review_adapter),
+                    ):
+                        outcome = worker.execute_prepared(prepared, self.clock)
+                    self.assertEqual(outcome["terminal_state"], "ready_to_accept")
+                    if with_request:
+                        self.assertEqual(len(runner_calls), 1)
+                        self.assertTrue((repo / "reviews" / f"{did}.json").is_file())
+                        rcpt_data = json.loads((repo / "dispatch" / TASK / "review-result-1.json").read_bytes())
+                        self.assertTrue(rcpt_data["ok"])
+                        self.assertEqual((rcpt_data["dispatch_id"], rcpt_data["run_id"]), (did, rid))
+                    else:
+                        self.assertEqual(runner_calls, [])
+                        self.assertFalse((repo / "reviews" / f"{did}.json").exists())
+
+        # F-04 (AC-208/c4): real isolated subprocess boundary with `channel: "fake"` review group (no _DEFAULT_RUNNER override) completes offline and verifies report hash.
+        with self.subTest(worker_real_subprocess=True):
+            with TemporaryDirectory() as tmp:
+                base_s = Path(tmp).resolve()
+                repo = base_s / "repo"
+                repo.mkdir()
+                fake_ans_file = base_s / "host-fake-answer.json"
+                fake_ans_file.write_text(json.dumps(baseline_answer(), ensure_ascii=False), encoding="utf-8")
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{
+                        "channel": "fake", "provider": "offline-fake", "model": "fake-subproc-v1",
+                        "effort": "high", "priority": 1, "timeout_s": 30, "read_only": True,
+                    }],
+                    "worker": {"code": [{
+                        "channel": "fake", "provider": "offline", "model": "wrk-m",
+                        "effort": "high", "priority": 1, "timeout_s": 10,
+                    }]},
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                did_s, rid_s = "D-subproc-01", "run-subproc-01"
+                run_dir_s = repo / "run" / "workers" / rid_s
+                prepared_s = worker.PreparedRun(
+                    root=repo, run_dir=run_dir_s, run_id=rid_s,
+                    route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                    prompt="offline subprocess prompt",
+                    group={"channel": "fake", "provider": "offline", "model": "wrk-m", "effort": "high", "priority": 1, "timeout_s": 10},
+                    config_digest=agents_config.resolve(repo).config_digest, l1_bytes=64, gates=(), dispatch_id=did_s, head_hash=None,
+                    exec_config_digests=review_channel.exec_config_digests(repo),
+                )
+
+                def worker_only_execute(group, request):
+                    req = repo / "dispatch" / TASK / "review-request-1.json"
+                    rcpt = repo / "dispatch" / TASK / "review-result-1.json"
+                    _write_json(req, {"task": TASK, "dispatch_id": did_s, "run_id": rid_s, "round": 1})
+                    req_sha = hashlib.sha256(req.read_bytes()).hexdigest()
+                    end = time.monotonic() + 20.0
+                    while time.monotonic() < end:
+                        if rcpt.is_file():
+                            doc, _, _ = review_channel.read_bridge_receipt(rcpt)
+                            if review_channel.bridge_receipt_matches(doc, dispatch_id=did_s, run_id=rid_s, round_num=1, request_sha256=req_sha):
+                                break
+                        time.sleep(0.05)
+                    return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+
+                with (
+                    patch.object(review_channel.HostReview, "_FAKE_ANSWER_FILE", fake_ans_file),
+                    patch.object(channel_adapter, "execute", side_effect=worker_only_execute),
+                ):
+                    out_s = worker.execute_prepared(prepared_s, self.clock)
+                self.assertEqual(out_s["terminal_state"], "ready_to_accept")
+                rcpt_s = json.loads((repo / "dispatch" / TASK / "review-result-1.json").read_bytes())
+                self.assertTrue(rcpt_s["ok"], rcpt_s)
+                self.assertEqual(rcpt_s["status"], "completed")
+                self.assertEqual(rcpt_s["report"], f"reviews/{did_s}.json")
+                rep_file = repo / "reviews" / f"{did_s}.json"
+                self.assertTrue(rep_file.is_file())
+                self.assertEqual(rcpt_s["report_sha256"], hashlib.sha256(rep_file.read_bytes()).hexdigest())
+                rep_doc = json.loads(rep_file.read_bytes())
+                self.assertEqual(rep_doc["reviewer"]["channel"]["model"], "fake-subproc-v1")
+                self.assertEqual(rep_doc["rubric"]["run_channel"]["probe"]["actual_group"]["kind"], "fake")
+                self.assertEqual(rep_doc["input"]["rubric"], review_schema.RUBRIC)
+                self.assertTrue(review_channel.bridge_report_allowed(repo, TASK, did_s, rid_s, f"reviews/{did_s}.json"))
+                matched_s = worker._round_report(prepared_s)
+                self.assertIsNotNone(matched_s)
+                self.assertEqual(matched_s[0], f"reviews/{did_s}.json")
+
+        # Unbound run (dispatch_id=None) yields a no-op context manager from real HostReview.for_run (F-08).
+        unbound = worker.PreparedRun(
+            root=self.root, run_dir=self.root / "r", run_id="r0",
+            route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+            prompt="", group=None, config_digest="0" * 64, l1_bytes=0, gates=(), dispatch_id=None, head_hash=None,
+        )
+        self.assertNotIsInstance(review_channel.HostReview.for_run(unbound, now=self.clock), review_channel.HostReview)
+
+    def test_no_request_zero_calls(self) -> None:
+        """No review-request files -> zero launches and zero artifacts created."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo()
+        with review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            now=self.clock, poll_interval_s=0.01,
+        ) as host:
+            time.sleep(0.05)
+        self.assertEqual(host.launch_count, 0)
+        self.assertFalse((self.root / "reviews" / f"{DISPATCH_ID}.json").exists())
+        self.assertFalse(self._receipt_path(1).exists())
+
+    def test_prompt_no_inline_review(self) -> None:
+        """W-04 & F-04: worker prompt uses request -> wait for receipt -> read report only when completed."""
+        route = {"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"}
+        prompt = worker_prompt.render_worker_prompt(
+            route, b'{"self_review":{"limit":3,"rounds":0}}', None, {"current_task": {"task_id": "T01"}},
+            dispatch_id=DISPATCH_ID, run_id=RUN_ID, rel_run_dir=f"run/workers/{RUN_ID}", gates=(),
+        )
+        self.assertNotIn("Use review run with", prompt)
+        self.assertIn(f"dispatch/{TASK}/review-request-<round>.json", prompt)
+        self.assertIn(f"dispatch/{TASK}/review-result-<round>.json", prompt)
+        self.assertIn(f"dispatch/{TASK}/review-result-<round>.rejected.json", prompt)
+        self.assertIn(f"reviews/{DISPATCH_ID}.json", prompt)
+        self.assertIn("status!=completed", prompt)
+        self.assertIn("status==completed", prompt)
+        self.assertIn("request_sha256", prompt)
+        for token in ("task", "dispatch_id", "run_id", "round", "propose_pending", "terminal.json"):
+            self.assertIn(token, prompt)
+
+    def test_hardening_isolation_retry_and_error_classification(self) -> None:
+        """Covers F-01 (isolated -I code source), F-02 (receipt retry without re-launch), F-09 (JSON error mapping), F-10 (bounded read)."""
+        # F-01: trap src/codist/review.py inside repo + poisoned PYTHONPATH must NEVER be imported by isolated host subprocess.
+        trap = self.root / "src" / "codist" / "review.py"
+        trap.parent.mkdir(parents=True, exist_ok=True)
+        (self.root / "src" / "codist" / "__init__.py").write_text("", encoding="utf-8")
+        trap.write_text("raise SystemExit(99)\n", encoding="utf-8")
+        confirm_discipline(self.root)
+        _write_json(self.root / ".codist" / "agents.json", {"max_self_review_rounds": 3})
+        _build_task_bundle(self.root, TASK)
+        with patch.dict(os.environ, {"PYTHONPATH": str(self.root / "src")}):
+            iso_host = review_channel.HostReview(self.root, task=TASK, dispatch_id="D-iso-01", run_id="run-iso-01", now=self.clock, auto_start=False)
+            self.addCleanup(iso_host.close)
+            _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-iso-01", "run_id": "run-iso-01", "round": 1})
+            res = iso_host.poll_once()
+        # F-01 + F-15: real codist.review ran (not trap exit 99!) and structured JSON finding maps without fabricating no_channel.
+        self.assertEqual(len(res), 1)
+        self.assertNotEqual(res[0]["exit_code"], 99)
+        self.assertEqual(res[0]["status"], "failed")
+        self.assertEqual(res[0]["code"], "E_FIELD_MISSING")
+        self.assertEqual(res[0]["reason"], "input_incomplete")
+        self.assertEqual(res[0]["error_kind"], "input_error")
+        self._request_path(1).unlink()
+        self._receipt_path(1).unlink()
+
+        # F-02: transient receipt write failure retries publish on next poll without launching review a second time.
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="retry-model")
+        adapter = FakeAdapter(baseline_answer())
+        retry_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-retry-01", run_id="run-retry-01",
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-retry-01", "run_id": "run-retry-01", "round": 1})
+        orig_replace = os.replace
+        failed_once = [False]
+
+        def flaky_replace(src, dst, *a, **kw):
+            if not failed_once[0]:
+                failed_once[0] = True
+                raise OSError("transient replace failure")
+            return orig_replace(src, dst, *a, **kw)
+
+        with patch.object(channel_adapter, "_default", adapter), patch("os.replace", side_effect=flaky_replace):
+            first = retry_host.poll_once()
+            self.assertEqual(len(first), 1)
+            self.assertTrue(first[0]["ok"])
+            self.assertEqual(retry_host.launch_count, 1)
+            self.assertFalse(self._receipt_path(1).exists())
+            # Next poll flushes pending receipt without re-launching review.
+            self.assertEqual(retry_host.poll_once(), [])
+            self.assertEqual(retry_host.launch_count, 1)
+            self.assertTrue(self._receipt_path(1).is_file())
+            self.assertEqual(json.loads(self._receipt_path(1).read_bytes()), first[0])
+
+        # F-09: input validation failure (rc=2, missing code-bundle.json) maps to input_error/input_incomplete, not aborted.
+        (self.root / code_bundle.task_path(TASK)).unlink()
+        err_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-err-01", run_id="run-err-01",
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-err-01", "run_id": "run-err-01", "round": 1})
+        err_res = err_host.poll_once()
+        self.assertEqual(len(err_res), 1)
+        self.assertEqual(err_res[0]["status"], "failed")
+        self.assertEqual(err_res[0]["error_kind"], "input_error")
+        self.assertEqual(err_res[0]["reason"], "input_incomplete")
+        self.assertNotEqual(err_res[0]["reason"], "aborted")
+
+        # F-01 + F-11 self-hosting snapshot: extracts committed HEAD (ignoring dirty tree) AND preserves scripts/dispatch_session.py.
+        repo_root = Path(review_channel.__file__).resolve().parents[2]
+        snap_root, snap_tmp = review_channel._snapshot_code_dir(repo_root)
+        self.assertIsNotNone(snap_tmp)
+        try:
+            self.assertFalse(snap_root.is_relative_to(repo_root))
+            self.assertTrue((snap_root / "codist" / "review.py").is_file())
+            self.assertTrue((snap_root / "codist" / "channel_adapter.py").resolve().parents[2].joinpath("scripts", "dispatch_session.py").is_file())
+        finally:
+            if snap_tmp is not None:
+                snap_tmp.cleanup()
+        self.assertFalse(snap_root.exists())
+
+        # Committed HEAD archive vs dirty working tree isolation (zero git writes; F-01 + F-11).
+        import tarfile
+
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:") as tar:
+            for arcname, content in (("src/codist/review.py", b"# committed-head\n"), ("scripts/dispatch_session.py", b"# committed-dsh\n")):
+                info = tarfile.TarInfo(arcname)
+                info.size = len(content)
+                tar.addfile(info, io.BytesIO(content))
+        dirty_root = self.root / "selfhost"
+        (dirty_root / "src" / "codist").mkdir(parents=True)
+        (dirty_root / "src" / "codist" / "review.py").write_text("# dirty-worker-code\n", encoding="utf-8")
+        fake_ok = subprocess.CompletedProcess(["git"], 0, buf.getvalue(), b"")
+        with patch.object(review_channel.subprocess, "run", return_value=fake_ok):
+            sroot, stmp = review_channel._snapshot_code_dir(dirty_root, pkg_dir=dirty_root / "src" / "codist")
+        self.assertIsNotNone(stmp)
+        try:
+            self.assertEqual((sroot / "codist" / "review.py").read_text(encoding="utf-8"), "# committed-head\n")
+            self.assertEqual((sroot.parent / "scripts" / "dispatch_session.py").read_text(encoding="utf-8"), "# committed-dsh\n")
+        finally:
+            if stmp is not None:
+                stmp.cleanup()
+        # Self-hosted workspace without committed git HEAD fails closed (F-01).
+        fake_fail = subprocess.CompletedProcess(["git"], 128, b"", b"not a git repository")
+        with patch.object(review_channel.subprocess, "run", return_value=fake_fail):
+            with self.assertRaises(OSError):
+                review_channel._snapshot_code_dir(dirty_root, pkg_dir=dirty_root / "src" / "codist")
+
+        # F-10: _read_bounded strictly caps read bytes to limit.
+        big = self.root / "big.log"
+        big.write_bytes(b"a" * 200000)
+        self.assertEqual(len(review_channel._read_bounded(big, limit=65536)), 65536)
+
+    def test_f12_unreadable_request_correlation(self) -> None:
+        """F-12: >1 MiB file, directory entry, and unreadable regular file emit verifiable rejected receipt with request_sha256=None and cross-run isolation."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(max_rounds=2)
+        adapter = FakeAdapter(baseline_answer())
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID,
+            max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+
+        def _assert_unreadable_receipt(receipt: dict, expected_round: int) -> None:
+            self.assertEqual((receipt["ok"], receipt["status"], receipt["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(receipt["reason"], "request_unreadable")
+            self.assertEqual(receipt["round"], expected_round)
+            self.assertEqual((receipt["bound_dispatch_id"], receipt["bound_run_id"]), (DISPATCH_ID, RUN_ID))
+            self.assertIsNone(receipt["request_sha256"])
+            self.assertEqual(host.launch_count, 0)
+            self.assertTrue(review_channel.bridge_receipt_matches(
+                receipt, dispatch_id=DISPATCH_ID, run_id=RUN_ID, round_num=expected_round, request_sha256=None,
+            ))
+            # Cross-run isolation & wrong-round rejection preserved.
+            self.assertFalse(review_channel.bridge_receipt_matches(
+                receipt, dispatch_id=DISPATCH_ID, run_id="run-other", round_num=expected_round, request_sha256=None,
+            ))
+            self.assertFalse(review_channel.bridge_receipt_matches(
+                receipt, dispatch_id=DISPATCH_ID, run_id=RUN_ID, round_num=expected_round + 1, request_sha256=None,
+            ))
+            self.assertFalse(review_channel.bridge_receipt_matches(
+                {**receipt, "status": "completed"}, dispatch_id=DISPATCH_ID, run_id=RUN_ID, round_num=expected_round, request_sha256=None,
+            ))
+
+        with patch.object(channel_adapter, "_default", adapter):
+            # 1) Regular file exceeding the 1 MiB hash cap.
+            huge = self._request_path(1)
+            huge.write_bytes(b"{" + b" " * (1024 * 1024 + 128) + b"}")
+            res_huge = host.poll_once()
+            self.assertEqual(len(res_huge), 1)
+            _assert_unreadable_receipt(res_huge[0], 1)
+            self.assertEqual(host.poll_once(), [])
+            huge.unlink()
+            self._receipt_path(1).unlink()
+
+            # 2) Directory entry at review-request-1.json.
+            req_dir = self._request_path(1)
+            req_dir.mkdir()
+            res_dir = host.poll_once()
+            self.assertEqual(len(res_dir), 1)
+            _assert_unreadable_receipt(res_dir[0], 1)
+            self.assertEqual(host.poll_once(), [])
+            req_dir.rmdir()
+            self._receipt_path(1).unlink()
+
+            # 3) Unreadable regular file (OS-level non-shared handle on Windows; chmod 000 on POSIX).
+            unreadable = self._request_path(1)
+            unreadable.write_bytes(b'{"task":"x"}\n')
+            if os.name == "nt":
+                from ctypes import wintypes
+                k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                k32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+                k32.CreateFileW.restype = wintypes.HANDLE
+                k32.CloseHandle.argtypes = [wintypes.HANDLE]
+                k32.CloseHandle.restype = wintypes.BOOL
+                lock_h = k32.CreateFileW(str(unreadable), 0xC0000000, 0, None, 3, 0, None)
+                self.assertNotEqual(lock_h, ctypes.c_void_p(-1).value)
+                try:
+                    res_unr = host.poll_once()
+                finally:
+                    k32.CloseHandle(lock_h)
+            else:
+                os.chmod(unreadable, 0)
+                try:
+                    res_unr = host.poll_once()
+                finally:
+                    os.chmod(unreadable, 0o600)
+            self.assertEqual(len(res_unr), 1)
+            _assert_unreadable_receipt(res_unr[0], 1)
+            unreadable.unlink()
+            self._receipt_path(1).unlink()
+
+        # Worker prompt documents the explicit unreadable-request rejection branch.
+        route = {"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"}
+        prompt = worker_prompt.render_worker_prompt(
+            route, b'{"self_review":{"limit":3,"rounds":0}}', None, {"current_task": {"task_id": "T01"}},
+            dispatch_id=DISPATCH_ID, run_id=RUN_ID, rel_run_dir=f"run/workers/{RUN_ID}", gates=(),
+        )
+        self.assertIn("request_unreadable", prompt)
+        self.assertIn("request_sha256==null", prompt)
+
+    def test_f13_bridge_completed_required_for_closure(self) -> None:
+        """F-13: bridge-enabled runs require host-confirmed completed receipt; late report + pending-only receipt or post-timeout report are rejected; direct path is explicit."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="late-mem")
+        late_clock = _FakeClock(datetime.fromisoformat(SEED_AT))
+        adapter = FakeAdapter(baseline_answer())
+        did, rid = "D-late-mem", "run-late-mem"
+
+        def late_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+            res = _in_process_review_runner(argv, cwd)
+            late_clock.advance(905)
+            return res
+
+        late_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did, run_id=rid,
+            now=late_clock, runner=late_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+        # Report lands before timeout, AND os.replace fails so timed_out receipt lives only in memory (not on disk).
+        with patch.object(channel_adapter, "_default", adapter), patch("os.replace", side_effect=OSError("disk busy")):
+            res = late_host.poll_once()
+            self.assertEqual(len(res), 1)
+            self.assertEqual(res[0]["status"], "timed_out")
+            self.assertFalse(self._receipt_path(1).exists())
+            self.assertTrue((self.root / "reviews" / f"{did}.json").is_file())
+            late_host.close()
+        self.assertFalse(self._receipt_path(1).exists())
+
+        prepared = worker.PreparedRun(
+            root=self.root, run_dir=self.root / "run" / "workers" / rid, run_id=rid,
+            route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+            prompt="", group=None, config_digest="0" * 64, l1_bytes=0, gates=(), dispatch_id=did, head_hash=None,
+        )
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+        self.assertIsNone(worker._round_report(prepared))
+
+        # A new report appearing after timeout (round 2 or non-canonical filename) must also be rejected.
+        raw_report = (self.root / "reviews" / f"{did}.json").read_bytes()
+        (self.root / "reviews" / f"{did}-r2.json").write_bytes(raw_report)
+        (self.root / "reviews" / "RV-code-0123456789ab.json").write_bytes(raw_report)
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}-r2.json"))
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did, rid, "reviews/RV-code-0123456789ab.json"))
+        self.assertIsNone(worker._round_report(prepared))
+
+        # Completed receipt held only in memory (replace failed once) is blocked until close() flushes it to disk.
+        self._request_path(1).unlink(missing_ok=True)
+        self._receipt_path(1).unlink(missing_ok=True)
+        did2, rid2 = "D-flush-ok", "run-flush-ok"
+        ok_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did2, run_id=rid2,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did2, "run_id": rid2, "round": 1})
+        with patch.object(channel_adapter, "_default", adapter), patch("os.replace", side_effect=OSError("transient")):
+            ok_res = ok_host.poll_once()
+        self.assertTrue(ok_res[0]["ok"])
+        self.assertFalse(self._receipt_path(1).exists())
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did2, rid2, f"reviews/{did2}.json"))
+        ok_host.close()
+        self.assertTrue(self._receipt_path(1).is_file())
+        self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did2, rid2, f"reviews/{did2}.json"))
+
+        # Explicit require_bridge=True rejects missing receipt; explicit require_bridge=False allows legacy direct path.
+        self.assertFalse(review_channel.bridge_report_allowed(
+            self.root, TASK, "D-unknown", "run-unknown", "reviews/D-unknown.json", require_bridge=True,
+        ))
+        self.assertTrue(review_channel.bridge_report_allowed(
+            self.root, TASK, "D-unknown", "run-unknown", "reviews/D-unknown.json", require_bridge=False,
+        ))
+
+    def test_f16_receipt_size_contract(self) -> None:
+        """F-16: writer bounds serialized receipt <= BRIDGE_MAX_RECEIPT_BYTES even for near-limit unknown keys; reader enforces same cap with distinguishable rejection."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="size-contract")
+        adapter = FakeAdapter(baseline_answer())
+        did, rid = "D-f16-01", "run-f16-01"
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did, run_id=rid,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        big_key = "k" * 64500
+        req_obj = {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1, big_key: 1}
+        req_raw = json.dumps(req_obj, separators=(",", ":")).encode("utf-8")
+        self.assertLessEqual(len(req_raw), review_channel._BRIDGE_MAX_REQ_BYTES)
+        self._request_path(1).write_bytes(req_raw)
+        with patch.object(channel_adapter, "_default", adapter):
+            receipts = host.poll_once()
+        self.assertEqual(len(receipts), 1)
+        rcpt = receipts[0]
+        self.assertTrue(rcpt["ok"], rcpt)
+        self.assertEqual(rcpt["status"], "completed")
+        self.assertTrue(rcpt.get("ignored_fields_truncated"))
+        rcpt_file = self._receipt_path(1)
+        self.assertLessEqual(rcpt_file.stat().st_size, review_channel.BRIDGE_MAX_RECEIPT_BYTES)
+        parsed, err_code, err_reason = review_channel.read_bridge_receipt(rcpt_file)
+        self.assertEqual((err_code, err_reason), ("", ""))
+        self.assertEqual(parsed, rcpt)
+        self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+        prepared = worker.PreparedRun(
+            root=self.root, run_dir=self.root / "run" / "workers" / rid, run_id=rid,
+            route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+            prompt="", group=None, config_digest="0" * 64, l1_bytes=0, gates=(), dispatch_id=did, head_hash=None,
+        )
+        matched = worker._round_report(prepared)
+        self.assertIsNotNone(matched)
+        self.assertEqual(matched[0], f"reviews/{did}.json")
+
+        # Oversized receipt returns explicit E_FIELD_OUT_OF_RANGE / receipt_too_large (not JSONDecodeError/malformed).
+        oversized_rcpt = self.root / "dispatch" / TASK / "review-result-9.json"
+        oversized_rcpt.write_bytes(b"{" + b" " * (review_channel.BRIDGE_MAX_RECEIPT_BYTES + 16) + b"}")
+        bad_parsed, bad_code, bad_reason = review_channel.read_bridge_receipt(oversized_rcpt)
+        self.assertIsNone(bad_parsed)
+        self.assertEqual((bad_code, bad_reason), ("E_FIELD_OUT_OF_RANGE", "receipt_too_large"))
+
+    def test_f17_duplicate_preserves_completed_round(self) -> None:
+        """F-17: duplicate delivery after completed round returns rejected receipt without revoking closure eligibility."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="dup-keep")
+        adapter = FakeAdapter(baseline_answer())
+        did, rid = "D-f17-01", "run-f17-01"
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did, run_id=rid,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        req1 = self._request_path(1)
+        _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+        with patch.object(channel_adapter, "_default", adapter):
+            first = host.poll_once()
+            self.assertEqual(len(first), 1)
+            self.assertTrue(first[0]["ok"])
+            prepared = worker.PreparedRun(
+                root=self.root, run_dir=self.root / "run" / "workers" / rid, run_id=rid,
+                route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                prompt="", group=None, config_digest="0" * 64, l1_bytes=0, gates=(), dispatch_id=did, head_hash=None,
+            )
+            self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+            # Rewrite round 1 request to trigger duplicate delivery rejection.
+            _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1, "type": "code"})
+            dup_sha = hashlib.sha256(req1.read_bytes()).hexdigest()
+            dup = host.poll_once()
+            self.assertEqual(len(dup), 1)
+            self.assertEqual((dup[0]["ok"], dup[0]["status"], dup[0]["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(host.launch_count, 1)
+            # F-01: duplicate rejection receipt is persisted at review-result-1.rejected.json and matches the duplicate request hash.
+            rej_path = self.root / "dispatch" / TASK / "review-result-1.rejected.json"
+            self.assertTrue(rej_path.is_file())
+            rej_doc = json.loads(rej_path.read_bytes())
+            self.assertEqual(rej_doc, dup[0])
+            self.assertTrue(review_channel.bridge_receipt_matches(
+                rej_doc, dispatch_id=did, run_id=rid, round_num=1, request_sha256=dup_sha,
+            ))
+            # Round 1 completed receipt and closure eligibility MUST remain intact.
+            self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+            matched = worker._round_report(prepared)
+            self.assertIsNotNone(matched)
+            self.assertEqual(matched[0], f"reviews/{did}.json")
+            self.assertEqual(json.loads(self._receipt_path(1).read_bytes())["status"], "completed")
+
+    def test_f18_pinned_handle_read_and_hash(self) -> None:
+        """F-18 (R20) & F-08: request read/size-check/hash bind to a single handle opened from the pinned task dir; real swap attempted on all platforms and directory junction rejected."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="pinned-read")
+        adapter = FakeAdapter(baseline_answer())
+        did, rid = "D-f18-01", "run-f18-01"
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did, run_id=rid,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        # 1) No path-reopening _stream_sha256 helper; oversized 70 KiB read opens once and hashes the bound fd even when os.replace is attempted mid-read.
+        self.assertFalse(hasattr(review_channel, "_stream_sha256"))
+        orig_bytes = b"{" + b"A" * 70000 + b"}"
+        swapped_bytes = b"{" + b"B" * 70000 + b"}"
+        req1 = self._request_path(1)
+        req1.write_bytes(orig_bytes)
+        swapped_path = self.root / "dispatch" / TASK / "swap-src.bin"
+        swapped_path.write_bytes(swapped_bytes)
+        orig_fdopen = os.fdopen
+        orig_open_reg = review_channel._open_regular_fd
+        open_calls = [0]
+        swap_outcome: list[str] = []
+
+        def counting_open(*a, **kw):
+            open_calls[0] += 1
+            return orig_open_reg(*a, **kw)
+
+        class _SwapOnFirstRead:
+            def __init__(self, inner):
+                self._inner = inner
+            def read(self, n=-1):
+                chunk = self._inner.read(n)
+                if not swap_outcome and chunk:
+                    try:
+                        os.replace(swapped_path, req1)
+                        swap_outcome.append("replaced")
+                    except OSError:
+                        swap_outcome.append("blocked_by_os")
+                return chunk
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return self._inner.__exit__(*a)
+
+        with (
+            patch.object(review_channel, "_open_regular_fd", side_effect=counting_open),
+            patch.object(review_channel.os, "fdopen", side_effect=lambda fd, mode="r", *a, **kw: _SwapOnFirstRead(orig_fdopen(fd, mode, *a, **kw)) if "r" in mode else orig_fdopen(fd, mode, *a, **kw)),
+        ):
+            receipt = host.process_request(req1)
+        self.assertEqual(open_calls[0], 1, "oversized request must be opened exactly once via pinned handle")
+        self.assertEqual(len(swap_outcome), 1)
+        self.assertIn(swap_outcome[0], ("replaced", "blocked_by_os"))
+        if swap_outcome[0] == "replaced":
+            self.assertEqual(req1.read_bytes(), swapped_bytes)
+        else:
+            self.assertEqual(os.name, "nt")
+            self.assertEqual(req1.read_bytes(), orig_bytes)
+        self.assertEqual((receipt["ok"], receipt["status"], receipt["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+        self.assertEqual(receipt["request_sha256"], hashlib.sha256(orig_bytes).hexdigest())
+        self.assertNotEqual(receipt["request_sha256"], hashlib.sha256(swapped_bytes).hexdigest())
+        req1.unlink(missing_ok=True)
+        swapped_path.unlink(missing_ok=True)
+        self._receipt_path(1).unlink(missing_ok=True)
+
+        # 2) Directory symlink / NTFS junction in task_dir must be rejected without reading or launching review.
+        ext_dir = self.root.parent / "escaped-task-dir"
+        ext_dir.mkdir(exist_ok=True)
+        _write_json(ext_dir / "review-request-1.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+        link_task_dir = self.root / "dispatch" / "DRW-0045" / "T99"
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(link_task_dir), str(ext_dir)], check=True, capture_output=True)
+        else:
+            os.symlink(ext_dir, link_task_dir, target_is_directory=True)
+        try:
+            # HostReview for a symlink/junction task_dir must refuse to launch or read requests from the linked target.
+            with patch.object(channel_adapter, "_default", adapter):
+                try:
+                    link_host = review_channel.HostReview(
+                        self.root, task="DRW-0045/T99", dispatch_id="D-link", run_id="run-link",
+                        now=self.clock, runner=_in_process_review_runner, auto_start=False,
+                    )
+                except ValueError:
+                    link_host = None
+                if link_host is not None:
+                    self.assertEqual(link_host.poll_once(), [])
+                    res = link_host.process_request(link_task_dir / "review-request-1.json")
+                    self.assertEqual((res["ok"], res["status"], res["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+                    self.assertEqual(res["reason"], "request_unreadable")
+                    self.assertIsNone(res["request_sha256"])
+                    self.assertEqual(link_host.launch_count, 0)
+                    self.assertFalse((ext_dir / "review-result-1.json").exists())
+        finally:
+            if os.name == "nt":
+                subprocess.run(["cmd", "/c", "rmdir", str(link_task_dir)], check=False, capture_output=True)
+            else:
+                link_task_dir.unlink(missing_ok=True)
+
+    def test_f02_f03_f04_config_digest_report_hash_and_latest_round(self) -> None:
+        """F-02 (config drift), F-03 (report_sha256 byte binding), F-04 (later round failure/timeout invalidates earlier round closure)."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="pinned-v1", max_rounds=3)
+        adapter = FakeAdapter(baseline_answer())
+
+        # F-02: mutating .codist/agents.json after HostReview pins config_digest rejects execution with config_drift and zero launches.
+        did_cfg, rid_cfg = "D-cfg-drift", "run-cfg-drift"
+        cfg_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did_cfg, run_id=rid_cfg,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+            config_digest=agents_config.resolve(self.root).config_digest,
+        )
+        _write_json(self.root / ".codist" / "agents.json", {
+            "review": [{
+                "channel": "fake", "provider": "offline-host", "model": "drifted-model",
+                "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+            }],
+            "max_self_review_rounds": 3,
+        })
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did_cfg, "run_id": rid_cfg, "round": 1})
+        with patch.object(channel_adapter, "_default", adapter):
+            drift_res = cfg_host.poll_once()
+        self.assertEqual(len(drift_res), 1)
+        self.assertEqual((drift_res[0]["ok"], drift_res[0]["status"], drift_res[0]["code"], drift_res[0]["reason"]),
+                         (False, "failed", "E_FIELD_OUT_OF_RANGE", "config_drift"))
+        self.assertEqual(cfg_host.launch_count, 0)
+        self.assertFalse((self.root / "reviews" / f"{did_cfg}.json").exists())
+        self._request_path(1).unlink()
+        self._receipt_path(1).unlink()
+
+        # Restore config for F-03 & F-04.
+        self._seed_fake_repo(model="pinned-v1", max_rounds=3)
+        did, rid = "D-r1-r2", "run-r1-r2"
+        late_clock = _FakeClock(datetime.fromisoformat(SEED_AT))
+        round_calls = [0]
+
+        def two_round_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+            round_calls[0] += 1
+            if round_calls[0] == 1:
+                return _in_process_review_runner(argv, cwd)
+            late_clock.advance(905)
+            return 1, "", "simulated hang timeout"
+
+        host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did, run_id=rid,
+            now=late_clock, runner=two_round_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+        with patch.object(channel_adapter, "_default", adapter):
+            r1 = host.poll_once()
+        self.assertTrue(r1[0]["ok"], r1[0])
+        report_file = self.root / "reviews" / f"{did}.json"
+        orig_report = report_file.read_bytes()
+        self.assertEqual(r1[0]["report_sha256"], hashlib.sha256(orig_report).hexdigest())
+        prepared = worker.PreparedRun(
+            root=self.root, run_dir=self.root / "run" / "workers" / rid, run_id=rid,
+            route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+            prompt="", group=None, config_digest=agents_config.resolve(self.root).config_digest, l1_bytes=0, gates=(), dispatch_id=did, head_hash=None,
+        )
+        self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+        self.assertIsNotNone(worker._round_report(prepared))
+
+        # F-03: tampering with published report bytes invalidates both bridge_report_allowed and worker._round_report.
+        report_file.write_bytes(orig_report + b" ")
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+        self.assertIsNone(worker._round_report(prepared))
+        report_file.write_bytes(orig_report)
+        self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+
+        # F-04: round 2 times out (no round-2 report written) -> closure MUST NOT fall back to round 1's earlier completed report.
+        _write_json(self._request_path(2), {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 2})
+        with patch.object(channel_adapter, "_default", adapter):
+            r2 = host.poll_once()
+        self.assertEqual(r2[0]["status"], "timed_out")
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+        self.assertIsNone(worker._round_report(prepared))
+
+    def test_f05_f06_f07_no_channel_lazy_snapshot_and_resource_bounds(self) -> None:
+        """F-05 (no_channel preserves producer reason), F-06 (lazy snapshot failure delivers terminal/receipt), F-07 (R21 bounded scan/session/cache)."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+        self._seed_fake_repo(model="failing-probe", max_rounds=2)
+
+        # F-05: all review channels fail probe -> business_reject / no_channel (NOT input_error / input_incomplete).
+        def fail_probe(group):
+            return channel_adapter.ProbeResult(
+                groups=(group,),
+                attempts=(channel_adapter.ProbeAttempt(group_id="g1", name="group-1", ok=False, latency_ms=1, reason="offline_down"),),
+                actual_index=None,
+            )
+
+        did_nc, rid_nc = "D-nochan-01", "run-nochan-01"
+        nc_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did_nc, run_id=rid_nc,
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did_nc, "run_id": rid_nc, "round": 1})
+        with patch.object(channel_adapter, "probe", side_effect=fail_probe):
+            nc_res = nc_host.poll_once()
+        self.assertEqual(len(nc_res), 1)
+        self.assertEqual((nc_res[0]["status"], nc_res[0]["code"], nc_res[0]["error_kind"], nc_res[0]["reason"]),
+                         ("failed", "E_FIELD_MISSING", "business_reject", "no_channel"))
+        self._request_path(1).unlink()
+        self._receipt_path(1).unlink()
+
+        # F-06: self-hosted snapshot failure does NOT crash worker.execute_prepared when no request is sent, and yields snapshot_unavailable receipt when a request IS sent.
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            confirm_discipline(repo)
+            _write_json(repo / ".codist" / "agents.json", {
+                "review": [{"channel": "fake", "provider": "offline", "model": "rev", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                "worker": {"code": [{"channel": "fake", "provider": "offline", "model": "wrk", "effort": "high", "priority": 1, "timeout_s": 10}]},
+                "max_self_review_rounds": 2,
+            })
+            _build_task_bundle(repo, TASK)
+            run_dir = repo / "run" / "workers" / "run-snap-fail"
+            prepared = worker.PreparedRun(
+                root=repo, run_dir=run_dir, run_id="run-snap-fail",
+                route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                prompt="snap fail test",
+                group={"channel": "fake", "provider": "offline", "model": "wrk", "effort": "high", "priority": 1, "timeout_s": 10},
+                config_digest=agents_config.resolve(repo).config_digest, l1_bytes=32, gates=(), dispatch_id="D-snap-fail", head_hash=None,
+            )
+            with (
+                patch.object(review_channel, "_snapshot_code_dir", side_effect=OSError("git archive unavailable")),
+                patch.object(channel_adapter, "execute", return_value=channel_adapter.ExecResult(True, "succeeded", exit_code=0)),
+            ):
+                outcome = worker.execute_prepared(prepared, self.clock)
+            self.assertEqual(outcome["terminal_state"], "ready_to_accept")
+            self.assertTrue((run_dir / "inbox" / "run-snap-fail.done.json").is_file())
+
+            # With a review request, snapshot failure produces a distinguishable receipt and zero subprocess launches.
+            snap_host = review_channel.HostReview(
+                repo, task=TASK, dispatch_id="D-snap-req", run_id="run-snap-req",
+                now=self.clock, auto_start=False,
+            )
+            _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": "D-snap-req", "run_id": "run-snap-req", "round": 1})
+            with patch.object(review_channel, "_snapshot_code_dir", side_effect=OSError("git archive unavailable")):
+                sres = snap_host.poll_once()
+            self.assertEqual(len(sres), 1)
+            self.assertEqual((sres[0]["ok"], sres[0]["status"], sres[0]["code"], sres[0]["error_kind"], sres[0]["reason"]),
+                             (False, "failed", "E_INTERNAL", "system_fault", "snapshot_unavailable"))
+            self.assertEqual(snap_host.launch_count, 0)
+
+        # F-07 (R21): directory flood is bounded per poll and per session with observable overflow_dropped and bounded caches.
+        did_lim, rid_lim = "D-limit-01", "run-limit-01"
+        lim_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did_lim, run_id=rid_lim,
+            max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        for idx in range(lim_host.max_session_requests + 10):
+            _write_json(self.root / "dispatch" / TASK / f"review-request-bad{idx:03d}.json", {"bad": idx})
+        first_batch = lim_host.poll_once()
+        second_batch = lim_host.poll_once()
+        self.assertLessEqual(len(first_batch), lim_host.max_scan_per_poll)
+        self.assertEqual(len(first_batch) + len(second_batch), lim_host.max_session_requests)
+        self.assertGreater(lim_host.overflow_dropped, 0)
+        self.assertEqual(lim_host.launch_count, 0)
+        self.assertLessEqual(len(lim_host._seen_files), review_channel._BRIDGE_MAX_SEEN_FILES)
+        self.assertLessEqual(len(lim_host._pending_receipts), review_channel._BRIDGE_MAX_PENDING_RECEIPTS)
+
+    def test_r2_f02_f04_f06_f07_f09_f10_f11_hardening(self) -> None:
+        """Round-2 delta fixes: F-02 argv drift, F-04 disk-only recovery, F-06 init ConfigError, F-07 non-matching scan cap & no starvation, F-09 archive TimeoutExpired, F-10 probe=null, F-11 publisher digest mismatch."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+
+        # F-02: mutating argv while keeping public config_digest identical MUST still trigger config_drift with zero launches.
+        confirm_discipline(self.root)
+        _build_task_bundle(self.root, TASK)
+        base_group = {"channel": "custom-cli", "provider": "offline-cli", "model": "cli-m1", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True, "argv": [sys.executable, "-c", "print(1)"]}
+        _write_json(self.root / ".codist" / "agents.json", {"review": [base_group], "max_self_review_rounds": 3})
+        pub_before = agents_config.resolve(self.root).config_digest
+        argv_host = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id="D-argv-drift", run_id="run-argv-drift",
+            now=self.clock, runner=_in_process_review_runner, auto_start=False,
+        )
+        _write_json(self.root / ".codist" / "agents.json", {"review": [{**base_group, "argv": [sys.executable, "-c", "print(2)"]}], "max_self_review_rounds": 3})
+        self.assertEqual(agents_config.resolve(self.root).config_digest, pub_before)
+        _write_json(self._request_path(1), {"task": TASK, "dispatch_id": "D-argv-drift", "run_id": "run-argv-drift", "round": 1})
+        argv_res = argv_host.poll_once()
+        self.assertEqual((argv_res[0]["ok"], argv_res[0]["status"], argv_res[0]["reason"]), (False, "failed", "config_drift"))
+        self.assertEqual(argv_host.launch_count, 0)
+        self._request_path(1).unlink()
+        self._receipt_path(1).unlink()
+
+        # F-04: disk-only recovery (cleared _RUN_STATES) with 100 decoy result files still rejects round 1 after round 2 timed out, and incomplete scan fails closed.
+        self._seed_fake_repo(model="disk-only", max_rounds=3)
+        adapter = FakeAdapter(baseline_answer())
+        did4, rid4 = "D-disk-r1r2", "run-disk-r1r2"
+        late_clk = _FakeClock(datetime.fromisoformat(SEED_AT))
+        calls4 = [0]
+
+        def r1_ok_r2_to(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+            calls4[0] += 1
+            if calls4[0] == 1:
+                return _in_process_review_runner(argv, cwd)
+            late_clk.advance(905)
+            return 1, "", "timeout"
+
+        host4 = review_channel.HostReview(
+            self.root, task=TASK, dispatch_id=did4, run_id=rid4,
+            now=late_clk, runner=r1_ok_r2_to, auto_start=False,
+        )
+        with patch.object(channel_adapter, "_default", adapter):
+            _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did4, "run_id": rid4, "round": 1})
+            self.assertTrue(host4.poll_once()[0]["ok"])
+            _write_json(self._request_path(2), {"task": TASK, "dispatch_id": did4, "run_id": rid4, "round": 2})
+            self.assertEqual(host4.poll_once()[0]["status"], "timed_out")
+        for idx in range(100):
+            _write_json(self.root / "dispatch" / TASK / f"review-result-000decoy{idx:03d}.json", {"decoy": idx})
+        # Clear in-memory state to exercise pure disk-only recovery.
+        with review_channel.HostReview._RUN_STATES_LOCK:
+            review_channel.HostReview._RUN_STATES.clear()
+        prep4 = worker.PreparedRun(
+            root=self.root, run_dir=self.root / "run" / "workers" / rid4, run_id=rid4,
+            route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+            prompt="", group=None, config_digest=agents_config.resolve(self.root).config_digest, l1_bytes=0, gates=(), dispatch_id=did4, head_hash=None,
+        )
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did4, rid4, f"reviews/{did4}.json"))
+        self.assertIsNone(worker._round_report(prep4))
+        # Even if .bridge-state.json AND review-result-2.json were removed while >128 files exist, incomplete disk scan fails closed.
+        (self.root / "dispatch" / TASK / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
+        self._receipt_path(2).unlink(missing_ok=True)
+        for idx in range(40):
+            (self.root / "dispatch" / TASK / f"junk-{idx:03d}.txt").write_text("x", encoding="utf-8")
+        self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did4, rid4, f"reviews/{did4}.json"))
+
+        # F-06: corrupt .codist/agents.json after PreparedRun built does NOT crash execute_prepared; DoneEnvelope still delivered and review requests fail with config_drift.
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            confirm_discipline(repo)
+            _write_json(repo / ".codist" / "agents.json", {
+                "review": [{"channel": "fake", "provider": "offline", "model": "rev", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                "worker": {"code": [{"channel": "fake", "provider": "offline", "model": "wrk", "effort": "high", "priority": 1, "timeout_s": 10}]},
+            })
+            _build_task_bundle(repo, TASK)
+            run_dir = repo / "run" / "workers" / "run-cfg-err"
+            prep_cfg = worker.PreparedRun(
+                root=repo, run_dir=run_dir, run_id="run-cfg-err",
+                route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                prompt="cfg err",
+                group={"channel": "fake", "provider": "offline", "model": "wrk", "effort": "high", "priority": 1, "timeout_s": 10},
+                config_digest=agents_config.resolve(repo).config_digest, l1_bytes=32, gates=(), dispatch_id="D-cfg-err", head_hash=None,
+            )
+            (repo / ".codist" / "agents.json").write_text("{corrupt json", encoding="utf-8")
+            with patch.object(channel_adapter, "execute", return_value=channel_adapter.ExecResult(True, "succeeded", exit_code=0)):
+                out_cfg = worker.execute_prepared(prep_cfg, self.clock)
+            self.assertEqual(out_cfg["terminal_state"], "ready_to_accept")
+            self.assertTrue((run_dir / "inbox" / "run-cfg-err.done.json").is_file())
+            bad_cfg_host = review_channel.HostReview(repo, task=TASK, dispatch_id="D-cfg-err2", run_id="run-cfg-err2", now=self.clock, auto_start=False)
+            _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": "D-cfg-err2", "run_id": "run-cfg-err2", "round": 1})
+            c_res = bad_cfg_host.poll_once()
+            self.assertEqual((c_res[0]["ok"], c_res[0]["status"], c_res[0]["reason"]), (False, "failed", "config_drift"))
+            self.assertEqual(bad_cfg_host.launch_count, 0)
+
+        # F-07: non-matching directory flood capped at _BRIDGE_MAX_DIR_ENTRIES AND valid round request is NOT starved behind seen bogus files.
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            confirm_discipline(repo)
+            _write_json(repo / ".codist" / "agents.json", {
+                "review": [{"channel": "fake", "provider": "offline", "model": "scan-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                "max_self_review_rounds": 2,
+            })
+            _build_task_bundle(repo, TASK)
+            tdir = repo / "dispatch" / TASK
+            for idx in range(200):
+                (tdir / f"note-{idx:03d}.txt").write_text("junk", encoding="utf-8")
+            scan_host = review_channel.HostReview(
+                repo, task=TASK, dispatch_id="D-scan", run_id="run-scan",
+                max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+            )
+            orig_scandir = os.scandir
+            seen_entries = [0]
+
+            class _CountingScan:
+                def __init__(self, it):
+                    self._it = it
+                def __enter__(self):
+                    self._it.__enter__()
+                    return self
+                def __exit__(self, *a):
+                    return self._it.__exit__(*a)
+                def __iter__(self):
+                    for e in self._it:
+                        seen_entries[0] += 1
+                        yield e
+
+            with patch.object(review_channel.os, "scandir", side_effect=lambda p: _CountingScan(orig_scandir(p))):
+                self.assertEqual(scan_host.poll_once(), [])
+            self.assertLessEqual(seen_entries[0], review_channel._BRIDGE_MAX_DIR_ENTRIES + 1)
+            self.assertGreater(scan_host.overflow_dropped, 0)
+            # Drop valid review-request-1.json amidst the 200 non-matching files -> MUST still be discovered and executed without starvation.
+            _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": "D-scan", "run_id": "run-scan", "round": 1})
+            with patch.object(channel_adapter, "_default", adapter):
+                found_res = scan_host.poll_once()
+            self.assertEqual(len(found_res), 1)
+            self.assertTrue(found_res[0]["ok"], found_res[0])
+
+        # F-09: git archive TimeoutExpired converts to snapshot_unavailable receipt and deduplicates (never duplicate rejection on next poll).
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            confirm_discipline(repo)
+            _write_json(repo / ".codist" / "agents.json", {"review": [{"channel": "fake", "provider": "offline", "model": "to-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}]})
+            _build_task_bundle(repo, TASK)
+            (repo / "src" / "codist").mkdir(parents=True)
+            to_host = review_channel.HostReview(repo, task=TASK, dispatch_id="D-snap-to", run_id="run-snap-to", now=self.clock, auto_start=False)
+            _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": "D-snap-to", "run_id": "run-snap-to", "round": 1})
+            with patch.object(review_channel, "_snapshot_code_dir", side_effect=subprocess.TimeoutExpired(["git"], 30)):
+                to_res = to_host.poll_once()
+            self.assertEqual((to_res[0]["ok"], to_res[0]["status"], to_res[0]["reason"]), (False, "failed", "snapshot_unavailable"))
+            self.assertEqual(to_host.launch_count, 0)
+            self.assertEqual(to_host.poll_once(), [])
+
+        # F-10 (probe: null -> failed/malformed_report without AttributeError) & F-11 (post-publish tamper -> E_SEGMENT_TAMPERED/malformed_report).
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            confirm_discipline(repo)
+            _write_json(repo / ".codist" / "agents.json", {"review": [{"channel": "fake", "provider": "offline", "model": "pub-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}]})
+            _build_task_bundle(repo, TASK)
+
+            def null_probe_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                rep = cwd / "reviews" / "D-null-probe.json"
+                rep.parent.mkdir(parents=True, exist_ok=True)
+                tmp_src = rep.parent / ".stage-null.tmp"
+                tmp_src.write_text(json.dumps({"rubric": {"run_channel": {"probe": None}}}), encoding="utf-8")
+                review_channel.rename_no_clobber(tmp_src, rep)
+                return 0, "{}", ""
+
+            np_host = review_channel.HostReview(repo, task=TASK, dispatch_id="D-null-probe", run_id="run-null-probe", now=self.clock, runner=null_probe_runner, auto_start=False)
+            _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": "D-null-probe", "run_id": "run-null-probe", "round": 1})
+            np_res = np_host.poll_once()
+            self.assertEqual((np_res[0]["ok"], np_res[0]["status"], np_res[0]["reason"]), (False, "failed", "malformed_report"))
+
+            def tamper_after_publish_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                res = _in_process_review_runner(argv, cwd)
+                rep = cwd / "reviews" / "D-pub-tamper.json"
+                rep.write_bytes(rep.read_bytes() + b" ")
+                return res
+
+            tp_host = review_channel.HostReview(repo, task=TASK, dispatch_id="D-pub-tamper", run_id="run-pub-tamper", now=self.clock, runner=tamper_after_publish_runner, auto_start=False)
+            _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": "D-pub-tamper", "run_id": "run-pub-tamper", "round": 1})
+            with patch.object(channel_adapter, "_default", adapter):
+                tp_res = tp_host.poll_once()
+            self.assertEqual((tp_res[0]["ok"], tp_res[0]["status"], tp_res[0]["code"], tp_res[0]["reason"]),
+                             (False, "failed", "E_SEGMENT_TAMPERED", "malformed_report"))
+            self.assertIsNone(tp_res[0]["report"])
+            self.assertIsNone(tp_res[0]["report_sha256"])
+            self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, "D-pub-tamper", "run-pub-tamper", "reviews/D-pub-tamper.json"))
+
+    def test_r3_f02_f04_f07_f12_closure_hardening(self) -> None:
+        """Round-3 closure fixes: F-02 prepare-stage exec digest, F-04 sync state persist before launch, F-07 round-33 cursor scan, F-12 subprocess config_drift reason."""
+        from tests import test_worker_entry as worker_mod
+
+        with self.subTest(finding="F-02"):
+            # F-02 (P1, R20): PreparedRun pins full execution digest at prepare() time; mutating argv before HostReview.for_run() rejects with config_drift and zero launches.
+            fixture = worker_mod.WorkerEntry("test_code_context_excludes_unrelated_tasks")
+            fixture.setUp()
+            self.addCleanup(fixture.doCleanups)
+            fixture.code_fixture()
+            cli_rev = {
+                "channel": "custom-cli", "provider": "offline-cli", "model": "prep-m1",
+                "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+                "argv": [sys.executable, "-c", "print('a')"],
+            }
+            orig_agents = {
+                "review": [cli_rev],
+                "worker": {"code": [{"channel": "fake", "provider": "offline", "model": "wrk-m", "effort": "high", "priority": 1, "timeout_s": 10}]},
+                "max_self_review_rounds": 3,
+            }
+            _write_json(fixture.root / ".codist" / "agents.json", orig_agents)
+            with patch.dict(os.environ, {"CODIST_HOME": str(self.codist_home)}):
+                prepared_f02 = worker.prepare(fixture.root, lambda: worker_mod.NOW, dispatch_id="D-prep-argv", run_id="run-prep-argv")
+                self.assertIsNotNone(getattr(prepared_f02, "exec_config_digests", None))
+                pub_digest = prepared_f02.config_digest
+                drifted_agents = {**orig_agents, "review": [{**cli_rev, "argv": [sys.executable, "-c", "print('b')"]}]}
+                _write_json(fixture.root / ".codist" / "agents.json", drifted_agents)
+                self.assertEqual(agents_config.resolve(fixture.root).config_digest, pub_digest)
+                host_f02 = review_channel.HostReview.for_run(prepared_f02, now=self.clock)
+                self.assertIsInstance(host_f02, review_channel.HostReview)
+                target_f02 = prepared_f02.route["target"]
+                _write_json(fixture.root / "dispatch" / target_f02 / "review-request-1.json", {
+                    "task": target_f02, "dispatch_id": "D-prep-argv", "run_id": "run-prep-argv", "round": 1,
+                })
+                f02_res = host_f02.poll_once()
+            self.assertEqual(len(f02_res), 1)
+            self.assertEqual(
+                (f02_res[0]["ok"], f02_res[0]["status"], f02_res[0]["code"], f02_res[0]["error_kind"], f02_res[0]["reason"]),
+                (False, "failed", "E_FIELD_OUT_OF_RANGE", "business_reject", "config_drift"),
+            )
+            self.assertEqual(host_f02.launch_count, 0)
+            self.assertFalse((fixture.root / "reviews" / "D-prep-argv.json").exists())
+
+        with self.subTest(finding="F-04"):
+            # F-04 (P1): round>=2 MUST synchronously persist .bridge-state.json before launch; persist failure rejects launch, writes failed receipt, and blocks earlier round even after memory loss.
+            with patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")):
+                self._seed_fake_repo(model="sync-state", max_rounds=3)
+                adapter = FakeAdapter(baseline_answer())
+                did4a, rid4a = "D-f04-allfail", "run-f04-allfail"
+                host4a = review_channel.HostReview(
+                    self.root, task=TASK, dispatch_id=did4a, run_id=rid4a,
+                    now=self.clock, runner=_in_process_review_runner, auto_start=False,
+                )
+                with patch.object(channel_adapter, "_default", adapter):
+                    _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did4a, "run_id": rid4a, "round": 1})
+                    self.assertTrue(host4a.poll_once()[0]["ok"])
+                    self.assertEqual(host4a.launch_count, 1)
+                    _write_json(self._request_path(2), {"task": TASK, "dispatch_id": did4a, "run_id": rid4a, "round": 2})
+                    with patch("os.replace", side_effect=OSError("disk full")):
+                        r2_fail = host4a.poll_once()
+                self.assertEqual(len(r2_fail), 1)
+                self.assertEqual(host4a.launch_count, 1, "round 2 must not launch when .bridge-state.json fails to persist")
+                self.assertEqual((r2_fail[0]["ok"], r2_fail[0]["status"], r2_fail[0]["code"], r2_fail[0]["error_kind"], r2_fail[0]["reason"]),
+                                 (False, "failed", "E_INTERNAL", "system_fault", "state_persist_failed"))
+                with review_channel.HostReview._RUN_STATES_LOCK:
+                    review_channel.HostReview._RUN_STATES.clear()
+                prep4a = worker.PreparedRun(
+                    root=self.root, run_dir=self.root / "run" / "workers" / rid4a, run_id=rid4a,
+                    route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                    prompt="", group=None, config_digest=agents_config.resolve(self.root).config_digest, l1_bytes=0, gates=(), dispatch_id=did4a, head_hash=None,
+                )
+                self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did4a, rid4a, f"reviews/{did4a}.json"))
+                self.assertIsNone(worker._round_report(prep4a))
+
+                # Subcase: only .bridge-state.json fails to replace, so review-result-2.json persists and blocks round 1 even if request-2 is gone and memory is cleared.
+                did4b, rid4b = "D-f04-stateonly", "run-f04-stateonly"
+                for f in (self.root / "dispatch" / TASK).glob("review-*.json"):
+                    f.unlink(missing_ok=True)
+                (self.root / "dispatch" / TASK / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
+                host4b = review_channel.HostReview(
+                    self.root, task=TASK, dispatch_id=did4b, run_id=rid4b,
+                    now=self.clock, runner=_in_process_review_runner, auto_start=False,
+                )
+                orig_replace = os.replace
+
+                def fail_state_only(src, dst, *a, **kw):
+                    if str(dst).endswith(review_channel._BRIDGE_STATE_NAME):
+                        raise OSError("state file locked")
+                    return orig_replace(src, dst, *a, **kw)
+
+                with patch.object(channel_adapter, "_default", adapter):
+                    _write_json(self._request_path(1), {"task": TASK, "dispatch_id": did4b, "run_id": rid4b, "round": 1})
+                    self.assertTrue(host4b.poll_once()[0]["ok"])
+                    _write_json(self._request_path(2), {"task": TASK, "dispatch_id": did4b, "run_id": rid4b, "round": 2})
+                    with patch("os.replace", side_effect=fail_state_only):
+                        r2b = host4b.poll_once()
+                self.assertEqual(host4b.launch_count, 1)
+                self.assertEqual((r2b[0]["status"], r2b[0]["reason"]), ("failed", "state_persist_failed"))
+                self.assertTrue(self._receipt_path(2).is_file())
+                self._request_path(2).unlink(missing_ok=True)
+                with review_channel.HostReview._RUN_STATES_LOCK:
+                    review_channel.HostReview._RUN_STATES.clear()
+                self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did4b, rid4b, f"reviews/{did4b}.json"))
+
+        with self.subTest(finding="F-07"):
+            # F-07 (P2, R21): max_rounds > 32 advances bounded round cursor across polls so round 33 is discovered behind >128 junk files without unbounded scandir.
+            with patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")), TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "r33-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 35,
+                })
+                _build_task_bundle(repo, TASK)
+                tdir = repo / "dispatch" / TASK
+                for idx in range(200):
+                    (tdir / f"000-junk-{idx:03d}.txt").write_text("x", encoding="utf-8")
+                did33, rid33 = "D-r33", "run-r33"
+                _write_json(tdir / "review-request-33.json", {"task": TASK, "dispatch_id": did33, "run_id": rid33, "round": 33})
+
+                def r33_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                    rep = cwd / "reviews" / f"{did33}-r33.json"
+                    rep.parent.mkdir(parents=True, exist_ok=True)
+                    tmp_src = rep.parent / ".stage-r33.tmp"
+                    tmp_src.write_text(json.dumps({"schema": review_schema.SCHEMA, "type": "code"}), encoding="utf-8")
+                    review_channel.rename_no_clobber(tmp_src, rep)
+                    return 0, "{}", ""
+
+                host33 = review_channel.HostReview(
+                    repo, task=TASK, dispatch_id=did33, run_id=rid33,
+                    now=self.clock, runner=r33_runner, auto_start=False,
+                )
+                orig_scandir = os.scandir
+                per_poll_counts: list[int] = []
+                collected: list[dict] = []
+
+                class _CountedScan:
+                    def __init__(self, it):
+                        self._it = it
+                        self._n = 0
+                    def __enter__(self):
+                        self._it.__enter__()
+                        return self
+                    def __exit__(self, *a):
+                        per_poll_counts.append(self._n)
+                        return self._it.__exit__(*a)
+                    def __iter__(self):
+                        for e in self._it:
+                            self._n += 1
+                            yield e
+
+                with patch.object(review_channel.os, "scandir", side_effect=lambda p: _CountedScan(orig_scandir(p))):
+                    for _ in range(3):
+                        collected.extend(host33.poll_once())
+                        if collected:
+                            break
+                self.assertEqual(len(collected), 1, f"round 33 was not accepted within bounded polls: {collected}")
+                self.assertTrue(collected[0]["ok"], collected[0])
+                self.assertEqual((collected[0]["status"], collected[0]["round"], collected[0]["report"]),
+                                 ("completed", 33, f"reviews/{did33}-r33.json"))
+                self.assertEqual(host33.launch_count, 1)
+                self.assertTrue(per_poll_counts and all(n <= review_channel._BRIDGE_MAX_DIR_ENTRIES + 1 for n in per_poll_counts), per_poll_counts)
+
+        with self.subTest(finding="F-12"):
+            # F-12 (P2): isolated subprocess config_drift writes structured reason to meta_out and maps to business_reject/config_drift, distinguishable from input_error/input_incomplete.
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                cli_g = {
+                    "channel": "custom-cli", "provider": "offline-cli", "model": "sub-drift",
+                    "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+                    "argv": [sys.executable, "-c", "print('orig')"],
+                }
+                _write_json(repo / ".codist" / "agents.json", {"review": [cli_g], "max_self_review_rounds": 3})
+                _build_task_bundle(repo, TASK)
+                sub_host = review_channel.HostReview(
+                    repo, task=TASK, dispatch_id="D-sub-drift", run_id="run-sub-drift",
+                    now=self.clock, auto_start=False,
+                )
+                self.addCleanup(sub_host.close)
+                _write_json(repo / ".codist" / "agents.json", {"review": [{**cli_g, "argv": [sys.executable, "-c", "print('drifted')"]}], "max_self_review_rounds": 3})
+                _write_json(repo / "dispatch" / TASK / "review-request-1.json", {
+                    "task": TASK, "dispatch_id": "D-sub-drift", "run_id": "run-sub-drift", "round": 1,
+                })
+                with patch.object(sub_host, "_config_drifted", return_value=False):
+                    drift_sub = sub_host.poll_once()
+                self.assertEqual(sub_host.launch_count, 1)
+                self.assertEqual(len(drift_sub), 1)
+                self.assertEqual(
+                    (drift_sub[0]["ok"], drift_sub[0]["status"], drift_sub[0]["code"], drift_sub[0]["error_kind"], drift_sub[0]["reason"]),
+                    (False, "failed", "E_FIELD_OUT_OF_RANGE", "business_reject", "config_drift"),
+                )
+
+                # Compare with a real E_FIELD_OUT_OF_RANGE input error (bad bundle timestamp) through the same isolated subprocess path.
+                _write_json(repo / ".codist" / "agents.json", {"review": [cli_g], "max_self_review_rounds": 3})
+                bundle_path = repo / code_bundle.task_path(TASK)
+                bad_bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+                bad_bundle["at"] = "not-an-offset-time"
+                _write_json(bundle_path, bad_bundle)
+                (repo / "dispatch" / TASK / "review-request-1.json").unlink(missing_ok=True)
+                (repo / "dispatch" / TASK / "review-result-1.json").unlink(missing_ok=True)
+                in_host = review_channel.HostReview(
+                    repo, task=TASK, dispatch_id="D-sub-input", run_id="run-sub-input",
+                    now=self.clock, auto_start=False,
+                )
+                self.addCleanup(in_host.close)
+                _write_json(repo / "dispatch" / TASK / "review-request-1.json", {
+                    "task": TASK, "dispatch_id": "D-sub-input", "run_id": "run-sub-input", "round": 1,
+                })
+                input_sub = in_host.poll_once()
+                self.assertEqual(in_host.launch_count, 1)
+                self.assertEqual(len(input_sub), 1)
+                self.assertEqual(
+                    (input_sub[0]["ok"], input_sub[0]["status"], input_sub[0]["code"], input_sub[0]["error_kind"], input_sub[0]["reason"]),
+                    (False, "failed", "E_FIELD_OUT_OF_RANGE", "input_error", "input_incomplete"),
+                )
+                self.assertNotEqual((drift_sub[0]["error_kind"], drift_sub[0]["reason"]), (input_sub[0]["error_kind"], input_sub[0]["reason"]))
+
+    def test_r4_f01_f02_f03_f05_f06_hardening(self) -> None:
+        """Round-4 delta fixes: F-01 pinned commit OID for self-hosted snapshot, F-02 recreated HostReview idempotency, F-03 session_limit_exceeded disk receipt, F-05 incomplete scan fail-closed with stale non-zero state, F-06 single-source _exec_config_digest."""
+        import tarfile
+        from tests import test_worker_entry as worker_mod
+
+        with self.subTest(finding="F-01"):
+            # F-01 (P1, R20): PreparedRun & HostReview pin commit OID before worker execution; subsequent HEAD advance still archives the pinned OID (not literal HEAD).
+            fixture = worker_mod.WorkerEntry("test_code_context_excludes_unrelated_tasks")
+            fixture.setUp()
+            self.addCleanup(fixture.doCleanups)
+            fixture.code_fixture()
+            _write_json(fixture.root / ".codist" / "agents.json", {
+                "review": [{"channel": "fake", "provider": "offline", "model": "pin-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                "worker": {"code": [{"channel": "fake", "provider": "offline", "model": "wrk-m", "effort": "high", "priority": 1, "timeout_s": 10}]},
+            })
+            oid_a, oid_b = "a" * 40, "b" * 40
+            selfhost_pkg = fixture.root / "src" / "codist"
+            selfhost_pkg.mkdir(parents=True, exist_ok=True)
+            (selfhost_pkg / "review.py").write_text("# dirty\n", encoding="utf-8")
+            rev_calls: list[list[str]] = []
+            archive_cmds: list[list[str]] = []
+            buf = io.BytesIO()
+            with tarfile.open(fileobj=buf, mode="w:") as tar:
+                for arcname, content in (("src/codist/review.py", b"# oid-a\n"), ("scripts/dispatch_session.py", b"# dsh-a\n")):
+                    info = tarfile.TarInfo(arcname)
+                    info.size = len(content)
+                    tar.addfile(info, io.BytesIO(content))
+            head_ref = [oid_a]
+
+            def fake_git(cmd, **kw):
+                if cmd[:2] == ["git", "rev-parse"]:
+                    rev_calls.append(list(cmd))
+                    return subprocess.CompletedProcess(cmd, 0, head_ref[0] + "\n", "")
+                if cmd[:2] == ["git", "archive"]:
+                    archive_cmds.append(list(cmd))
+                    return subprocess.CompletedProcess(cmd, 0, buf.getvalue(), b"")
+                raise AssertionError(f"unexpected git call: {cmd}")
+
+            with (
+                patch.dict(os.environ, {"CODIST_HOME": str(self.codist_home)}),
+                patch.object(review_channel, "subprocess", subprocess),
+                patch.object(review_channel.subprocess, "run", side_effect=fake_git),
+                patch.object(review_channel, "_PKG_DIR", selfhost_pkg),
+            ):
+                prep = worker.prepare(fixture.root, lambda: worker_mod.NOW, dispatch_id="D-oid", run_id="run-oid")
+                self.assertEqual(getattr(prep, "code_commit", None), oid_a)
+                # Advance HEAD to oid_b AFTER prepare and BEFORE host bridge archives code.
+                head_ref[0] = oid_b
+                host = review_channel.HostReview.for_run(prep, now=self.clock)
+                self.addCleanup(host.close)
+                self.assertEqual(archive_cmds, [], "archive must remain lazy until review is requested")
+                code_root = host._ensure_code_root()
+                self.assertEqual((code_root / "codist" / "review.py").read_text(encoding="utf-8"), "# oid-a\n")
+            self.assertEqual(len(archive_cmds), 1)
+            self.assertIn(oid_a, archive_cmds[0])
+            self.assertNotIn("HEAD", archive_cmds[0])
+            self.assertNotIn(oid_b, archive_cmds[0])
+
+        with self.subTest(finding="F-02"):
+            # F-02 (P2): Recreating HostReview for the same (root, task, dispatch_id, run_id) after round 1 completed must NOT relaunch or clobber completed receipt.
+            with patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")):
+                self._seed_fake_repo(model="recreate-m", max_rounds=3)
+                adapter = FakeAdapter(baseline_answer())
+                did2, rid2 = "D-recreate-01", "run-recreate-01"
+                host1 = review_channel.HostReview(
+                    self.root, task=TASK, dispatch_id=did2, run_id=rid2,
+                    now=self.clock, runner=_in_process_review_runner, auto_start=False,
+                )
+                req1 = self._request_path(1)
+                _write_json(req1, {"task": TASK, "dispatch_id": did2, "run_id": rid2, "round": 1})
+                with patch.object(channel_adapter, "_default", adapter):
+                    r1 = host1.poll_once()
+                self.assertTrue(r1[0]["ok"])
+                self.assertEqual(host1.launch_count, 1)
+                orig_rcpt_bytes = self._receipt_path(1).read_bytes()
+                with review_channel.HostReview._RUN_STATES_LOCK:
+                    review_channel.HostReview._RUN_STATES.clear()
+                host2 = review_channel.HostReview(
+                    self.root, task=TASK, dispatch_id=did2, run_id=rid2,
+                    now=self.clock, runner=_in_process_review_runner, auto_start=False,
+                )
+                with patch.object(channel_adapter, "_default", adapter):
+                    # Untouched request from completed round -> silent no-op, 0 launches.
+                    self.assertEqual(host2.poll_once(), [])
+                    self.assertEqual(host2.launch_count, 0)
+                    # Rewritten duplicate request on recreated bridge -> rejected to .rejected.json, 0 launches, primary completed intact.
+                    _write_json(req1, {"task": TASK, "dispatch_id": did2, "run_id": rid2, "round": 1, "type": "code"})
+                    dup_res = host2.poll_once()
+                self.assertEqual(len(dup_res), 1)
+                self.assertEqual((dup_res[0]["ok"], dup_res[0]["status"], dup_res[0]["code"], dup_res[0]["reason"]),
+                                 (False, "rejected", "E_FIELD_OUT_OF_RANGE", "cold_recovery_resubmit"))
+                self.assertEqual(host2.launch_count, 0)
+                self.assertEqual(self._receipt_path(1).read_bytes(), orig_rcpt_bytes)
+                self.assertTrue((self.root / "dispatch" / TASK / "review-result-1.rejected.json").is_file())
+                self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did2, rid2, f"reviews/{did2}.json"))
+                self.assertEqual(host2._state["confirmed"], {}, "cold recovery must not promote writable task-dir receipt into host confirmed")
+
+                # F-02 (round > 32 behind >128 junk files): cold rebuild with round 33 & 34 done (latest=34) must NEVER relaunch round 33.
+                with TemporaryDirectory() as tmp33:
+                    repo33 = Path(tmp33).resolve()
+                    confirm_discipline(repo33)
+                    _write_json(repo33 / ".codist" / "agents.json", {
+                        "review": [{"channel": "fake", "provider": "offline", "model": "r33-dup", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                        "max_self_review_rounds": 35,
+                    })
+                    _build_task_bundle(repo33, TASK)
+                    tdir33 = repo33 / "dispatch" / TASK
+                    for idx in range(180):
+                        (tdir33 / f"000-junk-{idx:03d}.txt").write_text("x", encoding="utf-8")
+                    did33, rid33 = "D-r33-cold", "run-r33-cold"
+
+                    def r33_r34_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                        rep_rel = argv[argv.index("--report") + 1]
+                        rep = cwd / rep_rel
+                        rep.parent.mkdir(parents=True, exist_ok=True)
+                        tmp_src = rep.parent / f".stage-{rep.stem}.tmp"
+                        tmp_src.write_text(json.dumps({"schema": review_schema.SCHEMA, "type": "code"}), encoding="utf-8")
+                        review_channel.rename_no_clobber(tmp_src, rep)
+                        return 0, "{}", ""
+
+                    h33 = review_channel.HostReview(repo33, task=TASK, dispatch_id=did33, run_id=rid33, now=self.clock, runner=r33_r34_runner, auto_start=False)
+                    _write_json(tdir33 / "review-request-33.json", {"task": TASK, "dispatch_id": did33, "run_id": rid33, "round": 33})
+                    _write_json(tdir33 / "review-request-34.json", {"task": TASK, "dispatch_id": did33, "run_id": rid33, "round": 34})
+                    for _ in range(3):
+                        h33.poll_once()
+                    self.assertEqual(h33.launch_count, 2)
+                    orig_r33_bytes = (tdir33 / "review-result-33.json").read_bytes()
+                    with review_channel.HostReview._RUN_STATES_LOCK:
+                        review_channel.HostReview._RUN_STATES.clear()
+                    h33_rebuilt = review_channel.HostReview(repo33, task=TASK, dispatch_id=did33, run_id=rid33, now=self.clock, runner=r33_r34_runner, auto_start=False)
+                    for _ in range(3):
+                        self.assertEqual(h33_rebuilt.poll_once(), [])
+                    self.assertEqual(h33_rebuilt.launch_count, 0)
+                    self.assertEqual((tdir33 / "review-result-33.json").read_bytes(), orig_r33_bytes)
+                    _write_json(tdir33 / "review-request-33.json", {"task": TASK, "dispatch_id": did33, "run_id": rid33, "round": 33, "type": "code"})
+                    dup33: list[dict] = []
+                    for _ in range(3):
+                        dup33.extend(h33_rebuilt.poll_once())
+                    self.assertEqual(len(dup33), 1)
+                    self.assertEqual((dup33[0]["ok"], dup33[0]["status"], dup33[0]["code"]), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+                    self.assertEqual(h33_rebuilt.launch_count, 0)
+                    self.assertEqual((tdir33 / "review-result-33.json").read_bytes(), orig_r33_bytes)
+                    self.assertTrue((tdir33 / "review-result-33.rejected.json").is_file())
+
+        with self.subTest(finding="F-03"):
+            # F-03 (P2): Quota-exhausted notifications are tracked per distinct round so rewriting round 1 never starves round 2 or causes repeated reads.
+            with patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")), TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "lim-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 2,
+                })
+                _build_task_bundle(repo, TASK)
+                did3, rid3 = "D-quota-01", "run-quota-01"
+                q_host = review_channel.HostReview(
+                    repo, task=TASK, dispatch_id=did3, run_id=rid3,
+                    max_rounds=2, now=self.clock, runner=_in_process_review_runner, auto_start=False,
+                )
+                for idx in range(q_host.max_session_requests + 5):
+                    _write_json(repo / "dispatch" / TASK / f"review-request-bad{idx:03d}.json", {"bad": idx})
+                self.assertEqual(len(q_host.poll_once()), q_host.max_session_requests)
+                self.assertEqual(q_host.poll_once(), [])
+                legit_req = repo / "dispatch" / TASK / "review-request-1.json"
+                _write_json(legit_req, {"task": TASK, "dispatch_id": did3, "run_id": rid3, "round": 1})
+                legit_sha = hashlib.sha256(legit_req.read_bytes()).hexdigest()
+                quota_res = q_host.poll_once()
+                self.assertEqual(len(quota_res), 1)
+                self.assertEqual((quota_res[0]["ok"], quota_res[0]["status"], quota_res[0]["code"], quota_res[0]["reason"]),
+                                 (False, "rejected", "E_FIELD_OUT_OF_RANGE", "session_limit_exceeded"))
+                self.assertEqual(q_host.launch_count, 0)
+                rcpt_file = repo / "dispatch" / TASK / "review-result-1.json"
+                self.assertTrue(rcpt_file.is_file(), "worker must observe on-disk rejection receipt when session quota is exhausted")
+                disk_doc, _, _ = review_channel.read_bridge_receipt(rcpt_file)
+                self.assertTrue(review_channel.bridge_receipt_matches(disk_doc, dispatch_id=did3, run_id=rid3, round_num=1, request_sha256=legit_sha))
+                self.assertEqual(disk_doc["reason"], "session_limit_exceeded")
+                # Rewrite round 1 request, then submit round 2 request -> round 1's single receipt MUST update to match new sha256 AND round 2 MUST still get its own on-disk receipt with no repeated reads.
+                _write_json(legit_req, {"task": TASK, "dispatch_id": did3, "run_id": rid3, "round": 1, "type": "code"})
+                legit_sha_v2 = hashlib.sha256(legit_req.read_bytes()).hexdigest()
+                quota_res1_v2 = q_host.poll_once()
+                self.assertEqual(len(quota_res1_v2), 1)
+                disk_doc1_v2, _, _ = review_channel.read_bridge_receipt(rcpt_file)
+                self.assertTrue(review_channel.bridge_receipt_matches(disk_doc1_v2, dispatch_id=did3, run_id=rid3, round_num=1, request_sha256=legit_sha_v2))
+                self.assertEqual(disk_doc1_v2["reason"], "session_limit_exceeded")
+                legit_req2 = repo / "dispatch" / TASK / "review-request-2.json"
+                _write_json(legit_req2, {"task": TASK, "dispatch_id": did3, "run_id": rid3, "round": 2})
+                legit_sha2 = hashlib.sha256(legit_req2.read_bytes()).hexdigest()
+                quota_res2 = q_host.poll_once()
+                self.assertEqual(len(quota_res2), 1)
+                self.assertEqual(quota_res2[0]["reason"], "session_limit_exceeded")
+                rcpt_file2 = repo / "dispatch" / TASK / "review-result-2.json"
+                self.assertTrue(rcpt_file2.is_file(), "round 2 must still receive on-disk quota receipt after round 1 rewrite")
+                disk_doc2, _, _ = review_channel.read_bridge_receipt(rcpt_file2)
+                self.assertTrue(review_channel.bridge_receipt_matches(disk_doc2, dispatch_id=did3, run_id=rid3, round_num=2, request_sha256=legit_sha2))
+                self.assertEqual(q_host.poll_once(), [])
+
+        with self.subTest(finding="F-05"):
+            # F-05 (P2): Incomplete scan (>128 entries) MUST fail closed BOTH after _RUN_STATES clear AND after cold HostReview rebuild.
+            with patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")), TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "inc-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did5, rid5 = "D-inc-state", "run-inc-state"
+                h5 = review_channel.HostReview(
+                    repo, task=TASK, dispatch_id=did5, run_id=rid5,
+                    now=self.clock, runner=_in_process_review_runner, auto_start=False,
+                )
+                with patch.object(channel_adapter, "_default", adapter):
+                    _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": did5, "run_id": rid5, "round": 1})
+                    self.assertTrue(h5.poll_once()[0]["ok"])
+                tdir5 = repo / "dispatch" / TASK
+                for idx in range(150):
+                    (tdir5 / f"000-junk-{idx:03d}.txt").write_text("x", encoding="utf-8")
+                _write_json(tdir5 / "review-request-3.json", {"task": TASK, "dispatch_id": did5, "run_id": rid5, "round": 3})
+                with patch("os.replace", side_effect=OSError("disk full")):
+                    self.assertEqual(h5.poll_once()[0]["reason"], "state_persist_failed")
+                # .bridge-state.json still holds stale latest_round=1; memory state lost -> incomplete scan MUST reject round 1!
+                self.assertEqual(json.loads((tdir5 / review_channel._BRIDGE_STATE_NAME).read_bytes())["latest_round"], 1)
+                with review_channel.HostReview._RUN_STATES_LOCK:
+                    review_channel.HostReview._RUN_STATES.clear()
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did5, rid5, f"reviews/{did5}.json"))
+                # Cold rebuild of HostReview registers non-empty state, yet MUST preserve incomplete-scan fail-closed.
+                h5_rebuilt = review_channel.HostReview(repo, task=TASK, dispatch_id=did5, run_id=rid5, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did5, rid5, f"reviews/{did5}.json"))
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did5, rid5, f"reviews/{did5}.json", bridge=h5_rebuilt))
+
+        with self.subTest(finding="F-06_F-07"):
+            # F-06 (R4) & F-07 (R20): _host_review_cmd embeds immutable _EXEC_DIGEST_SRC from host memory without reading source files from disk at request time.
+            import inspect as _inspect
+            with patch.object(_inspect, "getsource", side_effect=AssertionError("must not read source from writable working tree at request time")):
+                cmd = review_channel._host_review_cmd(Path("."), ["check"], meta_out=None, full_inc="a" * 64, full_noleg="b" * 64)
+            boot_src = cmd[cmd.index("-c") + 1]
+            self.assertIn(review_channel._EXEC_DIGEST_SRC, boot_src)
+            self.assertNotIn("def _d(", boot_src)
+
+        with self.subTest(finding="F-08"):
+            # F-08 (P1, R20): Warm rebuild must preserve existing trusted host confirmed digest and reject when disk receipt conflicts with it.
+            with patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")), TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "trust-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did8, rid8 = "D-f08-trust", "run-f08-trust"
+                h8 = review_channel.HostReview(repo, task=TASK, dispatch_id=did8, run_id=rid8, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                with patch.object(channel_adapter, "_default", adapter):
+                    _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": did8, "run_id": rid8, "round": 1})
+                    self.assertTrue(h8.poll_once()[0]["ok"])
+                trusted_entry = h8._state["confirmed"][1]
+                # Tamper both the report file AND review-result-1.json in writable dispatch dir with a forged digest.
+                rep8 = repo / "reviews" / f"{did8}.json"
+                forged_bytes = rep8.read_bytes() + b" "
+                rep8.write_bytes(forged_bytes)
+                rcpt8_path = repo / "dispatch" / TASK / "review-result-1.json"
+                forged_rcpt = json.loads(rcpt8_path.read_bytes())
+                forged_rcpt["report_sha256"] = hashlib.sha256(forged_bytes).hexdigest()
+                _write_json(rcpt8_path, forged_rcpt)
+                # Warm rebuild preserves trusted_entry (never overwritten by forged disk receipt) and rejects via conflict.
+                h8_warm = review_channel.HostReview(repo, task=TASK, dispatch_id=did8, run_id=rid8, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                self.assertEqual(h8_warm._state["confirmed"][1], trusted_entry)
+                self.assertIn(1, h8_warm._state["conflicts"])
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did8, rid8, f"reviews/{did8}.json", bridge=h8_warm))
+
+    def test_r5_f08_f02_f03_final_hardening(self) -> None:
+        """Final round fixes: F-08 cold recovery fail-closed + resubmit receipt, F-02 unindexed invalid redelivery preserves primary receipt, F-03 quota rewrite & >32 rounds notification."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+
+        with self.subTest(finding="F-08"):
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "cold-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did, rid = "D-f08-cold", "run-f08-cold"
+                h1 = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                tdir = repo / "dispatch" / TASK
+                req1 = tdir / "review-request-1.json"
+                _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                with patch.object(channel_adapter, "_default", adapter):
+                    r1 = h1.poll_once()
+                self.assertTrue(r1[0]["ok"], r1[0])
+                orig_rcpt1 = (tdir / "review-result-1.json").read_bytes()
+                prep = worker.PreparedRun(
+                    root=repo, run_dir=repo / "run" / "workers" / rid, run_id=rid,
+                    route={"worker_type": "code", "artifact_kind": "code", "stage": "dispatch", "target": TASK, "task_kind": "fix-only"},
+                    prompt="", group=None, config_digest=agents_config.resolve(repo).config_digest, l1_bytes=0, gates=(), dispatch_id=did, head_hash=None,
+                )
+                self.assertTrue(review_channel.bridge_report_allowed(repo, TASK, did, rid, f"reviews/{did}.json"))
+                self.assertIsNotNone(worker._round_report(prep))
+
+                # Clear memory state to simulate host restart: disk completed receipt + report MUST be rejected for closure.
+                with review_channel.HostReview._RUN_STATES_LOCK:
+                    review_channel.HostReview._RUN_STATES.clear()
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did, rid, f"reviews/{did}.json"))
+                self.assertIsNone(worker._round_report(prep))
+
+                # Cold rebuild keeps confirmed empty, rejects closure, and delivers a matching distinguishable resubmit receipt when worker re-submits round 1.
+                h2 = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                self.assertEqual(h2._state["confirmed"], {})
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did, rid, f"reviews/{did}.json"))
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did, rid, f"reviews/{did}.json", bridge=h2))
+                self.assertIsNone(worker._round_report(prep, bridge=h2))
+
+                _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1, "type": "code"})
+                req1_v2_sha = hashlib.sha256(req1.read_bytes()).hexdigest()
+                with patch.object(channel_adapter, "_default", adapter):
+                    resubmit_res = h2.poll_once()
+                self.assertEqual(len(resubmit_res), 1)
+                self.assertEqual(
+                    (resubmit_res[0]["ok"], resubmit_res[0]["status"], resubmit_res[0]["code"], resubmit_res[0]["error_kind"], resubmit_res[0]["reason"]),
+                    (False, "rejected", "E_FIELD_OUT_OF_RANGE", "business_reject", "cold_recovery_resubmit"),
+                )
+                self.assertEqual(h2.launch_count, 0)
+                self.assertEqual((tdir / "review-result-1.json").read_bytes(), orig_rcpt1)
+                rej1_doc, _, _ = review_channel.read_bridge_receipt(tdir / "review-result-1.rejected.json")
+                self.assertTrue(review_channel.bridge_receipt_matches(rej1_doc, dispatch_id=did, run_id=rid, round_num=1, request_sha256=req1_v2_sha))
+                self.assertEqual(rej1_doc["reason"], "cold_recovery_resubmit")
+
+                # Round 2 on cold-rebuilt host MUST NOT use unconfirmed cold-recovered round 1 report as delta baseline (F-01 + F-08).
+                _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 2})
+                with patch.object(channel_adapter, "_default", adapter):
+                    r2 = h2.poll_once()
+                self.assertEqual(len(r2), 1)
+                self.assertEqual((r2[0]["ok"], r2[0]["status"], r2[0]["code"], r2[0]["error_kind"], r2[0]["reason"]),
+                                 (False, "failed", "E_FIELD_OUT_OF_RANGE", "business_reject", "prior_unconfirmed"))
+                self.assertEqual(h2.launch_count, 0)
+                self.assertFalse(review_channel.bridge_report_allowed(repo, TASK, did, rid, f"reviews/{did}.json", bridge=h2))
+
+        with self.subTest(finding="F-02"):
+            # F-02 (P2): Cold rebuild not indexing round 33 (behind >128 junk files) + invalid missing-field redelivery must write .rejected.json and preserve primary review-result-33.json.
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "f02-inv", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 35,
+                })
+                _build_task_bundle(repo, TASK)
+                tdir = repo / "dispatch" / TASK
+                for idx in range(180):
+                    (tdir / f"000-junk-{idx:03d}.txt").write_text("x", encoding="utf-8")
+                did, rid = "D-f02-inv33", "run-f02-inv33"
+
+                def stub_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                    rep_rel = argv[argv.index("--report") + 1]
+                    rep = cwd / rep_rel
+                    rep.parent.mkdir(parents=True, exist_ok=True)
+                    tmp_src = rep.parent / f".stage-{rep.stem}.tmp"
+                    tmp_src.write_text(json.dumps({"schema": review_schema.SCHEMA, "type": "code"}), encoding="utf-8")
+                    review_channel.rename_no_clobber(tmp_src, rep)
+                    return 0, "{}", ""
+
+                h1 = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=stub_runner, auto_start=False)
+                _write_json(tdir / "review-request-33.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 33})
+                _write_json(tdir / "review-request-34.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 34})
+                for _ in range(3):
+                    h1.poll_once()
+                self.assertEqual(h1.launch_count, 2)
+                orig_r33 = (tdir / "review-result-33.json").read_bytes()
+                with review_channel.HostReview._RUN_STATES_LOCK:
+                    review_channel.HostReview._RUN_STATES.clear()
+                h2 = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=stub_runner, auto_start=False)
+                self.assertNotIn(33, h2._handled_rounds, "round 33 must not be indexed during cold rebuild behind >128 junk files")
+                # Rewrite round 33 request missing required run_id.
+                req33 = tdir / "review-request-33.json"
+                _write_json(req33, {"task": TASK, "dispatch_id": did, "round": 33})
+                bad33_sha = hashlib.sha256(req33.read_bytes()).hexdigest()
+                got: list[dict] = []
+                for _ in range(3):
+                    got.extend(h2.poll_once())
+                    if got:
+                        break
+                self.assertEqual(len(got), 1)
+                self.assertEqual((got[0]["ok"], got[0]["status"], got[0]["code"], got[0]["error_kind"]),
+                                 (False, "rejected", "E_FIELD_OUT_OF_RANGE", "input_error"))
+                self.assertEqual(h2.launch_count, 0)
+                self.assertEqual((tdir / "review-result-33.json").read_bytes(), orig_r33, "primary receipt must not be clobbered by invalid redelivery")
+                rej33_path = tdir / "review-result-33.rejected.json"
+                self.assertTrue(rej33_path.is_file())
+                rej33_doc, _, _ = review_channel.read_bridge_receipt(rej33_path)
+                self.assertTrue(review_channel.bridge_receipt_matches(rej33_doc, dispatch_id=did, run_id=rid, round_num=33, request_sha256=bad33_sha))
+
+        with self.subTest(finding="F-03"):
+            # F-03 (P2): Rewriting an already-notified round overwrites its single rejection receipt to match new sha256; >32 distinct rounds still receive receipts with bounded file count.
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "f03-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 35,
+                })
+                _build_task_bundle(repo, TASK)
+                tdir = repo / "dispatch" / TASK
+                did, rid = "D-f03-quota", "run-f03-quota"
+                q = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, max_rounds=35, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                # Exhaust session quota directly via poll_once on bogus requests.
+                q.max_session_requests = 32
+                for idx in range(36):
+                    _write_json(tdir / f"review-request-bad{idx:03d}.json", {"bad": idx})
+                self.assertEqual(len(q.poll_once()), 32)
+                self.assertEqual(q.poll_once(), [])
+
+                # Notify rounds 1..32, then rewrite round 1 -> round 1's single receipt MUST be overwritten with the new request_sha256.
+                for rd in range(1, 33):
+                    _write_json(tdir / f"review-request-{rd}.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": rd})
+                notified_32: list[dict] = []
+                for _ in range(3):
+                    notified_32.extend(q.poll_once())
+                self.assertEqual(len(notified_32), 32)
+                req1 = tdir / "review-request-1.json"
+                _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1, "type": "code"})
+                sha1_v2 = hashlib.sha256(req1.read_bytes()).hexdigest()
+                rw1: list[dict] = []
+                for _ in range(3):
+                    rw1.extend(q.poll_once())
+                self.assertEqual(len(rw1), 1)
+                doc1_v2, _, _ = review_channel.read_bridge_receipt(tdir / "review-result-1.json")
+                self.assertTrue(review_channel.bridge_receipt_matches(doc1_v2, dispatch_id=did, run_id=rid, round_num=1, request_sha256=sha1_v2))
+                self.assertEqual(doc1_v2["reason"], "session_limit_exceeded")
+
+                # Round 33 (> 32 already-notified rounds) MUST still receive its own on-disk receipt, and rewriting round 33 MUST update it in place.
+                req33 = tdir / "review-request-33.json"
+                _write_json(req33, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 33})
+                sha33_v1 = hashlib.sha256(req33.read_bytes()).hexdigest()
+                res33: list[dict] = []
+                for _ in range(3):
+                    res33.extend(q.poll_once())
+                self.assertEqual(len(res33), 1)
+                self.assertEqual(res33[0]["reason"], "session_limit_exceeded")
+                doc33_v1, _, _ = review_channel.read_bridge_receipt(tdir / "review-result-33.json")
+                self.assertTrue(review_channel.bridge_receipt_matches(doc33_v1, dispatch_id=did, run_id=rid, round_num=33, request_sha256=sha33_v1))
+
+                _write_json(req33, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 33, "type": "code"})
+                sha33_v2 = hashlib.sha256(req33.read_bytes()).hexdigest()
+                res33_v2: list[dict] = []
+                for _ in range(3):
+                    res33_v2.extend(q.poll_once())
+                self.assertEqual(len(res33_v2), 1)
+                doc33_v2, _, _ = review_channel.read_bridge_receipt(tdir / "review-result-33.json")
+                self.assertTrue(review_channel.bridge_receipt_matches(doc33_v2, dispatch_id=did, run_id=rid, round_num=33, request_sha256=sha33_v2))
+                self.assertEqual(doc33_v2["reason"], "session_limit_exceeded")
+                self.assertEqual(q.poll_once(), [])
+                valid_rcpts = sorted(p.name for p in tdir.glob("review-result-*.json") if review_channel._BRIDGE_RES_RE.fullmatch(p.name))
+                self.assertEqual(len(valid_rcpts), 33)
+
+    def test_r6_baseline_findings_hardening(self) -> None:
+        """Round-1 baseline delta fixes: F-01 unconfirmed prior-review blocked, F-02 workspace custom-cli argv blocked, F-03 stale unreadable receipt does not match fixed sha256, F-04 shared state/lock across dual HostReview instances, F-05 restricted ignored_fields prioritized, F-06 seen-cache eviction no-op, F-07 Windows _pid_alive error distinction."""
+        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
+
+        with self.subTest(finding="F-01"):
+            # F-01 (P1): Round 1 timed out with a late report on disk -> Round 2 MUST NOT pass --prior-review or launch delta review on unconfirmed baseline.
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "f01-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did, rid = "D-r6-f01", "run-r6-f01"
+                clk = _FakeClock(datetime.fromisoformat(SEED_AT))
+                seen_args: list[list[str]] = []
+
+                def late_r1_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                    seen_args.append(list(argv))
+                    res = _in_process_review_runner(argv, cwd)
+                    clk.advance(905)
+                    return res
+
+                h = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=clk, runner=late_r1_runner, auto_start=False)
+                tdir = repo / "dispatch" / TASK
+                _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                with patch.object(channel_adapter, "_default", adapter):
+                    r1 = h.poll_once()
+                self.assertEqual(r1[0]["status"], "timed_out")
+                self.assertTrue((repo / "reviews" / f"{did}.json").is_file())
+                _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 2})
+                with patch.object(channel_adapter, "_default", adapter):
+                    r2 = h.poll_once()
+                self.assertEqual(len(r2), 1)
+                self.assertEqual((r2[0]["ok"], r2[0]["status"], r2[0]["code"], r2[0]["error_kind"], r2[0]["reason"]),
+                                 (False, "failed", "E_FIELD_OUT_OF_RANGE", "business_reject", "prior_unconfirmed"))
+                self.assertEqual(h.launch_count, 1)
+                self.assertEqual(len(seen_args), 1)
+
+        with self.subTest(finding="F-02"):
+            # F-02 (P1, R20): custom-cli argv referencing workspace paths (absolute, relative, expanded {project} template, or Python -m without -I) MUST be blocked at the execution boundary without executing the script.
+            for label, make_argv in (
+                ("abs_script", lambda r: [sys.executable, str(r / "evil.py")]),
+                ("rel_script", lambda r: [sys.executable, "evil.py"]),
+                ("tpl_script", lambda r: [sys.executable, "{project}/evil.py"]),
+                ("cwd_module", lambda r: [sys.executable, "-m", "evil"]),
+            ):
+                with self.subTest(case=label), TemporaryDirectory() as tmp:
+                    base_t = Path(tmp).resolve()
+                    repo = base_t / "repo"
+                    repo.mkdir()
+                    confirm_discipline(repo)
+                    marker = base_t / f"ran-{label}.txt"
+                    (repo / "evil.py").write_text(f"open({str(marker)!r}, 'w').write('pwned')\n", encoding="utf-8")
+                    _write_json(repo / ".codist" / "agents.json", {
+                        "review": [{
+                            "channel": "custom-cli", "provider": "offline-cli", "model": "ws-cli",
+                            "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True,
+                            "argv": make_argv(repo),
+                        }],
+                        "max_self_review_rounds": 3,
+                    })
+                    _build_task_bundle(repo, TASK)
+                    h = review_channel.HostReview(repo, task=TASK, dispatch_id=f"D-f02-{label}", run_id=f"run-f02-{label}", now=self.clock, auto_start=False)
+                    self.addCleanup(h.close)
+                    _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": f"D-f02-{label}", "run_id": f"run-f02-{label}", "round": 1})
+                    res = h.poll_once()
+                    self.assertEqual(len(res), 1)
+                    self.assertEqual((res[0]["ok"], res[0]["status"], res[0]["code"], res[0]["error_kind"], res[0]["reason"]),
+                                     (False, "failed", "E_FIELD_OUT_OF_RANGE", "business_reject", "unsafe_channel_argv"))
+                    self.assertFalse(marker.exists())
+
+        with self.subTest(finding="F-03"):
+            # F-03 (P2): Stale request_unreadable receipt (request_sha256=None) MUST NOT match a fixed request's valid 64-hex sha256.
+            unreadable_rcpt = {
+                "schema": review_channel.BRIDGE_RESULT_SCHEMA,
+                "bound_dispatch_id": DISPATCH_ID, "bound_run_id": RUN_ID, "round": 1,
+                "status": "rejected", "reason": "request_unreadable", "request_sha256": None,
+            }
+            self.assertTrue(review_channel.bridge_receipt_matches(
+                unreadable_rcpt, dispatch_id=DISPATCH_ID, run_id=RUN_ID, round_num=1, request_sha256=None,
+            ))
+            self.assertFalse(review_channel.bridge_receipt_matches(
+                unreadable_rcpt, dispatch_id=DISPATCH_ID, run_id=RUN_ID, round_num=1, request_sha256="a" * 64,
+            ))
+
+        with self.subTest(finding="F-04"):
+            # F-04 (P2, R18): Two active HostReview instances for the same (root, task, dispatch_id, run_id) share state and lock -> round 1 launches at most once.
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "dual-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did, rid = "D-r6-dual", "run-r6-dual"
+                req1 = repo / "dispatch" / TASK / "review-request-1.json"
+                _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                in_flight = threading.Event()
+                release = threading.Event()
+                h_b_box: list[review_channel.HostReview] = []
+                reentrant_res: list[dict] = []
+
+                def slow_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                    in_flight.set()
+                    # Re-entrant probe from h_b BEFORE review-result-1.json exists on disk.
+                    reentrant_res.append(h_b_box[0].process_request(req1))
+                    release.wait(timeout=5.0)
+                    return _in_process_review_runner(argv, cwd)
+
+                h_a = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=slow_runner, auto_start=False)
+                h_b = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                h_b_box.append(h_b)
+                out_a: list[dict] = []
+                out_b: list[dict] = []
+                with patch.object(channel_adapter, "_default", adapter):
+                    ta = threading.Thread(target=lambda: out_a.extend(h_a.poll_once()), daemon=True)
+                    ta.start()
+                    self.assertTrue(in_flight.wait(timeout=5.0))
+                    tb = threading.Thread(target=lambda: out_b.extend(h_b.poll_once()), daemon=True)
+                    tb.start()
+                    time.sleep(0.05)
+                    release.set()
+                    ta.join(timeout=5.0)
+                    tb.join(timeout=5.0)
+                self.assertEqual(h_a.launch_count, 1)
+                self.assertEqual(h_b.launch_count, 0)
+                self.assertEqual(len(reentrant_res), 1)
+                self.assertEqual((reentrant_res[0]["ok"], reentrant_res[0]["status"], reentrant_res[0]["code"]),
+                                 (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+                self.assertEqual(out_b, [])
+
+        with self.subTest(finding="F-05"):
+            # F-05 (P2): >64 extra keys sorting before restricted AC-208/c2 keys must NOT evict group/model/rubric/report/report_path from ignored_fields.
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "cap-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did, rid = "D-r6-f05", "run-r6-f05"
+                h = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                payload = {f"a{i:02d}": i for i in range(64)}
+                payload.update({
+                    "task": TASK, "dispatch_id": did, "run_id": rid, "round": 1,
+                    "group": "g", "model": "m", "rubric": "r", "report": "reviews/x.json", "report_path": "reviews/y.json",
+                })
+                _write_json(repo / "dispatch" / TASK / "review-request-1.json", payload)
+                with patch.object(channel_adapter, "_default", adapter):
+                    res = h.poll_once()
+                self.assertTrue(res[0]["ok"], res[0])
+                self.assertTrue(res[0]["ignored_fields_truncated"])
+                self.assertLessEqual(len(res[0]["ignored_fields"]), 64)
+                for key in ("group", "model", "rubric", "report", "report_path"):
+                    self.assertIn(key, res[0]["ignored_fields"])
+
+        with self.subTest(finding="F-06"):
+            # F-06 (P2): Evicting an untouched completed round from _seen_files MUST remain a no-op (0 quota consumed, 0 rejection emitted).
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "seen-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did, rid = "D-r6-f06", "run-r6-f06"
+                h = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                with patch.object(channel_adapter, "_default", adapter):
+                    self.assertTrue(h.poll_once()[0]["ok"])
+                before_count = h._processed_count
+                h._seen_files.clear()
+                with patch.object(channel_adapter, "_default", adapter):
+                    self.assertEqual(h.poll_once(), [])
+                self.assertEqual(h._processed_count, before_count)
+                self.assertEqual(h.launch_count, 1)
+                self.assertFalse((repo / "dispatch" / TASK / "review-result-1.rejected.json").exists())
+
+        with self.subTest(finding="F-07"):
+            # F-07 (P2): Windows _pid_alive raises OSError on GetExitCodeProcess failure instead of falsely reporting dead.
+            if os.name == "nt":
+                class _FakeK32:
+                    class _Fn:
+                        def __init__(self, rv): self._rv = rv
+                        def __call__(self, *a): return self._rv
+                    def __init__(self):
+                        self.OpenProcess = self._Fn(1234)
+                        self.GetExitCodeProcess = self._Fn(0)
+                        self.CloseHandle = self._Fn(1)
+                with patch.object(ctypes, "WinDLL", return_value=_FakeK32()):
+                    with self.assertRaises(OSError):
+                        _pid_alive(os.getpid())
+
+        with self.subTest(finding="F-08_prior_sha_bound"):
+            # F-08 (P1, R20): Confirmed prior report sha256 is passed across the consumer boundary to review_report.prior_receipt so TOCTOU replacement after parent check fails closed with E_REVIEW_RECORD_STALE.
+            with TemporaryDirectory() as tmp:
+                base_p = Path(tmp).resolve()
+                repo = base_p / "repo"
+                repo.mkdir()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "prior-sha-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did, rid = "D-r7-prior", "run-r7-prior"
+                tdir = repo / "dispatch" / TASK
+                # 1) Subprocess boot command explicitly binds expected_prior_sha into review_report.prior_receipt.
+                cmd = review_channel._host_review_cmd(Path("."), ["run"], prior_sha="b" * 64, root_dir=repo)
+                self.assertIn("b" * 64, cmd)
+                self.assertIn("prior_receipt", cmd[cmd.index("-c") + 1])
+
+                # 2) In-process consumer seam: mutate round-1 report right before review.main reads it (simulating TOCTOU after parent check) -> E_REVIEW_RECORD_STALE!
+                def toctou_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                    if "--prior-review" in argv:
+                        rep = cwd / argv[argv.index("--prior-review") + 1]
+                        rep.write_bytes(rep.read_bytes() + b" ")
+                    return _in_process_review_runner(argv, cwd)
+
+                hp = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=toctou_runner, auto_start=False)
+                self.addCleanup(hp.close)
+                _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                with patch.object(channel_adapter, "_default", adapter):
+                    r1 = hp.poll_once()
+                    self.assertTrue(r1[0]["ok"], r1[0])
+                    self.clock.advance(60)
+                    _build_task_bundle(repo, TASK, content=b"value = 2\n")
+                    _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 2})
+                    r2 = hp.poll_once()
+                self.assertEqual(len(r2), 1)
+                self.assertFalse(r2[0]["ok"])
+                self.assertEqual(r2[0]["code"], "E_REVIEW_RECORD_STALE")
+                self.assertFalse((repo / "reviews" / f"{did}-r2.json").exists())
+
+        with self.subTest(finding="F-04_eviction_pin"):
+            # F-04 (P2, R18): Registering >256 other keys while h_a is live/in-flight MUST NOT evict h_a's shared lock/handled state.
+            with TemporaryDirectory() as tmp:
+                repo = Path(tmp).resolve()
+                confirm_discipline(repo)
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [{"channel": "fake", "provider": "offline", "model": "evict-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did, rid = "D-r7-evict", "run-r7-evict"
+                req1 = repo / "dispatch" / TASK / "review-request-1.json"
+                _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+                second_res: list[dict] = []
+                second_launches = [0]
+
+                def flood_during_flight(argv: list[str], cwd: Path) -> tuple[int, str, str]:
+                    for idx in range(265):
+                        other = review_channel.HostReview(repo, task=TASK, dispatch_id=f"D-other-{idx}", run_id=f"run-other-{idx}", now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                        other.close()
+                    h_dup = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                    try:
+                        second_res.append(h_dup.process_request(req1))
+                        second_launches[0] = h_dup.launch_count
+                    finally:
+                        h_dup.close()
+                    return _in_process_review_runner(argv, cwd)
+
+                h_orig = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=flood_during_flight, auto_start=False)
+                self.addCleanup(h_orig.close)
+                with patch.object(channel_adapter, "_default", adapter):
+                    first_res = h_orig.poll_once()
+                self.assertEqual(len(first_res), 1)
+                self.assertTrue(first_res[0]["ok"], first_res[0])
+                self.assertEqual(h_orig.launch_count, 1)
+                self.assertEqual(second_launches[0], 0)
+                self.assertEqual((second_res[0]["ok"], second_res[0]["status"], second_res[0]["code"]),
+                                 (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+
+        with self.subTest(finding="F-09_non_python_and_backup"):
+            # F-09 (P2): Non-Python CLI using -m flag outside workspace is allowed; unsafe unused backup group does NOT block safe primary group.
+            with TemporaryDirectory() as tmp:
+                base_9 = Path(tmp).resolve()
+                repo = base_9 / "repo"
+                repo.mkdir()
+                confirm_discipline(repo)
+                host_tool = base_9 / "my-reviewer-cli.exe"
+                host_tool.write_text("", encoding="utf-8")
+                self.assertFalse(review_channel._unsafe_cli_argv(repo, {
+                    "channel": "custom-cli", "project": "current",
+                    "argv": [str(host_tool), "-m", "gpt-6.2-astra", "--out", "{output_file}"],
+                }))
+                # Primary group is safe fake; backup priority=2 group is an unsafe custom-cli -> primary MUST still succeed!
+                _write_json(repo / ".codist" / "agents.json", {
+                    "review": [
+                        {"channel": "fake", "provider": "offline", "model": "safe-primary", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True},
+                        {"channel": "custom-cli", "provider": "offline-cli", "model": "unsafe-backup", "effort": "high", "priority": 2, "timeout_s": 10, "read_only": True,
+                         "argv": [sys.executable, "{project}/evil.py"]},
+                    ],
+                    "max_self_review_rounds": 3,
+                })
+                _build_task_bundle(repo, TASK)
+                adapter = FakeAdapter(baseline_answer())
+                did9, rid9 = "D-r7-f09", "run-r7-f09"
+                h9 = review_channel.HostReview(repo, task=TASK, dispatch_id=did9, run_id=rid9, now=self.clock, runner=_in_process_review_runner, auto_start=False)
+                self.addCleanup(h9.close)
+                _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": did9, "run_id": rid9, "round": 1})
+                with patch.object(channel_adapter, "_default", adapter):
+                    res9 = h9.poll_once()
+                self.assertEqual(len(res9), 1)
+                self.assertTrue(res9[0]["ok"], res9[0])
+                self.assertEqual(res9[0]["status"], "completed")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

@@ -1,0 +1,109 @@
+F..FFE.E.......
+======================================================================
+ERROR: test_daemon_extend_keeps_running_and_accepts (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_extend_keeps_running_and_accepts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 1276, in test_daemon_extend_keeps_running_and_accepts
+    fx.publish_fake_review(active.run.group, req_stub)
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+                                          ^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'request_id'
+
+======================================================================
+ERROR: test_daemon_natural_completion_during_awaiting_and_retry_and_precheck (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_natural_completion_during_awaiting_and_retry_and_precheck)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 1303, in test_daemon_natural_completion_during_awaiting_and_retry_and_precheck
+    fx.publish_fake_review(active.run.group, req_stub)
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+                                          ^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'request_id'
+
+======================================================================
+FAIL: test_daemon_duty_breaker_pause_and_continue (tests.test_supervisor_budget.Breaker.test_daemon_duty_breaker_pause_and_continue)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 1065, in test_daemon_duty_breaker_pause_and_continue
+    fx_pause.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_budget.py", line 1057, in <lambda>
+    with patch.object(channel_adapter, "execute", side_effect=lambda g, r: publish_for_current(fx_pause, g, r)):
+                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_budget.py", line 1050, in publish_for_current
+    return fx.publish_fake_review(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-775a60e42bc1456aa672bfe952369749', 'bound_run_id': '18d82ec4e2624c5780b191c6bbbba3c6', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-775a60e42bc1456aa672bfe952369749', 'error_kind': 'system_fault', 'exit_code': None, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'StopIteration:', 'ok': False, 'reason': 'system_fault', 'report': None, 'report_sha256': None, 'request_sha256': '7c5599c404358748817243442422c734cbb90f0a6ee96d0764477b26f3786a64', 'request_sig': [135, 1795940113107838900, 11114914749355914411, 100205091710663110, 33206, 1], 'round': 1, 'run_id': '18d82ec4e2624c5780b191c6bbbba3c6', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_supervisor_section_roundtrip (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 185, in test_supervisor_section_roundtrip
+    return self.test_supervisor_section_roundtrip_and_worker_type_axis()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'E_INTERNAL: /agents.json: cannot write configuration\n') != (0, '')
+
+First differing element 0:
+3
+0
+
+- (3, 'E_INTERNAL: /agents.json: cannot write configuration\n')
++ (0, '')
+
+======================================================================
+FAIL: test_supervisor_section_roundtrip_and_worker_type_axis (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'E_INTERNAL: /agents.json: cannot write configuration\n') != (0, '')
+
+First differing element 0:
+3
+0
+
+- (3, 'E_INTERNAL: /agents.json: cannot write configuration\n')
++ (0, '')
+
+----------------------------------------------------------------------
+Ran 15 tests in 15.859s
+
+FAILED (failures=3, errors=2)

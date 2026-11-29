@@ -1,0 +1,6 @@
+Codex 自评审 r1 已在后台启动（输出至 [codex-r1.md](file:///F:/codist/dispatch/RUN12/codex-r1.md)），等待其完成后继续检查结论并完成最终报告与回执。
+Codex 自评审 r1（`gpt-6.2-astra`, `high`）仍在运行中，继续等待其完成通知。
+已按 [codex-r1.md](file:///F:/codist/dispatch/RUN12/codex-r1.md) 修正全部作者侧 P1 项及图纸/报告侧 P2/P3 项，同步更新了 [DRW-0001.md](file:///F:/codist_run12/drawings/DRW-0001.md)、[DRW-0001.rev1.placeholder.json](file:///F:/codist_run12/reviews/DRW-0001.rev1.placeholder.json) 与 [dry-run.md](file:///F:/codist_run12/dispatch/DRW-0001/dry-run.md) 的哈希绑定，并已启动 Codex 自评审 r2（输出至 [codex-r2.md](file:///F:/codist/dispatch/RUN12/codex-r2.md)），等待其完成后回填最终结果。
+已按 [codex-r2.md](file:///F:/codist/dispatch/RUN12/codex-r2.md) 修正剩余 2 条作者侧 P1（对齐负例真实返回层、`EP-06` 公开 `--format`/`--sql` CLI 通道并经公开入口验证）与 1 条 P2（分开报告 4 条直接 CLI 负例与 21 条负例测试声明，区分目标事件未写入与越权留痕），同步更新了全部哈希绑定，并已启动 Codex 自评审 r3（输出至 [codex-r3.md](file:///F:/codist/dispatch/RUN12/codex-r3.md)），等待其完成通知。
+已按 [codex-r3.md](file:///F:/codist/dispatch/RUN12/codex-r3.md) 修正剩余的 `W-25`（P1）与图纸总述第 28 行（P2），同步更新全部哈希绑定至 `216f3c7dc1e7fb154a5779767092b7636f91f488cc8f6fcdc91cef3ec1faa242`，并已启动 Codex 自评审 r4（输出至 [codex-r4.md](file:///F:/codist/dispatch/RUN12/codex-r4.md)），等待其完成通知。
+{"request_hash":"d0115ba780090f79ac18f551614f59b2d1c212ddf874a8fa4ebd20c5ece23114","state":"failed"}

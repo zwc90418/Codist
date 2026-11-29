@@ -1,0 +1,5 @@
+{"packet_sha256": "37fbe83058c971411233f40a09ce56d44e29f2a64e8d5427c9650eb3cf5b7c34",
+ "packet": {"stage": "dispatch", "target": "DRW-0030/T04", "trigger": "timed_out", "at": "2026-11-28T01:20:45.640382+00:00"},
+ "why_spurious": "a4e2ea51 是单 tick 自检派发的 worker，2.3 秒即被回收（duration_s=2.30），envelope 记 timed_out；不是真实超时。",
+ "action": "归档、删包、重激活 T04（不降级通道、不判通道坏）",
+ "recorded_at": "2026-11-28T09:21:03+08:00"}

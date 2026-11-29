@@ -1,0 +1,5 @@
+{"packet_sha256": "bfe9798af6a98a39f8a672b25c10d72d2eb835f33f146002ef56890128372e43",
+ "packet": {"stage": "close", "trigger": "stage=close", "milestone": "M9", "missing_projection": "REQ-169", "head_seq": 1015, "reason": "queue exhausted and closed drawings cover the milestone", "at": "2026-11-28T06:33:15.443654+00:00"},
+ "verdict": "假包（已知缺陷）：T04 于 seq 1015 已被 accepted，但 DRW-0030 尚未 drawing.closed，队列里 DRW-0029 仍 pending；包里的 missing_projection 是硬编码 REQ-169、reason 与事实不符。",
+ "action": "不按 close 动作处理；改为用 drawing close CLI 收口 DRW-0030，再让督导从队列激活 DRW-0029。",
+ "recorded_at": "2026-11-28T14:33:37+08:00"}

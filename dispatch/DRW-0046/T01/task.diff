@@ -1,0 +1,1051 @@
+diff --git a/src/codist/review.py b/src/codist/review.py
+index 0ba3231f..0b85f2c4 100644
+--- a/src/codist/review.py
++++ b/src/codist/review.py
+@@ -1446,100 +1446,117 @@ def command_argue(args: argparse.Namespace) -> int:
+     ledger = _ledger(args.root)
+     updated_row: dict[str, Any] | None = None
+     try:
+-        # 临界区从“取锁”开始：落争议与债表状态推进交由 review_debt.argue 单次持债表锁完成。
+-        with ledger.locked():
+-            for candidate in (raw_target, pending):
+-                problems = check_path_links(args.root, candidate)
+-                if problems:
+-                    return _emit(problems, as_json=args.json)
+-            for candidate in (pending, target):
+-                if candidate.exists():
+-                    if candidate.is_dir() or _is_reparse_link(candidate):
+-                        return _emit([review_schema.finding(
+-                            "E_CAPABILITY", "/path",
+-                            f"{candidate} 是目录/链接：恢复文件与反证都必须是普通文件",
+-                        )], as_json=args.json)
+-            try:
+-                appended, updated_row = review_debt.argue(
+-                    args.root, fid=args.fid, review_id=review_id, reason=args.reason,
+-                    evidence=evidence, at=args.at or None, ledger=ledger, actor=actor,
+-                    event_type=event or "finding.disputed", require_row=False,
+-                    match_review=True, ledger_locked=True,
+-                )
+-            except review_debt.ArguePersistError as exc:
+-                payload = [{"code": exc.code, "path": "/ledger", "message": str(exc), "state": exc.state, "rolled_back": exc.rolled_back, "pending": exc.pending}]
+-                print(f"{exc.code}: /ledger: {exc}", file=sys.stderr)
+-                if args.json:
+-                    print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
+-                return 3
+-            except ValueError as exc:
+-                code, _, detail = str(exc).partition(": ")
+-                if code == "E_FIELD_OUT_OF_RANGE":
+-                    return _emit([review_schema.finding(code, "/fid", detail)], as_json=args.json)
+-                if code == "E_FIELD_MISSING":
+-                    return _emit([review_schema.finding(code, "/reason", detail)], as_json=args.json)
+-                return _internal(f"argue 状态落不进共享表：{exc}", as_json=args.json)
+-            if updated_row is not None and updated_row.get("status") != "argued":
+-                return _internal(f"argue 状态未推进为 argued：{updated_row.get('status')}", as_json=args.json)
+-            recorded = appended.get("payload") or {}
+-            recorded_actor = (appended.get("actor") or {}).get("role") or actor
+-            sequence = int(appended["seq"])
+-            body = _render_argue(
+-                str(recorded.get("fid") or args.fid),
+-                str(recorded.get("review_id") or review_id),
+-                str(recorded_actor),
+-                args.at,
+-                str(recorded.get("reason") or args.reason),
+-            )
+-            target.parent.mkdir(parents=True, exist_ok=True)
+-            argue_dir = target.parent
+-            container_identity, problem = _bind_directory(container)
+-            argue_identity, argue_problem = _bind_directory(argue_dir)
+-            if container_identity is None or argue_identity is None:
+-                return _emit([review_schema.finding(
+-                    "E_CAPABILITY", "/path",
+-                    f"无法绑定反证目录：{problem or argue_problem}",
+-                )], as_json=args.json)
+-            body_bytes = body.encode("utf-8")
+-            try:
+-                descriptor = os.open(
+-                    pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600,
+-                )
+-            except FileExistsError:
+-                if not _same_bytes(pending, body_bytes):
++        # 事务起点与账本锁/债表锁统一由 review_debt.argue 决定，CLI 不自行取锁。
++        for candidate in (raw_target, pending):
++            problems = check_path_links(args.root, candidate)
++            if problems:
++                return _emit(problems, as_json=args.json)
++        for candidate in (pending, target):
++            if candidate.exists():
++                if candidate.is_dir() or _is_reparse_link(candidate):
+                     return _emit([review_schema.finding(
+                         "E_CAPABILITY", "/path",
+-                        f"恢复材料 {pending} 已存在且内容不同：不得覆盖，请人工处理",
++                        f"{candidate} 是目录/链接：恢复文件与反证都必须是普通文件",
+                     )], as_json=args.json)
+-            else:
+-                with os.fdopen(descriptor, "wb") as handle:
+-                    handle.write(body_bytes)
+-                    handle.flush()
+-                    os.fsync(handle.fileno())
++        try:
++            appended, updated_row = review_debt.argue(
++                args.root, fid=args.fid, review_id=review_id, reason=args.reason,
++                evidence=evidence, at=args.at or None, ledger=ledger, actor=actor,
++                event_type=event or "finding.disputed", require_row=False,
++                match_review=True,
++            )
++        except review_debt.ArguePersistError as exc:
++            payload = [{"code": exc.code, "path": "/ledger", "message": str(exc), "state": exc.state, "rolled_back": exc.rolled_back, "pending": exc.pending}]
++            print(f"{exc.code}: /ledger: {exc}", file=sys.stderr)
++            if args.json:
++                print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
++            return 3
++        except ValueError as exc:
++            code, _, detail = str(exc).partition(": ")
++            if code == "E_FIELD_OUT_OF_RANGE":
++                return _emit([review_schema.finding(code, "/fid", detail)], as_json=args.json)
++            if code == "E_FIELD_MISSING":
++                return _emit([review_schema.finding(code, "/reason", detail)], as_json=args.json)
++            return _internal(f"argue 状态落不进共享表：{exc}", as_json=args.json)
++        if updated_row is not None and updated_row.get("status") != "argued":
++            return _internal(f"argue 状态未推进为 argued：{updated_row.get('status')}", as_json=args.json)
++        recorded = appended.get("payload") or {}
++        recorded_actor = (appended.get("actor") or {}).get("role") or actor
++        sequence = int(appended["seq"])
++        body = _render_argue(
++            str(recorded.get("fid") or args.fid),
++            str(recorded.get("review_id") or review_id),
++            str(recorded_actor),
++            args.at,
++            str(recorded.get("reason") or args.reason),
++        )
++        target.parent.mkdir(parents=True, exist_ok=True)
++        argue_dir = target.parent
++        container_identity, problem = _bind_directory(container)
++        argue_identity, argue_problem = _bind_directory(argue_dir)
++        if container_identity is None or argue_identity is None:
++            return _emit([review_schema.finding(
++                "E_CAPABILITY", "/path",
++                f"无法绑定反证目录：{problem or argue_problem}",
++            )], as_json=args.json)
++        body_bytes = body.encode("utf-8")
++        fd, staged_name = tempfile.mkstemp(
++            dir=argue_dir, prefix=f".{target.name}.", suffix=".tmp",
++        )
++        staged, dir_drifted = Path(staged_name), False
++        try:
++            with os.fdopen(fd, "wb") as handle:
++                handle.write(body_bytes)
++                handle.flush()
++                os.fsync(handle.fileno())
+             if (
+                 _dir_changed(container, container_identity)
+                 or _dir_changed(argue_dir, argue_identity)
+-                or pending.parent.resolve() != argue_dir
++                or staged.parent.resolve() != argue_dir
+             ):
++                dir_drifted = True
+                 return _internal(
+-                    f"反证目录在写入期间被替换：恢复材料 {pending} 保留，不发布、不删除",
++                    f"反证目录在写入期间被替换：本次未发布 {pending.name}，不发布、不删除",
+                     as_json=args.json,
+                 )
+-            outcome = _publish_no_clobber(pending, target, body_bytes)
+-            if outcome == "occupied":
++            if _publish_no_clobber(staged, pending, body_bytes) == "occupied":
+                 return _emit([review_schema.finding(
+                     "E_CAPABILITY", "/path",
+-                    f"既有反证 {target} 与账本事件不同：不得覆盖，恢复材料保留",
++                    f"恢复材料 {pending} 已存在且内容不同：不得覆盖，请人工处理",
+                 )], as_json=args.json)
+-            # .pending 是恢复材料：成功发布后也保留（同字节可复用），不做路径删除。
+-            if (
+-                _dir_changed(container, container_identity)
+-                or _dir_changed(argue_dir, argue_identity)
+-                or target.parent.resolve() != argue_dir
+-            ):
+-                return _internal(
+-                    "反证发布后目录标识变化：结果不可信，请重跑", as_json=args.json,
+-                )
++        finally:
++            if _dir_changed(argue_dir, argue_identity):
++                dir_drifted = True
++            else:
++                try:
++                    staged.unlink(missing_ok=True)
++                except OSError:
++                    pass
++        if (
++            dir_drifted
++            or _dir_changed(container, container_identity)
++            or _dir_changed(argue_dir, argue_identity)
++            or pending.parent.resolve() != argue_dir
++        ):
++            return _internal(
++                "反证目录在发布期间被替换：已停止发布最终反证，不发布、不删除",
++                as_json=args.json,
++            )
++        outcome = _publish_no_clobber(pending, target, body_bytes)
++        if outcome == "occupied":
++            return _emit([review_schema.finding(
++                "E_CAPABILITY", "/path",
++                f"既有反证 {target} 与账本事件不同：不得覆盖，恢复材料保留",
++            )], as_json=args.json)
++        # .pending 是恢复材料：成功发布后也保留（同字节可复用），不做路径删除。
++        if (
++            _dir_changed(container, container_identity)
++            or _dir_changed(argue_dir, argue_identity)
++            or target.parent.resolve() != argue_dir
++        ):
++            return _internal(
++                "反证发布后目录标识变化：结果不可信，请重跑", as_json=args.json,
++            )
+     except LedgerBusy as exc:
+         return _ledger_refusal(exc, as_json=args.json)  # 未触碰共享文件
+     except (LedgerError, EnvelopeError) as exc:
+diff --git a/src/codist/review_debt.py b/src/codist/review_debt.py
+index 7c5d5169..d5859a9d 100644
+--- a/src/codist/review_debt.py
++++ b/src/codist/review_debt.py
+@@ -144,7 +144,8 @@ DEBT_STATUSES = frozenset({"open", "closed", "debt", "argued", "waived"})
+ CLOSED_STATUS = "closed"
+ #: 视为已解除阻塞的状态：closed 是修复，waived 是 operator 显式豁免入账。
+ CLEARED_STATUSES = frozenset({CLOSED_STATUS, "waived"})
+-_P2_STATUS_RANK = {"open": 0, "debt": 1, "argued": 2, "closed": 3, "waived": 3}
++_P2_STATUS_RANK = {"open": 0, "debt": 1, "argued": 2, "waived": 3, "closed": 4}
++_LAST_READ_ERR = threading.local()
+ DEBT_ITEM_KEYS = frozenset(
+     {"id", "severity", "status", "owner", "due", "artifact", "summary"}
+ )
+@@ -1177,19 +1178,20 @@ def _read_p2(root: str | Path, *, locked: bool = False) -> tuple[Any, bool]:
+             if not has_argued or (_p2_snap(root, read=False)[1::2] == (st1, pres1) and raw1 is not None and st1 is not None and len(raw1.encode("utf-8")) <= st1[3]):
+                 return doc1, pres1
+             continue
+-        _doc2, st2, raw2, pres2 = _p2_snap(root)
+-        if pend1 != pend2 or raw1 != raw2 or st1 != st2 or pres1 != pres2:
+-            continue
+-        reconciled, _changed, _unmatched, _total, err = _project_pending(root, pend2, doc1, pres1)
+-        if err:
+-            raise ValueError(err)
++        snap = (st1, raw1, pres1)
++        if pend1 != pend2 or _p2_snap(root)[1:] != snap: continue
++        try: reconciled, _changed, _unmatched, _total, err = _project_pending(root, pend2, doc1, pres1)
++        except ValueError:
++            if _pending_text(pend_file) != pend2 or _p2_snap(root)[1:] != snap: continue
++            raise
++        if _pending_text(pend_file) != pend2 or _p2_snap(root)[1:] != snap: continue
++        if err: raise ValueError(err)
+         return reconciled, True
+     raise OSError("E_LEDGER_BUSY: 债表与恢复记录在并发写入中持续变化，无法获取一致快照")
+ 
+ 
+ def _read_p2_checked(root: str | Path) -> tuple[Any, bool, list[dict[str, str]]]:
+-    try:
+-        document, present = _read_p2(root)
++    try: document, present = _read_p2(root)
+     except (OSError, RuntimeError, ValueError, TypeError) as exc:
+         raw, code = str(exc), getattr(exc, "code", None)
+         if isinstance(code, str) and code:
+@@ -1200,7 +1202,18 @@ def _read_p2_checked(root: str | Path) -> tuple[Any, bool, list[dict[str, str]]]
+ 
+ 
+ def _read_p2_tolerant(root: str | Path) -> tuple[Any, bool]:
+-    return _read_p2_checked(root)[:2]
++    doc, present, problems = _read_p2_checked(root)
++    _LAST_READ_ERR.problems = problems if (present and doc is None) else ()
++    return doc, present
++
++
++def _check_p2_read(document: Any, present: bool) -> None:
++    probs = getattr(_LAST_READ_ERR, "problems", ())
++    _LAST_READ_ERR.problems = ()
++    if present and document is None and probs and probs[0].get("code") != "E_REVIEW_DEBT_SHAPE":
++        code, msg = probs[0]["code"], probs[0]["message"]
++        raise (OSError if code == "E_LEDGER_BUSY" else ValueError)(f"{code}: {msg}")
++    _check_p2(document)
+ 
+ 
+ def p2_document(root: str | Path) -> Any:
+@@ -1426,10 +1439,11 @@ def _merge_p2(root: str | Path, current: dict[str, Any], incoming: dict[str, Any
+             row, i_st = _demote_disputed(row, d_st), d_st
+         d_rk, i_rk = _P2_STATUS_RANK[d_st], _P2_STATUS_RANK[i_st]
+         if status_only:
+-            chosen = {**disk, "status": i_st} if (d_st not in CLEARED_STATUSES and (prev_status == d_st or i_rk > d_rk)) else dict(disk)
++            chosen = (_demote_disputed(disk, i_st) if i_st != "waived" else {**disk, "status": i_st}) if (d_st != CLOSED_STATUS and ((d_st not in CLEARED_STATUSES and prev_status == d_st) or i_rk > d_rk)) else dict(disk)
+         else:
+-            take_inc = d_st not in CLEARED_STATUSES and (i_rk > d_rk or (i_rk == d_rk and d_st != "argued"))
++            take_inc = d_st != CLOSED_STATUS and (i_rk > d_rk or (d_st not in CLEARED_STATUSES and i_rk == d_rk and d_st != "argued"))
+             chosen = {**(row if take_inc else disk), "severity": escalate(str(disk["severity"]), str(row["severity"]))}
++            if chosen.get("status") == CLOSED_STATUS: chosen.pop("waiver", None)
+         items.append(chosen)
+     for row in incoming["items"]:
+         if row["id"] in inc:
+@@ -1546,7 +1560,7 @@ class ArguePersistError(OSError):
+ def argue(
+     root: str | Path, *, fid: str, review_id: str, reason: str, evidence: Sequence[str] = (),
+     at: str | None = None, ledger: Any = None, actor: str = "worker", event_type: str = "finding.disputed",
+-    require_row: bool = True, match_review: bool = False, ledger_locked: bool = False,
++    require_row: bool = True, match_review: bool = False,
+ ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+     """按统一锁序（账本锁→债表锁）原子完成复检、推进 argued 与落争议事件；区分已落盘/未落盘/判不了三态。"""
+     from .ledger_core import ZERO_HASH
+@@ -1554,7 +1568,7 @@ def argue(
+     clean_evidence = [item.strip() for item in evidence if isinstance(item, str) and item.strip()]
+     store = ledger if ledger is not None else Ledger(root)
+     has_lock = hasattr(store, "locked")
+-    with (nullcontext() if ledger_locked or not has_lock else store.locked()), _p2_lock(root) as path:
++    with (store.locked() if has_lock else nullcontext()), _p2_lock(root) as path:
+         reconcile_pending(root, store=store, locked=True)
+         current, present = _read_p2_raw(root)
+         if present:
+@@ -1594,7 +1608,7 @@ def argue(
+             return (matched[0] if match_review else matched[-1]), updated_row
+         try:
+             payload: dict[str, Any] = {"fid": fid, "reason": reason, "review_id": review_id, **({"evidence": clean_evidence} if clean_evidence else {})}
+-            appended = store.append(event_type, {"role": actor, "id": "codist.review"}, {"kind": "review", "id": review_id, "rev": 1}, payload, at=at or None, **({"locked": True} if (ledger_locked or has_lock) else {}))
++            appended = store.append(event_type, {"role": actor, "id": "codist.review"}, {"kind": "review", "id": review_id, "rev": 1}, payload, at=at or None, **({"locked": True} if has_lock else {}))
+         except BaseException as exc:
+             if wrote_debt:
+                 state, verify_err = "unverified", ""
+@@ -1791,42 +1805,28 @@ def p2_state(root: str | Path) -> dict[str, Any]:
+     return {"state": state, "present": True, "count": count}
+ 
+ 
+-def add_rows(
+-    root: str | Path, rows: Iterable[dict[str, Any]], *, merge: bool = True
+-) -> list[dict[str, Any]]:
+-    """把 findings 生成的债务条目写进 ``reviews/P2-DEBT.json``（幂等）。
+-
+-    - 只按 ``id`` 幂等：同一条 finding 重复登记不产生第二条；
+-    - **不重开已清条目**：既有 ``closed``/``waived`` 保持原状（修复不能被记录动作抹掉）；
+-    - ``argued`` 不被普通登记覆盖回 ``open``（argue 状态也是事实）；
+-    - 写盘前整份文档重过 :func:`validate_p2`，形状不成立就不写。
+-    """
++def add_rows(root: str | Path, rows: Iterable[dict[str, Any]], *, merge: bool = True) -> list[dict[str, Any]]:
++    """把 findings 生成的债务条目写进 ``reviews/P2-DEBT.json``（幂等；永久修复 closed 优先于 waived）。"""
++    _LAST_READ_ERR.problems = ()
+     document, present = _read_p2_tolerant(root)
+-    document = document if present else {"schema": P2_SCHEMA, "items": []}
+-    _check_p2(document)
++    if present: _check_p2_read(document, True)
++    else: document = {"schema": P2_SCHEMA, "items": []}
+     items: list[dict[str, Any]] = document["items"]
+     index = {item.get("id"): pos for pos, item in enumerate(items) if isinstance(item, dict)}
+     added: list[dict[str, Any]] = []
+     for row in rows:
+-        if not isinstance(row, dict):
+-            continue
++        if not isinstance(row, dict): continue
+         item_id = row.get("id")
+-        if not isinstance(item_id, str) or not item_id.strip():
+-            raise ValueError("债务条目的 id 必须是非空字符串")
++        if not isinstance(item_id, str) or not item_id.strip(): raise ValueError("债务条目的 id 必须是非空字符串")
+         existing = items[index[item_id]] if item_id in index else None
+-        if existing is not None and (not merge or existing["status"] in CLEARED_STATUSES | {"argued"}):
++        if existing is not None and (not merge or (existing["status"] in CLEARED_STATUSES | {"argued"} and not (existing["status"] == "waived" and row.get("status") == CLOSED_STATUS))):
+             continue
+         entry = dict(row)
+         if existing is not None:
+-            try:
+-                entry["severity"] = escalate(str(existing["severity"]), str(row.get("severity")))
+-            except ValueError:
+-                entry["severity"] = existing["severity"]
+-        if existing is None:
+-            index[item_id] = len(items)
+-            items.append(entry)
+-        else:
+-            items[index[item_id]] = entry
++            try: entry["severity"] = escalate(str(existing["severity"]), str(row.get("severity")))
++            except ValueError: entry["severity"] = existing["severity"]
++        if existing is None: index[item_id] = len(items); items.append(entry)
++        else: items[index[item_id]] = entry
+         added.append(dict(entry))
+     _check_p2(document)
+     if added or not present:
+@@ -1837,25 +1837,20 @@ def add_rows(
+ 
+ 
+ def set_status(root: str | Path, item_id: str, status: str) -> dict[str, Any] | None:
+-    """改一条债务条目的状态（argue / 超期转债都用它）；找不到返回 ``None``。
+-
+-    ``closed`` / ``waived`` 是终态：这里**不**把已解除的条目改回未清；
+-    ``argued`` 只能落在仍未清的条目上，保证 argue 不会把 P0/P1 洗成已清。
+-    """
+-    if status not in DEBT_STATUSES:
+-        raise ValueError(f"status {status!r} 不在闭集 {sorted(DEBT_STATUSES)}")
++    """改一条债务条目的状态（argue / 超期转债 / 核销）；closed 为终态且优先于 waived。"""
++    if status not in DEBT_STATUSES: raise ValueError(f"status {status!r} 不在闭集 {sorted(DEBT_STATUSES)}")
++    _LAST_READ_ERR.problems = ()
+     document, present = _read_p2_tolerant(root)
+-    if not present:
+-        raise ValueError(f"E_REVIEW_DEBT_SHAPE: {P2_PATH.as_posix()} 缺失")
+-    _check_p2(document)
++    if not present: raise ValueError(f"E_REVIEW_DEBT_SHAPE: {P2_PATH.as_posix()} 缺失")
++    _check_p2_read(document, True)
+     for item in document["items"]:
+-        if item.get("id") != item_id:
+-            continue
++        if item.get("id") != item_id: continue
+         if item.get("status") in CLEARED_STATUSES:
+             if status in CLEARED_STATUSES and _is_disputed(root, item_id, "拒绝改判"):
+                 raise ValueError(f"E_DECISION_MISSING: 有未裁决 argue 的 finding 不得改判为 {status}（先由 M7 落 finding.adjudicated）")
+-            return dict(item)
++            if not (item.get("status") == "waived" and status == CLOSED_STATUS): return dict(item)
+         prev_status, item["status"] = str(item.get("status")), status
++        if status != "waived": item.pop("waiver", None)
+         merged = _write_p2(root, document, prev_status=prev_status, touched=(item_id,), status_only=True)
+         return dict(next(row for row in merged["items"] if row.get("id") == item_id))
+     return None
+diff --git a/src/codist/review_lenses.py b/src/codist/review_lenses.py
+index b7d6b99a..1cb7613f 100644
+--- a/src/codist/review_lenses.py
++++ b/src/codist/review_lenses.py
+@@ -326,7 +326,7 @@ def _delta(findings, pending, added):
+         identity = item["id"]
+         previous = remaining.pop(identity, None)
+         if previous is not None:
+-            drifted = [key for key in ("lens", "path", "line", "end_line", "code", "message", "rule") if item.get(key) != previous.get(key)]
++            drifted = [key for key in ("lens", "path", "line", "end_line", "code", "message", "rule") if (key in item) != (key in previous) or item.get(key) != previous.get(key)]
+             _require(not drifted, "/findings", f"旧未结 finding 被替换而不是核对：{identity}（失配字段：{', '.join(drifted)}）")
+             _require(_text(item.get("recheck")), "/findings/recheck", f"旧未结 finding 缺本轮核对证据：{identity}")
+         else:
+diff --git a/tests/test_p2_debt_gate.py b/tests/test_p2_debt_gate.py
+index 1ba5e80e..cba2633a 100644
+--- a/tests/test_p2_debt_gate.py
++++ b/tests/test_p2_debt_gate.py
+@@ -16,10 +16,9 @@ from codist import (
+     supervisor_loop, supervisor_queue, supervisor_wake, worker_notifier, worker_receipt,
+ )
+ from codist.canonical import sha256_hex
+-from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
+-from tests.test_code_bundle import _BundleFixture
++from tests.review_fakes import baseline_answer, configure_readonly, confirm_discipline
+ from tests.test_supervisor_wake import Fixture, GATE
+-from tests.test_worker_contract import REUSE_CONFIG, _call
++from tests.test_worker_contract import REUSE_CONFIG
+ from tests.test_worker_entry import TARGET
+ 
+ DIFF_V1 = "--- a/example.py\n+++ b/example.py\n@@ -1 +1 @@\n-value = 0\n+value = 1\n"
+@@ -104,8 +103,13 @@ class P2Debt(Fixture):
+         for name in ("reviewers.json", "review-reuse.json"):
+             shutil.copyfile(REUSE_CONFIG / name, self.root / name)
+         configure_readonly(self.root)
++        self.enable_host_review()
+         self.service()
+-        with patch.object(channel_adapter, "execute", side_effect=execute):
++        def dispatch_exec(group, request):
++            if request.read_only:
++                return self._review_adapter.execute(group, request)
++            return execute(group, request)
++        with patch.object(channel_adapter, "execute", side_effect=dispatch_exec):
+             self.assertEqual(self.tick()["action"], "dispatch")
+             self.wake.active.future.result(timeout=10)
+         return self.events("dispatch.requested")[0]["payload"]["dispatch_id"]
+@@ -122,26 +126,12 @@ class P2Debt(Fixture):
+         (self.root / code_bundle.task_path(TARGET)).write_bytes(artifact.to_bytes())
+ 
+     def _run_code_review(
+-        self, dispatch_id: str, findings: list[dict], *, round_number: int = 1,
+-        report_rel: str, prior_rel: str | None = None,
++        self, dispatch_id: str, run_id: str, findings: list[dict], *, round_number: int = 1,
+     ) -> dict:
+         answer = baseline_answer()
+         answer["lenses"]["biz"]["coverage"][0].update(req="REQ-01", ac="AC-01")
+         answer["findings"] = deepcopy(findings)
+-        transport = FakeAdapter(answer)
+-        argv = [
+-            "run", "--type", "code", "--task", TARGET, "--root", str(self.root), "--json",
+-            "--dispatch-id", dispatch_id, "--self-review-round", str(round_number),
+-            "--at", self.now.isoformat(), "--report", report_rel,
+-        ] + (["--prior-review", prior_rel] if prior_rel is not None else [])
+-        with (
+-            patch.object(review, "_invoke_channel", return_value=(_BundleFixture.fake, [], 0)),
+-            patch.object(channel_adapter, "execute", side_effect=transport.execute),
+-        ):
+-            code, output, error = _call(argv)
+-        self.assertEqual(code, 0, (output, error))
+-        self.assertEqual(len(transport.calls), 1)
+-        return json.loads((self.root / report_rel).read_bytes())
++        return self.request_host_review(dispatch_id, run_id, answer, round_number=round_number)
+ 
+     def _write_gate_result(self, request) -> None:
+         gate = subprocess.run((sys.executable, "-c", "print(42)"), cwd=self.root, capture_output=True, timeout=5, check=True)
+@@ -158,7 +148,7 @@ class P2Debt(Fixture):
+             did = self._dispatch_id_from(request)
+             self._write_bundle("value = 1\n", DIFF_V1)
+             self._write_gate_result(request)
+-            report = self._run_code_review(did, findings_fn(did), report_rel=worker_notifier.report_destination(did))
++            report = self._run_code_review(did, request.request_id, findings_fn(did), round_number=1)
+             if published is not None:
+                 published.append(report)
+             return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+@@ -250,18 +240,17 @@ class P2Debt(Fixture):
+         def execute(_group, request):
+             did = self._dispatch_id_from(request)
+             self._write_bundle("value = 1\n", DIFF_V1)
+-            r1_path = f"reviews/R1-{did}.json"
+-            r1 = self._run_code_review(did, [
++            r1 = self._run_code_review(did, request.request_id, [
+                 _finding("F-01", "P1", status="open", message="fix blocking p1"),
+                 _finding("F-02", "P2", status="open", message="defer p2 to debt"),
+-            ], round_number=1, report_rel=r1_path)
++            ], round_number=1)
+             self.assertEqual((r1["mode"], r1["conclusion"]), ("baseline", "fail"))
+             self._write_bundle("value = 2\n", DIFF_V2)
+             self._write_gate_result(request)
+-            published.append(self._run_code_review(did, [
++            published.append(self._run_code_review(did, request.request_id, [
+                 _finding("F-01", "P1", status="resolved", message="fix blocking p1", recheck="fixed on line 1"),
+                 _finding("F-02", "P2", status="open", message="defer p2 to debt", recheck="still open p2"),
+-            ], round_number=2, report_rel=worker_notifier.report_destination(did), prior_rel=r1_path))
++            ], round_number=2))
+             return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+ 
+         dispatch_id = self._launch_review(execute)
+@@ -395,6 +384,43 @@ class P2Debt(Fixture):
+         self.assertEqual([self.tick()["action"] for _ in range(3)], ["complete", "reviewing", "accept"])
+         self.assertEqual({r["id"] for r in review_debt.p2_rows(self.root)}, {f"{did}:F-01", f"{did}:f-01"})
+ 
++        # D-c8f3d106 F-01：参数化锁住 casefold 回退分支——唯一别名暂停且可裁决；歧义拼写两项都暂停且歧义裁决不推进。
++        alias_cases = (
++            ("unique_alias", ["Fix-01"], "FIX-01", ["Fix-01"], ["FIX-01"], False),
++            ("ambiguous_alias", ["Fix-01", "fix-01"], "FIX-01", ["Fix-01", "fix-01"], ["FIX-01"], True),
++        )
++        for label, report_fids, event_fid, expected_paused, first_adj_fids, still_paused in alias_cases:
++            with self.subTest(alias_case=label):
++                self.setUp()
++                did_a = self._launch_review(self._single_round_exec(
++                    lambda _d, fids=report_fids: [_finding(f, "P2", message=f"p2 {f}", line=idx + 1) for idx, f in enumerate(fids)],
++                ))
++                rel_a = worker_notifier.report_destination(did_a)
++                sha_a = sha256_hex((self.root / rel_a).read_bytes())
++                self.fixture.add("finding.disputed", {"fid": event_fid, "reason": "alias dispute", "review_id": rel_a}, "review", rel_a, role="worker")
++                res_a = self.tick()
++                self.assertEqual(res_a.get("trigger"), "argue_pending", res_a)
++                wake_a = self.pull()
++                for expected_id in expected_paused:
++                    self.assertIn(expected_id, wake_a["reason"])
++                self.assertFalse(self.events("task.completed", "task.accepted"))
++
++                for adj_fid in first_adj_fids:
++                    self.fixture.add("finding.adjudicated", {"fid": adj_fid, "verdict": "resolved", "reason": "adj", "report_sha256": sha_a, "review_id": rel_a}, "review", rel_a, role="reviewer")
++                (self.root / supervisor_wake.WAKE_PATH).unlink()
++                if still_paused:
++                    res_amb = self.tick()
++                    self.assertEqual(res_amb.get("trigger"), "argue_pending", res_amb)
++                    wake_amb = self.pull()
++                    for expected_id in expected_paused:
++                        self.assertIn(expected_id, wake_amb["reason"])
++                    self.assertFalse(self.events("task.completed", "task.accepted"))
++                    for exact_fid in report_fids:
++                        self.fixture.add("finding.adjudicated", {"fid": exact_fid, "verdict": "resolved", "reason": "exact", "report_sha256": sha_a, "review_id": rel_a}, "review", rel_a, role="reviewer")
++                    (self.root / supervisor_wake.WAKE_PATH).unlink()
++                self.assertEqual([self.tick()["action"] for _ in range(3)], ["complete", "reviewing", "accept"])
++                self.assertEqual({r["id"] for r in review_debt.p2_rows(self.root)}, {f"{did_a}:{f}" for f in report_fids})
++
+ 
+ if __name__ == "__main__":  # pragma: no cover
+     unittest.main()
+diff --git a/tests/test_p2_debt_single_read.py b/tests/test_p2_debt_single_read.py
+index f568fe37..2d1199c9 100644
+--- a/tests/test_p2_debt_single_read.py
++++ b/tests/test_p2_debt_single_read.py
+@@ -376,6 +376,42 @@ class SingleRead(unittest.TestCase):
+             self.assertTrue(rec_present)
+             self.assertEqual(recovered, doc)
+ 
++    def test_stable_path_counts_real_read_and_json_loads_once(self) -> None:
++        """D-ceeceaf8 F-32-03：不替换 _read_p2，直接在真实读取入口下方统计 read_text 与 json.loads 次数均为 1。"""
++        p2_file = review_debt.p2_path(self.root)
++        orig_read_text = Path.read_text
++        orig_json_loads = json.loads
++
++        for case_name, items in (
++            ("open_only", [_row("P2-STABLE-OPEN", status="open")]),
++            ("with_committed_argued", [_row("P2-STABLE-OPEN", status="open"), _row("P2-STABLE-ARG", status="argued")]),
++        ):
++            doc = {"schema": review_debt.P2_SCHEMA, "items": items}
++            _write_p2_file(p2_file, doc)
++            for label, invoke in (
++                ("ledger_close_cache_miss", lambda: ledger_close._read_p2_cached(self.root)[0]),
++                ("p2_document", lambda: review_debt.p2_document(self.root)),
++                ("closure_gate", lambda: review_debt.closure_gate(self.root, now="2026-11-29T05:20:00+08:00")),
++            ):
++                with self.subTest(case=case_name, entry=label):
++                    counts = {"read_text": 0, "json_loads": 0}
++                    def counted_read_text(path_self: Path, *args: object, **kwargs: object) -> str:
++                        if path_self == p2_file:
++                            counts["read_text"] += 1
++                        return orig_read_text(path_self, *args, **kwargs)
++                    def counted_json_loads(raw: str | bytes | bytearray, *args: object, **kwargs: object) -> object:
++                        counts["json_loads"] += 1
++                        return orig_json_loads(raw, *args, **kwargs)
++                    with (
++                        mock.patch.object(Path, "read_text", counted_read_text),
++                        mock.patch.object(review_debt.json, "loads", side_effect=counted_json_loads),
++                        mock.patch.object(review_debt, "_p2_lock", side_effect=AssertionError("只读投影不得取写锁")),
++                    ):
++                        result = invoke()
++                    self.assertEqual(counts, {"read_text": 1, "json_loads": 1})
++                    if label != "closure_gate":
++                        self.assertEqual(result, doc)
++
+ 
+ if __name__ == "__main__":  # pragma: no cover
+     unittest.main()
+diff --git a/tests/test_review_debt_dispute_atomic.py b/tests/test_review_debt_dispute_atomic.py
+index 183cf219..8eba2abb 100644
+--- a/tests/test_review_debt_dispute_atomic.py
++++ b/tests/test_review_debt_dispute_atomic.py
+@@ -391,3 +391,220 @@ class Atomic(unittest.TestCase):
+                 with self.assertRaises(exc_type) as caught_prior:
+                     review._run_report(argparse.Namespace(**(vars(args) | {"prior_review": fname})), "b" * 64, {}, 10, bundle, ["R4"], (3, "D-1", cfg, ()))
+             check(caught_prior.exception)
++
++    def test_cli_and_api_share_single_ledger_lock(self) -> None:
++        """D-24d8b225 F-05：CLI 与 API 进入 review_debt.argue 时均未自持账本锁，事务起点只由服务决定。"""
++        _seed_ledger(self.root)
++        review_debt.add_rows(self.root, [_row("P2-CLI-LOCK"), _row("P2-API-LOCK")])
++        real_locked, real_p2_lock, real_argue = Ledger.locked, review_debt._p2_lock, review_debt.argue
++
++        def trace_entry(invoke) -> tuple[bool, object, list[str]]:
++            ledger_held, lock_order, observed = [False], [], []
++            @contextlib.contextmanager
++            def wrapped_locked(store: Ledger):
++                lock_order.append("ledger")
++                ledger_held[0] = True
++                try:
++                    with real_locked(store) as val:
++                        yield val
++                finally:
++                    ledger_held[0] = False
++            @contextlib.contextmanager
++            def wrapped_p2(root_arg: str | Path):
++                lock_order.append("p2")
++                with real_p2_lock(root_arg) as val:
++                    yield val
++            def wrapped_argue(*args: object, **kwargs: object):
++                observed.append((ledger_held[0], kwargs.get("ledger_locked")))
++                return real_argue(*args, **kwargs)
++            with (
++                mock.patch.object(Ledger, "locked", wrapped_locked),
++                mock.patch.object(review_debt, "_p2_lock", wrapped_p2),
++                mock.patch.object(review_debt, "argue", side_effect=wrapped_argue),
++            ):
++                invoke()
++            self.assertEqual(len(observed), 1)
++            return observed[0][0], observed[0][1], lock_order
++
++        cli_held, cli_flag, cli_order = trace_entry(lambda: self.assertEqual(
++            _cli_argue(self.root, "P2-CLI-LOCK", "RV-CLI-L", "--at", "2026-11-29T05:20:00+08:00", reason="证据见 reviews/x.md")[0], 0
++        ))
++        api_held, api_flag, api_order = trace_entry(lambda: self.assertEqual(
++            review.argue(self.root, fid="P2-API-LOCK", review_id="RV-API-L", reason="证据见 reviews/x.md", evidence=["reviews/x.md"], at="2026-11-29T05:20:01+08:00")["status"], "argued"
++        ))
++        self.assertEqual((cli_held, cli_flag, cli_order), (False, None, ["ledger", "p2"]))
++        self.assertEqual((api_held, api_flag, api_order), (False, None, ["ledger", "p2"]))
++        self.assertEqual((_status_of(self.root, "P2-CLI-LOCK"), _status_of(self.root, "P2-API-LOCK")), ("argued", "argued"))
++
++        # R1 F-01：并发重试同一 argue 时，私有临时文件写完同步后再以不覆盖链接发布 pending，不误报 E_CAPABILITY。
++        review_debt.add_rows(self.root, [_row("P2-RETRY-PEND")])
++        staged_ready, second_done = threading.Event(), threading.Event()
++        real_publish = review._publish_no_clobber
++        first_tid, results = [], {}
++
++        def pause_before_pending_link(temp: Path, dst: Path, data: bytes) -> str:
++            if first_tid and threading.get_ident() == first_tid[0] and dst.name.endswith(".pending") and not staged_ready.is_set():
++                staged_ready.set()
++                self.assertTrue(second_done.wait(timeout=5.0), "并发重试线程超时未完成")
++            return real_publish(temp, dst, data)
++
++        def call_retry(slot: str, wait_first: bool) -> None:
++            if wait_first:
++                self.assertTrue(staged_ready.wait(timeout=5.0), "首调用未到发布 pending 窗口")
++            try:
++                results[slot] = _cli_argue(self.root, "P2-RETRY-PEND", "RV-RETRY", "--at", "2026-11-29T05:31:00+08:00", reason="证据见 reviews/x.md")
++            finally:
++                if wait_first:
++                    second_done.set()
++
++        with mock.patch.object(review, "_publish_no_clobber", side_effect=pause_before_pending_link):
++            e_a, e_b = _run_pair(lambda: call_retry("first", False), lambda: call_retry("second", True), first_tid)
++        self.assertEqual((e_a, e_b, results["first"][0], results["second"][0]), ([], [], 0, 0), results)
++        argue_dir = self.root / "reviews" / "rv-retry" / "argue"
++        self.assertEqual([p.name for p in argue_dir.iterdir() if p.name.endswith(".tmp")], [])
++
++        # R2 F-04：清理暂存文件时发现目录身份变化，必须立即停止且不得执行第二次 _publish_no_clobber（发布最终反证）。
++        review_debt.add_rows(self.root, [_row("P2-DRIFT-STOP")])
++        drift_publishes: list[str] = []
++        pending_published = [False]
++        real_dir_changed = review._dir_changed
++
++        def tracked_publish(temp: Path, dst: Path, data: bytes) -> str:
++            drift_publishes.append(dst.name)
++            res = real_publish(temp, dst, data)
++            if dst.name.endswith(".pending"):
++                pending_published[0] = True
++            return res
++
++        def drifted_after_pending(directory: Path, identity: tuple[int, int]) -> bool:
++            if pending_published[0] and directory.name == "argue":
++                return True
++            return real_dir_changed(directory, identity)
++
++        with (
++            mock.patch.object(review, "_publish_no_clobber", side_effect=tracked_publish),
++            mock.patch.object(review, "_dir_changed", side_effect=drifted_after_pending),
++        ):
++            code_d, _out_d, err_d = _cli_argue(self.root, "P2-DRIFT-STOP", "RV-DRIFT", "--at", "2026-11-29T05:35:00+08:00", reason="证据见 reviews/x.md")
++        self.assertEqual(code_d, 3, err_d)
++        self.assertEqual(drift_publishes, [".p2-drift-stop.md.pending"])
++        self.assertFalse((self.root / "reviews" / "rv-drift" / "argue" / "p2-drift-stop.md").exists())
++
++    def test_readonly_projection_rechecks_after_ledger_read(self) -> None:
++        """D-24d8b225 F-06：只读投影在读账本算出结果后复核 WAL 与主表，跨事务回滚+重试不拼出幽灵状态。"""
++        _seed_ledger(self.root)
++        review_debt.add_rows(self.root, [_row("P2-A"), _row("P2-B")])
++        w1_staged, r_at_verify, tx2_done = threading.Event(), threading.Event(), threading.Event()
++        real_append, real_verify = Ledger.append, Ledger.verified_events
++        r_tid, w1_tid, r_docs = [], [], []
++        tx1_failed, verify_paused = [False], [False]
++
++        def hook_append(self_ledger: Ledger, event_type: str, *args: object, **kwargs: object) -> dict[str, object]:
++            if w1_tid and threading.get_ident() == w1_tid[0] and event_type == "finding.disputed" and not tx1_failed[0]:
++                tx1_failed[0] = True
++                w1_staged.set()
++                self.assertTrue(r_at_verify.wait(timeout=5.0), "读者未停在 verified_events 前")
++                raise OSError("tx1 append failed")
++            return real_append(self_ledger, event_type, *args, **kwargs)
++
++        def hook_verify(self_ledger: Ledger) -> list[dict[str, object]]:
++            if r_tid and threading.get_ident() == r_tid[0] and not verify_paused[0]:
++                verify_paused[0] = True
++                r_at_verify.set()
++                self.assertTrue(tx2_done.wait(timeout=5.0), "后续关闭 B 与重试 A 未完成")
++            return real_verify(self_ledger)
++
++        def run_writers() -> None:
++            w1_tid.append(threading.get_ident())
++            try:
++                with self.assertRaises(OSError):
++                    review.argue(self.root, fid="P2-A", review_id="RV-F06", reason="首次争议", evidence=["reviews/x.md"], at="2026-11-29T05:21:00+08:00")
++                review_debt.close_p2(self.root, "P2-B")
++                review.argue(self.root, fid="P2-A", review_id="RV-F06", reason="重试争议", evidence=["reviews/x.md"], at="2026-11-29T05:21:01+08:00")
++            finally:
++                tx2_done.set()
++
++        def run_reader() -> None:
++            self.assertTrue(w1_staged.wait(timeout=5.0), "第一次 argue 未暂存 WAL")
++            r_tid.append(threading.get_ident())
++            r_docs.append(review_debt.p2_document(self.root))
++
++        with mock.patch.object(Ledger, "append", side_effect=hook_append, autospec=True), mock.patch.object(Ledger, "verified_events", side_effect=hook_verify, autospec=True):
++            r_errs, w_errs = _run_pair(run_reader, run_writers)
++        self.assertEqual((r_errs, w_errs), ([], []))
++        by_id = {item["id"]: item["status"] for item in r_docs[0]["items"]}
++        self.assertNotEqual((by_id["P2-A"], by_id["P2-B"]), ("argued", "open"))
++        self.assertEqual((by_id["P2-A"], by_id["P2-B"]), ("argued", "closed"))
++
++    def test_terminal_closed_dominates_waived_regardless_of_order(self) -> None:
++        """D-ceeceaf8 F-32-01（永久修复优先口径）：同 ID 的 closed 与合法 waived 无论先后或并发都收敛为 closed 并剥离 waiver。"""
++        _seed_ledger(self.root)
++        waiver = {"authorization": "operator@2026-11-29:temp-risk", "expires_at": "2027-06-01T00:00:00+08:00"}
++
++        # 顺序 1：先 waived 后 close_p2
++        review_debt.add_rows(self.root, [_row("P2-W-THEN-CLOSE", status="waived", waiver=waiver)])
++        closed_ret = review_debt.close_p2(self.root, "P2-W-THEN-CLOSE")
++        self.assertIsNotNone(closed_ret)
++        self.assertEqual(closed_ret["status"], "closed")
++        self.assertNotIn("waiver", closed_ret)
++
++        # 顺序 2：先 waived 后 add_rows(closed)
++        review_debt.add_rows(self.root, [_row("P2-W-THEN-ADD-C", status="waived", waiver=waiver)])
++        review_debt.add_rows(self.root, [_row("P2-W-THEN-ADD-C", status="closed")])
++
++        # 顺序 3：先 closed 后 add_rows(waived)
++        review_debt.add_rows(self.root, [_row("P2-C-THEN-W", status="open")])
++        review_debt.close_p2(self.root, "P2-C-THEN-W")
++        review_debt.add_rows(self.root, [_row("P2-C-THEN-W", status="waived", waiver=waiver)])
++
++        # 并发 1：add_rows(closed) 读旧快照后暂停，并发 add_rows(waived) 先落盘
++        review_debt.add_rows(self.root, [_row("P2-CONC-ADD-C"), _row("P2-CONC-CLOSE"), _row("P2-CONC-WAIVE")])
++        e1, e2 = _interleave_before_flock(
++            self,
++            lambda: review_debt.add_rows(self.root, [_row("P2-CONC-ADD-C", status="closed")]),
++            lambda: review_debt.add_rows(self.root, [_row("P2-CONC-ADD-C", status="waived", waiver=waiver)]),
++        )
++        # 并发 2：close_p2 读旧快照后暂停，并发 add_rows(waived) 先落盘
++        e3, e4 = _interleave_before_flock(
++            self,
++            lambda: review_debt.close_p2(self.root, "P2-CONC-CLOSE"),
++            lambda: review_debt.add_rows(self.root, [_row("P2-CONC-CLOSE", status="waived", waiver=waiver)]),
++        )
++        # 并发 3：add_rows(waived) 读旧快照后暂停，并发 close_p2 先落盘
++        e5, e6 = _interleave_before_flock(
++            self,
++            lambda: review_debt.add_rows(self.root, [_row("P2-CONC-WAIVE", status="waived", waiver=waiver)]),
++            lambda: review_debt.close_p2(self.root, "P2-CONC-WAIVE"),
++        )
++        self.assertEqual(e1 + e2 + e3 + e4 + e5 + e6, [])
++
++        doc = review_debt.p2_document(self.root)
++        self.assertEqual(review_debt.validate_p2(doc), [])
++        by_id = {row["id"]: row for row in doc["items"]}
++        for fid in ("P2-W-THEN-CLOSE", "P2-W-THEN-ADD-C", "P2-C-THEN-W", "P2-CONC-ADD-C", "P2-CONC-CLOSE", "P2-CONC-WAIVE"):
++            with self.subTest(fid=fid):
++                self.assertEqual(by_id[fid]["status"], "closed")
++                self.assertNotIn("waiver", by_id[fid])
++        self.assertEqual(review_debt.closure_gate(self.root, now="2028-01-01T00:00:00+08:00"), [])
++
++    def test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot(self) -> None:
++        """D-ceeceaf8 F-32-02：可重试快照竞争在 add_rows / set_status / close_p2 原样传播 E_LEDGER_BUSY。"""
++        review_debt.add_rows(self.root, [_row("P2-BUSY-PROP")])
++        seq = [0]
++        def unstable_pending(_path: Path) -> str:
++            seq[0] += 1
++            return f'[{{"seq": {seq[0]}}}]'
++
++        with mock.patch.object(review_debt, "_pending_text", side_effect=unstable_pending):
++            probs, present = review_debt.p2_problems(self.root)
++            self.assertEqual((present, probs[0]["code"]), (True, "E_LEDGER_BUSY"))
++            for label, call in (
++                ("add_rows", lambda: review_debt.add_rows(self.root, [_row("P2-BUSY-NEW")])),
++                ("set_status", lambda: review_debt.set_status(self.root, "P2-BUSY-PROP", "argued")),
++                ("close_p2", lambda: review_debt.close_p2(self.root, "P2-BUSY-PROP")),
++            ):
++                with self.subTest(entrypoint=label):
++                    with self.assertRaises(OSError) as caught:
++                        call()
++                    self.assertIn("E_LEDGER_BUSY", str(caught.exception))
++                    self.assertNotIn("E_REVIEW_DEBT_SHAPE", str(caught.exception))
+diff --git a/tests/test_review_lenses.py b/tests/test_review_lenses.py
+index 45aa17a7..8f617599 100644
+--- a/tests/test_review_lenses.py
++++ b/tests/test_review_lenses.py
+@@ -1,6 +1,7 @@
+ import hashlib
+ import json
+ import os
++import re
+ from pathlib import Path
+ from tempfile import TemporaryDirectory
+ from copy import deepcopy
+@@ -792,3 +793,88 @@ class DeltaRound(unittest.TestCase):
+         self.assertEqual(result["verdict"], {"biz": "accepted", "break": "accepted", "arch": "accepted"})
+         self.assertEqual(result["trace_coverage"], "out-of-scope")
+         self.assertEqual(result["round"], 2)
++
++    def _delta_break_case(self, *, include_null_rule: bool):
++        pending = {
++            "id": "F-01",
++            "lens": "break",
++            "severity": "P2",
++            "status": "open",
++            "code": "BREAK_API_CHANGED",
++            "path": "src/example.py",
++            "line": 1,
++            "message": "调用边界未覆盖空输入",
++            "evidence": "src/example.py:1 缺少空输入检查",
++        }
++        if include_null_rule:
++            pending["rule"] = None
++        prior = {
++            "schema": "codist/review@2",
++            "type": "code",
++            "input": {"artifact": {"id": self.TASK, "path": self.ARTIFACT}},
++            "rubric": {"lenses": {"round": 1, "dispatch_id": self.DISPATCH}},
++            "findings": [pending],
++        }
++        prior_raw = json.dumps(prior, ensure_ascii=False).encode("utf-8")
++        diff = "--- a/src/example.py\n+++ b/src/example.py\n@@ -1,2 +1,2 @@\n-old = 1\n+new = 1\n keep = 2\n"
++        lenses = review_lenses.ReviewLenses(
++            rules=["M1", "R1", "R2"],
++            code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": []},
++            changed=("src/example.py",),
++            declared=("src/example.py",),
++            diff=diff,
++            diff_hash="1" * 64,
++            sources={"src/example.py": b"new = 1\nkeep = 2\n"},
++            old_sources={"src/example.py": b"old = 1\nkeep = 2\n"},
++            task=self.TASK,
++            artifact=self.ARTIFACT,
++            round_number=2,
++            dispatch=self.DISPATCH,
++            prior_raw=prior_raw,
++            prior_sha=hashlib.sha256(prior_raw).hexdigest(),
++        )
++        answer = baseline_answer()
++        answer["lenses"]["biz"]["coverage"] = []
++        return lenses, pending, answer
++
++    def test_delta_missing_key_vs_explicit_null(self):
++        """D-5c37a92c F-01：delta 复核同时比较键存在性与值，缺 rule 与显式 rule:null 双向增删均拒，保持原样则通过。"""
++        # 1) 旧 finding 缺 rule：新增 rule:null 必拒；同样缺 rule 且带 recheck 通过。
++        lenses_absent, pending_absent, answer_absent = self._delta_break_case(include_null_rule=False)
++        added_null = {**pending_absent, "rule": None, "status": "resolved", "recheck": "核对第 1 行已补检查"}
++        with self.assertRaises(review_lenses.LensError) as err_add:
++            lenses_absent.evaluate({**answer_absent, "findings": [added_null]})
++        self.assertEqual((err_add.exception.code, err_add.exception.path), ("E_FIELD_OUT_OF_RANGE", "/findings"))
++        self.assertIn("失配字段：rule）", err_add.exception.detail)
++        ok_absent = {**pending_absent, "status": "resolved", "recheck": "核对第 1 行已补检查"}
++        self.assertEqual(lenses_absent.evaluate({**answer_absent, "findings": [ok_absent]})["round"], 2)
++
++        # 2) 旧 finding 显式带 rule:null：删除 rule 键必拒；保留 rule:null 且带 recheck 通过。
++        lenses_null, pending_null, answer_null = self._delta_break_case(include_null_rule=True)
++        removed_null = {k: v for k, v in pending_null.items() if k != "rule"} | {"status": "resolved", "recheck": "核对第 1 行已补检查"}
++        with self.assertRaises(review_lenses.LensError) as err_del:
++            lenses_null.evaluate({**answer_null, "findings": [removed_null]})
++        self.assertEqual((err_del.exception.code, err_del.exception.path), ("E_FIELD_OUT_OF_RANGE", "/findings"))
++        self.assertIn("失配字段：rule）", err_del.exception.detail)
++        ok_null = {**pending_null, "status": "resolved", "recheck": "核对第 1 行已补检查"}
++        self.assertEqual(lenses_null.evaluate({**answer_null, "findings": [ok_null]})["round"], 2)
++
++    def test_delta_prompt_lists_seven_protected_fields_outside_snapshot(self):
++        """D-5c37a92c F-02：在输入快照与样例之外单独断言 delta 指令本身列全七个受保护字段。"""
++        for label, lenses in (
++            ("arch_with_end_line_and_rule", self._delta_case()[0]),
++            ("break_without_end_line_or_rule", self._delta_break_case(include_null_rule=False)[0]),
++        ):
++            with self.subTest(case=label):
++                prompt_text = lenses.prompt("lens-answer.json")
++                instructions_only = prompt_text.split("合格作答样例", 1)[0]
++                self.assertNotIn("输入快照（JSON）：", instructions_only)
++                delta_lines = [line for line in instructions_only.splitlines() if "delta 下旧未结项" in line]
++                self.assertEqual(len(delta_lines), 1)
++                delta_clause = delta_lines[0].split("delta 下旧未结项", 1)[1]
++                match = re.search(r"其\s*([A-Za-z_]+(?:、[A-Za-z_]+)*)\s*七个字段", delta_clause)
++                self.assertIsNotNone(match, f"delta 指令缺少七字段显式枚举：{delta_clause}")
++                listed_fields = match.group(1).split("、")
++                self.assertEqual(listed_fields, ["lens", "path", "line", "end_line", "code", "message", "rule"])
++                for token in ("逐字保留", "不得改写或增删", "recheck", "status"):
++                    self.assertIn(token, delta_clause)
+diff --git a/tests/test_supervisor_wake.py b/tests/test_supervisor_wake.py
+index 7e75573c..d92fe641 100644
+--- a/tests/test_supervisor_wake.py
++++ b/tests/test_supervisor_wake.py
+@@ -6,20 +6,20 @@ import os
+ import shutil
+ import subprocess
+ import sys
++import time
+ import unittest
+ from concurrent.futures import ThreadPoolExecutor
+-from contextlib import redirect_stdout
++from contextlib import redirect_stderr, redirect_stdout
+ from datetime import timedelta
+ from threading import Event
+ from unittest.mock import patch
+ 
+-from codist import agents_config, channel_adapter, code_bundle, next as next_route, process_tree, review
++from codist import agents_config, channel_adapter, code_bundle, next as next_route, process_tree, review, review_channel
+ from codist import supervisor, supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_wake, worker, worker_notifier
+ from codist.canonical import sha256_hex
+ from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
+ from tests.support import DSH_ENV_KEYS, ROOT, assert_no_live_dsh, scrub_dsh_env
+-from tests.test_code_bundle import _BundleFixture
+-from tests.test_worker_contract import REUSE_CONFIG, _call
++from tests.test_worker_contract import REUSE_CONFIG
+ from tests import test_worker_entry as worker_fixtures
+ from tests.test_worker_entry import NOW, TARGET
+ 
+@@ -35,6 +35,13 @@ def available(group):
+     return channel_adapter.ProbeResult((group,), (), 0)
+ 
+ 
++def _in_process_review_runner(argv, _cwd):
++    out, err = io.StringIO(), io.StringIO()
++    with redirect_stdout(out), redirect_stderr(err):
++        rc = review.main(list(argv))
++    return rc, out.getvalue(), err.getvalue()
++
++
+ class Fixture(unittest.TestCase):
+     def setUp(self, *, steps=None):
+         self.fixture = worker_fixtures.WorkerEntry()
+@@ -79,9 +86,51 @@ class Fixture(unittest.TestCase):
+             self.assertEqual(supervisor.main(["wait", "--root", str(self.root), "--json", "--timeout-s", "1"]), 0)
+         return json.loads(output.getvalue())
+ 
++    def enable_host_review(self):
++        self._review_adapter = None
++        self.enterContext(patch.object(
++            review_channel.HostReview, "_DEFAULT_RUNNER", staticmethod(_in_process_review_runner),
++        ))
++
++    def request_host_review(self, dispatch_id, run_id, answer, *, round_number=1):
++        adapter = FakeAdapter(answer)
++        self._review_adapter = adapter
++        req_path = self.root / "dispatch" / TARGET / f"review-request-{round_number}.json"
++        rcpt_path = self.root / "dispatch" / TARGET / f"review-result-{round_number}.json"
++        req_path.parent.mkdir(parents=True, exist_ok=True)
++        req_bytes = json.dumps({
++            "task": TARGET, "dispatch_id": dispatch_id, "run_id": run_id, "round": round_number,
++        }, sort_keys=True).encode("utf-8")
++        req_sha = sha256_hex(req_bytes)
++        tmp_path = req_path.with_name(f".{req_path.name}.{os.getpid()}.tmp")
++        tmp_path.write_bytes(req_bytes)
++        os.replace(tmp_path, req_path)
++        deadline, receipt = time.monotonic() + 10.0, None
++        while time.monotonic() < deadline:
++            if rcpt_path.is_file():
++                try:
++                    candidate = json.loads(rcpt_path.read_bytes())
++                except (OSError, ValueError):
++                    candidate = None
++                if (isinstance(candidate, dict)
++                        and candidate.get("bound_dispatch_id") == dispatch_id
++                        and candidate.get("bound_run_id") == run_id
++                        and candidate.get("round") == round_number
++                        and candidate.get("request_sha256") == req_sha):
++                    receipt = candidate
++                    break
++            time.sleep(0.01)
++        self.assertIsNotNone(receipt, f"host bridge did not write matching {rcpt_path.name}")
++        self.assertTrue(receipt["ok"], receipt)
++        self.assertEqual(receipt["status"], "completed", receipt)
++        self.assertEqual(len(adapter.calls), 1)
++        return json.loads((self.root / receipt["report"]).read_bytes())
++
+ 
+ class DirectDispatch(Fixture):
+     def publish_fake_review(self, group, request, *, fail=False, red_evidence=None):
++        if request.read_only:
++            return self._review_adapter.execute(group, request)
+         dispatch_id = next(line.removeprefix("Dispatch ID: ") for line in request.prompt.splitlines()
+                            if line.startswith("Dispatch ID: "))
+         bundle = code_bundle.task_path(TARGET)
+@@ -141,17 +190,7 @@ class DirectDispatch(Fixture):
+             answer["findings"] = [dict(id="F1", lens="break", path="example.py", line=1,
+                                       severity="P1", code="BREAK_API_CHANGED", message="restore the original behavior",
+                                       evidence="value = 1 on line 1")]
+-        transport = FakeAdapter(answer)
+-        with patch.object(review, "_invoke_channel", return_value=(_BundleFixture.fake, [], 0)), patch.object(channel_adapter, "execute", side_effect=transport.execute):
+-            code, output, error = _call(["run", "--type", "code", "--task", TARGET, "--root", str(self.root), "--json",
+-                                         "--dispatch-id", dispatch_id, "--self-review-round", "1"])
+-        self.assertEqual(code, 0, (output, error))
+-        report = json.loads((self.root / "reviews" / json.loads(output)["report"]).read_bytes())
+-        report.update(at=self.now.isoformat(), conclusion="fail" if fail else "pass")
+-        report["reviewer"].update(by="offline-independent-reviewer", independence_declared=True)
+-        report["coverage"]["tasks"] = [TARGET]
+-        self.fixture.put(worker_notifier.report_destination(dispatch_id), report)
+-        self.assertEqual(len(transport.calls), 1)
++        self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+         return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+ 
+     def configure_review(self):
+@@ -159,10 +198,16 @@ class DirectDispatch(Fixture):
+         for name in ("reviewers.json", "review-reuse.json"):
+             shutil.copyfile(REUSE_CONFIG / name, self.root / name)
+         configure_readonly(self.root)
++        self.enable_host_review()
+ 
+     def launch_review(self, execute=None):
+         self.configure_review()
+-        with patch.object(channel_adapter, "execute", side_effect=execute or self.publish_fake_review):
++        worker_fn = execute or self.publish_fake_review
++        def dispatch_exec(group, request):
++            if request.read_only:
++                return self._review_adapter.execute(group, request)
++            return worker_fn(group, request)
++        with patch.object(channel_adapter, "execute", side_effect=dispatch_exec):
+             self.assertEqual(self.tick()["action"], "dispatch")
+             self.wake.active.future.result(timeout=10)
+ 

@@ -1,0 +1,212 @@
+diff --git a/src/codist/supervisor.py b/src/codist/supervisor.py
+--- a/src/codist/supervisor.py
++++ b/src/codist/supervisor.py
+@@ -112,10 +112,10 @@
+     except (supervisor_loop.SupervisorLoopError, UnicodeError, ValueError): return None
+ def _publish_wake(root: Path, target: str, block_id: tuple[int, str | None] | None, pkt: Mapping[str, Any], *, replace_wake: tuple[str, str] | None = None, allow_same: bool = False) -> str:
+     with (supervisor_budget.SupervisorBudget(root, _WAKE_CFG, now_fn=clock.utc_now)._locked() if (direct := supervisor_budget.SupervisorBudget.write_wake is _ORIG_WRITE_WAKE and _write_wake_safe is _ORIG_WRITE_WAKE_SAFE) else nullcontext()) as pinned:
+-        ex, raw_pkt = (supervisor_budget._read_wake_pinned(pinned) if direct else (_read_wake_packet(root) if os.path.lexists(root / supervisor_wake.WAKE_PATH) else None)), _wake_bytes(pkt); new_sha = hashlib.sha256(raw_pkt).hexdigest() if raw_pkt is not None else ""
++        ex, raw_pkt, keep_ex = (supervisor_budget._read_wake_pinned(pinned) if direct else (_read_wake_packet(root) if os.path.lexists(root / supervisor_wake.WAKE_PATH) else None)), _wake_bytes(pkt), False; new_sha = hashlib.sha256(raw_pkt).hexdigest() if raw_pkt is not None else ""
+         if ex is not None:
+-            rec, raw_ex = _wake_receipt(root), _wake_bytes(ex); ex_sha = hashlib.sha256(raw_ex).hexdigest() if raw_ex is not None else ""; pend = rec.get("pending") if isinstance(rec, Mapping) and isinstance(rec.get("pending"), Mapping) else None; matched_rw = replace_wake is not None and supervisor_budget._wake_matches(ex, *replace_wake); owned = ex == dict(pkt) and block_id is not None and bool(ex_sha) and isinstance(rec, Mapping) and rec.get("target") == target and rec.get("block_id") == [block_id[0], block_id[1]] and rec.get("packet_sha256") == ex_sha; pend_ok = ex == dict(pkt) and block_id is not None and bool(ex_sha) and pend is not None and pend.get("target") == target and pend.get("block_id") == [block_id[0], block_id[1]] and pend.get("packet_sha256") == ex_sha and (replace_wake is None or pend.get("replace_wake") == [replace_wake[0], replace_wake[1]]); (None if (((ex == dict(pkt) and allow_same) or pend_ok) if replace_wake is None else (matched_rw or owned or pend_ok)) else (_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict"))); (_wake_receipt(root, pending=({k: v for k, v in rec.items() if k != "pending"} if isinstance(rec, Mapping) else {}) | {"pending": {"block_id": [block_id[0], block_id[1]], "packet_sha256": new_sha, "replace_wake": [replace_wake[0], replace_wake[1]], "target": target}}) if matched_rw and block_id is not None and new_sha else None)
+-        (_wake_receipt(root, target, block_id, pkt) if ex is None and block_id is not None else None); out = (supervisor_budget._write_pinned(pinned, "wake_packet.json", pkt, supervisor_budget._WAKE_LOGICAL), supervisor_wake.WAKE_PATH.as_posix())[1] if direct else (_write_wake_safe(root, pkt, replace_wake=replace_wake, raise_on_busy=True) or (_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict"))); (_wake_receipt(root, target, block_id, pkt) if ex is not None and block_id is not None else None); return out
++            rec, raw_ex = _wake_receipt(root), _wake_bytes(ex); ex_sha = hashlib.sha256(raw_ex).hexdigest() if raw_ex is not None else ""; pend = rec.get("pending") if isinstance(rec, Mapping) and isinstance(rec.get("pending"), Mapping) else None; matched_rw = replace_wake is not None and supervisor_budget._wake_matches(ex, *replace_wake); owned = block_id is not None and bool(ex_sha) and isinstance(rec, Mapping) and rec.get("target") == target and rec.get("block_id") == [block_id[0], block_id[1]] and rec.get("packet_sha256") == ex_sha; pend_ok = block_id is not None and bool(ex_sha) and pend is not None and pend.get("target") == target and pend.get("block_id") == [block_id[0], block_id[1]] and pend.get("packet_sha256") == ex_sha and (replace_wake is None or pend.get("replace_wake") == [replace_wake[0], replace_wake[1]]); keep_ex = not matched_rw and (pend_ok or (replace_wake is not None and owned)); (None if (((ex == dict(pkt) and allow_same) or pend_ok) if replace_wake is None else (matched_rw or owned or pend_ok)) else (_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict"))); (_wake_receipt(root, pending=({k: v for k, v in rec.items() if k != "pending"} if isinstance(rec, Mapping) else {}) | {"pending": {"block_id": [block_id[0], block_id[1]], "packet_sha256": new_sha, "replace_wake": [replace_wake[0], replace_wake[1]], "target": target}}) if matched_rw and block_id is not None and new_sha else None)
++        (_wake_receipt(root, target, block_id, pkt) if ex is None and block_id is not None else None); out = supervisor_wake.WAKE_PATH.as_posix() if keep_ex else ((supervisor_budget._write_pinned(pinned, "wake_packet.json", pkt, supervisor_budget._WAKE_LOGICAL), supervisor_wake.WAKE_PATH.as_posix())[1] if direct else (_write_wake_safe(root, pkt, replace_wake=replace_wake, raise_on_busy=True) or (_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict")))); (_wake_receipt(root, target, block_id, ex if keep_ex else pkt) if ex is not None and block_id is not None else None); return out
+ def _publish_adj_wake(root: Path, pkt: Mapping[str, Any], committed: Sequence[Mapping[str, Any]], events: Sequence[Mapping[str, Any]], at: datetime) -> None: tgt, code = str(pkt.get("target") or ""), pkt.get("blocked_code"); seq = next((int(e["seq"]) for e in reversed(committed) if e.get("type") == "task.blocked"), 0) or (blk.blocked_seq if supervisor_converge._TARGET_RE.fullmatch(tgt) and (blk := supervisor_converge.ConvergenceAuthorityGate().block_state(events, task_key=tgt, now=at)[0]) is not None and blk.blocked_code == code else 0); _publish_wake(root, tgt, (seq, code) if seq else None, pkt, allow_same=True)
+ def _wake_delivered(pinned_root: Path, cur_wake: Any, packet: Mapping[str, Any], dec: Any, cur_bid: tuple[int, str | None]) -> bool: return isinstance(cur_wake, Mapping) and cur_wake.get("schema") == "codist/supervisor-wake@1" and not any(not cur_wake.get(k) for k in ("trigger", "reason", "actions", "evidence")) and (cur_wake.get("target"), cur_wake.get("blocked_code"), cur_wake.get("trigger")) == (dec.target, dec.blocked_code, packet.get("trigger")) and (raw := _wake_bytes(cur_wake)) is not None and isinstance(rec := _wake_receipt(pinned_root), Mapping) and rec.get("target") == dec.target and rec.get("block_id") == [cur_bid[0], cur_bid[1]] and rec.get("packet_sha256") == hashlib.sha256(raw).hexdigest()
+ class _QueueRuntime:
+diff --git a/tests/test_supervisor_wake.py b/tests/test_supervisor_wake.py
+--- a/tests/test_supervisor_wake.py
++++ b/tests/test_supervisor_wake.py
+@@ -925,3 +925,191 @@
+                     )
+                 self.assertEqual(bridge._init_config_error, "")
+                 self.assertIn(("fixture", "offline", "fake-1"), bridge._allowed_groups["code"])
++
++    def test_replace_wake_receipt_recovered_after_partial_write(self):
++        """DRW-0047/T04 (F-07): partial replacement write (packet written, receipt commit fails) must recover at a new timestamp."""
++        import tempfile
++        from datetime import datetime
++        from pathlib import Path
++        from codist import dispatch as dispatch_api, ledger_store, supervisor_budget, supervisor_lease
++
++        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as home_dir:
++            root = Path(td)
++            store = ledger_store.Ledger(root)
++            t0 = NOW
++            t1 = t0 + timedelta(seconds=5)
++            t2 = t0 + timedelta(seconds=10)
++            t3 = t0 + timedelta(seconds=15)
++            t4 = t0 + timedelta(seconds=20)
++            t5 = t0 + timedelta(seconds=25)
++            drw_id, tid = TARGET.split("/")
++            sup_actor = {"role": "supervisor", "id": "codist.supervisor"}
++            val_actor = {"role": "validator", "id": "codist.validator"}
++            store.append("drawing.validated", val_actor, {"kind": "drawing", "id": drw_id, "rev": 1},
++                         {"drawing_id": drw_id, "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
++                          "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64}, "milestone": "M9", "task_ids": [tid]},
++                         at=(t0 - timedelta(minutes=10)).isoformat())
++            store.append("drawing.activated", sup_actor, {"kind": "drawing", "id": drw_id},
++                         {"drawing": {"id": drw_id, "rev": 1}}, at=(t0 - timedelta(minutes=9)).isoformat())
++            store.append("task.activated", sup_actor, {"kind": "task", "id": TARGET},
++                         {"drawing_id": drw_id, "task_id": tid}, at=(t0 - timedelta(minutes=8)).isoformat())
++            spec = dispatch_api.DispatchSpec(
++                "D-first", "worker", TARGET, dispatch_api.Runner("fake", "offline", "m1", "high", run_id="r1"),
++                60, "p.txt", "d" * 64, worker_type="code", artifact_kind="code", stage="build",
++                drawing_id=drw_id, drawing_revision=1,
++            )
++            store.append("dispatch.requested", sup_actor, {"kind": "dispatch", "id": "D-first"},
++                         dispatch_api.requested_payload(spec) | {"task_id": tid},
++                         at=(t0 - timedelta(minutes=7)).isoformat())
++            store.append("dispatch.started", sup_actor, {"kind": "dispatch", "id": "D-first"},
++                         {"dispatch_id": "D-first", "prompt_sha256": "d" * 64},
++                         at=(t0 - timedelta(minutes=7)).isoformat())
++            store.append("dispatch.ended", sup_actor, {"kind": "dispatch", "id": "D-first"},
++                         {"dispatch_id": "D-first", "outcome": "error", "exit_code": 1, "error_class": "E_TEST",
++                          "excerpt": {"reason": "fail"}, "tier": 1, "blocked_code": None},
++                         at=(t0 - timedelta(minutes=6)).isoformat())
++            blk1 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
++                                {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
++                                 "suggested_action": "escalate", "default_if_ignored": "stay blocked",
++                                 "reason": "first verdict conflict"},
++                                at=t0.isoformat())
++
++            with patch.dict(os.environ, {"CODIST_HOME": home_dir}, clear=False):
++                guard = supervisor.SupervisorLeaseGuard(root, codist_home=home_dir, now_fn=lambda: t0)
++                lease = guard.bind("sup-f07", supervisor_pid=os.getpid(), now=t0)
++                sup_env = {
++                    supervisor_lease.ENV_ROLE: "supervisor",
++                    supervisor_lease.ENV_SESSION: lease.session_id,
++                    supervisor_lease.ENV_EPOCH: str(lease.epoch),
++                    supervisor_lease.ENV_KEY: lease.lease_key,
++                    supervisor_lease.ENV_ACTOR: f"supervisor:{lease.session_id}",
++                }
++                cli = supervisor.SupervisorDryRunCli(now_fn=lambda: t0)
++                first = cli.enforce_convergence_gate(root, target=TARGET, now=t0, env=sup_env)
++                self.assertEqual(first["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
++                self.assertEqual(supervisor._wake_receipt(root)["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
++
++                # Transition blk1 -> blk2 and place an active soft_budget wake to be replaced.
++                store.append("task.unblocked", sup_actor, {"kind": "task", "id": TARGET},
++                             {"drawing_id": drw_id, "task_id": tid, "to": "current",
++                              "reason": "operator cleared", "capability_ref": "operator@2026-11-29:unblock"},
++                             at=t0.isoformat())
++                blk2 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
++                                    {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
++                                     "suggested_action": "escalate", "default_if_ignored": "stay blocked",
++                                     "reason": "second verdict conflict"},
++                                    at=t0.isoformat())
++                wake_path = root / supervisor_wake.WAKE_PATH
++                wake_path.write_text(json.dumps({
++                    "schema": "codist/supervisor-wake@1", "stage": "dispatch", "trigger": "soft_budget",
++                    "at": t0.isoformat(), "target": TARGET, "dispatch_id": "D-soft", "run_id": "R-soft",
++                    "wake_id": "W-soft", "worker_type": "code", "reason": "soft budget", "actions": ["kill", "extend"],
++                    "evidence": ["run/R-soft/status.json"],
++                }), encoding="utf-8")
++
++                # First write (wake_packet.json) succeeds, second write (final wake-delivered.json) fails.
++                real_wr = supervisor._wake_receipt
++                def _fail_commit(r, tgt=None, bid=None, p=None, *, pending=None):
++                    if tgt is not None and pending is None:
++                        raise OSError("simulated crash during second write (receipt commit)")
++                    return real_wr(r, tgt, bid, p, pending=pending)
++                with patch.object(supervisor, "_wake_receipt", side_effect=_fail_commit):
++                    with self.assertRaises(OSError):
++                        cli.enforce_convergence_gate(
++                            root, target=TARGET, now=t0, replace_wake=("D-soft", "W-soft"), env=sup_env,
++                        )
++
++                disk_pkt = json.loads(wake_path.read_bytes())
++                disk_sha = sha256_hex(supervisor._wake_bytes(disk_pkt))
++                self.assertEqual(datetime.fromisoformat(disk_pkt["at"]), t0)
++                self.assertIsNone(supervisor._pending_wake(root, TARGET))
++                mid_rcpt = supervisor._wake_receipt(root)
++                self.assertEqual(mid_rcpt["block_id"], [blk1["seq"], "BLOCK_VERDICT_CONFLICT"])
++                self.assertEqual(mid_rcpt["pending"], {
++                    "block_id": [blk2["seq"], "BLOCK_VERDICT_CONFLICT"],
++                    "packet_sha256": disk_sha,
++                    "replace_wake": ["D-soft", "W-soft"],
++                    "target": TARGET,
++                })
++
++                # Wrong replacement identity at t1 must still conflict and leave disk + pending intact.
++                with self.assertRaises(supervisor_budget.BudgetError) as wrong_rw:
++                    cli.enforce_convergence_gate(
++                        root, target=TARGET, now=t1, replace_wake=("D-other", "W-other"), env=sup_env,
++                    )
++                self.assertEqual(wrong_rw.exception.kind, "conflict")
++                self.assertEqual(sha256_hex(supervisor._wake_bytes(json.loads(wake_path.read_bytes()))), disk_sha)
++
++                # Retry at new timestamp t1 (rebuilt packet has at=t1 != t0) with matching replace_wake must recover.
++                retry_err = None
++                replaced = None
++                try:
++                    replaced = cli.enforce_convergence_gate(
++                        root, target=TARGET, now=t1, replace_wake=("D-soft", "W-soft"), env=sup_env,
++                    )
++                except supervisor_budget.BudgetError as exc:
++                    retry_err = exc
++                self.assertIsNone(retry_err, f"partial-write retry must recover receipt instead of conflict: {retry_err}")
++                self.assertEqual(replaced["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
++                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt)
++                final_rcpt = supervisor._wake_receipt(root)
++                self.assertEqual(final_rcpt, {
++                    "block_id": [blk2["seq"], "BLOCK_VERDICT_CONFLICT"],
++                    "packet_sha256": disk_sha,
++                    "target": TARGET,
++                })
++                self.assertIsNone(supervisor._pending_wake(root, TARGET))
++
++                # Subsequent tick at t2 recognizes delivered receipt without rewriting or conflicting.
++                follow = cli.enforce_convergence_gate(root, target=TARGET, now=t2, env=sup_env)
++                self.assertEqual(follow["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
++                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt)
++                self.assertEqual(supervisor._wake_receipt(root), final_rcpt)
++
++                # Repeated receipt failure at t3 must keep disk packet unchanged so t4 (replace_wake=None) still recovers;
++                # already-committed owned packet at t5 with a new timestamp also stays idempotent.
++                store.append("task.unblocked", sup_actor, {"kind": "task", "id": TARGET},
++                             {"drawing_id": drw_id, "task_id": tid, "to": "current",
++                              "reason": "operator cleared 2", "capability_ref": "operator@2026-11-29:unblock-2"},
++                             at=t2.isoformat())
++                blk3 = store.append("task.blocked", sup_actor, {"kind": "task", "id": TARGET},
++                                    {"drawing_id": drw_id, "task_id": tid, "code": "BLOCK_VERDICT_CONFLICT",
++                                     "suggested_action": "escalate", "default_if_ignored": "stay blocked",
++                                     "reason": "third verdict conflict"},
++                                    at=t2.isoformat())
++                wake_path.write_text(json.dumps({
++                    "schema": "codist/supervisor-wake@1", "stage": "dispatch", "trigger": "soft_budget",
++                    "at": t2.isoformat(), "target": TARGET, "dispatch_id": "D-soft-2", "run_id": "R-soft-2",
++                    "wake_id": "W-soft-2", "worker_type": "code", "reason": "soft budget 2", "actions": ["kill", "extend"],
++                    "evidence": ["run/R-soft-2/status.json"],
++                }), encoding="utf-8")
++                with patch.object(supervisor, "_wake_receipt", side_effect=_fail_commit):
++                    with self.assertRaises(OSError):
++                        cli.enforce_convergence_gate(
++                            root, target=TARGET, now=t2, replace_wake=("D-soft-2", "W-soft-2"), env=sup_env,
++                        )
++                disk_pkt3 = json.loads(wake_path.read_bytes())
++                disk_sha3 = sha256_hex(supervisor._wake_bytes(disk_pkt3))
++                self.assertEqual(datetime.fromisoformat(disk_pkt3["at"]), t2)
++                with patch.object(supervisor, "_wake_receipt", side_effect=_fail_commit):
++                    with self.assertRaises(OSError):
++                        cli.enforce_convergence_gate(
++                            root, target=TARGET, now=t3, replace_wake=("D-soft-2", "W-soft-2"), env=sup_env,
++                        )
++                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt3)
++                recovered_none = cli.enforce_convergence_gate(root, target=TARGET, now=t4, env=sup_env)
++                self.assertEqual(recovered_none["wake_path"], supervisor_wake.WAKE_PATH.as_posix())
++                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt3)
++                rcpt3 = supervisor._wake_receipt(root)
++                self.assertEqual(rcpt3, {
++                    "block_id": [blk3["seq"], "BLOCK_VERDICT_CONFLICT"],
++                    "packet_sha256": disk_sha3,
++                    "target": TARGET,
++                })
++                rebuilt_t5 = dict(disk_pkt3, at=t5.astimezone(datetime.fromisoformat(disk_pkt3["at"]).tzinfo).isoformat())
++                out_owned = supervisor._publish_wake(
++                    root, TARGET, (blk3["seq"], "BLOCK_VERDICT_CONFLICT"), rebuilt_t5, replace_wake=("D-soft-2", "W-soft-2"),
++                )
++                self.assertEqual(out_owned, supervisor_wake.WAKE_PATH.as_posix())
++                self.assertEqual(json.loads(wake_path.read_bytes()), disk_pkt3)
++                self.assertEqual(supervisor._wake_receipt(root), rcpt3)

@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-28T23:37:28.275782+00:00","evidence":["reviews/D-7affa6f3df354a07bd91af4c2b3df562-r2.json"],"reason":"F-01: 非协作 runner 仍在运行时，宿主已发布超时终态，不满足 X-03 的退出确认要求。","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0047/T01","trigger":"repair"}

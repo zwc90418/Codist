@@ -1,0 +1,6 @@
+﻿{
+    "archived_at":  "2026-11-28T23:43:33.1863611+08:00",
+    "packet_sha256":  "7cb15e46a8d0067426bfbe0546a94d21a12bcb7d896ee7f86a34fe393b021d7b",
+    "trigger":  "propose_pending",
+    "verdict":  "DRW-0043/T01 未动代码即提出规格矛盾：F-32-01（closed\u003cwaived）与已决 D-28e341c7 F-02（closed 优先、豁免到期不得重新阻塞）及既有断言 P2-0004 冲突。督导裁决走方案 B：以「永久修复优先于有时限豁免」收敛为 closed，保持顺序无关，不改既有断言；amend 到 rev2。"
+}

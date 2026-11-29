@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-28T20:48:16.874334+00:00",
+  "bound_dispatch_id": "D-512b3c0c18644bf48171c724d97a4343",
+  "bound_run_id": "44fa9a1cb50c4b0fb7b2407d8df15934",
+  "bound_task": "DRW-0045/T01",
+  "latest_round": 1,
+  "schema": "codist/review-bridge-state@1"
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0001",
+    "rev": 1,
+    "hash": "216f3c7dc1e7fb154a5779767092b7636f91f488cc8f6fcdc91cef3ec1faa242"
+  },
+  "reason": "RUN12 冷启动复跑无独立第三方语义评审；按规则在注册前记录图纸评审债务，不代表独立评审通过或具备开工条件。",
+  "target_milestone": "M1 派工前由督导组织独立第三方图纸终审",
+  "prompt": "此处待开发：图纸 DRW-0001 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0001.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T13:15:40+08:00"
+}

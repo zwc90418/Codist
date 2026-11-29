@@ -1,0 +1,59 @@
+cmd: {python} -m unittest tests.test_review_bridge
+expected_exit: 1
+actual_exit: 1
+
+.FFFFF......
+======================================================================
+FAIL: test_f12_unreadable_request_correlation (tests.test_review_bridge.HostReview.test_f12_unreadable_request_correlation)
+F-12: >1 MiB file, directory entry, and unreadable regular file emit verifiable rejected receipt with request_sha256=None and cross-run isolation.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 758, in test_f12_unreadable_request_correlation
+    _assert_unreadable_receipt(res_huge[0], 1)
+  File "F:\codist\tests\test_review_bridge.py", line 733, in _assert_unreadable_receipt
+    self.assertEqual(receipt["reason"], "request_unreadable")
+AssertionError: 'input_incomplete' != 'request_unreadable'
+- input_incomplete
++ request_unreadable
+
+
+======================================================================
+FAIL: test_f13_bridge_completed_required_for_closure (tests.test_review_bridge.HostReview.test_f13_bridge_completed_required_for_closure)
+F-13: bridge-enabled runs require host-confirmed completed receipt; late report + pending-only receipt or post-timeout report are rejected; direct path is explicit.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 842, in test_f13_bridge_completed_required_for_closure
+    self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_f16_receipt_size_contract (tests.test_review_bridge.HostReview.test_f16_receipt_size_contract)
+F-16: writer bounds serialized receipt <= BRIDGE_MAX_RECEIPT_BYTES even for near-limit unknown keys; reader enforces same cap with distinguishable rejection.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 900, in test_f16_receipt_size_contract
+    self.assertTrue(rcpt.get("ignored_fields_truncated"))
+AssertionError: None is not true
+
+======================================================================
+FAIL: test_f17_duplicate_preserves_completed_round (tests.test_review_bridge.HostReview.test_f17_duplicate_preserves_completed_round)
+F-17: duplicate delivery after completed round returns rejected receipt without revoking closure eligibility.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 952, in test_f17_duplicate_preserves_completed_round
+    self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json"))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_f18_pinned_handle_read_and_hash (tests.test_review_bridge.HostReview.test_f18_pinned_handle_read_and_hash)
+F-18 (R20): request read/size-check/hash bind to a single handle opened from the pinned task dir; directory symlink/junction and swap race are rejected.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 969, in test_f18_pinned_handle_read_and_hash
+    self.assertFalse(hasattr(review_channel, "_stream_sha256"))
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 12 tests in 2.445s
+
+FAILED (failures=5)

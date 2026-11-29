@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-28T20:57:18.735843+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"active drawing does not match the verified next route","schema":"codist/supervisor-wake@1","stage":"dispatch","target":null,"trigger":"E_SUPERVISOR_WAKE_INVALID"}

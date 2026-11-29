@@ -1,0 +1,6 @@
+W_E2E_COVERS_DECLARED /architecture/entrypoints/3/e2e/covers: 入口 EP-04 的 e2e 是测试命令 {python} -m unittest tests.test_contract_ledger_rotation，与 invoke {python} -m codist.ledger rotate --force --root tests/fixtures/m1_empty_ledger 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名
+W_E2E_COVERS_DECLARED /architecture/entrypoints/4/e2e/covers: 入口 EP-05 的 e2e 是测试命令 {python} -m unittest tests.test_contract_cache_recovery，与 invoke {python} -m codist.ledger recover --root tests/fixtures/m1_clean_ledger 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名
+W_E2E_COVERS_DECLARED /architecture/entrypoints/5/e2e/covers: 入口 EP-06 的 e2e 是测试命令 {python} -m unittest tests.test_contract_readonly_queries，与 invoke {python} -m codist.ledger query [--format table|json] [--sql SELECT_SQL] [--task ID] [--root PATH] 不同签名；按 e2e.covers='codist.ledger' 声明它证明的是 codist.ledger （warning，不 block）——确认这条测试真的覆盖该模块，能同签名时优先同签名
+  fix: e2e 用 target + 逐字节规范 unittest 命令声明了它证明的模块；确认 covers 正是 invoke 指向的模块、且这条测试真的覆盖它；能同签名时优先同签名

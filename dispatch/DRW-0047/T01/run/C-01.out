@@ -1,0 +1,75 @@
+.............FFFFFFF............
+======================================================================
+FAIL: test_missing_rubric_not_completed (tests.test_review_bridge.HostReview.test_missing_rubric_not_completed) (case='missing_round_code_bundle')
+F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3317, in test_missing_rubric_not_completed
+    self.assertFalse(res[0]["ok"], f"{label} must not succeed: {res[0]}")
+AssertionError: True is not false : missing_round_code_bundle must not succeed: {'schema': 'codist/review-bridge-result@1', 'task': 'DRW-0045/T01', 'dispatch_id': 'D-47-f02-14', 'run_id': 'run-47-f02-14', 'bound_task': 'DRW-0045/T01', 'bound_dispatch_id': 'D-47-f02-14', 'bound_run_id': 'run-47-f02-14', 'request_sha256': 'ede0d7784a59d48f1006a314d24f00e4cab9ae9683b42e278bc711a2879deda0', 'round': 1, 'type': 'code', 'ignored_fields': [], 'ignored_fields_truncated': False, 'at': '2026-11-29T01:00:00+08:00', 'report_sha256': '6ffed86996017ccb4695ff3307ecdf5b271e1f69227b50916d07bd28d245334a', 'request_sig': [110, 1795908385080959600, 11114914749355914411, 37154696927196996, 33206, 1], 'ok': True, 'status': 'completed', 'code': '', 'error_kind': '', 'reason': '', 'message': '', 'report': 'reviews/D-47-f02-14.json', 'exit_code': 0}
+
+======================================================================
+FAIL: test_missing_rubric_not_completed (tests.test_review_bridge.HostReview.test_missing_rubric_not_completed) (case='missing_source_snapshot')
+F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3317, in test_missing_rubric_not_completed
+    self.assertFalse(res[0]["ok"], f"{label} must not succeed: {res[0]}")
+AssertionError: True is not false : missing_source_snapshot must not succeed: {'schema': 'codist/review-bridge-result@1', 'task': 'DRW-0045/T01', 'dispatch_id': 'D-47-f02-15', 'run_id': 'run-47-f02-15', 'bound_task': 'DRW-0045/T01', 'bound_dispatch_id': 'D-47-f02-15', 'bound_run_id': 'run-47-f02-15', 'request_sha256': 'e5adadd23bb35df1671455d46965ea6a1f61d3abf30653fa5127525e89cb4d48', 'round': 1, 'type': 'code', 'ignored_fields': [], 'ignored_fields_truncated': False, 'at': '2026-11-29T01:00:00+08:00', 'report_sha256': 'e0bfa88b38bd3506ec32dd3deda92ec85518e2a75b3eee0598cca2d293e58b59', 'request_sig': [110, 1795908385116320000, 11114914749355914411, 37436171903907652, 33206, 1], 'ok': True, 'status': 'completed', 'code': '', 'error_kind': '', 'reason': '', 'message': '', 'report': 'reviews/D-47-f02-15.json', 'exit_code': 0}
+
+======================================================================
+FAIL: test_missing_rubric_not_completed (tests.test_review_bridge.HostReview.test_missing_rubric_not_completed) (case='tampered_source_snapshot')
+F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3317, in test_missing_rubric_not_completed
+    self.assertFalse(res[0]["ok"], f"{label} must not succeed: {res[0]}")
+AssertionError: True is not false : tampered_source_snapshot must not succeed: {'schema': 'codist/review-bridge-result@1', 'task': 'DRW-0045/T01', 'dispatch_id': 'D-47-f02-16', 'run_id': 'run-47-f02-16', 'bound_task': 'DRW-0045/T01', 'bound_dispatch_id': 'D-47-f02-16', 'bound_run_id': 'run-47-f02-16', 'request_sha256': 'cd4706a27693a9a3dcecf7f53f6dc88d886c5678964bf2db7bdd2b65c1f8fab5', 'round': 1, 'type': 'code', 'ignored_fields': [], 'ignored_fields_truncated': False, 'at': '2026-11-29T01:00:00+08:00', 'report_sha256': '3199288256bac8f499eafdf04b1f76b3008924d42e177b2bfeb573926b2cf9f3', 'request_sig': [110, 1795908385143541100, 11114914749355914411, 36873221950486385, 33206, 1], 'ok': True, 'status': 'completed', 'code': '', 'error_kind': '', 'reason': '', 'message': '', 'report': 'reviews/D-47-f02-16.json', 'exit_code': 0}
+
+======================================================================
+FAIL: test_missing_rubric_not_completed (tests.test_review_bridge.HostReview.test_missing_rubric_not_completed) (case='missing_materials_file_entry')
+F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3317, in test_missing_rubric_not_completed
+    self.assertFalse(res[0]["ok"], f"{label} must not succeed: {res[0]}")
+AssertionError: True is not false : missing_materials_file_entry must not succeed: {'schema': 'codist/review-bridge-result@1', 'task': 'DRW-0045/T01', 'dispatch_id': 'D-47-f02-17', 'run_id': 'run-47-f02-17', 'bound_task': 'DRW-0045/T01', 'bound_dispatch_id': 'D-47-f02-17', 'bound_run_id': 'run-47-f02-17', 'request_sha256': 'fa57ac1921124b1c3eba71babbe230d89cde9d2bdd777e08ec7d1a3b7e8f970c', 'round': 1, 'type': 'code', 'ignored_fields': [], 'ignored_fields_truncated': False, 'at': '2026-11-29T01:00:00+08:00', 'report_sha256': '452a09046c61c4f3d9b496546cd01c53521f6f6b3826635c6407de9149a41af8', 'request_sig': [110, 1795908385172009800, 11114914749355914411, 37154696927197041, 33206, 1], 'ok': True, 'status': 'completed', 'code': '', 'error_kind': '', 'reason': '', 'message': '', 'report': 'reviews/D-47-f02-17.json', 'exit_code': 0}
+
+======================================================================
+FAIL: test_missing_rubric_not_completed (tests.test_review_bridge.HostReview.test_missing_rubric_not_completed) (case='missing_candidate_json')
+F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3317, in test_missing_rubric_not_completed
+    self.assertFalse(res[0]["ok"], f"{label} must not succeed: {res[0]}")
+AssertionError: True is not false : missing_candidate_json must not succeed: {'schema': 'codist/review-bridge-result@1', 'task': 'DRW-0045/T01', 'dispatch_id': 'D-47-f02-18', 'run_id': 'run-47-f02-18', 'bound_task': 'DRW-0045/T01', 'bound_dispatch_id': 'D-47-f02-18', 'bound_run_id': 'run-47-f02-18', 'request_sha256': 'df20c9711499928186336f774330d93b9dc1e51e49378a417bf827e1beb2b2ef', 'round': 1, 'type': 'code', 'ignored_fields': [], 'ignored_fields_truncated': False, 'at': '2026-11-29T01:00:00+08:00', 'report_sha256': '0a2ded024ce4cb602f13575c4c47b002dc73172cebd6952d77d7267bd3ba3998', 'request_sig': [110, 1795908385197599600, 11114914749355914411, 37436171903907697, 33206, 1], 'ok': True, 'status': 'completed', 'code': '', 'error_kind': '', 'reason': '', 'message': '', 'report': 'reviews/D-47-f02-18.json', 'exit_code': 0}
+
+======================================================================
+FAIL: test_missing_rubric_not_completed (tests.test_review_bridge.HostReview.test_missing_rubric_not_completed) (case='unknown_finding_code')
+F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3317, in test_missing_rubric_not_completed
+    self.assertFalse(res[0]["ok"], f"{label} must not succeed: {res[0]}")
+AssertionError: True is not false : unknown_finding_code must not succeed: {'schema': 'codist/review-bridge-result@1', 'task': 'DRW-0045/T01', 'dispatch_id': 'D-47-f02-19', 'run_id': 'run-47-f02-19', 'bound_task': 'DRW-0045/T01', 'bound_dispatch_id': 'D-47-f02-19', 'bound_run_id': 'run-47-f02-19', 'request_sha256': '2977fcc126e088452cbb91b2c8069731719a09a436a8a5b913beaa78696808c8', 'round': 1, 'type': 'code', 'ignored_fields': [], 'ignored_fields_truncated': False, 'at': '2026-11-29T01:00:00+08:00', 'report_sha256': '30713e7608f95605d43aa66f0cc52c452f6d68ed4e007adf79cb860357662ac4', 'request_sig': [110, 1795908385226246900, 11114914749355914411, 37717646880618353, 33206, 1], 'ok': True, 'status': 'completed', 'code': '', 'error_kind': '', 'reason': '', 'message': '', 'report': 'reviews/D-47-f02-19.json', 'exit_code': 0}
+
+======================================================================
+FAIL: test_missing_rubric_not_completed (tests.test_review_bridge.HostReview.test_missing_rubric_not_completed) (case='round2_missing_prior_candidate')
+F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3386, in test_missing_rubric_not_completed
+    self.assertEqual((r2mp_res[0]["ok"], r2mp_res[0]["status"], r2mp_res[0]["reason"]), (False, "failed", "malformed_report"))
+AssertionError: Tuples differ: (True, 'completed', '') != (False, 'failed', 'malformed_report')
+
+First differing element 0:
+True
+False
+
+- (True, 'completed', '')
++ (False, 'failed', 'malformed_report')
+
+----------------------------------------------------------------------
+Ran 26 tests in 19.537s
+
+FAILED (failures=7)

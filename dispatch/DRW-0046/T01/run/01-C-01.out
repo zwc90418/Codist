@@ -1,0 +1,107 @@
+...F...F.FEEE...............F...........
+======================================================================
+ERROR: test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot (tests.test_review_debt_dispute_atomic.Atomic.test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot) (entrypoint='add_rows')
+D-ceeceaf8 F-32-02：可重试快照竞争在 add_rows / set_status / close_p2 原样传播 E_LEDGER_BUSY。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 554, in test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot
+    call()
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 548, in <lambda>
+    ("add_rows", lambda: review_debt.add_rows(self.root, [_row("P2-BUSY-NEW")])),
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\review_debt.py", line 1806, in add_rows
+    _check_p2(document)
+  File "F:\codist\src\codist\review_debt.py", line 1388, in _check_p2
+    raise ValueError(problems[0]["code"] + ": " + problems[0]["message"])
+ValueError: E_REVIEW_DEBT_SHAPE: reviews/P2-DEBT.json 缺失、无法读取或不是 JSON 对象
+
+======================================================================
+ERROR: test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot (tests.test_review_debt_dispute_atomic.Atomic.test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot) (entrypoint='set_status')
+D-ceeceaf8 F-32-02：可重试快照竞争在 add_rows / set_status / close_p2 原样传播 E_LEDGER_BUSY。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 554, in test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot
+    call()
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 549, in <lambda>
+    ("set_status", lambda: review_debt.set_status(self.root, "P2-BUSY-PROP", "argued")),
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\review_debt.py", line 1850, in set_status
+    _check_p2(document)
+  File "F:\codist\src\codist\review_debt.py", line 1388, in _check_p2
+    raise ValueError(problems[0]["code"] + ": " + problems[0]["message"])
+ValueError: E_REVIEW_DEBT_SHAPE: reviews/P2-DEBT.json 缺失、无法读取或不是 JSON 对象
+
+======================================================================
+ERROR: test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot (tests.test_review_debt_dispute_atomic.Atomic.test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot) (entrypoint='close_p2')
+D-ceeceaf8 F-32-02：可重试快照竞争在 add_rows / set_status / close_p2 原样传播 E_LEDGER_BUSY。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 554, in test_write_entrypoints_propagate_ledger_busy_on_unstable_snapshot
+    call()
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 550, in <lambda>
+    ("close_p2", lambda: review_debt.close_p2(self.root, "P2-BUSY-PROP")),
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\review_debt.py", line 1630, in close_p2
+    return set_status(root, item_id, CLOSED_STATUS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\review_debt.py", line 1850, in set_status
+    _check_p2(document)
+  File "F:\codist\src\codist\review_debt.py", line 1388, in _check_p2
+    raise ValueError(problems[0]["code"] + ": " + problems[0]["message"])
+ValueError: E_REVIEW_DEBT_SHAPE: reviews/P2-DEBT.json 缺失、无法读取或不是 JSON 对象
+
+======================================================================
+FAIL: test_cli_and_api_share_single_ledger_lock (tests.test_review_debt_dispute_atomic.Atomic.test_cli_and_api_share_single_ledger_lock)
+D-24d8b225 F-05：CLI 与 API 进入 review_debt.argue 时均未自持账本锁，事务起点只由服务决定。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 435, in test_cli_and_api_share_single_ledger_lock
+    self.assertEqual((cli_held, cli_flag, cli_order), (False, None, ["ledger", "p2"]))
+AssertionError: Tuples differ: (True, True, ['ledger', 'p2']) != (False, None, ['ledger', 'p2'])
+
+First differing element 0:
+True
+False
+
+- (True, True, ['ledger', 'p2'])
+?  ^^^   ^^^
+
++ (False, None, ['ledger', 'p2'])
+?  ^^^^   ^^^
+
+
+======================================================================
+FAIL: test_readonly_projection_rechecks_after_ledger_read (tests.test_review_debt_dispute_atomic.Atomic.test_readonly_projection_rechecks_after_ledger_read)
+D-24d8b225 F-06：只读投影在读账本算出结果后复核 WAL 与主表，跨事务回滚+重试不拼出幽灵状态。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 482, in test_readonly_projection_rechecks_after_ledger_read
+    self.assertNotEqual((by_id["P2-A"], by_id["P2-B"]), ("argued", "open"))
+AssertionError: ('argued', 'open') == ('argued', 'open')
+
+======================================================================
+FAIL: test_terminal_closed_dominates_waived_regardless_of_order (tests.test_review_debt_dispute_atomic.Atomic.test_terminal_closed_dominates_waived_regardless_of_order)
+D-ceeceaf8 F-32-01（永久修复优先口径）：同 ID 的 closed 与合法 waived 无论先后或并发都收敛为 closed 并剥离 waiver。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_dispute_atomic.py", line 494, in test_terminal_closed_dominates_waived_regardless_of_order
+    self.assertEqual(closed_ret["status"], "closed")
+AssertionError: 'waived' != 'closed'
+- waived
++ closed
+
+
+======================================================================
+FAIL: test_delta_missing_key_vs_explicit_null (tests.test_review_lenses.DeltaRound.test_delta_missing_key_vs_explicit_null)
+D-5c37a92c F-01：delta 复核同时比较键存在性与值，缺 rule 与显式 rule:null 双向增删均拒，保持原样则通过。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_lenses.py", line 844, in test_delta_missing_key_vs_explicit_null
+    with self.assertRaises(review_lenses.LensError) as err_add:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: LensError not raised
+
+----------------------------------------------------------------------
+Ran 38 tests in 13.191s
+
+FAILED (failures=4, errors=3)

@@ -1,0 +1,9 @@
+{
+  "total": 3,
+  "blocking_total": 0,
+  "warning_total": 3,
+  "exit_code": 0,
+  "codes": {
+    "W_E2E_COVERS_DECLARED": 3
+  }
+}

@@ -1,0 +1,5 @@
+﻿{
+    "archived_at":  "2026-11-28T22:12:56.3268976+08:00",
+    "verdict":  "DRW-0029/T05 第 2 轮验收通过；DRW-0029 全 5 任务验收完毕；督导又发假 stage=close(missing REQ-169)，未写 drawing.closed",
+    "packet_sha256":  "7009e6019555a353331fa6ed8dcb2428988b11f9fff5ecb3493ba453d4d29645"
+}

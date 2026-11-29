@@ -1,0 +1,1 @@
+﻿RUN12B preflight: .\tool\bin\codist.cmd ledger verify --full -> exit=0 (repair of the four-event prefix; no output)

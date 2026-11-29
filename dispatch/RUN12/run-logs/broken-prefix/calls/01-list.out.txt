@@ -1,0 +1,1 @@
+E_SEGMENT_TAMPERED: current.jsonl seq=1: 事件不是合法 JSON

@@ -1,0 +1,5 @@
+﻿{
+    "archived_at":  "2026-11-28T21:06:00.5154646+08:00",
+    "verdict":  "DRW-0029/T05 dispatch D-de6f9977d41c 三自评审轮后 max_rounds_reached；剩 2 P1 (F-07 authority 预算双权威 / F-10 唤醒未投递仍写 committed) + 2 P2 (F-13/F-14)",
+    "packet_sha256":  "83bca7f67b0b0b326df57753f9ebad419e9d970f7999bfacabdf20b155bd884b"
+}

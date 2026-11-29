@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-28T06:13:51.005169+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"E_FIELD_OUT_OF_RANGE: /at: at='unspecified' 不是带时区时点（unspecified 只是运行记录）：不能放行","schema":"codist/supervisor-wake@1","stage":"dispatch","target":null,"trigger":"E_SUPERVISOR_WAKE_INVALID"}

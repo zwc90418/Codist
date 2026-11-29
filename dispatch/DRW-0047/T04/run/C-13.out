@@ -1,0 +1,14 @@
+..............................................F........
+======================================================================
+FAIL: test_replace_wake_receipt_recovered_after_partial_write (tests.test_supervisor_wake.ReplaceWakeIdentity.test_replace_wake_receipt_recovered_after_partial_write)
+DRW-0047/T04 (F-07): partial replacement write (packet written, receipt commit fails) must recover at a new timestamp.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 1052, in test_replace_wake_receipt_recovered_after_partial_write
+    self.assertIsNone(retry_err, f"partial-write retry must recover receipt instead of conflict: {retry_err}")
+AssertionError: BudgetError('E_SUPERVISOR_BUDGET_ACTION: /run/supervisor/wake_packet.json: unrelated wake_packet.json already exists') is not None : partial-write retry must recover receipt instead of conflict: E_SUPERVISOR_BUDGET_ACTION: /run/supervisor/wake_packet.json: unrelated wake_packet.json already exists
+
+----------------------------------------------------------------------
+Ran 55 tests in 53.337s
+
+FAILED (failures=1)

@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-29T02:35:05.869942+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"E_CAPABILITY: /reviewer/independence_declared: 没有声明独立性的报告不能作为放行依据","schema":"codist/supervisor-wake@1","stage":"dispatch","target":null,"trigger":"E_SUPERVISOR_WAKE_INVALID"}

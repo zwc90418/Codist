@@ -1,0 +1,6 @@
+﻿{
+    "archived_at":  "2026-11-28T22:49:38.9219997+08:00",
+    "packet_sha256":  "233b1267d8dd6e0f374c575edb4b1f8de106f2a6bc3e7ce4498af995e71676d8",
+    "trigger":  "propose_pending",
+    "verdict":  "DRW-0042/T01 第 1 个派发：6 条 P2 已实现、C-01 红证 + C-02/C-03/C-04 绿证齐；worker 无法自评审（codex worker 沙箱内嵌套 codex 无网络/CODEX_HOME 被拒，agy 回退 E_FIELD_OUT_OF_RANGE），按 propose(continue) 暂停。督导已用 codex gpt-6.2-astra 代跑独立评审：pass-with-notes，剩 2 条 P2 + 1 条 P3。"
+}
