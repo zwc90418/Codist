@@ -1026,6 +1026,29 @@
         "path": "arch/ARCH-0001.rev47.md",
         "sha256": "b517c1f84b70f2abea953c4ffc75071ac49bd7664a75144f969b9ef55003f3a3"
       }
+    },
+    {
+      "arch_hash": "ff416d9bf411f292f0406902ccad5f172be92268c9415a229ac7335872363673",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-29T01:05:33+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-29:unattended-closeout#ARCH48",
+        "reason": "M9 收口（操作员 2026-11-29 无人值守授权）：① DRW-0042/0043/0044 交付的 7 个 supervisor_* 模块由 planned 转 existing；② worker-runtime 组件认领 REQ-182（评审执行位置：worker 触发、宿主执行），使 (PRD rev47, ARCH rev48) 的冲击锥对新需求可判；③ ARCH 钉住的 PRD 由 rev43 换到 rev47。层、层间边、ADR、technology、build_buy、target_state 零改动。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "71a06c7ec40ebb6caaf55e0275a4fb045fd86f8bb7c95502084fe720d1739ae9",
+        "id": "PRD-0001",
+        "rev": 47
+      },
+      "revision": 48,
+      "rollback_of": null,
+      "seq": 1138,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev48.md",
+        "sha256": "75c5a805f87e0aea00ca96cb6c3c6bd6873d510ff1bb1d27021c0bf21c0f2cdb"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

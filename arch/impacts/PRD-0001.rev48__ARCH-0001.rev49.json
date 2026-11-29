@@ -1,0 +1,67 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10A",
+      "M10B",
+      "M10C"
+    ],
+    "modules": [
+      "grant",
+      "inbox",
+      "rebind",
+      "review_docs"
+    ]
+  },
+  "at": "2026-11-29T22:50:00+08:00",
+  "capability_ref": "operator@2026-11-29:m10-scope-v2#IMPACT49",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "ff416d9bf411f292f0406902ccad5f172be92268c9415a229ac7335872363673",
+        "revision": 48
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "df32f2461d22c437c1f479da2f5b18557e909fa81a67a0664b232aba95ff428e",
+        "revision": 49
+      },
+      "modules": {
+        "added": [
+          "grant",
+          "inbox",
+          "rebind",
+          "review_docs"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "a68f49bfc1f7796ca55f6cd26faed8b8b7baa694a9988989914caf682750ef93",
+    "summary": "M10 开工：PRD rev48 新增 REQ-183…REQ-201 与 AC-209…AC-227，ARCH rev49 只做 pin 跟版 + 4 个 planned 模块 + 19 条 REQ 认领 + target_state M10 行",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 49,
+    "prd_id": "PRD-0001",
+    "prd_rev": 48
+  },
+  "rationale": "纯追加：层/层间边/ADR/technology/build_buy/current_state/gaps/migrations 零改动，既有 155 个模块 status 一字未动；新增的 4 个模块均为 planned（尚未落盘），不删除任何模块或边；19 条 REQ 全部来自已判定的讨论文档 v2，无既收口里程碑的 REQ 被改写。受影响里程碑按新分的 M10A/B/C 点名。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
