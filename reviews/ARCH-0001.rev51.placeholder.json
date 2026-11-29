@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "ee985ddfd8ba3e0acf971091ff307c8c5c60189f4bddc03a92236645275257a6",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 51
+  },
+  "at": "2026-11-29T23:14:09.815884+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev51 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev51.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "Rev51 ?? PRD rev50 pin?????????????",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10A"
+}

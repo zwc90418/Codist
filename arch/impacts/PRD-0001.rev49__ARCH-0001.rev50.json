@@ -1,0 +1,1784 @@
+{
+  "affected": {
+    "components": [
+      "closure",
+      "dispatch",
+      "gates",
+      "review",
+      "spec-arch",
+      "supervisor",
+      "tooling"
+    ],
+    "drawings": [],
+    "milestones": [
+      "M10A",
+      "M10B",
+      "M10C"
+    ],
+    "modules": []
+  },
+  "at": "2026-11-29T22:54:12.512486+08:00",
+  "capability_ref": "operator@2026-11-29:m10-rev49",
+  "cone": {
+    "base_pair": {
+      "arch_id": "ARCH-0001",
+      "arch_rev": 49,
+      "prd_id": "PRD-0001",
+      "prd_rev": 48
+    },
+    "first_order": {
+      "acs": [
+        "AC-209",
+        "AC-210",
+        "AC-211",
+        "AC-212",
+        "AC-213",
+        "AC-214",
+        "AC-215",
+        "AC-216",
+        "AC-217",
+        "AC-218",
+        "AC-219",
+        "AC-220",
+        "AC-223",
+        "AC-224",
+        "AC-227"
+      ],
+      "components": [
+        "closure",
+        "dispatch",
+        "gates",
+        "review",
+        "spec-arch",
+        "supervisor",
+        "tooling"
+      ],
+      "drawings": [],
+      "modules": [],
+      "reqs": [
+        "REQ-183",
+        "REQ-184",
+        "REQ-185",
+        "REQ-186",
+        "REQ-187",
+        "REQ-188",
+        "REQ-189",
+        "REQ-190",
+        "REQ-191",
+        "REQ-192",
+        "REQ-193",
+        "REQ-194",
+        "REQ-197",
+        "REQ-198",
+        "REQ-201"
+      ],
+      "tasks": []
+    },
+    "inputs": [
+      {
+        "hash": "df32f2461d22c437c1f479da2f5b18557e909fa81a67a0664b232aba95ff428e",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 49
+      },
+      {
+        "hash": "8c870e2cac9357a6a1ffb766de12cc34810de2db39b6463f2187eb85736633ff",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 50
+      },
+      {
+        "hash": "058659a318d160753a85252a7223a092a75a43043545c26b4862aba8625e191f",
+        "id": "DRW-0001",
+        "kind": "drawing",
+        "rev": 30
+      },
+      {
+        "hash": "89c02af6a951a370c2d8b2e083148669d12188ead46cd1f5146956cbedfec4fa",
+        "id": "DRW-0002",
+        "kind": "drawing",
+        "rev": 26
+      },
+      {
+        "hash": "3f0cdfaffeb411e793c2d1b5a02dd2470a3e62425743da5185937335cb4a43d5",
+        "id": "DRW-0003",
+        "kind": "drawing",
+        "rev": 17
+      },
+      {
+        "hash": "888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393",
+        "id": "DRW-0004",
+        "kind": "drawing",
+        "rev": 6
+      },
+      {
+        "hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+        "id": "DRW-0005",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+        "id": "DRW-0007",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "8351a14baa39db2b258d5ff6f6a9b2964cda7f6f344008adbf5e19e8ac1476d4",
+        "id": "DRW-0008",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "4324391cdfbf59b8df9674e7f8871ad2b926884f3e8e2a0e784bba7a57f62bf6",
+        "id": "DRW-0009",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+        "id": "DRW-0010",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "1d8be3febe3028f1c5b5bad4a078db2379a11117cd9716470ca3c7f3d9cc2972",
+        "id": "DRW-0011",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a33906cb8554030930432533839159dbc152bd96fced01dbdf06cb01907b00e4",
+        "id": "DRW-0012",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a695503e20de18b40da07b14cfd9d5b49c357e5f7065572b42ad9be71ba2f4c9",
+        "id": "DRW-0013",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "9621d1583306a42dc6062844d7d2441494642538d8868c8c6aa8e0efa0b0b3d6",
+        "id": "DRW-0014",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "58b5ecee0c45a4cc8109e52520fa7b304b3f1da815afdf90982ae20404cf2e34",
+        "id": "DRW-0015",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "30f834ac83879eb5b1efe2ded46cfafce4ecb78536c230311e2b1a1dfa73c414",
+        "id": "DRW-0016",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+        "id": "DRW-0017",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "98fcdcaca8e9a0e5fd2d597b8c54ed368c9ab34e1df7a5dc16ea8c7346269662",
+        "id": "DRW-0018",
+        "kind": "drawing",
+        "rev": 4
+      },
+      {
+        "hash": "9deb2cf71b5fceed452bc1ea7c5e9a0d28b15dcb32cca132517376aae1bccebf",
+        "id": "DRW-0019",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "b0fbcd5f0cdf004b33d9ade6aa5a711ea6144b8add95e288040b87271a3daf82",
+        "id": "DRW-0020",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a",
+        "id": "DRW-0021",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "3a16d9e558009687b6b8c2fe8913085160e59500268ba425cfe77ee17f517ed9",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "915156fa67da630ed987fa08a7ff5a63840214f4330f692fc1bfafd75396f6c2",
+        "id": "DRW-0023",
+        "kind": "drawing",
+        "rev": 10
+      },
+      {
+        "hash": "1640c8b1bd3d86f691ca8e1165b349c223bfb054fb81df2137651dc1032a3247",
+        "id": "DRW-0024",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "bfc7db209fc36478d7e8e136bdd4e8b0029a6bc5687476da0d23b45e02897c3e",
+        "id": "DRW-0025",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "8faf9d3386d26dbb63048f847634edc10f38bfefa9f317507fe9be47e0267ec8",
+        "id": "DRW-0026",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "eb48e239b6fb329a85d32589f22373fd23dbc04e9433c5cc3f315d04dedd6966",
+        "id": "DRW-0027",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "0d1fa089577e8e3cf187c36c5c35c6965076851e0e68aaa24b7eb7c2dc513110",
+        "id": "DRW-0028",
+        "kind": "drawing",
+        "rev": 7
+      },
+      {
+        "hash": "1cb122a5db4d6a33dd9abeae160c9a9b1b811ec5c4b7a4e2f12618a1591bb4b5",
+        "id": "DRW-0029",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "6cc8388d29650e66656d7c7df60e2d41a481131d89c1f0acfb75198cbb72e00d",
+        "id": "DRW-0030",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "f84997dacba09954f3807ced1778ce57776c2f89c1b5555c4d56befa7041ac0a",
+        "id": "DRW-0031",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "173f990469e3574ceb5db775394cba622a1052db2bdcd3e9126b5062e1614a0d",
+        "id": "DRW-0032",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "bbf2501e1108d999a84f5d9a4985cbf692b4519e06a672c156694c6968ee98bf",
+        "id": "DRW-0033",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "711abcfbedbb97011870aab940273ac903cba259e2e37f807673389a355bc9a5",
+        "id": "DRW-0034",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "002ded63d2e0b051b0eee3638fbe818e90f2d3bc91e2e37c61149a19196692f8",
+        "id": "DRW-0035",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "058569dbd1df9dabc6b7ec223fc75499f4b959bf827a40d8e7d531fbd3c755d8",
+        "id": "DRW-0036",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "af7e926098b2b9aba070e89f63012e43fcfb43343675319732cd6cfc150ba7aa",
+        "id": "DRW-0037",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "b3576564750b007d8b71dcd868f6afa5bd7211363ec0dccce94b5b5e287d962d",
+        "id": "DRW-0038",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "b16265d5c26634a58ec67a8830284ad4cf52cbde7688086b4e3c7e45443eb093",
+        "id": "DRW-0039",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "1757d3aeebabbdc4391991f6fbcd4218a045d026a0480702fabe23aa24770dcf",
+        "id": "DRW-0040",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "5bff36a1f07272fd3a1a9cdd6c5d81318ce455e0f0c41ca1ddf6d07a0e3e3302",
+        "id": "DRW-0041",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "79211b2abaf1316bad321e5ffecd48ce56e12993a8a60b1221e63b3eddcf4fa6",
+        "id": "DRW-0042",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "954297193e1285e21221b72c57a37d12a164694dd1dea3ff2f552f6a43446ac1",
+        "id": "DRW-0043",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "22a7b350a26cf3918fa40c47470cabace809030b51d812460d5b3e56ba2224b3",
+        "id": "DRW-0044",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "826e1503e76f26962cd97b947214f5a7c7ea21d9eb9546fe2486519a6213f7b8",
+        "id": "DRW-0045",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "c1222be1a42d3e9810282ec2f856f63cd26a738866e1f2f13cd44193550d90f9",
+        "id": "DRW-0046",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "e502b332fa2c39b2353a004cefa4b7bc1327b1cce0bcfc4731a94958ce6f5067",
+        "id": "DRW-0047",
+        "kind": "drawing",
+        "rev": 6
+      },
+      {
+        "hash": "7c555eacf96c7bb36dcf2fcce81f4fd011a0bb5a2e02b7cec97b344de7453452",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 48
+      },
+      {
+        "hash": "0f4bd188cbe6487781b08d3480b4baba457d36a8e96f7a758c5e536274f3e0ac",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 49
+      }
+    ],
+    "ledger_seq": 1296,
+    "second_order": {
+      "adrs": [],
+      "drawings": [
+        "DRW-0001",
+        "DRW-0002",
+        "DRW-0003",
+        "DRW-0004",
+        "DRW-0005",
+        "DRW-0008",
+        "DRW-0009",
+        "DRW-0010",
+        "DRW-0011",
+        "DRW-0012",
+        "DRW-0013",
+        "DRW-0014",
+        "DRW-0015",
+        "DRW-0016",
+        "DRW-0017",
+        "DRW-0019",
+        "DRW-0021",
+        "DRW-0022",
+        "DRW-0023",
+        "DRW-0024",
+        "DRW-0025",
+        "DRW-0027",
+        "DRW-0028",
+        "DRW-0029",
+        "DRW-0030",
+        "DRW-0031",
+        "DRW-0032",
+        "DRW-0033",
+        "DRW-0034",
+        "DRW-0035",
+        "DRW-0036",
+        "DRW-0037",
+        "DRW-0039",
+        "DRW-0040",
+        "DRW-0041",
+        "DRW-0042",
+        "DRW-0043",
+        "DRW-0044",
+        "DRW-0045",
+        "DRW-0046",
+        "DRW-0047"
+      ],
+      "modules": [
+        "__main__",
+        "alignment",
+        "arch",
+        "arch_cas",
+        "arch_cli",
+        "arch_clock",
+        "arch_contract",
+        "arch_drivers",
+        "arch_evidence",
+        "arch_impact",
+        "arch_layers",
+        "arch_model",
+        "arch_ratchet",
+        "arch_register",
+        "arch_review",
+        "arch_rubric",
+        "arch_schema",
+        "arch_snapshot",
+        "arch_truth",
+        "bootstrap",
+        "check_context",
+        "checklist",
+        "checklist_inputs",
+        "closure",
+        "closure_model",
+        "code_bundle",
+        "code_registry",
+        "debt_due",
+        "decision",
+        "dispatch",
+        "doctor",
+        "drawing",
+        "drawing_archive",
+        "drawing_registry",
+        "drawing_relations",
+        "dry_run",
+        "evaluate",
+        "findings",
+        "flow",
+        "flow_model",
+        "grant",
+        "host_selfcheck",
+        "impact",
+        "impact_cone",
+        "impact_cone_inputs",
+        "impact_points",
+        "impact_prd",
+        "inbox",
+        "milestones",
+        "next",
+        "next_model",
+        "note",
+        "portability",
+        "prd",
+        "prd_registration",
+        "prd_registry",
+        "ratchet_inputs",
+        "rebind",
+        "review",
+        "review_checks",
+        "review_debt",
+        "review_docs",
+        "review_inputs",
+        "review_lenses",
+        "review_model",
+        "review_placeholder",
+        "review_record_gate",
+        "review_report",
+        "review_rubric",
+        "review_schema",
+        "review_store",
+        "rules",
+        "scaffold",
+        "scaffold_model",
+        "slice_digest",
+        "supervisor",
+        "supervisor_adhoc",
+        "supervisor_authority",
+        "supervisor_brief",
+        "supervisor_budget",
+        "supervisor_config",
+        "supervisor_converge",
+        "supervisor_handover",
+        "supervisor_judge",
+        "supervisor_lease",
+        "supervisor_loop",
+        "supervisor_preview",
+        "supervisor_queue",
+        "supervisor_reconcile",
+        "supervisor_wake",
+        "teaching",
+        "teaching_cards",
+        "worker"
+      ],
+      "tasks": [
+        "DRW-0001/T03",
+        "DRW-0011/T02",
+        "DRW-0011/T03",
+        "DRW-0011/T04",
+        "DRW-0011/T05",
+        "DRW-0015/T02",
+        "DRW-0015/T03",
+        "DRW-0015/T04",
+        "DRW-0015/T05",
+        "DRW-0015/T06",
+        "DRW-0015/T07",
+        "DRW-0015/T08",
+        "DRW-0021/T06",
+        "DRW-0022/T02",
+        "DRW-0022/T03",
+        "DRW-0022/T04",
+        "DRW-0022/T05",
+        "DRW-0022/T06",
+        "DRW-0024/T04",
+        "DRW-0025/T02",
+        "DRW-0025/T04",
+        "DRW-0025/T05",
+        "DRW-0025/T06",
+        "DRW-0027/T03",
+        "DRW-0028/T02",
+        "DRW-0028/T03",
+        "DRW-0028/T04",
+        "DRW-0029/T02",
+        "DRW-0029/T03",
+        "DRW-0029/T04",
+        "DRW-0029/T05",
+        "DRW-0030/T02",
+        "DRW-0030/T03",
+        "DRW-0030/T04"
+      ]
+    },
+    "sha256": "acf0b222f9a71c6911f6f6f8d3fdfb8ce20805659357db8ca7efd7a43c27bea5",
+    "status": "complete"
+  },
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "df32f2461d22c437c1f479da2f5b18557e909fa81a67a0664b232aba95ff428e",
+        "revision": 49
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "8c870e2cac9357a6a1ffb766de12cc34810de2db39b6463f2187eb85736633ff",
+        "revision": 50
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "a1fbbdfd54cc711f1f806e568843e52b6cd1c8b507379ba81617f44728167d4a",
+    "summary": "M10 首图前 PRD 合同修订，ARCH 仅跟 pin",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 50,
+    "prd_id": "PRD-0001",
+    "prd_rev": 49
+  },
+  "rationale": "15 组 M10 REQ/AC 修订；直接影响无注册图，二阶 168 项另列证据；ARCH 无模块变更，M10A/B/C 归属不变。",
+  "revision": 1,
+  "schema": "codist/impact@2",
+  "source_callers_hint": [],
+  "three_defenses": {
+    "contract_break": [
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "drawing",
+        "rationale": "DRW-0001 已注册 rev30 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0001",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0002.md",
+        "kind": "drawing",
+        "rationale": "DRW-0002 已注册 rev26 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0002",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0003.md",
+        "kind": "drawing",
+        "rationale": "DRW-0003 已注册 rev17 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0003",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0004.md",
+        "kind": "drawing",
+        "rationale": "DRW-0004 已注册 rev6 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0004",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0005.md",
+        "kind": "drawing",
+        "rationale": "DRW-0005 已注册 rev5 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0005",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0008.md",
+        "kind": "drawing",
+        "rationale": "DRW-0008 已注册 rev5 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0008",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0009.md",
+        "kind": "drawing",
+        "rationale": "DRW-0009 已注册 rev3 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0009",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0010.md",
+        "kind": "drawing",
+        "rationale": "DRW-0010 已注册 rev3 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0010",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "drawing",
+        "rationale": "DRW-0011 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0011",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0012.md",
+        "kind": "drawing",
+        "rationale": "DRW-0012 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0012",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0013.md",
+        "kind": "drawing",
+        "rationale": "DRW-0013 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0013",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0014.md",
+        "kind": "drawing",
+        "rationale": "DRW-0014 已注册 rev3 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0014",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "drawing",
+        "rationale": "DRW-0015 已注册 rev3 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0015",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0016.md",
+        "kind": "drawing",
+        "rationale": "DRW-0016 已注册 rev5 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0016",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0017.md",
+        "kind": "drawing",
+        "rationale": "DRW-0017 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0017",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0019.md",
+        "kind": "drawing",
+        "rationale": "DRW-0019 已注册 rev5 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0019",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0021.md",
+        "kind": "drawing",
+        "rationale": "DRW-0021 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0021",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "drawing",
+        "rationale": "DRW-0022 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0022",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0023.md",
+        "kind": "drawing",
+        "rationale": "DRW-0023 已注册 rev10 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0023",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0024.md",
+        "kind": "drawing",
+        "rationale": "DRW-0024 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0024",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0025.md",
+        "kind": "drawing",
+        "rationale": "DRW-0025 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0025",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0027.md",
+        "kind": "drawing",
+        "rationale": "DRW-0027 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0027",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0028.md",
+        "kind": "drawing",
+        "rationale": "DRW-0028 已注册 rev7 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0028",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "drawing",
+        "rationale": "DRW-0029 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0029",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0030.md",
+        "kind": "drawing",
+        "rationale": "DRW-0030 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0030",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0031.md",
+        "kind": "drawing",
+        "rationale": "DRW-0031 已注册 rev3 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0031",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0032.md",
+        "kind": "drawing",
+        "rationale": "DRW-0032 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0032",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0033.md",
+        "kind": "drawing",
+        "rationale": "DRW-0033 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0033",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0034.md",
+        "kind": "drawing",
+        "rationale": "DRW-0034 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0034",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0035.md",
+        "kind": "drawing",
+        "rationale": "DRW-0035 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0035",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0036.md",
+        "kind": "drawing",
+        "rationale": "DRW-0036 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0036",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0037.md",
+        "kind": "drawing",
+        "rationale": "DRW-0037 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0037",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0039.md",
+        "kind": "drawing",
+        "rationale": "DRW-0039 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0039",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0040.md",
+        "kind": "drawing",
+        "rationale": "DRW-0040 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0040",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0041.md",
+        "kind": "drawing",
+        "rationale": "DRW-0041 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0041",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0042.md",
+        "kind": "drawing",
+        "rationale": "DRW-0042 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0042",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0043.md",
+        "kind": "drawing",
+        "rationale": "DRW-0043 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0043",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0044.md",
+        "kind": "drawing",
+        "rationale": "DRW-0044 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0044",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0045.md",
+        "kind": "drawing",
+        "rationale": "DRW-0045 已注册 rev1 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0045",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0046.md",
+        "kind": "drawing",
+        "rationale": "DRW-0046 已注册 rev2 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0046",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0047.md",
+        "kind": "drawing",
+        "rationale": "DRW-0047 已注册 rev6 的 scope 与任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留原注册 pin、图纸和历史语义，不更改普通移交。",
+        "target": "DRW-0047",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "task",
+        "rationale": "DRW-0001/T03 在已注册 rev30 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0001/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T02 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0011/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T03 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0011/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T04 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0011/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T05 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0011/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T02 在已注册 rev3 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0015/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T03 在已注册 rev3 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0015/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T04 在已注册 rev3 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0015/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T05 在已注册 rev3 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0015/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T06 在已注册 rev3 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0015/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T07 在已注册 rev3 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0015/T07",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T08 在已注册 rev3 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0015/T08",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0021.md",
+        "kind": "task",
+        "rationale": "DRW-0021/T06 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0021/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T02 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0022/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T03 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0022/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T04 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0022/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T05 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0022/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T06 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0022/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0024.md",
+        "kind": "task",
+        "rationale": "DRW-0024/T04 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0024/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0025.md",
+        "kind": "task",
+        "rationale": "DRW-0025/T02 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0025/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0025.md",
+        "kind": "task",
+        "rationale": "DRW-0025/T04 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0025/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0025.md",
+        "kind": "task",
+        "rationale": "DRW-0025/T05 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0025/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0025.md",
+        "kind": "task",
+        "rationale": "DRW-0025/T06 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0025/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0027.md",
+        "kind": "task",
+        "rationale": "DRW-0027/T03 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0027/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0028.md",
+        "kind": "task",
+        "rationale": "DRW-0028/T02 在已注册 rev7 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0028/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0028.md",
+        "kind": "task",
+        "rationale": "DRW-0028/T03 在已注册 rev7 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0028/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0028.md",
+        "kind": "task",
+        "rationale": "DRW-0028/T04 在已注册 rev7 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0028/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "task",
+        "rationale": "DRW-0029/T02 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0029/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "task",
+        "rationale": "DRW-0029/T03 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0029/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "task",
+        "rationale": "DRW-0029/T04 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0029/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "task",
+        "rationale": "DRW-0029/T05 在已注册 rev1 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0029/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0030.md",
+        "kind": "task",
+        "rationale": "DRW-0030/T02 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0030/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0030.md",
+        "kind": "task",
+        "rationale": "DRW-0030/T03 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0030/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0030.md",
+        "kind": "task",
+        "rationale": "DRW-0030/T04 在已注册 rev2 的任务 traces 不认领本次修订的 REQ/AC；仅由反向闭包命中。保留既有受理、冻结与任务 pin，不把新合同回灌旧回执。",
+        "target": "DRW-0030/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "__main__ 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "__main__",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "alignment 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "alignment",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_cas 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_cas",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_cli 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_cli",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_clock 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_clock",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_contract 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_contract",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_drivers 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_drivers",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_evidence 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_evidence",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_impact 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_impact",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_layers 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_layers",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_model 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "arch_ratchet 属 spec-arch，当前 ARCH 声明和生产代码不改；AC-210 将未来改动边界锁为：历史固定 400，新额度单独读生效配置。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "arch_ratchet",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_register 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_register",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "arch_review 属 spec-arch，当前 ARCH 声明和生产代码不改；AC-210 将未来改动边界锁为：历史 400 行基线与运行时额度分离。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "arch_review",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_rubric 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_rubric",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_schema 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_schema",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_snapshot 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_snapshot",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "arch_truth 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "arch_truth",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "bootstrap 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "bootstrap",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "check_context 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "check_context",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "checklist 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "checklist",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "checklist_inputs 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "checklist_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "closure 属 closure，当前 ARCH 声明和生产代码不改；AC-211/AC-212/AC-223 将未来改动边界锁为：旧核数保留，另列豁免与紧急债。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "closure",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "closure_model 的 closure 组件认领交集为 REQ-185/REQ-186/REQ-197；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "closure_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "code_bundle 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "code_bundle",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "code_registry 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "code_registry",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "debt_due 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "debt_due",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "decision 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "decision",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "dispatch 的 dispatch 组件认领交集为 REQ-190；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "dispatch",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "doctor 属 tooling，当前 ARCH 声明和生产代码不改；AC-218 将未来改动边界锁为：预检供真实派工消费，子进程 TEMP/TMP 仓外。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "doctor",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "drawing 属 gates，当前 ARCH 声明和生产代码不改；AC-211/AC-212 将未来改动边界锁为：旧受理关闭分支不变，例外锁内复核。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "drawing",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "drawing_archive 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "drawing_archive",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "drawing_registry 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "drawing_registry",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "drawing_relations 的 spec-drawing 组件认领交集为 空；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "drawing_relations",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "dry_run 的 dispatch 组件认领交集为 REQ-190；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "dry_run",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "evaluate 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "evaluate",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "findings 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "findings",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "flow 的 dispatch 组件认领交集为 REQ-190；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "flow",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "flow_model 属 dispatch，当前 ARCH 声明和生产代码不改；AC-216 将未来改动边界锁为：@1 八码保持，@2 才纳新增码。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "flow_model",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "grant 属 supervisor，当前 ARCH 声明和生产代码不改；AC-227 将未来改动边界锁为：统一生命周期，旧 scope 缺省记录仍可读。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "grant",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "host_selfcheck 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "host_selfcheck",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "impact 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "impact",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "impact_cone 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "impact_cone",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "impact_cone_inputs 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "impact_cone_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "impact_points 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "impact_points",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "impact_prd 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "impact_prd",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "inbox 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "inbox",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "milestones 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "milestones",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "next 的 dispatch 组件认领交集为 REQ-190；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "next",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "next_model 的 dispatch 组件认领交集为 REQ-190；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "next_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "note 的 dispatch 组件认领交集为 REQ-190；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "note",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "portability 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "portability",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "prd 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "prd",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "prd_registration 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "prd_registration",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "prd_registry 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "prd_registry",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "ratchet_inputs 的 spec-arch 组件认领交集为 REQ-184；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "ratchet_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "rebind 属 tooling，当前 ARCH 声明和生产代码不改；AC-219 将未来改动边界锁为：需重跑类不落事件不改存量。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "rebind",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_checks 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_checks",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_debt 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_debt",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "review_docs 属 review，当前 ARCH 声明和生产代码不改；AC-213 将未来改动边界锁为：接现行宿主桥，不重跑旧占位。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "review_docs",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_inputs 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_lenses 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_lenses",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_model 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "review_placeholder 属 review，当前 ARCH 声明和生产代码不改；AC-213 将未来改动边界锁为：旧注册可读、同版真实评审优先，新注册切到摘要门。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "review_placeholder",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "review_record_gate 属 gates，当前 ARCH 声明和生产代码不改；AC-213 将未来改动边界锁为：切点前快照可读，新注册独立评审。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "review_record_gate",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_report 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_report",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "review_rubric 属 review，当前 ARCH 声明和生产代码不改；AC-214 将未来改动边界锁为：review_wrong 新样本仅用于校准。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "review_rubric",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_schema 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_schema",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "review_store 的 review 组件认领交集为 REQ-187；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "review_store",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "rules 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "rules",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "scaffold 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "scaffold",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "scaffold_model 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "scaffold_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "slice_digest 的 gates 组件认领交集为 REQ-188；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "slice_digest",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "supervisor 属 supervisor，当前 ARCH 声明和生产代码不改；AC-215/AC-216/AC-219 将未来改动边界锁为：沿用 current 唯一写者与合法的路由约束。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "supervisor",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "supervisor_adhoc 属 supervisor，当前 ARCH 声明和生产代码不改；AC-215 将未来改动边界锁为：设计派工限预算、熔断和在途，不取代 code 路由。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "supervisor_adhoc",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "supervisor_authority 属 supervisor，当前 ARCH 声明和生产代码不改；AC-209/AC-214 将未来改动边界锁为：沿用 planned-events 事务、保护不可裁决门。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "supervisor_authority",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_brief 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_brief",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_budget 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_budget",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_config 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_config",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_converge 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_converge",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_handover 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_handover",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "supervisor_judge 属 supervisor，当前 ARCH 声明和生产代码不改；AC-216 将未来改动边界锁为：按版本和 task scope 判新码。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "supervisor_judge",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_lease 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_lease",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_loop 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_loop",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_preview 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_preview",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_queue 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_queue",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_reconcile 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_reconcile",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "supervisor_wake 的 supervisor 组件认领交集为 REQ-183/REQ-189/REQ-201；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "supervisor_wake",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "teaching 属 closure，当前 ARCH 声明和生产代码不改；AC-220 将未来改动边界锁为：分离本期统计与上期 Top-5 门。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "teaching",
+        "verdict": "mitigated"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev50.md",
+        "kind": "module",
+        "rationale": "teaching_cards 的 tooling 组件认领交集为 REQ-191/REQ-192/REQ-193/REQ-194/REQ-198；rev49→rev50 的模块、层、依赖、状态与组件认领完全相同，本次无生产变更。后续 M10 写路径仍须由新图单独授权和验证。",
+        "target": "teaching_cards",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "prd/PRD-0001.rev49.json",
+        "kind": "module",
+        "rationale": "worker 属 worker-runtime，当前 ARCH 声明和生产代码不改；AC-216/AC-218 将未来改动边界锁为：新增显式重派与选组前预检，不改变已派历史。本次只确认旧合同保留路径，不宣称 M10 功能已实现或已验收。",
+        "target": "worker",
+        "verdict": "mitigated"
+      }
+    ],
+    "scope_drift": "仅改 M10 的 15 组 REQ/AC，不增删需求、验收或原有 case；ARCH 不改模块或依赖。已注册图纸的影响候选集为空，首图候选留督导另行重钉与干跑。",
+    "silent_degrade": "既有 182 REQ、208 AC 和 53 条基线债不变；重签前用确认前自检、重签后用完整门禁，coverage 与 claims 判定不变。占位不作首图独立评审收据。"
+  }
+}

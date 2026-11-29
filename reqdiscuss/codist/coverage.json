@@ -1692,6 +1692,16 @@
       "title": "22 统一的授权命令（新增，六类授权的共同前件）",
       "verdict": "prd"
     },
+    "codist/2026-11-29-m10-release#23": {
+      "target": "REQ-187",
+      "title": "23. M10A 注册门切点归属（2026-11-29 操作员决定）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#24": {
+      "target": "REQ-202",
+      "title": "24. 跨派发取前报另立需求（2026-11-29 操作员决定）",
+      "verdict": "prd"
+    },
     "codist/2026-11-29-review-execution-bridge#01": {
       "reason": "背景叙述：记录实测证据与调查结论，不是可执行需求",
       "title": "01 背景与实测",

@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "8c870e2cac9357a6a1ffb766de12cc34810de2db39b6463f2187eb85736633ff",
+    "hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328",
     "id": "ARCH-0001",
-    "rev": 50
+    "rev": 52
   },
   "milestones": [
     {
@@ -127,7 +127,7 @@
       "from_state": "A1–A4/A6 未落地：验收门与收口回放对同一红项给出相反结论；文档类评审仍是占位（不调模型、`independent=false`），46 条占位只是记账；门禁码与评审 finding 冲突时没有出口",
       "id": "M10B",
       "scope": "门禁说真话：受理版钉 basis、收口两栏、红绿配对、负例阻断、证据豁免、文档评审桥与裁决扩展",
-      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；`discipline_only` 缺口可写 `evidence.waived` 永久豁免；`finding.adjudicated` 支持 `source=gate` 的裁决并自动生成门禁缺陷待办"
+      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；`discipline_only` 缺口可写 `evidence.waived` 永久豁免；`finding.adjudicated` 支持 `source=gate` 的裁决并自动生成门禁缺陷待办；REQ-187 的 M10B 实现任务落地并注册后切换一般注册门；仅本段交付跨派发 delta 前报"
     },
     {
       "after": [
@@ -140,9 +140,9 @@
     }
   ],
   "prd": {
-    "hash": "0f4bd188cbe6487781b08d3480b4baba457d36a8e96f7a758c5e536274f3e0ac",
+    "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
     "id": "PRD-0001",
-    "rev": 49
+    "rev": 51
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -267,6 +267,7 @@
     "REQ-20": "M1",
     "REQ-200": "M10C",
     "REQ-201": "M10A",
+    "REQ-202": "M10B",
     "REQ-21": "M1",
     "REQ-22": "M1",
     "REQ-23": "M1",
@@ -350,7 +351,7 @@
   "scale_hint": {
     "derived_count": 15,
     "mode": "target_count",
-    "rationale": "201 条 REQ / 227 条 AC / 15 个里程碑（M1…M6、M5B、M5C、M7、M7B、M8、M9、M10A、M10B、M10C）。M10 按操作员 2026-11-29 决定拆成三段：A 只放「后面每一轮都要过、且现在会阻塞或失真」的关卡（棘轮与行限、仓外 TEMP、重派、收口摘要、到期债、Git），B 让门禁与评审说真话（受理版、两栏、配对单位、负例、豁免、文档评审桥、裁决），C 才装剩余通道与教学。共 19 条新 REQ 按依赖分派：A 九条、B 四条、C 六条；REQ-182 的正式验收随 A 段。拆分沿用 M5B/M5C/M7B 的既有先例。",
+    "rationale": "202 条 REQ / 228 条 AC / 15 个里程碑，拓扑沿用 rev34。M10A 保持 10 条（含正式验收 REQ-182），M10B 五条（原四条加 REQ-202），M10C 保持六条；A/C 合计 16 条不变，A/B/C 合计 21 条，其中 REQ-183…REQ-202 是 20 条 M10 新需求。",
     "target": 15
   },
   "schema": "codist/plan-milestones@2"

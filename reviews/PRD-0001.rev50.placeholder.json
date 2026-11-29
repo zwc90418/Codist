@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "80932ec424990efd426b1860854da3ccac3380281c031cf5b57d75b5412b920f",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 50
+  },
+  "at": "2026-11-29T23:13:49.643443+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev50 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev50.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "Rev50 ????????????????????????",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10A"
+}

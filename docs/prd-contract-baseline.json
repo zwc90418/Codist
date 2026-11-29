@@ -1,5 +1,5 @@
 {
-  "frozen_at": "2026-11-29T22:46:48+08:00",
+  "frozen_at": "2026-11-29T15:36:58.413Z",
   "items": [
     {
       "ac_id": "AC-02",
@@ -374,9 +374,9 @@
     }
   ],
   "prd": {
-    "hash": "0f4bd188cbe6487781b08d3480b4baba457d36a8e96f7a758c5e536274f3e0ac",
+    "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
     "id": "PRD-0001",
-    "revision": 49
+    "revision": 51
   },
   "schema": "codist/prd-contract-baseline@1"
 }

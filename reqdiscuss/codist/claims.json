@@ -14042,6 +14042,46 @@
       "text": "c4：没有 `--capability-ref` 时拒绝写入（负例）。",
       "verdict": "prd"
     },
+    "codist/2026-11-29-m10-release#23#c01": {
+      "anchor": "codist/2026-11-29-m10-release#23",
+      "digest": "774d790b6ea9a18f",
+      "full_digest": "774d790b6ea9a18f",
+      "kind": "bullet",
+      "section_digest": "053bb8338c10c87d",
+      "target": "REQ-187",
+      "text": "操作员于 2026-11-29T23:31+08:00 授权：本节取代 §06 的一般注册门切点。由 REQ-187 的实现任务在 M10B 落地并注册后才切换；本次 PRD、配套 ARCH 或计划注册均不触发切换。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#23#c02": {
+      "anchor": "codist/2026-11-29-m10-release#23",
+      "digest": "4218e0a3076421f0",
+      "full_digest": "4218e0a3076421f0",
+      "kind": "bullet",
+      "section_digest": "053bb8338c10c87d",
+      "target": "REQ-187",
+      "text": "切点之前沿用 REQ-100。切点前后，首张钉到该 PRD 版本的图在注册前都须有同版独立 review@2，绑定正文字节并覆盖当版全部 REQ/AC；占位和增量评审均不能放行首图。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#24#c01": {
+      "anchor": "codist/2026-11-29-m10-release#24",
+      "digest": "30c586224e89fc34",
+      "full_digest": "30c586224e89fc34",
+      "kind": "bullet",
+      "section_digest": "48f9d797e4752588",
+      "target": "REQ-202",
+      "text": "操作员于 2026-11-29T23:31+08:00 授权：AC-167/c11 以实现为准，仅在同一派发内取上一轮已落盘报告，不接受跨派发引用，不以此判据验收跨派发能力。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#24#c02": {
+      "anchor": "codist/2026-11-29-m10-release#24",
+      "digest": "6e657cf6433f07bc",
+      "full_digest": "6e657cf6433f07bc",
+      "kind": "bullet",
+      "section_digest": "48f9d797e4752588",
+      "target": "REQ-202",
+      "text": "跨派发取前报另立 REQ-202，仅分配 M10B，不进 M10A 或首图 scope。新派发可用同任务最近一份已落盘报告作 delta 前报；工具判定最近报告，指定更早报告或跳过中间轮次必须拒绝。",
+      "verdict": "prd"
+    },
     "codist/2026-11-29-review-execution-bridge#01#c01": {
       "anchor": "codist/2026-11-29-review-execution-bridge#01",
       "digest": "cb88ef44c656e633",
