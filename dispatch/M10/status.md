@@ -2748,3 +2748,14 @@ DRW-0060/T01 仍等 0058 定案（共享 `ledger_shapes`/`ledger_store`）。
 另记一处待查：`drawings/DRW-0056.rev1.json` + `drawings/archive/DRW-0056.rev1.md`（2026-12-01T20:50，`arch.revision=67`）属陈旧候选，账本无对应 amend 事件，**不得注册、不得提交**；重启后先定来源，若为 worker 越权跑 `drawing amend` 需记违规。
 
 重启后按 `PAUSE-2026-12-02.md` §重启后第一步 执行：先验账本 head 1648，再按线路清 WIP 并重派三份 prompt；DRW-0060/T01 保持排队。
+
+
+## 2026-12-02T15:05 换机准备：搬迁清单 + 督导交接书（未移动任何文件）
+
+操作员决定停机换机，且不再走 GitHub 私有仓推送、改用硬盘整体搬运。本班按此重做交接件，并**只调查不搬迁**。
+
+- `dispatch/M10/MACHINE-TRANSFER-MANIFEST.md`：按"盘符下最上级目录"列清单。P0 = `<X>:\codist` 整目录（2,138 MB/53,411 文件，含 `.git` 75.5 MB）+ **`ledger/HEAD.json`（被 `.gitignore` 忽略，只在盘上）** + DSH `sessions\--F-codist--`（360.7 MB）+ `storages\workspace.json`（会话索引，含 workspace `path` 与 144 条 sessionIds）+ codex `auth.json`/`config.toml`；P1 = `run/`（1,384 MB，装着我全部复跑脚本与施工证据）与 attachments；不要搬 = 18 个空 `tmp????????`、13 个空 `codist-stage-20261127-*`、F: 根 16 个散文件、`ledger/.lock`、`.codist/agents.json.bak-*`、3 个拒绝访问的 `run/` 临时根、38 个 `%TEMP%` 残留。
+- 三条硬约束：① 复制必须字节保真（`.gitattributes` 把 `dispatch/**/*.out`、`**/gates.log`、`arch/ARCH-0001*.md` 标成 `-text`，换行被规范化即 `E_ARCH_SNAPSHOT_HASH`）；② **建议目标机保持同一盘符**（`workspace.json` 的 `path` 与 `sessions` 桶名都由绝对路径派生，盘符一换会话在界面上就"消失"，改 json + 重命名桶未经验证）；③ `DSH_HOME` 是用户级环境变量，不在仓库里，目标机要重设。
+- 顺带核实：`F:\codist` 字面量只出现在 `dispatch/`（1046 文件）与 `run/`（153 文件），`src`/`tests`/`arch`/`prd`/`ledger`/`drawings`/`scripts` 一处都没有 —— 代码与门禁可移植，换盘符不影响跑测。
+- `dispatch/M10/HANDOFF-SUPERVISOR-r4.md`：交接书，含 13 条本班新坑（P24 预登记 ARCH 模块、P25 planned 已落盘必须转 existing、P26 里程碑收口后 `ratchet.allocated` 失效、P27 `drawing amend --apply` 四条件、P28 dry-run 三件套、P30 连续 fail 要先调查、P34 `--now` 是日期、P35 急债不可豁免且 `_authorization` 归 T02 等）。
+- 本批**未移动、未删除任何文件**；`drawings/DRW-0056.rev1.json` 与 `drawings/archive/DRW-0056.rev1.md` 这对陈旧产物仍在原地，等来源确认后再处置。
