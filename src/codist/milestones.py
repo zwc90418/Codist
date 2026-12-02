@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import arch_impact, arch_snapshot
+from . import arch_impact, arch_snapshot, review_model
 from .arch_schema import CONFIRM_BY
 from .canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from .ledger_store import Ledger, LedgerBusy, LedgerError
@@ -603,7 +603,7 @@ def _review_gate(
     return review_record_gate.gate(
         root,
         kind="milestones",
-        artifact_id="MILESTONES",
+        artifact_id=review_model.MILESTONES_ID,
         revision=revision,
         digest=content_hash(plan_document(block)),
         path=path,
@@ -721,22 +721,8 @@ def plan_document(block: dict[str, Any]) -> dict[str, Any]:
 
 
 def next_rev(events: list[dict[str, Any]]) -> int:
-    """从账本推导下一次 plan 版本：已有 ``milestones.confirmed`` 的最大 ``object.rev`` +1。
-
-    确认事件只由 validator 写，所以 rev 只可能由本模块递增；账本里还没有确认事件时
-    从 1 开始。不是整数或小于 1 的 rev 不参与推导（写者不会产生它，篡改由账本校验拒绝）。
-    """
-    revisions: list[int] = []
-    for event in events:
-        if event.get("type") != "milestones.confirmed":
-            continue
-        obj = event.get("object")
-        if not isinstance(obj, dict):
-            continue
-        rev = obj.get("rev")
-        if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 1:
-            revisions.append(rev)
-    return max(revisions, default=0) + 1
+    """从账本推导下一次 plan 版本：与文档评审共用 ``review_model.milestone_candidate``。"""
+    return review_model.milestone_candidate(events)[1]
 
 
 def _prd_context(root: Path, prd_path: str = "") -> tuple[dict[str, Any], list[str], list[dict[str, str]]]:

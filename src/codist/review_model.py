@@ -1,26 +1,15 @@
 """评审三轴：``type`` × ``mode`` × ``stage`` 由机器从注册事实与账本算出（REQ-128 / T08）。
 
-**一处判定**（``review_model#axes`` / ``#check_axes``）：报告里声明的 ``mode`` /
-``stage`` 永远只是**被核对的声明**，不是判据。机器值只从这些既有入口读：
-
-- ``prd/REGISTRY.json``（``codist.prd_registry.load_registry``）；
-- ``arch/REGISTRY.json``（``codist.arch_snapshot.load_registry``：ARCH 注册投影的
-  既有读取面，仓库里没有单独的 ``arch_registry`` 模块）；
-- ``drawings/REGISTRY.json``（``codist.drawing_registry.load_registry``）；
-- ``docs/plan.milestones.json`` 的 ``milestones[].id`` 顺序（``milestones.PLAN_PATH``）；
-- 账本事件（``codist.ledger_store.Ledger.verified_events``）。
-
-**不新增事件类型**：``mode`` 只看「该制品有没有已注册的上一版」，``stage`` 只按
-``arch.registered`` / ``milestones.confirmed`` / ``drawing.validated`` /
-``task.*`` / ``milestone.closed`` / ``drawing.closed`` 的既有事实推进。
-
-判据不读墙钟、不写盘；code 的 delta 由调用方显式绑定的前报确定。
+**一处判定**（``review_model#axes`` / ``#check_axes``）：报告声明的 ``mode`` /
+``stage`` 只被核对、不被采纳；机器值从注册表、计划与账本既有事实派生，不读墙钟、
+不写盘、不新增事件类型。code 的 delta 由调用方显式绑定的前报确定。
 """
 
 from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -45,8 +34,9 @@ _KIND_BY_TYPE = {
     "prd": "prd", "arch": "arch", "drawing": "drawing", "milestones": "milestones",
     "code": "code",
 }
-#: 里程碑计划的稳定 id 与 review_store 同一口径。
+#: 已确认计划 id 与候选草案 id（候选与确认门同口径，旧计划回读仍用 PLAN）。
 PLAN_ID = "PLAN"
+MILESTONES_ID = "MILESTONES"
 #: 从工作稿/快照路径里认出 ``(kind, id, rev?)``。
 _ARTIFACT_NAME = re.compile(
     r"(?P<prefix>PRD|ARCH|DRW)-(?P<digits>[0-9]{4,})(?:\.rev(?P<rev>[0-9]+))?\.(?:md|json)\Z"
@@ -86,17 +76,45 @@ def _finding(code: str, path: str, message: str) -> dict[str, str]:
     return review_schema.finding(code, path, message)
 
 
-def identify(artifact_type: Any, artifact: Any) -> tuple[str, str, int | None] | None:
-    """从 ``--artifact`` 路径认出 ``(kind, id, rev)``；认不出返回 ``None``。
+def _is_confirmed_plan(artifact: Any) -> bool:
+    return isinstance(artifact, str) and artifact.replace("\\", "/").lstrip("./") == review_store.PLAN_LABEL
 
-    ``rev`` 只在路径本身是 ``.rev<n>.json`` / ``.rev<n>.md`` 快照时给出；工作稿
-    （``drawings/DRW-0016.md``）的 ``rev`` 是 ``None``，由注册表推目标版本。
-    """
+
+def milestone_candidate_from_revisions(revisions: Iterable[int]) -> tuple[str, int]:
+    """共享里程碑候选身份解析器：从已验证版本集推导（MILESTONES + 最大版 + 1）。"""
+    vals = [r for r in revisions if isinstance(r, int) and not isinstance(r, bool) and r >= 1]
+    return MILESTONES_ID, max(vals, default=0) + 1
+
+
+def milestone_candidate(events: Iterable[Mapping[str, Any]]) -> tuple[str, int]:
+    """从账本事件推导里程碑候选身份（与确认门同口径）。"""
+    revisions: list[int] = []
+    for event in events:
+        if not isinstance(event, Mapping) or event.get("type") != "milestones.confirmed":
+            continue
+        obj = event.get("object")
+        rev = obj.get("rev") if isinstance(obj, Mapping) else None
+        if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 1:
+            revisions.append(rev)
+    return milestone_candidate_from_revisions(revisions)
+
+
+def _milestone_target(root: str | Path, artifact: Any) -> tuple[str, list[int], int, str]:
+    """已确认计划保持 PLAN/最大版（不改旧报告回读）；候选草案共用下一版解析器。"""
+    revisions = _registered_revisions(root, "milestones", PLAN_ID)
+    if _is_confirmed_plan(artifact):
+        return PLAN_ID, revisions, (max(revisions) if revisions else 1), "milestones"
+    aid, nxt = milestone_candidate_from_revisions(revisions)
+    return aid, revisions, nxt, "milestones-candidate"
+
+
+def identify(artifact_type: Any, artifact: Any) -> tuple[str, str, int | None] | None:
+    """从 ``--artifact`` 路径认出 ``(kind, id, rev)``；认不出返回 ``None``。"""
     kind = _KIND_BY_TYPE.get(artifact_type)
     if kind is None or not isinstance(artifact, str) or not artifact.strip():
         return None
     if kind == "milestones":
-        return kind, PLAN_ID, None
+        return kind, (PLAN_ID if _is_confirmed_plan(artifact) else MILESTONES_ID), None
     if kind == "code":
         # 代码评审对象没有注册版本轴：id 取文件 stem，rev 固定 1（baseline）。
         # 认不出 stem 时退回 ``unknown``，不把空 id 写进报告。
@@ -187,39 +205,38 @@ def _draft_block(root: str | Path, kind: str, artifact: str) -> dict[str, Any] |
 
 
 def _declared_revision(
-    root: str | Path, kind: str, artifact_id: str, artifact: str
+    root: str | Path, kind: str, artifact_id: str, artifact: str,
+    *, block: Mapping[str, Any] | None = None,
 ) -> int | None:
     """工作稿机器块声明的 ``revision``；读不到、id 不符或版本非法都返回 ``None``。"""
-    block = _draft_block(root, kind, artifact)
-    if block is None or block.get(_DECLARED_ID[kind]) != artifact_id:
+    blk = block if block is not None else _draft_block(root, kind, artifact)
+    if blk is None or blk.get(_DECLARED_ID[kind]) != artifact_id:
         return None
-    revision = block.get("revision")
+    revision = blk.get("revision")
     if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
         return None
     return revision
 
 
-def _draft_hash(root: str | Path, kind: str, artifact: str) -> str | None:
+def _draft_hash(
+    root: str | Path, kind: str, artifact: str, *, block: Mapping[str, Any] | None = None,
+) -> str | None:
     """工作稿内容哈希（与注册表同一口径）；算不出来返回 ``None``。"""
-    block = _draft_block(root, kind, artifact)
-    if block is None:
+    blk = block if block is not None else _draft_block(root, kind, artifact)
+    if blk is None:
         return None
     if kind == "drawing":
         from .declarations import drawing_hash
 
-        # 注册快照是“机器块 + drawing_hash 封套”；工作稿没有这个封套字段，
-        # 若误传快照形状，去掉它再算，不能把封套当内容。
-        return drawing_hash({
-            key: value for key, value in block.items() if key != "drawing_hash"
-        })
+        return drawing_hash({key: value for key, value in blk.items() if key != "drawing_hash"})
     if kind == "prd":
         from .canonical import prd_hash
 
-        return prd_hash(block)
+        return prd_hash(dict(blk))
     if kind == "arch":
         from .arch_schema import content_digest
 
-        return content_digest(block)
+        return content_digest(dict(blk))
     return None
 
 
@@ -232,53 +249,61 @@ def _registered_hash(
     except review_store.StoreError as exc:
         raise AxisError(
             exc.code,
-            f"{kind} {artifact_id} rev{revision} 已注册，但注册内容哈希读不到"
-            f"（{exc.detail}）：无法核对工作稿是不是该版本的改动副本",
+            f"{kind} {artifact_id} rev{revision} 已注册，但注册内容哈希读不到（{exc.detail}）",
             path="/input/artifact/rev",
         ) from exc
 
 
 def _reject_rewritten(
-    root: str | Path, kind: str, artifact_id: str, artifact: str, revision: int
+    root: str | Path, kind: str, artifact_id: str, artifact: str, revision: int,
+    *, block: Mapping[str, Any] | None = None,
 ) -> None:
-    """声明版本已注册且工作稿内容不同 → 拒；不许静默当成下一版。
-
-    这是“原地改已注册版本”的检测：同 revision 的字节被改过，评审对象就不是该注册
-    版本，而是它的改动副本。修法是先升 revision、重新签署/注册，再评审新版本。
-    """
+    """声明版本已注册且工作稿内容不同 → 拒；不许静默当成下一版。"""
     registered = _registered_hash(root, kind, artifact_id, revision)
-    draft = _draft_hash(root, kind, artifact)
+    draft = _draft_hash(root, kind, artifact, block=block)
     if draft is None:
         raise AxisError(
             "E_FIELD_MISSING",
-            f"{kind} {artifact_id} 声明 revision={revision} 且该版本已注册，"
-            "但工作稿内容哈希算不出来：不能确认它是不是已注册版本的副本",
+            f"{kind} {artifact_id} 声明 revision={revision} 且该版本已注册，但工作稿内容哈希算不出来",
             path="/input/artifact/rev",
         )
     if draft != registered:
         raise AxisError(
             "E_REVIEW_RECORD_STALE",
-            f"目标版本冲突：{kind} {artifact_id} 声明 revision={revision}，但该版本已注册"
-            f"（注册哈希 {registered}），工作稿内容哈希是 {draft}——评审对象是已注册版本"
-            "的改动副本，必须先升 revision（登记新版本）再评审；不许静默当成下一版",
+            f"目标版本冲突：{kind} {artifact_id} 声明 revision={revision}，该版本已注册"
+            f"（注册哈希 {registered}），工作稿哈希 {draft}——评审对象是已注册版本的改动副本，必须先升 revision 再评审",
             path="/input/artifact/rev",
         )
 
 
 def _resolve_target(
-    root: str | Path,
-    kind: str,
-    artifact_id: str,
-    revision: int | None,
-    artifact: str,
-    revisions: list[int],
+    root: str | Path, kind: str, artifact_id: str, revision: int | None,
+    artifact: str, revisions: list[int], *, block: Mapping[str, Any] | None = None,
 ) -> tuple[int, str, int | None]:
-    """评审目标版本与定位来源：``(target, source, declared)``。
-
-    - 快照路径（``.rev<n>``）→ 路径里的 ``n``，来源 ``snapshot``；
-    - 工作稿且声明可读 → **以声明版本为目标**，来源 ``declared``；
-    - 声明不可读 → 最新已注册 + 1，来源 ``fallback-next``（报告里可复核）。
-    """
+    """评审目标版本与定位来源；传入 ``block`` 时只用已读块并交叉核对路径/ID/声明版。"""
+    if block is not None and kind in _DECLARED_ID:
+        if block.get(_DECLARED_ID[kind]) != artifact_id:
+            raise AxisError(
+                "E_REVIEW_RECORD_STALE",
+                f"{kind} 机器块 {_DECLARED_ID[kind]}={block.get(_DECLARED_ID[kind])!r} 与路径 {artifact_id!r} 不一致",
+                path="/input/artifact/id",
+            )
+        blk_rev = block.get("revision")
+        if not isinstance(blk_rev, int) or isinstance(blk_rev, bool) or blk_rev < 1:
+            raise AxisError("E_FIELD_MISSING", f"{kind} {artifact_id} 机器块缺合法 revision", path="/input/artifact/rev")
+        if revision is not None:
+            if blk_rev != revision:
+                raise AxisError(
+                    "E_REVIEW_RECORD_STALE",
+                    f"{kind} {artifact_id} 块内 revision={blk_rev} 与路径版本 rev{revision} 不一致",
+                    path="/input/artifact/rev",
+                )
+            if revision in revisions:
+                _reject_rewritten(root, kind, artifact_id, artifact, revision, block=block)
+            return revision, "snapshot", blk_rev
+        if blk_rev in revisions:
+            _reject_rewritten(root, kind, artifact_id, artifact, blk_rev, block=block)
+        return blk_rev, "declared", blk_rev
     if revision is not None:
         return revision, "snapshot", None
     declared = _declared_revision(root, kind, artifact_id, artifact)
@@ -315,29 +340,16 @@ def _plan_milestone_ids(root: str | Path) -> list[str]:
 
 
 def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> list[int]:
-    """该制品在**评审目标版本之前**已注册的 revision（升序）。
-
-    - 快照路径（``....rev<n>.json``）：只看 ``< n`` 的已注册版本；
-    - 工作稿（无 ``.rev``）：先读图内机器块声明的 ``revision``，以它为目标；
-      读不到声明才退回「最新已注册 + 1」（与 :func:`target_revision` 同一判定）；
-    - ``milestones``：计划没有文件名版本，用 ``milestones.confirmed`` 的版本表示
-      已确认过几版（第 2 条起才有上一版）。
-
-    没有上一版 → ``[]``，``mode`` 只能是 ``baseline``。
-    """
+    """该制品在评审目标版本之前已注册的 revision（升序）；无上一版返回 ``[]``。"""
     if artifact_type not in review_schema.TYPES:
         raise AxisError("E_FIELD_OUT_OF_RANGE", f"未知 type {artifact_type!r}")
     if artifact_type == "code":
-        # 代码评审对象没有注册版本轴：永远没有“上一版”，mode 只能是 baseline。
         return []
     if artifact_type == "milestones":
-        revisions = _registered_revisions(root, "milestones", PLAN_ID)
-        target = max(revisions) if revisions else 1
+        _aid, revisions, target, _source = _milestone_target(root, artifact)
         return [item for item in revisions if item < target]
     ident = identify(artifact_type, artifact)
     if ident is None:
-        # 认不出 (kind,id,rev) 就**不允许** delta：没有可核对的上一版，baseline 是
-        # 更严的那一侧；这里不猜目录/文件系统顺序，也不因此报错（stage 仍可算）。
         return []
     kind, artifact_id, revision = ident
     revisions = _registered_revisions(root, kind, artifact_id)
@@ -348,18 +360,11 @@ def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> l
 
 
 def target_revision(root: str | Path, artifact_type: str, artifact: str) -> int:
-    """评审目标版本：快照用路径里的 rev，工作稿以**图内声明的 revision** 为准。
-
-    工作稿读不到声明时才退回「最新已注册 + 1」（``axes`` 的 ``revision_source`` 会
-    标出是 ``declared`` 还是 ``fallback-next``）。声明版本已注册但内容哈希不同 →
-    ``E_REVIEW_RECORD_STALE``，不许静默当成下一版。
-    """
+    """评审目标版本：快照取路径 rev，工作稿取声明版本，里程碑候选取确认门下一版。"""
     if artifact_type == "code":
-        # 代码评审对象没有注册版本轴：目标版本固定 1（与 :func:`identify` 一致）。
         return 1
     if artifact_type == "milestones":
-        revisions = _registered_revisions(root, "milestones", PLAN_ID)
-        return max(revisions) if revisions else 1
+        return _milestone_target(root, artifact)[2]
     ident = identify(artifact_type, artifact)
     if ident is None:
         return 1
@@ -472,20 +477,10 @@ def _closure(
     return closed_seq, reopened_seq
 
 
-def axes(root: str | Path, type: str, artifact: str, *, prior_report: Any = None) -> dict[str, Any]:
-    """机器算出的三轴（``type`` / ``mode`` / ``stage``）与推导证据。
-
-    调用方可为 code 注入前报绑定，不能声明 mode/stage 来覆盖机器值。
-
-    返回::
-
-        {"type", "mode", "stage", "kind", "artifact_id", "revision",
-         "revision_source", "declared_revision", "previous_revisions",
-         "evidence": {...}}
-
-    有注册的上一版（制品）或显式前报（code）才是 delta。
-    """
-    artifact_type = type
+def _axes_core(
+    root: str | Path, artifact_type: str, artifact: str,
+    *, prior_report: Any = None, block: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     if artifact_type not in review_schema.TYPES:
         raise AxisError(
             "E_FIELD_OUT_OF_RANGE", f"未知 type {artifact_type!r}：闭集是 {review_schema.TYPES}",
@@ -496,53 +491,55 @@ def axes(root: str | Path, type: str, artifact: str, *, prior_report: Any = None
                 and isinstance(prior_report.get("report_sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", prior_report["report_sha256"])
                 and isinstance(prior_report.get("round"), int) and not isinstance(prior_report["round"], bool) and prior_report["round"] >= 2):
             raise AxisError("E_FIELD_OUT_OF_RANGE", "code delta 需要前报 sha256 和第二轮或之后的轮次", path="/prior-review")
-        kind, artifact_id = "code", _fallback_id(artifact)
-        revisions: list[int] = []
+        kind, artifact_id, revisions = "code", _fallback_id(artifact), []
         resolved, source, declared = 1, "code", None
     elif artifact_type == "milestones":
-        kind, artifact_id, revision = "milestones", PLAN_ID, None
-        revisions = _registered_revisions(root, "milestones", PLAN_ID)
-        resolved = max(revisions) if revisions else 1
-        source, declared = "milestones", None
+        kind, revision, declared = "milestones", None, None
+        artifact_id, revisions, resolved, source = _milestone_target(root, artifact)
     else:
+        if ident is None and block is not None:
+            raise AxisError("E_REVIEW_RECORD_STALE", f"无法从路径 {artifact!r} 识别 {artifact_type} 身份", path="/input/artifact")
         kind, artifact_id, revision = (
             ident if ident is not None else (artifact_type, _fallback_id(artifact), None)
         )
         if ident is None:
-            revisions = []
-            resolved, source, declared = 1, "fallback", None
+            revisions, resolved, source, declared = [], 1, "fallback", None
         else:
             revisions = _registered_revisions(root, kind, artifact_id)
             resolved, source, declared = _resolve_target(
-                root, kind, artifact_id, revision, artifact, revisions
+                root, kind, artifact_id, revision, artifact, revisions, block=block,
             )
     previous = [item for item in revisions if item < resolved]
     events = _events(root)
     counts: dict[str, int] = {}
     for event in events:
-        name = event.get("type")
-        if isinstance(name, str):
+        if isinstance(name := event.get("type"), str):
             counts[name] = counts.get(name, 0) + 1
     return {
         "type": artifact_type,
         "mode": "delta" if previous or (artifact_type == "code" and prior_report is not None) else "baseline",
         **({"prior_report_sha256": prior_report["report_sha256"], "round": prior_report["round"]} if artifact_type == "code" and prior_report is not None else {}),
         "stage": stage(root, artifact_type, artifact),
-        "kind": kind,
-        "artifact_id": artifact_id,
-        "revision": resolved,
-        "revision_source": source,
-        "declared_revision": declared,
-        "previous_revisions": previous,
+        "kind": kind, "artifact_id": artifact_id, "revision": resolved,
+        "revision_source": source, "declared_revision": declared, "previous_revisions": previous,
         "evidence": {
-            "registered_revisions": revisions,
-            "revision_source": source,
-            "declared_revision": declared,
-            "ledger_event_types": sorted(counts),
-            "ledger_event_counts": counts,
-            "plan_milestones": _plan_milestone_ids(root),
+            "registered_revisions": revisions, "revision_source": source, "declared_revision": declared,
+            "ledger_event_types": sorted(counts), "ledger_event_counts": counts, "plan_milestones": _plan_milestone_ids(root),
         },
     }
+
+
+def axes(root: str | Path, type: str, artifact: str, *, prior_report: Any = None) -> dict[str, Any]:
+    """机器算出的三轴（``type`` / ``mode`` / ``stage``）与推导证据。"""
+    return _axes_core(root, type, artifact, prior_report=prior_report)
+
+
+def candidate_axes(
+    root: str | Path, artifact_type: str, artifact: str,
+    *, block: Mapping[str, Any] | None = None, prior_report: Any = None,
+) -> dict[str, Any]:
+    """单次读取候选的机器三轴解析：复用已读机器块，绝不二次读盘。"""
+    return _axes_core(root, artifact_type, artifact, prior_report=prior_report, block=block)
 
 
 def check_axes(root: str | Path, type: str, artifact: str, declared: Any, *,
