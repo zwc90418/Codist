@@ -1,0 +1,949 @@
+"""DRW-0058 / T01 离线自证：门禁一致性 A1（受理钉 basis）与 A2（收口按 policy_id 两栏判定）。
+
+本文件只覆盖 AC-221/c1（``test_acceptance_pins_basis``）与 AC-221/c2（``test_closure_two_columns``）；
+AC-221/c3、c4、c5 属 T02 范围。全部使用隔离临时根与注入时钟，不读取仓库真实 ``ledger/`` 或 ``drawings/``，
+不 mock 判定函数本身。
+"""
+
+from __future__ import annotations
+
+import copy
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from datetime import date
+from pathlib import Path
+from unittest.mock import patch
+
+from codist import (
+    channel_adapter,
+    closure,
+    closure_model,
+    closure_policy,
+    code_bundle,
+    ledger_core,
+    ledger_store,
+    review,
+    submit,
+)
+from codist.canonical import content_hash
+from codist.drawing_schema import drawing_hash
+from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
+from tests.test_worker_contract import CODE_TASK, REUSE_CONFIG, _SubmissionFixture, _call
+
+FIXED_AT = "2026-12-01T12:00:00+08:00"
+FIXED_DAY = date(2026, 12, 1)
+
+
+def _write_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _write_fence(path: Path, lang: str, block: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = json.dumps(block, ensure_ascii=False, indent=2)
+    path.write_text(f"# 夹具\n\n```{lang}\n{body}\n```\n", encoding="utf-8")
+
+
+def _step(n: int, step_id: str, cmd: str, expect: int, *, intent: str | None = None,
+          expect_code: str | None = None) -> dict:
+    run: dict[str, object] = {"id": step_id, "cmd": cmd, "expect_exit": expect}
+    if expect_code is not None:
+        run["expect_code"] = expect_code
+    step: dict[str, object] = {"n": n, "action": "离线证据", "run": run}
+    if intent is not None:
+        step["intent"] = intent
+    return step
+
+
+def _build_two_column_root(base: Path) -> tuple[Path, dict]:
+    root = base / "repo"
+    root.mkdir()
+    (root / "tests").mkdir()
+    (root / "tests" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "tests" / "test_demo_mod.py").write_text(
+        "import unittest\n\n"
+        "class DemoCase(unittest.TestCase):\n"
+        "    def test_bug(self):\n"
+        "        self.assertEqual(1 + 1, 2)\n"
+        "    def test_exact(self):\n"
+        "        self.assertTrue(True)\n"
+        "    def test_basis_ref(self):\n"
+        "        self.assertEqual('ok', 'ok')\n",
+        encoding="utf-8",
+    )
+    prd = {
+        "schema": "codist/prd@2",
+        "prd_id": "PRD-0001",
+        "revision": 1,
+        "title": "两栏判定夹具 PRD",
+        "requirements": [{"req_id": "REQ-01", "acceptance": ["AC-01"]}],
+        "acceptance": [{"ac_id": "AC-01", "verify": {"kind": "command", "cmd": "{python} -c pass", "expect_exit": 0}}],
+    }
+    plan = {
+        "schema": "codist/plan-milestones@1",
+        "milestones": [{"id": "M1"}],
+        "requirement_milestone": {"REQ-01": "M1"},
+    }
+    block = {
+        "schema": "codist/drawing@2",
+        "drawing_id": "DRW-0001",
+        "revision": 1,
+        "title": "两栏判定夹具图纸",
+        "milestone": "M1",
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64},
+        "scope": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]},
+        "entry": "T01",
+        "architecture": {
+            "layers": [{"id": "domain", "may_depend_on": [], "must_not_depend_on": []}],
+            "modules": [], "forbidden_edges": [], "entrypoints": [], "wiring": [],
+            "ceilings": {"file_lines": 400, "type_members": 15, "method_lines": 60},
+        },
+        "tasks": [
+            {
+                "task_id": "T01", "title": "历史无 basis 同命令配对任务",
+                "steps": [
+                    _step(1, "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", 1, intent="red"),
+                    _step(2, "C-02", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", 0, intent="green"),
+                ],
+                "done_when": {"evidence": ["C-01", "C-02"], "fail": ["历史无 basis 同命令配对两栏均通过"]},
+                "traces": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]},
+                "declarations": {},
+            },
+            {
+                "task_id": "T02", "title": "当前策略同断言精确配对任务",
+                "steps": [
+                    _step(1, "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact", 1, intent="red"),
+                    _step(2, "C-02", "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact", 0, intent="green"),
+                ],
+                "done_when": {"evidence": ["C-01", "C-02"], "fail": ["精确配对在两栏均应通过"]},
+                "traces": {"req_refs": ["REQ-01"], "ac_refs": []},
+                "declarations": {},
+            },
+            {
+                "task_id": "T03", "title": "钉 legacy@1 受理依据的历史任务",
+                "steps": [
+                    _step(1, "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_basis_ref", 1, intent="red"),
+                    _step(2, "C-02", "{python} -m unittest tests.test_demo_mod", 0, intent="green"),
+                ],
+                "done_when": {"evidence": ["C-01", "C-02"], "fail": ["历史依据解释但不授予红绿配对，当前策略报缺口"]},
+                "traces": {"req_refs": ["REQ-01"], "ac_refs": []},
+                "declarations": {},
+            },
+        ],
+        "forbidden": [".git/**"],
+    }
+    _write_json(root / "docs" / "plan.milestones.json", plan)
+    _write_fence(root / "prd" / "PRD-0001.md", "codist-prd", prd)
+    _write_fence(root / "drawings" / "DRW-0001.md", "codist-drawing", block)
+    _write_json(root / "drawings" / "REGISTRY.json", {
+        "schema": "codist/drawing-registry@1",
+        "entries": [{"drawing_id": "DRW-0001", "revision": 1, "path": "drawings/DRW-0001.md",
+                     "drawing_hash": drawing_hash(block)}],
+    })
+    _write_json(root / "docs" / "closure" / "M1.json", {
+        "schema": "codist/closure@1", "milestone": "M1", "ac_deferred": [], "deferred": [],
+    })
+    ledger = ledger_store.Ledger(root)
+    sup = {"role": "supervisor", "id": "fixture-sup"}
+    dhash = drawing_hash(block)
+    ledger.append("task.accepted", sup, {"kind": "task", "id": "DRW-0001/T01"},
+                  {"task_id": "T01", "drawing_id": "DRW-0001"}, at=FIXED_AT)
+    t2_basis = closure_policy.build_acceptance_basis(
+        drawing_rev=1, drawing_hash=dhash, dispatch_id="D-T02",
+        receipt_sha256=content_hash({"dispatch_id": "D-T02", "task": "DRW-0001/T02", "verdict": "pass"}),
+        red_refs=["C-01"], policy_id=closure_policy.CURRENT_POLICY_ID,
+    )
+    ledger.append("task.accepted", sup, {"kind": "task", "id": "DRW-0001/T02"},
+                  submit.accepted_task_payload("T02", drawing_id="DRW-0001", basis=t2_basis), at=FIXED_AT)
+    t3_basis = closure_policy.build_acceptance_basis(
+        drawing_rev=1, drawing_hash=dhash, dispatch_id="D-T03",
+        receipt_sha256=content_hash({"dispatch_id": "D-T03", "task": "DRW-0001/T03", "policy": "legacy@1"}),
+        red_refs=["C-01"], policy_id=closure_policy.LEGACY_POLICY_ID,
+    )
+    ledger.append("task.accepted", sup, {"kind": "task", "id": "DRW-0001/T03"},
+                  submit.accepted_task_payload("T03", drawing_id="DRW-0001", basis=t3_basis), at=FIXED_AT)
+    return root, block
+
+
+class _CodeAcceptFixture(_SubmissionFixture):
+    """隔离的代码受理夹具：走真实 submit.accept_code、图纸正文哈希与账本验证，不触碰真仓。"""
+
+    task = CODE_TASK
+    bundle = f"dispatch/{task}/code-bundle.json"
+    evidence = f"dispatch/{task}/task.diff"
+    source = "example.py"
+    fake = {"ok": True, "payload": {
+        "config_sha256": "a" * 64, "probe_sha256": "b" * 64, "actual_group_index": 0,
+        "actual_group": dict(kind="fixture", provider="offline", model="fake-1", effort="high", priority=1, timeout_s=10),
+    }}
+
+    def __init__(self, case: unittest.TestCase, *, register_drawing: bool = True) -> None:
+        self.addCleanup = case.addCleanup
+        self.assertEqual = case.assertEqual
+        self.assertTrue = case.assertTrue
+        self._register_drawing = register_drawing
+
+    def setUp(self) -> None:
+        super().setUp()
+        confirm_discipline(self.root)
+        for name in ("reviewers.json", "review-reuse.json"):
+            shutil.copy2(REUSE_CONFIG / name, self.root / name)
+        configure_readonly(self.root)
+        bundle_path = self.root / self.bundle
+        bundle_path.parent.mkdir(parents=True)
+        (self.root / self.evidence).write_bytes(
+            b"--- a/example.py\n+++ b/example.py\n@@ -1 +1 @@\n-value = 0\n+value = 1\n"
+        )
+        (self.root / self.source).write_bytes(b"value = 1\n")
+        drawing_id, task_id = self.task.split("/")
+        built = code_bundle.build_bundle(
+            self.root, drawing_id, task_id, [self.source], [self.source],
+            {"compile": True, "lint": True, "diff_path": self.evidence,
+             "arch_check": {"exit": 0}, "tests": {"exit": 0}},
+            self.at,
+        )
+        bundle_path.write_bytes(built.to_bytes())
+        self.drawing_id, self.task_id = drawing_id, task_id
+        self.drawing_block = {
+            "schema": "codist/drawing@7",
+            "drawing_id": self.drawing_id,
+            "revision": 1,
+            "title": "受理钉基夹具图纸",
+            "milestone": "M10B",
+            "prd": {"id": "PRD-0001", "rev": 52, "hash": "f" * 64},
+            "scope": {"req_refs": ["REQ-12"], "ac_refs": ["AC-18"]},
+            "entry": self.task_id,
+            "tasks": [
+                {
+                    "task_id": self.task_id, "title": "含真实红步的当前任务",
+                    "steps": [
+                        _step(1, "C-02", "{python} -m unittest tests.x.Case.test_b", 1, intent="red"),
+                        _step(2, "C-01", "{python} -m unittest tests.x.Case.test_a", 1, intent="red"),
+                        _step(3, "C-03", "{python} -m unittest tests.x.Case.test_neg", 2, expect_code="E_FIELD_OUT_OF_RANGE"),
+                        _step(4, "C-04", "{python} -m unittest tests.x.Case.test_a", 0, intent="green"),
+                    ],
+                    "done_when": {"evidence": ["C-01", "C-02", "C-03", "C-04"], "fail": ["红步必须配对"]},
+                    "traces": {"req_refs": ["REQ-12"], "ac_refs": ["AC-18"]},
+                },
+                {
+                    "task_id": "T02", "title": "其他任务（含独立红步 C-99）",
+                    "steps": [
+                        _step(1, "C-99", "{python} -m unittest tests.other.Case.test_z", 1, intent="red"),
+                        _step(2, "C-100", "{python} -m unittest tests.other.Case.test_z", 0, intent="green"),
+                    ],
+                    "done_when": {"evidence": ["C-99", "C-100"], "fail": ["不属 T01"]},
+                    "traces": {"req_refs": ["REQ-12"], "ac_refs": ["AC-18"]},
+                },
+            ],
+        }
+        self.drawing_hash = drawing_hash(self.drawing_block)
+        if self._register_drawing:
+            _write_fence(self.root / "drawings" / f"{self.drawing_id}.md", "codist-drawing", self.drawing_block)
+            self.store.append(
+                "drawing.validated", {"role": "validator", "id": "codist.drawing"},
+                {"kind": "drawing", "id": self.drawing_id, "rev": 1},
+                {"drawing_id": self.drawing_id, "revision": 1, "drawing_hash": self.drawing_hash,
+                 "json_hash": "e" * 64, "prd": {"id": "PRD-0001", "rev": 52, "hash": "f" * 64},
+                 "task_ids": [self.task_id, "T02"], "milestone": "M10B"},
+                at=self.at,
+            )
+            self.store.append(
+                "drawing.activated", self.supervisor,
+                {"kind": "drawing", "id": self.drawing_id, "rev": 1},
+                {"drawing": {"id": self.drawing_id, "rev": 1}},
+                at=self.at,
+            )
+
+    def _reviewed_submission(self, dispatch_id: str = "D-gate-a1") -> tuple[dict, dict]:
+        draft = self._submission(stage="build", dispatch_id=dispatch_id)
+        with patch.object(review, "_invoke_channel", return_value=(self.fake, [], 0)), patch.object(
+            channel_adapter, "_default", FakeAdapter(baseline_answer()),
+        ):
+            code, output, err = _call([
+                "run", "--type", "code", "--task", self.task, "--root", str(self.root),
+                "--dispatch-id", draft["dispatch_id"], "--self-review-round", "1", "--json",
+            ])
+        assert code == 0, (output, err)
+        report_rel = f"reviews/{json.loads(output)['report']}"
+        document = json.loads((self.root / report_rel).read_bytes())
+        approved = copy.deepcopy(document)
+        approved.update(at=self.at, conclusion="pass")
+        approved["reviewer"].update(by="independent-fixture", independence_declared=True)
+        approved["coverage"]["tasks"] = [self.task]
+        completed = submit.accept_code(self.root, draft, actor=self.worker)
+        reviewing = submit.begin_code_review(self.root, {**draft, **completed}, actor=self.supervisor)
+        reviewed = self._with_report({**draft, **reviewing}, approved)
+        return reviewed, approved
+
+
+class GateConsistency(unittest.TestCase):
+    """AC-221 门禁一致性（T01：c1 受理钉 basis + c2 收口历史/当前两栏）。"""
+
+    def test_acceptance_pins_basis(self) -> None:
+        """AC-221/c1：受理自动钉入已验证图纸红探针与当前策略，历史无 basis 可读，畸形/越权/降级策略报 E_LEDGER_SCHEMA。"""
+        fixture = _CodeAcceptFixture(self, register_drawing=True)
+        fixture.setUp()
+        reviewed, approved = fixture._reviewed_submission()
+        exits_before = copy.deepcopy(approved["exits"])
+
+        # 接缝 1：图纸任务有红步（C-01/C-02，排除永久负例 C-03 与他任务 C-99）但不传 red_refs，受理自动从匹配哈希的图纸任务提取并钉入
+        accepted = submit.accept_code(fixture.root, reviewed, actor=fixture.supervisor)
+        self.assertEqual(accepted["status"], "accepted")
+        self.assertEqual(accepted["report_sha256"], reviewed["receipt"]["review"]["report_sha256"])
+        self.assertEqual(approved["exits"], exits_before)
+
+        basis = accepted["basis"]
+        self.assertEqual(set(basis), closure_policy.BASIS_KEYS)
+        self.assertEqual(basis["policy_id"], closure_policy.CURRENT_POLICY_ID)
+        self.assertEqual(basis["drawing_rev"], 1)
+        self.assertEqual(basis["drawing_hash"], fixture.drawing_hash)
+        self.assertEqual(basis["dispatch_id"], reviewed["dispatch_id"])
+        self.assertEqual(basis["receipt_sha256"], content_hash(reviewed["receipt"]))
+        self.assertEqual(len(basis["drawing_hash"]), 64)
+        self.assertEqual(len(basis["receipt_sha256"]), 64)
+        self.assertEqual(basis["red_refs"], ["C-01", "C-02"])
+
+        # 显式传入一致 red_refs（逆序）与显式一致 basis 均通过
+        self.assertEqual(
+            submit.accept_code(fixture.root, {**reviewed, "red_refs": ["C-02", "C-01"]}, actor=fixture.supervisor)["basis"],
+            basis,
+        )
+        self.assertEqual(
+            submit.accept_code(fixture.root, {**reviewed, "basis": basis}, actor=fixture.supervisor)["basis"],
+            basis,
+        )
+
+        # 接缝 2：传入其他任务的红步 C-99 或遗漏真实红步均被拒绝
+        for bad_refs in (["C-99"], ["C-01", "C-99"], ["C-01"], []):
+            with self.subTest(bad_refs=bad_refs):
+                with self.assertRaises(submit.SubmitError) as r_err:
+                    submit.accept_code(fixture.root, {**reviewed, "red_refs": bad_refs}, actor=fixture.supervisor)
+                self.assertEqual(r_err.exception.code, "E_LEDGER_SCHEMA")
+                with self.assertRaises(submit.SubmitError) as rb_err:
+                    submit.accept_code(fixture.root, {**reviewed, "basis": {**basis, "red_refs": bad_refs}}, actor=fixture.supervisor)
+                self.assertEqual(rb_err.exception.code, "E_LEDGER_SCHEMA")
+
+        # 新受理禁止选择旧策略 legacy@1（顶层、显式 basis、以及与合法 basis 同传的矛盾输入均拒）；历史回放仍允许 legacy@1
+        legacy_basis = {**basis, "policy_id": closure_policy.LEGACY_POLICY_ID}
+        for contradictory in (
+            {**reviewed, "policy_id": closure_policy.LEGACY_POLICY_ID},
+            {**reviewed, "basis": legacy_basis},
+            {**reviewed, "basis": basis, "policy_id": closure_policy.LEGACY_POLICY_ID},
+            {**reviewed, "basis": basis, "red_refs": ["C-99"]},
+        ):
+            with self.assertRaises(submit.SubmitError) as d_err:
+                submit.accept_code(fixture.root, contradictory, actor=fixture.supervisor)
+            self.assertEqual(d_err.exception.code, "E_LEDGER_SCHEMA")
+        ledger_core.validate_payload("task.accepted", {"task_id": "T01", "basis": legacy_basis}, for_write=False)
+        ledger_core.validate_payload("task.accepted", {"task_id": "T01", "basis": legacy_basis}, for_write=True)
+
+        # 图纸正文哈希漂移时新受理拒收
+        drawing_path = fixture.root / "drawings" / f"{fixture.drawing_id}.md"
+        original_drawing = drawing_path.read_bytes()
+        try:
+            tampered_block = copy.deepcopy(fixture.drawing_block)
+            tampered_block["title"] = "被篡改的图纸正文"
+            _write_fence(drawing_path, "codist-drawing", tampered_block)
+            with self.assertRaises(submit.SubmitError) as drift_err:
+                submit.accept_code(fixture.root, reviewed, actor=fixture.supervisor)
+            self.assertEqual(drift_err.exception.code, "E_LEDGER_SCHEMA")
+        finally:
+            drawing_path.write_bytes(original_drawing)
+
+        # 未注册图纸但显式要求钉基 → 拒绝；未注册图纸且未显式要求 → 保持旧返回形状
+        unreg = _CodeAcceptFixture(self, register_drawing=False)
+        unreg.setUp()
+        unreg_reviewed, _ = unreg._reviewed_submission(dispatch_id="D-gate-unreg")
+        self.assertEqual(
+            submit.accept_code(unreg.root, unreg_reviewed, actor=unreg.supervisor),
+            {"status": "accepted", "report_sha256": unreg_reviewed["receipt"]["review"]["report_sha256"]},
+        )
+        unreg_basis = {**basis, "dispatch_id": unreg_reviewed["dispatch_id"],
+                       "receipt_sha256": content_hash(unreg_reviewed["receipt"])}
+        with self.assertRaises(submit.SubmitError) as unreg_err:
+            submit.accept_code(unreg.root, {**unreg_reviewed, "basis": unreg_basis}, actor=unreg.supervisor)
+        self.assertEqual(unreg_err.exception.code, "E_LEDGER_SCHEMA")
+
+        # 已激活版本缺对应 drawing.validated 时 fail-closed（默认调用与显式钉基均拒，不回退到旧版 rev1）
+        fixture.store.append(
+            "drawing.activated", fixture.supervisor,
+            {"kind": "drawing", "id": fixture.drawing_id, "rev": 2},
+            {"drawing": {"id": fixture.drawing_id, "rev": 2}},
+            at=fixture.at,
+        )
+        self.assertIsNone(closure_policy.latest_validated_drawing(fixture.store.verified_events(), fixture.drawing_id))
+        for call_sub in (reviewed, {**reviewed, "basis": basis}):
+            with self.assertRaises(submit.SubmitError) as rev_err:
+                submit.accept_code(fixture.root, call_sub, actor=fixture.supervisor)
+            self.assertEqual(rev_err.exception.code, "E_LEDGER_SCHEMA")
+
+        # 构造 task.accepted payload，经真实 ledger_core.validate_payload 与真账本回放通过
+        payload = submit.accepted_task_payload(
+            fixture.task_id, drawing_id=fixture.drawing_id,
+            review_id=f"code:{reviewed['dispatch_id']}", basis=basis,
+        )
+        ledger_core.validate_payload("task.accepted", payload, for_write=True)
+        ledger_core.validate_payload("task.accepted", payload, for_write=False)
+        fixture.store.append(
+            "task.accepted", fixture.supervisor,
+            {"kind": "task", "id": fixture.task}, payload, at=fixture.at,
+        )
+
+        # 未传 basis 保留历史无 basis 形状；显式传 basis=None 统一报 E_LEDGER_SCHEMA
+        self.assertEqual(submit.accepted_task_payload("T99", drawing_id=fixture.drawing_id),
+                         {"task_id": "T99", "drawing_id": fixture.drawing_id})
+        with self.assertRaises(submit.SubmitError) as null_err:
+            submit.accepted_task_payload("T99", basis=None)
+        self.assertEqual(null_err.exception.code, "E_LEDGER_SCHEMA")
+
+        legacy_payload = {"task_id": "T99", "drawing_id": fixture.drawing_id}
+        ledger_core.validate_payload("task.accepted", legacy_payload, for_write=True)
+        ledger_core.validate_payload("task.accepted", legacy_payload, for_write=False)
+        fixture.store.append(
+            "task.accepted", fixture.supervisor,
+            {"kind": "task", "id": f"{fixture.drawing_id}/T99"}, legacy_payload, at=fixture.at,
+        )
+        extracted = closure_policy.extract_task_bases(fixture.store.verified_events())
+        self.assertEqual(extracted[fixture.task], basis)
+        self.assertIsNone(extracted[f"{fixture.drawing_id}/T99"])
+
+        # 顶层缺 task_id（含同时带非法 basis）在写入与回放都保持 E_SEGMENT_TAMPERED
+        for for_write in (True, False):
+            for bad_top in ({}, {"basis": None}, {"basis": "not-a-dict"}):
+                with self.subTest(for_write=for_write, bad_top=bad_top):
+                    with self.assertRaises(ledger_core.PayloadSchemaError) as top_err:
+                        ledger_core.validate_payload("task.accepted", bad_top, for_write=for_write)
+                    self.assertEqual(top_err.exception.code, "E_SEGMENT_TAMPERED")
+
+        # 畸形 / 未知策略 basis：validate_payload（写/回放）与 submit 入口一律报 E_LEDGER_SCHEMA
+        bad_bases: list[tuple[str, object]] = [
+            ("none_basis", None),
+            ("non_dict", "not-a-dict"),
+            ("missing_policy_id", {k: v for k, v in basis.items() if k != "policy_id"}),
+            ("missing_receipt_sha256", {k: v for k, v in basis.items() if k != "receipt_sha256"}),
+            ("extra_key", {**basis, "extra": 1}),
+            ("unknown_policy", {**basis, "policy_id": "future@99"}),
+            ("bool_drawing_rev", {**basis, "drawing_rev": True}),
+            ("zero_drawing_rev", {**basis, "drawing_rev": 0}),
+            ("short_drawing_hash", {**basis, "drawing_hash": "abcd"}),
+            ("upper_receipt_sha256", {**basis, "receipt_sha256": "A" * 64}),
+            ("blank_dispatch_id", {**basis, "dispatch_id": "   "}),
+            ("non_list_red_refs", {**basis, "red_refs": "C-01"}),
+            ("duplicate_red_refs", {**basis, "red_refs": ["C-01", "C-01"]}),
+            ("blank_red_ref", {**basis, "red_refs": [""]}),
+        ]
+        for label, bad in bad_bases:
+            with self.subTest(case=label):
+                for for_write in (True, False):
+                    with self.assertRaises(ledger_core.PayloadSchemaError) as caught:
+                        ledger_core.validate_payload("task.accepted", {"task_id": "T01", "basis": bad}, for_write=for_write)
+                    self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA")
+                with self.assertRaises(submit.SubmitError) as s_caught:
+                    submit.accepted_task_payload("T01", basis=bad)
+                self.assertEqual(s_caught.exception.code, "E_LEDGER_SCHEMA")
+
+    def test_closure_two_columns(self) -> None:
+        """AC-221/c2：同树按 policy_id 输出历史与当前两栏，坐标规范化无双图号，不相干绿与零用例不假绿，未知策略 fail-closed。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, block = _build_two_column_root(Path(tmp))
+            events = ledger_store.Ledger(root).verified_events()
+            data = closure._collect_fixed(
+                root, root, events, "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT,
+            )
+
+            pcols = data["policy_columns"]
+            self.assertEqual(pcols["schema"], closure_policy.TWO_COLUMNS_SCHEMA)
+            self.assertEqual(pcols["legacy_policy_id"], closure_policy.LEGACY_POLICY_ID)
+            self.assertEqual(pcols["current_policy_id"], closure_policy.CURRENT_POLICY_ID)
+
+            hist = pcols["historical"]
+            self.assertEqual(hist["label"], "历史")
+            self.assertTrue(hist["ok"], hist)
+            self.assertEqual(hist["gap_count"], 0)
+            self.assertEqual(hist["unaccepted_tasks"], [])
+            hist_by_task = {row["task"]: row for row in hist["tasks"]}
+            self.assertEqual((hist_by_task["DRW-0001/T01"]["accepted"], hist_by_task["DRW-0001/T01"]["policy_id"],
+                              hist_by_task["DRW-0001/T01"]["basis_pinned"], hist_by_task["DRW-0001/T01"]["ok"]),
+                             (True, closure_policy.LEGACY_POLICY_ID, False, True))
+            self.assertEqual((hist_by_task["DRW-0001/T02"]["accepted"], hist_by_task["DRW-0001/T02"]["policy_id"],
+                              hist_by_task["DRW-0001/T02"]["basis_pinned"], hist_by_task["DRW-0001/T02"]["ok"]),
+                             (True, closure_policy.CURRENT_POLICY_ID, True, True))
+            self.assertEqual((hist_by_task["DRW-0001/T03"]["accepted"], hist_by_task["DRW-0001/T03"]["policy_id"],
+                              hist_by_task["DRW-0001/T03"]["basis_pinned"], hist_by_task["DRW-0001/T03"]["ok"]),
+                             (True, closure_policy.LEGACY_POLICY_ID, True, True))
+            # T03 走可定位的 legacy@1 受理依据，不授予红绿配对（red_control_flipped=False、pair_id=None）
+            self.assertEqual(sorted(f["subject"] for f in hist["red_control_flipped"]),
+                             ["DRW-0001/T01/C-01", "DRW-0001/T02/C-01"])
+            self.assertEqual(len(hist["historical_basis_matches"]), 1)
+            hb_item = hist["historical_basis_matches"][0]
+            self.assertEqual(hb_item["subject"], "DRW-0001/T03/C-01")
+            self.assertFalse(hb_item["red_control_flipped"])
+            self.assertIsNone(hb_item["pair_id"])
+            self.assertEqual(hb_item["historical_basis"], {
+                "policy_id": closure_policy.LEGACY_POLICY_ID,
+                "drawing_rev": 1,
+                "drawing_hash": drawing_hash(block),
+                "dispatch_id": "D-T03",
+                "receipt_sha256": content_hash({"dispatch_id": "D-T03", "task": "DRW-0001/T03", "policy": "legacy@1"}),
+                "red_ref": "C-01",
+            })
+
+            curr = pcols["current"]
+            self.assertEqual(curr["label"], "当前")
+            self.assertEqual(curr["policy_id"], closure_policy.CURRENT_POLICY_ID)
+            self.assertFalse(curr["ok"])
+            self.assertEqual(curr["gap_count"], 1)
+            curr_by_task = {row["task"]: row for row in curr["tasks"]}
+            self.assertTrue(curr_by_task["DRW-0001/T01"]["ok"])
+            self.assertTrue(curr_by_task["DRW-0001/T02"]["ok"])
+            self.assertFalse(curr_by_task["DRW-0001/T03"]["ok"])
+            self.assertEqual(pcols["divergent_tasks"], ["DRW-0001/T03"])
+
+            public = closure._public(data, "check")
+            self.assertEqual(public["policy_columns"], pcols)
+            self.assertEqual(set(public["columns"]["counts"]), {"verified", "waived", "ratchet_exceptions"})
+            self.assertEqual(data["legacy_digest"], closure_model.legacy_evidence_digest(data["entries"]))
+            self.assertEqual(len(data["legacy_digest"]), 64)
+            self.assertEqual(len(public["digest"]), 64)
+            self.assertEqual(public["digest_basis"], closure_model.DIGEST_BASIS)
+            self.assertEqual(
+                closure_model.historical_digest_basis(data["legacy_digest"], public["digest"], data["legacy_digest"]),
+                "legacy",
+            )
+            legacy_pub = closure._public(
+                {**data, "event": {"seq": 1, "at": FIXED_AT, "payload": {"evidence_digest": data["legacy_digest"]}}},
+                "check",
+            )
+            self.assertTrue(legacy_pub["event_digest_matches"])
+            self.assertEqual(legacy_pub["event_digest_basis"], "legacy")
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                closure._print_text(data, "check")
+            rendered = buf.getvalue()
+            self.assertIn("三栏统计：", rendered)
+            self.assertIn("策略两栏：历史（按受理策略）通过（缺口 0） | 当前（gate-consistency@2）缺口（缺口 1）", rendered)
+            self.assertIn("DRW-0001/T01: 历史(legacy@1)=通过 / 当前(gate-consistency@2)=通过", rendered)
+            self.assertIn("DRW-0001/T02: 历史(gate-consistency@2)=通过 / 当前(gate-consistency@2)=通过", rendered)
+            self.assertIn("DRW-0001/T03: 历史(legacy@1)=通过 / 当前(gate-consistency@2)=缺口(1) [差异]", rendered)
+
+            # extract_task_bases 回归：复现 ledger/current.jsonl seq 338 真实形状（全号 task_id + drawing_id）及裸号/全号/归属冲突/未受理
+            seq338_event = {
+                "seq": 338, "type": "task.accepted", "v": 1,
+                "actor": {"id": "codist.supervisor", "role": "supervisor"},
+                "at": "2026-11-23T19:30:17+08:00",
+                "object": {"id": "DRW-0023/T01", "kind": "task"},
+                "payload": {"drawing_id": "DRW-0023", "task_id": "DRW-0023/T01", "reason": "seq 338 历史全号回归"},
+            }
+            coord_events = [
+                seq338_event,
+                # seq 344 形状：裸 object.id + 裸 payload.task_id + payload.drawing_id
+                {"type": "task.accepted", "object": {"id": "T02", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T02"}},
+                # seq 351 形状：全号 object.id（带 rev）+ 裸 payload.task_id + payload.drawing_id
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T03", "kind": "task", "rev": 9},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T03"}},
+                # 全号 payload.task_id 无 payload.drawing_id
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T04", "kind": "task"},
+                 "payload": {"task_id": "DRW-0023/T04"}},
+                # 归属冲突与畸形坐标：全部不得作为受理通过证据
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T05", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "DRW-0099/T05"}},
+                {"type": "task.accepted", "object": {"id": "DRW-0099/T06", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T06"}},
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T99", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T07"}},
+                {"type": "task.accepted", "object": {"id": "T99", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "DRW-0023/T08"}},
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T09", "kind": "milestone"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T09"}},
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T10", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "DRW-0023/DRW-0023/T10"}},
+                {"type": "task.accepted", "object": {"id": "T11", "kind": "task"},
+                 "payload": {"task_id": "T11"}},
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T12", "kind": "task", "rev": 2},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T12", "basis": {
+                     "policy_id": closure_policy.LEGACY_POLICY_ID, "drawing_rev": 1,
+                     "drawing_hash": "a" * 64, "dispatch_id": "D-12", "receipt_sha256": "b" * 64, "red_refs": [],
+                 }}},
+                # 畸形 basis（缺键）、带尾空白的畸形 task_id、非法路径片段 ".." 均不得入表
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T13", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T13", "basis": {"policy_id": closure_policy.LEGACY_POLICY_ID}}},
+                {"type": "task.accepted", "object": {"id": "DRW-0023/T14", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": "T14 "}},
+                {"type": "task.accepted", "object": {"id": "DRW-0023/..", "kind": "task"},
+                 "payload": {"drawing_id": "DRW-0023", "task_id": ".."}},
+            ]
+            coord_bases = closure_policy.extract_task_bases(coord_events)
+            self.assertEqual(coord_bases, {
+                "DRW-0023/T01": None, "DRW-0023/T02": None, "DRW-0023/T03": None, "DRW-0023/T04": None,
+            })
+            self.assertNotIn("DRW-0023/DRW-0023/T01", coord_bases)
+            # 在仅截断到 seq 338 的视图下，DRW-0023/T01 必须被识别为已受理，而归属冲突、畸形 basis、尾空白任务与真正未受理任务均记 unaccepted（即使全绿步）
+            seq338_inputs = {
+                "milestone": "M8",
+                "tasks": [
+                    {"drawing": "DRW-0023", "task": "T01", "duplicate_step_ids": [],
+                     "evidence": [{"id": "C-01", "cmd": "{python} -c pass", "expect_exit": 0, "expect_code": None}]},
+                    {"drawing": "DRW-0023", "task": "T05", "duplicate_step_ids": [],
+                     "evidence": [{"id": "C-01", "cmd": "{python} -c pass", "expect_exit": 0, "expect_code": None}]},
+                    {"drawing": "DRW-0023", "task": "T13", "duplicate_step_ids": [],
+                     "evidence": [{"id": "C-01", "cmd": "{python} -c pass", "expect_exit": 0, "expect_code": None}]},
+                    {"drawing": "DRW-0023", "task": "T14", "duplicate_step_ids": [],
+                     "evidence": [{"id": "C-01", "cmd": "{python} -c pass", "expect_exit": 0, "expect_code": None}]},
+                    {"drawing": "DRW-0023", "task": "T98", "duplicate_step_ids": [],
+                     "evidence": [{"id": "C-01", "cmd": "{python} -c pass", "expect_exit": 0, "expect_code": None}]},
+                ],
+                "acs": [],
+            }
+            seq338_results = {
+                "tasks": {
+                    "DRW-0023/T01/C-01": {"actual_exit": 0, "output_sha256": "a" * 64, "actual_code": None},
+                    "DRW-0023/T05/C-01": {"actual_exit": 0, "output_sha256": "b" * 64, "actual_code": None},
+                    "DRW-0023/T13/C-01": {"actual_exit": 0, "output_sha256": "d" * 64, "actual_code": None},
+                    "DRW-0023/T14/C-01": {"actual_exit": 0, "output_sha256": "e" * 64, "actual_code": None},
+                    "DRW-0023/T98/C-01": {"actual_exit": 0, "output_sha256": "c" * 64, "actual_code": None},
+                },
+                "acs": {},
+            }
+            seq338_cols = closure_policy.evaluate_two_columns(
+                seq338_inputs, seq338_results, task_bases=coord_bases, evaluate_l1=closure_model.l1_closure,
+            )
+            seq338_by_task = {row["task"]: row for row in seq338_cols["historical"]["tasks"]}
+            self.assertTrue(seq338_by_task["DRW-0023/T01"]["accepted"])
+            self.assertTrue(seq338_by_task["DRW-0023/T01"]["ok"])
+            self.assertEqual(seq338_cols["historical"]["unaccepted_tasks"],
+                             ["DRW-0023/T05", "DRW-0023/T13", "DRW-0023/T14", "DRW-0023/T98"])
+
+            # 区分「从未受理」与「已受理但无 basis」：前者标为 unaccepted、不计历史通过
+            unacc_inputs = {
+                "milestone": "M1",
+                "tasks": [{
+                    "drawing": "DRW-0001", "task": "T04", "duplicate_step_ids": [],
+                    "evidence": [
+                        {"id": "C-01", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", "expect_exit": 1, "expect_code": None},
+                        {"id": "C-02", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", "expect_exit": 0, "expect_code": None},
+                    ],
+                }],
+                "acs": [],
+            }
+            unacc_results = {
+                "tasks": {
+                    "DRW-0001/T04/C-01": {"actual_exit": 0, "output_sha256": "a" * 64, "actual_code": None},
+                    "DRW-0001/T04/C-02": {"actual_exit": 0, "output_sha256": "b" * 64, "actual_code": None},
+                },
+                "acs": {},
+            }
+            unacc_cols = closure_policy.evaluate_two_columns(
+                unacc_inputs, unacc_results, task_bases={}, evaluate_l1=closure_model.l1_closure,
+            )
+            self.assertFalse(unacc_cols["historical"]["ok"])
+            self.assertEqual(unacc_cols["historical"]["unaccepted_tasks"], ["DRW-0001/T04"])
+            self.assertEqual(unacc_cols["historical"]["tasks"][0]["status"], "unaccepted")
+            self.assertFalse(unacc_cols["historical"]["tasks"][0]["accepted"])
+            self.assertIsNone(unacc_cols["historical"]["tasks"][0]["policy_id"])
+            self.assertIsNone(unacc_cols["historical"]["tasks"][0]["ok"])
+            self.assertIn("历史(未受理)=不适用", "\n".join(closure_policy.format_two_columns(unacc_cols)))
+
+            # 黑盒收口证据回归（无执行器替换）：不相干绿步与今天的宽套件包含关系均不得让无依据任务历史通过；零用例保持原生退出码 5
+            with tempfile.TemporaryDirectory() as e2e_tmp:
+                eroot = Path(e2e_tmp)
+                (eroot / "tests").mkdir()
+                (eroot / "tests" / "__init__.py").write_text("", encoding="utf-8")
+                (eroot / "tests" / "test_alpha.py").write_text(
+                    "import unittest\nclass Case(unittest.TestCase):\n"
+                    "    def test_bug(self): self.assertTrue(True)\n"
+                    "    def test_smoke(self): self.assertTrue(True)\n",
+                    encoding="utf-8",
+                )
+                (eroot / "tests" / "test_load_tests_mod.py").write_text(
+                    "import unittest\nclass Case(unittest.TestCase):\n"
+                    "    def test_bug(self): self.assertTrue(True)\n"
+                    "    def test_smoke(self): self.assertTrue(True)\n"
+                    "def load_tests(loader, tests, pattern):\n"
+                    "    return unittest.TestSuite([Case('test_smoke')])\n",
+                    encoding="utf-8",
+                )
+                (eroot / "tests" / "test_bad_bytes.py").write_text(
+                    "import sys, unittest\nsys.stderr.buffer.write(b'\\xff\\xfe\\n'); sys.stderr.buffer.flush()\n"
+                    "class Case(unittest.TestCase):\n"
+                    "    def test_bug(self): self.assertTrue(True)\n",
+                    encoding="utf-8",
+                )
+                (eroot / "tests" / "beta").mkdir()
+                (eroot / "tests" / "beta" / "__init__.py").write_text("", encoding="utf-8")
+                (eroot / "tests" / "beta" / "test_other.py").write_text(
+                    "import unittest\nclass Other(unittest.TestCase):\n"
+                    "    def test_ok(self): self.assertTrue(True)\n",
+                    encoding="utf-8",
+                )
+                for label, r_cmd, green_cmd in (
+                    ("unrelated_python_c_pass", "{python} -m unittest tests.test_alpha.Case.test_bug", "{python} -c pass"),
+                    ("unrelated_beta_suite", "{python} -m unittest tests.test_alpha.Case.test_bug", "{python} -m unittest discover -s tests/beta -t ."),
+                    ("filtered_out_target", "{python} -m unittest tests.test_alpha.Case.test_bug", "{python} -m unittest tests.test_alpha -k test_smoke"),
+                    ("load_tests_excludes_target", "{python} -m unittest tests.test_load_tests_mod.Case.test_bug", "{python} -m unittest tests.test_load_tests_mod"),
+                    ("today_wide_suite_without_basis", "{python} -m unittest tests.test_alpha.Case.test_bug", "{python} -m unittest tests.test_alpha"),
+                    ("today_discover_without_basis", "{python} -m unittest tests.test_alpha.Case.test_bug", "{python} -m unittest discover -s tests -t ."),
+                ):
+                    with self.subTest(blackbox_no_pass=label):
+                        case_inputs = {
+                            "milestone": "M1",
+                            "tasks": [{
+                                "drawing": "DRW-0001", "task": "T05", "duplicate_step_ids": [],
+                                "evidence": [
+                                    {"id": "C-01", "cmd": r_cmd, "expect_exit": 1, "expect_code": None},
+                                    {"id": "C-02", "cmd": green_cmd, "expect_exit": 0, "expect_code": None},
+                                ],
+                            }],
+                            "acs": [],
+                        }
+                        case_results = closure._run_evidence(case_inputs, eroot)
+                        self.assertEqual(case_results["tasks"]["DRW-0001/T05/C-01"]["actual_exit"], 0)
+                        self.assertEqual(case_results["tasks"]["DRW-0001/T05/C-02"]["actual_exit"], 0)
+                        case_cols = closure_policy.evaluate_two_columns(
+                            case_inputs, case_results, task_bases={"DRW-0001/T05": None}, evaluate_l1=closure_model.l1_closure,
+                        )
+                        self.assertFalse(case_cols["historical"]["ok"])
+                        self.assertFalse(case_cols["current"]["ok"])
+                        self.assertEqual(case_cols["historical"]["red_control_flipped"], [])
+
+                # 非 UTF-8 stderr 字节走原生 -m unittest 不中断收口
+                bad_bytes_res = closure._run_evidence({
+                    "milestone": "M1",
+                    "tasks": [{"drawing": "DRW-0001", "task": "T07", "duplicate_step_ids": [], "evidence": [
+                        {"id": "C-01", "cmd": "{python} -m unittest tests.test_bad_bytes.Case.test_bug", "expect_exit": 0, "expect_code": None},
+                    ]}],
+                    "acs": [],
+                }, eroot)
+                self.assertEqual(bad_bytes_res["tasks"]["DRW-0001/T07/C-01"]["actual_exit"], 0)
+
+                # 黑盒零用例回归：零用例发现保持 CPython 3.12 原生退出码 5，不得被包装成绿，两栏均报缺口
+                zero_inputs = {
+                    "milestone": "M1",
+                    "tasks": [{
+                        "drawing": "DRW-0001", "task": "T06", "duplicate_step_ids": [],
+                        "evidence": [{"id": "C-01", "cmd": "{python} -m unittest discover -s tests/beta -p never_matches_*.py -t .", "expect_exit": 0, "expect_code": None}],
+                    }],
+                    "acs": [],
+                }
+                zero_results = closure._run_evidence(zero_inputs, eroot)
+                self.assertEqual(zero_results["tasks"]["DRW-0001/T06/C-01"]["actual_exit"], 5)
+                zero_cols = closure_policy.evaluate_two_columns(
+                    zero_inputs, zero_results, task_bases={"DRW-0001/T06": None}, evaluate_l1=closure_model.l1_closure,
+                )
+                self.assertFalse(zero_cols["historical"]["ok"])
+                self.assertFalse(zero_cols["current"]["ok"])
+
+                # 跨版升版回归：旧 rev1 的 legacy@1 受理依据不得为新 rev2（同 ID C-01 改命令/哈希变化）背书
+                with tempfile.TemporaryDirectory() as rev2_tmp:
+                    r2root, rev1_block = _build_two_column_root(Path(rev2_tmp))
+                    rev2_block = copy.deepcopy(rev1_block)
+                    rev2_block["revision"] = 2
+                    for tnode in rev2_block["tasks"]:
+                        if tnode["task_id"] == "T03":
+                            tnode["steps"][0]["run"]["cmd"] = "{python} -c print(1)"
+                    _write_fence(r2root / "drawings" / "DRW-0001.md", "codist-drawing", rev2_block)
+                    _write_json(r2root / "drawings" / "REGISTRY.json", {
+                        "schema": "codist/drawing-registry@1",
+                        "entries": [{"drawing_id": "DRW-0001", "revision": 2, "path": "drawings/DRW-0001.md",
+                                     "drawing_hash": drawing_hash(rev2_block)}],
+                    })
+                    r2data = closure._collect_fixed(
+                        r2root, r2root, ledger_store.Ledger(r2root).verified_events(), "M1",
+                        today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT,
+                    )
+                    r2_hist = {row["task"]: row for row in r2data["policy_columns"]["historical"]["tasks"]}
+                    r2_curr = {row["task"]: row for row in r2data["policy_columns"]["current"]["tasks"]}
+                    self.assertFalse(r2_hist["DRW-0001/T03"]["ok"])
+                    self.assertFalse(r2_curr["DRW-0001/T03"]["ok"])
+                    self.assertFalse(r2data["policy_columns"]["historical"]["ok"])
+
+            # 单有 red_refs / 缺受理依据字段 / 策略非 legacy@1 / 未命中 red_refs / 红步受损均按 fail-closed 拒放行，不授予已配对
+            dhash_fc = drawing_hash(block)
+            valid_legacy_basis = closure_policy.build_acceptance_basis(
+                drawing_rev=1, drawing_hash=dhash_fc, dispatch_id="D-FC", receipt_sha256="d" * 64,
+                red_refs=["C-01"], policy_id=closure_policy.LEGACY_POLICY_ID,
+            )
+            # 不经提取器直调 evaluate_two_columns：缺键依据（含缺 policy_id 与非 dict，即使任务纯绿）报 E_LEDGER_SCHEMA；直调 evaluate_red_flip 同样报缺口
+            for bad_direct_basis in (
+                {"policy_id": closure_policy.LEGACY_POLICY_ID},
+                {"policy_id": closure_policy.LEGACY_POLICY_ID, "red_refs": ["C-01"]},
+                {"red_refs": ["C-01"]},
+                "not-a-dict",
+            ):
+                with self.subTest(direct_malformed_basis=bad_direct_basis):
+                    with self.assertRaises(closure_policy.PolicyError) as bad_b_err:
+                        closure_policy.evaluate_two_columns(
+                            {"milestone": "M8", "tasks": [{"drawing": "DRW-0023", "task": "T13", "duplicate_step_ids": [],
+                                                           "evidence": [{"id": "C-01", "cmd": "{python} -c pass", "expect_exit": 0, "expect_code": None}]}], "acs": []},
+                            {"tasks": {"DRW-0023/T13/C-01": {"actual_exit": 0}}, "acs": {}},
+                            task_bases={"DRW-0023/T13": bad_direct_basis}, evaluate_l1=closure_model.l1_closure,
+                        )
+                    self.assertEqual(bad_b_err.exception.code, "E_LEDGER_SCHEMA")
+                    direct_bad_flip = closure_policy.evaluate_red_flip(
+                        closure_policy.LEGACY_POLICY_ID,
+                        {"id": "C-01", "cmd": "{python} -m unittest tests.test_alpha.Case.test_bug", "expect_exit": 1, "expect_code": None},
+                        [{"id": "C-01", "cmd": "{python} -m unittest tests.test_alpha.Case.test_bug", "expect_exit": 1, "expect_code": None}],
+                        subject="DRW-0001/T05/C-01", actual=0, basis=bad_direct_basis,
+                        task_results={"DRW-0001/T05/C-01": {"actual_exit": 0}}, drawing_rev=1, drawing_hash=dhash_fc,
+                    )
+                    self.assertTrue(direct_bad_flip["gap"])
+            for label, fc_basis, c1_extra in (
+                ("current_policy_basis_cannot_use_legacy", {**valid_legacy_basis, "policy_id": closure_policy.CURRENT_POLICY_ID}, {}),
+                ("red_ref_not_listed", {**valid_legacy_basis, "red_refs": ["C-99"]}, {}),
+                ("wrong_drawing_hash", {**valid_legacy_basis, "drawing_hash": "e" * 64}, {}),
+                ("compromised_red_probe", valid_legacy_basis, {"assertions_compromised": True}),
+            ):
+                with self.subTest(fail_closed=label):
+                    fc_cols = closure_policy.evaluate_two_columns(
+                        {"milestone": "M1", "tasks": [{"drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": dhash_fc,
+                                                       "task": "T05", "duplicate_step_ids": [], "evidence": [
+                            {"id": "C-01", "cmd": "{python} -m unittest tests.test_alpha.Case.test_bug", "expect_exit": 1, "expect_code": None},
+                            {"id": "C-02", "cmd": "{python} -m unittest tests.test_alpha", "expect_exit": 0, "expect_code": None},
+                        ]}], "acs": []},
+                        {"tasks": {"DRW-0001/T05/C-01": {"actual_exit": 0, **c1_extra}, "DRW-0001/T05/C-02": {"actual_exit": 0}}, "acs": {}},
+                        task_bases={"DRW-0001/T05": fc_basis}, evaluate_l1=closure_model.l1_closure,
+                    )
+                    self.assertFalse(fc_cols["historical"]["ok"])
+                    self.assertFalse(fc_cols["current"]["ok"])
+                    self.assertEqual(fc_cols["historical"]["red_control_flipped"], [])
+
+            # 同命令红绿对中红步受损或绿步受损时，两栏均不得授予 red_control_flipped；直接调用 evaluate_red_flip 缺执行记录一律报缺口
+            same_cmd_ev = [
+                {"id": "C-01", "cmd": "{python} -m unittest tests.test_alpha.Case.test_bug", "expect_exit": 1, "expect_code": None},
+                {"id": "C-02", "cmd": "{python} -m unittest tests.test_alpha.Case.test_bug", "expect_exit": 0, "expect_code": None},
+            ]
+            for label, t_res in (
+                ("compromised_red_same_cmd", {"DRW-0001/T05/C-01": {"actual_exit": 0, "assertions_compromised": True},
+                                              "DRW-0001/T05/C-02": {"actual_exit": 0}}),
+                ("compromised_green_same_cmd", {"DRW-0001/T05/C-01": {"actual_exit": 0},
+                                                "DRW-0001/T05/C-02": {"actual_exit": 0, "assertions_compromised": True}}),
+            ):
+                with self.subTest(same_cmd_compromised=label):
+                    sc_cols = closure_policy.evaluate_two_columns(
+                        {"milestone": "M1", "tasks": [{"drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": dhash_fc,
+                                                       "task": "T05", "duplicate_step_ids": [], "evidence": same_cmd_ev}], "acs": []},
+                        {"tasks": t_res, "acs": {}},
+                        task_bases={"DRW-0001/T05": valid_legacy_basis}, evaluate_l1=closure_model.l1_closure,
+                    )
+                    self.assertFalse(sc_cols["historical"]["ok"])
+                    self.assertFalse(sc_cols["current"]["ok"])
+                    self.assertEqual(sc_cols["historical"]["red_control_flipped"], [])
+                    self.assertEqual(sc_cols["current"]["red_control_flipped"], [])
+            for missing_res in (None, {}):
+                direct_hist = closure_policy.evaluate_red_flip(
+                    closure_policy.LEGACY_POLICY_ID, same_cmd_ev[0], [same_cmd_ev[0]],
+                    subject="DRW-0001/T05/C-01", actual=0, basis=valid_legacy_basis,
+                    task_results=missing_res, drawing_rev=1, drawing_hash=dhash_fc,
+                )
+                self.assertTrue(direct_hist["gap"])
+                self.assertNotIn("historical_basis", direct_hist)
+                direct_pair = closure_policy.evaluate_red_flip(
+                    closure_policy.CURRENT_POLICY_ID, same_cmd_ev[0], same_cmd_ev,
+                    subject="DRW-0001/T05/C-01", actual=0, basis=valid_legacy_basis,
+                    task_results=missing_res, drawing_rev=1, drawing_hash=dhash_fc,
+                )
+                self.assertTrue(direct_pair["gap"])
+
+            # 严格模式下 E_AC_UNREACHABLE 同步纳入主结果与策略两栏，不出现主报告阻断而当前栏通过的矛盾
+            with tempfile.TemporaryDirectory() as strict_tmp:
+                sroot, _ = _build_two_column_root(Path(strict_tmp))
+                (sroot / "src").mkdir()
+                _write_fence(sroot / "prd" / "PRD-0001.md", "codist-prd", {
+                    "schema": "codist/prd@2", "prd_id": "PRD-0001", "revision": 1, "title": "严格模式夹具",
+                    "requirements": [{"req_id": "REQ-01", "acceptance": ["AC-01"]}],
+                    "acceptance": [{"ac_id": "AC-01", "verify": {
+                        "kind": "command", "cmd": "{python} -m unittest tests.missing_mod", "expect_exit": 1,
+                    }}],
+                })
+                sdata = closure._collect_fixed(
+                    sroot, sroot, ledger_store.Ledger(sroot).verified_events(), "M1",
+                    today=FIXED_DAY, strict=True, now=None, check_at=FIXED_AT,
+                )
+                self.assertTrue(any(g.get("code") == "E_AC_UNREACHABLE" for g in sdata["gaps"]))
+                self.assertFalse(sdata["policy_columns"]["historical"]["ok"])
+                self.assertFalse(sdata["policy_columns"]["current"]["ok"])
+                self.assertTrue(any(g.get("code") == "E_AC_UNREACHABLE" for g in sdata["policy_columns"]["historical"]["gaps"]))
+                self.assertTrue(any(g.get("code") == "E_AC_UNREACHABLE" for g in sdata["policy_columns"]["current"]["gaps"]))
+
+            # 唯一 L1 权威（无第二份回退实现）：AC 失败时两栏均暴露缺口，缺 evaluate_l1 拒绝
+            ac_fail_inputs = {
+                "milestone": "M1",
+                "tasks": [{
+                    "drawing": "DRW-0001", "task": "T06", "duplicate_step_ids": [],
+                    "evidence": [{"id": "C-01", "cmd": "{python} -c pass", "expect_exit": 0, "expect_code": None}],
+                }],
+                "acs": [{"ac_id": "AC-99", "kind": "command", "cmd": "{python} -c pass", "expect_exit": 0, "deferred": False}],
+            }
+            ac_fail_results = {
+                "tasks": {"DRW-0001/T06/C-01": {"actual_exit": 0, "output_sha256": "a" * 64, "actual_code": None}},
+                "acs": {"AC-99": {"actual_exit": 1, "output_sha256": "b" * 64, "actual_code": None}},
+            }
+            ac_cols = closure_policy.evaluate_two_columns(
+                ac_fail_inputs, ac_fail_results, task_bases={"DRW-0001/T06": None}, evaluate_l1=closure_model.l1_closure,
+            )
+            self.assertFalse(ac_cols["historical"]["ok"])
+            self.assertFalse(ac_cols["current"]["ok"])
+            with self.assertRaises(TypeError):
+                closure_policy.evaluate_two_columns(ac_fail_inputs, ac_fail_results)  # type: ignore[call-arg]
+
+            # 声明 expect_code 的永久负例翻绿在两栏均被拒（即使同时存在同命令绿步或匹配的 legacy@1 受理依据）
+            neg_inputs = {
+                "milestone": "M1",
+                "tasks": [{
+                    "drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": dhash_fc,
+                    "task": "T99", "duplicate_step_ids": [],
+                    "evidence": [
+                        {"id": "C-01", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug",
+                         "expect_exit": 2, "expect_code": "E_FIELD_OUT_OF_RANGE"},
+                        {"id": "C-02", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug",
+                         "expect_exit": 0, "expect_code": None},
+                    ],
+                }],
+                "acs": [],
+            }
+            neg_results = {
+                "tasks": {
+                    "DRW-0001/T99/C-01": {"actual_exit": 0, "output_sha256": "a" * 64, "actual_code": None},
+                    "DRW-0001/T99/C-02": {"actual_exit": 0, "output_sha256": "b" * 64, "actual_code": None},
+                },
+                "acs": {},
+            }
+            for neg_basis in (None, valid_legacy_basis):
+                neg_cols = closure_policy.evaluate_two_columns(
+                    neg_inputs, neg_results, task_bases={"DRW-0001/T99": neg_basis}, evaluate_l1=closure_model.l1_closure,
+                )
+                self.assertFalse(neg_cols["historical"]["ok"])
+                self.assertFalse(neg_cols["current"]["ok"])
+
+            # 未知 policy_id 按 fail-closed 报 E_FIELD_OUT_OF_RANGE，不得静默降级
+            for bad_policy in ("unknown@99", "", 123, None):
+                with self.subTest(bad_policy=bad_policy):
+                    with self.assertRaises(closure_policy.PolicyError) as p_err:
+                        closure_policy.resolve_policy(bad_policy)
+                    self.assertEqual(p_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+                    with self.assertRaises(closure_policy.PolicyError) as t_err:
+                        closure_policy.evaluate_two_columns(
+                            neg_inputs, neg_results,
+                            task_bases={"DRW-0001/T99": {"policy_id": bad_policy}},
+                            evaluate_l1=closure_model.l1_closure,
+                        )
+                    self.assertEqual(t_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+                    with self.assertRaises(closure_policy.PolicyError) as l_err:
+                        closure_model.l1_closure(neg_inputs, neg_results, policy_id=bad_policy)  # type: ignore[arg-type]
+                    self.assertEqual(l_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+                    with self.assertRaises(closure_policy.PolicyError) as empty_err:
+                        closure_model.l1_closure({"milestone": "M1", "tasks": [], "acs": []}, {}, policy_id=bad_policy)  # type: ignore[arg-type]
+                    self.assertEqual(empty_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+                    with self.assertRaises(closure_policy.PolicyError) as tp_err:
+                        closure_model.l1_closure({"milestone": "M1", "tasks": [], "acs": []}, {}, task_policies={"DRW-0001/T01": bad_policy})  # type: ignore[dict-item]
+                    self.assertEqual(tp_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+
+if __name__ == "__main__":
+    unittest.main()

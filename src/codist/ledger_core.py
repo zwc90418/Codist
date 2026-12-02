@@ -15,7 +15,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Iterable
 
-from . import deferred_resume, flow_model, ledger_shapes, plan_model
+from . import closure_policy, deferred_resume, flow_model, ledger_shapes, plan_model
 from .canonical import canonical_bytes, sha256_hex
 from .ledger_codes import spec
 
@@ -430,6 +430,7 @@ def validate_payload(event_type: str, payload: Any, *, for_write: bool = True, o
     if shape_problems or table_problems:
         if for_write and not shape_problems:
             code = flow_model.FIELD_OUT_OF_RANGE
+        elif event_type == "task.accepted" and isinstance(payload, dict) and "basis" in payload and type(payload["basis"]) is not dict and not ledger_shapes.partition_violations(event_type, {k: v for k, v in payload.items() if k != "basis"}, object_kind=object_kind, for_write=for_write)[0]: code = "E_LEDGER_SCHEMA"
         raise PayloadSchemaError(ledger_shapes.shape_message(event_type, shape_problems + table_problems), code=code)
     try:
         _validate_payload_deep(event_type, payload)
@@ -458,6 +459,9 @@ def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
     if event_type in ("task.skipped", "task.resumed"):
         _validate_skip_payload(event_type, payload)
         return
+    if event_type == "task.accepted" and "basis" in payload:
+        try: closure_policy.validate_acceptance_basis(payload["basis"])
+        except closure_policy.PolicyError as exc: raise PayloadSchemaError(exc.detail, code=exc.code) from exc
     if event_type == "milestone.closed":
         _validate_milestone_payload(payload)
         return

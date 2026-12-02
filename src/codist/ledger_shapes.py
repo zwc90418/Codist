@@ -149,7 +149,7 @@ SHAPES: dict[str, Shape] = {
     ),
     "task.accepted": Shape(
         required=_requires(task_id=str),
-        optional=_optional(drawing_id=str, review_id=str, capability_ref=str, reason=str),
+        optional=_optional(drawing_id=str, review_id=str, capability_ref=str, reason=str, basis=dict),
     ),
     "task.repairing": Shape(
         required=_requires(task_id=str),

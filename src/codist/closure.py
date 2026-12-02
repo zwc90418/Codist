@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import (
-    alignment, arch_impact, arch_model, arch_schema, checklist, clock, closure_model, debt_due,
+    alignment, arch_impact, arch_model, arch_schema, checklist, clock, closure_model, closure_policy, debt_due,
     drawing_parse, drawing_prd, drawing_schema, evidence_waiver, gate_adjudication, ledger_core, ledger_codes, ledger_shapes, ledger_store, ownership,
     plan_inputs, prd_consistency, ratchet_inputs, review_debt, run_debt, teaching, test_isolation,
     waiver_manifest, waiver_receipt_model, waiver_snapshot,
@@ -198,6 +198,7 @@ def _l1_inputs(
     for block in blocks:
         if block.get("milestone") != milestone:
             continue
+        block_hash = drawing_schema.drawing_hash(block)
         for task in block.get("tasks") or []:
             if not isinstance(task, Mapping):
                 continue
@@ -222,9 +223,9 @@ def _l1_inputs(
                     "expect_exit": run.get("expect_exit") if run else None,
                     "expect_code": run.get("expect_code") if run else None,
                 })
-            tasks.append({"drawing": block.get("drawing_id"),
-                          "task": task.get("task_id"), "evidence": evidence,
-                          "duplicate_step_ids": sorted(set(duplicates))})
+            tasks.append({"drawing": block.get("drawing_id"), "drawing_rev": block.get("revision"),
+                          "drawing_hash": block_hash, "task": task.get("task_id"),
+                          "evidence": evidence, "duplicate_step_ids": sorted(set(duplicates))})
     tasks.sort(key=lambda item: (str(item["drawing"]), str(item["task"])))
     prd_acs = {item.get("ac_id"): item for item in prd.get("acceptance") or []
                if isinstance(item, Mapping) and isinstance(item.get("ac_id"), str)}
@@ -1196,7 +1197,7 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
     l0 = closure_model.l0_closure({"milestone": milestone, "requirement_milestone": plan["requirement_milestone"]}, prd, blocks, deferred)
     inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids, today=today)
     results = _run_evidence(inputs, root, source_root=original, check_identity=check_identity)
-    l1_gaps = closure_model.unreachable_ac_gaps(unreachable) + closure_model.l1_closure(inputs, results)
+    l1_gaps = (unreachable_gaps := closure_model.unreachable_ac_gaps(unreachable)) + closure_model.l1_closure(inputs, results)
     l1_green = not any(item.get("gap") for item in l1_gaps)
     findings = l0 + l1_gaps + teaching.closure_gaps(root, milestone, now=now) + check_debt_tables(root, milestone, events=events, today=today)
     findings.extend(check_align_retires(root, milestone, prd, blocks, results["acs"], events=events, strict=strict,
@@ -1217,9 +1218,10 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
     entries = closure_model.evidence_entries(inputs, results, deferred, findings)
     base_summary = [portable(row) for row in closure_model.summary_entries(entries)]
     columns = closure_model.three_column_report(base_summary, waived, closure_model.r1_exceptions(plan_inputs.load_debt_tables(root)))
+    policy_columns = closure_policy.evaluate_two_columns(inputs, results, task_bases=closure_policy.extract_task_bases(events), evaluate_l1=closure_model.l1_closure, extra_l1_findings=unreachable_gaps, normalize=portable)
     summary = [portable(row) for row in closure_model.decision_summary(base_summary, columns, adjudicated)]
     return {
-        "milestone": milestone, "findings": findings, "columns": columns, "adjudicated": adjudicated,
+        "milestone": milestone, "findings": findings, "columns": columns, "policy_columns": policy_columns, "adjudicated": adjudicated,
         "gaps": [item for item in findings if item.get("gap")],
         "entries": entries, "summary": summary, "digest": closure_model.evidence_digest(summary, findings),
         "legacy_digest": closure_model.legacy_evidence_digest(entries),
@@ -1259,7 +1261,7 @@ def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
                 data["deferred"], "deferred", "req_refs")),
             "acs": sorted(closure_model.deferred_index(
                 data["deferred"], "ac_deferred", "ac_id"))},
-        "counts": data["counts"], "columns": data.get("columns"), "adjudicated": list(data.get("adjudicated") or []), "red_control_flipped": data["red_control_flipped"],
+        "counts": data["counts"], "columns": data.get("columns"), "policy_columns": data.get("policy_columns"), "adjudicated": list(data.get("adjudicated") or []), "red_control_flipped": data["red_control_flipped"],
         "drawing_closures": data.get("drawing_closures"),
         "self_skipped": list(data.get("self_skipped") or []),
         "evidence": list(data.get("summary") or []),
@@ -1302,6 +1304,7 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
         print(f"红转绿控制（不算缺口）：{flip['subject']} expect={flip['expect']} actual={flip['actual']} pair={flip['pair_id']}")
     if cols := data.get("columns"):
         for line in closure_model.format_three_columns(cols): print(line)
+    if pcols := data.get("policy_columns"): print("\n".join(closure_policy.format_two_columns(pcols)))
     event = data.get("event")
     print(f"内容摘要：{data.get('digest', data.get('content_digest'))}")
     if command == "check":
@@ -1486,7 +1489,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return confirm(args.milestone, Path(args.root), args.json, now=now if args.now is not None else None)
     except InputError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr); _print_fix(exc.code, exc.detail); return 3
-    except ledger_core.LedgerError as exc:
+    except (ledger_core.LedgerError, closure_policy.PolicyError) as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr); _print_fix(exc.code); return 3
 def _print_fix(code: str, detail: str = "") -> None:
     """拒绝必须带码与 fix：图纸码、账本码各查既有表；plan/PRD 的输入面用对症文案。"""

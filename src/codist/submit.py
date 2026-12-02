@@ -8,11 +8,11 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping
 
-from . import code_bundle, review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
+from . import closure_policy, code_bundle, drawing_parse, drawing_schema, review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
 from . import review_lenses, review_report
 from .canonical import content_hash, sha256_hex
 from .ledger_core import MAX_PAYLOAD_BYTES, REVIEW_WAIVED, CapabilityError, LedgerError
-from .ledger_store import Ledger, utc_now_ms
+from .ledger_store import Ledger, _waiver_input_bytes, utc_now_ms
 
 STAGE_CHAIN = MappingProxyType({
     "requirements": ("discussion", "prd"),
@@ -690,6 +690,11 @@ def begin_code_review(root: str | Path, submission: dict[str, Any], *, actor: di
     return {"status": "reviewing", "review_id": request["payload"]["review_id"]}
 
 
+def accepted_task_payload(task_id: str, **fields: Any) -> dict[str, Any]:
+    try: return closure_policy.task_accepted_payload(task_id, **fields)
+    except closure_policy.PolicyError as exc: raise SubmitError(exc.code, exc.detail) from exc
+
+
 def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str]) -> dict[str, Any]:
     submission = _object(submission, "submission")
     axes = _axes(submission, code=True)
@@ -703,10 +708,12 @@ def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str
     request = _code_review_request(events, *_code_review_key(submission, artifact))
     if request is None:
         raise SubmitError("E_STAGE_SKIP", "code acceptance requires a supervisor review request")
-    if submission.get("report_path") is not None:
-        task = "/".join(artifact[0].split("/")[1:-1])
-        _receipt(submission, events, axes, artifact[1], code_task=task)
+    task = "/".join(artifact[0].split("/")[1:-1])
+    if submission.get("report_path") is not None: _receipt(submission, events, axes, artifact[1], code_task=task)
     report, report_digest, _ = _report(Path(root), submission, "code", artifact, dispatch=request["payload"]["dispatch_id"])
     _release_basis(report)
     _check_receipt_report(submission["receipt"], report_digest)
-    return {"status": "accepted", "report_sha256": report_digest}
+    doc = drawing_parse.parse_document_bytes(raw) if (raw := _waiver_input_bytes(Path(root), f"drawings/{task.split('/', 1)[0]}.md")) is not None else (None, [])
+    try: basis = closure_policy.resolve_acceptance_basis(submission, events, task=task, dispatch_id=request["payload"]["dispatch_id"], receipt_sha256=content_hash(submission["receipt"]), drawing_block=doc[0] if not doc[1] else None, drawing_hash_fn=drawing_schema.drawing_hash)
+    except closure_policy.PolicyError as exc: raise SubmitError(exc.code, exc.detail) from exc
+    return {"status": "accepted", "report_sha256": report_digest} | ({"basis": basis} if basis is not None else {})

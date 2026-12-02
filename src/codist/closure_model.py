@@ -23,6 +23,7 @@ import json
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
+from . import closure_policy
 from .canonical import canonical_bytes, sha256_hex
 from .codes import finding
 
@@ -272,7 +273,9 @@ def _task_findings(
     task: Mapping[str, Any],
     results: Mapping[str, Any],
     findings: list[dict[str, Any]],
+    *, policy_id: str = closure_policy.CURRENT_POLICY_ID, basis: Mapping[str, Any] | None = None,
 ) -> None:
+    closure_policy.resolve_policy(policy_id)
     drawing, task_id = task.get("drawing"), task.get("task")
     evidence = [item for item in _items(task.get("evidence")) if isinstance(item, Mapping)]
     label = f"{_text(drawing)}/{_text(task_id)}"
@@ -310,29 +313,9 @@ def _task_findings(
                     f"{subject} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
                     f"{expected_code!r}；REQ-75 要求码也相等"))
         elif expect != 0 and actual == 0:
-            if _text(item.get("expect_code")):
-                findings.append(_gap(
-                    "L1", subject,
-                    f"{subject} 声明了 expect_code={_text(item.get('expect_code'))!r}，"
-                    f"但实际退出 {actual}（无拒绝码）；声明码的负例不能用红转绿配对跳过码校验"))
-            else:
-                pair = next((
-                    other for other in evidence
-                    if other is not item and _text(other.get("cmd")) == cmd
-                    and other.get("expect_exit") == 0
-                ), None)
-                if pair is None:
-                    findings.append(_gap(
-                        "L1", subject,
-                        f"{subject} 实际退出 {actual}，期望 {expect}；且本任务没有同命令的绿灯配对"))
-                else:
-                    findings.append({
-                        "level": "L1", "gap": False, "red_control_flipped": True,
-                        "subject": subject, "expect": expect, "actual": actual,
-                        "pair_id": _text(pair.get("id")),
-                        "detail": (f"红转绿控制：修前 expect={expect}、修后实际 {actual}；"
-                                   f"配对绿灯 {_text(pair.get('id'))}"),
-                    })
+            findings.append(closure_policy.evaluate_red_flip(
+                policy_id, item, evidence, subject=subject, actual=actual, basis=basis, task_results=results,
+                drawing_rev=task.get("drawing_rev"), drawing_hash=task.get("drawing_hash")))
         else:
             findings.append(_gap(
                 "L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
@@ -740,9 +723,15 @@ def _ac_findings(
 
 
 def l1_closure(
-    inputs: Mapping[str, Any], results: Mapping[str, Any]
+    inputs: Mapping[str, Any], results: Mapping[str, Any], *,
+    policy_id: str = closure_policy.CURRENT_POLICY_ID,
+    task_policies: Mapping[str, str] | None = None,
+    task_bases: Mapping[str, Mapping[str, Any] | None] | None = None,
 ) -> list[dict[str, Any]]:
     """L1 执行闭包。``inputs`` 声明该跑什么，``results`` 是 io 层跑出来的事实。"""
+    closure_policy.resolve_policy(policy_id)
+    for pid in (task_policies or {}).values():
+        closure_policy.resolve_policy(pid)
     findings: list[dict[str, Any]] = []
     task_results = results.get("tasks") if isinstance(results, Mapping) else {}
     ac_results = results.get("acs") if isinstance(results, Mapping) else {}
@@ -750,7 +739,10 @@ def l1_closure(
     ac_results = ac_results if isinstance(ac_results, Mapping) else {}
     for task in _items(inputs.get("tasks")):
         if isinstance(task, Mapping):
-            _task_findings(task, task_results, findings)
+            key = f"{_text(task.get('drawing'))}/{_text(task.get('task'))}"
+            _task_findings(task, task_results, findings,
+                           policy_id=(task_policies or {}).get(key, policy_id),
+                           basis=(task_bases or {}).get(key))
     for ac in _items(inputs.get("acs")):
         if isinstance(ac, Mapping):
             _ac_findings(ac, ac_results, findings)
