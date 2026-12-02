@@ -2726,3 +2726,16 @@ DRW-0060/T01 仍等 0058 定案（共享 `ledger_shapes`/`ledger_store`）。
 **处置纪律**：两条都**未受理**，代码以 `WIP（未受理）` 两个提交留底（`8bcafcbd`、`c3b2d678`），等调查结论到达后再派修复 worker；不在没有判据的情况下反复让同一 worker 打补丁。
 
 **并行**：DRW-0058/T02（A3 红绿配对 + A4 编写期负例阻断 + A6 退役 replay-basis）已派工（agy，作业 `pwsh-fc6c35c20c774e2c`）。DRW-0060/T01 继续排队，等一条施工线定案。
+
+
+## 2026-12-02T15:30 两份调查裁定落地：0059 rev2（T04）与 0056 T02 修复派工
+
+**DRW-0059/T01 调查裁定**（`dispatch/M10/investigation-supervisor-bundle.md`）：当前 WIP 已修 R3 的多数项（真实 `dispatch.requested` 匹配、HMAC 首绑、先绑定后发布），但仍有 3 类不可受理：宿主凭证权限边界未证明、材料键不完整（基线/门禁输入未入键）、生产桥与独立入口未共用持久 claim。`supervisor_bundle.py` 已 398/400，无法承载 → **ARCH rev69**（`arch.registered` seq 1640，`arch_hash 99d5077c…`）预登记 `supervisor_bundle_state`（planned），并按工作树事实把 `doc_review`/`supervisor_bundle` 转 existing；影响面 52/69 minor。
+
+**DRW-0059 rev2（repair）**：`drawing_hash 29b9d79f…`；`grant.recorded` seq 1641（`reason` 前缀 `repair_amend:`）、`drawing.reopened`? 否——按 `drawing amend --of 1 --reason repair --task-id T01` 注册，`task.activated` T04（1647）+ `drawing.activated` rev2（1648）。新增 **T04**：宿主准入凭证与生产桥单次调用接缝（6 步 C-12…C-17、新模块 `supervisor_bundle_state.py`、`tests/test_supervisor_bundle_state.py`）；`supervisor_bundle` ≤400、`supervisor_wake` 净增 ≤0。修复 worker 已派（作业 `pwsh-97f0347100be4632`）。
+
+**DRW-0056/T02 调查裁定**（`dispatch/M10/investigation-doc-delta.md`）：**维持 rev1、不改图纸**；四轮 fail 的共同根因是"附件能读、摘要相符"被当成"业务结论成立"。要修的两处误判：① 注册投影被当正文哈希复核（合法图纸被误拒）；② 无可用前报时未改项被送去本轮作答、变成 `covered/current` 而不是缺口。另需按"三类分流 + 两层快照 + 逐边转移 + 历史事实可重放"重做继承判据，并补 7 条测试。修复 worker 已派（作业 `pwsh-b27cad06bba54bdf`），自评审从 `astra-r6` 起。
+
+**并行**：DRW-0058/T02（A3/A4/A6）仍在跑（作业 `pwsh-fc6c35c20c774e2c`）。DRW-0060/T01 继续排队（等 `ledger_shapes`/`ledger_store` 空闲）。
+
+**四禁区复核**：本批只加 M10B 内的模块与任务，不改 PRD/ARCH 的层、层边、ADR、技术选型；不收窄任何验收；未豁免 P2、未动 REQ-39、无 argue。

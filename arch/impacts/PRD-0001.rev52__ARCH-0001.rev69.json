@@ -1,0 +1,70 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10B"
+    ],
+    "modules": [
+      "closure_exception_checks",
+      "closure_policy",
+      "closure_review_debt",
+      "cross_dispatch_prior",
+      "debt_extension",
+      "doc_review",
+      "gate_pairing",
+      "review_transport",
+      "supervisor_bundle",
+      "supervisor_bundle_state",
+      "supervisor_dispatch_wiring",
+      "supervisor_resume"
+    ]
+  },
+  "at": "2026-12-02T14:25:00+08:00",
+  "capability_ref": "operator@2026-12-02T09:35+08:00:m10b-succession#arch-rev69",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "f655287e44f27fd896aa9772340c52522e3d73812b2067474a9e21c82b994d0b",
+        "revision": 68
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "99d5077cd006e1d4a6e1de3c6f007bb6b11dd6302df1d439dcea71d9470aeff9",
+        "revision": 69
+      },
+      "modules": {
+        "added": [
+          "supervisor_bundle_state"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "b8e862cda442071eb9fd21f91ecc14bc36bb67919f1a5718f59d3047511b4a73",
+    "summary": "ARCH rev69 按工作树事实同步 M10B 模块状态（doc_review/supervisor_bundle 转 existing），并预登记 supervisor_bundle_state（planned）；不改层、层间边、ADR、技术选型与 PRD pin",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 69,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "DRW-0059/T01 三轮复审后独立调查裁定需要宿主独占的准入凭证权威，supervisor_bundle.py 已 398/400 无法承载；影响面仅模块清单与状态，M10B 承接",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
