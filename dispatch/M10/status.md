@@ -2650,3 +2650,27 @@ T19 只改了 `closure._collect` 让 staged 副本补一个空 `run/`，并加�
 **并行起草**：DRW-0058（门禁一致性 AC-221 + 跨派发 AC-228）、DRW-0059（督导消费 AC-229/230/231）、DRW-0060（M10A repair，四笔急债授权与六表检查）。三份起草合同的写集互不重叠，产出后由我逐份复跑 `drawing check` 再注册。
 
 **四禁区复核**：本批不新增/超范围共签 PRD（PRD rev53 只补 REQ-197 已讨论的契约缺陷，且要等评审面；届时不改任何 REQ/AC 的 criterion 文本）；不删改 ADR/层/层边/技术选型；不收窄验收、不豁免 P2、不改 REQ-39；无二次 argue。
+
+
+## 2026-12-02T10:27 ARCH rev68 + DRW-0060 注册；DRW-0056/T01 的 arch 阻塞与解除
+
+**事故与根因（我的调度失误）**：DRW-0056/T01 在 `arch check` 停手，因为新文件 `review_transport.py` 未入 ARCH（`E_ARCH_MODULE_UNMAPPED` + `E_ARCH_LAYER_IMPORT_INPUT`）。M10A 的做法是**开工前**把新模块预登记为 `planned`（ARCH rev59 先例）；我先派工、后补登记，顺序反了。`arch.module.provisional`（seq 1616）只参与层解析，`arch check` 只认 ARCH `modules`。
+
+**处置**：注册 **ARCH rev68**（`arch.registered` seq 1629，`arch_hash f655287e…`）。第一次按「全部 planned」登记被 `E_ARCH_PLANNED_MATERIALIZED` 拒绝（文件已落盘时 planned 不许 register）；按事实改为：`review_transport`（io）与 `closure_policy`（domain）记 `existing`，其余 9 个（`doc_review`/`gate_pairing`/`cross_dispatch_prior`/`supervisor_bundle`/`supervisor_resume`/`supervisor_dispatch_wiring`/`debt_extension`/`closure_review_debt`/`closure_exception_checks`）记 `planned`。影响面 `PRD-0001.rev52__ARCH-0001.rev68.json`（minor，模块清单新增，M10B 承接）。`arch check` exit 0。
+
+**DRW-0056/T01 续跑**：阻塞已解除，同一 worker 续跑（arch check + C-01…C-04 + 三组回归 + astra 自评审 + report）。写集未变。
+
+**DRW-0060 rev1 注册（M10A repair）**：`drawing_hash ae96c24e…`；`operator.override` seq 1630（只放行本图 rev1，按 DRW-0055/M8 先例）；`drawing.validated` seq 1631、`task.activated` T01（1632）、`drawing.activated`（1633）。四个任务：T01 `debt_extension@1` 授权闭集与锁内唯一性、T02 消费与可信时刻、T03 评审债单笔检查、T04 五表逐笔取证。全部既有文件净增 0，新模块 ≤400；AC-223 四个既有用例作为不可放松红控。
+
+**排期调整**：DRW-0060/T01 与 DRW-0058/T01 共享 `ledger_shapes.py`/`ledger_store.py`，**等 DRW-0058/T01 受理后再派**，不并发写同一文件。DRW-0059/T01 也等一条施工线腾出后再派。
+
+
+## 2026-12-02T11:58 DRW-0056/T01 受理；DRW-0058/T01 十三轮不收敛 → 独立调查
+
+**DRW-0056/T01 已受理**（`task.completed` 1634 / `task.accepted` 1635，review=`dispatch/DRW-0056/T01/astra-r6.md`）。我复跑证据：C-01…C-04 全 0；`test_review_channel+test_review_run_path` 48/48、`test_review_bridge` 28/28、`test_m10_dispatch_wiring+test_review_debt_dispute_atomic` 50/50；`arch check` 0；`review_channel` 1402→1373（净减 29，合同 1352–1377）、`review_transport` 391≤400、`review.py` 零改动。T02 已激活（1636）并派工（agy，作业 `pwsh-b48e0c8843a946fc`）。
+
+**DRW-0058/T01 触发操作员定的调查条件（同一任务修 ≥2 次不收敛）**：施工 worker 在 T01 里除 c1/c2 外还实现了 A3（红绿配对）的运行时机制——`closure_policy.py:25 UNITTEST_RUN_SCRIPT` 包装 `unittest.TestProgram` 采集测试 ID、`parse_collected_test_ids`、`_exact_green_pair`、`evaluate_red_flip`；`tests/test_m10_gate_consistency.py` 约 900 行围绕"采到的测试 ID 是否可信"。自评审连续 **13 轮 fail**，全部集中在同一族（实例重绑、包装函数身份、`sys.argv[0]` 选例等价、零用例退出码、清理阶段恢复绑定、历史栏误配），每修一条下一轮又冒同类变体；第 14 轮评审输出为空，worker 退出且**未写 report/blocked**（`astra-r14.md` 0 字节）。中途还出现过一次 `closure.py` SyntaxError（同一 worker 已自修）。
+
+**处置（按操作员授权的方法）**：已派独立调查（`gpt-6.2-astra` high 只读，作业 `pwsh-48e1818972cd45be`）：① T01 是否真需要运行时采集，还是把 c3 判据提前塞进了 T01；② c3 能否只靠 `task.accepted.basis.red_refs` + 图纸 `steps[].run`（cmd/intent/expect_exit）静态配对；③ 现有 c1/c2 是否另有真缺陷；④ 最小可评审通过的 T01 交付与 T02 题面修正；⑤ 删掉采集后的伪配对失败模式。调查结论出来前**不派 DRW-0058 的修复 worker、不受理 T01**。
+
+**并行**：DRW-0059/T01 已派工（agy，作业 `pwsh-c1e6add113ca4ca3`；`supervisor_bundle` + `supervisor_wake` 净增 ≤0，与 0056/T02、0058 的写集不相交）。DRW-0060/T01 仍排队——它与 0058 的修复共享 `ledger_shapes.py`/`ledger_store.py`，等 0058 定案后再派。
