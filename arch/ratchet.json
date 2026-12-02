@@ -20,11 +20,15 @@
     "owner": "supervisor"
   },
   "src/codist/closure.py": {
-    "lines": 1476,
+    "lines": 1500,
+    "owner": "supervisor"
+  },
+  "src/codist/closure_debt.py": {
+    "lines": 428,
     "owner": "supervisor"
   },
   "src/codist/closure_model.py": {
-    "lines": 906,
+    "lines": 930,
     "owner": "supervisor"
   },
   "src/codist/dispatch.py": {
@@ -36,7 +40,7 @@
     "owner": "supervisor"
   },
   "src/codist/drawing.py": {
-    "lines": 1650,
+    "lines": 1676,
     "owner": "supervisor"
   },
   "src/codist/drawing_arch_pin.py": {
@@ -88,15 +92,15 @@
     "owner": "supervisor"
   },
   "src/codist/ledger_core.py": {
-    "lines": 1104,
+    "lines": 1102,
     "owner": "supervisor"
   },
   "src/codist/ledger_shapes.py": {
-    "lines": 580,
+    "lines": 605,
     "owner": "supervisor"
   },
   "src/codist/ledger_store.py": {
-    "lines": 413,
+    "lines": 423,
     "owner": "supervisor"
   },
   "src/codist/milestones.py": {
@@ -189,6 +193,10 @@
   },
   "src/codist/submit.py": {
     "lines": 712,
+    "owner": "supervisor"
+  },
+  "src/codist/supervisor_brief.py": {
+    "lines": 414,
     "owner": "supervisor"
   },
   "src/codist/supervisor_converge.py": {
