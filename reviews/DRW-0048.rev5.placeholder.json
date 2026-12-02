@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0048",
+    "rev": 5,
+    "hash": "d0a9fda2126a0f1e1eaeccfd6af33478c73b951b69a46f0edce725361bd57ee0"
+  },
+  "reason": "DRW-0048 rev5：T04 增 channel_adapter/process_tree 两处接缝，子进程 env 在 spawn 边界传入（评审 P1-2/P1-3）",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0048 rev5 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0048.rev5.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T08:59:13+08:00"
+}

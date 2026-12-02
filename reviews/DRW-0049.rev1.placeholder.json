@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0049",
+    "rev": 1,
+    "hash": "77a00ec0e09e95d1fe877c4574dc73e7a0f9c7f20f1b6ff0abddd3b4885088c1"
+  },
+  "reason": "M10A 第二张图：棘轮额度与 arch.line_limit 配置面（REQ-184 / AC-210）。占位文件 reviews/DRW-0049.rev1.placeholder.json。",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0049 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0049.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T14:24:59+08:00"
+}

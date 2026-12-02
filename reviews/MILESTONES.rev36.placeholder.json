@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "milestones",
+    "id": "MILESTONES",
+    "rev": 36,
+    "hash": "b4d152b3e1c3bac16694eb0975008b6bcd7dec098804678757145034e2af9425"
+  },
+  "reason": "REQ-100：plan rev36 只换上游 pin（PRD rev52 / ARCH rev56）并把 REQ-203…REQ-209 归 M10B；里程碑划分与依赖不变，独立评审待办。",
+  "target_milestone": "M10B",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev36 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev36.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-01T08:36:13.776530+08:00"
+}

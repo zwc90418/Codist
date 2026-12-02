@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0048",
+    "rev": 11,
+    "hash": "39aaa151c4099120540bd84a65145d89dedcc983df952f08220106059892c91b"
+  },
+  "reason": "DRW-0048 rev11：新增 T06 repair（M9 契约夹具补落盘声明文件，修 T05 判红后的 12 个子例）",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0048 rev11 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0048.rev11.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T10:33:09+08:00"
+}

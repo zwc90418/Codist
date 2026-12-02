@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 60,
+    "hash": "c3af0d12b9ca600720590face43da450190d2368c198e8faaa02e28de82f8b66"
+  },
+  "reason": "REQ-100：ARCH rev60 把 T02/T03 模块转正并预登记 evidence_waiver（AC-211 验真单一权威），待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev60 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev60.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-01T16:16:14+08:00"
+}

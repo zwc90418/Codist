@@ -1,0 +1,1024 @@
+{
+  "schema": "codist/drawing@7",
+  "drawing_id": "DRW-0051",
+  "revision": 1,
+  "milestone": "M10A",
+  "title": "M10A 第四张图：运行期缺陷清偿",
+  "prd": {
+    "id": "PRD-0001",
+    "rev": 51,
+    "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+  },
+  "scope": {
+    "req_refs": [
+      "REQ-196"
+    ],
+    "ac_refs": [
+      "AC-222"
+    ]
+  },
+  "entry": "T01",
+  "architecture": {
+    "arch": {
+      "arch_id": "ARCH-0001",
+      "revision": 56,
+      "hash": "ccdb6250351d35d692faeffae1de8762749ff3ce075d127e412966cf25eaaac2"
+    },
+    "layers": [
+      {
+        "id": "domain",
+        "may_depend_on": [],
+        "must_not_depend_on": [
+          "service",
+          "io",
+          "cli",
+          "adapter",
+          "agent"
+        ]
+      },
+      {
+        "id": "io",
+        "may_depend_on": [
+          "domain"
+        ],
+        "must_not_depend_on": [
+          "service",
+          "cli",
+          "adapter",
+          "agent"
+        ]
+      },
+      {
+        "id": "service",
+        "may_depend_on": [
+          "domain",
+          "io"
+        ],
+        "must_not_depend_on": [
+          "cli",
+          "adapter",
+          "agent"
+        ]
+      },
+      {
+        "id": "cli",
+        "may_depend_on": [
+          "service",
+          "domain",
+          "io"
+        ],
+        "must_not_depend_on": [
+          "adapter",
+          "agent"
+        ]
+      }
+    ],
+    "forbidden_edges": [
+      {
+        "from": "domain",
+        "to": "service",
+        "reason": "纯函数层不得反向依赖编排层"
+      },
+      {
+        "from": "domain",
+        "to": "io",
+        "reason": "纯函数层不得触碰文件系统"
+      },
+      {
+        "from": "domain",
+        "to": "cli",
+        "reason": "纯函数层不得依赖入口"
+      },
+      {
+        "from": "io",
+        "to": "service",
+        "reason": "存储层不得反向依赖编排层"
+      },
+      {
+        "from": "io",
+        "to": "cli",
+        "reason": "存储层不得依赖入口"
+      },
+      {
+        "from": "service",
+        "to": "cli",
+        "reason": "编排层不得依赖入口"
+      }
+    ],
+    "ceilings": {
+      "file_lines": 400,
+      "method_lines": 150,
+      "type_members": 24
+    },
+    "modules": [
+      {
+        "id": "closure",
+        "layer": "service",
+        "path_prefix": "src/codist/closure.py",
+        "responsibility": "收口摘要编排",
+        "change_reason": "existing / closure；预计 1506 行"
+      },
+      {
+        "id": "closure_model",
+        "layer": "domain",
+        "path_prefix": "src/codist/closure_model.py",
+        "responsibility": "稳定投影",
+        "change_reason": "existing / closure；预计 941 行"
+      },
+      {
+        "id": "supervisor_queue",
+        "layer": "domain",
+        "path_prefix": "src/codist/supervisor_queue.py",
+        "responsibility": "关图包组装",
+        "change_reason": "existing / supervisor；预计 395 行"
+      },
+      {
+        "id": "supervisor_wake",
+        "layer": "service",
+        "path_prefix": "src/codist/supervisor_wake.py",
+        "responsibility": "两个发布点接线",
+        "change_reason": "existing / supervisor；预计 400 行"
+      },
+      {
+        "id": "doctor",
+        "layer": "cli",
+        "path_prefix": "src/codist/doctor.py",
+        "responsibility": "逐项 TLS 诊断",
+        "change_reason": "existing / tooling；预计 1430 行"
+      }
+    ],
+    "entrypoints": [
+      {
+        "id": "EP-01",
+        "kind": "test",
+        "created_by": "T05",
+        "invoke": "{python} -m unittest tests.test_m10_runtime",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 120
+        },
+        "resolution_by": [
+          "T01",
+          "T03",
+          "T04"
+        ],
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime",
+          "expect_exit": 0
+        }
+      },
+      {
+        "id": "EP-02",
+        "kind": "test",
+        "created_by": "T05",
+        "invoke": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 120
+        },
+        "resolution_by": [
+          "T01",
+          "T03",
+          "T04"
+        ],
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects",
+          "expect_exit": 0
+        }
+      },
+      {
+        "id": "EP-03",
+        "kind": "test",
+        "created_by": "T02",
+        "invoke": "{python} -m unittest tests.test_closure_isolation",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 120
+        },
+        "resolution_by": [
+          "T01"
+        ],
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_closure_isolation",
+          "expect_exit": 0
+        }
+      }
+    ],
+    "wiring": [
+      {
+        "id": "W-01",
+        "from": "entrypoint:EP-01",
+        "to": "entrypoint:EP-02",
+        "negative_case": "模块发现类，且 c2 实际验证正本读取拒绝。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime",
+          "expect_exit": 0,
+          "error_code": "E_PORT_PATH"
+        }
+      },
+      {
+        "id": "W-02",
+        "from": "entrypoint:EP-02",
+        "to": "closure#check",
+        "negative_case": "命令失败产生真实缺口，既有人类可读输出给此默认码；shared-by-design，同 W-03 验证接缝。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible",
+          "expect_exit": 0,
+          "error_code": "E_MILESTONE_NOT_READY"
+        }
+      },
+      {
+        "id": "W-03",
+        "from": "closure#check",
+        "to": "closure_model#evidence_digest",
+        "negative_case": "改变退出码会改变摘要，单纯输出噪声不会。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible",
+          "expect_exit": 0,
+          "error_code": "E_MILESTONE_NOT_READY"
+        }
+      },
+      {
+        "id": "W-04",
+        "from": "entrypoint:EP-02",
+        "to": "entrypoint:EP-03",
+        "negative_case": "实际 open 与 Ledger 都被测试门拦回。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_test_isolation_gate",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_test_isolation_gate",
+          "expect_exit": 0,
+          "error_code": "E_PORT_PATH"
+        }
+      },
+      {
+        "id": "W-05",
+        "from": "entrypoint:EP-02",
+        "to": "supervisor_wake#queue_tick",
+        "negative_case": "未核实时仍投递可诊断包；shared-by-design，同 W-06。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+          "expect_exit": 0,
+          "error_code": "E_SUPERVISOR_WAKE_INVALID"
+        }
+      },
+      {
+        "id": "W-06",
+        "from": "supervisor_wake#queue_tick",
+        "to": "supervisor_queue#close_packet",
+        "negative_case": "未核实 gaps:null，不冒充 gaps:[]。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+          "expect_exit": 0,
+          "error_code": "E_SUPERVISOR_WAKE_INVALID"
+        }
+      },
+      {
+        "id": "W-07",
+        "from": "entrypoint:EP-02",
+        "to": "doctor#preflight",
+        "negative_case": "证书失败复用既有 preflight 拒绝码。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_tls_diagnosed_not_fixed",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_tls_diagnosed_not_fixed",
+          "expect_exit": 0,
+          "error_code": "E_FIELD_OUT_OF_RANGE"
+        }
+      },
+      {
+        "id": "W-08",
+        "from": "entrypoint:EP-03",
+        "to": "closure#check",
+        "negative_case": "closure check 可读隔离根但受正本读取门约束。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_closure_isolation",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_closure_isolation",
+          "expect_exit": 0,
+          "error_code": "E_PORT_PATH"
+        }
+      },
+      {
+        "id": "W-09",
+        "from": "supervisor_wake#queue_tick",
+        "to": "closure#check",
+        "negative_case": "shared-by-design：同一个 case 验证真实 check 的退出 2 且有 gaps 可用、非报告退出不能组已核实包。",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+          "expect_exit": 0,
+          "error_code": "E_SUPERVISOR_WAKE_INVALID"
+        }
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "task_id": "T01",
+      "title": "摘要可复现",
+      "kind": "build",
+      "depends_on": [],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "改证据摘要和历史比较；可写临时根连续两次真实 check。",
+          "expect": "{python} -m unittest tests.test_closure_idempotent 退出 0：两次 digest 逐字相等；输出哈希、绝对执行路径和时间噪声不参与；改变退出码产生真实缺口。 本步只验证 c1 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_closure_idempotent",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/closure.py",
+          "shape": "接入新摘要并兼容历史比对；预计 1506 行（1476 + 30，上限 1676）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T01",
+            "reason": "离线施工或验收制品"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "src/codist/closure_model.py",
+          "shape": "稳定白名单和历史比对；预计 941 行（906 + 35，上限 1106）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T01",
+            "reason": "离线施工或验收制品"
+          }
+        },
+        {
+          "id": "D-03",
+          "kind": "artifact",
+          "name": "tests/test_closure_idempotent.py",
+          "shape": "覆盖稳定性、历史幂等及真实缺口；预计 256 行（219 + 37）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T01",
+            "reason": "离线施工或验收制品"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "{python} -m unittest tests.test_closure_idempotent 退出 0：两次 digest 逐字相等；输出哈希、绝对执行路径和时间噪声不参与；改变退出码产生真实缺口。 本步只验证 c1 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不靠固定种子、掩盖缺口或替换 check 冒充稳定。",
+          "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+        ]
+      },
+      "must_not": [
+        "不靠固定种子、掩盖缺口或替换 check 冒充稳定。",
+        "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-196"
+        ],
+        "ac_refs": [
+          "AC-222"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "closure#check",
+          "closure_model#evidence_digest"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/closure.py",
+          "src/codist/closure_model.py",
+          "tests/test_closure_idempotent.py"
+        ],
+        "created": [],
+        "modified": [
+          {
+            "path": "src/codist/closure.py",
+            "reason": "接入新摘要并兼容历史比对；预计 1506 行（1476 + 30，上限 1676）。"
+          },
+          {
+            "path": "src/codist/closure_model.py",
+            "reason": "稳定白名单和历史比对；预计 941 行（906 + 35，上限 1106）。"
+          },
+          {
+            "path": "tests/test_closure_idempotent.py",
+            "reason": "覆盖稳定性、历史幂等及真实缺口；预计 256 行（219 + 37）。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T02",
+      "title": "测试隔离门",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)",
+        "task_accepted(T01)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "安装共享 open 门，扩充现有隔离回归。",
+          "expect": "{python} -m unittest tests.test_closure_isolation 退出 0：内置 open、Path.open、Ledger 读正本失败并带 E_PORT_PATH；隔离根真实 closure check 和原有用例仍绿。 本步只验证 c2 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_closure_isolation",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/__init__.py",
+          "shape": "安装测试门；预计 52 行（18 + 34）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T02",
+            "reason": "离线施工或验收制品"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "tests/test_closure_isolation.py",
+          "shape": "回归真实读取路径与隔离夹具；预计 386 行（326 + 60）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T02",
+            "reason": "离线施工或验收制品"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "{python} -m unittest tests.test_closure_isolation 退出 0：内置 open、Path.open、Ledger 读正本失败并带 E_PORT_PATH；隔离根真实 closure check 和原有用例仍绿。 本步只验证 c2 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不改 Ledger，不读取实际正本来准备负例。",
+          "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+        ]
+      },
+      "must_not": [
+        "不改 Ledger，不读取实际正本来准备负例。",
+        "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-196"
+        ],
+        "ac_refs": [
+          "AC-222"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "entrypoint:EP-03"
+        ],
+        "owners": [],
+        "writes": [
+          "tests/__init__.py",
+          "tests/test_closure_isolation.py"
+        ],
+        "created": [],
+        "modified": [
+          {
+            "path": "tests/__init__.py",
+            "reason": "安装测试门；预计 52 行（18 + 34）。"
+          },
+          {
+            "path": "tests/test_closure_isolation.py",
+            "reason": "回归真实读取路径与隔离夹具；预计 386 行（326 + 60）。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T03",
+      "title": "关图包不硬编码",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)",
+        "task_accepted(T01)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "两条 close 发布路径把真实检查结果和收口对象传给包构造。",
+          "expect": "{python} -m unittest tests.test_supervisor_queue 退出 0：两类命令都可解析；区分空、真实非空与未核实；后者用 E_SUPERVISOR_WAKE_INVALID。 本步只验证 c3 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_supervisor_queue",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/supervisor_queue.py",
+          "shape": "纯数据组包；预计 395 行（367 + 28，上限 400）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T03",
+            "reason": "离线施工或验收制品"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "src/codist/supervisor_wake.py",
+          "shape": "仅两处接线；预计 400 行（398 + 2，上限 400）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T03",
+            "reason": "离线施工或验收制品"
+          }
+        },
+        {
+          "id": "D-03",
+          "kind": "artifact",
+          "name": "tests/test_supervisor_queue.py",
+          "shape": "更新旧断言与双路径夹具；预计 465 行（428 + 37，既有测试文件）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T03",
+            "reason": "离线施工或验收制品"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "{python} -m unittest tests.test_supervisor_queue 退出 0：两类命令都可解析；区分空、真实非空与未核实；后者用 E_SUPERVISOR_WAKE_INVALID。 本步只验证 c3 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不执行写命令，不改队列决策、事件闭集或层边。",
+          "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+        ]
+      },
+      "must_not": [
+        "不执行写命令，不改队列决策、事件闭集或层边。",
+        "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-196"
+        ],
+        "ac_refs": [
+          "AC-222"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "supervisor_wake#queue_tick",
+          "supervisor_queue#close_packet"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/supervisor_queue.py",
+          "src/codist/supervisor_wake.py",
+          "tests/test_supervisor_queue.py"
+        ],
+        "created": [],
+        "modified": [
+          {
+            "path": "src/codist/supervisor_queue.py",
+            "reason": "纯数据组包；预计 395 行（367 + 28，上限 400）。"
+          },
+          {
+            "path": "src/codist/supervisor_wake.py",
+            "reason": "仅两处接线；预计 400 行（398 + 2，上限 400）。"
+          },
+          {
+            "path": "tests/test_supervisor_queue.py",
+            "reason": "更新旧断言与双路径夹具；预计 465 行（428 + 37，既有测试文件）。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T04",
+      "title": "TLS 诊断",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)",
+        "task_accepted(T01)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "在 doctor preflight 加 review-tls；从评审通道边界注入异常。",
+          "expect": "{python} -m unittest tests.test_doctor 退出 0：TLS 失败复用 E_FIELD_OUT_OF_RANGE 与退出 2，给绕行 fix；正常、无需 TLS、非 TLS 错误分别处理。 本步只验证 c4 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_doctor",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/doctor.py",
+          "shape": "仅 TLS 检查及 preflight 接线；预计 1430 行（1380 + 50，上限 1580）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T04",
+            "reason": "离线施工或验收制品"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "tests/test_doctor.py",
+          "shape": "覆盖逐项报告、退出码、无写入；预计 382 行（337 + 45）。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T04",
+            "reason": "离线施工或验收制品"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "{python} -m unittest tests.test_doctor 退出 0：TLS 失败复用 E_FIELD_OUT_OF_RANGE 与退出 2，给绕行 fix；正常、无需 TLS、非 TLS 错误分别处理。 本步只验证 c4 的施工接缝；整条 AC 的共同追溯由 T05 独立原样实跑 AC-222/c1、AC-222/c2、AC-222/c3、AC-222/c4，本步不声称执行四条 PRD 命令。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不修证书、不关闭校验、不输出宿主信息或凭据。",
+          "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+        ]
+      },
+      "must_not": [
+        "不修证书、不关闭校验、不输出宿主信息或凭据。",
+        "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-196"
+        ],
+        "ac_refs": [
+          "AC-222"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "doctor#preflight"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/doctor.py",
+          "tests/test_doctor.py"
+        ],
+        "created": [],
+        "modified": [
+          {
+            "path": "src/codist/doctor.py",
+            "reason": "仅 TLS 检查及 preflight 接线；预计 1430 行（1380 + 50，上限 1580）。"
+          },
+          {
+            "path": "tests/test_doctor.py",
+            "reason": "覆盖逐项报告、退出码、无写入；预计 382 行（337 + 45）。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T05",
+      "title": "用例：四个运行期验收",
+      "kind": "build",
+      "depends_on": [
+        "T01",
+        "T02",
+        "T03",
+        "T04"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)",
+        "task_accepted(T01)",
+        "task_accepted(T02)",
+        "task_accepted(T03)",
+        "task_accepted(T04)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "离线原样执行 PRD 命令，用临时根与合成输入。",
+          "expect": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible 退出 0：AC-222/c1 test_digest_reproducible：同一临时树两次真实 closure check，公开 digest 逐字相等；改变有效退出码则摘要变化并产生真实缺口。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 2,
+          "intent": "green",
+          "do": "离线原样执行 PRD 命令，用临时根与合成输入。",
+          "expect": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_test_isolation_gate 退出 0：AC-222/c2 test_test_isolation_gate：open 与 Ledger 对受保护的合成根均在读取前被拒；独立夹具同路径形状正常读取。",
+          "run": {
+            "id": "C-02",
+            "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_test_isolation_gate",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 3,
+          "intent": "green",
+          "do": "离线原样执行 PRD 命令，用临时根与合成输入。",
+          "expect": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded 退出 0：AC-222/c3 test_close_packet_not_hardcoded：两个 close 发布点均给可解析的真实命令；检查空缺口、真实非空缺口、未核实三态，无 missing_projection。",
+          "run": {
+            "id": "C-03",
+            "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 4,
+          "intent": "green",
+          "do": "离线原样执行 PRD 命令，用临时根与合成输入。",
+          "expect": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_tls_diagnosed_not_fixed 退出 0：AC-222/c4 test_tls_diagnosed_not_fixed：doctor preflight 的文本和 JSON 对 TLS 失败均给绕行办法并退出 2；无写入，普通错误不误诊。",
+          "run": {
+            "id": "C-04",
+            "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_tls_diagnosed_not_fixed",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 5,
+          "intent": "green",
+          "do": "运行类入口。",
+          "expect": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects 退出 0：四个方法全部执行并通过。",
+          "run": {
+            "id": "C-05",
+            "cmd": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 6,
+          "intent": "green",
+          "do": "运行模块入口。",
+          "expect": "{python} -m unittest tests.test_m10_runtime 退出 0：模块发现同一类且执行四个方法。",
+          "run": {
+            "id": "C-06",
+            "cmd": "{python} -m unittest tests.test_m10_runtime",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_m10_runtime.py",
+          "shape": "预计 155 行（上限 400）：一个 RuntimeDefects 类、四条 PRD 用例。",
+          "req_refs": [
+            "REQ-196"
+          ],
+          "infrastructure": {
+            "owner": "T05",
+            "reason": "离线施工或验收制品"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible 退出 0：AC-222/c1 test_digest_reproducible：同一临时树两次真实 closure check，公开 digest 逐字相等；改变有效退出码则摘要变化并产生真实缺口。"
+        },
+        {
+          "id": "X-02",
+          "kind": "machine",
+          "run": "C-02",
+          "assert": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_test_isolation_gate 退出 0：AC-222/c2 test_test_isolation_gate：open 与 Ledger 对受保护的合成根均在读取前被拒；独立夹具同路径形状正常读取。"
+        },
+        {
+          "id": "X-03",
+          "kind": "machine",
+          "run": "C-03",
+          "assert": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded 退出 0：AC-222/c3 test_close_packet_not_hardcoded：两个 close 发布点均给可解析的真实命令；检查空缺口、真实非空缺口、未核实三态，无 missing_projection。"
+        },
+        {
+          "id": "X-04",
+          "kind": "machine",
+          "run": "C-04",
+          "assert": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects.test_tls_diagnosed_not_fixed 退出 0：AC-222/c4 test_tls_diagnosed_not_fixed：doctor preflight 的文本和 JSON 对 TLS 失败均给绕行办法并退出 2；无写入，普通错误不误诊。"
+        },
+        {
+          "id": "X-05",
+          "kind": "machine",
+          "run": "C-05",
+          "assert": "{python} -m unittest tests.test_m10_runtime.RuntimeDefects 退出 0：四个方法全部执行并通过。"
+        },
+        {
+          "id": "X-06",
+          "kind": "machine",
+          "run": "C-06",
+          "assert": "{python} -m unittest tests.test_m10_runtime 退出 0：模块发现同一类且执行四个方法。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06"
+        ],
+        "fail": [
+          "不再改 T01–T04 写集，不依赖真实账本、正本或网络。",
+          "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+        ]
+      },
+      "must_not": [
+        "不再改 T01–T04 写集，不依赖真实账本、正本或网络。",
+        "D1–D12 其余逐条修或记档及 0.1.0 除记档顺延项外无已知 P1：由 M10A 收口台账承担；本图不伪造断言或声称已修。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-196"
+        ],
+        "ac_refs": [
+          "AC-222"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "entrypoint:EP-02"
+        ],
+        "owners": [],
+        "writes": [
+          "tests/test_m10_runtime.py"
+        ],
+        "created": [
+          "tests/test_m10_runtime.py",
+          "tests.test_m10_runtime.RuntimeDefects.test_digest_reproducible",
+          "tests.test_m10_runtime.RuntimeDefects.test_test_isolation_gate",
+          "tests.test_m10_runtime.RuntimeDefects.test_close_packet_not_hardcoded",
+          "tests.test_m10_runtime.RuntimeDefects.test_tls_diagnosed_not_fixed"
+        ],
+        "modified": []
+      }
+    }
+  ],
+  "forbidden": [
+    ".git/**",
+    "ledger/**",
+    "arch/**",
+    "prd/**",
+    "drawings/**",
+    "reviews/**",
+    ".codist/**",
+    "src/codist/ledger_core.py",
+    "src/codist/ledger_shapes.py",
+    "src/codist/supervisor.py",
+    "src/codist/supervisor_loop.py"
+  ]
+}

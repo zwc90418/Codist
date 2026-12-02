@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 61,
+    "hash": "50495480804ccdf2b04ac4ac1b390571377fd4d14daa92a59c5d606c25141945"
+  },
+  "reason": "REQ-100：ARCH rev61 预登记 waiver_receipt_model（AC-211 收据与输入身份的单一权威），待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev61 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev61.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-01T20:49:30+08:00"
+}

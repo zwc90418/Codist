@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 54,
+    "hash": "0593bc1cf3de009c1dbbd08c3a609db92f769c21953d74b2a081aa7b3e001ffb"
+  },
+  "reason": "REQ-100：ARCH rev54 只把 arch_headroom 声明为 planned（含 target_state 落点），无棘轮增长，待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev54 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev54.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T14:01:22+08:00"
+}

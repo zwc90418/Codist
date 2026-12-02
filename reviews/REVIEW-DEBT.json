@@ -1000,10 +1000,62 @@
       "due": "2026-12-31",
       "target_milestone": "M10A",
       "reason": "DRW-0048 rev1（M10 首图）注册 seq 1308 时只有 reviews/DRW-0048.rev1.placeholder.json；图纸侧独立评审随 T01–T04 施工轮按 code 评审落盘（到期 M10A 收口）；PRD 侧依赖已由 reviews/PRD-0001.rev51.review.json（pass-with-notes，202/228 全覆盖）承担。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0049",
+        "rev": 20,
+        "hash": "8e486536ee175c735e8975e46b30d832433f12cabec9c6b99d6036c80b9ff2c5"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M10A",
+      "reason": "M10A 第二张图（REQ-184 / AC-210）。四个任务的独立评审均已落盘：T01 `dispatch/DRW-0049/T01/astra-r4.md`、T02 `.../T02/astra-r3.md`、T03 `.../T03/astra-r3.md`、T04 `.../T04/astra-r7.md`（全部 P0/P1=0，T03/T04 结论为受理）。图纸级 @2 评审记录仍是占位，见 `reviews/DRW-0049.rev20.placeholder.json`；按 REQ-187 不在本次补跑，收口前另行安排。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0054",
+        "rev": 1,
+        "hash": "13c1a256a0a416145c3c35c5edc203994b4e57e8a81e533b176292825a8ea4a6"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M8",
+      "reason": "DRW-0054 rev1 以占位注册并已收口（seq 1507）：M8 修复图的图纸级独立评审未单独出具；T01 的六轮独立评审与验收证据见 dispatch/DRW-0054/astra-r5.md。按 A5 D4 不重开历史图，图纸级评审在 M10 收口前补，或由后续图纸覆盖。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0055",
+        "rev": 1,
+        "hash": "6414dcad6a4687598e3fa4113d1fcc49109245ddb1038d86aadfa7085cca0047"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M8",
+      "reason": "DRW-0055 rev1 以占位注册并已收口（seq 1514）：backlog P（评审通道按类型路由）的图纸级独立评审未单独出具；T01 的 r1–r5 独立评审（r5 accept，P0/P1/P2 全零，净增 0）见 dispatch/DRW-0055/T01/astra-r5.md。图纸级评审在 M10 收口前补。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0057",
+        "rev": 1,
+        "hash": "79431c246dbf73fd6fa3dfeafd2ae5bb4a16788a4f38d36f2bcfdf294b745daf"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M10A",
+      "reason": "DRW-0057 rev1（M10A 收口图）以占位评审注册（seq 1519）。候选稿的独立外审已落盘：`dispatch/DRW-0057/astra-r1.md`、`dispatch/DRW-0057/astra-r2.md`（结论 pass，P0/P1=0）；图纸级 @2 评审记录仍是占位，见 `reviews/DRW-0057.rev1.placeholder.json`。四个任务的独立评审各自落盘：T01 `dispatch/DRW-0057/T01/astra-r4.md`、T02 `dispatch/DRW-0057/T02/astra-r4.md`。图纸级评审在 M10A 收口前补跑，届时把本行改为 review 记录。"
     }
   ],
   "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。 2026-11-29：补登 M9 的 DRW-0042/0043/0044/0045/0046(re1,rev2) 覆盖条目。 2026-11-29：补登 M10 首图 DRW-0048 rev1 覆盖条目。",
   "owner": "supervisor",
   "schema": "codist/review-debt@1",
-  "updated_at": "2026-11-29T13:23:23+08:00"
+  "updated_at": "2026-12-01T12:30:00+08:00"
 }

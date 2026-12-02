@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0048",
+    "rev": 9,
+    "hash": "60b0220e17db011a16a30b444844dc0340111a933a9f58075b0134aa7100f4f1"
+  },
+  "reason": "DRW-0048 rev9：T03 写集增 ledger_shapes / supervisor_converge（评审 P1-2/P1-3 的账本与档四接缝）",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0048 rev9 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0048.rev9.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T10:12:35+08:00"
+}
