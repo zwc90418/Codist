@@ -23,7 +23,7 @@ import json
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from . import closure_policy
+from . import closure_policy, gate_pairing
 from .canonical import canonical_bytes, sha256_hex
 from .codes import finding
 
@@ -274,6 +274,8 @@ def _task_findings(
     results: Mapping[str, Any],
     findings: list[dict[str, Any]],
     *, policy_id: str = closure_policy.CURRENT_POLICY_ID, basis: Mapping[str, Any] | None = None,
+    red_evidence: Mapping[str, Any] | None = None, consumed_red: set[tuple[str, str, str, str]] | None = None,
+    consumed_green: set[tuple[str, str]] | None = None,
 ) -> None:
     closure_policy.resolve_policy(policy_id)
     drawing, task_id = task.get("drawing"), task.get("task")
@@ -313,9 +315,15 @@ def _task_findings(
                     f"{subject} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
                     f"{expected_code!r}；REQ-75 要求码也相等"))
         elif expect != 0 and actual == 0:
-            findings.append(closure_policy.evaluate_red_flip(
-                policy_id, item, evidence, subject=subject, actual=actual, basis=basis, task_results=results,
-                drawing_rev=task.get("drawing_rev"), drawing_hash=task.get("drawing_hash")))
+            if policy_id == closure_policy.CURRENT_POLICY_ID:
+                findings.append(gate_pairing.pair_red_green(
+                    item, evidence, task=task, subject=subject, actual=actual, basis=basis,
+                    task_results=results, red_evidence=red_evidence, consumed_red=consumed_red,
+                    consumed_green=consumed_green, allow_legacy_unannotated=True))
+            else:
+                findings.append(closure_policy.evaluate_red_flip(
+                    policy_id, item, evidence, subject=subject, actual=actual, basis=basis, task_results=results,
+                    drawing_rev=task.get("drawing_rev"), drawing_hash=task.get("drawing_hash")))
         else:
             findings.append(_gap(
                 "L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
@@ -737,12 +745,15 @@ def l1_closure(
     ac_results = results.get("acs") if isinstance(results, Mapping) else {}
     task_results = task_results if isinstance(task_results, Mapping) else {}
     ac_results = ac_results if isinstance(ac_results, Mapping) else {}
+    red_evidence = results.get("red_evidence") if isinstance(results, Mapping) and isinstance(results.get("red_evidence"), Mapping) else None
+    consumed_red, consumed_green = set(), set()
     for task in _items(inputs.get("tasks")):
         if isinstance(task, Mapping):
             key = f"{_text(task.get('drawing'))}/{_text(task.get('task'))}"
             _task_findings(task, task_results, findings,
                            policy_id=(task_policies or {}).get(key, policy_id),
-                           basis=(task_bases or {}).get(key))
+                           basis=(task_bases or {}).get(key), red_evidence=red_evidence,
+                           consumed_red=consumed_red, consumed_green=consumed_green)
     for ac in _items(inputs.get("acs")):
         if isinstance(ac, Mapping):
             _ac_findings(ac, ac_results, findings)

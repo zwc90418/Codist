@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from . import arch_schema, arch_snapshot
+from . import arch_schema, arch_snapshot, gate_pairing
 from .arch_impact import verdict_day
 from .canonical import sha256_hex
 from .codes import is_known
@@ -153,6 +153,9 @@ def run_checks(
     check_triggers(block, findings, version=version, task_versions=t_versions)
     check_wiring_negative_codes(block, findings, known_codes=known_codes, version=version)
     check_ac_case_coverage(block, prd_block, findings, version=version, task_versions=t_versions)
+    gate_pairing.check_authoring_negatives(
+        block, findings, version=version, task_versions=t_versions,
+        ledger_events=ledger_events, registry_entries=registry_entries)
     check_task_contracts(
         block,
         findings,

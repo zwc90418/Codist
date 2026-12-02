@@ -11,7 +11,7 @@ from . import review_channel, review_rubric, review_schema
 from .canonical import canonical_bytes, sha256_hex
 
 DOC_TYPES = frozenset({"prd", "arch", "drawing", "milestones"})
-RECEIPT_SCHEMA, SHARD_SCHEMA, FAILURE_SCHEMA, EXEC_SCHEMA = "codist/doc-review-receipt@1", "codist/doc-review-shard@1", "codist/doc-review-failure@1", "codist/doc-review-exec@1"
+RECEIPT_SCHEMA, SHARD_SCHEMA, FAILURE_SCHEMA, EXEC_SCHEMA, FACTS_SCHEMA = "codist/doc-review-receipt@1", "codist/doc-review-shard@1", "codist/doc-review-failure@1", "codist/doc-review-exec@1", "codist/doc-review-facts@1"
 MAX_REPORT_BYTES = review_schema.MAX_REPORT_BYTES
 DEFAULT_PROMPT_BYTES, DEFAULT_SHARD_BYTES = 48 * 1024, 16 * 1024
 DEFAULT_ANSWER_BYTES, TRANSPORT_WRAPPER_RESERVE = review_channel.review_lenses.MAX_ANSWER_BYTES, 256
@@ -120,15 +120,8 @@ def _rubric_brief(doc_type: str, mode: str, facts: Mapping[str, Any]) -> str:
         return ("里程碑 baseline 四反模式: " + "; ".join(f"{p.id}({p.code}:{p.title})" for p in review_rubric.MILESTONE_PATTERNS)) if mode == "baseline" else f"里程碑 delta: to_state={_js(facts.get('to_state') or {})} drawing_advice 必填"
     return "图纸四问(N4): " + "; ".join(f"{q.id}({q.code}:{q.title})" for q in review_rubric.DRAWING_QUESTIONS) + f" | ac_verdicts={list(review_rubric.AC_VERDICTS)} ac_refs={facts.get('ac_refs') or []}"
 
-def build_doc_prompt(
-    artifact: Mapping[str, Any], mode: str, stage: str, shard: Mapping[str, Any],
-    assigned: Sequence[str], pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any],
-    materials: Sequence[str], *, upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]] | None = None, header_only: bool = False,
-) -> str:
-    up_block = ""
-    for mpath in sorted(upstream_excerpts or ()):
-        if rows := upstream_excerpts[mpath]:  # type: ignore[index]
-            up_block += f"UPSTREAM[{mpath}]:\n" + "\n".join(f"L{ln}: {txt}" for ln, txt in rows) + "\n"
+def build_doc_prompt(artifact: Mapping[str, Any], mode: str, stage: str, shard: Mapping[str, Any], assigned: Sequence[str], pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any], materials: Sequence[str], *, upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]] | None = None, header_only: bool = False) -> str:
+    up_block = "".join(f"UPSTREAM[{m}]:\n" + "\n".join(f"L{ln}: {t}" for ln, t in rows) + "\n" for m in sorted(upstream_excerpts or ()) if (rows := upstream_excerpts[m]))  # type: ignore[index]
     hdr = (
         f"[codist-doc-review] type={artifact['kind']} mode={mode} stage={stage} id={artifact['id']} rev={artifact['rev']} "
         f"path={artifact['path']} sha256={artifact['sha256']} shard={shard['index']}/{shard['total']} lines={shard['start_line']}-{shard['end_line']}\n"
@@ -147,15 +140,11 @@ def decode_doc_answer(raw: bytes) -> tuple[dict[str, Any] | None, str]:
     if not isinstance(obj, dict) or not isinstance(obj.get("items"), list) or not all(isinstance(it, dict) for it in obj["items"]):
         return None, "答卷必须是包含对象数组 items 的 JSON 对象"
     if "findings" in obj:
-        if not isinstance(obj["findings"], list) or not all(isinstance(it, dict) for it in obj["findings"]):
-            return None, "答卷 findings 必须是对象数组"
+        if not isinstance(obj["findings"], list) or not all(isinstance(it, dict) for it in obj["findings"]): return None, "答卷 findings 必须是对象数组"
         for it in obj["findings"]:
-            if any(k in it and not isinstance(it[k], str) for k in _FINDING_STR_KEYS):
-                return None, "答卷 finding 字符串字段类型非法"
-            if "evidence" in it and (not isinstance(it["evidence"], list) or not all(isinstance(e, (str, dict)) for e in it["evidence"])):
-                return None, "答卷 finding.evidence 类型非法"
-    if ("rubric" in obj and not isinstance(obj["rubric"], dict)) or ("coverage" in obj and not isinstance(obj["coverage"], dict)):
-        return None, "答卷 rubric/coverage 必须是对象"
+            if any(k in it and not isinstance(it[k], str) for k in _FINDING_STR_KEYS): return None, "答卷 finding 字符串字段类型非法"
+            if "evidence" in it and (not isinstance(it["evidence"], list) or not all(isinstance(e, (str, dict)) for e in it["evidence"])): return None, "答卷 finding.evidence 类型非法"
+    if ("rubric" in obj and not isinstance(obj["rubric"], dict)) or ("coverage" in obj and not isinstance(obj["coverage"], dict)): return None, "答卷 rubric/coverage 必须是对象"
     return obj, ""
 
 def verify_evidence(evidence: Any, upstream_lines: Mapping[str, Mapping[int, str]], *, art_path: str, shard_lines: Mapping[int, str]) -> tuple[bool, str]:
@@ -202,22 +191,26 @@ def _run_rubric(doc_type: str, mode: str, report: Mapping[str, Any], block: Any,
         ts = facts.get("to_state") if isinstance(facts.get("to_state"), Mapping) else {}
         return review_rubric.milestone_baseline(report) if mode == "baseline" else review_rubric.milestone_delta(report, provable=bool(ts.get("provable")), gaps=ts.get("gaps") or (), downstream_drawings=facts.get("downstream_drawings") or ())
     return review_rubric.drawing_four(report, block, ac_refs=facts.get("ac_refs") or (), sandbox=False, arch=facts.get("arch"))
-def _validated_inherited(mode: str, art: Mapping[str, Any], expected_set: set[tuple[str, str]], inputs: Mapping[str, Any]) -> tuple[dict[tuple[str, str], dict[str, Any]], list[dict[str, str]]]:
-    pcheck, raw_inh = inputs.get("prior_check"), inputs.get("inherited")
+def _validated_inherited(mode: str, art: Mapping[str, Any], expected_set: set[tuple[str, str]], inputs: Mapping[str, Any]) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[tuple[str, str], str], list[dict[str, str]]]:
+    pcheck, raw_inh, raw_miss = inputs.get("prior_check"), inputs.get("inherited"), inputs.get("delta_missing")
     p_verified = isinstance(pcheck, Mapping) and pcheck.get("supplied") is True and pcheck.get("ok") is True and pcheck.get("receipt_verified") is True
-    if isinstance(pcheck, Mapping) and pcheck.get("supplied") and pcheck.get("ok") and not pcheck.get("receipt_verified"):
-        return {}, [review_schema.finding("E_REVIEW_RECORD_STALE", "/input/prior", "前报收据未经重放验证，不得继承覆盖")]
-    if not isinstance(raw_inh, Mapping) or not raw_inh: return {}, []
-    if mode != "delta" or not p_verified:
-        return {}, [review_schema.finding("E_REVIEW_RECORD_STALE", "/input/prior", "缺少经重放验证的 delta 前报，不得接受继承项")]
+    missing_prior = {p: str(r) for p, r in raw_miss.items() if p in expected_set and isinstance(r, str) and r.strip()} if (mode == "delta" and isinstance(raw_miss, Mapping)) else {}
+    unverified_prior = isinstance(pcheck, Mapping) and pcheck.get("supplied") and pcheck.get("ok") and not pcheck.get("receipt_verified")
+    has_raw_inh = isinstance(raw_inh, Mapping) and bool(raw_inh)
+    if unverified_prior or (has_raw_inh and (mode != "delta" or not p_verified)):
+        if mode == "delta" and has_raw_inh:
+            missing_prior.update({p: "prior_receipt_unverified" for p in raw_inh if p in expected_set and p not in missing_prior})
+        return {}, missing_prior, [review_schema.finding("E_REVIEW_RECORD_STALE", "/input/prior", "前报收据未经重放验证，不得继承覆盖")]
+    if not has_raw_inh: return {}, missing_prior, []
     out: dict[tuple[str, str], dict[str, Any]] = {}
     for pair, row in raw_inh.items():
         if pair in expected_set and isinstance(row, Mapping):
             src = row.get("inherited_from")
             ok_src = isinstance(src, Mapping) and all(is_hex64(src.get(h)) for h in INHERIT_SHAS) and _is_int(src.get("artifact_rev")) and 1 <= src["artifact_rev"] < art["rev"]
             if row.get("status") == "covered" and row.get("source") == "inherited" and row.get("verdict") == "clear" and ok_src:
-                out[pair] = dict(row)
-    return out, []
+                out[pair] = dict(row); missing_prior.pop(pair, None)
+            elif pair not in missing_prior: missing_prior[pair] = "invalid_inherited_metadata"
+    return out, missing_prior, []
 def _score_shard_items(
     ans: Mapping[str, Any], bmap: Mapping[str, str], expected_keys: set[str], seen_keys: set[str],
     upstream_lines: Mapping[str, Mapping[int, str]], art_path: str, shard: Mapping[str, Any], ans_sha: str, st: dict[str, Any],
@@ -306,18 +299,23 @@ def _execute_shards(
         _score_shard_items(ans, bmap, expected_keys, seen_keys, upstream_lines, artifact["path"], shard, ans_sha, st)
     return body_shards, st
 def _assemble_bundle(ctx: Mapping[str, Any], *, ind_ok: bool, verdict: str, host_findings: Sequence[Mapping[str, str]]) -> tuple[Any, ...]:
-    art, proofs, summary = ctx["artifact"], ctx["shard_proofs"], ctx["summary"]
+    art, proofs, summary, ev_root = ctx["artifact"], ctx["shard_proofs"], ctx["summary"], ctx["ev_root"]
     last_proof = proofs[-1] if proofs else None
+    snap_path = f"{ev_root}/snapshots/{art['sha256']}.raw"
+    facts_bytes = _json_bytes({"schema": FACTS_SCHEMA, "artifact": _art_ref(art), "facts": ctx["facts"]})
+    facts_sha = sha256_hex(facts_bytes); facts_path = f"{ev_root}/facts/{facts_sha}.json"
     receipt = {
         "schema": RECEIPT_SCHEMA, "type": ctx["doc_type"], "mode": ctx["mode"], "stage": ctx["stage"], "artifact": _art_ref(art),
+        "snapshot": {"path": snap_path, "sha256": art["sha256"], "bytes_len": art["bytes_len"]},
+        "facts_file": {"path": facts_path, "sha256": facts_sha, "bytes_len": len(facts_bytes)},
         "pins": ctx["pins"], "rubric": review_rubric.RUBRIC, "content_shards": [{k: v for k, v in s.items() if k not in ("text", "lines")} for s in ctx["body_shards"]],
         "exits": ctx["exits"], "answer_files": ctx["ans_manifest"], "evidence_shards": ctx["ev_manifest"],
         "upstream_lines": {k: sorted(v) for k, v in ctx["upstream_lines"].items()},
         "independence": {"declared": ind_ok, "note": ctx["ind_note"], "reviewer": last_proof, "reviewers": proofs}, "summary": summary, "verdict": verdict,
     }
-    rec_bytes = _json_bytes(receipt); rec_sha = sha256_hex(rec_bytes); rec_path = f"{ctx['ev_root']}/receipts/{rec_sha}.json"
+    rec_bytes = _json_bytes(receipt); rec_sha = sha256_hex(rec_bytes); rec_path = f"{ev_root}/receipts/{rec_sha}.json"
     exec_bytes = _json_bytes({"schema": EXEC_SCHEMA, "artifact": _art_ref(art), "exits": ctx["exits"], "reviewers": proofs})
-    exec_sha = sha256_hex(exec_bytes); exec_path = f"{ctx['ev_root']}/exec/{exec_sha}.json"
+    exec_sha = sha256_hex(exec_bytes); exec_path = f"{ev_root}/exec/{exec_sha}.json"
     doc_ref = {"schema": RECEIPT_SCHEMA, "path": rec_path, "sha256": rec_sha, "bytes_len": len(rec_bytes), "exec_path": exec_path, "exec_sha256": exec_sha, "exec_bytes_len": len(exec_bytes), "shard_count": len(ctx["ev_manifest"]), "shards_sha256": sha256_hex(canonical_bytes([s["sha256"] for s in ctx["ev_manifest"]])), "covered_count": summary["covered_count"], "missing_count": summary["missing_count"], "attempt_count": len(ctx["exits"])}
     brief = f"doc_review type={ctx['doc_type']} mode={ctx['mode']} stage={ctx['stage']} {art['id']} rev{art['rev']} covered={summary['covered_count']}/{summary['total_items']} shards={len(ctx['ev_manifest'])} conclusion={verdict} {ctx['ind_note']}"
     report: dict[str, Any] = {
@@ -329,7 +327,8 @@ def _assemble_bundle(ctx: Mapping[str, Any], *, ind_ok: bool, verdict: str, host
     }
     fail_rep = None if verdict in review_schema.PASSING_CONCLUSIONS else {"schema": FAILURE_SCHEMA, "type": ctx["doc_type"], "verdict": "fail", "artifact": art, "at": ctx["at"], "receipt": doc_ref, "exits": ctx["exits"], "findings": list(host_findings), "coverage": ctx["coverage"], "summary": summary}
     fail_bytes = _json_bytes(fail_rep) if fail_rep is not None else b""
-    return receipt, rec_path, rec_bytes, exec_path, exec_bytes, report, f"reviews/attempts/{art['id']}.rev{art['rev']}.{sha256_hex(fail_bytes or rec_bytes)}.fail.json", fail_rep, fail_bytes
+    bundle_files = {snap_path: ctx["raw"], facts_path: facts_bytes, exec_path: exec_bytes, rec_path: rec_bytes}
+    return receipt, report, bundle_files, f"reviews/attempts/{art['id']}.rev{art['rev']}.{sha256_hex(fail_bytes or rec_bytes)}.fail.json", fail_rep, fail_bytes
 
 def run_document_review(
     receipt_inputs: Mapping[str, Any], raw: bytes, groups: Sequence[Mapping[str, Any]], probe_result: Mapping[str, Any], *,
@@ -353,20 +352,22 @@ def run_document_review(
             if clean := [(int(ln), str(txt)) for ln, txt in rows if _is_int(ln) and ln >= 1 and isinstance(txt, str)]:
                 up_excerpts[k] = clean; up_lines[k] = dict(clean)
     expected_pairs = scope_pairs(scope)
-    inherited, inh_findings = _validated_inherited(mode, artifact, set(expected_pairs), receipt_inputs)
+    inherited, missing_prior, inh_findings = _validated_inherited(mode, artifact, set(expected_pairs), receipt_inputs)
     host_findings.extend(inh_findings)
-    body_shards, st = _execute_shards(artifact, mode, stage, pins, facts, up_excerpts, up_lines, text, [p for p in expected_pairs if p not in inherited], {k for _, k in expected_pairs}, groups, probe_result, execute, request, max_prompt_bytes, max_answer_bytes)
+    pending = [p for p in expected_pairs if p not in inherited and p not in missing_prior]
+    body_shards, st = _execute_shards(artifact, mode, stage, pins, facts, up_excerpts, up_lines, text, pending, {k for _, k in pending}, groups, probe_result, execute, request, max_prompt_bytes, max_answer_bytes)
     host_findings.extend(st["host_findings"])
     ev_root = f"reviews/evidence/{artifact['id']}.rev{artifact['rev']}.{artifact['sha256'][:12]}"
-    item_records = [inherited[p] if p in inherited else st["verified"][p] if p in st["verified"] else {"field": p[0], "key": p[1], "status": "missing", "source": "current", "reason": st["failed_reason"].get(p, "omitted_from_answer")} for p in expected_pairs]
-    for label, vals, path in (("未知/越界键", st["unknown"], "/items"), ("重复键", st["duplicate"], "/items"), ("跨分片冲突键", st["conflicts"], "/rubric")):
-        if vals: host_findings.append(review_schema.finding("E_FIELD_OUT_OF_RANGE", path, f"答卷含{label}: {sorted(set(vals))}"))
-    if st["forged"]: host_findings.append(review_schema.finding("E_FIELD_OUT_OF_RANGE", "/items/evidence", f"答卷证据位置核对失败: {st['forged'][:4]}"))
+    item_records = [inherited[p] if p in inherited else {"field": p[0], "key": p[1], "status": "missing", "source": "inherited", "reason": missing_prior[p]} if p in missing_prior else st["verified"][p] if p in st["verified"] else {"field": p[0], "key": p[1], "status": "missing", "source": "current", "reason": st["failed_reason"].get(p, "omitted_from_answer")} for p in expected_pairs]
     shards, ev_manifest, shard_files, shard_probs = _build_evidence_shards(artifact, item_records, ev_root, max_shard_bytes=max_shard_bytes)
     host_findings.extend(shard_probs)
     final_items = [it for sh in shards for it in sh["items"]] if shard_probs else item_records
     missing = [r for r in final_items if r["status"] != "covered"]
-    host_findings.extend(review_schema.finding("E_FIELD_MISSING", f"/coverage/{r['field']}", f"应审项 {r['key']} 未覆盖（{r['reason']}）") for r in missing)
+    host_findings.extend(review_schema.finding("E_FIELD_MISSING", f"/coverage/{r['field']}", f"应审项 {r['key']} 未覆盖（{r['reason']}）") for r in missing if r.get("source") == "inherited")
+    for label, vals, path in (("未知/越界键", st["unknown"], "/items"), ("重复键", st["duplicate"], "/items"), ("跨分片冲突键", st["conflicts"], "/rubric")):
+        if vals: host_findings.append(review_schema.finding("E_FIELD_OUT_OF_RANGE", path, f"答卷含{label}: {sorted(set(vals))}"))
+    if st["forged"]: host_findings.append(review_schema.finding("E_FIELD_OUT_OF_RANGE", "/items/evidence", f"答卷证据位置核对失败: {st['forged'][:4]}"))
+    host_findings.extend(review_schema.finding("E_FIELD_MISSING", f"/coverage/{r['field']}", f"应审项 {r['key']} 未覆盖（{r['reason']}）") for r in missing if r.get("source") != "inherited")
     coverage: dict[str, Any] = {f: sorted(r["key"] for r in final_items if r["field"] == f and r["status"] == "covered") for f in review_schema.COVERAGE_FIELDS}
     if st["arch_lines"] is not None: coverage["lines"] = st["arch_lines"]
     ans_files, ans_manifest = {}, []
@@ -385,14 +386,14 @@ def run_document_review(
         host_findings.extend(dict(rf) for rf in _run_rubric(doc_type, mode, probe_rep, block, facts)["findings"] if rf.get("severity") == "block")
     final_ok = st["transport_ok"] and not host_findings and review_schema.conclusion_from_findings(base_findings) != "fail"
     final_conc = ("pass" if not base_findings else "pass-with-notes") if final_ok else "fail"
-    ctx = {"artifact": artifact, "doc_type": doc_type, "mode": mode, "stage": stage, "pins": pins, "materials": materials, "coverage": coverage, "base_findings": base_findings, "rubric": st["rubric"], "body_shards": body_shards, "exits": st["exits"], "ans_manifest": ans_manifest, "ev_manifest": ev_manifest, "shard_proofs": st["shard_proofs"], "ind_note": ind_note, "summary": summary, "at": at, "ev_root": ev_root, "upstream_lines": up_lines}
-    receipt, rec_path, rec_bytes, exec_path, exec_bytes, report, fail_path, fail_rep, fail_bytes = _assemble_bundle(ctx, ind_ok=all_ind if final_ok else False, verdict=final_conc, host_findings=host_findings)
+    ctx = {"artifact": artifact, "raw": raw, "facts": facts, "doc_type": doc_type, "mode": mode, "stage": stage, "pins": pins, "materials": materials, "coverage": coverage, "base_findings": base_findings, "rubric": st["rubric"], "body_shards": body_shards, "exits": st["exits"], "ans_manifest": ans_manifest, "ev_manifest": ev_manifest, "shard_proofs": st["shard_proofs"], "ind_note": ind_note, "summary": summary, "at": at, "ev_root": ev_root, "upstream_lines": up_lines}
+    receipt, report, bfiles, fail_path, fail_rep, fail_bytes = _assemble_bundle(ctx, ind_ok=all_ind if final_ok else False, verdict=final_conc, host_findings=host_findings)
     schema_probs, canonical = review_schema.validate_report(report)
     if schema_probs:
         host_findings.extend(schema_probs); final_ok, final_conc, canonical = False, "fail", b""
-        receipt, rec_path, rec_bytes, exec_path, exec_bytes, report, fail_path, fail_rep, fail_bytes = _assemble_bundle(ctx, ind_ok=False, verdict="fail", host_findings=host_findings)
+        receipt, report, bfiles, fail_path, fail_rep, fail_bytes = _assemble_bundle(ctx, ind_ok=False, verdict="fail", host_findings=host_findings)
     return DocReviewResult(
         ok=final_ok, verdict=final_conc, code=host_findings[0]["code"] if host_findings else ("" if final_ok else "E_MILESTONE_NOT_READY"),
         report=report, report_bytes=(canonical + b"\n") if canonical else b"", receipt=receipt, shards=tuple(shards),
-        files={**ans_files, **shard_files, exec_path: exec_bytes, rec_path: rec_bytes}, failure_path=fail_path, failure_report=fail_rep, failure_bytes=fail_bytes, findings=tuple(host_findings),
+        files={**ans_files, **shard_files, **bfiles}, failure_path=fail_path, failure_report=fail_rep, failure_bytes=fail_bytes, findings=tuple(host_findings),
     )

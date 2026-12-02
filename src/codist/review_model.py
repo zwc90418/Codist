@@ -226,6 +226,8 @@ def _draft_hash(
     if blk is None:
         return None
     if kind == "drawing":
+        if blk.get("schema") == "codist/drawing-json@1":
+            return None
         from .declarations import drawing_hash
 
         return drawing_hash({key: value for key, value in blk.items() if key != "drawing_hash"})

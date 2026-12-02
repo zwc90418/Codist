@@ -26,11 +26,11 @@ from typing import Any, Mapping, Sequence
 
 from . import (
     alignment, arch_impact, arch_model, arch_schema, checklist, clock, closure_model, closure_policy, debt_due,
-    drawing_parse, drawing_prd, drawing_schema, evidence_waiver, gate_adjudication, ledger_core, ledger_codes, ledger_shapes, ledger_store, ownership,
+    drawing_parse, drawing_prd, drawing_schema, evidence_waiver, gate_adjudication, gate_pairing, ledger_core, ledger_codes, ledger_shapes, ledger_store, ownership,
     plan_inputs, prd_consistency, ratchet_inputs, review_debt, run_debt, teaching, test_isolation,
-    waiver_manifest, waiver_receipt_model, waiver_snapshot,
+    waiver_manifest, waiver_receipt_model, waiver_snapshot, worker_receipt,
 )
-from .canonical import canonical_bytes, sha256_hex
+from .canonical import canonical_bytes, content_hash, sha256_hex
 from .drawing_codes import DRAWING_CODES
 from .entry_authority import FORWARD
 
@@ -202,29 +202,22 @@ def _l1_inputs(
         for task in block.get("tasks") or []:
             if not isinstance(task, Mapping):
                 continue
-            steps: dict[str, Mapping[str, Any]] = {}
+            steps: dict[str, tuple[Mapping[str, Any], Any]] = {}
             duplicates: list[str] = []
             for step in task.get("steps") or []:
                 run = step.get("run") if isinstance(step, Mapping) else None
-                if not isinstance(run, Mapping) or not isinstance(run.get("id"), str):
-                    continue
-                if run["id"] in steps:
-                    duplicates.append(run["id"])
-                steps[run["id"]] = run
+                if not isinstance(run, Mapping) or not isinstance(run.get("id"), str): continue
+                if run["id"] in steps: duplicates.append(run["id"])
+                steps[run["id"]] = (run, step.get("intent"))
             done = task.get("done_when") if isinstance(task.get("done_when"), Mapping) else {}
-            evidence = []
-            for evidence_id in done.get("evidence") or []:
-                if not isinstance(evidence_id, str):
-                    continue
-                run = steps.get(evidence_id)
-                evidence.append({
-                    "id": evidence_id,
-                    "cmd": run.get("cmd") if run else None,
-                    "expect_exit": run.get("expect_exit") if run else None,
-                    "expect_code": run.get("expect_code") if run else None,
-                })
+            evidence = [
+                {"id": eid, "cmd": run.get("cmd") if run else None, "expect_exit": run.get("expect_exit") if run else None,
+                 "expect_code": run.get("expect_code") if run else None, "intent": intent}
+                for eid in (done.get("evidence") or []) if isinstance(eid, str)
+                for run, intent in (steps.get(eid, (None, None)),)
+            ]
             tasks.append({"drawing": block.get("drawing_id"), "drawing_rev": block.get("revision"),
-                          "drawing_hash": block_hash, "task": task.get("task_id"),
+                          "drawing_hash": block_hash, "schema": block.get("schema"), "task": task.get("task_id"),
                           "evidence": evidence, "duplicate_step_ids": sorted(set(duplicates))})
     tasks.sort(key=lambda item: (str(item["drawing"]), str(item["task"])))
     prd_acs = {item.get("ac_id"): item for item in prd.get("acceptance") or []
@@ -232,36 +225,46 @@ def _l1_inputs(
     deferred_acs = closure_model.deferred_index(deferred, "ac_deferred", "ac_id")
     acs: list[dict[str, Any]] = []
     for ac_id in closure_model.milestone_acs(prd, req_ids)[1]:
-        node = prd_acs.get(ac_id) or {}
-        verify = node.get("verify") if isinstance(node.get("verify"), Mapping) else {}
+        verify = (node := prd_acs.get(ac_id) or {}).get("verify")
+        verify = verify if isinstance(verify, Mapping) else {}
         entry = deferred_acs.get(ac_id)
-        item: dict[str, Any] = {"ac_id": ac_id, "kind": verify.get("kind"),
-                                "deferred": entry is not None}
-        if entry is not None:
-            item.update({key: entry.get(key)
-                         for key in ("owner", "due_milestone", "destination")})
-        elif item["kind"] == "command":
-            item.update({"cmd": verify.get("cmd"), "expect_exit": verify.get("expect_exit"),
-                         "expect_code": verify.get("expect_code")})
+        item: dict[str, Any] = {"ac_id": ac_id, "kind": verify.get("kind"), "deferred": entry is not None}
+        if entry is not None: item.update({k: entry.get(k) for k in ("owner", "due_milestone", "destination")})
+        elif item["kind"] == "command": item.update({k: verify.get(k) for k in ("cmd", "expect_exit", "expect_code")})
         elif item["kind"] == "cases":
-            # REQ-116：声明原样带进 L1（按声明顺序），执行事实由 ``_run_cases`` 收集。
-            setup = verify.get("setup")
-            item["setup"] = [step for step in setup if isinstance(step, str)] \
-                if isinstance(setup, list) else []
-            cases = verify.get("cases")
-            item["cases"] = [
-                {"id": case.get("id"), "cmd": case.get("cmd"),
-                 "expect_exit": case.get("expect_exit"),
-                 "expect_code": case.get("expect_code")}
-                for case in (cases if isinstance(cases, list) else [])
-                if isinstance(case, Mapping)
-            ]
-        elif item["kind"] == "manual":
-            item["manual_status"] = checklist.manual_status(root, ac_id, milestone, today=today)
-        elif item["kind"] == "file":
-            item.update({"path": verify.get("path"), "contains": verify.get("contains")})
+            setup, cases = verify.get("setup"), verify.get("cases")
+            item["setup"] = [s for s in setup if isinstance(s, str)] if isinstance(setup, list) else []
+            item["cases"] = [{k: c.get(k) for k in ("id", "cmd", "expect_exit", "expect_code")} for c in (cases if isinstance(cases, list) else []) if isinstance(c, Mapping)]
+        elif item["kind"] == "manual": item["manual_status"] = checklist.manual_status(root, ac_id, milestone, today=today)
+        elif item["kind"] == "file": item.update({"path": verify.get("path"), "contains": verify.get("contains")})
         acs.append(item)
-    return {"milestone": milestone, "tasks": plan_inputs.apply_replay_basis(tasks, root, milestone), "acs": acs}
+    return {"milestone": milestone, "tasks": tasks, "acs": acs}
+
+
+def _read_bounded(root: Path, rel: str, limit: int = 65536) -> bytes:
+    path = ratchet_inputs.checked_path(root, rel)
+    if not path.is_file() or path.stat().st_size > limit: raise ValueError(f"unsafe or oversized path: {rel}")
+    return path.read_bytes()
+
+
+def _collect_red_evidence(root: Path, inputs: Mapping[str, Any], events: Sequence[Mapping[str, Any]], bases: Mapping[str, Mapping[str, Any] | None]) -> dict[str, dict[str, Any]]:
+    out, reader = {}, lambda rel, limit=65536: _read_bounded(root, rel, limit)
+    for task in inputs.get("tasks") or ():
+        if not (reds := gate_pairing.red_items_of(task)): continue
+        target = f"{task.get('drawing')}/{task.get('task')}"; rels, req_did = gate_pairing.receipt_candidates(events, target, bases.get(target))
+        receipt = None
+        for rel in rels:
+            try: parsed = json.loads(_read_bounded(root, rel, 1048576))
+            except (OSError, ValueError): continue
+            if isinstance(parsed, Mapping): receipt = parsed; break
+        if receipt is None: continue
+        rsha, rdid = content_hash(receipt), gate_pairing.resolved_dispatch_id(receipt, req_did, bases.get(target), target)
+        for item in reds:
+            for rg in gate_pairing.receipt_gate_candidates(receipt, item):
+                try: verified, err = worker_receipt._verify_red_evidence(root, target, item, f"dispatch/{target}/code-bundle.json", rg, read=reader)
+                except (OSError, ValueError, KeyError, TypeError): continue
+                if verified is not None and err is None: out[f"{target}/{item['id']}"] = gate_pairing.red_evidence_record(task=task, item=item, dispatch_id=rdid, receipt_sha256=rsha, actual_exit=rg["exit_code"], output_sha256=verified[1], evidence_path=verified[0]); break
+    return out
 
 
 def _argv(cmd: Any) -> list[str] | None:
@@ -1197,7 +1200,9 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
     l0 = closure_model.l0_closure({"milestone": milestone, "requirement_milestone": plan["requirement_milestone"]}, prd, blocks, deferred)
     inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids, today=today)
     results = _run_evidence(inputs, root, source_root=original, check_identity=check_identity)
-    l1_gaps = (unreachable_gaps := closure_model.unreachable_ac_gaps(unreachable)) + closure_model.l1_closure(inputs, results)
+    task_bases = closure_policy.extract_task_bases(events)
+    results["red_evidence"] = _collect_red_evidence(original, inputs, events, task_bases)
+    l1_gaps = (unreachable_gaps := closure_model.unreachable_ac_gaps(unreachable)) + closure_model.l1_closure(inputs, results, task_bases=task_bases)
     l1_green = not any(item.get("gap") for item in l1_gaps)
     findings = l0 + l1_gaps + teaching.closure_gaps(root, milestone, now=now) + check_debt_tables(root, milestone, events=events, today=today)
     findings.extend(check_align_retires(root, milestone, prd, blocks, results["acs"], events=events, strict=strict,
@@ -1218,7 +1223,7 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
     entries = closure_model.evidence_entries(inputs, results, deferred, findings)
     base_summary = [portable(row) for row in closure_model.summary_entries(entries)]
     columns = closure_model.three_column_report(base_summary, waived, closure_model.r1_exceptions(plan_inputs.load_debt_tables(root)))
-    policy_columns = closure_policy.evaluate_two_columns(inputs, results, task_bases=closure_policy.extract_task_bases(events), evaluate_l1=closure_model.l1_closure, extra_l1_findings=unreachable_gaps, normalize=portable)
+    policy_columns = closure_policy.evaluate_two_columns(inputs, results, task_bases=task_bases, evaluate_l1=closure_model.l1_closure, extra_l1_findings=unreachable_gaps, normalize=portable)
     summary = [portable(row) for row in closure_model.decision_summary(base_summary, columns, adjudicated)]
     return {
         "milestone": milestone, "findings": findings, "columns": columns, "policy_columns": policy_columns, "adjudicated": adjudicated,
