@@ -2759,3 +2759,16 @@ DRW-0060/T01 仍等 0058 定案（共享 `ledger_shapes`/`ledger_store`）。
 - 顺带核实：`F:\codist` 字面量只出现在 `dispatch/`（1046 文件）与 `run/`（153 文件），`src`/`tests`/`arch`/`prd`/`ledger`/`drawings`/`scripts` 一处都没有 —— 代码与门禁可移植，换盘符不影响跑测。
 - `dispatch/M10/HANDOFF-SUPERVISOR-r4.md`：交接书，含 13 条本班新坑（P24 预登记 ARCH 模块、P25 planned 已落盘必须转 existing、P26 里程碑收口后 `ratchet.allocated` 失效、P27 `drawing amend --apply` 四条件、P28 dry-run 三件套、P30 连续 fail 要先调查、P34 `--now` 是日期、P35 急债不可豁免且 `_authorization` 归 T02 等）。
 - 本批**未移动、未删除任何文件**；`drawings/DRW-0056.rev1.json` 与 `drawings/archive/DRW-0056.rev1.md` 这对陈旧产物仍在原地，等来源确认后再处置。
+
+
+## 2026-12-03T02:15 换机后首轮：会话索引恢复 + plan rev39 重钉 + T04 续跑
+
+- 操作员执行 
+estore_index.ps1 后，workspace.json 为 F:\codist 178 条 / 177 已归档 / 仅 session-cae8b986 未归档；备份 workspace.json.pre-repair-20261203-015414 在 storages 下。正文 257 个目录未动。
+- **plan rev39 已确认**（milestones.confirmed seq 1649）：只把 ARCH pin 从 rev66 重钉到 rev69（hash 99d5077c…），拓扑、PRD pin、REQ 划分不变；
+eviews/MILESTONES.rev39.placeholder.json 已按新 plan digest 生成；docs/PROGRESS.md 已 plan --write。
+- **督导进程尝试（只做 dry-run，未起真实循环）**：codist.supervisor dry-run --ticks 6 --json 第 1 tick ctivate_task DRW-0059/T01、第 2 tick dispatch T01，而 codist.next 的目标是 **T04**；current_task=null。同时 
+un/supervisor/last-run.err 留有旧的 budget BOM/UnboundLocalError: pay 崩溃，supervisor.lock 是 2026-11-29 的 pid 38864（已不在）。结论：当前 supervisor 不具备可靠派工条件，直接按 
+ext 派 T04，不修 supervisor 状态、不启用宿主 Goal。
+- **T04 续跑已派**：dispatch/DRW-0059/T04/prompt-repair.md（带“当前树是未受理 WIP、先复述、状态文件已存在、review_checks 红属 0056/T02 不在写集”的续跑说明），agy gemini-4-neon-high / high / accept-edits，回执 dispatch/DRW-0059/T04/agy-r1.md，后台作业 pwsh-8402f759aa9f434e。
+- 接下来按回执验收：6 条 	est_supervisor_bundle_state + 	est_supervisor_bundle/wake 回归、三个文件行数、rch check（只允许既有 1 红）、写集与 must_not；然后 0058/T02、0056/T02、0060/T01 按 next 顺序。
