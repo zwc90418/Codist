@@ -1,0 +1,59 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10A"
+    ],
+    "modules": [
+      "evidence_waiver"
+    ]
+  },
+  "at": "2026-12-01T16:16:41+08:00",
+  "capability_ref": "operator@2026-12-01T13:39+08:00:ac223-contract-forward",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "7200f522ef21a5d7f1c60ff1b151160d38770f7b2725aee75f6b3000990d72c2",
+        "revision": 59
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "c3af0d12b9ca600720590face43da450190d2368c198e8faaa02e28de82f8b66",
+        "revision": 60
+      },
+      "modules": {
+        "added": [
+          "evidence_waiver"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "4f56aeb124c1d3e13793e427d556a92abaa5659c7cd1395383549af8cc8d6f20",
+    "summary": "ARCH rev60：把 test_isolation/supervisor_close_packet/closure_debt 转正为 existing，并预登记 planned 模块 evidence_waiver（AC-211 豁免验真单一权威）；层、层间边、ADR、技术选型与既有模块归属未动",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 60,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "新增模块是 planned、尚未落盘也没有已注册图纸引用；三个转正模块只在文件已落盘后改状态，受影响集合里没有既有组件；按 minor 处理，收口时由 M10A 自身重钉覆盖",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

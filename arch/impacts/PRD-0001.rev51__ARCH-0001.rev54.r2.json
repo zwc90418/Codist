@@ -1,0 +1,108 @@
+{
+  "affected": {
+    "components": [
+      "adapters",
+      "agent-channels",
+      "closure",
+      "dispatch",
+      "gates",
+      "ledger",
+      "ownership",
+      "plan",
+      "spec-drawing",
+      "spec-prd",
+      "spec-sources",
+      "submit-gate",
+      "tooling"
+    ],
+    "drawings": [
+      "DRW-0001",
+      "DRW-0002",
+      "DRW-0021"
+    ],
+    "milestones": [
+      "M10A"
+    ],
+    "modules": [
+      "_ledger_recover",
+      "activation",
+      "arch_headroom",
+      "channel_probe",
+      "checklist",
+      "closure",
+      "decision",
+      "declarations",
+      "dispatch",
+      "doctor",
+      "drawing",
+      "drawing_codes",
+      "drawing_relations",
+      "drawing_schema",
+      "dry_run",
+      "dsh_bridge",
+      "ledger",
+      "ledger_codes",
+      "ledger_core",
+      "ledger_store",
+      "milestones",
+      "ownership",
+      "plan",
+      "plan_model",
+      "portability",
+      "prd",
+      "prd_checks",
+      "prd_revision",
+      "scope_drift",
+      "sources",
+      "submit",
+      "teaching"
+    ]
+  },
+  "at": "2026-11-30T14:02:01+08:00",
+  "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "6e05b152344a5a1e052ceceab3ed9ac840b433756118caafd287ed2a9b2edbc1",
+        "revision": 53
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "0593bc1cf3de009c1dbbd08c3a609db92f769c21953d74b2a081aa7b3e001ffb",
+        "revision": 54
+      },
+      "modules": {
+        "added": [
+          "arch_headroom"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "c93606a53515f3aca6fed3ca4876498c0899eaff7698f8e336c81f63b66a32eb",
+    "summary": "ARCH rev54 把 arch_headroom 声明为 planned（M10A 第二张图 DRW-0049 的落点），无棘轮增长、无层/ADR/技术变更",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 54,
+    "prd_id": "PRD-0001",
+    "prd_rev": 51
+  },
+  "rationale": "affected 取 PRD 候选集下限：rev54 只增一行 modules 与 target_state 落点，不改变任何既有模块、层与图纸归属；记录只为把该对纳入可判状态",
+  "revision": 2,
+  "schema": "codist/impact@1"
+}

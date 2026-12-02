@@ -1,0 +1,104 @@
+{
+  "affected": {
+    "components": [
+      "adapters",
+      "agent-channels",
+      "closure",
+      "dispatch",
+      "gates",
+      "ledger",
+      "ownership",
+      "plan",
+      "spec-drawing",
+      "spec-prd",
+      "spec-sources",
+      "submit-gate",
+      "tooling"
+    ],
+    "drawings": [
+      "DRW-0001",
+      "DRW-0002",
+      "DRW-0021"
+    ],
+    "milestones": [
+      "M10A"
+    ],
+    "modules": [
+      "_ledger_recover",
+      "activation",
+      "arch_headroom",
+      "channel_probe",
+      "checklist",
+      "closure",
+      "decision",
+      "declarations",
+      "dispatch",
+      "doctor",
+      "drawing",
+      "drawing_codes",
+      "drawing_relations",
+      "drawing_schema",
+      "dry_run",
+      "dsh_bridge",
+      "ledger",
+      "ledger_codes",
+      "ledger_core",
+      "ledger_store",
+      "milestones",
+      "ownership",
+      "plan",
+      "plan_model",
+      "portability",
+      "prd",
+      "prd_checks",
+      "prd_revision",
+      "scope_drift",
+      "sources",
+      "submit",
+      "teaching"
+    ]
+  },
+  "at": "2026-11-30T15:41:06+08:00",
+  "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "0593bc1cf3de009c1dbbd08c3a609db92f769c21953d74b2a081aa7b3e001ffb",
+        "revision": 54
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "e8b85d57a60d9e298950e233d431287ee3b581196f35ba978dd11c68c342221b",
+        "revision": 55
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "c4675f6ba5f2a9ee4be4d67f63a062b420c80ce82ab47f73a5be6e86e96bb29d",
+    "summary": "ARCH rev55：arch_headroom 由 planned 转 existing，棘轮基线结算到实测（T01 自我增长在机制之前）",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 55,
+    "prd_id": "PRD-0001",
+    "prd_rev": 51
+  },
+  "rationale": "affected 沿用 rev54 的 PRD 候选集下限：本版只改一个模块的 status 与棘轮快照，不新增组件、模块或图纸归属",
+  "revision": 2,
+  "schema": "codist/impact@1"
+}

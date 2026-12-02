@@ -1049,6 +1049,259 @@
         "path": "arch/ARCH-0001.rev48.md",
         "sha256": "75c5a805f87e0aea00ca96cb6c3c6bd6873d510ff1bb1d27021c0bf21c0f2cdb"
       }
+    },
+    {
+      "arch_hash": "df32f2461d22c437c1f479da2f5b18557e909fa81a67a0664b232aba95ff428e",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-29T22:18:49+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-29:m10-scope-v2#ARCH49",
+        "reason": "M10 开工（操作员 2026-11-29 拍板 m10-scope-v2）：① PRD pin 由 rev47 换到 rev48；② 新增 planned 模块 grant / review_docs / rebind / inbox；③ 19 条新 REQ 分派给 8 个既有组件，使 (PRD rev48, ARCH rev49) 的冲击锥可判；④ target_state 增 M10 行。层、层间边、ADR、technology、build_buy、current_state、gaps、migrations 零改动。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "7c555eacf96c7bb36dcf2fcce81f4fd011a0bb5a2e02b7cec97b344de7453452",
+        "id": "PRD-0001",
+        "rev": 48
+      },
+      "revision": 49,
+      "rollback_of": null,
+      "seq": 1291,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev49.md",
+        "sha256": "a62caf1104020b140228fb5ee053adb5c59b76f19ffca0a8259cb1edc055ccb1"
+      }
+    },
+    {
+      "arch_hash": "8c870e2cac9357a6a1ffb766de12cc34810de2db39b6463f2187eb85736633ff",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-29T22:49:06.254913+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-29:m10-rev49#ARCH50",
+        "reason": "M10 首图前置：仅跟 PRD rev49 pin，模块、依赖与棘轮内容不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "0f4bd188cbe6487781b08d3480b4baba457d36a8e96f7a758c5e536274f3e0ac",
+        "id": "PRD-0001",
+        "rev": 49
+      },
+      "revision": 50,
+      "rollback_of": null,
+      "seq": 1296,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev50.md",
+        "sha256": "7f066d5ee1dac08746d4c0771701287515d8532a4b2431bc222d5234076e91a0"
+      }
+    },
+    {
+      "arch_hash": "ee985ddfd8ba3e0acf971091ff307c8c5c60189f4bddc03a92236645275257a6",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-29T23:14:09.615924+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-29:m10-rev50#ARCH51",
+        "reason": "M10 首图前置：仅跟 PRD rev50 pin，模块、依赖与棘轮内容不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "80932ec424990efd426b1860854da3ccac3380281c031cf5b57d75b5412b920f",
+        "id": "PRD-0001",
+        "rev": 50
+      },
+      "revision": 51,
+      "rollback_of": null,
+      "seq": 1301,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev51.md",
+        "sha256": "e5e65e333999fe28aaa5e1af79b11bd659599f8fea8fd2a6ba1398e0f4f49134"
+      }
+    },
+    {
+      "arch_hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-29T23:39:01.467451+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-29T23:31+08:00:prd51-follow-pin#ARCH52",
+        "reason": "M10 合同跟版：钉 PRD rev51，review 认领 M10B 的 REQ-202；模块、依赖和棘轮不变。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
+        "id": "PRD-0001",
+        "rev": 51
+      },
+      "revision": 52,
+      "rollback_of": null,
+      "seq": 1306,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev52.md",
+        "sha256": "3646a4ad18b8f571d5cf9a0a8247ad062a74f77efd44694da6faeedd16db0716"
+      }
+    },
+    {
+      "arch_hash": "6e05b152344a5a1e052ceceab3ed9ac840b433756118caafd287ed2a9b2edbc1",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-30T10:51:21+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+        "reason": "M10A 收口前：棘轮冻结到实测 + M10A 已交付模块 grant 转正"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
+        "id": "PRD-0001",
+        "rev": 51
+      },
+      "revision": 53,
+      "rollback_of": null,
+      "seq": 1394,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev53.md",
+        "sha256": "702607f21354f47c463447d31015c6362e3700a325984dcdcb4e79e79b1d1162"
+      }
+    },
+    {
+      "arch_hash": "0593bc1cf3de009c1dbbd08c3a609db92f769c21953d74b2a081aa7b3e001ffb",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-30T14:00:35+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+        "reason": "M10A 第二张图（REQ-184 / AC-210）：声明 arch_headroom 为 planned；不含棘轮增长"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
+        "id": "PRD-0001",
+        "rev": 51
+      },
+      "revision": 54,
+      "rollback_of": null,
+      "seq": 1396,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev54.md",
+        "sha256": "cc4d758df23d0336d60e4306e680cb2882e85df1c35bcf75cdd7eb67e56352d5"
+      }
+    },
+    {
+      "arch_hash": "e8b85d57a60d9e298950e233d431287ee3b581196f35ba978dd11c68c342221b",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-30T15:40:38+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+        "reason": "M10A 第二张图：arch_headroom 转正 + 棘轮基线结算到实测（T01 自我增长在机制存在之前）"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
+        "id": "PRD-0001",
+        "rev": 51
+      },
+      "revision": 55,
+      "rollback_of": null,
+      "seq": 1423,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev55.md",
+        "sha256": "cd8a6d94bbeb4f68d85436cdebfac200e7dbc03852c268642e3dbd437091ac4f"
+      }
+    },
+    {
+      "arch_hash": "ccdb6250351d35d692faeffae1de8762749ff3ce075d127e412966cf25eaaac2",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-11-30T17:45:08+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+        "reason": "M10A DRW-0049/T04：棘轮基线结算到实测（先批后用机制无法为已增长的文件补记分配）"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
+        "id": "PRD-0001",
+        "rev": 51
+      },
+      "revision": 56,
+      "rollback_of": null,
+      "seq": 1467,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev56.md",
+        "sha256": "7c80da223841ac5ec5c6a7d18aa028638ea721354ffef2367c7a03e2d86bef92"
+      }
+    },
+    {
+      "arch_hash": "be0257f77b7767de20e55d6b1bb30f1e66c4d157bb4afaefff85426558f77978",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-01T08:34:25+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-01T08:15+08:00:m10b-doc-review-req",
+        "reason": "M10B 开工前：棘轮基线结算到实测（先批后用机制无法为已增长文件补记分配）+ 重钉 PRD rev52"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 57,
+      "rollback_of": null,
+      "seq": 1517,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev57.md",
+        "sha256": "4097a319e95590378c1a2a85016b2b96a7a1f72ca88efcc841fd7945e495db92"
+      }
+    },
+    {
+      "arch_hash": "2fc9ee9f732116d53e579631b042edd75001fc6b95ec12a3db0f02a9e6605f19",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-01T09:50:33+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-01T08:15+08:00:m10b-doc-review-req",
+        "reason": "DRW-0057/T01：rebind 与 drawing_rituals 落盘后按 arch_model 完整性检查转正为 existing"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 58,
+      "rollback_of": null,
+      "seq": 1526,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev58.md",
+        "sha256": "f5a1d2f334a2dfc363fa057ba1f52319cf78b826dd225a05ecb2d9d8f54cac41"
+      }
+    },
+    {
+      "arch_hash": "7200f522ef21a5d7f1c60ff1b151160d38770f7b2725aee75f6b3000990d72c2",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-01T10:17:56+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-01T08:15+08:00:m10b-doc-review-req",
+        "reason": "DRW-0057/T02–T03：预登记 test_isolation/supervisor_close_packet/closure_debt 为 planned，避免施工期 arch check 误红"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 59,
+      "rollback_of": null,
+      "seq": 1527,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev59.md",
+        "sha256": "cc0cfcdcde3542355b73a5ef51023ad6a135a7869717b5ce9a8cf960c8b9251d"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

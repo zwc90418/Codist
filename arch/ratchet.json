@@ -11,12 +11,16 @@
     "lines": 489,
     "owner": "supervisor"
   },
+  "src/codist/channel_adapter.py": {
+    "lines": 475,
+    "owner": "supervisor"
+  },
   "src/codist/checklist.py": {
     "lines": 1222,
     "owner": "supervisor"
   },
   "src/codist/closure.py": {
-    "lines": 1438,
+    "lines": 1476,
     "owner": "supervisor"
   },
   "src/codist/closure_model.py": {
@@ -28,11 +32,11 @@
     "owner": "supervisor"
   },
   "src/codist/doctor.py": {
-    "lines": 1065,
+    "lines": 1380,
     "owner": "supervisor"
   },
   "src/codist/drawing.py": {
-    "lines": 1519,
+    "lines": 1650,
     "owner": "supervisor"
   },
   "src/codist/drawing_arch_pin.py": {
@@ -75,20 +79,24 @@
     "lines": 644,
     "owner": "supervisor"
   },
+  "src/codist/flow_model.py": {
+    "lines": 413,
+    "owner": "supervisor"
+  },
   "src/codist/impact.py": {
     "lines": 613,
     "owner": "supervisor"
   },
   "src/codist/ledger_core.py": {
-    "lines": 978,
+    "lines": 1104,
     "owner": "supervisor"
   },
   "src/codist/ledger_shapes.py": {
-    "lines": 443,
+    "lines": 580,
     "owner": "supervisor"
   },
   "src/codist/ledger_store.py": {
-    "lines": 499,
+    "lines": 413,
     "owner": "supervisor"
   },
   "src/codist/milestones.py": {
@@ -96,11 +104,11 @@
     "owner": "supervisor"
   },
   "src/codist/next.py": {
-    "lines": 641,
+    "lines": 637,
     "owner": "supervisor"
   },
   "src/codist/next_model.py": {
-    "lines": 409,
+    "lines": 407,
     "owner": "supervisor"
   },
   "src/codist/ownership.py": {
@@ -136,11 +144,11 @@
     "owner": "supervisor"
   },
   "src/codist/review.py": {
-    "lines": 2102,
+    "lines": 2090,
     "owner": "supervisor"
   },
   "src/codist/review_channel.py": {
-    "lines": 1415,
+    "lines": 1402,
     "owner": "supervisor"
   },
   "src/codist/review_checks.py": {
@@ -148,7 +156,7 @@
     "owner": "supervisor"
   },
   "src/codist/review_debt.py": {
-    "lines": 1988,
+    "lines": 1985,
     "owner": "supervisor"
   },
   "src/codist/review_model.py": {
@@ -164,7 +172,7 @@
     "owner": "supervisor"
   },
   "src/codist/review_schema.py": {
-    "lines": 976,
+    "lines": 974,
     "owner": "supervisor"
   },
   "src/codist/review_store.py": {
@@ -181,6 +189,18 @@
   },
   "src/codist/submit.py": {
     "lines": 712,
+    "owner": "supervisor"
+  },
+  "src/codist/supervisor_converge.py": {
+    "lines": 412,
+    "owner": "supervisor"
+  },
+  "src/codist/supervisor_judge.py": {
+    "lines": 706,
+    "owner": "supervisor"
+  },
+  "src/codist/worker.py": {
+    "lines": 464,
     "owner": "supervisor"
   }
 }

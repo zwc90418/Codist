@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "path": "src/codist/grant.py",
+    "line": 136,
+    "owner": "supervisor",
+    "reason": "self.now 是 GrantCli 构造时注入的可调用时钟（默认 clock.utc_now），不是隐式系统时钟读取；按调用形态判属误报",
+    "due": "M10B@2027-03-31"
+  }
+]

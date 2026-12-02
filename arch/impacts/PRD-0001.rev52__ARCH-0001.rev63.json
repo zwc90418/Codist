@@ -1,0 +1,59 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10A"
+    ],
+    "modules": [
+      "waiver_snapshot"
+    ]
+  },
+  "at": "2026-12-02T01:04:37+08:00",
+  "capability_ref": "operator@2026-12-02T01:00+08:00:ac211-snapshot-rerun",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "e189b4273c0753fb8cdd07af90c77770c29e5696707f74c41744d7eaa9a5587d",
+        "revision": 62
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "90c153f8a49215a2abf15a18427e7abbb7ac31230f2122ad0a829aacd64b9019",
+        "revision": 63
+      },
+      "modules": {
+        "added": [
+          "waiver_snapshot"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "c84ec54bbaa40bb4278098d8b4ffabdd8f949850a8acf6b26cb94389e5d871ac",
+    "summary": "ARCH rev63：按操作员选定的 A 方案预登记 planned 模块 waiver_snapshot（domain，树快照身份与全树比对），并把已落盘的 waiver_manifest 转正为 existing；层、层间边、ADR、技术选型与既有模块归属未动",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 63,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "新模块是 planned、尚未落盘也无已注册图纸引用；转正只改已落盘文件的状态；受影响集合里没有既有组件，按 minor 处理，收口时由 M10A 自身重钉覆盖",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
