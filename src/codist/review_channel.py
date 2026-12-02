@@ -7,7 +7,7 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
-from . import channel_probe, clock, process_tree, review_lenses
+from . import channel_probe, clock, process_tree, review_lenses, review_transport
 from .codes import CODE_REVIEW_FINDING_CODES, is_known
 CONFIG_NAME, REUSE_NAME, CLOCK_NAME, REPORT_DIR, FAILED_SUFFIX = "reviewers.json", "review-reuse.json", "review-clock.json", "reviews", ".review.failed.json"
 CONFIG_SCHEMA, REUSE_SCHEMA, CLOCK_SCHEMA, FAILED_SCHEMA, PROBE_PLAN_SCHEMA = "codist/reviewers@1", "codist/review-reuse@1", "codist/review-clock@1", "codist/review.failed@1", "codist/review-probe@1"
@@ -665,67 +665,38 @@ def _extract_lenses(raw: bytes, *, strict_shape: bool = False, ctx: dict[str, An
     if found: return found, ""
     detail = scan_err or "非合法 JSON 且未找到包含 biz/break/arch 三栏的对象"
     return None, f"bytes={len(raw)} {detail} preview={_trim_utf8(text, 120)!r}"
-def _readonly_proof(group: dict[str, Any], index: int) -> dict[str, Any]:
-    argv = group.get("argv", ())
-    switches = {b for a, b in zip(argv, (*argv[1:], "")) if a in ("-s", "--sandbox")}
-    switches.update(arg.partition("=")[2] for arg in argv if arg.startswith("--sandbox="))
-    proof = ("argv" if switches == {"read-only"} or (not switches and "--read-only" in argv)
-             else "declared" if not switches and group.get("read_only") is True else None)
-    if not proof or group.get("channel") == "dsh":
-        raise review_lenses.LensError(review_lenses.INVALID, "/reviewer/channel", "组缺可用的只读执行凭据；给支持只读的组配置 read_only: true 或只读 argv")
-    return {"provider": group["provider"], "model": group["model"], "group_index": index, "read_only": proof}
-def review_once(groups, probe_result, prompt, execute, request, *, evaluate=None):
+_readonly_proof = review_transport.readonly_proof
+_ANSWER_SOURCES = frozenset({"verified_output", "output_file", "output_receipt", "stdout_message", "stdout_message_receipt", "agy_result", "agy_assistant", "stdout"})
+def _split_outputs(items) -> tuple[list[tuple[str, bytes]], list[str]]:
+    cands = [(s, b) for s, b in items if s in _ANSWER_SOURCES]
+    diags = [(f"{s}: {m}" if (m := _trim_utf8(b.decode("utf-8", errors="replace"), 120)) else s) for s, b in items if s not in _ANSWER_SOURCES]
+    return cands, diags
+def _transport_io(execute=None, request=None) -> review_transport.TransportIO:
     from . import channel_adapter
-    primary_group, primary_proof = review_lenses.readonly_group(groups, probe_result)
+    exec_fn = channel_adapter.execute if execute is None else execute
+    return review_transport.TransportIO(
+        execute=exec_fn, request=channel_adapter.ExecRequest if request is None else request,
+        read_outputs=lambda ch, res, *, root, max_bytes: _split_outputs(channel_adapter.read_channel_outputs(ch, res, root=root, max_bytes=max_bytes)),
+        read_file=channel_adapter.read_bounded_file, summarize_error=channel_adapter.result_summary,
+        probe_fallback=(lambda grp: channel_adapter._default.probe(grp).attempts[0]) if exec_fn is channel_adapter.execute else None,
+    )
+def readonly_transport(groups, probe_result, prompt, decode, execute=None, request=None, *, answer_file=None, max_bytes=review_lenses.MAX_ANSWER_BYTES, log_tag="review_channel"):
+    return review_transport.run_readonly(groups, probe_result, prompt, decode, _transport_io(execute, request), answer_file=answer_file, max_bytes=max_bytes, log_tag=log_tag)
+def review_once(groups, probe_result, prompt, execute, request, *, evaluate=None):
     evaluator = _resolve_evaluator(prompt, evaluate)
-    primary_idx = primary_proof["group_index"]
-    chosen_kind = (probe_result.get("actual_group") or {}).get("kind", "") if isinstance(probe_result, dict) else ""
-    primary_rank = (primary_group.get("priority", 10**9), primary_idx)
-    ordered = [(primary_idx, primary_group, primary_proof)] + [
-        (i, g, None) for i, g in sorted(enumerate(groups), key=lambda it: (it[1].get("priority", 10**9), it[0]))
-        if i != primary_idx and (g.get("priority", 10**9), i) > primary_rank
-    ]
-    pure_fixture = chosen_kind == "fixture" and all(g.get("channel") == "fake" for _, g, _ in ordered)
-    if pure_fixture: ordered = ordered[:1]
-    failures: list[dict[str, Any]] = []; fb_probes: list[dict[str, Any]] = []
-    def _record_fail(idx: int, grp: dict[str, Any], reason: str) -> None:
-        failures.append({"group_index": idx, "priority": grp.get("priority"), "channel": _trim_utf8(str(grp.get("channel") or ""), 32), "provider": _trim_utf8(str(grp.get("provider") or ""), 48), "model": _trim_utf8(str(grp.get("model") or ""), 64), "reason": _trim_utf8(reason, 180)})
-    def _tag(item: dict[str, Any]) -> str: return f"priority={item['priority']} {item['channel']}/{item['provider']}/{item['model']}"
-    for idx, group, proof in ordered:
-        channel_name = str(group.get("channel") or "")
-        if proof is None:
-            try: proof = _readonly_proof(group, idx)
-            except review_lenses.LensError as exc: _record_fail(idx, group, f"只读校验未过：{exc.detail}"); continue
-            if execute is channel_adapter.execute:
-                attempt = channel_adapter._default.probe(group).attempts[0]
-                fb_probes.append({"group_index": idx, "name": f"group-{idx + 1}", "config_source": "agents", "provider": _trim_utf8(str(group.get("provider") or ""), 48), "model": _trim_utf8(str(group.get("model") or ""), 64), "ok": attempt.ok, "latency_ms": attempt.latency_ms, "reason": attempt.reason})
-                if not attempt.ok: _record_fail(idx, group, f"回退探针失败：{attempt.reason or 'probe_failed'}"); continue
-        with tempfile.TemporaryDirectory(prefix="codist-review-") as directory:
-            log_dir, path = Path(directory), Path(directory) / review_lenses.ANSWER_FILE
-            raw_prompt = prompt(str(path)); snap_ctx, is_delta = _prompt_context(raw_prompt)
-            exec_result = execute(group, request(log_dir.name, _readonly_prompt(raw_prompt, str(path), channel_name), log_dir, read_only=True))
-            if exec_result is not None and not getattr(exec_result, "ok", True): _record_fail(idx, group, f"执行失败：{channel_adapter.result_summary(exec_result, root=log_dir)}"); continue
-            candidates = list(channel_adapter.read_channel_outputs(channel_name, exec_result, root=log_dir, max_bytes=review_lenses.MAX_ANSWER_BYTES))
-            if channel_name not in ("codex", "agy") and (file_raw := channel_adapter.read_bounded_file(path, root=log_dir, limit=review_lenses.MAX_ANSWER_BYTES)) is not None: candidates.append((review_lenses.ANSWER_FILE, file_raw))
-            diags: list[str] = []
-            for source, raw in candidates:
-                extracted, problem = _extract_lenses(raw, strict_shape=not pure_fixture, ctx=snap_ctx, is_delta=is_delta, evaluator=evaluator)
-                if extracted is not None:
-                    if failures:
-                        proof = {**proof, "fallback_from": [item["group_index"] for item in failures]}
-                        if isinstance(probe_result, dict):
-                            probe_result.setdefault("initial_group_index", primary_idx); probe_result.setdefault("initial_group", probe_result.get("actual_group"))
-                            probe_result["actual_group_index"] = idx
-                            probe_result["actual_group"] = {**_channel_view({**group, "kind": channel_name}, idx), "group_id": channel_probe.group_id({"vendor": str(group.get("provider") or ""), "model": str(group.get("model") or ""), "effort": str(group.get("effort") or ""), "channel": channel_name})}
-                            probe_result["fallback"] = failures[:MAX_GROUPS]
-                            if fb_probes: probe_result["fallback_probes"] = fb_probes[:MAX_GROUPS]
-                        print(f"[review_channel] fallback to priority={group.get('priority')} {channel_name}/{group.get('model')} after {len(failures)} failed channel(s): {failures[-1]['reason']}", file=sys.stderr)
-                    return extracted, proof
-                diags.append(f"{source}: {problem}")
-            _record_fail(idx, group, "；".join(diags[:2]) if diags else "无通道输出且未写入 lens-answer.json(0B)")
-    if isinstance(probe_result, dict) and fb_probes: probe_result["fallback_probes"] = fb_probes[:MAX_GROUPS]
-    summary = "；".join(f"[{_tag(item)}] {item['reason']}" for item in failures)
-    raise review_lenses.LensError(review_lenses.MISSING, "/lenses", f"通道没提供结构化作答（已尝试 {len(failures)} 路全部失败）：{summary}")
+    strict_shape = not review_transport.is_pure_fixture(groups, probe_result)
+    state: dict[str, Any] = {"ctx": None, "delta": False}
+    def _build_prompt(channel_name: str, answer_path: str) -> str:
+        raw_prompt = prompt(answer_path)
+        state["ctx"], state["delta"] = _prompt_context(raw_prompt)
+        return _readonly_prompt(raw_prompt, answer_path, channel_name)
+    def _decode(raw: bytes) -> tuple[bytes | None, str]:
+        return _extract_lenses(raw, strict_shape=strict_shape, ctx=state["ctx"], is_delta=state["delta"], evaluator=evaluator)
+    result = readonly_transport(groups, probe_result, _build_prompt, _decode, execute, request, answer_file=review_lenses.ANSWER_FILE, max_bytes=review_lenses.MAX_ANSWER_BYTES)
+    if result.ok:
+        assert result.proof is not None
+        return result.answer, result.proof
+    raise review_lenses.LensError(review_lenses.MISSING, "/lenses", f"通道没提供结构化作答（已尝试 {len(result.failures)} 路全部失败）：{result.summary}")
 def verify_run_channel(text, proof):
     probe = json.loads(text.partition("```json\n")[2].partition("\n```")[0])["probe"]
     choice = probe["actual_group"]
