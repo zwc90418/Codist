@@ -2739,3 +2739,12 @@ DRW-0060/T01 仍等 0058 定案（共享 `ledger_shapes`/`ledger_store`）。
 **并行**：DRW-0058/T02（A3/A4/A6）仍在跑（作业 `pwsh-fc6c35c20c774e2c`）。DRW-0060/T01 继续排队（等 `ledger_shapes`/`ledger_store` 空闲）。
 
 **四禁区复核**：本批只加 M10B 内的模块与任务，不改 PRD/ARCH 的层、层边、ADR、技术选型；不收窄任何验收；未豁免 P2、未动 REQ-39、无 argue。
+
+
+## 2026-12-02T14:40 暂停：操作员重启电脑（施工轮主动停机，现场已交接）
+
+操作员要求重启前暂停。三条施工线（0058/T02、0059/T04、0056/T02 修复）均在第 1–2 轮被主动终止，**无 `report.md`、无交付**，全部按未开工处理。账本 `ledger verify --full` exit 0，`last_seq=1648`、`last_hash=62ad8e36…`；工作树保留三条线的未受理 WIP（清单见 `dispatch/M10/PAUSE-2026-12-02.md`）。
+
+另记一处待查：`drawings/DRW-0056.rev1.json` + `drawings/archive/DRW-0056.rev1.md`（2026-12-01T20:50，`arch.revision=67`）属陈旧候选，账本无对应 amend 事件，**不得注册、不得提交**；重启后先定来源，若为 worker 越权跑 `drawing amend` 需记违规。
+
+重启后按 `PAUSE-2026-12-02.md` §重启后第一步 执行：先验账本 head 1648，再按线路清 WIP 并重派三份 prompt；DRW-0060/T01 保持排队。
