@@ -1,14 +1,16 @@
 """可替换督导判断接口、离线确定性假实现、REQ-08 fold 重试退避与单动作 tick 纯域判定（domain 层，零 IO/零墙钟）。"""
 from __future__ import annotations
-import math, re
+import json, math, re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Literal, Protocol, runtime_checkable
 from zoneinfo import ZoneInfo
-from . import codes, flow_model, ledger_core, next_model, supervisor_queue, supervisor_reconcile
-from .canonical import canonical_bytes, sha256_hex
+from . import codes, deferred_resume, flow_model, ledger_core, ledger_shapes, next_model, plan_model, supervisor_queue, supervisor_reconcile
+from .canonical import canonical_bytes, content_hash, sha256_hex
+from .declarations import drawing_hash
 
 SCHEMA, DRY_RUN_SCHEMA, JUDGE_TZ = "codist/supervisor-judge@1", "codist/supervisor-dry-run@1", ZoneInfo("Asia/Shanghai")
 BACKOFF_SECONDS: tuple[int, ...] = (900, 3600, 10800)  # REQ-08: 15m / 1h / 3h
@@ -20,6 +22,8 @@ FORBIDDEN_JUDGE_ATTRS = frozenset({"ledger", "ledger_store", "write_ledger", "ap
 _DRAWING_ID_RE, _TARGET_RE = re.compile(r"^DRW-[0-9]+\Z"), re.compile(r"^(DRW-[0-9]+)/(T[0-9]+)\Z")
 _CAPABILITY_REF_RE, _SHA256_RE = re.compile(r"^operator@[^:\s]+:\S.*\Z"), re.compile(r"^[0-9a-f]{64}\Z")
 _FAILED_TERMINALS = frozenset({"failed", "timed_out", "channel_deferred"})
+REDISPATCH_LIST = ("dispatch", "M9", "redispatch-list.json")
+REDISPATCH_PATH = "/" + "/".join(REDISPATCH_LIST)
 Category = Literal["business_reject", "input_error"]
 
 class JudgeError(ValueError):
@@ -204,6 +208,307 @@ def validate_judge_action(action: object) -> JudgeAction | None:
 def _split_target(target: str) -> tuple[str | None, str | None]:
     match = _TARGET_RE.fullmatch(target)
     return (match.group(1), match.group(2)) if match is not None else (None, None)
+
+
+def _task_block_version(payload: Mapping[str, Any]) -> str:
+    version = payload.get("block_code_table", flow_model.BLOCK_CODE_TABLE_V1)
+    if problems := ledger_shapes.block_code_table_violations({**payload, "block_code_table": version}):
+        raise JudgeError(FIELD_RANGE, "/task.blocked", "; ".join(problems))
+    return version
+
+
+def _write_set_summary(task: Mapping[str, Any]) -> dict[str, Any]:
+    declarations = task.get("declarations", {})
+    scope = {key: declarations.get(key, []) for key in ("created", "modified", "retires", "writes")}
+    paths = sorted({path for key in ("created", "modified", "retires") for item in scope[key]
+                    if (path := item if isinstance(item, str) else item.get("path"))})
+    return {"paths": paths, "sha256": content_hash({**scope, "touches": task.get("touches", [])})}
+
+
+def _brief_block(drawing_id: str, revision: int, task_id: str, blocked_seq: int,
+                 events: Sequence[dict[str, Any]]) -> Mapping[str, Any]:
+    path = "/task.blocked"
+    if type(blocked_seq) is not int or blocked_seq < 1:
+        raise JudgeError(FIELD_RANGE, path, "expected a positive blocked event seq")
+    if type(revision) is not int or revision < 1:
+        raise JudgeError(FIELD_RANGE, path, "expected a positive candidate revision")
+    try:
+        ledger_core.verify_events(list(events))
+    except ledger_core.LedgerError as exc:
+        raise JudgeError(FIELD_RANGE, path, "blocked event requires a verified ledger chain") from exc
+    context = deferred_resume.DrawingContext()
+    for event in events:
+        if event["seq"] > blocked_seq:
+            break
+        kind, payload, obj = event["type"], event["payload"], event["object"]
+        if event["actor"]["role"] not in ledger_core.allowed_roles(kind):
+            continue
+        if event["seq"] < blocked_seq:
+            context.record(event)
+        elif kind == "task.blocked" and (payload.get("drawing_id"), payload.get("task_id")) == (drawing_id, task_id):
+            scope = context.task_registration(obj, payload)
+            if (scope is not None and scope.registration["revision"] == revision
+                    and (scope.activation_seq is not None or obj.get("rev", obj.get("revision")) is not None)
+                    and ("rev" not in obj or "revision" not in obj or obj["rev"] == obj["revision"])):
+                _task_block_version(payload)
+                return payload
+    raise JudgeError(FIELD_RANGE, path, "blocked event does not match candidate drawing, task and revision")
+
+
+def redispatch_brief(drawing_id: str, revision: int, task: Mapping[str, Any], *,
+                     blocked_seq: int | None = None, events: Sequence[dict[str, Any]] = (),
+                     suggested_action: str = "Verify live current authorization before explicit redispatch") -> dict[str, Any]:
+    """Build a candidate row, optionally attributing a verified, version-matched block."""
+    task_id = task["task_id"]
+    blocked = _brief_block(drawing_id, revision, task_id, blocked_seq, events) if blocked_seq is not None else None
+    return {"drawing_id": drawing_id, "task_id": task_id, "revision": revision,
+            "write_set": _write_set_summary(task),
+            "block_code": blocked["code"] if blocked is not None else None,
+            "block_code_table": blocked.get("block_code_table") if blocked is not None else None,
+            "reason": blocked.get("reason") if blocked is not None else None,
+            "suggested_action": blocked["suggested_action"] if blocked is not None else suggested_action}
+
+
+def redispatch_entry(raw: bytes, target: str | None) -> dict[str, Any] | None:
+    """Validate the entire list before returning a matching row."""
+    path = REDISPATCH_PATH
+    try:
+        rows = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError) as exc:
+        raise JudgeError(FIELD_RANGE, path, f"invalid redispatch list: {exc}", "input_error") from exc
+    if not isinstance(rows, list):
+        raise JudgeError(FIELD_RANGE, path, "must contain an array of redispatch entries", "input_error")
+    previous, matched = None, None
+    for number, row in enumerate(rows, 1):
+        if (not isinstance(row, dict) or type(row.get("drawing_id")) is not str
+                or type(row.get("task_id")) is not str or not _TARGET_RE.fullmatch(f"{row['drawing_id']}/{row['task_id']}")
+                or type(row.get("revision")) is not int or row["revision"] < 1):
+            raise JudgeError(FIELD_RANGE, path, f"row {number} requires a valid drawing_id, task_id and revision", "input_error")
+        key = (row["drawing_id"], row["task_id"])
+        if previous is not None and key <= previous:
+            raise JudgeError(FIELD_RANGE, path, "entries must be sorted and unique by (drawing_id, task_id)", "input_error")
+        previous = key
+        if target == "/".join(key):
+            matched = row
+    return matched
+
+
+def select_redispatch_candidate(raw: bytes, pin: supervisor_queue.DrawingPin,
+                               contract: dict[str, Any] | None, current: Mapping[str, Any] | None
+                               ) -> tuple[str, dict[str, Any]] | None:
+    """Bind the list to the verified active task, not the ordinary next route."""
+    target = f"{pin.drawing_id}/{current['task_id']}" if current and contract else None
+    candidate = redispatch_entry(raw, target)
+    if candidate is None:
+        return None
+    if (contract["drawing_id"], contract["revision"], drawing_hash(contract)) != (pin.drawing_id, pin.revision, pin.drawing_hash):
+        raise JudgeError(FIELD_RANGE, REDISPATCH_PATH, "current task contract does not match the active pin")
+    return target, candidate
+
+
+class AttemptPhase(StrEnum):
+    RETIRED = "retired"
+    PENDING = "pending"
+    IN_FLIGHT = "in_flight"
+    ENDED = "ended"
+
+
+@dataclass(frozen=True)
+class ResidentAttempt:
+    request: dict[str, Any]
+    pin: supervisor_queue.DrawingPin | None
+    state: str
+    refusal: str | None
+    phase: AttemptPhase
+
+    @property
+    def can_consume(self) -> bool:
+        return self.phase is AttemptPhase.IN_FLIGHT and self.refusal is None
+
+    @property
+    def can_settle(self) -> bool:
+        return self.phase is AttemptPhase.ENDED and self.refusal is None
+
+
+COMPLETED_REOPEN = "dispatch already completed this task activation"
+
+
+def _drawing_pin(registration: Mapping[str, Any]) -> supervisor_queue.DrawingPin:
+    return supervisor_queue.DrawingPin(registration["drawing_id"], registration["revision"], registration["drawing_hash"])
+
+
+def resident_end_type(events: Sequence[dict[str, Any]], dispatch_id: str) -> Literal["completed", "killed"] | None:
+    ended = None
+    for event in reversed(events):
+        data = event["payload"]
+        if data.get("dispatch_id") != dispatch_id: continue
+        if event["type"] == ledger_core.DISPATCH_ENDED and ended is None: ended = data["excerpt"]
+        if event["type"] == ledger_core.DISPATCH_REQUESTED:
+            if ended is None or (data["runner"]["channel"] == "dsh" and (not ended.get("envelope_sha256") or ended.get("terminal_state") == "channel_deferred")): return None
+            return "killed" if ended.get("terminal_state") == "killed" else "completed"
+    return None
+
+
+def resident_attempts(events: Sequence[dict[str, Any]], folded: supervisor_reconcile.FoldState | None = None) -> tuple[dict[str, str], dict[str, ResidentAttempt]]:
+    """Fold task lifecycles and bind only the latest worker request per target, regardless of actor."""
+    context = deferred_resume.DrawingContext()
+    active, states, activations, completions, boundaries, latest = None, {}, {}, {}, {}, {}
+    requests, started, candidates = {}, set(), {}
+    folded = folded or supervisor_reconcile.fold_dispatch_states(events)
+    flying = {row.dispatch_id for row in folded.in_flight}
+    for event in events:
+        kind, data, seq = event["type"], event["payload"], event["seq"]
+        if kind.startswith("drawing."):
+            context.record(event)
+            registration = context.active_registration()[1]
+            active = _drawing_pin(registration) if registration else None
+            if kind in ("drawing.closed", "drawing.reopened"): boundaries[data["drawing_id"]] = seq
+        elif kind == ledger_core.DISPATCH_REQUESTED and data["kind"] == "worker" and event["actor"]["role"] in ledger_core.allowed_roles(kind):
+            latest[data["target"]] = event, active
+            requests[data["dispatch_id"]] = (active, data["target"]), seq
+        elif kind == ledger_core.DISPATCH_STARTED and data["dispatch_id"] in requests and event["actor"]["role"] in ledger_core.allowed_roles(kind):
+            started.add(data["dispatch_id"])
+        elif (kind == ledger_core.DISPATCH_ENDED and data["outcome"] == "returned" and data["exit_code"] == 0
+              and (did := data["dispatch_id"]) in started
+              and event["actor"]["role"] in ledger_core.allowed_roles(kind) and data["excerpt"].get("terminal_state") in (None, "ready_to_accept")):
+            key, requested_at = requests[did]
+            if 0 < activations.get(key, 0) < requested_at:
+                candidates.setdefault(key, set()).add(did)
+        elif kind in plan_model.TASK_STATES:
+            if kind in ("task.skipped", "task.resumed") and not deferred_resume.lifecycle_owner(event):
+                continue
+            if scope := context.task_registration(event["object"], data):
+                pin = _drawing_pin(scope.registration)
+                key = pin, f"{pin.drawing_id}/{data['task_id']}"
+                state = data["to"] if kind == "task.unblocked" else plan_model.TASK_STATES[kind]
+                if (states.get(key) == flow_model.ACCEPTED and kind != "task.activated") or (states.get(key) == flow_model.SKIPPED and kind == "task.blocked"): continue
+                if kind == "task.unblocked" and (states.get(key) != flow_model.BLOCKED or state not in flow_model.next_states(flow_model.BLOCKED, kind)):
+                    continue
+                states[key] = "active" if state == flow_model.CURRENT else state
+                if kind == "task.activated":
+                    activations[key] = seq
+                    completions.pop(key, None)
+                    candidates.pop(key, None)
+                elif kind == "task.completed":
+                    eligible = candidates.pop(key, set())
+                    owner = data["dispatch_id"] if "dispatch_id" in data else next(iter(eligible)) if len(eligible) == 1 else None
+                    completions[key] = seq, owner
+    attempts = {}
+    for target, (request, pin) in sorted(latest.items(), key=lambda item: item[1][0]["seq"], reverse=True):
+        key, seq = (pin, target), request["seq"]
+        state, refusal = states.get(key, "pending"), None
+        did = request["payload"]["dispatch_id"]
+        completion, owner = completions.get(key, (0, None))
+        phase = AttemptPhase.RETIRED
+        if pin is None or not target.startswith(f"{pin.drawing_id}/") or pin != active:
+            refusal = "dispatch drawing pin does not match the active drawing pin"
+        elif boundaries.get(pin.drawing_id, 0) > seq:
+            refusal = "drawing closed or reopened after dispatch"
+        elif not request["payload"]["runner"].get("run_id"):
+            refusal = "dispatch has no resident run id"
+        elif not 0 < activations.get(key, 0) < seq:
+            refusal = "dispatch is outside the current task activation"
+        elif state in flow_model.TERMINAL_STATES | {flow_model.PENDING}:
+            refusal = f"cannot settle task in {state}"
+        else:
+            phase = (AttemptPhase.IN_FLIGHT if did in flying else AttemptPhase.ENDED
+                     if did in folded.ended_ids or did in folded.reconciled_ids else AttemptPhase.PENDING)
+            if state == "active" and seq < completion: refusal = COMPLETED_REOPEN
+            elif state not in ("active", flow_model.COMPLETED, flow_model.REVIEWING): refusal = f"cannot settle task in {state}"
+            elif state != "active" and not seq < completion: refusal = "dispatch does not precede task completion in this activation"
+            elif state != "active" and owner != did: refusal = "task completion is not attributable to this dispatch"
+        attempts[target] = ResidentAttempt(request, pin, state, refusal, phase)
+    return {target: state for (pin, target), state in states.items() if pin == active}, attempts
+
+
+def ledger_drift(row, *, target, dispatch_id, history=()):
+    kind, obj, data = row["type"], row["object"], row["payload"]
+    if kind in ("note.recorded", "note.closed", "arch.registered") or kind.startswith("review."): return False
+    if target is None: return True
+    drawing_id, task_id = target.split("/")
+
+    def proposal_target(event):
+        body, subject = event["payload"], event["object"]
+        if "drawing_id" in body or "task_id" in body: return body.get("drawing_id") in (None, drawing_id) and body.get("task_id") in (None, task_id, target)
+        return subject.get("id") == target if subject.get("kind") == "task" else True
+
+    def grant_target(body):
+        grant_task = body["task"].strip() if isinstance(body.get("task"), str) else ""
+        drawings = (body.get("scope") or {}).get("drawings")
+        return not grant_task or grant_task == target or (grant_task == task_id and (not drawings or drawing_id in drawings))
+
+    if kind.startswith("task."): return obj.get("id") == target or (data.get("drawing_id") == drawing_id and data.get("task_id") in (task_id, target))
+    if kind.startswith("dispatch."): return (dispatch_id is not None and data.get("dispatch_id") == dispatch_id) or data.get("target") == target or obj.get("id") in (dispatch_id, target)
+    if kind.startswith("proposal."):
+        if kind == "proposal.raised": return proposal_target(row)
+        raised = [ev for ev in history if ev["type"] == "proposal.raised" and ev["payload"].get("proposal_id") == data.get("proposal_id")]
+        return not raised or any(proposal_target(ev) for ev in raised)
+    if kind == "grant.issued": return grant_target(data)
+    if kind == "grant.revoked":
+        issued = [ev for ev in history if ev["type"] == "grant.issued" and ev["payload"].get("grant_id") == data.get("grant_id")]
+        return not issued or any(grant_target(ev["payload"]) for ev in issued)
+    return True
+
+
+def open_dispatch_signal(events, after, target):
+    drawing_id, task_id = target.split("/")
+    closed = {row["payload"].get("note_seq") for row in events if row["type"] == "note.closed"}
+    decided = {row["payload"].get("proposal_id") for row in events if row["type"] == "proposal.decided"}
+    for row in events:
+        if row["seq"] <= after:
+            continue
+        data = row["payload"]
+        if row["type"] == "note.recorded" and row["seq"] not in closed and data["kind"] == "risk" and data["affects_current"] is True:
+            return "risk_note"
+        if row["type"] == "proposal.raised" and data["proposal_id"] not in decided and data.get("drawing_id") == drawing_id and data.get("task_id") in (task_id, target):
+            return "propose_pending"
+    return None
+
+
+def judge_redispatch(candidate: Mapping[str, Any], facts: Mapping[str, Any],
+                     events: Sequence[Mapping[str, Any]], *, now: datetime) -> None:
+    """Reject candidates without current authority; replay facts without changing current or the ledger."""
+    drawing_id, task_id, revision = (candidate.get(key) for key in ("drawing_id", "task_id", "revision"))
+    target = f"{drawing_id}/{task_id}"
+    path = "/redispatch/" + target
+    context, closed, last_task_event = deferred_resume.DrawingContext(), False, None
+    lifecycle = ("task.activated", "task.completed", "task.accepted", "task.blocked")
+    for event in _ordered_events(events, now=now):
+        context.record(event)
+        kind, payload = event["type"], event["payload"]
+        if kind in ("drawing.closed", "drawing.reopened") and payload.get("drawing_id") == drawing_id:
+            closed = kind == "drawing.closed"
+        if kind not in lifecycle or payload.get("task_id") != task_id:
+            continue
+        obj = event["object"]
+        scope = context.task_registration(obj, payload)
+        if kind == "task.accepted":
+            owner = deferred_resume.lifecycle_owner(event)
+            if owner == drawing_id or (owner == "" and scope is not None and scope.registration["drawing_id"] == drawing_id):
+                last_task_event = kind
+            continue
+        if (scope is None or (scope.registration["drawing_id"], scope.registration["revision"]) != (drawing_id, revision)
+                or (scope.activation_seq is None and obj.get("rev", obj.get("revision")) is None)):
+            continue
+        if last_task_event != "task.accepted":
+            last_task_event = kind
+    if closed:
+        raise JudgeError(FIELD_RANGE, path, "drawing is closed")
+    pin, _ = context.active_registration()
+    if type(revision) is not int or pin is None or (pin["id"], pin["rev"]) != (drawing_id, revision):
+        raise JudgeError(FIELD_RANGE, path, f"revision mismatch: candidate rev={revision!r}, active drawing pin={pin!r}")
+    if last_task_event is not None and last_task_event != "task.activated":
+        raise JudgeError(FIELD_RANGE, path, f"task already ended by {last_task_event}")
+    task, contract = facts.get("current_task") or {}, facts.get("active_contract") or {}
+    if facts.get("drawing_drift") and (facts.get("drawing") or {}).get("id") == drawing_id:
+        raise JudgeError(FIELD_RANGE, path, "write-set drift: drawing no longer matches its registration")
+    if (last_task_event is None or (contract.get("drawing_id"), task.get("task_id"), contract.get("revision"))
+            != (drawing_id, task_id, revision)):
+        raise JudgeError(FIELD_RANGE, path, "target must match the supervisor's current task with live task.activated authorization")
+    if "write_set" in candidate and candidate["write_set"] != _write_set_summary(task):
+        raise JudgeError(FIELD_RANGE, path, "write-set drift: redispatch summary differs from the registered task")
+
+
 def _validate_action_fields(kind: str, target: str, payload: Mapping[str, Any]) -> None:
     if kind == "adjudicate_finding":
         _non_empty_line(payload.get("fid"), "/judge/action/payload/fid"); _non_empty_line(payload.get("verdict"), "/judge/action/payload/verdict")
@@ -213,7 +518,7 @@ def _validate_action_fields(kind: str, target: str, payload: Mapping[str, Any]) 
         if "findings" in payload and (not isinstance(payload["findings"], list) or any(type(x) is not str or not x.strip() for x in payload["findings"])): raise JudgeError(FIELD_RANGE, "/judge/action/payload/findings", "findings must be a list of non-empty strings")
     elif kind == "pause_stop":
         _non_empty_line(payload.get("task_id", _split_target(target)[1]), "/judge/action/payload/task_id")
-        if type(code := payload.get("code")) is not str or code not in flow_model.TASK_BLOCKED_CODES: raise JudgeError(FIELD_RANGE, "/judge/action/payload/code", f"invalid task blocked code {code!r}")
+        _task_block_version(payload)
         _non_empty_line(payload.get("suggested_action"), "/judge/action/payload/suggested_action"); _non_empty_line(payload.get("default_if_ignored"), "/judge/action/payload/default_if_ignored")
     elif kind == "select_channel":
         _non_empty_line(payload.get("channel"), "/judge/action/payload/channel")
@@ -247,8 +552,10 @@ def plan_action_event(action: JudgeAction, *, now: datetime, events: Sequence[Ma
         body = {"reason": action.reason, "task_id": tid} | ({"drawing_id": drw.strip()} if isinstance(drw, str) and drw.strip() else {}) | ({"findings": list(p["findings"])} if "findings" in p else {}) | ({"capability_ref": cap.strip()} if isinstance(cap := p.get("capability_ref"), str) and cap.strip() else {})
         etype, role, obj = "task.repairing", "supervisor", {"kind": "task", "id": f"{body['drawing_id']}/{tid}" if "drawing_id" in body else tid}
     elif action.kind == "pause_stop":
+        version = _task_block_version(p)
         tid, drw = str(p.get("task_id") or tid_t), p.get("drawing_id", drw_t)
         body = {"code": str(p["code"]), "default_if_ignored": str(p["default_if_ignored"]), "reason": action.reason, "suggested_action": str(p["suggested_action"]), "task_id": tid} | ({"drawing_id": drw.strip()} if isinstance(drw, str) and drw.strip() else {})
+        if "block_code_table" in p: body["block_code_table"] = version
         etype, role, obj = "task.blocked", "supervisor", {"kind": "task", "id": f"{body['drawing_id']}/{tid}" if "drawing_id" in body else tid}
     else:
         body = {"detail": str(p["detail"]), "object": {"id": str(p["object"]["id"]), "kind": str(p["object"]["kind"])}, "reason": action.reason, "suggested_action": str(p["suggested_action"])} | ({"due_by": due.strip()} if isinstance(due := p.get("due_by"), str) and due.strip() else {})

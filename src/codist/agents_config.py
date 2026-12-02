@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import stat
@@ -16,6 +15,8 @@ from typing import Any
 
 from . import channel_probe, review_lenses, review_schema, supervisor_config, worker_config
 from .canonical import canonical_bytes, content_hash, sha256_hex
+from .ratchet_inputs import CONFIG_SECTIONS, ConfigError as ConfigError, parse_agent_config as parse
+from .ratchet_inputs import project_path as project_path, read_agent_config
 
 REVIEW_TYPES = review_schema.TYPES
 WORKER_TYPES = tuple(worker_config._TYPE_MAP)
@@ -31,12 +32,6 @@ _UUID_IDENTITY = re.compile(r"(?<![a-f0-9])[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-
 _BOOTSTRAP_IDENTITY = re.compile(r"(?<![a-z0-9])[a-z0-9]{6}\.[a-z0-9]{16}(?![a-z0-9])", re.IGNORECASE)
 _CHANNELS = channel_probe.CHANNELS | {"agy", "custom-cli", "fake"}
 _GROUP_FIELDS = {*_IDENTITY_FIELDS, "project", "timeout_s", "priority", "argv", "read_only"}
-_SECTIONS = {"defaults", "review", "worker", "supervisor", "max_self_review_rounds"}
-
-class ConfigError(ValueError):
-    def __init__(self, code: str, path: str, message: str) -> None:
-        self.code, self.path, self.message = code, path, message
-        super().__init__(f"{code}: {path}: {message}")
 
 class ConfigWriteConflict(ConfigError):
     def __init__(self) -> None:
@@ -73,9 +68,6 @@ def global_path() -> Path:
     home = os.environ.get("CODIST_HOME")
     return (Path(home) if home else Path.home() / ".codist") / "agents.json"
 
-def project_path(root: Path) -> Path:
-    return root / ".codist" / "agents.json"
-
 def project_root(project: str, root: Path | None) -> Path:
     if project != "current" or root is not None:
         explicit = Path(project) if project != "current" else root
@@ -88,26 +80,6 @@ def project_root(project: str, root: Path | None) -> Path:
         if (candidate / ".git").exists() or (marker.is_dir() and marker.resolve() != global_directory):
             return candidate
     raise ConfigError("E_FIELD_MISSING", "/project", "project root not found; pass --root")
-
-def _read(path: Path, label: str) -> dict[str, Any]:
-    try:
-        raw = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return {}
-    except UnicodeError:
-        raise ConfigError("E_TYPE_MISMATCH", label, "expected UTF-8 configuration") from None
-    except OSError:
-        raise ConfigError("E_INTERNAL", label, "cannot read configuration") from None
-    return parse(raw, label)
-
-def parse(raw: str, label: str = "agents.json") -> dict[str, Any]:
-    try:
-        data = json.loads(raw)
-    except (ValueError, RecursionError):
-        raise ConfigError("E_TYPE_MISMATCH", label, "invalid JSON") from None
-    if not isinstance(data, dict):
-        raise ConfigError("E_TYPE_MISMATCH", label, "expected a JSON object")
-    return data
 
 def _positive(value: object, path: str) -> int:
     if type(value) is not int:
@@ -158,12 +130,22 @@ def _groups(value: object, root: Path, path: str) -> tuple[channel_probe.Group, 
 
 
 def _layer(data: dict[str, Any], root: Path, label: str) -> dict[str, Any]:
-    if data.keys() - _SECTIONS:
+    if data.keys() - CONFIG_SECTIONS:
         raise ConfigError("E_FIELD_OUT_OF_RANGE", label, "unrecognized configuration section")
     parsed = review_lenses.review_defaults(data.get("defaults"))
-    for key in ("defaults", "review"):
-        if key in data and (key != "defaults" or "review_read_only" not in parsed):
-            parsed[key] = _groups(data[key], root, f"{label}/{key}")
+    if "defaults" in data and "review_read_only" not in parsed:
+        parsed["defaults"] = _groups(data["defaults"], root, f"{label}/defaults")
+    if "review" in data:
+        reviews, location = data["review"], f"{label}/review"
+        if isinstance(reviews, dict):
+            if reviews.keys() - set(REVIEW_TYPES):
+                raise ConfigError("E_FIELD_OUT_OF_RANGE", location, "unrecognized review type")
+            parsed["review"] = {
+                role: _groups(reviews[role], root, f"{location}/{role}")
+                for role in REVIEW_TYPES if role in reviews
+            }
+        else:
+            parsed["review"] = {"code": _groups(reviews, root, location)}
     if "worker" in data:
         workers = data["worker"]
         if not isinstance(workers, dict):
@@ -201,15 +183,12 @@ def _legacy_review(root: Path) -> dict[str, tuple[channel_probe.Group, ...]]:
         "effort": group["effort"], "project": str(root), "timeout_s": group["timeout_s"],
         "priority": group["priority"], "legacy_probe": MappingProxyType(group.get("probe") or {}),
     }) for group in channel_probe.ordered_groups(data["channels"]))
-    choices = {}
-    for role in REVIEW_TYPES:
-        declaration, problem = review_channel._load_declaration(str(root), role, strict_io=True)
-        if problem:
-            raise ConfigError(problem[0], review_channel.REUSE_NAME, "invalid legacy reuse declaration")
-        if declaration is not None and declaration != expected:
-            raise ConfigError("E_FIELD_OUT_OF_RANGE", review_channel.REUSE_NAME, "legacy reuse digest mismatch")
-        choices[role] = () if declaration is None and review_channel.missing_reuse_declaration(role) else groups
-    return choices
+    declaration, problem = review_channel._load_declaration(str(root), "code", strict_io=True)
+    if problem:
+        raise ConfigError(problem[0], review_channel.REUSE_NAME, "invalid legacy reuse declaration")
+    if declaration is not None and declaration != expected:
+        raise ConfigError("E_FIELD_OUT_OF_RANGE", review_channel.REUSE_NAME, "legacy reuse digest mismatch")
+    return dict.fromkeys(REVIEW_TYPES, groups) | {"code": groups if declaration is not None else ()}
 
 
 def _legacy_worker(root: Path, role: str) -> tuple[channel_probe.Group, ...]:
@@ -246,13 +225,17 @@ def resolve(
     root = Path(root).resolve()
     layers = []
     for scope, path in (("global", global_path()), ("project", project_path(root))):
-        data = replacement[1] if replacement and replacement[0] == scope else _read(path, scope)
+        data = replacement[1] if replacement and replacement[0] == scope else read_agent_config(path, scope)
         layers.append(_layer(data, root, scope))
     base, project = layers
     effective = base | project
     defaults = effective.get("defaults", ())
-    review_groups = effective.get("review", defaults)
-    review = _legacy_review(root) if include_legacy and not review_groups else dict.fromkeys(REVIEW_TYPES, review_groups)
+    if include_legacy and "review" not in effective and not defaults:
+        review = _legacy_review(root)
+    elif "review" in effective:
+        review = dict.fromkeys(REVIEW_TYPES, ()) | effective["review"]
+    else:
+        review = dict.fromkeys(REVIEW_TYPES, defaults)
     if effective.get("review_read_only") is True:
         review = {role: tuple(MappingProxyType({"read_only": True, **group}) for group in groups) for role, groups in review.items()}
     overrides = base.get("worker", {}) | project.get("worker", {})
@@ -261,8 +244,12 @@ def resolve(
         worker = {role: groups or _legacy_worker(root, role) for role, groups in worker.items()}
     limit = effective.get("max_self_review_rounds", 3)
     supervisor = supervisor_config.resolve_layers(base.get("supervisor"), project.get("supervisor"))
+    digest_review = (
+        dict.fromkeys(REVIEW_TYPES, review["code"])
+        if not any(groups for role, groups in review.items() if role != "code") else review
+    )
     digest = content_hash({
-        "review": {role: [_digest_view(group) for group in groups] for role, groups in review.items()},
+        "review": {role: [_digest_view(group) for group in groups] for role, groups in digest_review.items()},
         "worker": {role: [_digest_view(group) for group in groups] for role, groups in worker.items()},
         "max_self_review_rounds": limit,
     } | ({"supervisor": supervisor.view()} if supervisor.present else {}))

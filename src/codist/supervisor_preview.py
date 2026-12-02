@@ -2,7 +2,7 @@
 from __future__ import annotations
 import errno, json, os, re, stat, time
 from collections.abc import Callable, Iterable, Mapping; from contextlib import suppress; from dataclasses import asdict, dataclass
-from datetime import datetime; from pathlib import Path; from types import SimpleNamespace; from typing import Any
+from datetime import datetime; from inspect import Parameter, signature; from pathlib import Path; from types import SimpleNamespace; from typing import Any
 from . import deferred_resume, dispatch, drawing_parse, drawing_registry, drawing_schema, ledger_core, ledger_query, ledger_store, ledger_view, ownership, plan_model, supervisor_loop, supervisor_queue, worker_prompt
 from .canonical import sha256_hex
 from .worker_prompt import (Category, DISPATCH_ID_PLACEHOLDER, GUIDANCE_HEADER, LOCAL_LOCK_NAME, MAX_GUIDANCE_BYTES, PROMPT_HEADER, RUN_ID_PLACEHOLDER, PromptIOError as PreviewError, _TASK_ID, authority_io_err as _authority_io_err, guidance_link_err as _guidance_link_err, io_err as _err, is_link as _is_link, lock_task_dir as _lock_task_dir, mkdir_checked as _mkdir_checked, pin_dir as _pin_dir, posix_read_pinned as _posix_read_pinned, read_pinned as _read_pinned, write_replace_pinned as _write_replace_pinned)
@@ -383,15 +383,16 @@ class CustomDispatchValidator:
                 raise
         return CustomDispatchReceipt(did, mode, attempt, tinfo.text, str(worker_type), str(artifact_kind), str(stage), rel, spec.prompt_sha256, canon_deny, ev["seq"], at.isoformat())
 def validated_prepare(prepare_fn: Callable[..., Any]) -> Callable[..., Any]:
-    def _prepare(root: Path, now: Callable[[], datetime], *, dispatch_id: str, run_id: str, guidance: str = "") -> Any:
+    def _prepare(root: Path, now: Callable[[], datetime], *, dispatch_id: str, run_id: str, guidance: str = "", **redispatch: Any) -> Any:
         svc = PreviewService(root); verified, pin1, task1 = svc._validate_active_bound(guidance, now=now())
-        with worker_prompt.capture_rendered_prompts() as rendered_prompts: prepared = prepare_fn(root, now, dispatch_id=dispatch_id, run_id=run_id, guidance=verified)
-        at2 = now(); verified2, pin2, task2 = svc._validate_active_bound(verified, now=at2)
-        if (pin1, task1, verified) != (pin2, task2, verified2): raise _err("/drawing", "active drawing pin or guidance changed during dispatch preparation")
+        if redispatch and redispatch.get("dispatch_target") != f"{pin1.drawing_id}/{task1}": raise _err("/task_id", "explicit target does not match the active task")
+        def revalidate(at):
+            if svc._validate_active_bound(verified, now=at) != (verified, pin1, task1): raise _err("/drawing", "active drawing pin or guidance changed during dispatch preparation")
+        if any(param.kind == Parameter.VAR_KEYWORD or (param.name == "pre_probe" and param.kind in (Parameter.POSITIONAL_OR_KEYWORD, Parameter.KEYWORD_ONLY)) for param in signature(prepare_fn).parameters.values()): redispatch["pre_probe"] = lambda: revalidate(now())
+        with worker_prompt.capture_rendered_prompts() as rendered_prompts: prepared = prepare_fn(root, now, dispatch_id=dispatch_id, run_id=run_id, guidance=verified, **redispatch); revalidate(at2 := now())
         if not isinstance(prompt := getattr(prepared, "prompt", None), str) or not prompt: raise _err("/prompt", "prepared dispatch must provide a text prompt")
         if not rendered_prompts or prompt not in rendered_prompts: raise _err("/prompt", "dispatched prompt was not produced by shared render_worker_prompt")
-        rel_dir = prepared.run_dir.relative_to(prepared.root).as_posix() if hasattr(prepared, "run_dir") and hasattr(prepared, "root") else None
-        if next((t.prompt for t in svc._render_preview(pin1.drawing_id, at2, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_dir, expected_pin=pin1, only_task=task1).tasks if t.task_id == task1), None) != prompt: raise _err("/prompt", "dispatched prompt diverged from preview source")
+        if next((t.prompt for t in svc._render_preview(pin1.drawing_id, at2, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=prepared.run_dir.relative_to(prepared.root).as_posix() if hasattr(prepared, "run_dir") and hasattr(prepared, "root") else None, expected_pin=pin1, only_task=task1).tasks if t.task_id == task1), None) != prompt: raise _err("/prompt", "dispatched prompt diverged from preview source")
         return prepared
     return _prepare
 def preview_drawing(root: str | Path, drawing_id: str, *, now: datetime) -> DrawingPreview: return PreviewService(root).preview_drawing(drawing_id, now=now)

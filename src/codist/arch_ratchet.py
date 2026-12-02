@@ -9,13 +9,15 @@ from pathlib import Path
 from typing import Any
 
 from . import arch_snapshot, clock, ratchet_inputs
+from .arch_headroom import ARCH_ID as ARCH_ID, allocation_valid as allocation_valid, pick_allocation
+from .arch_headroom import valid_baseline_row as _valid_row
 from .arch_review import LINE_LIMIT, check_ratchet
 from .arch_schema import content_digest, finding, parse as parse_arch
 from .canonical import canonical_bytes
+from .grant import GRANT_REVOKED
 from .ledger_core import GRANT_RECORDED, allowed_roles
 from .ledger_store import Ledger, LedgerError
 
-ARCH_ID = "ARCH-0001"
 BOOTSTRAP_REV = 23
 WORKING_BASELINE = "arch/ratchet.json"
 BASELINE_PATH = rf"arch/ratchet-baselines/{ARCH_ID}\.rev[1-9][0-9]*\.json"
@@ -139,23 +141,21 @@ def _changes(parent: dict[str, Any], child: dict[str, Any]) -> list[dict[str, An
     return changes
 
 
-def _active_grant(event: dict[str, Any], events: list[dict[str, Any]], now: datetime) -> bool:
-    payload = event["payload"]
-    identity = payload["object"]
-    reference = f"{GRANT_RECORDED}#{event['seq']}"
-    return (event["actor"]["role"] in allowed_roles(GRANT_RECORDED)
-            and event["object"] == {"kind": "arch", "id": ARCH_ID, "rev": identity["revision"]}
-            and datetime.fromisoformat(payload["expires_at"]) > now
-            and not any(revoke["type"] == "grant.revoked" and revoke["seq"] > event["seq"]
-                        and revoke["actor"]["role"] in allowed_roles("grant.revoked")
-                        and (reference in (revoke["payload"]["grant_id"], revoke["payload"]["capability_ref"])
-                             or revoke["cause_seq"] == event["seq"])
-                        for revoke in events))
-
-
 def _reason(marker: dict[str, str], parent_sha: str | None, changes: list[dict[str, Any]]) -> str:
     return canonical_bytes({"kind": "ratchet_baseline", "format": 1, **marker,
                             "parent_sha256": parent_sha, "changes": changes}).decode("utf-8")
+
+
+def _revokes_registration_grant(revoke: dict[str, Any], grant_seq: int) -> bool:
+    if (revoke["type"] != GRANT_REVOKED or revoke["seq"] <= grant_seq
+            or revoke["actor"]["role"] not in allowed_roles(GRANT_REVOKED)):
+        return False
+    payload = revoke["payload"]
+    target = payload["grant_id"]
+    if target.isascii() and target.isdecimal():
+        return target == str(grant_seq)
+    reference = f"{GRANT_RECORDED}#{grant_seq}"
+    return reference in (target, payload["capability_ref"]) or revoke["cause_seq"] == grant_seq
 
 
 def _authorize(events: list[dict[str, Any]], revision: int, marker: dict[str, str],
@@ -167,7 +167,11 @@ def _authorize(events: list[dict[str, Any]], revision: int, marker: dict[str, st
     for event in events:
         if (event["type"] == GRANT_RECORDED and event["payload"]["object"] == identity
                 and event["seq"] > (parent_event["seq"] if parent_event else 0)
-                and event["payload"]["reason"] == reason and _active_grant(event, events, now)):
+                and event["payload"]["reason"] == reason
+                and event["actor"]["role"] in allowed_roles(GRANT_RECORDED)
+                and event["object"] == {"kind": "arch", "id": ARCH_ID, "rev": revision}
+                and datetime.fromisoformat(event["payload"]["expires_at"]) > now
+                and not any(_revokes_registration_grant(revoke, event["seq"]) for revoke in events)):
             return
     raise RatchetError("/ratchet/grant", f"rev{revision} 缺少绑定父锚、目标基线和额度变化的有效授权",
                        "E_ARCH_RATCHET_GROWTH")
@@ -222,13 +226,33 @@ def _select_baseline(root: Path, revision: int, text: str | None, events: list[d
     return child, marker
 
 
-def check(entries: list[dict[str, Any]], measured: dict[str, int], current_rev: int):
-    allowed = {row.get("path") for row in entries if isinstance(row, dict)
-               and isinstance(row.get("path"), str)}
-    return check_ratchet(entries, measured, current_rev) + [
-        finding("E_ARCH_RATCHET_NEW", f"/ratchet/{path}", f"{path} 超过 {LINE_LIMIT} 行且不在基线")
-        for path, lines in sorted(measured.items()) if lines > LINE_LIMIT and path not in allowed
+def check(entries: list[dict[str, Any]], measured: dict[str, int], current_rev: int, *,
+          events: list[dict[str, Any]] | None = None, now: datetime | None = None,
+          limit: int = LINE_LIMIT) -> list[dict[str, str]]:
+    anchored = {row["path"]: row.get("lines") for row in entries if isinstance(row, dict)
+                and isinstance(row.get("path"), str)}
+    new_code = "E_ARCH_RATCHET_NEW" if current_rev < BOOTSTRAP_REV else "E_ARCH_RATCHET_GROWTH"
+    findings = check_ratchet(entries, measured, current_rev) + [
+        finding(new_code, f"/ratchet/{path}", f"{path} 超过 {LINE_LIMIT} 行且不在基线")
+        for path, lines in sorted(measured.items()) if lines > LINE_LIMIT and path not in anchored
     ]
+    if not events:
+        return findings
+    instant = now or clock.utc_now()
+    remaining = []
+    for item in findings:
+        if item["code"] in {"E_ARCH_RATCHET_GROWTH", "E_ARCH_RATCHET_NEW"}:
+            path = item["path"].removeprefix("/ratchet/")
+            over_limit: list[str] = []
+            anchor = anchored.get(path, LINE_LIMIT)
+            allocation = (pick_allocation(events, path, instant, limit=limit, measured=measured[path],
+                                          anchor=anchor, over_limit=over_limit) if type(anchor) is int else None)
+            if allocation is not None and anchor < measured[path] <= allocation["to"]:
+                continue
+            if over_limit:
+                item = finding("E_ARCH_RATCHET_GROWTH", item["path"], f"{item['message']}；分配超额：{over_limit[0]}")
+        remaining.append(item)
+    return remaining
 
 
 def _valid_approval(approval: Any) -> bool:
@@ -238,26 +262,19 @@ def _valid_approval(approval: Any) -> bool:
             and type(approval["lines"]) is int and approval["lines"] > LINE_LIMIT)
 
 
-def _valid_row(row: Any) -> bool:
-    return (isinstance(row, dict) and set(row) - {"due", "approval"} == {"owner", "lines"}
-            and isinstance(row["owner"], str) and bool(row["owner"].strip())
-            and type(row["lines"]) is int and row["lines"] > LINE_LIMIT)
-
-
 def check_repository(root: Path, current_rev: int, *, text: str | None = None,
                      events: list[dict[str, Any]] | None = None, arch_id: str = ARCH_ID,
-                     rollback: bool = False, now: datetime | None = None) -> list[dict[str, str]]:
+                     rollback: bool = False, now: datetime | None = None,
+                     limit: int = LINE_LIMIT) -> list[dict[str, str]]:
     try:
         events = Ledger(root).verified_events() if events is None else events
         instant = now or clock.utc_now()
         baseline, marker = _select_baseline(root, current_rev, text, events, arch_id, instant, rollback)
-        try:
-            raw = ratchet_inputs.read_baseline_bytes(root / WORKING_BASELINE)
-        except FileNotFoundError:
-            raw = None
-        if marker is None:
-            baseline = {} if raw is None else json.loads(raw.decode("utf-8"))
-        else:
+        if marker is not None:
+            try:
+                raw = ratchet_inputs.read_baseline_bytes(root / WORKING_BASELINE)
+            except FileNotFoundError:
+                raw = None
             if raw is None or ratchet_inputs.hash_bytes(raw) != marker["sha256"]:
                 raise RatchetError("/ratchet/baseline", f"{WORKING_BASELINE} 与已核验的基线 sha256 不符")
         measured = {path.relative_to(root).as_posix(): len(ratchet_inputs.read_text(path).splitlines())
@@ -280,7 +297,7 @@ def check_repository(root: Path, current_rev: int, *, text: str | None = None,
                 if measured[path] <= row["lines"]:
                     findings.append(finding("E_ARCH_RATCHET", f"/ratchet/{path}/approval", "增长审批不完整"))
             entries.append(entry)
-    return findings + check(entries, measured, current_rev)
+    return findings + check(entries, measured, current_rev, events=events, now=instant, limit=limit)
 
 
 def check_registration(root: Path, block: dict[str, Any], text: str,

@@ -53,7 +53,7 @@ class RealLockTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name) / "repo"
         self.root.mkdir()
-        for name in ("prd", "docs", "drawings"):
+        for name in ("prd", "docs", "drawings", "arch"):
             shutil.copytree(ROOT / name, self.root / name)
         (self.root / "ledger").mkdir()
         shutil.copy(ROOT / "ledger" / "current.jsonl", self.root / "ledger" / "current.jsonl")
@@ -92,7 +92,7 @@ class RealLockTest(unittest.TestCase):
     def test_write_entries_exit_4_under_real_lock(self) -> None:
         self.start_holder()
         cases = {
-            "drawing": ("codist.drawing", "check", "drawings/DRW-0001.md"),
+            "drawing": ("codist.drawing", "register", "drawings/DRW-0001.md"),
             "plan-check": ("codist.plan", "--check"),
             "plan-write": ("codist.plan", "--write"),
             "milestones-confirm": ("codist.milestones", "confirm", "docs/MILESTONES.draft.md"),
@@ -125,6 +125,24 @@ class RealLockTest(unittest.TestCase):
         code, _out, err = self.run_cli("codist.ledger", "rotate", "--force")
         self.assertEqual(code, 2, err[:200])
         self.assertTrue(err.splitlines() and err.splitlines()[0].startswith("E_LEDGER_BUSY"), err[:200])
+
+    def test_drawing_check_reads_without_writing_under_real_lock(self) -> None:
+        self.start_holder()
+        ledger = self.root / "ledger"
+        def snapshot():
+            return {path.relative_to(ledger): path.read_bytes() for path in ledger.rglob("*")
+                    if path.is_file() and path.name != ".lock"}
+
+        before = snapshot()
+        args = ("codist.drawing", "check", "drawings/DRW-0001.md")
+        locked = self.run_cli(*args)
+        self.assertIn(locked[0], (0, 2), locked)
+        self.assertNotIn("E_LEDGER_BUSY", locked[2])
+        self.assertNotIn("E_SEGMENT_TAMPERED", locked[2])
+        self.assertEqual(snapshot(), before)
+        self.stop_holder()
+        self.assertEqual(locked, self.run_cli(*args))
+        self.assertEqual(snapshot(), before)
 
     def test_rotate_succeeds_after_release(self) -> None:
         self.start_holder()

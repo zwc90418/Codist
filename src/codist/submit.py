@@ -662,31 +662,31 @@ def _code_review_request(
     return matched
 
 
-def begin_code_review(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str]) -> dict[str, Any]:
+def register_code_review(root: str | Path, store: Ledger, submission: dict[str, Any], *, actor: dict[str, str],
+                         events: list[dict[str, Any]], at: str, current: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Register against verified history while the caller holds the ledger lock."""
+    history, axes = (events if current is None else current), _axes(submission, code=True)
+    artifact = _artifact(Path(root), submission)
+    review_id, dispatch_id, path, digest = _code_review_key(submission, artifact)
+    request = _code_review_request(history, review_id, dispatch_id, path, digest)
+    task = _bundle_task(root, artifact) if request is None else None
+    _receipt(submission, history, axes, digest, first_submission=True, code_task=task)
+    payload = {"review_id": review_id, "dispatch_id": dispatch_id, "package": {"artifact": {"path": path, "sha256": digest}},
+               "channels": [], "rubric": review_schema.RUBRIC, "checklist": {}}
+    try:
+        return request or store.append("review.requested", actor, {"kind": "review", "id": review_id}, payload, at=at, locked=True)
+    except CapabilityError as exc:
+        raise SubmitError("E_CAPABILITY", str(exc)) from exc
+
+
+def begin_code_review(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str], at: str | None = None) -> dict[str, Any]:
     if actor.get("role") != "supervisor":
         raise SubmitError("E_CAPABILITY", "starting code review requires supervisor")
-    axes = _axes(submission, code=True)
-    if submission.get("status") != "completed" or any(submission.get(field) is not None
-                                                      for field in ("report_path", "report")):
+    if submission.get("status") != "completed" or any(submission.get(field) is not None for field in ("report_path", "report")):
         raise SubmitError("E_STAGE_SKIP", "reviewing must follow code completion")
     store = Ledger(root)
     with store.locked():
-        events = _events(store)
-        artifact = _artifact(Path(root), submission)
-        review_id, dispatch_id, path, digest = _code_review_key(submission, artifact)
-        request = _code_review_request(events, review_id, dispatch_id, path, digest)
-        task = _bundle_task(root, artifact) if request is None else None
-        _receipt(submission, events, axes, digest, first_submission=True, code_task=task)
-        if request is None:
-            payload = {
-                "review_id": review_id, "dispatch_id": dispatch_id,
-                "package": {"artifact": {"path": path, "sha256": digest}},
-                "channels": [], "rubric": review_schema.RUBRIC, "checklist": {},
-            }
-            try:
-                request = store.append("review.requested", actor, {"kind": "review", "id": review_id}, payload, locked=True)
-            except CapabilityError as exc:
-                raise SubmitError("E_CAPABILITY", str(exc)) from exc
+        request = register_code_review(root, store, submission, actor=actor, events=_events(store), at=utc_now_ms() if at is None else at)
     return {"status": "reviewing", "review_id": request["payload"]["review_id"]}
 
 

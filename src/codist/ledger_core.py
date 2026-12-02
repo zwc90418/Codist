@@ -10,7 +10,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection, Mapping
 from datetime import datetime
+from enum import StrEnum
 from typing import Any, Iterable
 
 from . import deferred_resume, flow_model, ledger_shapes, plan_model
@@ -19,6 +21,9 @@ from .ledger_codes import spec
 
 ZERO_HASH = "0" * 64
 DRAWING_ACTIVATED = "drawing.activated"
+RATCHET_ALLOCATED = ledger_shapes.RATCHET_ALLOCATED
+ARCH_MODULE_PROVISIONAL = ledger_shapes.ARCH_MODULE_PROVISIONAL
+EVIDENCE_WAIVED = ledger_shapes.EVIDENCE_WAIVED
 DRAWING_ACTIVATION_ID = re.compile(r"DRW-[0-9]+")
 DISPATCH_REQUESTED, DISPATCH_STARTED = "dispatch.requested", "dispatch.started"
 DISPATCH_ENDED, DISPATCH_DEFERRED, DISPATCH_RECONCILED = "dispatch.ended", "dispatch.deferred", "dispatch.reconciled"
@@ -76,6 +81,7 @@ EVENT_TYPES = frozenset(
         "review.requested",
         "review.received",
         "review.waived",
+        EVIDENCE_WAIVED,
         "finding.resolved",
         "finding.disputed",
         "finding.adjudicated",
@@ -86,6 +92,7 @@ EVENT_TYPES = frozenset(
         "note.closed",
         "grant.issued",
         "grant.recorded",
+        RATCHET_ALLOCATED,
         "grant.revoked",
         "operator.override",
         "system.recovered",
@@ -96,6 +103,7 @@ EVENT_TYPES = frozenset(
         "milestones.confirmed",
         "milestone.closed",
         "arch.registered",
+        ARCH_MODULE_PROVISIONAL,
         "capability.denied",
         "supervisor.handover",
     }
@@ -117,6 +125,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "milestones.confirmed": frozenset({"validator"}),
     "milestone.closed": frozenset({"validator"}),
     "arch.registered": frozenset({"validator"}),
+    ARCH_MODULE_PROVISIONAL: _SUPERVISOR_ONLY,
     "capability.denied": frozenset({"validator"}),
     "supervisor.handover": frozenset({"validator"}),  # 交接由督导校验 CLI 核验租约后落账
     "system.recovered": frozenset({"validator"}),
@@ -125,6 +134,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "finding.disputed": frozenset({"worker"}),
     "review.received": frozenset({"reviewer"}),
     "review.waived": frozenset({"supervisor"}),
+    EVIDENCE_WAIVED: _SUPERVISOR_ONLY,
     "finding.resolved": frozenset({"reviewer"}),
     "finding.adjudicated": frozenset({"reviewer"}),
     "note.closed": frozenset({"supervisor"}),
@@ -147,6 +157,7 @@ _CAPABILITIES: dict[str, frozenset[str]] = {
     "proposal.decided": frozenset({"supervisor"}),
     "grant.issued": frozenset({"supervisor"}),
     "grant.recorded": frozenset({"supervisor"}),
+    RATCHET_ALLOCATED: _SUPERVISOR_ONLY,
     "grant.revoked": frozenset({"supervisor"}),
     "operator.override": frozenset({"supervisor"}),
     "escalation.raised": frozenset({"supervisor"}),
@@ -224,6 +235,116 @@ def validate_dispatch_predecessors(
         require_dispatch_started(dispatch_id, started, event_type=event_type)
 
 
+class ProvisionalLayerViolation(StrEnum):
+    UNKNOWN_LAYER = "unknown layer"
+    REGISTERED_MODULE = "module already has a registered layer"
+
+
+def provisional_layer_violations(module: str, layer: str, *, layers: Collection[str],
+                                 module_layers: Mapping[str, str]) -> list[str]:
+    issues: list[str] = []
+    if layer not in layers:
+        issues.append(ProvisionalLayerViolation.UNKNOWN_LAYER)
+    if module in module_layers:
+        issues.append(ProvisionalLayerViolation.REGISTERED_MODULE)
+    return issues
+
+
+def effective_arch_registration(events: Iterable[dict], arch_id: str) -> dict | None:
+    """Project the highest registered revision; an identical replay never moves its origin."""
+    by_revision: dict[int, dict] = {}
+    for event in events:
+        payload = event["payload"]
+        if event["type"] != "arch.registered" or payload["arch_id"] != arch_id:
+            continue
+        revision = payload["revision"]
+        first = by_revision.setdefault(revision, event)
+        if first["payload"] != payload:
+            raise PayloadSchemaError(f"conflicting {arch_id} rev{revision} registrations", code="E_LEDGER_SCHEMA")
+        if event["seq"] < first["seq"]:
+            by_revision[revision] = event
+    return by_revision[max(by_revision)] if by_revision else None
+
+
+def provisional_module_layers(events: Iterable[dict], registration: dict) -> dict[str, str]:
+    """Project accepted temporary mappings since the effective revision's first registration."""
+    arch_id, revision = registration["payload"]["arch_id"], registration["payload"]["revision"]
+    layers: dict[str, str] = {}
+    for event in events:
+        if event["type"] != ARCH_MODULE_PROVISIONAL or event["seq"] <= registration["seq"]:
+            continue
+        obj, payload = event["object"], event["payload"]
+        if obj["id"] != arch_id or obj["rev"] != revision:
+            continue
+        module = payload["module"]
+        if module in layers:
+            raise PayloadSchemaError(f"{ARCH_MODULE_PROVISIONAL}: {ProvisionalLayerViolation.REGISTERED_MODULE}",
+                                     code="E_LEDGER_SCHEMA")
+        layers[module] = payload["layer"]
+    return layers
+
+
+def ratchet_grant_scope(grant: dict | None, allocation: dict) -> dict | None:
+    """Match a verified grant's milestone and, for new single grants, its intent."""
+    if grant is None or grant["type"] != GRANT_RECORDED or not ledger_shapes.ratchet_arch_object(grant["object"]):
+        return None
+    identity, obj = grant["payload"]["object"], grant["object"]
+    if (identity.get("kind") != obj["kind"] or identity.get("id") != obj["id"]
+            or type(identity.get("revision")) is not int or identity["revision"] != obj["rev"]):
+        return None
+    scope = grant["payload"].get("scope")
+    if (isinstance(scope, dict) and scope.get("kind") == ledger_shapes.RATCHET_HEADROOM
+            and ("milestone" not in allocation
+                 or ("milestone" in scope and allocation["milestone"] == scope["milestone"]))):
+        intent = scope.get("single_grant")
+        if "single_grant" not in scope or type(intent) is bool:
+            return scope
+        if ledger_shapes.valid_single_grant(intent) and all(allocation.get(key) == value for key, value in intent.items()):
+            return scope
+    return None
+
+
+def ratchet_approval_error(event: dict, grant: dict | None) -> str | None:
+    """Judge approval from recorded facts only, with no dependence on the current source size."""
+    payload = event["payload"]
+    if not ledger_shapes.ratchet_arch_object(event["object"]):
+        return f"object must identify arch/{ledger_shapes.RATCHET_ARCH} with a positive rev"
+    if event["actor"]["role"] not in allowed_roles(RATCHET_ALLOCATED):
+        return "actor cannot approve a ratchet allocation"
+    if (grant is None or not grant["seq"] == payload["grant_seq"] < event["seq"]
+            or (scope := ratchet_grant_scope(grant, payload)) is None):
+        return "grant_seq must reference a prior headroom grant matching the milestone and any single-grant intent"
+    try:
+        grant_at, allocation_at = datetime.fromisoformat(grant["at"]), datetime.fromisoformat(event["at"])
+        in_order = grant_at.utcoffset() is not None and grant_at <= allocation_at
+    except (TypeError, ValueError):
+        in_order = False
+    if not in_order:
+        return "grant.at must be at or before allocation.at (with offsets)"
+    if "limit" not in payload:
+        return "limit is required at approval"
+    start, measured = payload["from"], payload.get(ledger_shapes.RATCHET_MEASURED_FROM)
+    if type(measured) is not int or start != measured:
+        return f"from={start} does not match measured_from={measured} at approval"
+    cap = ledger_shapes.ratchet_allowed_to(start, payload["limit"], single_grant=isinstance(scope.get("single_grant"), dict))
+    return f"from={start}, to={payload['to']}, allowed_to={cap}" if payload["to"] > cap else None
+
+
+def first_ratchet_allocation(events: Iterable[dict], grant: dict) -> dict | None:
+    """Find the first valid approval; invalid records cannot spend a single grant."""
+    try:
+        expires_at = datetime.fromisoformat(grant["payload"]["expires_at"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if expires_at.utcoffset() is None:
+        return None
+    return min((event for event in events if event["type"] == RATCHET_ALLOCATED
+                and event["payload"]["grant_seq"] == grant["seq"]
+                and ratchet_approval_error(event, grant) is None
+                and datetime.fromisoformat(event["at"]) < expires_at),
+               key=lambda event: event["seq"], default=None)
+
+
 def prepare_append_payload(event_type: str, obj: dict, payload: dict, events: list[dict]) -> dict:
     """Check verified predecessors and pin the drawing owner of new skip/resume facts."""
     if event_type in DISPATCH_EVENT_TYPES:
@@ -293,7 +414,7 @@ def _is_hex64(value: Any) -> bool:
     )
 
 
-def validate_payload(event_type: str, payload: Any) -> None:
+def validate_payload(event_type: str, payload: Any, *, for_write: bool = True, object_kind: str = "task") -> None:
     """按事件类型校验 payload 形状；所有拒绝都抛 :class:`PayloadSchemaError`。
 
     入口先过 :mod:`codist.ledger_shapes` 的顶层表（闭集全覆盖、未知键一律拒、
@@ -301,11 +422,15 @@ def validate_payload(event_type: str, payload: Any) -> None:
     ``milestone.closed`` / ``arch.registered`` / ``milestones.confirmed`` /
     ``prd.registered`` / ``prd.resigned`` / ``review.waived``+``grant.recorded``）。
     表里没有的类型不是「放行」，而是拒绝——新增事件类型必须同时登记形状。
+    仅写入且只有任务码契约违规时，透出字段越界码；读链校验 payload 仍按账本损坏处理。
     """
-    code = "E_LEDGER_SCHEMA" if event_type == DRAWING_ACTIVATED else "E_SEGMENT_TAMPERED"
-    problems = ledger_shapes.violations(event_type, payload)
-    if problems:
-        raise PayloadSchemaError(ledger_shapes.shape_message(event_type, problems), code=code)
+    code = "E_LEDGER_SCHEMA" if event_type in (DRAWING_ACTIVATED, EVIDENCE_WAIVED, "finding.adjudicated") else "E_SEGMENT_TAMPERED"
+    shape_problems, table_problems = ledger_shapes.partition_violations(
+        event_type, payload, object_kind=object_kind, for_write=for_write)
+    if shape_problems or table_problems:
+        if for_write and not shape_problems:
+            code = flow_model.FIELD_OUT_OF_RANGE
+        raise PayloadSchemaError(ledger_shapes.shape_message(event_type, shape_problems + table_problems), code=code)
     try:
         _validate_payload_deep(event_type, payload)
     except LedgerError as exc:
@@ -339,6 +464,8 @@ def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
     if event_type == "arch.registered":
         _validate_arch_payload(payload)
         return
+    if event_type == ARCH_MODULE_PROVISIONAL and any(not text.strip() for text in payload.values()):
+        raise LedgerError("module、layer、reason 必须是非空字符串")
     if event_type == "milestones.confirmed":
         _validate_plan_payload(payload)
         return
@@ -464,15 +591,12 @@ REVIEW_STATES = (REVIEWED, WAIVED, UNRECORDED)
 PASSING_VERDICTS = frozenset({"pass"})
 
 
-def _is_offset_time(value: Any) -> bool:
-    """带时区的 ISO-8601：没有时区就判不了到期，按不可核处理（fail-closed）。"""
-    if not isinstance(value, str) or not value.strip():
-        return False
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    return parsed.tzinfo is not None and parsed.utcoffset() is not None
+def _iso_moment(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip(): return None
+    try: parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError: return None
+    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+def _is_offset_time(value: Any) -> bool: return _iso_moment(value) is not None
 
 
 def review_fact_payload(
@@ -923,7 +1047,7 @@ def payload_report(events: Iterable[dict[str, Any]]) -> int:
         if not isinstance(event, dict):
             raise EnvelopeError(f"第 {index} 条事件不是 JSON 对象", code="E_LEDGER_SCHEMA")
         try:
-            validate_payload(event.get("type"), event.get("payload"))
+            validate_payload(event.get("type"), event.get("payload"), for_write=False)
         except LedgerError as exc:
             raise EnvelopeError(
                 f"第 {index} 条事件（{event.get('type')}）的 payload 不合形状：{exc.detail}",
@@ -958,10 +1082,12 @@ def verify_chain(
         actor = event["actor"]
         if not isinstance(actor, dict) or not isinstance(actor.get("role"), str) or actor.get("role") not in ROLES:
             raise LedgerError(f"第 {index} 条事件的 actor.role 不合法")
+        if event["type"] in (RATCHET_ALLOCATED, ARCH_MODULE_PROVISIONAL, EVIDENCE_WAIVED) and actor["role"] not in allowed_roles(event["type"]):
+            raise LedgerError(f"第 {index} 条事件的 actor.role 无权产生 {event['type']}")
         obj = event["object"]
         if not isinstance(obj, dict) or not isinstance(obj.get("kind"), str) or obj.get("kind") not in OBJECT_KINDS:
             raise LedgerError(f"第 {index} 条事件的 object.kind 不合法")
-        validate_payload(event["type"], event["payload"])
+        validate_payload(event["type"], event["payload"], for_write=False, object_kind=obj["kind"])
         prev = event["hash"]
     return len(events)
 

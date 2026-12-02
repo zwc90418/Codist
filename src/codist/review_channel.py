@@ -117,16 +117,16 @@ def _schema_problem(data: dict[str, Any], expected: str) -> tuple[str, str] | No
     if "schema" not in data: return "E_FIELD_MISSING", f"缺 schema（必须是 {expected}）"
     if data.get("schema") != expected: return "E_SCHEMA_UNKNOWN", f"schema={data.get('schema')!r} 不是 {expected}"
     return None
-def _channel_findings(channel: Any, path: str) -> list[dict[str, str]]:
+def _channel_findings(channel: Any, path: str, *, allow_probe_defaults: bool) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     if not isinstance(channel, dict): return [_finding("E_TYPE_MISMATCH", path, f"通道必须是对象，实际 {channel.__class__.__name__}")]
     for key in ("name", "kind", "model", "effort"):
-        if key not in channel: findings.append(_finding("E_FIELD_MISSING", f"{path}/{key}", f"通道缺必填字段 {key}"))
-        elif not isinstance(channel[key], str) or not channel[key].strip(): findings.append(_finding("E_TYPE_MISMATCH", f"{path}/{key}", f"{key} 必须是非空字符串"))
+        if key not in channel and (key != "name" or not allow_probe_defaults): findings.append(_finding("E_FIELD_MISSING", f"{path}/{key}", f"通道缺必填字段 {key}"))
+        elif key in channel and (not isinstance(channel[key], str) or not channel[key].strip()): findings.append(_finding("E_TYPE_MISMATCH", f"{path}/{key}", f"{key} 必须是非空字符串"))
     if "provider" in channel and (not isinstance(channel["provider"], str) or not channel["provider"].strip()): findings.append(_finding("E_TYPE_MISMATCH", f"{path}/provider", "provider 必须是非空字符串"))
-    if "timeout_s" not in channel: findings.append(_finding("E_FIELD_MISSING", f"{path}/timeout_s", "通道缺必填字段 timeout_s"))
-    elif not _is_int(channel["timeout_s"]): findings.append(_finding("E_TYPE_MISMATCH", f"{path}/timeout_s", "timeout_s 必须是整数秒"))
-    elif channel["timeout_s"] < 1: findings.append(_finding("E_FIELD_OUT_OF_RANGE", f"{path}/timeout_s", "timeout_s 必须 ≥1 秒"))
+    if "timeout_s" not in channel and not allow_probe_defaults: findings.append(_finding("E_FIELD_MISSING", f"{path}/timeout_s", "通道缺必填字段 timeout_s"))
+    elif "timeout_s" in channel and not _is_int(channel["timeout_s"]): findings.append(_finding("E_TYPE_MISMATCH", f"{path}/timeout_s", "timeout_s 必须是整数秒"))
+    elif "timeout_s" in channel and channel["timeout_s"] < 1: findings.append(_finding("E_FIELD_OUT_OF_RANGE", f"{path}/timeout_s", "timeout_s 必须 ≥1 秒"))
     if "priority" not in channel: findings.append(_finding("E_FIELD_MISSING", f"{path}/priority", "通道缺必填字段 priority"))
     elif not _is_int(channel["priority"]): findings.append(_finding("E_TYPE_MISMATCH", f"{path}/priority", f"priority 期望整数（越小越先探），实际 {channel['priority']!r}"))
     elif channel["priority"] < 1: findings.append(_finding("E_FIELD_OUT_OF_RANGE", f"{path}/priority", "priority 必须 ≥1"))
@@ -138,8 +138,8 @@ def _channel_findings(channel: Any, path: str) -> list[dict[str, str]]:
             if "transport" in spec and not isinstance(spec["transport"], str): findings.append(_finding("E_TYPE_MISMATCH", f"{path}/probe/transport", "probe.transport 必须是字符串"))
             if "latency_ms" in spec and (not _is_int(spec["latency_ms"]) or spec["latency_ms"] < 0): findings.append(_finding("E_FIELD_OUT_OF_RANGE", f"{path}/probe/latency_ms", "probe.latency_ms 必须是非负整数毫秒"))
     return findings
-def config_findings(data: dict[str, Any]) -> list[dict[str, str]]:
-    """``reviewers.json`` 的严格形状（``reuse`` 使用；类型错报 ``E_TYPE_MISMATCH``）。"""
+def config_findings(data: dict[str, Any], *, allow_probe_defaults: bool = False) -> list[dict[str, str]]:
+    """校验 ``reviewers.json``；旧直调探针可省略有默认值的 ``name`` 和 ``timeout_s``。"""
     findings: list[dict[str, str]] = []
     if problem := _schema_problem(data, CONFIG_SCHEMA): findings.append(_finding(problem[0], "/schema", problem[1]))
     channels = data.get("channels")
@@ -150,7 +150,7 @@ def config_findings(data: dict[str, Any]) -> list[dict[str, str]]:
         priorities: set[int] = set()
         for index, channel in enumerate(channels):
             path = f"/channels/{index}"
-            findings.extend(_channel_findings(channel, path))
+            findings.extend(_channel_findings(channel, path, allow_probe_defaults=allow_probe_defaults))
             if isinstance(channel, dict) and _is_int(channel.get("priority")):
                 priority = channel["priority"]
                 if priority in priorities: findings.append(_finding("E_FIELD_OUT_OF_RANGE", f"{path}/priority", f"priority={priority} 重复：1–5 组的优先级必须唯一"))
@@ -364,23 +364,23 @@ def _agents_probe_data(root: str, type_value: str) -> tuple[dict[str, Any] | Non
     try: resolved = agents_config.resolve(root, include_legacy=False)
     except agents_config.ConfigError as exc: return None, "", (exc.code if exc.code in CODES else "E_FIELD_OUT_OF_RANGE", f"{exc.path} {exc.message}")
     groups = resolved.review.get(type_value) or ()
-    if not groups: return None, "", ("E_FIELD_MISSING", f"agents.json 缺 review.{type_value} 通道组")
+    if not groups: return None, "", ("E_FIELD_MISSING", f"请在项目根 .codist/agents.json 配置 review.{type_value} 通道组（1–5 组）")
     channels = [{"name": f"group-{i + 1}", "kind": g["channel"], "provider": g["provider"], "model": g["model"], "effort": g["effort"], "priority": g["priority"], "timeout_s": g["timeout_s"], "_agent_group": g} for i, g in enumerate(groups)]
     return {"schema": CONFIG_SCHEMA, "channels": channels}, resolved.config_digest, None
 def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
     _check_reject_codes(known_codes); type_value = type
     if problem := _artifact_problem(type_value, artifact, artifact_hash): return _refuse(problem[0], problem[1])
-    legacy = type_value != "code" or legacy_config_present(root)
-    if legacy:
+    if legacy := legacy_config_present(root):
         data, raw, read_problem = _read_json(Path(root) / CONFIG_NAME)
         if read_problem: return _refuse(read_problem[0], read_problem[1])
-        assert data is not None
+        if type_value != "code" and (findings := config_findings(data, allow_probe_defaults=True)):
+            return _findings_refusal(findings)
         if schema_problem := _schema_problem(data, CONFIG_SCHEMA): return _refuse(schema_problem[0], schema_problem[1])
         config_sha = _sha256(raw)
     else:
         data, config_sha, read_problem = _agents_probe_data(root, type_value)
         if read_problem: return _refuse(read_problem[0], read_problem[1])
-        assert data is not None
+    assert data is not None
     if channels_problem := _channels_problem(data): return _refuse(channels_problem[0], channels_problem[1])
     channels: list[dict[str, Any]] = list(data["channels"])
     prompt_sha, prompt_path, prompt_problem = _prompt_digest(data)
@@ -441,8 +441,8 @@ def reuse(*, known_codes: Collection[str], root: str, type: str, artifact: str, 
     _check_reject_codes(known_codes)
     type_value = type
     if problem := _artifact_problem(type_value, artifact, artifact_hash): return _refuse(*problem)
-    data, raw, read_problem = _read_json(Path(root) / CONFIG_NAME)
-    if read_problem: return _refuse(*read_problem)
+    data, raw, read_problem = _read_json(Path(root) / CONFIG_NAME) if type_value == "code" else (None, b"", None)
+    if read_problem or type_value != "code": return _refuse(*read_problem) if read_problem else _result(True, payload={"type": type_value})
     if findings := config_findings(data): return _findings_refusal(findings)
     config_sha, plan_sha = _sha256(raw), plan_digest(data)
     prompt_sha, _, prompt_problem = _prompt_digest(data)

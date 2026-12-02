@@ -125,6 +125,8 @@ M9_SUPERVISOR_CODES = frozenset({
 # 该码在 DRAWING-CODES 里早有，但 codes.OTHER_CODES 本轮才登记；
 # 它不计入全仓并集新增，但要从 OTHER_CODES 的存量比对里扣除。
 M9_PRE_DOCUMENTED_CODES = frozenset({"E_DEPENDS_CYCLE"})
+M10_TEST_ISOLATION_CODES = frozenset({"E_TEST_ISOLATION"})
+M10_CONFIG_CODES = frozenset({"E_CONFIG"})
 
 
 def _codes(rows: list[dict[str, str]]) -> set[str]:
@@ -873,10 +875,12 @@ class LegacyAndPlanned(unittest.TestCase):
 
         # 4) P2-3：固定迁移前集合排序摘要；仅扣除逐条登记的增量，删任何旧码必红（W-11 / W-31）。
         self.assertIs(drawing_codes.OTHER_CODES, codes.OTHER_CODES)
-        added_codes = T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS | M9_SUPERVISOR_CODES
+        added_codes = (T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS
+                       | M9_SUPERVISOR_CODES | M10_TEST_ISOLATION_CODES | M10_CONFIG_CODES)
         self.assertTrue(added_codes <= code_registry.KNOWN_REJECT_CODES)
         self.assertTrue(M8_REPORT_CODES <= codes.OTHER_CODES.keys())
-        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES - M9_SUPERVISOR_CODES - M9_PRE_DOCUMENTED_CODES)
+        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES - M9_SUPERVISOR_CODES
+                              - M9_PRE_DOCUMENTED_CODES - M10_TEST_ISOLATION_CODES - M10_CONFIG_CODES)
         self.assertEqual(len(other_sorted), PRE_T1_OTHER_COUNT)
         self.assertEqual(
             hashlib.sha256(json.dumps(other_sorted).encode("utf-8")).hexdigest(),
@@ -906,6 +910,48 @@ class LegacyAndPlanned(unittest.TestCase):
             probe_block, neg_findings, known_codes=code_registry.KNOWN_REJECT_CODES, version=7
         )
         self.assertEqual(_codes(neg_findings), {"E_WIRING_NEGATIVE_CODE_UNKNOWN"})
+
+    def test_closure_explicit_now_offset_and_arch_completeness_seam(self) -> None:
+        # Explicit --now offset deterministically sets closure's verdict day across host timezones,
+        # and registered ARCH completeness (allow_planned_on_disk=False) still feeds closure findings.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build_closure_root(tmp)
+            put(root, "arch/ratchet.json", json.dumps({
+                "src/codist/a.py": {"lines": 410, "owner": "supervisor", "due": "M8@2026-11-21"}
+            }))
+            code, out, err = _run_closure(root, "check", "--milestone", "M1", "--now", "2026-11-22T01:00:00+08:00", "--json")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("E_ARCH_RATCHET", _gap_codes(json.loads(out)))
+            put(root, "arch/ratchet.json", "{}")
+            arch_tpl = Path(tmp) / "arch_tpl"
+            arch_tpl.mkdir()
+            rev25 = arch_case(arch_tpl)
+            prd_block = plan_inputs.load_prd(root)
+            from codist.canonical import prd_digest, prd_hash
+            p_hash = prd_hash(prd_block)
+            Ledger(root).append(
+                "prd.registered",
+                {"role": "validator", "id": "codist.prd"},
+                {"kind": "prd", "id": prd_block["prd_id"], "rev": prd_block["revision"]},
+                {
+                    "prd_id": prd_block["prd_id"], "revision": prd_block["revision"], "prd_hash": p_hash,
+                    "digest": prd_digest(prd_block["requirements"], prd_block["acceptance"]),
+                    "title": prd_block["title"], "req_count": len(prd_block["requirements"]),
+                    "ac_count": len(prd_block["acceptance"]), "confirmed_by": "operator",
+                    "confirmed_at": "2026-11-05T00:00:00.000Z",
+                },
+            )
+            rev25["revision"] = 25
+            rev25["prd"] = {"id": prd_block["prd_id"], "rev": prd_block["revision"], "hash": p_hash}
+            write_clock_sources(root)
+            put(root, "src/codist/arch_schema.py", "value = 1\n")
+            put(root, "src/codist/sibling.py", "value = 1\n")
+            put(root, "src/codist/future.py", "value = 1\n")
+            _register_arch_snapshot(root, rev25)
+            write_impact(root, level="none", prd_rev=1, arch_rev=25)
+            code_arch, out_arch, err_arch = _run_closure(root, "check", "--milestone", "M1", "--now", "2026-11-22T12:00:00+08:00", "--json")
+            self.assertEqual(code_arch, 2, out_arch + err_arch)
+            self.assertIn("E_ARCH_MODULE_UNMAPPED", _gap_codes(json.loads(out_arch)))
 
 
 if __name__ == "__main__":  # pragma: no cover

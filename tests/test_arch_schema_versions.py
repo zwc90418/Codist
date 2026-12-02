@@ -146,8 +146,12 @@ class PayloadCompatTest(unittest.TestCase):
         # 会让这条断言红。36 = ARCH-0001 rev3 时的闭集；M6/DRW-0016/T03 新增
         # review.waived / grant.recorded / prd.resigned（REQ-110 / REQ-111）后是 39；
         # M9/T03 新增 dispatch.reconciled（REQ-172 的加性闭集）。
-        self.assertEqual(len(EVENT_TYPES), 44)
+        # T01 加 ratchet.allocated（44 → 45），T04 加 arch.module.provisional（45 → 46）。
+        # 本文件锁数量与点名，历史差集锁全名。
+        self.assertEqual(len(EVENT_TYPES), 47)
+        self.assertIn("evidence.waived", EVENT_TYPES)
         self.assertIn("arch.registered", EVENT_TYPES)
+        self.assertIn("arch.module.provisional", EVENT_TYPES)
         self.assertIn("milestones.confirmed", EVENT_TYPES)
         self.assertIn("review.waived", EVENT_TYPES)
         self.assertIn("grant.recorded", EVENT_TYPES)

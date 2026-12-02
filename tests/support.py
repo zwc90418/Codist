@@ -56,12 +56,9 @@ SAMPLE_AUTHORIZATION = "operator@2026-10-20T00:00:00Z:样例 PRD 的操作员确
 #: 每次注册新的图纸 / PRD / ARCH revision 产生占位债（或清账）时，只需同步这一处；
 #: 不得放宽断言（如改用 >= / 子集），也不得从 REVIEW-DEBT.json 自身推导期望值，
 #: 否则会失去对未预期债务增删/重排的变更探测能力。
-#: 当前基线：26 条已清、15 条未清；顺序按实测 review_debt.outstanding('.') 固定。
-#: 末三项来自 ARCH rev38（supervisor_queue 转正、arch.registered seq 437）、
-#: ARCH rev39（supervisor_wake 转正、arch.registered seq 440），
-#: 末项来自 ARCH rev40（supervisor_budget 转正、arch.registered seq 443）的占位评审。
-#: 注：PRD-0001 rev40 有真实 codist/review@2 记录（r1–r7 到 pass），不留占位债。
-EXPECTED_DEBT_TOTAL: int = 76
+#: 当前基线：81 条总债（30 条已清、51 条未清）；顺序按实测 review_debt.outstanding('.') 固定。
+#: M10A 新增 5 条图纸占位债：DRW-0048 rev1、DRW-0049 rev20、DRW-0054 rev1、DRW-0055 rev1、DRW-0057 rev1。
+EXPECTED_DEBT_TOTAL: int = 81
 EXPECTED_DEBT_OUTSTANDING: tuple[tuple[str, int, str], ...] = (
     ("ARCH-0001", 32, "placeholder"),
     ("ARCH-0001", 33, "placeholder"),
@@ -109,6 +106,11 @@ EXPECTED_DEBT_OUTSTANDING: tuple[tuple[str, int, str], ...] = (
     ("PRD-0001", 38, "placeholder"),
     ("PRD-0001", 39, "placeholder"),
     ("ARCH-0001", 48, "placeholder"),
+    ("DRW-0048", 1, "placeholder"),
+    ("DRW-0049", 20, "placeholder"),
+    ("DRW-0054", 1, "placeholder"),
+    ("DRW-0055", 1, "placeholder"),
+    ("DRW-0057", 1, "placeholder"),
 )
 
 

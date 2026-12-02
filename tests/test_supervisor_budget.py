@@ -286,10 +286,10 @@ class SupervisorCli(unittest.TestCase):
             with self.subTest(command=command):
                 stdout, stderr = io.StringIO(), io.StringIO()
                 with redirect_stdout(stdout), redirect_stderr(stderr):
-                    code = supervisor.main([command])
+                    code = supervisor.main([command, "--root", str(self.root)] if command == "wait" else [command])
                 self.assertEqual(code, 2)
                 self.assertEqual(stdout.getvalue(), "")
-                self.assertIn("not implemented", stderr.getvalue())
+                self.assertIn("--timeout-s" if command == "wait" else "not implemented", stderr.getvalue())
         self.assertEqual(self.snapshot(), before)
 
         stdout, stderr = io.StringIO(), io.StringIO()

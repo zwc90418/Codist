@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence; from dataclasses import dataclass; from datetime import datetime, timedelta; from types import MappingProxyType; from typing import Any, Literal; from zoneinfo import ZoneInfo
-from . import codes, deferred_resume, drawing_codes, flow_model, ledger_core, supervisor_authority, supervisor_judge, supervisor_queue, supervisor_reconcile
+from . import codes, deferred_resume, drawing_codes, flow_model, ledger_core, ledger_shapes, supervisor_authority, supervisor_judge, supervisor_queue, supervisor_reconcile
 from .canonical import canonical_bytes, sha256_hex
 SCHEMA, GATE_SCHEMA, WAKE_SCHEMA, CONVERGE_TZ = "codist/supervisor-converge@1", "codist/supervisor-converge-gate@1", "codist/supervisor-wake@1", ZoneInfo("Asia/Shanghai")
 WAKE_INVALID, FIELD_RANGE, QUEUE_INVALID, DEPENDS_CYCLE, AMEND_OUT_OF_SCOPE = "E_SUPERVISOR_WAKE_INVALID", "E_FIELD_OUT_OF_RANGE", supervisor_queue.INVALID, supervisor_queue.CYCLE, supervisor_authority.AMEND_OUT_OF_SCOPE
@@ -200,9 +200,22 @@ def _active_selected_task(ordered: Sequence[Mapping[str, Any]], drw: str, rev: i
         etype, p = ev.get("type"), ev["payload"]; _step_drawing_stack(etype, p, reg_revs, latest_revs, active_revs, open_stack)
         if isinstance(etype, str) and etype.startswith("task."): _record_task_selection(selected, states, active_revs, etype, ev, open_stack[-1] if open_stack else None)
     return _current_selected_task(selected, states, drw, rev if rev is not None else active_revs.get(drw))
+def active_block_codes(events: Sequence[Mapping[str, Any]]) -> dict[int, str]:
+    """Select tier-four task codes by event seq, preserving legacy unversioned replay."""
+    codes_by_seq: dict[int, str] = {}
+    for event in events:
+        if event.get("type") != "task.blocked" or type(seq := event.get("seq")) is not int:
+            continue
+        payload, obj = event.get("payload"), event.get("object")
+        if isinstance(obj, Mapping) and not ledger_shapes.block_code_table_violations(payload, object_kind=obj.get("kind")):
+            codes_by_seq[seq] = payload["code"]
+    return codes_by_seq
+
+
 def _fold_timeline(ordered: Sequence[Mapping[str, Any]], dispatch_info: Mapping[str, Mapping[str, Any]], env_by_dispatch: dict[str, list[dict[str, Any]]]) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, BlockRecord], dict[str, set[str]]]:
     tstate: dict[str, dict[str, Any]] = {}; rounds: dict[str, dict[str, Any]] = {}; latest_revs: dict[str, int] = {}; active_revs: dict[str, int] = {}; reg_revs: set[tuple[str, int]] = set()
     open_stack: list[str] = []; preempted_by: dict[str, tuple[str, str | None]] = {}; selected: dict[tuple[str, int], str] = {}; states: dict[tuple[str, int, str], str] = {}; active_blocks: dict[str, BlockRecord] = {}; blocked_rounds: dict[str, set[str]] = {}; seen_rounds: dict[str, set[str]] = {}
+    codes_by_seq = active_block_codes(ordered)
     def _flush_env(did: str, seq: int) -> None:
         if did not in env_by_dispatch or not isinstance(tk := dispatch_info.get(did, {}).get("task_key"), str): return
         for env in env_by_dispatch.pop(did): term = str(env["terminal_state"]); _apply_signal(tstate, rounds, dispatch_info, did, tk, seq, None, nc=term in NON_CONVERGENT_TERMINALS, ic=term in INTERMEDIATE_TERMINALS, sig=f"envelope:{term}", run_id=str(env["run_id"]), ev_ref=f"run/inbox/{env['run_id']}.done.json")
@@ -219,7 +232,7 @@ def _fold_timeline(ordered: Sequence[Mapping[str, Any]], dispatch_info: Mapping[
         elif isinstance(etype, str) and etype.startswith("task.") and (tk := _record_task_selection(selected, states, active_revs, etype, ev, active_drw)):
             if etype == "task.accepted": _reset_task(tstate, tk, "task.accepted", seq, accepted=True)
             elif etype == "task.repairing": _reset_task(tstate, tk, "repair", seq)
-            elif etype == "task.blocked" and (code := _s(p, "code")) in flow_model.TASK_BLOCKED_CODES: blocked_rounds.setdefault(tk, set()).update(seen_rounds.get(tk, ())); active_blocks[tk] = BlockRecord(tk, code, seq, _s(p, "reason") or code, tuple(sorted(blocked_rounds[tk])))
+            elif etype == "task.blocked" and (code := codes_by_seq.get(seq)) is not None: blocked_rounds.setdefault(tk, set()).update(seen_rounds.get(tk, ())); active_blocks[tk] = BlockRecord(tk, code, seq, _s(p, "reason") or code, tuple(sorted(blocked_rounds[tk])))
             elif etype == "task.unblocked":
                 cap = p.get("capability_ref"); valid_op = type(cap) is str and ledger_core.PRD_AUTHORIZATION.fullmatch(cap.strip()) is not None
                 if valid_op: active_blocks.pop(tk, None); _reset_task(tstate, tk, "task.unblocked", seq, accepted=True)

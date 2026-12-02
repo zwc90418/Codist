@@ -524,7 +524,13 @@ class DirectDispatch(Fixture):
 
 
 class WakePacket(Fixture):
+    def configure_offline_reviewer(self):
+        self.fixture.put(".codist/agents.json", {"review": [
+            {"channel": "fake", "provider": "offline", "model": "fixture", "effort": "high",
+             "timeout_s": 10, "priority": 1, "read_only": True}]})
+
     def test_cold_start_does_not_use_local_pid_as_remote_termination(self):
+        self.configure_offline_reviewer()
         config = {"defaults": [{"channel": "dsh", "provider": "offline", "model": "offline", "effort": "high",
                                 "timeout_s": 1200, "priority": 1}]}
         self.fixture.put("isolated-home/agents.json", config)
@@ -554,6 +560,7 @@ class WakePacket(Fixture):
         self.assertEqual(len(self.events("dispatch.ended")), 1)
 
     def test_legacy_channel_records_effective_timeout(self):
+        self.configure_offline_reviewer()
         self.fixture.put("isolated-home/agents.json", {})
         self.fixture.put("worker/default.json", {"channels": [
             {"channel": "local", "vendor": "offline", "model": "legacy", "effort": "high"}]})

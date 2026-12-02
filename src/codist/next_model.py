@@ -140,7 +140,7 @@ def unique_action(stage: str, facts: Mapping[str, Any]) -> str:
         milestone = facts.get("milestone") or "当前里程碑"
         return (
             f"写 {milestone} 的第一张图纸并用 "
-            "{python} -m codist.drawing check 注册"
+            "{python} -m codist.drawing check 校验后显式用 {python} -m codist.drawing register 注册"
         )
     if stage == "dispatch":
         drawing_id = drawing.get("id") if isinstance(drawing.get("id"), str) else "图纸"
@@ -148,7 +148,7 @@ def unique_action(stage: str, facts: Mapping[str, Any]) -> str:
             title = facts["current_task"].get("title")
             return f"派工 {target}" + (f"「{title}」" if isinstance(title, str) and title else "")
         if facts.get("drawing_drift") is True:
-            return f"修复图纸漂移并重新注册：{{python}} -m codist.drawing check drawings/{drawing_id}.md"
+            return f"修复图纸漂移，校验后显式注册：{{python}} -m codist.drawing register drawings/{drawing_id}.md"
         task = _ready_task(facts)
         if isinstance(task, dict):
             return f"激活候选 {drawing_id}/{task['task_id']}"

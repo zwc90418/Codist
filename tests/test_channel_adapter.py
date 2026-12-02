@@ -18,7 +18,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import MappingProxyType
-from unittest.mock import patch
+from unittest.mock import ANY, Mock, patch
 
 from codist import agents_config, channel_adapter, channel_probe
 from codist.canonical import content_hash
@@ -119,6 +119,139 @@ class ChannelAdapter(unittest.TestCase):
             spawn.assert_not_called()
             self.assertEqual((result.terminal, result.error), ("failed", "process_launch_failed"))
 
+    def test_missing_executable_after_selection_keeps_both_logs(self):
+        parent = Path(self.enterContext(tempfile.TemporaryDirectory(dir=channel_adapter.external_temp(self.root))))
+        executable = self.root / "selected.exe"
+        executable.touch(mode=0o700)
+        group = self.group("custom-cli", argv=[str(executable), "{prompt_file}", "{output_file}"])
+        adapter = channel_adapter.ChannelAdapter()
+        request = replace(self.request, env=dict.fromkeys(channel_adapter.TEMP_ENV, str(parent)))
+        spools, make_private = [], tempfile.mkdtemp
+
+        def record_spool(*args, **kwargs):
+            path = make_private(*args, **kwargs)
+            spools.append(Path(path))
+            return path
+
+        with (patch.object(tempfile, "mkdtemp", side_effect=record_spool),
+              patch.object(channel_adapter, "_windows_process") as windows,
+              patch.object(channel_adapter, "_linux_process") as linux):
+            selected = channel_adapter.select_with_backoff([group], adapter, now=datetime.now(UTC))
+            self.assertEqual(selected.probe.actual_index, 0)
+            executable.unlink()
+            result = adapter.execute(group, request)
+        windows.assert_not_called()
+        linux.assert_not_called()
+        spool, = spools
+        self.assertEqual(spool.parent, parent)
+        self.assertFalse(spool.exists())
+        self.assertEqual(list(parent.iterdir()), [])
+        self.assertEqual((result.ok, result.terminal, result.error, result.exit_code), (False, "failed", "process_launch_failed", None))
+        for path in (result.stdout, result.stderr):
+            with self.subTest(log=path):
+                self.assertTrue(path.is_file() and not path.is_symlink())
+                self.assertEqual(path.read_bytes(), b"")
+
+    def test_execute_rejects_tampered_round_prefix_before_creating_spool(self):
+        group = self.group("custom-cli", argv=[sys.executable])
+        runner = Mock(return_value=channel_adapter.ProcessResult(0))
+        adapter = channel_adapter.ChannelAdapter(runner=runner)
+        for prefix in ("codist-probe-", "codist-dispatch-"):
+            runner.reset_mock()
+            with self.subTest(prefix=prefix), channel_adapter.round_temp_env(self.root, prefix=prefix) as env:
+                env.prefix = str(self.root / "escaped-")
+                with patch.object(tempfile, "mkdtemp", wraps=tempfile.mkdtemp) as make_private:
+                    result = adapter.execute(group, replace(self.request, env=env))
+                self.assertEqual((result.ok, result.terminal, result.error, make_private.call_count, runner.call_count),
+                                 (False, "rejected", "E_FIELD_OUT_OF_RANGE", 0, 0))
+
+    def test_execute_rejects_probe_prefix_swapped_to_dispatch(self):
+        self._assert_rejects_tampered_round("codist-probe-", prefix="codist-dispatch-")
+
+    def test_execute_rejects_dispatch_prefix_swapped_to_probe(self):
+        self._assert_rejects_tampered_round("codist-dispatch-", prefix="codist-probe-")
+
+    def test_execute_rejects_probe_kind_and_prefix_swapped_to_dispatch(self):
+        self._assert_rejects_tampered_round("codist-probe-", _RoundEnv__kind="dispatch", prefix="codist-dispatch-")
+
+    def test_execute_rejects_unknown_round_kind(self):
+        self._assert_rejects_tampered_round("codist-probe-", _RoundEnv__kind="unknown")
+
+    def test_execute_rejects_probe_prefix_equal_to_any(self):
+        self._assert_rejects_tampered_round("codist-probe-", prefix=ANY)
+
+    def test_execute_rejects_probe_kind_equal_to_any(self):
+        self._assert_rejects_tampered_round("codist-probe-", _RoundEnv__kind=ANY)
+
+    def test_execute_rejects_probe_prefix_str_subclass(self):
+        class Prefix(str):
+            pass
+
+        self._assert_rejects_tampered_round("codist-probe-", prefix=Prefix("codist-probe-"))
+
+    def _assert_rejects_tampered_round(self, original_prefix, **tampered):
+        group = self.group("custom-cli", argv=[sys.executable])
+        runner = Mock(return_value=channel_adapter.ProcessResult(0))
+        adapter = channel_adapter.ChannelAdapter(runner=runner)
+        with tempfile.TemporaryDirectory(dir=self.root.parent) as directory:
+            parent = Path(directory)
+            with (patch.object(channel_adapter, "external_temp", return_value=parent),
+                  channel_adapter.round_temp_env(self.root, prefix=original_prefix) as env):
+                for name, value in tampered.items():
+                    setattr(env, name, value)
+                with patch.object(tempfile, "mkdtemp", wraps=tempfile.mkdtemp) as make_private:
+                    result = adapter.execute(group, replace(self.request, env=env))
+                self.assertEqual(list(parent.iterdir()), [Path(env["TEMP"])])
+            self.assertEqual(list(parent.iterdir()), [])
+        self.assertEqual((result.ok, result.terminal, result.error, make_private.call_count, runner.call_count),
+                         (False, "rejected", "E_FIELD_OUT_OF_RANGE", 0, 0))
+
+    def test_custom_cli_memory_output_honors_consumer_limit(self):
+        payload = b"x" * 4096
+
+        def runner(argv, *, stdout, **kwargs):
+            Path(argv[2]).write_bytes(payload)
+            stdout.write_bytes(b"stdout decoy")
+            return channel_adapter.ProcessResult(0)
+
+        group = self.group("custom-cli", argv=[sys.executable, "{prompt_file}", "{output_file}"])
+        result = channel_adapter.ChannelAdapter(runner=runner).execute(group, self.request)
+        self.assertEqual(result.output_bytes, payload)
+        candidate, = channel_adapter.read_channel_outputs("custom-cli", result, max_bytes=32)
+        source, raw = candidate
+        self.assertLessEqual(len(raw), 33)
+        self.assertEqual((source, raw), ("output_file", payload[:33]))
+
+    def test_custom_cli_memory_and_file_candidates_share_bounds(self):
+        stdout, output = self.root / "stdout.log", self.root / "output.json"
+        stdout.write_bytes(b"Y")
+        for case, limit, payload, expected in (
+            ("zero", 0, b" X", (("output_file", b" "),)),
+            ("zero_empty", 0, b"", (("stdout", b"Y"),)),
+            ("bounded", 32, b"x" * 4096, (("output_file", b"x" * 33),)),
+            ("exact", 32, b"x" * 32, (("output_file", b"x" * 32),)),
+            ("blank_prefix", 32, b" " * 33 + b"body", (("output_file", b" " * 33),)),
+            ("blank_within_limit", 32, b" " * 32, (("stdout", b"Y"),)),
+            ("negative_one", -1, b"xyz", ()),
+            ("negative_two", -2, b"xyz", ()),
+        ):
+            output.write_bytes(payload)
+            for backend, raw in (("memory", payload), ("file", None)):
+                with self.subTest(case=case, backend=backend):
+                    result = channel_adapter.ExecResult(True, "succeeded", stdout=stdout, output_bytes=raw)
+                    with patch.object(channel_adapter, "read_bounded_file", wraps=channel_adapter.read_bounded_file) as bounded:
+                        actual = channel_adapter.read_channel_outputs("custom-cli", result, max_bytes=limit)
+                    self.assertEqual(actual, expected)
+                    if limit < 0:
+                        bounded.assert_not_called()
+
+    def test_bounded_file_rejects_negative_limit_before_open(self):
+        output = self.root / "output.json"
+        output.write_bytes(b"xyz")
+        with patch.object(channel_adapter, "_open_safe", wraps=channel_adapter._open_safe) as open_safe:
+            raw = channel_adapter.read_bounded_file(output, root=self.root, limit=-2)
+        self.assertEqual((raw, open_safe.call_count), (None, 0))
+
     def test_offline_adapter_contract_custom_cli_and_process_tree(self):
         seen = []
 
@@ -150,11 +283,16 @@ class ChannelAdapter(unittest.TestCase):
         with patch.object(channel_adapter.subprocess, "Popen", wraps=subprocess.Popen) as popen:
             result = adapter.execute(configured, self.request)
             self.assertIs(popen.call_args.kwargs["shell"], False)
+            output_path = Path(popen.call_args.args[0][-2])
+        self.assertEqual(output_path.name, "output.json")
+        self.assertFalse(output_path.parent.exists())
         self.assertTrue(result.ok, result)
         self.assertEqual(result.terminal, "succeeded")
         self.assertEqual(result.stdout.read_bytes(), self.request.prompt.encode() + b"A" * 1048576)
         self.assertEqual(result.stderr.read_bytes(), b"B" * 1048576)
-        self.assertEqual(json.loads(result.stdout.with_name("output.json").read_text()),
+        (source, raw), = channel_adapter.read_channel_outputs("custom-cli", result)
+        self.assertEqual(source, "output_file")
+        self.assertEqual(json.loads(raw),
                          ["provider-test", "model-test", "high", str(self.root), template[-1]])
         self.assertFalse((self.root / "unexpected").exists())
         changed = self.configured([sys.executable, "-c", "print('changed by config')"])
@@ -269,6 +407,7 @@ class ChannelAdapter(unittest.TestCase):
         nested.mkdir()
         aliased_root = str(nested / "..")
         recorded = []
+        codex_outputs = []
         agy_state = "succeeded"
         codex_event, codex_receipt, codex_exit = "turn.completed", "current", 0
 
@@ -294,6 +433,7 @@ class ChannelAdapter(unittest.TestCase):
                 if codex_receipt:
                     output.write_text(json.dumps({"request_hash": "0" * 64 if codex_receipt == "stale" else request_hash,
                                                   "result": "\ud800" if codex_receipt == "invalid_unicode" else "recorded review"}), encoding="utf-8")
+                    codex_outputs.append((output, output.read_bytes()))
                 code = codex_exit
             stdout.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
             return channel_adapter.ProcessResult(code)
@@ -347,7 +487,10 @@ class ChannelAdapter(unittest.TestCase):
         self.assertIn('model_reasoning_effort="medium"', argv)
         self.assertEqual((done.ok, done.terminal, done.exit_code, done.session_terminal),
                          (True, "succeeded", 0, "succeeded"))
-        self.assertEqual(done.receipt_hash, content_hash(json.loads(done.stdout.with_name("output.json").read_bytes())))
+        (output, raw), = codex_outputs
+        self.assertFalse(output.parent.exists())
+        self.assertEqual(done.receipt_hash, content_hash(json.loads(raw)))
+        self.assertEqual(channel_adapter.read_channel_outputs("codex", done), (("verified_output", b"recorded review"),))
         for event, receipt, exit_code, expected in (
             ("turn.completed", "", 0, "receipt_unverifiable"),
             ("turn.completed", "stale", 0, "receipt_unverifiable"),
@@ -361,6 +504,10 @@ class ChannelAdapter(unittest.TestCase):
                 codex_event, codex_receipt, codex_exit = event, receipt, exit_code
                 result = adapter.execute(codex, readonly)
                 self.assertEqual((result.ok, result.error, result.exit_code), (False, expected, exit_code))
+                if not result.receipt_hash:
+                    with patch.object(channel_adapter, "read_bounded_file") as read:
+                        self.assertEqual(channel_adapter.read_channel_outputs("codex", result), ())
+                    read.assert_not_called()
                 if event == "turn.failed":
                     self.assertEqual(result.session_terminal, "failed")
                     self.assertEqual(bool(result.receipt_hash), receipt == "current")
@@ -594,7 +741,7 @@ class ChannelAdapter(unittest.TestCase):
         group = self.group("custom-cli", argv=[sys.executable, "-c", "print('ok')"])
         calls, attempts = [], []
 
-        def once_then_ok(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+        def once_then_ok(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
             calls.append((argv, timeout))
             attempts.append(1)
             if len(attempts) == 1:  # transient：先失败，重试后成功
@@ -618,7 +765,7 @@ class ChannelAdapter(unittest.TestCase):
 
         # terminal：鉴权失败一次即降级，不重试、不等待。
         denied = []
-        def denied_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+        def denied_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
             denied.append(1)
             stderr.write_text("401 Unauthorized", encoding="utf-8")
             stdout.write_bytes(b"")
@@ -655,7 +802,7 @@ class ChannelAdapter(unittest.TestCase):
         captured_prompts = []
 
         def make_runner(prefix_text: str):
-            def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+            def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
                 text = prompt_file.read_text(encoding="utf-8")
                 captured_prompts.append(text)
                 request_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]

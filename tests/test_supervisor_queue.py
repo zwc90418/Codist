@@ -60,8 +60,8 @@ class QueueFixture(unittest.TestCase):
     def append(self, event, kind, owner, payload, actor=VALIDATOR):
         return self.store.append(event, actor, {"kind": kind, "id": owner, "rev": 1}, payload, at=AT)
 
-    def seed_drawing(self, owner, *, deps=(), kind="build", reqs=(), prd=PRD, arch=None, validated=True):
-        block = {"schema": "codist/drawing@7", "drawing_id": owner, "revision": 1, "milestone": "M9",
+    def seed_drawing(self, owner, *, deps=(), kind="build", reqs=(), prd=PRD, arch=None, validated=True, milestone="M9"):
+        block = {"schema": "codist/drawing@7", "drawing_id": owner, "revision": 1, "milestone": milestone,
                  "prd": prd, "tasks": [{"task_id": "T01", "kind": kind, "depends_on": list(deps),
                                          "traces": {"req_refs": list(reqs)}}]}
         if arch is not None:
@@ -76,7 +76,7 @@ class QueueFixture(unittest.TestCase):
                                                       "prd_hash": prd["hash"], "at": AT})
         if validated:
             self.append("drawing.validated", "drawing", owner, {"drawing_id": owner, "revision": 1,
-                        "drawing_hash": digest, "json_hash": "d" * 64, "prd": prd, "task_ids": ["T01"], "milestone": "M9"})
+                        "drawing_hash": digest, "json_hash": "d" * 64, "prd": prd, "task_ids": ["T01"], "milestone": milestone})
 
     def seed_prd(self, prd):
         return self.store.append("prd.registered", VALIDATOR, {"kind": "prd", "id": prd["id"], "rev": prd["rev"]},
@@ -385,15 +385,16 @@ class Delegation(QueueFixture):
 
 class QueueExhausted(QueueFixture):
     def test_milestone_coverage_gates_stage_close(self):
-        self.seed_drawing(FIRST, reqs=("REQ-001",))
+        milestone = "M17"
+        self.seed_drawing(FIRST, reqs=("REQ-001",), milestone=milestone)
         self.activate(FIRST)
         self.close(FIRST)
         plan_path = self.root / "docs" / "plan.milestones.json"
         plan_path.parent.mkdir()
-        plan = {"schema": "codist/milestone-plan@1", "prd": PRD, "milestones": [{"id": "M9"}],
-                "requirement_milestone": {"REQ-001": "M9", "REQ-002": "M9"}}
+        plan = {"schema": "codist/milestone-plan@1", "prd": PRD, "milestones": [{"id": milestone}],
+                "requirement_milestone": {"REQ-001": milestone, "REQ-002": milestone}}
         plan_path.write_text(json.dumps(plan), encoding="utf-8")
-        self.append("milestones.confirmed", "milestone", "M9", {"prd_id": PRD["id"], "prd_rev": PRD["rev"],
+        self.append("milestones.confirmed", "milestone", milestone, {"prd_id": PRD["id"], "prd_rev": PRD["rev"],
                     "milestone_count": 1, "requirement_count": 2, "plan_digest": content_hash(plan)})
         wake = self.root / "run/supervisor/wake_packet.json"
         before = self.store.verified_events()
@@ -402,7 +403,7 @@ class QueueExhausted(QueueFixture):
         self.assertNotIn("stage", outcome)
         self.assertFalse(wake.exists())
         self.assertEqual(self.store.verified_events(), before)
-        self.seed_drawing(SECOND, reqs=("REQ-002",))
+        self.seed_drawing(SECOND, reqs=("REQ-002",), milestone=milestone)
         self.ok("add", SECOND)
         self.tick()
         self.close(SECOND)
@@ -413,8 +414,15 @@ class QueueExhausted(QueueFixture):
         self.assertEqual(self.root / outcome["wake_packet"], wake)
         packet = json.loads(wake.read_bytes())
         self.assertEqual((packet["stage"], packet["trigger"], packet["actions"]), ("close", "stage=close", ["close"]))
-        self.assertEqual((packet["milestone"], packet["head_seq"], packet["missing_projection"]),
-                         ("M9", before[-1]["seq"], "REQ-169"))
+        self.assertEqual((packet["milestone"], packet["head_seq"]), (milestone, before[-1]["seq"]))
+        self.assertEqual(packet["target"], {"kind": "milestone", "id": milestone})
+        self.assertEqual(packet["argv"], ["{python}", "-m", "codist.closure", "confirm", "--milestone", milestone])
+        self.assertEqual(packet["precheck_argv"], ["{python}", "-m", "codist.closure", "check", "--milestone", milestone])
+        self.assertFalse(any(event["type"] == "milestone.closed" and event["payload"]["milestone_id"] == milestone
+                             for event in before))
+        self.assertEqual(packet["gaps"], [{"kind": "event", "object": milestone,
+                                          "reason": "milestone.closed is absent; run the synchronous closure check first"}])
+        self.assertNotIn("missing_projection", packet)
         self.assertNotIn("l4", packet)
         self.assertEqual(self.store.verified_events(), before)
         rows = [row["data"] for row in supervisor_loop.read_ops_logs(self.root)

@@ -1,12 +1,13 @@
 """Process-backed agent channels and serial, budget-free selection."""
 from __future__ import annotations
 import json, os, re, stat, subprocess, sys, tempfile, time
-from collections.abc import Callable, Sequence
-from contextlib import ExitStack, suppress
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager, suppress
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from inspect import signature
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol; from uuid import uuid4
 from . import process_tree as _process_tree
 from .canonical import canonical_bytes, content_hash
 from .channel_probe import Group, ProbeResult, PROBE_TIMEOUT_S, probe_serial, probe_with_retries, record_probe
@@ -22,12 +23,46 @@ _IDENTITY = ("channel", "provider", "model", "effort", "project", "timeout_s", "
 _AGY_MAX_PROMPT, _AGY_MAX_CMD_BYTES, _AGY_WIN32 = 30000, 65534, os.name == "nt"
 _AGY_DENIED = (b"auto-denied", b'required the "command" permission')
 _PROBE_PROMPT, _PROBE_LOG = '仅输出下方要求的单个 JSON 回执对象（result 填 {"probe":true}），不要附加其他文字或 Markdown 代码块，不要调用工具、不要写文件。', Path(__file__).resolve().parents[2] / "run" / "channel-probes.jsonl"
+TEMP_ENV = ("TEMP", "TMP", "TMPDIR")
+_ROUND_PREFIXES = {"probe": "codist-probe-", "dispatch": "codist-dispatch-"}
+_ACTIVE_ROUNDS: dict[int, tuple[_RoundEnv, tuple[str, str]]] = {}
+LOG_NAMES = ("stdout.log", "stderr.log")
+CHANNEL_STARTUP_TRANSIENT = "channel_startup_transient"
+def external_temp(root: Path, *, reject_internal: bool = False) -> Path:
+    root = root.resolve()
+    for candidate in tempfile._candidate_tempdir_list():
+        path = Path(candidate).resolve()
+        if path.is_relative_to(root):
+            if reject_internal:
+                raise ValueError(f"{path}; expected a directory outside {root}")
+            continue
+        try:
+            with tempfile.NamedTemporaryFile(dir=path, prefix="codist-preflight-") as probe:
+                probe.write(b"codist")
+                probe.flush()
+        except OSError:
+            continue
+        return path
+    raise ValueError(f"no writable temporary directory outside {root}")
+class _RoundEnv(dict[str, str]):
+    def __init__(self, directory: str, kind: str):
+        super().__init__(os.environ | dict.fromkeys(TEMP_ENV, directory)); self.__kind, self.prefix = kind, _ROUND_PREFIXES[kind]
+    kind = property(lambda self: self.__kind)
+@contextmanager
+def round_temp_env(root: Path, *, prefix: str):
+    kind, = (kind for kind, allowed in _ROUND_PREFIXES.items() if allowed == prefix)
+    with tempfile.TemporaryDirectory(prefix=(fixed_prefix := _ROUND_PREFIXES[kind]), dir=external_temp(root)) as directory:
+        scope = _RoundEnv(directory, kind)
+        _ACTIVE_ROUNDS[id(scope)] = (scope, (kind, fixed_prefix))
+        try: yield scope
+        finally: del _ACTIVE_ROUNDS[id(scope)]
 @dataclass(frozen=True, slots=True)
 class ExecRequest:
     request_id: str
     prompt: str
     log_dir: Path
     read_only: bool = False
+    env: Mapping[str, str] | None = field(default=None, repr=False)
 @dataclass(frozen=True, slots=True)
 class ExecResult:
     ok: bool
@@ -40,6 +75,8 @@ class ExecResult:
     receipt_hash: str = ""
     session_terminal: str | None = None
     last_message: bytes | None = None
+    output_bytes: bytes | None = field(default=None, repr=False)
+    output_error: str = ""
 class Adapter(Protocol):
     def probe(self, group: Group) -> ProbeResult: ...
     def execute(self, group: Group, request: ExecRequest) -> ExecResult: ...
@@ -60,8 +97,9 @@ def _dsh_workspace(root: Path) -> str:
                   and isinstance(value.get("path"), str) and str(Path(value["path"])) == str(root))
     if not workspace: raise ValueError("empty DSH workspace ID")
     return workspace
-def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path, stderr: Path, timeout: int) -> ProcessResult:
-    return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process)
+def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path, stderr: Path,
+                    timeout: int, env: Mapping[str, str] | None = None) -> ProcessResult:
+    return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process, env=env)
 def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, output: Path,
                  request_hash: str, workspace: str, text: str, timeout: int | None) -> tuple[str, ...]:
     channel, provider, model, effort = (group[k] for k in ("channel", "provider", "model", "effort"))
@@ -139,8 +177,7 @@ def _native_terminal(channel: str, stdout: Path, stderr: Path, output: Path, req
                 and receipt["request_hash"] == request_hash and receipt["state"] in ("succeeded", "failed")):
             keys = ("response", "text", "message") if is_event else ("response", "result", "text")
             txt = next((t for k in keys if (t := _content_text(body.get(k))).strip()), "") if any(k in body for k in keys) else assistant_text
-            msg_bytes = b"" if not txt.strip() else _utf8_bytes(txt)
-            return receipt["state"], content_hash(receipt), (b"invalid_unicode_surrogate_in_agy" if msg_bytes is None else msg_bytes)
+            return receipt["state"], content_hash(receipt), (b"invalid_unicode_surrogate_in_agy" if (msg_bytes := (b"" if not txt.strip() else _utf8_bytes(txt))) is None else msg_bytes)
         return None, "", None
     terminal, last_msg, extra, truncated = None, "", False, False
     for record in _records(stdout):
@@ -168,6 +205,10 @@ def _execution_context(group: Group, legacy_timeout_s: int | None, *, supervised
     bad_timeout = (timeout is not None and (type(timeout) is not int or timeout <= 0)) if supervised else (type(timeout) is not int or timeout <= 0)
     if (not root.is_dir() or bad_timeout or any(not isinstance(group[key], str) or "\0" in group[key] for key in ("provider", "model", "effort"))): raise ValueError("invalid project, timeout or identity")
     return root, timeout
+def _runner_accepts_env(runner: Callable[..., ProcessResult]) -> bool:
+    try: signature(runner).bind_partial(None, env=None)
+    except (TypeError, ValueError): return False
+    return True
 class ChannelAdapter:
     def __init__(self, *, runner: Callable[..., ProcessResult] | None = None,
                  fake_available: Callable[[Group], bool] = lambda group: True,
@@ -194,13 +235,15 @@ class ChannelAdapter:
         if not (channel in ("agy", "codex", "custom-cli") and _direct_executable(executable, root) is not None):
             return {"ok": False, "reason": "executable_unavailable"}
         if not (self._live_probe and channel in ("codex", "custom-cli")): return {"ok": True}  # agy 只读模式必被命令权限拒，headless 无法探针；仍按可执行文件判可用
+        if not _runner_accepts_env(self._runner): return {"ok": False, "reason": "runner_env_unsupported"}
         summary = self._live(group)
         return {"ok": summary["ok"], "latency_ms": summary["latency_ms"], "reason": summary["reason"] or "probe_failed"}
     def _live(self, group: Group) -> dict:
         seen = [0]
-        with tempfile.TemporaryDirectory(prefix="codist-probe-") as directory:
+        root = Path(group["project"]).resolve()
+        with round_temp_env(root, prefix="codist-probe-") as env:
             def once():
-                seen[0] += 1; request = ExecRequest(f"probe-{_identify(group)[:12]}-{seen[0]}", _PROBE_PROMPT, Path(directory), read_only=True)
+                seen[0] += 1; request = ExecRequest(f"probe-{_identify(group)[:12]}-{seen[0]}", _PROBE_PROMPT, Path(env["TEMP"]), read_only=True, env=env)
                 started = time.monotonic(); result = self.execute(dict(group) | {"timeout_s": PROBE_TIMEOUT_S}, request)
                 stderr = (read_bounded_file(result.stderr, root=request.log_dir, limit=4096) or b"").decode("utf-8", "replace")
                 record_probe(_PROBE_LOG, channel=group["channel"], model=group["model"], group_id=_identify(group), attempt=seen[0], verdict="ok" if result.ok else "failed",
@@ -208,11 +251,23 @@ class ChannelAdapter:
                 return {"ok": result.ok, "exit_code": result.exit_code, "stderr": stderr}
             return probe_with_retries(once)
     def execute(self, group: Group, request: ExecRequest) -> ExecResult:
+        for attempt in range(3):
+            if (result := self._execute_once(group, request)).error != CHANNEL_STARTUP_TRANSIENT or self._control is None or attempt == 2 or self._control.cancelled.wait(25): break
+        return result
+    def _execute_once(self, group: Group, request: ExecRequest) -> ExecResult:
         channel = group.get("channel")
         if (channel not in (*_NATIVE, "custom-cli", "fake") or not isinstance(request, ExecRequest) or not isinstance(request.request_id, str)
                 or not request.request_id.strip() or not isinstance(request.prompt, str)
                 or not isinstance(request.log_dir, Path) or type(request.read_only) is not bool): return ExecResult(False, "rejected", _BAD_FIELD)
         try:
+            record = _ACTIVE_ROUNDS.get(id(env := request.env))
+            if (record is not None or isinstance(env, _RoundEnv)) and (
+                    record is None or record[0] is not env or type(env.kind) is not str or type(env.prefix) is not str or (env.kind, env.prefix) != record[1]): return ExecResult(False, "rejected", _BAD_FIELD)
+            if env is not None:
+                if not isinstance(env, Mapping): return ExecResult(False, "rejected", _BAD_FIELD)
+                env = dict(env)
+                if not all(isinstance(key, str) and key and "\0" not in key and isinstance(value, str) and "\0" not in value
+                           for key, value in env.items()) or (channel != "fake" and not _runner_accepts_env(self._runner)): return ExecResult(False, "rejected", _BAD_FIELD)
             template = _custom_template(group) if channel == "custom-cli" else ()
             root, timeout = _execution_context(group, self._legacy_timeout_s, supervised=self._control is not None)
             request_hash = content_hash({"id": request.request_id, "prompt": request.prompt, "read_only": request.read_only,
@@ -226,48 +281,67 @@ class ChannelAdapter:
                 if (len(request.prompt) > _AGY_MAX_PROMPT or (_AGY_WIN32 and len(subprocess.list2cmdline(
                         (_direct_executable("agy", root) or "agy", *agy_argv[1:])).encode("utf-16-le")) >= _AGY_MAX_CMD_BYTES)):
                     raise ValueError("agy prompt exceeds length limit")
-        except (KeyError, ValueError, TypeError, OSError, RuntimeError):
+        except (AttributeError, KeyError, ValueError, TypeError, OSError, RuntimeError):
             return ExecResult(False, "rejected", _BAD_FIELD)
-        if channel == "fake":
-            return ExecResult(True, "succeeded", exit_code=0, request_hash=request_hash)
+        try:
+            prefix = record[1][1] if record is not None else "codist-spool-"
+            if channel == "fake": return ExecResult(True, "succeeded", exit_code=0, request_hash=request_hash)
+            supplied = [Path(env[key]).resolve() for key in TEMP_ENV if env is not None and key in env]
+            if any(path.is_relative_to(root) for path in supplied): return ExecResult(False, "rejected", _BAD_FIELD)
+            parent = (supplied[0].parent if record is not None else supplied[0]) if supplied else external_temp(root)
+        except (AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError):
+            return ExecResult(False, "rejected", _BAD_FIELD)
         bridge_invoked, process, stdout, stderr = False, None, None, None
         try:
-            workspace = _dsh_workspace(root) if channel == "dsh" else ""
-            spool = Path(tempfile.mkdtemp(prefix="channel-", dir=request.log_dir.resolve(strict=True)))
-            stdin, output, stdout, stderr = (spool / name for name in ("prompt.txt", "output.json", "stdout.log", "stderr.log"))
-            values = dict(group) | {"project": str(root), "prompt_file": str(stdin), "output_file": str(output)}
-            argv = (tuple(arg.format_map(values) for arg in template) if template else
-                    agy_argv if channel == "agy" else _native_argv(group, request, root, stdin, output, request_hash, workspace, text, timeout))
-            stdin.write_bytes(text.encode("utf-8"))
-            with ExitStack() as cleanup:
-                cleanup.callback(stdin.unlink)
-                bridge_invoked = channel == "dsh"
-                try:
-                    process = self._runner(argv, cwd=root, prompt_file=stdin, stdout=stdout, stderr=stderr, timeout=timeout)
-                except _ProcessNotStarted:
-                    bridge_invoked = False
-                    raise
+            logs = request.log_dir.resolve(strict=True) / f"channel-{uuid4().hex}"
+            logs.mkdir()
+            stdout, stderr = (logs / name for name in LOG_NAMES); workspace = _dsh_workspace(root) if channel == "dsh" else ""
+            with tempfile.TemporaryDirectory(prefix=prefix, dir=parent) as directory:
+                spool = Path(directory)
+                if _runner_accepts_env(self._runner):
+                    env = (os.environ.copy() if env is None else env) | dict.fromkeys(TEMP_ENV, str(spool))
+                stdin, output = spool / "prompt.txt", spool / "output.json"
+                values = dict(group) | {"project": str(root), "prompt_file": str(stdin), "output_file": str(output)}
+                argv = (tuple(arg.format_map(values) for arg in template) if template else
+                        agy_argv if channel == "agy" else _native_argv(group, request, root, stdin, output, request_hash, workspace, text, timeout))
+                stdin.write_bytes(text.encode("utf-8")); bridge_invoked = channel == "dsh"
+                process = self._runner(argv, cwd=root, prompt_file=stdin, stdout=stdout, stderr=stderr, timeout=timeout,
+                                       **({"env": env} if env is not None else {}))
+                if not bridge_invoked: return _finished(channel, process, stdout, stderr, output, request_hash)
         except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as exc:
-            if not bridge_invoked:
+            for log in (stdout, stderr):
+                if log is not None:
+                    with suppress(OSError): log.open("xb").close()
+            if not bridge_invoked or isinstance(exc, _ProcessNotStarted):
                 terminal, reason = ("timed_out", "process_timeout") if isinstance(exc, subprocess.TimeoutExpired) else ("failed", "process_launch_failed")
-                return ExecResult(False, terminal, reason, stdout=stdout, stderr=stderr, request_hash=request_hash)
+                return ExecResult(False, terminal, reason, stdout=stdout, stderr=stderr, request_hash=request_hash,
+                                  last_message=b"" if channel == "codex" else None)
             print("DSH prompt cleanup failed" if process else "DSH bridge result unavailable", file=sys.stderr)
         facts = {"exit_code": process.exit_code if process else None, "stdout": stdout, "stderr": stderr, "request_hash": request_hash}
-        if bridge_invoked:
-            return ExecResult(False, TERMINAL_STATE_UNVERIFIABLE, TERMINAL_STATE_UNVERIFIABLE, **facts)
-        if process.timed_out:
-            return ExecResult(False, "timed_out", "process_timeout", **facts)
-        if channel in _NATIVE:
-            state, receipt_hash, last_msg = None, "", None
-            with suppress(OSError):
-                state, receipt_hash, last_msg = _native_terminal(channel, stdout, stderr, output, request_hash)
-            if state is None:
-                return ExecResult(False, TERMINAL_STATE_UNVERIFIABLE, TERMINAL_STATE_UNVERIFIABLE, **facts)
-            facts.update(session_terminal=state, receipt_hash=receipt_hash, last_message=last_msg)
-        error = ("process_failed" if process.exit_code else
-                 "receipt_unverifiable" if channel == "codex" and not facts["receipt_hash"] else
-                 "session_failed" if facts.get("session_terminal") == "failed" else "")
-        return ExecResult(not error, "failed" if error else "succeeded", error, **facts)
+        return ExecResult(False, TERMINAL_STATE_UNVERIFIABLE, TERMINAL_STATE_UNVERIFIABLE, **facts)
+def _agy_startup_transient(stdout: Path, stderr: Path, output: Path) -> bool:
+    logs = [read_bounded_file(path, root=path.parent) for path in (stdout, stderr)]
+    if os.path.lexists(output) or any(raw is None or len(raw) > _MAX_RECORD_BYTES or any(token in raw for token in _AGY_DENIED) for raw in logs): return False
+    if not any(re.fullmatch(rb'(?:error:\s*)?(?:failed to start conversation:\s*)?(?:Eligibility check failed: .+: EOF|backend returned an empty conversation id)', line.strip(), re.IGNORECASE) for raw in logs for line in raw.splitlines()): return False
+    return all(isinstance(item, dict) and item.get("event") == "result" and isinstance(body := item.get("result"), dict) and body.get("conversation_id") == "" and body.get("status") == "ERROR" and body.get("num_turns") == 0 for item in _records(stdout, raw_non_json=True))
+def _finished(channel, process, stdout, stderr, output, request_hash):
+    facts = dict(exit_code=process.exit_code, stdout=stdout, stderr=stderr, request_hash=request_hash)
+    if channel == "codex": facts["last_message"] = b""
+    elif channel == "custom-cli":
+        raw = b""
+        if (stream := _open_safe(output, output.parent)) is not None:
+            with stream, suppress(OSError): raw = stream.read1(_MAX_RECORD_BYTES + 1)
+        facts.update({"output_error": "output_file_too_large"} if len(raw) > _MAX_RECORD_BYTES else {"output_bytes": raw})
+    if process.timed_out: return ExecResult(False, "timed_out", "process_timeout", **facts)
+    if channel == "agy" and process.exit_code and _agy_startup_transient(stdout, stderr, output): return ExecResult(False, "failed", CHANNEL_STARTUP_TRANSIENT, **facts)
+    if channel in _NATIVE:
+        state, receipt_hash, last_msg = None, "", None
+        with suppress(OSError): state, receipt_hash, last_msg = _native_terminal(channel, stdout, stderr, output, request_hash)
+        if state is None: return ExecResult(False, TERMINAL_STATE_UNVERIFIABLE, TERMINAL_STATE_UNVERIFIABLE, **facts)
+        facts.update(session_terminal=state, receipt_hash=receipt_hash, last_message=last_msg if last_msg is not None else facts.get("last_message"))
+    error = ("process_failed" if process.exit_code else "receipt_unverifiable" if channel == "codex" and not facts["receipt_hash"]
+             else "session_failed" if facts.get("session_terminal") == "failed" else "")
+    return ExecResult(not error, "failed" if error else "succeeded", error, **facts)
 @dataclass(frozen=True, slots=True)
 class Selection:
     probe: ProbeResult
@@ -301,14 +375,14 @@ def _open_safe(path: Path | None, root: Path | None):
     with suppress(OSError):
         pre = path.lstat()
         if not stat.S_ISREG(pre.st_mode): return None
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0))
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
         with suppress(OSError):
             info = os.fstat(fd)
             if stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and (info.st_dev, info.st_ino) == (pre.st_dev, pre.st_ino) and _safe_chain(path, root): return os.fdopen(fd, "rb")
         with suppress(OSError): os.close(fd)
     return None
 def read_bounded_file(path: Path | None, *, root: Path | None = None, limit: int = _MAX_RECORD_BYTES) -> bytes | None:
-    if (stream := _open_safe(path, root)) is not None:
+    if limit >= 0 and (stream := _open_safe(path, root)) is not None:
         with stream, suppress(OSError): return stream.read(limit + 1)
     return None
 def _utf8_bytes(text: str) -> bytes | None:
@@ -338,8 +412,10 @@ def _unwrap_codex_receipt(raw: bytes, *, source: str = "output_file", request_ha
         return f"{source}_receipt_mismatch", f"receipt_missing_expected={receipt_hash[:12]}".encode("utf-8")
     return source, raw
 def read_channel_outputs(channel: str, result: ExecResult | None, *, root: Path | None = None, max_bytes: int = _MAX_RECORD_BYTES) -> tuple[tuple[str, bytes], ...]:
-    if result is None: return ()
+    if result is None or max_bytes < 0: return ()
     if result.last_message is not None: return (("verified_output", result.last_message),) if result.last_message.strip() else ()
+    if channel == "custom-cli" and result.output_error: return ((result.output_error, b""),)
+    if channel == "custom-cli" and (raw := result.output_bytes) and (len(raw) > max_bytes or raw.strip()): return (("output_file", raw[:max_bytes + 1]),)
     if result.stdout is None: return ()
     stdout, req_hash, rcpt_hash, trust_root = result.stdout, result.request_hash, result.receipt_hash, (root if root is not None else result.stdout.parent)
     if channel == "codex":
@@ -385,8 +461,8 @@ def read_channel_outputs(channel: str, result: ExecResult | None, *, root: Path 
         src, txt = (("agy_result", result_text) if result_has_field else ("agy_assistant", assistant_text))
         if not txt.strip(): return ()
         return ((f"{src}_encoding_error", b"invalid_unicode_surrogate_in_agy"),) if (encoded := _utf8_bytes(txt)) is None else ((src, encoded),)
-    paths = (("output_file", stdout.with_name("output.json")), ("stdout", stdout)) if channel == "custom-cli" else (("stdout", stdout),)
-    return next((((name, raw),) for name, path in paths if (raw := read_bounded_file(path, root=trust_root, limit=max_bytes)) and raw.strip()), ())
+    paths = (("output_file", stdout.with_name("output.json")), ("stdout", stdout)) if channel == "custom-cli" and result.output_bytes is None else (("stdout", stdout),)
+    return next((((name, raw),) for name, path in paths if (raw := read_bounded_file(path, root=trust_root, limit=max_bytes)) and (name == "output_file" and len(raw) > max_bytes or raw.strip())), ())
 def read_last_message(channel: str, result: ExecResult | None, *, root: Path | None = None, max_bytes: int = _MAX_RECORD_BYTES) -> bytes:
     return outputs[0][1] if (outputs := read_channel_outputs(channel, result, root=root, max_bytes=max_bytes)) else b""
 def result_summary(result: ExecResult, *, root: Path | None = None, max_stderr: int = 160) -> str:

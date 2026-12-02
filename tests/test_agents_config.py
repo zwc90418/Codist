@@ -55,14 +55,30 @@ class AgentsConfig(unittest.TestCase):
                     ])
         self.write_json(self.home / "agents.json", {
             "defaults": [self.group("global")], "worker": {"arch": [self.group("arch")]},
+            "review": {"prd": [self.group("global-prd")]},
         })
-        self.write_json(self.root / ".codist" / "agents.json", {
+        project = self.root / ".codist" / "agents.json"
+        data = {
             "defaults": [self.group("project")], "review": [self.group("review")],
             "worker": {"code": [self.group("code")]}, "max_self_review_rounds": 2,
-        })
-        resolved = agents_config.resolve(self.root)
+        }
+        bindings = []
+        for reviews in (data["review"], {"code": data["review"]}):
+            self.write_json(project, data | {"review": reviews})
+            resolved = agents_config.resolve(self.root)
+            self.assertEqual([group["model"] for group in resolved.review["code"]], ["review"])
+            self.assertTrue(all(not resolved.review[role] for role in review_schema.TYPES if role != "code"))
+            with patch.object(review_channel, "TRANSPORT", return_value={"ok": True}):
+                probe = review_channel.probe(
+                    known_codes=review.KNOWN_REJECT_CODES, root=str(self.root),
+                    type="code", artifact="bundle.json", artifact_hash="0" * 64,
+                )
+            self.assertTrue(probe["ok"], probe)
+            binding = probe["payload"]
+            self.assertEqual(binding["config_sha256"], resolved.config_digest)
+            bindings.append((resolved.review, binding["config_sha256"], binding["probe_sha256"], binding["actual_group"]))
+        self.assertEqual(*bindings)
         self.assertEqual(resolved.max_self_review_rounds, 2)
-        self.assertTrue(all(groups[0]["model"] == "review" for groups in resolved.review.values()))
         self.assertEqual({role: groups[0]["model"] for role, groups in resolved.worker.items()}, {
             "requirements": "project", "arch": "arch", "management": "project", "code": "code",
         })
@@ -89,6 +105,25 @@ class AgentsConfig(unittest.TestCase):
                 self.assertEqual((config_file.read_bytes(), config_file.stat().st_mtime_ns), before)
                 self.assertEqual(list(self.home.iterdir()), [config_file])
                 self.assertEqual(list(self.root.iterdir()), [])
+
+        for groups, code, path in (
+            ({"unknown": [self.group()]}, "E_FIELD_OUT_OF_RANGE", "global/review"),
+            ({"prd": []}, "E_FIELD_OUT_OF_RANGE", "global/review/prd"),
+            ({"prd": [self.group()] * 6}, "E_FIELD_OUT_OF_RANGE", "global/review/prd"),
+            ({"prd": [self.group(), self.group()]}, "E_FIELD_OUT_OF_RANGE", "global/review/prd/1/priority"),
+            ({"prd": [self.group(priority="1")]}, "E_TYPE_MISMATCH", "global/review/prd/0/priority"),
+        ):
+            with self.subTest(groups=groups), patch.object(review_channel, "TRANSPORT") as transport:
+                self.write_json(config_file, {"review": groups})
+                with self.assertRaises(agents_config.ConfigError) as rejected:
+                    agents_config.resolve(self.root)
+                self.assertEqual((rejected.exception.code, rejected.exception.path), (code, path))
+                result = review_channel.probe(
+                    known_codes=review.KNOWN_REJECT_CODES, root=str(self.root),
+                    type="prd", artifact="prd.md", artifact_hash="0" * 64,
+                )
+                self.assertEqual((result["ok"], result["code"]), (False, code))
+                transport.assert_not_called()
 
         secret = "credential-fixture-12345"
         private_path = str(self.root / "private")

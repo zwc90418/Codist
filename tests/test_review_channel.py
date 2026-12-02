@@ -28,7 +28,7 @@ from pathlib import Path
 from unittest import mock
 
 from codist.code_registry import KNOWN_REJECT_CODES
-from codist import channel_adapter, review, review_channel
+from codist import agents_config, channel_adapter, channel_probe, review, review_channel, review_schema
 from codist.ledger_store import Ledger
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.support import ROOT
@@ -37,6 +37,7 @@ from tests.test_worker_contract import _code_bundle_fixture
 FIXTURES = ROOT / "tests" / "fixtures" / "review-channel"
 ARTIFACT = "tests/fixtures/review-channel/drawing.md"
 ARTIFACT_HASH = hashlib.sha256((ROOT / ARTIFACT).read_bytes()).hexdigest()
+PRD_ARTIFACT = "tests/fixtures/prd-review/prd/PRD-9201.md"
 PROMPT = ROOT / "src" / "codist" / "prompts" / "review.md"
 FAILED_GLOB = "*" + review_channel.FAILED_SUFFIX
 SEED_AT = "2026-11-14T10:00:00+08:00"
@@ -66,10 +67,10 @@ def _code_artifact_arg(root: Path) -> str:
     return _code_bundle_fixture(root, source, SEED_AT).relative_to(root).as_posix()
 
 
-def _probe(root: Path) -> dict:
+def _probe(root: Path, type_value: str = "drawing") -> dict:
     return review_channel.probe(
         known_codes=KNOWN_REJECT_CODES,
-        root=str(root), type="drawing", artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
+        root=str(root), type=type_value, artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
     )
 
 
@@ -103,6 +104,11 @@ def _write_json(path: Path, data: object) -> None:
     )
 
 
+def _agent_group(model: str, priority: int = 1) -> dict:
+    return {"channel": "fake", "provider": "offline", "model": model, "effort": "high",
+            "priority": priority, "timeout_s": 10, "read_only": True}
+
+
 def _report_channel(report: Path) -> dict:
     return json.loads(report.read_bytes())["rubric"]["run_channel"]
 
@@ -129,6 +135,13 @@ def _reset_ledger(root: Path) -> None:
 
 
 class _TempFixture(unittest.TestCase):
+    def isolated_agents(self, root: Path, groups: dict | list) -> Path:
+        self.enterContext(mock.patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}))
+        config = agents_config.project_path(root)
+        config.parent.mkdir(exist_ok=True)
+        _write_json(config, {"review": groups})
+        return config
+
     def copy_fixture(self, name: str) -> Path:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -138,6 +151,71 @@ class _TempFixture(unittest.TestCase):
 
 
 class Channel(_TempFixture):
+    def test_grouped_agents_probe_is_type_specific_and_bound(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.isolated_agents(root, {
+            "code": [_agent_group("code-only")],
+            "prd": [_agent_group("never-tried", 3), _agent_group("prd-second", 2), _agent_group("prd-first")],
+        })
+        self.assertFalse(review_channel.legacy_config_present(root))
+        resolved = agents_config.resolve(root, include_legacy=False)
+
+        def transport(channel, *, timeout_s):
+            return {"ok": channel["model"] != "prd-first", "latency_ms": 1}
+
+        for role, models in (("prd", ["prd-first", "prd-second"]), ("code", ["code-only"])):
+            with self.subTest(role=role), mock.patch.object(review_channel, "TRANSPORT", side_effect=transport) as fake:
+                result = _probe(root, role)
+                self.assertTrue(result["ok"], result)
+                receipt = result["payload"]
+                self.assertEqual([call.args[0]["model"] for call in fake.call_args_list], models)
+                self.assertEqual([attempt["ok"] for attempt in receipt["attempts"]], [False] * (len(models) - 1) + [True])
+                plan = [
+                    {"name": f"group-{index}", "kind": group["channel"],
+                     **{field: group[field] for field in ("provider", "model", "effort", "priority", "timeout_s")}}
+                    for index, group in enumerate(resolved.review[role], start=1)
+                ]
+                selected = plan[len(models) - 1]
+                self.assertEqual(receipt["config_sha256"], resolved.config_digest)
+                self.assertEqual(receipt["probe_sha256"], review_channel.plan_digest({"channels": plan}))
+                self.assertEqual(receipt["actual_group"], selected | {"group_id": channel_probe.group_id({
+                    "channel": selected["kind"], "vendor": selected["provider"],
+                    "model": models[-1], "effort": selected["effort"],
+                })})
+
+    def test_legacy_file_controls_all_review_types_without_fallback(self) -> None:
+        root = self.copy_fixture("reuse-config")
+        agents = self.isolated_agents(root, {role: [_agent_group(f"agents-{role}")] for role in review_schema.TYPES})
+        legacy = root / review_channel.CONFIG_NAME
+        reuse = root / review_channel.REUSE_NAME
+        before = {path: path.read_bytes() for path in (legacy, reuse, agents)}
+        legacy_plan = json.loads(before[legacy])
+        with mock.patch.object(review_channel, "TRANSPORT", return_value={"ok": True}) as transport:
+            for role in review_schema.TYPES:
+                with self.subTest(layout="legacy", role=role):
+                    result = _probe(root, role)
+                    self.assertTrue(result["ok"], result)
+                    self.assertEqual(result["payload"]["actual_group"]["model"], "fake-1")
+                    self.assertEqual(result["payload"]["config_sha256"], hashlib.sha256(before[legacy]).hexdigest())
+                    self.assertEqual(result["payload"]["probe_sha256"], review_channel.plan_digest(legacy_plan))
+            self.assertEqual({path: path.read_bytes() for path in before}, before)
+            transport.reset_mock()
+            legacy.write_bytes(b"not JSON")
+            for role in review_schema.TYPES:
+                with self.subTest(layout="invalid legacy", role=role):
+                    rejected = _probe(root, role)
+                    self.assertEqual((rejected["ok"], rejected["code"]), (False, "E_TYPE_MISMATCH"))
+            transport.assert_not_called()
+            legacy.unlink()
+            resolved = agents_config.resolve(root, include_legacy=False)
+            for role in review_schema.TYPES:
+                with self.subTest(layout="agents", role=role):
+                    result = _probe(root, role)
+                    self.assertTrue(result["ok"], result)
+                    self.assertEqual(result["payload"]["actual_group"]["model"], f"agents-{role}")
+                    self.assertEqual(result["payload"]["config_sha256"], resolved.config_digest)
+            self.assertEqual(transport.call_count, len(review_schema.TYPES))
+
     def test_c1_group_bounds(self) -> None:
         """AC-27/c1：0 组与 6 组在探针之前被拒（``E_FIELD_OUT_OF_RANGE``）。"""
         self.assertEqual((review_channel.MIN_GROUPS, review_channel.MAX_GROUPS), (1, 5))
@@ -231,12 +309,9 @@ class Channel(_TempFixture):
             channel["probe"]["prompt_sha256"],
             hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
         )
-        self.assertEqual(
-            channel["probe"]["config_sha256"], channel["reuse"]["config_sha256"],
-        )
-        self.assertEqual(
-            channel["probe"]["probe_sha256"], channel["reuse"]["probe_sha256"],
-        )
+        for field in ("config_sha256", "probe_sha256"):
+            self.assertEqual(channel["probe"][field], payload[field])
+        self.assertEqual(channel["reuse"], {"type": "drawing"})
 
     def test_c4_probe_before_request(self) -> None:
         """AC-28/c4：探针成功之前不发起评审（失败时没有报告、没有 review.requested）。"""
@@ -469,11 +544,55 @@ class Backoff(_TempFixture):
 
 
 class Reuse(_TempFixture):
+    def test_prd_run_ignores_missing_and_drifted_reuse(self) -> None:
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy):
+                root = self.copy_fixture("reuse-config")
+                config = root / review_channel.CONFIG_NAME
+                if not legacy:
+                    config.unlink()
+                self.isolated_agents(root, {"prd": [_agent_group("agents-prd")]})
+                reuse = root / review_channel.REUSE_NAME
+                declaration = json.loads(reuse.read_bytes())
+                declaration["declarations"]["prd"] = {"config_sha256": "0" * 64, "probe_sha256": "1" * 64}
+                for drift in (False, True):
+                    with self.subTest(drift=drift):
+                        if drift:
+                            _write_json(reuse, declaration)
+                        else:
+                            reuse.unlink()
+                        with mock.patch.object(review_channel, "_read_json", wraps=review_channel._read_json) as read:
+                            neutral = _reuse(root, "prd")
+                        read.assert_not_called()
+                        self.assertTrue(neutral["ok"], neutral)
+                        self.assertEqual(neutral["payload"], {"type": "prd"})
+                        before = set(_reports(root))
+                        artifact = (ROOT / PRD_ARTIFACT).read_bytes()
+                        with mock.patch.object(review_channel, "TRANSPORT", return_value={"ok": True}) as transport:
+                            exit_code, _out, err = _call([
+                                "run", "--type", "prd", "--artifact", PRD_ARTIFACT, "--root", str(root),
+                                "--at", "2026-11-14T10:01:00+08:00" if drift else SEED_AT,
+                            ])
+                        self.assertEqual(exit_code, 0, err)
+                        transport.assert_called_once()
+                        report_path, = set(_reports(root)) - before
+                        report = json.loads(report_path.read_bytes())
+                        self.assertEqual((report["schema"], report["type"]), (review_schema.SCHEMA, "prd"))
+                        self.assertIs(report["reviewer"]["independence_declared"], False)
+                        self.assertEqual(report["input"]["artifact"]["path"], PRD_ARTIFACT)
+                        self.assertEqual(report["input"]["artifact"]["sha256"], hashlib.sha256(artifact).hexdigest())
+                        self.assertEqual((ROOT / PRD_ARTIFACT).read_bytes(), artifact)
+                        channel = report["rubric"]["run_channel"]
+                        self.assertEqual(channel["reuse"], neutral["payload"])
+                        self.assertEqual(channel["probe"]["actual_group"]["model"], "fake-1" if legacy else "agents-prd")
+                        self.assertEqual(report["input"]["materials"]["channel"],
+                                         hashlib.sha256(review_schema.canonical_bytes(channel)).hexdigest())
+
     def test_c3_code_review_reuses_config(self) -> None:
         """AC-28/c3：代码评审复用制品评审的同一份配置与探针摘要；漂移即拒。"""
         root = FIXTURES / "reuse-config"
         code = _reuse(root, "code")
-        drawing = _reuse(root, "drawing")
+        drawing = _probe(root, "drawing")
         self.assertTrue(code["ok"], code)
         self.assertTrue(drawing["ok"], drawing)
         for key in ("config_sha256", "probe_sha256", "prompt_sha256"):
@@ -488,6 +607,16 @@ class Reuse(_TempFixture):
         self.assertEqual(code["payload"]["declaration"], declaration)
         self.assertIs(code["payload"]["dedicated_config"], False)
         self.assertIs(code["payload"]["shared"], True)
+
+        temporary = self.copy_fixture("reuse-config")
+        reuse = temporary / review_channel.REUSE_NAME
+        reuse_data = json.loads(reuse.read_bytes())
+        reuse_data["declarations"]["prd"] = {"config_sha256": "0" * 64, "probe_sha256": "1" * 64}
+        _write_json(reuse, reuse_data)
+        with mock.patch.dict(os.environ, {"CODIST_HOME": str(temporary / "isolated-home")}):
+            resolved = agents_config.resolve(temporary)
+        self.assertEqual(resolved.review["prd"], resolved.review["code"])
+        self.assertEqual(resolved.review["prd"][0]["model"], "fake-1")
 
         drift = _reuse(FIXTURES / "reuse-drift", "code")
         self.assertFalse(drift["ok"], drift)
@@ -509,8 +638,8 @@ class Reuse(_TempFixture):
         self.assertFalse(missing["ok"], missing)
         self.assertEqual(missing["code"], "E_FIELD_MISSING")
 
-        # W-04 的字段类型面：priority 是字符串 → E_TYPE_MISMATCH（由 reuse 判）。
-        typed = _reuse(FIXTURES / "config-type")
+        # W-04 的字段类型面：代码复用仍严格检查旧配置。
+        typed = _reuse(FIXTURES / "config-type", "code")
         self.assertFalse(typed["ok"], typed)
         self.assertEqual(typed["code"], "E_TYPE_MISMATCH")
 
@@ -544,13 +673,13 @@ class Reuse(_TempFixture):
         code_report, drawing_report = reports["code"][1], reports["drawing"][1]
         for left, right in (
             (code_report["probe"], drawing_report["probe"]),
-            (code_report["reuse"], drawing_report["reuse"]),
+            (code_report["reuse"], drawing_report["probe"]),
         ):
             for key in ("config_sha256", "probe_sha256", "prompt_sha256"):
                 self.assertEqual(left[key], right[key])
         self.assertIs(code_report["reuse"]["shared"], True)
         self.assertIs(code_report["reuse"]["dedicated_config"], False)
-        self.assertIs(drawing_report["reuse"]["shared"], True)
+        self.assertEqual(drawing_report["reuse"], {"type": "drawing"})
         self.assertEqual(len(adapter.calls), 1)
         (root / "arch" / "discipline.json").unlink()
         with mock.patch.object(channel_adapter, "_default", adapter):
@@ -633,7 +762,7 @@ class Budget(_TempFixture):
                 )
                 data.setdefault("budget", {})[key] = value
                 _write_json(root / review_channel.CONFIG_NAME, data)
-                refused = _reuse(root)
+                refused = _probe(root)
                 self.assertFalse(refused["ok"], refused)
                 self.assertEqual(refused["code"], "E_FIELD_OUT_OF_RANGE")
                 self.assertIn("budget", refused["message"])
@@ -644,7 +773,7 @@ class Budget(_TempFixture):
         )
         data["budget"] = {"max_attempts": 6, "max_wall_s": 900}
         _write_json(root / review_channel.CONFIG_NAME, data)
-        self.assertTrue(_reuse(root)["ok"])
+        self.assertTrue(_probe(root)["ok"])
 
     def test_c2_exhausted_retry_budget_stops_before_transport(self) -> None:
         root = self.copy_fixture("retry-due")
@@ -687,6 +816,21 @@ class Budget(_TempFixture):
 
 
 class Negatives(_TempFixture):
+    def test_missing_prd_group_refuses_flat_and_grouped_code_only(self) -> None:
+        for groups in ([_agent_group("code-only")], {"code": [_agent_group("code-only")]}):
+            with self.subTest(groups=groups), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                self.isolated_agents(root, groups)
+                with mock.patch.object(review_channel, "TRANSPORT") as transport:
+                    result = _probe(root, "prd")
+                    transport.assert_not_called()
+                self.assertEqual((result["ok"], result["code"]), (False, "E_FIELD_MISSING"))
+                self.assertIn("review.prd", result["message"])
+                self.assertIn(".codist/agents.json", result["message"])
+                self.assertEqual(result["payload"], {})
+                self.assertEqual(_reports(root), [])
+                self.assertEqual(_failed_records(root), [])
+
     def test_cli_six_groups_first_line(self) -> None:
         """W-03：6 组在探针前被拒，CLI 首行码 E_FIELD_OUT_OF_RANGE。"""
         root = FIXTURES / "six-groups"
@@ -701,11 +845,13 @@ class Negatives(_TempFixture):
 
     def test_cli_config_type_first_line(self) -> None:
         """W-04：priority 字符串 → E_TYPE_MISMATCH，不写报告。"""
-        root = FIXTURES / "config-type"
-        code, _out, err = _call([
-            "run", "--type", "drawing", "--artifact", _artifact_arg(),
-            "--root", str(root),
-        ])
+        root = self.copy_fixture("config-type")
+        with mock.patch.object(review_channel, "TRANSPORT") as transport:
+            code, _out, err = _call([
+                "run", "--type", "drawing", "--artifact", _artifact_arg(),
+                "--root", str(root),
+            ])
+            transport.assert_not_called()
         self.assertEqual(code, 2, err)
         self.assertTrue(err.splitlines()[0].startswith("E_TYPE_MISMATCH: "), err)
         self.assertEqual(_reports(root), [])

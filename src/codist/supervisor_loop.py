@@ -1,7 +1,7 @@
 """机器督导单实例守护循环、崩溃在途对账接线、节流原子心跳、ops.jsonl 轮转与流式日志查询。"""
 from __future__ import annotations
 import errno, json, os, secrets, signal, stat, struct, subprocess, threading, time
-from collections.abc import Callable, Iterator, Mapping; from contextlib import ExitStack, contextmanager, nullcontext, suppress
+from collections.abc import Callable, Iterator, Mapping; from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
 from dataclasses import dataclass; from datetime import datetime; from pathlib import Path; from typing import Any, BinaryIO
 from . import agents_config, clock, ledger_store, supervisor_config, supervisor_reconcile; from .canonical import canonical_bytes, sha256_hex
 SUPERVISOR_DIR, HEARTBEAT_SCHEMA, _RECONCILE_ACTOR = Path("run") / "supervisor", "codist/supervisor-heartbeat@1", {"role": "supervisor", "id": "codist.supervisor"}
@@ -329,7 +329,7 @@ def _probe_pid(probe: Callable[[int], bool | str], pid: int) -> str:
 def _reconcile_startup(root: Path, now_fn: Callable[[], datetime], pinned: _Pinned, ops_log: OpsLog, is_pid_alive: Callable[[int], bool | str], diff_provider: Callable[[Path], bytes]) -> supervisor_reconcile.ReconcileSummary:
     ldir, cseg = root / "ledger", root / "ledger" / "current.jsonl"
     if not ldir.is_dir() or ledger_store.empty_skeleton(root) or (cseg.is_file() and cseg.stat().st_size == 0 and not (ldir / "archive").exists()): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
-    if not (orphans := supervisor_reconcile.find_orphans(events := (store := ledger_store.Ledger(root)).verified_events())): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
+    if not (orphans := supervisor_reconcile.find_orphans(events := (store := ledger_store.Ledger(root, retry_busy=True)).verified_events())): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
     inflight: dict[str, supervisor_reconcile.InflightMeta] = {}; envelopes: dict[str, supervisor_reconcile.EnvelopeSnapshot] = {}; pstates: dict[str, str] = {}
     try:
         for o in orphans:
@@ -364,11 +364,11 @@ def _signal_guard(handler: Callable[[int, object], None], enabled: bool) -> Iter
             with suppress(OSError, ValueError): signal.signal(sig, old)
 class SupervisorLoop:
     """单实例 2s tick 守护主循环：排他锁、冷启动在途对账、优雅停机、节流原子心跳与诊断日志。"""
-    def __init__(self, root: Path, config: supervisor_config.SupervisorConfig, *, now_fn: Callable[[], datetime] | None = None, sleep_fn: Callable[[float], None] | None = None, stop_check: Callable[[], bool] | None = None, on_startup: Callable[[datetime], None] | None = None, on_tick: Callable[[int, datetime], None] | None = None, lifetime: Callable | None = None, ops_max_bytes: int = DEFAULT_OPS_MAX_BYTES, install_signals: bool = True, expected_root_id: _FileId | None = None, is_pid_alive: Callable[[int], bool | str] | None = None, diff_provider: Callable[[Path], bytes] | None = None) -> None:
+    def __init__(self, root: Path, config: supervisor_config.SupervisorConfig, *, now_fn: Callable[[], datetime] | None = None, sleep_fn: Callable[[float], None] | None = None, stop_check: Callable[[], bool] | None = None, on_startup: Callable[[datetime], None] | None = None, on_tick: Callable[[int, datetime], None] | None = None, lifetime: Callable | None = None, startup_context: Callable[[], AbstractContextManager[None]] | None = None, ops_max_bytes: int = DEFAULT_OPS_MAX_BYTES, install_signals: bool = True, expected_root_id: _FileId | None = None, is_pid_alive: Callable[[int], bool | str] | None = None, diff_provider: Callable[[Path], bytes] | None = None) -> None:
         self.root, self.config, self._now, self._sleep, self._stop_check = Path(root), config, (clock.utc_now if now_fn is None else now_fn), sleep_fn, stop_check
         self._on_startup, self._on_tick, self._install_signals, self._is_pid_alive, self._diff_provider = on_startup, on_tick, install_signals, (_default_is_pid_alive if is_pid_alive is None else is_pid_alive), (_default_worktree_diff if diff_provider is None else diff_provider)
         self.lock, self.ops_log = SupervisorLock(self.root, now_fn=self._now, expected_root_id=expected_root_id), OpsLog(self.root, max_bytes=ops_max_bytes)
-        self._stop_cause: str | None = None; self._ticks = self._heartbeat_writes = 0; self._last_heartbeat_at: datetime | None = None; self._lifetime = lifetime
+        self._stop_cause: str | None = None; self._ticks = self._heartbeat_writes = 0; self._last_heartbeat_at: datetime | None = None; self._lifetime, self._startup_context = lifetime, startup_context
     def request_stop(self, signum: int = 0) -> None: self._stop_cause = "signal" if self._stop_cause is None else self._stop_cause
     def _stop_reason(self, max_ticks: int | None) -> str | None:
         if self._stop_cause is None: self._stop_cause = "stop_check" if (self._stop_check is not None and self._stop_check()) else ("max_ticks" if (max_ticks is not None and self._ticks >= max_ticks) else None)
@@ -389,7 +389,7 @@ class SupervisorLoop:
         self._stop_cause, self._ticks, self._heartbeat_writes, self._last_heartbeat_at = None, 0, 0, None
         with _signal_guard(lambda sig, _f: self.request_stop(sig), self._install_signals), self.lock, (self._lifetime or nullcontext)():
             pinned, start_at = self.lock.verify_live(), self._now(); self.ops_log.append("info", "supervisor.started", at=start_at, data={"heartbeat_s": self.config.heartbeat_s, "pid": os.getpid(), "tick_s": self.config.tick_s}, pinned=pinned)
-            reconcile = _reconcile_startup(self.root, self._now, pinned, self.ops_log, self._is_pid_alive, self._diff_provider)
+            with (self._startup_context or nullcontext)(): reconcile = _reconcile_startup(self.root, self._now, pinned, self.ops_log, self._is_pid_alive, self._diff_provider)
             if self._on_startup is not None: self._on_startup(start_at)
             while (reason := self._stop_reason(max_ticks)) is None:
                 pinned, self._ticks, tick_at = self.lock.verify_live(), self._ticks + 1, self._now()

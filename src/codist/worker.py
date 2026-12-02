@@ -9,9 +9,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
-from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, drawing_parse, ledger_view,
-               next as next_tool, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
-               worker_prompt, worker_receipt, worker_runtime, worker_status)
+from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, doctor, drawing_parse, ledger_view,
+               next as next_tool, next_model, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
+               supervisor_converge, supervisor_judge, supervisor_loop, worker_prompt, worker_receipt, worker_runtime, worker_status)
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .codes import CODES, WORKER_CODES
 from .ledger_core import DISPATCH_ENDED, DISPATCH_REQUESTED, LedgerError
@@ -34,13 +34,17 @@ class WorkerBriefDenylist:
 
 def _protected(root, events):
     paths, errors = {}, {}
-    def walk_error(error): errors[Path(error.filename) if error.filename else root] = str(error)
+    runtime = root / "run"
+    def record_os_error(path, error):
+        if not path.is_relative_to(runtime): errors[path] = str(error)
+    def walk_error(error): record_os_error(Path(error.filename) if error.filename else root, error)
     def cannot_walk(path):
         try:
             if not _link(path): return False
             if path == root or not path.resolve(strict=True).is_relative_to(root) or path.relative_to(root).parts[0].lower() in ("ledger", "reviews", "dispatch"):
                 errors[path] = "linked directory is outside the audited tree or under a protected tree"
-        except (OSError, RuntimeError) as exc: errors[path] = str(exc)
+        except OSError as exc: record_os_error(path, exc)
+        except RuntimeError as exc: errors[path] = str(exc)
         return True
     if cannot_walk(root): return paths, errors
     for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
@@ -150,17 +154,20 @@ def _execute(group, request, status, control=None, bridge=None):
                 offsets[path] = source.tell()
                 if not finished:
                     break
-    with ThreadPoolExecutor(max_workers=1) as pool, (bridge or suppress()):
-        adapter = channel_adapter.execute if control is None or group["channel"] == "fake" else channel_adapter.ChannelAdapter(runner=control.runner).execute
-        future = pool.submit(adapter, group, request)
-        while not future.done():
-            for path in sorted(request.log_dir.glob("channel-*/*std*.log")):
-                drain(path)
-            time.sleep(0.05)
-        result = future.result()
-    for path in filter(None, (result.stdout, result.stderr)):
-        drain(path, finished=True)
-    return result
+    def drain_logs(*, finished=False):
+        for directory in sorted(request.log_dir.glob("channel-*")):
+            for name in channel_adapter.LOG_NAMES:
+                drain(directory / name, finished=finished)
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool, (bridge or suppress()):
+            adapter = channel_adapter.execute if control is None or group["channel"] == "fake" else channel_adapter.ChannelAdapter(runner=control.runner).execute
+            future = pool.submit(adapter, group, request)
+            while not future.done():
+                drain_logs()
+                time.sleep(0.05)
+            return future.result()
+    finally:
+        drain_logs(finished=True)
 
 @dataclass(frozen=True)
 class PreparedRun:
@@ -192,9 +199,11 @@ def _code_context(root, route, facts, l1):
 def _context(root, route, facts, l1):
     return _code_context(root, route, facts, l1) if route["worker_type"] == "code" else _base_context(root, route, facts, l1)
 
-def prepare(root, now, *, dispatch_id, run_id, guidance=""):
-    args = SimpleNamespace(root=root, run_dir=root / "run" / "workers" / run_id, **dict.fromkeys(_AXES))
-    return _prepare(args, now, dispatch_id=dispatch_id, run_id=run_id, guidance=guidance)
+def prepare(root, now, *, dispatch_id, run_id, guidance="", dispatch_target=None, redispatch_candidate=None, pre_probe=None):
+    if (dispatch_target is None) != (redispatch_candidate is None):
+        raise WorkerError(doctor.PREFLIGHT_CODE, "resident redispatch requires both an explicit target and its selected row")
+    args = SimpleNamespace(root=root, run_dir=root / "run" / "workers" / run_id, dispatch_target=dispatch_target, **dict.fromkeys(_AXES))
+    return _prepare(args, now, dispatch_id=dispatch_id, run_id=run_id, guidance=guidance, redispatch_candidate=redispatch_candidate, pre_probe=pre_probe)
 
 def _cooled_priorities(events, target, at):
     requests = {row["payload"]["dispatch_id"] for row in events
@@ -204,15 +213,59 @@ def _cooled_priorities(events, target, at):
             and "cooled_priority" in row["payload"]["excerpt"]
             and at < datetime.fromisoformat(row["at"]) + timedelta(seconds=900)}
 
-def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
+def _dispatch_route(root, target, facts, events, *, now, candidate=None):
+    path = supervisor_judge.REDISPATCH_PATH
+    if not re.fullmatch(r"DRW-[0-9]+/T[0-9]+", target):
+        raise WorkerError(doctor.PREFLIGHT_CODE, "--dispatch-target must have the form <DRW>/<T>")
+    if candidate is None:
+        try:
+            raw = supervisor_loop._read_safe_bytes(root, supervisor_judge.REDISPATCH_LIST, path, code=doctor.PREFLIGHT_CODE)
+        except (OSError, supervisor_loop.SupervisorLoopError) as exc:
+            raise WorkerError(doctor.PREFLIGHT_CODE, f"cannot read {path} (entries and ancestors must not be links): {exc}") from exc
+        if raw is None:
+            raise WorkerError(doctor.PREFLIGHT_CODE, f"cannot read {path}: obtain the T03 redispatch list from the supervisor")
+        try:
+            candidate = supervisor_judge.redispatch_entry(raw[0], target)
+        except supervisor_judge.JudgeError as exc:
+            raise WorkerError(exc.code, f"{path}: {exc.detail}") from exc
+    if candidate is None:
+        raise WorkerError(doctor.PREFLIGHT_CODE, f"{path} has 0 entries for {target}; expected exactly one")
+    if (candidate.get("drawing_id"), candidate.get("task_id")) != tuple(target.split("/")):
+        raise WorkerError(doctor.PREFLIGHT_CODE, f"{path}: injected row does not match {target}")
+    try:
+        supervisor_judge.judge_redispatch(candidate, facts, events, now=now)
+    except supervisor_judge.JudgeError as exc:
+        raise WorkerError(exc.code, f"{target}: redispatch judge rejected: {exc.detail}") from exc
+    supervisor_converge.ConvergenceAuthorityGate().guard_dispatch(events, target=target, now=now)
+    return {"stage": "dispatch", **next_model.route_fields("dispatch", facts)}
+
+def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance="", redispatch_candidate=None, pre_probe=None):
+    explicit = getattr(args, "dispatch_target", None)
+    if explicit is not None and args.target is not None:
+        raise WorkerError(doctor.PREFLIGHT_CODE, "--dispatch-target and --target are mutually exclusive; use only one")
     if args.stage is not None and args.stage not in STAGES:
         raise WorkerError("E_FIELD_OUT_OF_RANGE", f"unknown stage {args.stage!r}")
     root = args.root.resolve(strict=True)
-    facts = next_tool.collect_facts(root, events=(events := next_tool._events(root)))
-    route = {key: value for key, value in next_tool.recommendation(facts).items() if key in (*_AXES, "task_kind")}
+    events = next_tool._events(root)
+    stamp = now()
+    visible = events if explicit is None else [event for event in events if datetime.fromisoformat(event["at"]) <= stamp]
+    facts = next_tool.collect_facts(root, events=visible)
+    selection = (_dispatch_route(root, explicit, facts, visible, now=stamp, candidate=redispatch_candidate) if explicit is not None
+                 else next_tool.recommendation(facts))
+    route = {key: value for key, value in selection.items() if key in (*_AXES, "task_kind")}
+    result = doctor.preflight(root, "worker", now=stamp)
+    if not result["ok"]:
+        failures = [check for check in result["checks"] if not check["ok"]]
+        details = [check["detail"] for check in failures]
+        if any(check["id"] == "write-set-margin" for check in failures):
+            limit = result["line_limit"]
+            details.append(f"preflight line_limit={limit['value']}, source={limit['source']}")
+        raise WorkerError(doctor.PREFLIGHT_CODE, "; ".join(details))
+    _, scan_errors = _protected(root, events)
+    if scan_errors:
+        raise WorkerError(_DENY, "; ".join(f"{path.relative_to(root).as_posix()}: {scan_errors[path]}" for path in sorted(scan_errors)))
     if not route["worker_type"] or any(getattr(args, key) not in (None, route[key]) for key in _AXES):
         raise WorkerError(_MISMATCH, f"expected next route {route}")
-    stamp = now()
     l1 = ledger_view.build_tier(root, 1, now=stamp)
     if len(l1) > 1024:
         raise WorkerError(_CONTEXT, f"L1 exceeds the 1 KiB dispatch contract ({len(l1)} bytes)")
@@ -237,8 +290,10 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
     cooled = _cooled_priorities(events, route["target"], stamp) if dispatch_id else set()
     if any(Path(group["project"]).resolve() != root for group in groups):
         raise WorkerError(_CONTEXT, "channel project must resolve to the audited root; set project to 'current'")
-    group = next((group for group in groups if group["priority"] not in cooled
-                  and channel_adapter.probe(group).actual_index is not None), None)
+    def probe_group():
+        return next((group for group in groups if group["priority"] not in cooled
+                     and channel_adapter.probe(group).actual_index is not None), None)
+    group = probe_group() if pre_probe is None else None
     run_id = run_id or uuid4().hex
     run_dir = (args.run_dir or root / ".codist" / "runs" / run_id).resolve()
     if run_dir.is_relative_to(root / "ledger") or (run_dir.is_relative_to(root) and WorkerBriefDenylist.matches(run_dir.relative_to(root).parts)) or any(Path(part) == Path("REGISTRY.json") for part in run_dir.parts):
@@ -246,7 +301,12 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
     rel_dir = run_dir.relative_to(root).as_posix() if dispatch_id is not None else None
     prompt = worker_prompt.render_worker_prompt(route, l1, l2, evidence, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_dir, gates=gates, guidance=guidance)
-    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id, events[-1]["hash"] if events else None, review_channel.exec_config_digests(root, resolved), review_channel.pin_code_commit(root))
+    digests = review_channel.exec_config_digests(root, resolved)
+    commit = review_channel.pin_code_commit(root)
+    if pre_probe is not None:
+        pre_probe()
+        group = probe_group()
+    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id, events[-1]["hash"] if events else None, digests, commit)
 
 gate_receipts = worker_receipt.gate_receipts
 
@@ -325,7 +385,8 @@ def execute_prepared(run, now, *, started=None, control=None):
     result, bridge = channel_adapter.ExecResult(False, "deferred", "no_available_channel"), None
     if group is not None:
         status.set_phase(worker_status.Phase.EXECUTION)
-        result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+        with channel_adapter.round_temp_env(root, prefix="codist-dispatch-") as env:
+            result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir, env=env), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
     if run_dir.resolve() != run_dir or (os.path.lexists(run_dir / "inbox") and _link(run_dir / "inbox")):
         raise WorkerError(_DENY, "run output directory or inbox was redirected")
     status.set_phase(worker_status.Phase.FINALIZING)
@@ -381,6 +442,7 @@ def main(argv=None, *, now=clock.utc_now) -> int:
     run.add_argument("--root", type=Path, default=Path(".")); run.add_argument("--run-dir", type=Path, help="fresh run output directory")
     for key in _AXES:
         run.add_argument("--" + key.replace("_", "-"), help="expected value to check against codist.next")
+    run.add_argument("--dispatch-target", help="dispatch a supervisor-authorized <DRW>/<T> from the redispatch list")
     commands.add_parser("status", help="read status").add_argument("--run-dir", type=Path, required=True)
     watch = commands.add_parser("watch", help="follow status and transcript")
     watch.add_argument("--run-dir", type=Path, required=True); watch.add_argument("--once", action="store_true")
@@ -390,6 +452,9 @@ def main(argv=None, *, now=clock.utc_now) -> int:
         if args.command == "status": print(json.dumps(asdict(worker_status.read_status(args.run_dir)), sort_keys=True))
         else: _watch(args.run_dir, args.once)
         return 0
+    except supervisor_converge.ConvergenceError as exc:
+        print(f"{exc.code}: {exc.detail}; fix: {exc.fix}", file=sys.stderr)
+        return 2
     except (OSError, KeyError, TypeError, ValueError, LedgerError, next_tool.NextError) as exc:
         code = exc.code if isinstance(exc, WorkerError) else _CONTEXT
         print(f"{code}: {exc}; fix: {(WORKER_CODES.get(code) or CODES[code]).fix}", file=sys.stderr)

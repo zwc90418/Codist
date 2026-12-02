@@ -1,6 +1,7 @@
 """``codist.arch``：ARCH 检查、注册与索引重建入口（DRW-0008/T03；M4.2 升 ``@3``）。
 
     python -m codist.arch check  arch/ARCH-0001.md [--root .] [--placeholder] [--json]
+    python -m codist.arch headroom [--root .] [--json]
     python -m codist.arch register arch/ARCH-0001.md [--root .] [--no-placeholder] [--json]
     python -m codist.arch rebuild [--root .] [--dry-run] [--json]
 
@@ -21,9 +22,10 @@ from .drawing_codes import DRAWING_CODES, is_blocking
 def _print_findings(findings: list[dict[str, str]]) -> None:
     for item in findings:
         print(f"{item['code']} {item['path']}: {item['message']}")
-        fix = DRAWING_CODES.get(item["code"])
-        if fix is not None:
-            print(f"  fix: {fix.fix}")
+        code = DRAWING_CODES.get(item["code"])
+        fix = item.get("fix") or (code.fix if code is not None else None)
+        if fix:
+            print(f"  fix: {fix}")
 
 
 def _json_rows(findings: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -32,9 +34,84 @@ def _json_rows(findings: list[dict[str, str]]) -> list[dict[str, str]]:
         row = dict(item)
         fix = DRAWING_CODES.get(item["code"])
         if fix is not None:
-            row["fix"] = fix.fix
+            row.setdefault("fix", fix.fix)
         rows.append(row)
     return rows
+
+
+def _config_finding(exc: Exception) -> dict[str, str]:
+    fix = getattr(exc, "fix", "repair .codist/agents.json and its source or baseline inputs, or omit arch")
+    return {"code": "E_CONFIG", "severity": "block", "path": ".codist/agents.json",
+            "message": str(exc).removesuffix(f"; fix: {fix}"), "fix": fix}
+
+
+def _check(file: str, root: Path, *, placeholder: bool, as_json: bool) -> int:
+    findings, warnings, summary = arch_clock.check_seal(root), [], {}
+    if not findings:
+        from . import arch_headroom, arch_register, ratchet_inputs
+
+        try:
+            limit = ratchet_inputs.effective_line_limit(root)
+        except (OSError, RuntimeError, ValueError) as exc:
+            findings = [_config_finding(exc)]
+        else:
+            summary = {"arch.line_limit": limit}
+            with arch_headroom.check_line_limit(limit):
+                report = arch_register.check_report(file, root, require_review_record=placeholder,
+                                                    allow_planned_on_disk=True)
+            findings, warnings = report["findings"], report["warnings"]
+    if as_json:
+        print(json.dumps({"findings": _json_rows(findings), "warnings": _json_rows(warnings), **summary},
+                         ensure_ascii=False, indent=2))
+    else:
+        _print_findings(findings)
+        if summary:
+            print(f"arch.line_limit: {summary['arch.line_limit']}")
+        _print_findings(warnings)
+    return 2 if is_blocking(findings) else 0
+
+
+def _headroom(root: Path, *, as_json: bool) -> int:
+    """Report approved growth remaining separately from default request headroom."""
+    from . import arch_headroom, clock, ratchet_inputs
+
+    try:
+        events = ratchet_inputs.VerifiedLedgerReader(root).verified_events()
+        limit, baseline = ratchet_inputs.line_limit_context(root, events=events)
+        shared, by_file = arch_headroom.allocation_event_groups(events)
+        now = clock.utc_now()
+        files = []
+        for path in ratchet_inputs.source_paths(root):
+            lines = len(ratchet_inputs.read_text(path).splitlines())
+            file = path.relative_to(root).as_posix()
+            row = {"file": file, "lines": lines}
+            allocation = None
+            if candidates := by_file.get(file):
+                pinned = baseline.get(file)
+                anchor = pinned["lines"] if arch_headroom.valid_baseline_row(pinned) else arch_headroom.LINE_LIMIT
+                allocation = arch_headroom.pick_allocation(
+                    shared + candidates, file, now, limit=limit, measured=lines, anchor=anchor,
+                )
+            if lines > limit or allocation is not None:
+                row["remaining"] = max(0, allocation["to"] - lines) if allocation is not None else 0
+                row["default_remaining"] = arch_headroom.headroom(limit, lines)
+            files.append(row)
+    except (OSError, RuntimeError, ValueError) as exc:
+        findings = [_config_finding(exc)]
+        if as_json:
+            print(json.dumps({"findings": _json_rows(findings)}, ensure_ascii=False, indent=2))
+        else:
+            _print_findings(findings)
+        return 2
+    if as_json:
+        print(json.dumps({"arch.line_limit": limit, "files": files}, ensure_ascii=False, indent=2))
+    else:
+        print(f"arch.line_limit: {limit}")
+        for row in files:
+            remaining = (f" (remaining: {row['remaining']}, default_remaining: {row['default_remaining']})"
+                         if "remaining" in row else "")
+            print(f"{row['file']}: {row['lines']}{remaining}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -51,11 +128,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             cmd.add_argument("--no-placeholder", action="store_true",
                              help="跳过评审占位门（只给离线夹具用；CLI 默认必须判）")
-    rebuild = sub.add_parser("rebuild")
-    rebuild.add_argument("--root", default=".")
-    rebuild.add_argument("--json", action="store_true")
-    rebuild.add_argument("--dry-run", action="store_true")
+    for name in ("headroom", "rebuild"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("--root", default=".")
+        cmd.add_argument("--json", action="store_true")
+        if name == "rebuild":
+            cmd.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.command == "headroom":
+        return _headroom(Path(args.root), as_json=args.json)
 
     if args.command == "rebuild":
         from . import arch_register
@@ -73,19 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result["ok"] else 2
 
     if args.command == "check":
-        findings, warnings = arch_clock.check_seal(Path(args.root)), []
-        if not findings:
-            from . import arch_register
-            report = arch_register.check_report(
-                args.file, args.root, require_review_record=args.placeholder, allow_planned_on_disk=True
-            )
-            findings, warnings = report["findings"], report["warnings"]
-        if args.json:
-            print(json.dumps({"findings": _json_rows(findings), "warnings": _json_rows(warnings)},
-                             ensure_ascii=False, indent=2))
-        else:
-            _print_findings(findings + warnings)
-        return 0 if not is_blocking(findings) else 2
+        return _check(args.file, Path(args.root), placeholder=args.placeholder, as_json=args.json)
 
     from . import arch_register
 

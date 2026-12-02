@@ -52,6 +52,12 @@ DIRECT_ACCESS_ALLOWLIST = frozenset({
     # DRW-0014 rev3 的 PlanTest 在临时根里布置初态（已注册 rev2 + 未注册 rev3 草稿），
     # 直接写该根的 ledger/current.jsonl；不触碰仓库账本。
     "tests/drw0014_rev3_probes.py",
+    # M9 adhoc 只读守卫测试在临时根读 ledger/current.jsonl 计算前置指纹，不触碰仓库账本。
+    "tests/test_supervisor_adhoc.py",
+    # M9 judge 确定性测试在临时根读写 ledger/current.jsonl 字节拷贝初态，不触碰仓库账本。
+    "tests/test_supervisor_judge.py",
+    # M9 preview 布局与大小写防线测试在临时根构造/重命名 ledger/current.jsonl，不触碰仓库账本。
+    "tests/test_supervisor_preview.py",
 })
 # 存量展示文案只按完整行放行；在这两个模块新增直读代码仍会失败。
 DISPLAY_REFERENCES = {
@@ -60,6 +66,52 @@ DISPLAY_REFERENCES = {
     },
     "src/codist/plan_render.py": {
         '"| 注册状态 | `prd/REGISTRY.json`、`drawings/REGISTRY.json` 与 `ledger/current.jsonl` |",',
+    },
+    # M9 督导裁决仅以 "current.jsonl" 作为缺省段名传给纯域评估器，不直读段文件。
+    "src/codist/supervisor.py": {
+        'visible_seg = next((seg for seg, recs in reversed(scanned) for ev in reversed(recs) if (em := sa._parse_iso_aware(ev.get("at"))) is not None and em <= at), "current.jsonl"); record, gate_dec = supervisor_converge.ConvergenceAuthorityGate(policy=policy).evaluate_authority(eff_req, events=events, now=at, evidence=valid_ev, ledger_segment=visible_seg, verdict=verdict, proposal_id=proposal_id, proposal_decision=proposal_decision, capability_ref=capability_ref, idempotency_key=idem); base_seq = int(events[-1]["seq"]) if events else 0; sim_seqs = [max(base_seq + len(record.ledger_events), 10**18 - 1)] * len(record.ledger_events); sim_ops = {"at": supervisor_loop._format_iso(at), "data": record.ops_payload(sim_seqs, idempotency_key=idem), "event": record.ops_event, "level": record.ops_level}; pending = {"at": at.isoformat(), "base_seq": base_seq, "ops_data": record.ops_data, "ops_event": record.ops_event, "ops_level": record.ops_level, "planned": [ev.to_dict() for ev in record.ledger_events], "request_fingerprint": req_fp, "result_base": record.cli_result([], {}), "state": "pending"} | ({"wake_packet": gate_dec.wake_packet} if gate_dec.stop_required and gate_dec.wake_packet is not None else {})',
+    },
+    # M9 adhoc 只读对账仅以路径键名比对前后快照集合，不直读段文件。
+    "src/codist/supervisor_adhoc.py": {
+        'if not (b_err or a_err) and ((core_changed & {"ledger/current.jsonl", "ledger/HEAD.json"}) or new_segs) and _check_ro_append_locked(store, after, before_len, before_tail, b_core.get("ledger/current.jsonl"), reconcile_did=reconcile_did, new_segs=new_segs)[0]: core_changed -= {"ledger/current.jsonl", "ledger/HEAD.json", *new_segs}; (core_changed.discard("ledger/archive") if new_segs and "ledger/archive" not in b_core and a_core.get("ledger/archive") == "dir" else None)',
+    },
+    # M9 域层裁决构造器（零 IO）仅校验与默认传递段名字符串 "current.jsonl"。
+    "src/codist/supervisor_authority.py": {
+        'if type(segment) is not str or (segment != "current.jsonl" and _ARCHIVE_SEG_RE.fullmatch(segment) is None): raise AuthorityError(FIELD_RANGE, "/ledger_segment", f"invalid ledger segment {segment!r}", "input_error")',
+        'snap, active_revs, disp_info, returned, latest_disp, comp_disp = _fold_state(ordered, ledger_segment="current.jsonl", drawing_id=drw_id, task_id=tid)',
+        'def snapshot_from_events(self, events: Sequence[Mapping[str, Any]], *, now: datetime, ledger_segment: str = "current.jsonl", drawing_id: str | None = None, task_id: str | None = None) -> AdjudicationSnapshot: return _derive_snapshot(_ordered_events(events, now=_check_aware(now)), ledger_segment=_validate_segment(ledger_segment), drawing_id=drawing_id, task_id=task_id)',
+        'def plan(self, request: AuthorityRequest, *, events: Sequence[Mapping[str, Any]], now: datetime, evidence: Sequence[EvidenceRef | Mapping[str, Any]] = (), ledger_segment: str = "current.jsonl", verdict: str | None = None, proposal_id: str | None = None, proposal_decision: str | None = None, capability_ref: str | None = None, idempotency_key: str | None = None) -> AdjudicationRecord:',
+    },
+    # M9 收敛门签名仅声明默认段名参数，不直读段文件。
+    "src/codist/supervisor_converge.py": {
+        'def evaluate_authority(self, request: supervisor_authority.AuthorityRequest, *, events: Sequence[Mapping[str, Any]], now: datetime, evidence: Sequence[supervisor_authority.EvidenceRef | Mapping[str, Any]] = (), ledger_segment: str = "current.jsonl", verdict: str | None = None, proposal_id: str | None = None, proposal_decision: str | None = None, capability_ref: str | None = None, idempotency_key: str | None = None, envelopes: Sequence[bytes | bytearray | Mapping[str, Any]] = (), k: int | None = None) -> tuple[supervisor_authority.AdjudicationRecord, GateDecision]:',
+    },
+    # M9 preview 仅检查 ledger 目录项名是否存在 "current.jsonl" 并构造报错文案，不直读段内容。
+    "src/codist/supervisor_preview.py": {
+        'CUSTOM_DISPATCH_MODES, _LEDGER_NAMES, _LEDGER_FOLD = frozenset({"retry", "repairing", "repair", "adhoc"}), ("current.jsonl", "HEAD.json", "archive"), {"current.jsonl": "current.jsonl", "head.json": "HEAD.json", "archive": "archive"}',
+        'if (cur := entries.get("current.jsonl")) is None: raise _err("/ledger", "ledger verification failed: current.jsonl missing")',
+    },
+    # M10 临时映射测试仅用正则匹配 LedgerError 错误消息中的段名。
+    "tests/test_m10_provisional.py": {
+        'with self.assertRaisesRegex(LedgerError, "current.jsonl seq=2: .*unknown layer"):',
+        'with self.assertRaisesRegex(LedgerError, f"current.jsonl seq={injected[\'seq\']}: .*already has") as caught:',
+        'with self.assertRaisesRegex(LedgerError, f"current.jsonl seq={injected[\'seq\']}: .*revision 56") as caught:',
+        'with self.assertRaisesRegex(LedgerError, "current.jsonl seq=3: conflicting ARCH-0001 rev1") as caught:',
+    },
+    # M10 隔离门测试仅拼接子进程代码串以验证隔离门拒绝读段，不直读仓库账本。
+    "tests/test_m10_runtime.py": {
+        'child_read = f"open({str(project / \'ledger\' / \'current.jsonl\')!r}, \'rb\').close()"',
+    },
+    # M10 收口证据隔离边界测试（T18）仅构造路径字符串以验证隔离门拒绝读正本账本，不直读段。
+    "tests/test_closure_evidence_boundary.py": {
+        'ledger_path = test_isolation.PROJECT / "ledger" / "current.jsonl"',
+    },
+    # M9 裁决域测试仅断言快照段名、传默认段名及写注释，不直读段文件。
+    "tests/test_supervisor_authority.py": {
+        'self.assertEqual(rec1["snapshot"]["ledger_segment"], "current.jsonl")',
+        'rec_p = mod.AdjudicationRecorder().plan(req_p, events=store_f11.verified_events(), now=NOW, evidence=(ev_f11_ref,), ledger_segment="current.jsonl", idempotency_key=f11_idem)',
+        '# AND future-dated event in current.jsonl (F-07 time-consistent segment!)',
+        '# F-07: append a future-dated event in current.jsonl (> NOW); snapshot at NOW must still point to archive/segment-000001.jsonl!',
     },
     # T07：空骨架回归在临时仓里造 HEAD/archive/current.jsonl 三种损坏形态，只作名字引用。
     "tests/test_ledger_view.py": {

@@ -830,21 +830,21 @@ def run(
     channel = {}
     phases = (("reuse", "probe") if review_channel.legacy_config_present(args.root) else ("probe",)) if args.type == "code" else ("probe", "reuse")
     for phase in phases:
+        if phase == "reuse" and args.type != "code" and review_channel.legacy_config_present(args.root):
+            data, _, read_problem = review_channel._read_json(Path(args.root) / review_channel.CONFIG_NAME)
+            if read_problem: return _channel_refusal(phase, review_channel._refuse(*read_problem), as_json=args.json)
+            if strict_findings := review_channel.config_findings(data): return _channel_refusal(phase, review_channel._findings_refusal(strict_findings), as_json=args.json)
         result, problems, code = _invoke_channel(phase, root=args.root, type=args.type, artifact=args.artifact, artifact_hash=digest)
         if problems:
-            return _emit(problems, as_json=args.json) if code == 2 else _internal(
-                "; ".join(item["message"] for item in problems), as_json=args.json,
-            )
+            return _emit(problems, as_json=args.json) if code == 2 else _internal("; ".join(item["message"] for item in problems), as_json=args.json)
         assert result is not None
-        if not result["ok"]:
-            return _channel_refusal(phase, result, as_json=args.json)
+        if not result["ok"]: return _channel_refusal(phase, result, as_json=args.json)
         channel[phase] = result.get("payload") or {}
 
     if args.type == "code" and "reuse" in channel and any(channel["probe"].get(key) != channel["reuse"].get(key)
                                                           for key in ("config_sha256", "probe_sha256")):
-        return _emit([review_schema.finding(
-            "E_FIELD_OUT_OF_RANGE", "/channel", "legacy review configuration changed during preflight",
-        )], as_json=args.json)
+        return _emit([review_schema.finding("E_FIELD_OUT_OF_RANGE", "/channel",
+                                            "legacy review configuration changed during preflight")], as_json=args.json)
 
     # 报告正文先算出来（默认文件名带内容后缀），再对真实目标做写前复检。
     document, problems, evidence = _run_report(args, digest, channel, size, bundle, rules, (round_number, dispatch, config, events))

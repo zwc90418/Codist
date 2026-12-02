@@ -4593,6 +4593,11 @@ class L1BudgetContract(unittest.TestCase):
                     root = Path(directory).resolve()
                     self._seed_workspace(root, drawing=drawing, prd=prd_block, arch=arch_block,
                                          task_id=tid, extra_ambiguous=2)
+                    for kind in ("modified", "created"):
+                        for entry in task.get("declarations", {}).get(kind, ()):
+                            path = root / (entry if isinstance(entry, str) else entry["path"])
+                            path.parent.mkdir(parents=True, exist_ok=True)
+                            path.write_text("", encoding="utf-8")
                     with patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}):
                         l1_raw = ledger_view.build_tier(root, 1, now=now)
                         self.assertLessEqual(len(l1_raw), 1024, f"{drw_id}/{tid} L1={len(l1_raw)}")

@@ -129,11 +129,19 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             pin = pin_baseline(root, 23, baseline)
             legacy = candidate(root, 22, name="legacy.md", modules=modules)
             draft = candidate(root, 23, marker(pin), modules=modules)
-            for name, _, actual, _ in WARNING_ROWS:
-                put(root, f"src/codist/{name}.py", b"pass\n" * actual)
+            for name in modules:
+                put(root, f"src/codist/{name}.py", b"pass\n" * 400)
             legacy_result = register(root, legacy)
             self.assertTrue(legacy_result["ok"], legacy_result)
-            self.assert_refused(root, draft, "E_ARCH_RATCHET_GROWTH", revision=23)
+            self.assertEqual(legacy_result["warnings"], [])
+            for name, _, actual, _ in WARNING_ROWS:
+                put(root, f"src/codist/{name}.py", b"pass\n" * actual)
+            unanchored = arch_register.check_report(legacy, root)
+            self.assertEqual([(row["code"], row["path"]) for row in unanchored["findings"]], [
+                ("E_ARCH_RATCHET_NEW", f"/ratchet/src/codist/{name}.py") for name in sorted(modules)
+            ])
+            self.assertEqual(unanchored["warnings"], [])
+            self.assert_refused(root, draft, "E_ARCH_RATCHET_GROWTH", revision=23, finding_path="/ratchet/grant")
             grant(root, 23, pin, None, [])
             result = register(root, draft)
             self.assertTrue(result["ok"], result)
@@ -142,7 +150,8 @@ class ArchRatchetAnchorTest(unittest.TestCase):
                          "message": f"src/codist/{name}.py 从 {base} 增到 {actual}，审批上限 {cap}。复核审批依据与行数上限"}
                         for name, base, actual, cap in WARNING_ROWS if actual > base]
             self.assertEqual(len(expected), 4)
-            for report in (legacy_result, result, arch_register.check_report(draft, root)):
+            for report in (result, arch_register.check_report(draft, root)):
+                self.assertEqual(report["findings"], [])
                 self.assertEqual([row for row in report["warnings"] if row["code"] == "W_ARCH_RATCHET_APPROVED"], expected)
             self.assertEqual(arch_ratchet.load_registered_anchor(root, Ledger(root).verified_events()),
                              (23, pin["path"], pin["sha256"]))

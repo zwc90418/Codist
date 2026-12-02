@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
 
+from . import clock
 from .ledger_core import DRAWING_ACTIVATED, DRAWING_ACTIVATION_ID, CapabilityError, allowed_roles
-from .ledger_store import Ledger
+from .ledger_store import FUTURE_AT_TOLERANCE, Ledger
 
 
 class ActivationError(RuntimeError):
@@ -62,7 +63,7 @@ def require_active(
 
 def activate(
     root: str | Path, drawing_id: str, revision: int, *, actor: dict[str, str], at: str,
-    ledger: Ledger | None = None,
+    ledger: Ledger | None = None, now: Callable[[], datetime] | None = None,
 ) -> dict:
     """Record activation for a registered revision selected by the supervisor."""
     if drawing_id is None or drawing_id == "" or revision is None or at is None or at == "":
@@ -75,8 +76,15 @@ def activate(
         timestamp = datetime.fromisoformat(at)
     except (TypeError, ValueError) as exc:
         raise ActivationError("E_FIELD_OUT_OF_RANGE", "at must be ISO-8601 with a time zone") from exc
-    if timestamp.tzinfo is None:
+    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
         raise ActivationError("E_FIELD_OUT_OF_RANGE", "at must be ISO-8601 with a time zone")
+    current = clock.utc_now() if now is None else now()
+    try:
+        beyond = timestamp - current > FUTURE_AT_TOLERANCE
+    except OverflowError:
+        beyond = True
+    if beyond:
+        raise ActivationError("E_FIELD_OUT_OF_RANGE", f"at exceeds future tolerance ({FUTURE_AT_TOLERANCE.total_seconds():g}s)")
     store = ledger if ledger is not None else Ledger(root)
     obj = {"kind": "drawing", "id": drawing_id}
     payload = {"drawing": {"id": drawing_id, "rev": revision}}

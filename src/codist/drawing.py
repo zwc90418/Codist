@@ -1,7 +1,7 @@
 """图纸校验入口：两阶段校验、PRD 三方核对与通过后落盘。
 
-``check`` 默认 full：先跑全部检查（结构错短路），通过后按“事件 → 产物 →
-registry”顺序落盘；``--stage list`` 跳过 confirmation 与所有写盘，供确认前自检。
+``check`` 只读；``register`` 通过后按“事件 → 产物 → registry”落盘。
+``--stage list`` 跳过 confirmation，供确认前自检。
 
 仅 ``severity == "block"`` 会拒绝注册；只有 warning 时仍落盘、打印 warning 并退出 0。
 退出码：0 pass / 2 reject / 3 内部或调用错误 / 4 账本被占用（可重试）。
@@ -15,17 +15,17 @@ import json
 import os
 import sys
 from contextlib import nullcontext
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence, TextIO
 
-from . import clock
+from . import clock, closure, drawing_rituals, evidence_waiver, gate_adjudication, grant, ledger_core, ledger_shapes, ledger_store, plan_model, waiver_receipt_model
 from .alignment import _subst
 from .arch_impact import clock_arg, now_iso, run_with_reason, verdict_day
 from .canonical import sha256_hex
 from .code_registry import KNOWN_REJECT_CODES
 from .declarations import register_check
-from .deferred_resume import DrawingContext
+from .deferred_resume import DrawingContext, lifecycle_owner
 from .drawing_archive import archive_snapshot
 from .drawing_audit import (
     CheckModule as CheckModule,
@@ -310,17 +310,12 @@ def drawing_closed(block: dict[str, Any], events: Sequence[dict[str, Any]]) -> b
 
 
 def check_file(
-    path: str | Path,
-    *,
-    stage: str = "full",
-    root: str | Path = ".",
-    require_checks: bool = False,
-    strict: bool = True,
-    advisories: list[str] | None = None,
-    now: str | None = None,
-    today: date | None = None,
+    path: str | Path, *, stage: str = "full", root: str | Path = ".",
+    require_checks: bool = False, strict: bool = True, advisories: list[str] | None = None,
+    now: str | None = None, today: date | None = None, register: bool = True,
+    waiver_seq: int | None = None, expected_finding_hash: str | None = None,
 ) -> list[dict[str, str]]:
-    """校验图纸，full 通过后持锁落盘。判定日期取 ``now`` 的本地日历日或单独给定的 ``today``。"""
+    """校验图纸；CLI check 不取写锁，也不提交注册。"""
     today = verdict_day(now, today)
     source = Path(path).read_bytes()
     block, parse_findings = parse_document_bytes(source)
@@ -354,7 +349,8 @@ def check_file(
 
     prd_block, prd_findings = read_prd_block(root, block)
     ledger = Ledger(root)
-    with ledger.locked():
+    waiver = _prepare_waiver(root, ledger, block, waiver_seq, source=Path(path), check_at=now) if register and waiver_seq is not None else None
+    with ledger.locked() if register else nullcontext():
         events = ledger.verified_events()
         if _milestone_frozen(block, events):
             return [drawing_finding(
@@ -393,18 +389,20 @@ def check_file(
         if not _registered_here(root, block, events):
             delta, record = revision_delta(root, block, events)
             findings.extend(delta)
-        if is_blocking(findings):
+        waive_code = waiver[1]["payload"]["finding_code"] if waiver is not None else None
+        if not register:
             return findings
-        register_check(
-            block,
-            events=events,
-            entries=entries,
-            missing=missing,
-            require_checks=require_checks,
-            findings=findings,
-        )
-        if is_blocking(findings):
-            return findings
+        findings, adj = gate_adjudication.fold_drawing_findings(events, findings, block=block, current_hash=drawing_hash(block), check_at=now or utc_now_ms())
+        if is_blocking(findings) and (waiver is None or any(f.get("severity") == "block" and f.get("code") != waive_code for f in findings)): return findings
+        register_check(block, events=events, entries=entries, missing=missing, require_checks=require_checks, findings=findings)
+        findings, adj2 = gate_adjudication.fold_drawing_findings(events, findings, block=block, current_hash=drawing_hash(block), check_at=now or utc_now_ms())
+        if any(f.get("severity") == "block" and (waiver is None or f.get("code") != waive_code) for f in findings): return findings
+        if (waiver is not None or adj or adj2) and Path(path).read_bytes() != source: raise LedgerError("注册候选正本已漂移", code="E_HEAD_MISMATCH")
+        if waiver is not None:
+            _verify_drawing_waiver(Path(root).resolve(), events, waiver, expected_finding_hash=expected_finding_hash, check_at=now, require_registered=False)
+            for f in findings:
+                if f.get("severity") == "block" and f.get("code") == waive_code: f["severity"], f["waived_by_seq"] = "waived", waiver[1]["seq"]
+        findings.extend([*adj, *adj2])
         if _commit(root, block, ledger=ledger, locked=True, events=events,
                    reason="scope" if record else None, scope_change=record):
             archive_snapshot(root, block["drawing_id"], block["revision"], source)
@@ -819,15 +817,17 @@ def amend_file(
     dropped: list[str] | None = None,
     root: str | Path = ".",
     strict: bool = True,
+    apply: drawing_rituals.ApplyRequest | None = None,
 ) -> list[dict[str, str]]:
-    """``codist.drawing amend``：差集门在账本锁内先跑；通过后一次提交新 revision。
-
-    提交顺序是“临时产物 + 临时 registry → 事件 → 两个原子替换”，失败语义分两段：
-    **提交前失败**（序列化 / 临时文件 / registry 合并 / 事件 append）时磁盘上三个持久化
-    点一个字节都不变；**替换阶段失败**（append 之后）事件已在链里，产物或索引可能落后，
-    重跑同一条 amend 会按 ``drawing.validated`` 幂等重建两个派生物，不会重复落事件。
-    ``dropped`` 若提供，仅在提交成功后追加失去受理的任务号。
-    """
+    """按差集门校验并幂等提交新版本。"""
+    if apply is not None:
+        def validate(block, events):
+            return amend_findings(block, reason=reason, of=of, root=root, events=events, strict=True,
+                                  now=now_iso(clock.utc_now()), ack_drop_accepted=ack_drop_accepted)
+        def commit(block, ledger, record):
+            return _amend_commit(root, block, ledger=ledger, reason=reason, scope_change=record)
+        return drawing_rituals.amend_apply(path, root=root, request=apply, reason=reason, of=of,
+                                          validate=validate, commit=commit, archive=archive_snapshot, dropped=dropped)
     source = Path(path).read_bytes()
     block, parse_findings = parse_document_bytes(source)
     if block is None or parse_findings:
@@ -856,16 +856,7 @@ def _amend_commit(
     reason: str,
     scope_change: dict[str, Any] | None,
 ) -> bool:
-    """amend 的原子提交：临时文件先写好，事件最后追加，再原子替换两个派生物。
-
-    失败语义分两段，测试分别锁住（``CommitAtomicityTest``）：
-
-    - **提交前失败**（序列化 / 临时文件写 / registry 合并 / 事件 append）：磁盘上三个
-      持久化点一个字节都不变，临时文件被清理；
-    - **替换阶段失败**（append 之后的两次 ``os.replace``）：事件已经进链，产物或索引
-      可能落后；重跑同一条 amend 会按 ``drawing.validated`` 幂等重建两个派生物
-      （不会重复追加事件），这是“事件是唯一真值”的恢复方向。
-    """
+    """先落唯一的注册事件，再替换派生物；重放同一事件可恢复中断。"""
     data = artifact_bytes(block)
     payload = _validated_payload(
         block, sha256_hex(data), reason=reason, scope_change=scope_change
@@ -983,24 +974,23 @@ def _handover_snapshot(block: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
-def _registered_block(events: Iterable[dict[str, Any]], block: dict[str, Any]) -> bool:
+def _registered_block(events: Sequence[dict[str, Any]], block: dict[str, Any]) -> dict[str, Any] | None:
     """``(drawing_id, revision, drawing_hash)`` 已在账本登记，才允许收口。"""
     drawing_id, revision = block.get("drawing_id"), block.get("revision")
     if not is_str(drawing_id) or not isinstance(revision, int):
-        return False
+        return None
     try:
         digest = drawing_hash(block)
     except (TypeError, ValueError, KeyError):
-        return False
-    return any(
-        is_dict(event)
+        return None
+    return next((
+        event for event in reversed(events) if is_dict(event)
         and event.get("type") == "drawing.validated"
         and is_dict(event.get("payload"))
         and event["payload"].get("drawing_id") == drawing_id
         and event["payload"].get("revision") == revision
         and event["payload"].get("drawing_hash") == digest
-        for event in events
-    )
+    ), None)
 
 
 def _latest_validated_revision(
@@ -1030,11 +1020,11 @@ def _closing_task_id(block: dict[str, Any]) -> str | None:
     return (integrations[-1] if integrations else tasks[-1]).get("task_id")
 
 
-def _task_is_accepted(
-    events: Iterable[dict[str, Any]], drawing_id: str, task_id: str
-) -> bool:
+def _accepted_task(
+    events: Sequence[dict[str, Any]], drawing_id: str, task_id: str
+) -> dict[str, Any] | None:
     """账本里是否有该图该任务的 ``task.accepted``（object.id 或 payload.drawing_id 归属）。"""
-    for event in events:
+    for event in reversed(events):
         if not is_dict(event) or event.get("type") != "task.accepted":
             continue
         payload = event.get("payload")
@@ -1043,69 +1033,247 @@ def _task_is_accepted(
         # 与 plan_model.task_state 同一口径：旧格式缺 drawing_id 时按全局受理，
         # 不能同一条合法事件在进度视图算 accepted、在收口门算未受理。
         if payload.get("drawing_id") in (None, drawing_id):
-            return True
-    return False
+            return event
+    return None
 
 
+HISTORICAL_CLOSE_MANIFEST = Path("dispatch/M9/historical-close/manifest.json")
+HISTORICAL_CLOSE_IDS = frozenset(f"DRW-{number:04d}" for number in range(1, 23) if number != 6)
+HISTORICAL_CLOSE_SCOPE = "historical_close@1"
+DEFAULT_CLOSE_BASIS = "accepted_task"
+
+
+def _superseded_close_basis(events: Sequence[dict[str, Any]], drawing_id: str,
+                            closing: str | None) -> dict[str, Any]:
+    registered: dict[str, dict[str, Any]] = {}
+    task_events: dict[tuple[str, str], dict[str, Any]] = {}
+    for event in events:
+        payload = event["payload"]
+        if event["type"] == "drawing.validated":
+            owner = payload["drawing_id"]
+            if owner not in registered or payload["revision"] >= registered[owner]["revision"]:
+                registered[owner] = payload
+        elif event["type"] in plan_model.TASK_STATES and (owner := lifecycle_owner(event)):
+            task_events[owner, payload["task_id"]] = event
+    current = (drawing_id, closing) if closing is not None else None
+    seen: set[tuple[str, str]] = set()
+    skipped: list[int] = []
+    while current is not None:
+        if current in seen:
+            raise DrawingStateError("收口任务的替代链成环")
+        seen.add(current)
+        owner, task_id = current
+        if task_id not in registered.get(owner, {}).get("task_ids", ()):
+            break
+        event = task_events.get(current)
+        if event is None:
+            break
+        if skipped and event["type"] == "task.accepted":
+            return {"kind": "superseded_chain", "skipped_seqs": skipped, "accepted_seq": event["seq"]}
+        if event["type"] != "task.skipped" or event["payload"].get("kind") != "superseded":
+            break
+        skipped.append(event["seq"])
+        current = plan_model.split_ref(event["payload"]["superseded_by"], owner)
+    raise DrawingStateError("收口任务必须 skipped(superseded)，替代链须完整并以已受理任务收口")
+
+
+def _historical_close_basis(root: Path, events: Sequence[dict[str, Any]],
+                            block: dict[str, Any], registered: dict[str, Any],
+                            capability_ref: str, at: str) -> dict[str, Any]:
+    drawing_id, milestone = block["drawing_id"], block.get("milestone")
+    if drawing_id not in HISTORICAL_CLOSE_IDS:
+        raise DrawingStateError("前账本关图只适用于已确认的 21 张历史图")
+    used_grants = set()
+    for event in events:
+        payload = event["payload"]
+        prior_basis = payload.get("basis", {}) if event["type"] == "drawing.closed" else {}
+        if prior_basis.get("kind") == "historical_pre_ledger":
+            used_grants.add(prior_basis["grant_seq"])
+        if not event["type"].startswith(("task.", "dispatch.")):
+            continue
+        refs = (event["object"]["id"], payload.get("drawing_id"), payload.get("target"))
+        if any(isinstance(ref, str) and ref.split("/", 1)[0] == drawing_id for ref in refs):
+            raise DrawingStateError("前账本关图不允许已有 task.* 或 dispatch.* 事件")
+    closed = next((event for event in reversed(events) if event["type"] == "milestone.closed"
+                   and event["payload"]["milestone_id"] == milestone), None)
+    if closed is None or registered["payload"].get("milestone") not in (None, milestone):
+        raise DrawingStateError("前账本关图要求所属里程碑已收口")
+    row = {"drawing_id": drawing_id, "revision": block["revision"], "milestone": milestone,
+           "drawing_validated_seq": registered["seq"], "milestone_closed_seq": closed["seq"]}
+    try:
+        raw = (root / HISTORICAL_CLOSE_MANIFEST).read_bytes()
+        manifest = json.loads(raw)
+        rows = manifest["drawings"]
+        ids = [entry["drawing_id"] for entry in rows]
+        if (manifest["format"] != 1 or manifest["kind"] != HISTORICAL_CLOSE_SCOPE
+                or len(ids) != len(HISTORICAL_CLOSE_IDS) or set(ids) != HISTORICAL_CLOSE_IDS
+                or next(entry for entry in rows if entry["drawing_id"] == drawing_id) != row):
+            raise ValueError("清单与账本证据不一致")
+    except (KeyError, OSError, StopIteration, TypeError, ValueError) as exc:
+        raise DrawingStateError(f"前账本关图清单无效：{exc}") from exc
+    binding = {"manifest_path": HISTORICAL_CLOSE_MANIFEST.as_posix(), "manifest_sha256": sha256_hex(raw)}
+    now = datetime.fromisoformat(at)
+    recorded, revoked, ambiguous = grant.project_grants(events, now)
+    matches = []
+    for grant_id, event in recorded.items():
+        payload = event["payload"]
+        scope = payload.get("scope", {})
+        if scope.get("kind") != HISTORICAL_CLOSE_SCOPE:
+            continue
+        try:
+            reason = json.loads(payload["reason"])
+        except ValueError:
+            continue
+        if (isinstance(reason, dict) and all(reason.get(key) == value for key, value in binding.items())
+                and set(scope["drawing_ids"]) == HISTORICAL_CLOSE_IDS):
+            matches.append((grant_id, event))
+    if len(matches) == 1:
+        grant_id, event = matches[0]
+        payload = event["payload"]
+        if (used_grants <= {event["seq"]} and payload["authorization"] == capability_ref and grant_id not in revoked
+                and not any(grant_id in row["grant_ids"] for row in ambiguous)
+                and now < datetime.fromisoformat(payload["expires_at"])):
+            return {"kind": "historical_pre_ledger", "drawing_validated_seq": registered["seq"],
+                    "milestone_closed_seq": closed["seq"], "grant_seq": event["seq"]}
+    raise DrawingStateError("前账本关图要求一次有效的操作员授权，绑定同一份 21 图清单")
+
+
+def _waiver_run(root: Path, art: Mapping[str, Any], block: dict[str, Any] | None, events: Sequence[dict[str, Any]],
+                payload: Mapping[str, Any], source: Path | None = None, *, check_at: str | None = None) -> tuple[dict[str, Any], bytes | None, waiver_receipt_model.HostRun]:
+    if art.get("kind") != "drawing" or not isinstance(art.get("id"), str): raise LedgerError("图纸宿主复跑要求 drawing 制品", code="E_LEDGER_SCHEMA")
+    relative = source.absolute().relative_to(root).as_posix() if source is not None else f"drawings/{art['id']}.md"
+    raw = closure.read_repo_file(root, relative)
+    cur, errs = parse_document_bytes(raw) if raw is not None else (None, [])
+    if cur is None or errs or (block is not None and drawing_hash(cur) != drawing_hash(block)): raise LedgerError("图纸正本缺失、不可解析或与传入块哈希不符", code="E_LEDGER_SCHEMA")
+    prd, problems = read_prd_block(root, cur)
+    if prd is None or problems: raise LedgerError("图纸引用的 PRD 正本或版本缺失", code="E_LEDGER_SCHEMA")
+    cur_art = {"kind": "drawing", "id": cur["drawing_id"], "rev": cur["revision"], "hash": drawing_hash(cur)}
+    return cur_art, *closure.run_waiver_rerun(root, cur, prd, events, payload, source=relative, check_at=check_at)
+def host_rerun_receipt(root: str | Path, block: dict[str, Any] | None, events: Sequence[dict[str, Any]], payload: Mapping[str, Any], *, source: Path | None = None, check_at: str | None = None) -> dict[str, Any]:
+    return json.loads(_waiver_run(Path(root).resolve(), payload.get("artifact") or {}, block, events, payload, source, check_at=check_at)[2].receipt)
+def _waiver_head(events):
+    return events[-1]["hash"] if events else ledger_core.ZERO_HASH
+def record_evidence_waiver(root: str | Path, payload: dict[str, Any], *, actor: dict[str, str], block: dict[str, Any] | None = None,
+                           expected_artifact: Mapping[str, Any] | None = None, expected_finding_hash: str | None = None,
+                           at: str | None = None, source: Path | None = None) -> dict[str, Any]:
+    root_p, ledger = Path(root).resolve(), Ledger(root)
+    if not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(ledger_core.EVIDENCE_WAIVED):
+        return ledger.append(ledger_core.EVIDENCE_WAIVED, dict(actor or {}), {"kind": "drawing"}, payload, at=at)
+    if problems := evidence_waiver.payload_violations(payload): raise LedgerError("；".join(problems), code="E_LEDGER_SCHEMA")
+    events = ledger.verified_events()
+    cur_art, rev_raw, host = _waiver_run(root_p, payload["artifact"], block, events, payload, source, check_at=utc_now_ms())
+    if expected_artifact is not None and dict(expected_artifact) != cur_art: raise LedgerError("豁免绑定的制品哈希或版本已漂移", code="E_LEDGER_SCHEMA")
+    obj = evidence_waiver.envelope_for_artifact(cur_art)
+    with ledger.locked():
+        at_val = at or utc_now_ms()
+        if issue := evidence_waiver.decide(events, payload, at=at_val, check_at=utc_now_ms(), actor_id=actor.get("id"), envelope_object=obj, expected_artifact=cur_art, expected_finding_hash=expected_finding_hash, review_raw=rev_raw, rerun=json.loads(host.receipt), require_rerun=True, require_registered=False): raise LedgerError(issue[1], code=issue[0])
+        token = ledger_store._host_waiver.set((root_p, _waiver_head(events), host))
+        try: return ledger.append(ledger_core.EVIDENCE_WAIVED, dict(actor), obj, payload, locked=True, at=at_val)
+        finally: ledger_store._host_waiver.reset(token)
+def _prepare_waiver(root, ledger, block, waiver_seq, *, source=None, check_at=None):
+    events = ledger.verified_events()
+    ev = next((item for item in events if item.get("seq") == waiver_seq and item.get("type") == ledger_core.EVIDENCE_WAIVED and item.get("actor", {}).get("role") in ledger_core.allowed_roles(ledger_core.EVIDENCE_WAIVED)), None)
+    if ev is None: raise LedgerError("找不到已核验的 evidence.waived 豁免事件", code="E_LEDGER_SCHEMA")
+    art, raw, host = _waiver_run(Path(root).resolve(), ev["payload"]["artifact"], block, events, ev["payload"], source, check_at=check_at or utc_now_ms())
+    return _waiver_head(events), ev, art, raw, host
+def _verify_drawing_waiver(root, events, prepared, *, expected_finding_hash, check_at, require_registered=True):
+    head, ev, art, rev_raw, host = prepared
+    if not isinstance(expected_finding_hash, str) or not expected_finding_hash.strip(): raise LedgerError("图纸门禁复核豁免必须绑定原 finding", code="E_LEDGER_SCHEMA")
+    receipt = json.loads(host.receipt)
+    try: live_files = ledger_store._waiver_tree(root, events, waiver=True)
+    except OSError as exc: raise LedgerError(f"无法完整遍历工作树：{exc}", code="E_HEAD_MISMATCH") from exc
+    smap = receipt.get("source_map") if isinstance(receipt, dict) and isinstance(receipt.get("source_map"), dict) else {}
+    final_at = utc_now_ms()
+    final_day = fm.date().isoformat() if (fm := evidence_waiver._iso_moment(final_at)) else ""
+    if head != _waiver_head(events) or not host.verified_origin() or not host.matches(live_files, smap) or any(src not in live_files for src in smap.values()) or (host.eval_day and host.eval_day != final_day):
+        raise LedgerError("图纸豁免核验后账本头、核验日或输入已漂移", code="E_HEAD_MISMATCH")
+    rev_path = evidence_waiver.review_report_path(events, ev["payload"])
+    live_rev = ledger_store._waiver_input_bytes(root, rev_path) if rev_path else rev_raw
+    for moment in (final_at, *((check_at,) if check_at and check_at != final_at else ())):
+        if issue := evidence_waiver.decide(events, ev["payload"], at=ev["at"], check_at=moment, actor_id=ev["actor"]["id"], envelope_object=ev["object"], expected_artifact=art, expected_finding_hash=expected_finding_hash, review_raw=live_rev, rerun=receipt, waiver_seq=ev["seq"], require_rerun=True, require_registered=require_registered): raise LedgerError(issue[1], code=issue[0])
 def close_drawing(
-    block: dict[str, Any],
-    root: str | Path = ".",
-    *,
-    reason: str,
-    capability_ref: str,
-    scope: Sequence[str] = (),
+    block: dict[str, Any], root: str | Path = ".", *, reason: str, capability_ref: str, scope: Sequence[str] = (),
+    basis: str = DEFAULT_CLOSE_BASIS, waiver_seq: int | None = None, expected_finding_hash: str | None = None, at: str | None = None,
+    adjudication_seq: int | None = None,
 ) -> dict[str, Any]:
-    """图级收口：写 ``drawing.closed``（reason / capability_ref / scope / 写权去向）。
-
-    只收口**已注册且内容未被改写**的 ``(drawing_id, revision)``；同一状态重复调用是
-    幂等的（返回已有事件，不追加第二条）。收口后冻结由校验器读事件判定。
-    """
+    """Close only the latest registered and unchanged drawing; return the matching stored close on replay."""
     if not is_str(reason) or not reason.strip():
         raise ValueError("收口必须写 reason")
     if not is_str(capability_ref) or not capability_ref.strip():
         raise ValueError("收口必须写 capability_ref")
+    if not is_str(basis) or basis not in ledger_shapes.DRAWING_CLOSE_BASIS_FIELDS:
+        raise ValueError("未知收口 basis")
     scope_values = _scope_values(scope)
     drawing_id = block.get("drawing_id")
     revision = block.get("revision")
     if not is_str(drawing_id) or not isinstance(revision, int):
         raise ValueError("收口需要 drawing_id 与 revision")
-    ledger = Ledger(root)
-    with ledger.locked():
-        events = ledger.verified_events()
-        if not _registered_block(events, block):
-            raise DrawingStateError("只能收口已注册的图与 revision（当前内容未注册或已被改写）")
-        latest = _latest_validated_revision(events, drawing_id)
-        if latest is not None and revision != latest:
-            raise DrawingStateError(f"只能收口最新已注册的 rev{latest}，不是 rev{revision}")
-        closing = _closing_task_id(block)
-        if closing is not None and not _task_is_accepted(events, drawing_id, closing):
-            raise DrawingStateError(
-                f"收口任务 {closing} 尚未受理；先完成并落 task.accepted，"
-                "再写 drawing.closed 与写权去向"
+    ledger, root_p = Ledger(root), Path(root).resolve()
+    for _attempt in range(2 if waiver_seq is not None else 1):
+        waiver = _prepare_waiver(root, ledger, block, waiver_seq, check_at=utc_now_ms()) if waiver_seq is not None else None
+        with ledger.locked():
+            events = ledger.verified_events()
+            if waiver is not None and waiver[4].eval_day and (fm := evidence_waiver._iso_moment(utc_now_ms())) and waiver[4].eval_day != fm.date().isoformat():
+                if _attempt == 0: continue
+                raise LedgerError("图纸豁免核验跨日漂移", code="E_HEAD_MISMATCH")
+            disk_raw = closure.read_repo_file(root_p, f"drawings/{drawing_id}.md")
+            disk_block, disk_errs = parse_document_bytes(disk_raw) if disk_raw is not None else (None, [])
+            live_hash = "" if (disk_raw is None or disk_block is None or disk_errs or disk_block.get("drawing_id") != drawing_id or disk_block.get("revision") != revision) else drawing_hash(disk_block)
+            if err := gate_adjudication.verify_drawing_close(events, block, current_hash=live_hash, check_at=at or utc_now_ms(), adjudication_seq=adjudication_seq):
+                raise LedgerError(f"{err[0]}: {err[1]}", code="E_LEDGER_SCHEMA" if err[0] == "E_LEDGER_SCHEMA" else "E_HEAD_MISMATCH")
+            if (disk_raw is not None or (root_p / "drawings").is_dir()) and live_hash != drawing_hash(block):
+                raise LedgerError("E_FIELD_MISSING: 锁内重读磁盘图纸正本缺失、不可读或与待关图块哈希不一致", code="E_HEAD_MISMATCH")
+            registered = _registered_block(events, block)
+            if registered is None:
+                raise DrawingStateError("只能收口已注册的图与 revision（当前内容未注册或已被改写）")
+            latest = _latest_validated_revision(events, drawing_id)
+            if latest is not None and revision != latest:
+                raise DrawingStateError(f"只能收口最新已注册的 rev{latest}，不是 rev{revision}")
+            if waiver is not None: _verify_drawing_waiver(root_p, events, waiver, expected_finding_hash=expected_finding_hash, check_at=at)
+            closing = _closing_task_id(block)
+            accepted = _accepted_task(events, drawing_id, closing) if closing is not None else None
+            if basis == DEFAULT_CLOSE_BASIS and closing is not None and accepted is None:
+                raise DrawingStateError(
+                    f"收口任务 {closing} 尚未受理；先完成并落 task.accepted，"
+                    "再写 drawing.closed 与写权去向"
+                )
+            state = reopen_state(block, events)
+            if state.closed and not state.reopened:
+                if state.closed_revision == revision:
+                    existing = _drawing_events(events, "drawing.closed", drawing_id)[-1]
+                    recorded_basis = existing["payload"].get("basis", {}).get("kind", DEFAULT_CLOSE_BASIS)
+                    if basis == recorded_basis and (basis == DEFAULT_CLOSE_BASIS
+                                                   or existing["payload"]["capability_ref"] == capability_ref.strip()):
+                        return existing
+                    raise DrawingStateError("图已用不同的依据或授权收口")
+                raise DrawingStateError(
+                    f"图已收口在 rev{state.closed_revision}；要收口 rev{revision} 先重开"
+                )
+            close_at = at
+            evidence = None
+            handover = _handover_snapshot(block)
+            if basis == "historical_pre_ledger":
+                if state.reopened:
+                    raise DrawingStateError("重开的图不能按前账本依据关图")
+                close_at = close_at or utc_now_ms()
+                evidence = _historical_close_basis(Path(root), events, block, registered, capability_ref.strip(), close_at)
+            elif basis == "superseded_chain":
+                if handover:
+                    raise DrawingStateError("替代链只销账，不允许绕过收口任务移交写权")
+                evidence = _superseded_close_basis(events, drawing_id, closing)
+            elif accepted is not None:
+                evidence = {"kind": DEFAULT_CLOSE_BASIS, "task_id": closing, "accepted_seq": accepted["seq"]}
+            payload = {
+                "drawing_id": drawing_id, "revision": revision, "drawing_hash": drawing_hash(block),
+                "reason": reason.strip(), "capability_ref": capability_ref.strip(),
+                "scope": scope_values, "handover": handover,
+            }
+            if evidence is not None:
+                payload["basis"] = evidence
+            return ledger.append(
+                "drawing.closed", {"role": "validator", "id": "codist.drawing"},
+                {"kind": "drawing", "id": drawing_id, "rev": revision}, payload, locked=True, at=close_at,
             )
-        state = reopen_state(block, events)
-        if state.closed and not state.reopened:
-            if state.closed_revision == revision:
-                return _drawing_events(events, "drawing.closed", drawing_id)[-1]
-            raise DrawingStateError(
-                f"图已收口在 rev{state.closed_revision}；要收口 rev{revision} 先重开"
-            )
-        payload = {
-            "drawing_id": drawing_id,
-            "revision": revision,
-            "drawing_hash": drawing_hash(block),
-            "reason": reason.strip(),
-            "capability_ref": capability_ref.strip(),
-            "scope": scope_values,
-            "handover": _handover_snapshot(block),
-        }
-        return ledger.append(
-            "drawing.closed",
-            {"role": "validator", "id": "codist.drawing"},
-            {"kind": "drawing", "id": drawing_id, "rev": revision},
-            payload,
-            locked=True,
-        )
 
 
 def reopen_drawing(
@@ -1117,12 +1285,7 @@ def reopen_drawing(
     approved_by: str,
     scope: Sequence[str],
 ) -> dict[str, Any]:
-    """已收口的图可授权重开：写 ``drawing.reopened``，重新取得写权并计入预算。
-
-    ``reason`` / ``approved_by`` / ``capability_ref`` / ``scope`` 四项缺一不可；只允许
-    重开最近一次收口的 revision；重开次数 ``>= 3`` 拒绝（REQ-39）。同一授权参数的重复
-    调用是幂等的（返回已有事件），换授权参数则要求先重新收口。
-    """
+    """Explicitly reopen a closed drawing and restore its write scope."""
     if not is_str(reason) or not reason.strip():
         raise ValueError("重开必须写 reason")
     if not is_str(capability_ref) or not capability_ref.strip():
@@ -1185,26 +1348,15 @@ def _print_registry_finding(item: dict[str, str]) -> None:
 
 
 def _registry_rebuild(args: argparse.Namespace) -> int:
-    """``drawing registry rebuild``：真值 = 账本事件 + 产物字节，registry 只是索引。
-
-    ``--check`` 只读：有漂移（孤儿 / 值不同 / 产物坏 / 缺条目）逐条打印并以 3 退出。
-    默认写回：只要出现任何 fail-closed finding 就不写盘（不静默删孤儿、不静默覆盖
-    已有值）；只有「账本有事件、registry 缺条目」这类可安全补齐的漂移会写。
-    """
+    """Rebuild the registry only from ledger events and verified artifact bytes."""
     root = args.root
     ledger = Ledger(root)
-    # 默认写回必须在**同一把写者锁**内完成「读事件 → 核产物 → 比对 → 写回」：
-    # 否则检查完到写回之间若有新注册落账，重建会拿旧快照把新条目静默删掉。
-    # ``--check`` 只读，不抢锁（不阻塞写者）。
     guard = nullcontext() if args.check else ledger.locked()
     try:
         with guard:
             existing = load_registry(root)
             events = ledger.verified_events()
             entries, findings = rebuild_entries(root, events)
-            # ``rebuild_entries`` 的 findings 是 fail-closed 项（孤儿 / 值不同 /
-            # 产物坏）：默认模式遇到它们不写盘。缺条目只是「账本有、索引没有」，
-            # 可以安全补齐，所以只在 ``--check`` 的差异清单里出现。
             blocking = list(findings)
             if args.check:
                 path = Path(root) / REGISTRY_PATH
@@ -1213,8 +1365,6 @@ def _registry_rebuild(args: argparse.Namespace) -> int:
                 if not same_bytes and not any(
                     item.get("code") == "E_REGISTRY_DRIFT" for item in report_findings
                 ):
-                    # 没有逐条差异能解释（例如只差空白/顺序）：仍要给共同 findings，
-                    # 文本与 JSON 两种输出都必须能看到原因。
                     report_findings.append(byte_drift_finding())
                 report: dict[str, Any] = {
                     "command": "rebuild",
@@ -1273,14 +1423,10 @@ def _registry_rebuild(args: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _ArgumentParser(prog="{python} -m codist.drawing")
     subcommands = parser.add_subparsers(dest="command", required=True)
-    check = subcommands.add_parser("check", help="校验一份图纸")
+    check = argparse.ArgumentParser(add_help=False)
     check.add_argument("file", help="图纸路径，如 drawings/DRW-0001.md")
-    check.add_argument(
-        "--stage",
-        choices=("list", "full"),
-        default="full",
-        help="list = 确认前自检（不写盘）；full = 正式校验（要求签名并落产物）",
-    )
+    check.add_argument("--stage", choices=("list", "full"), default="full",
+                       help="list = 确认前自检；full = 正式校验（要求签名）")
     check.add_argument("--json", action="store_true", dest="as_json", help="输出 findings JSON")
     check.add_argument(
         "--require-checks",
@@ -1299,6 +1445,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=True,
         help="REQ-64 严格门：PRD 里不可达的 AC 默认 block；--no-strict 只用于证明该开关有消费者",
     )
+    subcommands.add_parser("check", parents=[check], help="只读校验图纸")
+    subcommands.add_parser("register", parents=[check], help="正式校验并注册图纸")
     audit = subcommands.add_parser(
         "audit", help="按 codist/drawing@5 规则给已注册图出体检单（只读，不注册）"
     )
@@ -1318,6 +1466,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     close.add_argument("--reason", required=True, help="收口理由（必填）")
     close.add_argument("--capability-ref", required=True, dest="capability_ref",
                        help="授权出处（必填，如 operator@2026-11-05:close#A3）")
+    close.add_argument("--basis", choices=sorted(ledger_shapes.DRAWING_CLOSE_BASIS_FIELDS),
+                       default=DEFAULT_CLOSE_BASIS)
     close.add_argument("--scope", action="append", default=[], dest="scope",
                        help="收口范围（任务号或路径，可重复）")
     close.add_argument("--root", default=".", help="项目根目录（账本相对它定位）")
@@ -1337,7 +1487,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "amend",
         help="按差集门升一张已注册图的 revision（--reason repair / scope / align）",
     )
-    amend.add_argument("file", help="候选图纸路径，如 drawings/DRW-0001.md")
+    amend.add_argument("file", help="候选图纸路径")
+    amend.add_argument("--apply", action="store_true")
+    amend.add_argument("--task-id")
+    amend.add_argument("--capability-ref")
     amend.add_argument(
         "--reason",
         required=True,
@@ -1383,6 +1536,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"codist.drawing: {exc}", file=sys.stderr)
         return 3
 
+    if args.command == "register" and args.stage != "full":
+        print("E_USAGE: register requires --stage full", file=sys.stderr); return 3
     if args.command == "registry":
         return _registry_rebuild(args)
 
@@ -1421,6 +1576,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     reason=args.reason,
                     capability_ref=args.capability_ref,
                     scope=args.scope,
+                    basis=args.basis,
                 )
             else:
                 event = reopen_drawing(
@@ -1467,6 +1623,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 root=args.root,
                 strict=args.strict,
                 now=now, ack_drop_accepted=args.ack_drop_accepted, dropped=dropped,
+                apply=drawing_rituals.ApplyRequest(args.capability_ref, args.task_id) if args.apply else None,
             )
         except LedgerBusy as exc:
             print(f"{exc.code}: {exc.detail}", file=sys.stderr)
@@ -1480,7 +1637,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (ValueError, RuntimeError) as exc:
             print(f"E_INTERNAL: {exc}", file=sys.stderr)
             return 3
-        if dropped:
+        if dropped and not is_blocking(findings):
             print(f"dropped={','.join(dropped)}")
             if findings:
                 _print_findings(findings, args.as_json, stream=sys.stderr)
@@ -1493,7 +1650,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         findings = check_file(
             args.file, stage=args.stage, root=args.root,
             require_checks=args.require_checks, strict=args.strict,
-            advisories=advisories, now=now,
+            advisories=advisories, now=now, register=args.command == "register",
         )
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)

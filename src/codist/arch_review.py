@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import date
 import re
 from typing import Any
@@ -273,6 +273,36 @@ def check_review(record: dict[str, Any]) -> list[dict[str, str]]:
 
 
 LINE_LIMIT = 400
+
+
+def valid_baseline_row(row: Any) -> bool:
+    return (isinstance(row, dict) and set(row) - {"due", "approval"} == {"owner", "lines"}
+            and isinstance(row["owner"], str) and bool(row["owner"].strip())
+            and type(row["lines"]) is int and row["lines"] > LINE_LIMIT)
+
+
+class HeadroomError(ValueError):
+    def __init__(self, detail: str, *, fix: str) -> None:
+        self.fix = fix
+        super().__init__(f"{detail}; fix: {fix}")
+
+
+LineLimitError = HeadroomError
+
+
+def resolve_line_limit(section: Mapping[str, Any], *, non_exempt_max: int = 0) -> int:
+    """Resolve the line limit; the stock floor applies only to an explicit setting."""
+    if not isinstance(section, Mapping) or set(section) - {"line_limit"}:
+        raise LineLimitError("arch must be an object with only the optional line_limit key",
+                             fix=f'in .codist/agents.json use "arch": {{"line_limit": {LINE_LIMIT}}}, or omit arch')
+    if "line_limit" not in section:
+        return LINE_LIMIT
+    limit = section["line_limit"]
+    minimum = max(1, non_exempt_max)
+    if type(limit) is not int or limit < minimum:
+        raise LineLimitError(f"arch.line_limit must be an integer >= {minimum}",
+                             fix=f"set arch.line_limit to {minimum} or more in .codist/agents.json, or omit it")
+    return limit
 
 
 def check_ratchet(

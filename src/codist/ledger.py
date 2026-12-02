@@ -109,9 +109,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
     try:
         if args.command == "rotate":
-            ledger_store.rotate(args.root)
+            ledger_store.rotate(args.root, retry_busy=True)
         elif args.command == "recover":
-            ledger_store.recover(args.root)
+            ledger_store.recover(args.root, retry_busy=True)
         elif args.command == "view":
             return _view(args)
         elif args.command == "query":

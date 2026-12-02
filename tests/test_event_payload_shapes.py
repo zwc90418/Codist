@@ -142,6 +142,18 @@ GOOD: dict[str, dict] = {
         "expires_at": "2026-12-31T00:00:00+08:00",
         "authorization": "operator@2026-11-08T19:05:00+08:00:操作员同意占位放行（夹具）",
     },
+    "evidence.waived": {
+        "finding_code": "E_RUN_DEBT_EXPIRED",
+        "artifact": {"kind": "drawing", "id": "DRW-0057", "rev": 5, "hash": "a" * 64},
+        "finding_hash": "b" * 64,
+        "conclusion": "discipline_only",
+        "review_id": "RV-0001",
+        "decision_by": "operator",
+        "review_grant_seq": 1,
+        "authorization_seq": 3,
+        "review_digest": "c" * 64,
+        "rerun_digest": "d" * 64,
+    },
     "finding.resolved": {"fid": "F-01", "reason": "已修"},
     "finding.disputed": {"fid": "F-01", "reason": "证据有异议"},
     "finding.adjudicated": {"fid": "F-01", "verdict": "upheld", "reason": "证据充分"},
@@ -216,6 +228,8 @@ GOOD: dict[str, dict] = {
         "expires_at": "2026-12-01T00:00:00+08:00",
         "authorization": "operator@2026-11-06#grant:扩权（夹具）",
     },
+    "ratchet.allocated": {"file": "src/codist/agents_config.py", "from": 400, "to": 405,
+                          "grant_seq": 1397, "milestone": "M10A"},
     "operator.override": {
         "capability_ref": "operator@2026-11-06#override",
         "reason": "显式豁免",
@@ -242,6 +256,7 @@ GOOD: dict[str, dict] = {
         "requirement_count": 10,
     },
     "milestone.closed": {"milestone_id": "M1", "evidence_digest": "0" * 64},
+    "arch.module.provisional": {"module": "new_module", "layer": "domain", "reason": "fixture"},
     "arch.registered": {
         "arch_id": "ARCH-0001",
         "revision": 1,
@@ -308,6 +323,45 @@ class ShapeTableTotalityTest(unittest.TestCase):
 
 
 class PerTypeShapeTest(unittest.TestCase):
+    def test_ratchet_approval_measurement_is_optional_nonnegative_integer(self) -> None:
+        event_type = "ratchet.allocated"
+        original = GOOD[event_type]
+        for for_write in (False, True):
+            validate_payload(event_type, original, for_write=for_write)
+            for value in (0, 400):
+                validate_payload(event_type, original | {"measured_from": value}, for_write=for_write)
+            for value in (-1, True, "400", 400.0, None):
+                with self.subTest(value=value, for_write=for_write), self.assertRaises(PayloadSchemaError):
+                    validate_payload(event_type, original | {"measured_from": value}, for_write=for_write)
+
+    def test_ratchet_allocation_limit_is_optional_positive_integer_in_history(self) -> None:
+        event_type = "ratchet.allocated"
+        original = GOOD[event_type]
+        validate_payload(event_type, original, for_write=False)
+        validate_payload(event_type, original | {"limit": 400}, for_write=False)
+        for value in (0, -1, True, "400", 400.0, None):
+            with self.subTest(value=value), self.assertRaises(PayloadSchemaError):
+                validate_payload(event_type, original | {"limit": value}, for_write=False)
+
+    def test_headroom_single_grant_requires_exact_intent_except_legacy_reads(self) -> None:
+        original = GOOD["grant.recorded"]
+        scope = {"kind": "ratchet_headroom@1", "milestone": "M10A"}
+        intent = {"file": "src/codist/agents_config.py", "to": 700}
+        validate_payload("grant.recorded", original | {"scope": scope})
+        validate_payload("grant.recorded", original | {"scope": scope | {"single_grant": intent}})
+        for flag in (False, True):
+            payload = original | {"scope": scope | {"single_grant": flag}}
+            validate_payload("grant.recorded", payload, for_write=False)
+            with self.assertRaises(PayloadSchemaError):
+                validate_payload("grant.recorded", payload)
+        for value in (1, "true", [], None, {}, {"file": intent["file"]}, {"to": 700}, intent | {"extra": 1},
+                      *(intent | {"file": path} for path in ("other.py", "src/codist/sub/a.py", 1)),
+                      *(intent | {"to": target} for target in (0, -1, True, 700.0, "700"))):
+            for for_write in (True, False):
+                with self.subTest(value=value, for_write=for_write), self.assertRaises(PayloadSchemaError):
+                    validate_payload("grant.recorded", original | {"scope": scope | {"single_grant": value}},
+                                     for_write=for_write)
+
     def test_every_type_has_a_positive_example(self) -> None:
         self.assertEqual(
             set(GOOD), set(EVENT_TYPES),
@@ -333,8 +387,21 @@ class PerTypeShapeTest(unittest.TestCase):
                 del payload[_first_required(shape)]
                 with self.assertRaises(LedgerError) as caught:
                     validate_payload(name, payload)
-                code = "E_LEDGER_SCHEMA" if name == "drawing.activated" else "E_SEGMENT_TAMPERED"
+                code = "E_LEDGER_SCHEMA" if name in ("drawing.activated", "evidence.waived", "finding.adjudicated") else "E_SEGMENT_TAMPERED"
                 self.assertEqual(caught.exception.code, code)
+
+    def test_evidence_waived_rejects_expires_at_and_missing_binding_with_ledger_schema(self) -> None:
+        base = copy.deepcopy(GOOD["evidence.waived"])
+        cases = (
+            ("expires_at", base | {"expires_at": "2027-01-01T00:00:00+08:00"}),
+            ("missing_artifact_hash", base | {"artifact": {"kind": "drawing", "id": "DRW-0057", "rev": 5}}),
+            ("missing_finding_hash", {k: v for k, v in base.items() if k != "finding_hash"}),
+            ("affects_project", base | {"conclusion": "affects_project"}),
+        )
+        for label, bad in cases:
+            with self.subTest(case=label), self.assertRaises(PayloadSchemaError) as caught:
+                validate_payload("evidence.waived", bad)
+            self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA")
 
     def test_unknown_key_is_refused(self) -> None:
         for name in sorted(SHAPES):
@@ -361,6 +428,15 @@ class PerTypeShapeTest(unittest.TestCase):
 
 
 class HistoricalEventsTest(unittest.TestCase):
+    def test_real_ratchet_allocations_with_measurement_pass_shape_table(self) -> None:
+        events = [event for event in Ledger(ROOT).verified_events()
+                  if event["type"] == ledger_shapes.RATCHET_ALLOCATED
+                  and ledger_shapes.RATCHET_MEASURED_FROM in event["payload"]]
+        self.assertTrue(events)
+        for event in events:
+            with self.subTest(seq=event["seq"]):
+                validate_payload(event["type"], event["payload"])
+
     def test_all_real_events_pass_the_shape_table_one_by_one(self) -> None:
         events = Ledger(ROOT).verified_events()
         # 175 是 M4.5 开工基线；只许增长，不许因为用例变少而“变绿”。

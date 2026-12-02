@@ -1,19 +1,7 @@
-"""Offline environment preflight: interpreter, package, repository, credentials.
+"""Offline environment preflight and authority for rules/skills checks (REQ-29–31).
 
-The command is read-only: no network, no session, no state file, no cache. DSH
-credentials are reported only as ``set``/``unset``; the value is never read into
-an output line, JSON document, or error message. The real-host self-check belongs
-to REQ-59/M2; this module deliberately works against an explicit fixture path.
-
-本模块同时是两条 M6 能力的**唯一权威**（DRW-0019/T03）：
-
-- ``doctor#rules_check``（REQ-29 / AC-40 AC-41 AC-46）：规则文件检测、规则块四态
-  ``OK / STALE / DRIFT / MISSING``、按标记精确替换的注入、首次接入未确认阻塞；
-  ``codist.rules`` 只是命令面，判定只在这里。
-- ``doctor#skills_check``（REQ-30 / REQ-31 / AC-47 AC-48）：五片 skill 与一片路由的
-  清单、行数上限、无契约正文、一次只加载一片，以及 skill 引用的每条
-  ``{python} -m codist.X``（含子命令与 ``--flag``）是否被工具真实支持；漂移即
-  ``SKILL_DRIFT`` 并阻塞。
+Diagnostics do not start a channel or expose credential values. Rules injection
+is a separate, explicitly confirmed operation.
 """
 
 from __future__ import annotations
@@ -27,19 +15,341 @@ import json
 import os
 import re
 import sys
+import zoneinfo
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from typing import Any, Sequence
 
 from .dsh_bridge import _credential_state_text
 from . import arch_snapshot, host_selfcheck, worker_config, worker_runtime
+from . import agents_config, arch_ratchet, channel_adapter, channel_probe, clock, drawing_archive, ledger_view, next as next_tool, next_model, ratchet_inputs
+from .drawing_schema import DRAWING_ID_PATTERN
 
 MISSING_CODE = "E_DOCTOR_MISSING"
 MIN_PYTHON = (3, 12)
 REPO_PARTS = ("src", "prd", "drawings", "ledger", "docs")
 SUMMARY_KEYS = ("interpreter", "package", "repository", "credentials", "host")
 WORKER_MODULES = ("channel_probe", "submit", "activation", "dry_run", "teaching")
+PREFLIGHT_CODE = "E_FIELD_OUT_OF_RANGE"
+PREFLIGHT_MODES = ("worker", "supervisor")
+FUTURE_TOLERANCE = timedelta(seconds=5)
+_GIT_OID = re.compile(r"[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?")
+
+
+class _DrawingPinError(ValueError):
+    def __init__(self, detail: str, fix: str):
+        super().__init__(detail)
+        self.fix = fix
+
+
+class _MissingModifiedSourceError(ValueError):
+    fix = "声明的 modified 源文件不存在，请先核对写集或把文件补回"
+
+
+def _read_ratchet(root):
+    path = ratchet_inputs.checked_path(root, arch_ratchet.WORKING_BASELINE)
+    try:
+        rows = json.loads(ratchet_inputs.read_text(path))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(rows, dict):
+        raise ValueError(f"{arch_ratchet.WORKING_BASELINE} must be indexed by path")
+    return rows
+
+
+def _effective_line_limit(ratchet, relative):
+    if relative not in ratchet:
+        return {"value": arch_ratchet.LINE_LIMIT, "source": "default"}
+    row = ratchet[relative]
+    if not isinstance(row, dict) or type(row.get("lines")) is not int or row["lines"] <= 0:
+        raise ValueError(f"{relative}: ratchet lines must be a positive integer")
+    if "approval" in row and not arch_ratchet._valid_approval(row["approval"]):
+        raise ValueError(f"{relative}: ratchet approval requires nonempty by, at, capability_ref and integer lines > {arch_ratchet.LINE_LIMIT}")
+    return {"value": max(row["lines"], row.get("approval", {}).get("lines", 0)), "source": "ratchet"}
+
+
+def _temp_check(root):
+    path = channel_adapter.external_temp(root, reject_internal=True)
+    return f"{path}; writable directory outside {root}"
+
+
+def _git_marker(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def _git_metadata(path: Path, *, first_line: bool = False) -> str:
+    if not path.is_file():
+        raise ValueError(f"{path}; expected a Git metadata file")
+    with path.open("rb") as handle:
+        raw = handle.readline() if first_line else handle.read()
+    return os.fsdecode(raw).rstrip("\r\n")
+
+
+def _git_head_check(git_dir: Path, common_dir: Path) -> None:
+    path = git_dir / "HEAD"
+    value, seen = _git_metadata(path), set()
+    while not _GIT_OID.fullmatch(value):
+        ref = value.removeprefix("ref: ")
+        if (value == ref or not ref.startswith("refs/") or re.search(r"[\x00-\x20\x7f\\:]", ref)
+                or any(part in ("", ".", "..") for part in ref.split("/"))):
+            raise ValueError(f"{path}; expected a refs/ target or a 40/64-digit hexadecimal commit")
+        if ref in seen:
+            raise ValueError(f"{path}; cyclic Git reference {ref}")
+        seen.add(ref)
+        loose = next((candidate for directory in (git_dir, common_dir) if (candidate := directory / ref).is_file()), None)
+        if loose is not None:
+            path, value = loose, _git_metadata(loose)
+            continue
+        packed = common_dir / "packed-refs"
+        if packed.is_file():
+            with packed.open("rb") as handle:
+                for line in handle:
+                    oid, _, name = os.fsdecode(line).rstrip("\r\n").partition(" ")
+                    if name == ref and _GIT_OID.fullmatch(oid):
+                        return
+        raise ValueError(f"{path}; unresolved HEAD reference {ref}")
+
+
+def _git_directory(root):
+    for directory in (root, *root.parents):
+        marker = directory / ".git"
+        if not _git_marker(marker): continue
+        if marker.is_dir():
+            git_dir = marker.resolve(strict=True)
+        else:
+            prefix, _, value = _git_metadata(marker, first_line=True).partition(": ")
+            if prefix != "gitdir" or not value: raise ValueError(f"{marker}; expected a gitdir: pointer")
+            git_dir = (directory / value).resolve(strict=True)
+        common_dir = git_dir
+        pointer = git_dir / "commondir"
+        if _git_marker(pointer):
+            value = _git_metadata(pointer)
+            if not value or not (git_dir / value).is_dir(): raise ValueError(f"{pointer}; expected a valid common Git directory")
+            common_dir = (git_dir / value).resolve(strict=True)
+        if root.is_relative_to(git_dir): return None
+        if not (common_dir / "objects").is_dir(): raise ValueError(f"{common_dir / 'objects'}; expected a Git objects directory")
+        _git_head_check(git_dir, common_dir)
+        return git_dir
+    return None
+
+def _git_check(root):
+    git_dir = _git_directory(root)
+    if git_dir is None:
+        if any(group["channel"] == "codex" for groups in agents_config.resolve(root).worker.values() for group in groups):
+            raise ValueError(f"{root}; a Git worktree is required for the effective codex worker")
+        return f"{root}; not applicable (outside a Git worktree and no effective codex worker)"
+    for marker in ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"):
+        if _git_marker(path := git_dir / marker): raise ValueError(f"{path}; found {marker}, expected no merge, rebase or cherry-pick")
+    return f"{root}; inside-work-tree=true, no merge, rebase or cherry-pick"
+
+
+def _review_tls(groups):
+    pending = {channel_adapter._identify(group) for group in groups}
+    try:
+        with channel_adapter._PROBE_LOG.open("rb") as handle:
+            size = handle.seek(0, 2)
+            handle.seek(max(0, size - 65536))
+            lines = handle.read(65536).splitlines()
+    except OSError:
+        return ""
+    diagnoses = set()
+    for line in reversed(lines):
+        try: row = json.loads(line)
+        except (UnicodeError, ValueError, RecursionError): continue
+        if not isinstance(row, dict) or not isinstance(key := row.get("group_id"), str) or key not in pending: continue
+        pending.remove(key)
+        excerpt = row.get("excerpt")
+        if row.get("verdict") != "failed" or not isinstance(excerpt, str): continue
+        if re.search(r"\bUnknownIssuer\b", excerpt, re.I): diagnoses.add("UnknownIssuer")
+        elif re.search(r"(?<![a-z])(?:TLS|SSL|certificate)(?![a-z])", excerpt, re.I): diagnoses.add("other TLS failure")
+    return f"; last recorded review probe: {', '.join(sorted(diagnoses))}; use an already healthy review group or the read-only reviewer on a trusted host" if diagnoses else ""
+
+
+def _review_check(root, mode):
+    review = agents_config.resolve(root).review
+    roles = ("code",) if mode == "worker" else tuple(review)
+    groups = tuple(group for role in roles for group in review.get(role, ()))
+    result = channel_probe.probe_serial(groups, channel_adapter.ChannelAdapter()._availability, identify=lambda group: group["channel"])
+    detail = f"effective review for {mode} ({', '.join(roles)}); candidates={', '.join(dict.fromkeys(str(g['channel']) for g in groups)) or 'none'}; at least 1 available channel required"
+    diagnosis = _review_tls(groups)
+    if result.actual_index is None: raise ValueError(detail + diagnosis)
+    return f"{detail}; found {result.groups[result.actual_index]['channel']}{diagnosis}"
+
+
+def _drawing_check(root, active, events):
+    latest, closed = {}, set()
+    for event in events:
+        kind, payload = event["type"], event["payload"]
+        if kind == "drawing.validated":
+            drawing_id = payload["drawing_id"]
+            if drawing_id not in latest or payload["revision"] >= latest[drawing_id]["revision"]:
+                latest[drawing_id] = payload
+        elif kind == "drawing.closed":
+            closed.add(payload["drawing_id"])
+        elif kind == "drawing.reopened":
+            closed.discard(payload["drawing_id"])
+    if not latest:
+        return "not applicable (no registered drawings)"
+    if active is None:
+        if not latest.keys() - closed:
+            return "not applicable (only closed drawings)"
+        drawing_id = next_tool._latest_drawing_for(events)["drawing_id"]
+    else:
+        drawing_id = active["id"]
+    if not re.fullmatch(DRAWING_ID_PATTERN, drawing_id):
+        raise ValueError(f"invalid registered drawing ID: {drawing_id!r}")
+    registration = latest[drawing_id]
+    revision = registration["revision"]
+    name = f"drawings/{drawing_id}.md"
+    activate = f"Ask the supervisor to append drawing.activated for {drawing_id} rev{revision} at the current time"
+    drawing = next_tool._read_drawing(root, registration)
+    detail = f"{name}; registered rev{revision}"
+    if active is None:
+        detail += "; missing valid drawing.activated"
+    elif active["rev"] != revision:
+        detail += f"; active rev{active['rev']} is behind"
+    if drawing["drift"]:
+        archive = (drawing_archive.ARCHIVE_DIR / f"{drawing_id}.rev{revision}.md").as_posix()
+        restore = f"From the project root: Copy-Item -LiteralPath '{archive}' -Destination '{name}'"
+        fix = f"{restore}; then {activate}" if active is None or active["rev"] != revision else restore
+        raise _DrawingPinError(f"{detail}: {drawing['drift']}", fix)
+    if active is None or active["rev"] != revision:
+        raise _DrawingPinError(detail, activate)
+    return f"{name}; body matches drawing.activated rev={revision}"
+
+
+def _future_check(events, now):
+    deadline = now + FUTURE_TOLERANCE
+    late = [f"seq={row['seq']} at={row['at']}" for row in events if datetime.fromisoformat(row["at"]) > deadline]
+    detail = f"ledger at <= {deadline.isoformat()} (now={now.isoformat()}, tolerance={FUTURE_TOLERANCE.total_seconds():g}s)"
+    if late:
+        raise ValueError(f"{detail}; beyond threshold: {', '.join(late)}")
+    return f"{detail}; {len(events)} events, none beyond threshold"
+
+
+def _write_set_check(root, mode, events, active, registration, ratchet):
+    block, task = next_tool._current_task(root, events)
+    if task is None and active is not None and mode == "supervisor":
+        block = ledger_view._registered_contract(root, registration)
+        facts = {"drawing": {"id": active["id"], "tasks": block["tasks"]},
+                 "task_states": next_tool._task_states(events, active["id"]),
+                 "accepted_tasks": next_tool._accepted_tasks(events), "skips": next_tool.plan_model.fold_skips(events)}
+        task = next_model._ready_task(facts)
+    if task is None:
+        return f"{mode}: no next task write set", None
+    declaration = task.get("declarations", {})
+    path_kinds = {(entry if isinstance(entry, str) else entry["path"]): kind
+                  for kind in ("created", "modified") for entry in declaration.get(kind, ())}
+    measurements, tightest = [], None
+    for relative, kind in sorted(path_kinds.items()):
+        path = ratchet_inputs.checked_path(root, relative)
+        relative = path.relative_to(root).as_posix()
+        governed = path.parent == root / "src/codist" and path.match("*.py")
+        try:
+            text = ratchet_inputs.read_text(path) if governed else path.read_bytes()
+            lines = len(text.splitlines())
+        except FileNotFoundError as exc:
+            if governed and kind == "modified":
+                raise _MissingModifiedSourceError(f"{relative}: declared modified source file is missing") from exc
+            lines = 0
+        except (OSError, UnicodeDecodeError) as exc:
+            if governed and kind == "modified":
+                raise ValueError(f"{relative}: {exc}") from exc
+            raise
+        if not governed:
+            measurements.append(f"{relative}: 不受 arch 棘轮治理：实测 {lines} 行，未参与判定")
+            continue
+        limit = _effective_line_limit(ratchet, relative)
+        remaining = limit["value"] - lines
+        source_detail = "ratchet row" if limit["source"] == "ratchet" else "hard limit"
+        measurements.append(f"{relative}: {lines} lines, allowance={limit['value']} lines, "
+                            f"remaining={remaining}, source={limit['source']} ({source_detail})")
+        if tightest is None or remaining < tightest[0]:
+            tightest = remaining, limit
+    detail = f"{mode} {block['drawing_id']}/{task['task_id']}; " + ("; ".join(measurements) or "empty write set")
+    return detail, tightest
+
+
+def preflight(root, mode, *, now=None) -> dict:
+    """Evaluate the shared dispatch gate without probing live channels or writing project state."""
+    if mode not in PREFLIGHT_MODES:
+        raise ValueError(f"unknown preflight mode: {mode!r}")
+    root, moment = Path(root).resolve(), now if now is not None else clock.utc_now()
+    errors = (OSError, ValueError, RuntimeError, TypeError, KeyError)
+    checks = []
+
+    def record(check_id, check, fix):
+        try:
+            detail = check()
+        except errors as exc:
+            if isinstance(exc, (_DrawingPinError, _MissingModifiedSourceError)):
+                fix = exc.fix
+            checks.append(dict(id=check_id, code=PREFLIGHT_CODE, ok=False, detail=f"{check_id}: {exc}; fix: {fix}", fix=fix))
+        else:
+            checks.append(dict(id=check_id, code="", ok=True, detail=f"{check_id}: {detail}", fix=""))
+
+    def interpreter():
+        version = ".".join(map(str, sys.version_info[:3]))
+        expected = f"Python {version}; required >= {'.'.join(map(str, MIN_PYTHON))} with Asia/Shanghai tzdata"
+        if sys.version_info[:2] < MIN_PYTHON:
+            raise ValueError(expected)
+        try:
+            zoneinfo.ZoneInfo("Asia/Shanghai")
+        except zoneinfo.ZoneInfoNotFoundError as exc:
+            raise ValueError(f"{expected}; zone unavailable") from exc
+        return expected
+
+    def wake():
+        path = root / "run/supervisor/wake_packet.json"
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return f"{path}: absent"
+        raise ValueError(f"{path}: exists, expected absent")
+
+    limit = {"value": arch_ratchet.LINE_LIMIT, "source": "default"}
+    try:
+        events = next_tool._events(root)
+        visible = [row for row in events if datetime.fromisoformat(row["at"]) <= moment and next_tool._role_allowed(row)]
+        ledger_error = None
+    except errors as exc:
+        events, visible, ledger_error = [], [], exc
+
+    def active_drawing():
+        if ledger_error is not None:
+            raise ledger_error
+        active, registration, *_ = ledger_view._drawing(visible)
+        return active, registration
+
+    def future():
+        if ledger_error is not None:
+            raise ledger_error
+        return _future_check(events, moment)
+
+    def write_set():
+        nonlocal limit
+        detail, tightest = _write_set_check(root, mode, visible, *active_drawing(), _read_ratchet(root))
+        if tightest is not None:
+            remaining, limit = tightest
+            if remaining < 0:
+                raise ValueError(detail)
+        return detail
+
+    record("interpreter", interpreter, "Run Python 3.12 or newer and install timezone data: py -3.12 -m pip install tzdata")
+    record("temp", lambda: _temp_check(root), "Set TEMP, TMP and TMPDIR to an existing writable directory outside the repository and restart the launcher")
+    record("git-worktree", lambda: _git_check(root), "Repair the .git directory or pointer; for a new repository run git init and create an initial commit. Finish or abort any pending merge, rebase or cherry-pick")
+    record("review-model", lambda: _review_check(root, mode), "Configure an available review group in .codist/agents.json; install its executable or configure its bridge as needed")
+    record("wake-packet", wake, "From the project root, process the wake and archive it: Move-Item -LiteralPath 'run/supervisor/wake_packet.json' -Destination ('run/supervisor/wake_packet.handled-' + (Get-Date -Format yyyyMMddTHHmmss) + '.json')")
+    record("drawing-pin", lambda: _drawing_check(root, active_drawing()[0], visible), "Ask the supervisor to verify the drawing registrations and active pin in the ledger")
+    record("future-event", future, "Synchronize the system clock; wait until the listed events are within tolerance or escalate invalid timestamps to the supervisor")
+    record("write-set-margin", write_set, "Reduce over-limit files or ask the supervisor for a ratchet baseline update with a complete approval")
+    return {"mode": mode, "ok": all(check["ok"] for check in checks), "line_limit": limit, "checks": checks}
 
 # --------------------------------------------------------------------------- #
 # 规则块（REQ-29）：四种候选文件、四态判定、按标记替换
@@ -1001,6 +1311,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
     parser.add_argument("--credentials", default=None, help="explicit credentials file")
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--preflight", choices=PREFLIGHT_MODES, help="evaluate the dispatch environment without starting a channel")
     group.add_argument("--skills", action="store_true",
                        help="列五片 skill 与路由，并核对 skill 引用的命令（REQ-30/31）")
     group.add_argument("--rules", action="store_true",
@@ -1025,6 +1336,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         pass
 
     root = Path(args.root)
+    if args.preflight:
+        result = preflight(root, args.preflight)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            for check in result["checks"]:
+                print(f"{check['code'] or 'OK'} {check['detail']}")
+        return 0 if result["ok"] else 2
     if args.skills:
         return _skills_command(root)
     if args.rules:

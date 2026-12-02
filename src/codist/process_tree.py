@@ -1,6 +1,7 @@
 """Process-tree isolated subprocess execution for agent channels."""
 from __future__ import annotations
 import os, platform, subprocess, sys, threading, time
+from collections.abc import Mapping
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from shlex import split as split_command
@@ -83,7 +84,7 @@ def _before_spawn():
 
 
 def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
-                     stdout: BinaryIO, stderr: BinaryIO, timeout: int | None, control=None) -> ProcessResult:
+                     stdout: BinaryIO, stderr: BinaryIO, timeout: int | None, control=None, *, env=None) -> ProcessResult:
     import ctypes
     from ctypes import wintypes
     class JobLimits(ctypes.Structure):
@@ -117,7 +118,8 @@ def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
             if not configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
                 raise ctypes.WinError(ctypes.get_last_error())
         process = subprocess.Popen(argv, cwd=cwd, stdin=stdin, stdout=stdout, stderr=stderr,
-                                   shell=False, creationflags=0x4 | subprocess.CREATE_NO_WINDOW)
+                                   shell=False, creationflags=0x4 | subprocess.CREATE_NO_WINDOW,
+                                   **({"env": env} if env is not None else {}))
         handle = open_process(0x0001 | 0x0100 | 0x0800, False, process.pid)
         if not handle:
             raise ctypes.WinError(ctypes.get_last_error())
@@ -195,7 +197,8 @@ os.write(int(sys.argv[1]), f'{process.returncode} {int(timed_out)}'.encode())
 
 
 def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
-              stderr: Path, timeout: int | None, windows, linux, control=None) -> ProcessResult:
+              stderr: Path, timeout: int | None, windows, linux, control=None,
+              env: Mapping[str, str] | None = None) -> ProcessResult:
     bad_timeout = (timeout is not None and (type(timeout) is not int or timeout <= 0)) if control is not None else (type(timeout) is not int or timeout <= 0)
     if bad_timeout:
         raise ValueError("E_FIELD_OUT_OF_RANGE: timeout must be a positive integer unless supervised by TreeControl")
@@ -209,16 +212,20 @@ def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Pa
             raise _ProcessNotStarted("no process tree owner for this platform")
         runner = windows if os.name == "nt" else linux
         args = ((executable, *argv[1:]), cwd, source, out, err, timeout)
-        return runner(*args) if control is None else runner(*args, control=control)
+        options = {"control": control} if control is not None else {}
+        if env is not None:
+            options["env"] = env
+        return runner(*args, **options)
 
 
 def run_process(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
-                stderr: Path, timeout: int | None, control: TreeControl | None = None) -> ProcessResult:
+                stderr: Path, timeout: int | None, control: TreeControl | None = None,
+                env: Mapping[str, str] | None = None) -> ProcessResult:
     return _run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr,
-                     timeout=timeout, windows=_windows_process, linux=_linux_process, control=control)
+                     timeout=timeout, windows=_windows_process, linux=_linux_process, control=control, env=env)
 
 
-def _linux_process(argv, cwd, source, out, err, timeout, control=None):
+def _linux_process(argv, cwd, source, out, err, timeout, control=None, *, env=None):
     with ExitStack() as streams, ExitStack() as writer, ExitStack() as cancellation:
         with _before_spawn():
             read_fd, write_fd = os.pipe()
@@ -233,7 +240,8 @@ def _linux_process(argv, cwd, source, out, err, timeout, control=None):
                 inherited += (cancel_read,)
         timeout_arg = "0" if (control is not None and timeout is None) else str(timeout)
         process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), timeout_arg, str(cancel_read), *argv),
-                                   cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=inherited)
+                                   cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=inherited,
+                                   **({"env": env} if env is not None else {}))
         writer.close()
         if control is not None:
             while process.poll() is None:

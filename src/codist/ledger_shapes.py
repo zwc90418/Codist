@@ -17,8 +17,8 @@
 历史 175 条真实事件的键就是契约的一部分：表里的 required / optional 是照真实
 事件与**生产者代码**（``prd.py`` / ``drawing.py`` / ``dispatch.py`` / ``closure.py`` /
 ``milestones.py`` / ``arch_register.py`` / ``_ledger_recover.py`` / ``ledger_store.py``）
-定的，不是「先放行再收紧」。类型只声明到顶层：深一层（例如 ``drawing.validated.prd``
-的 ``{id,rev,hash}``）仍由 ``ledger_core`` 里原有的六类深校验负责。
+定的，不是「先放行再收紧」。已有深校验仍由 ``ledger_core`` 负责；本表额外校验
+M10 的 scope、basis 和 block_code_table 可选扩展。
 """
 
 from __future__ import annotations
@@ -27,10 +27,27 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from . import evidence_waiver, flow_model, gate_adjudication
+
 #: 一个键允许的类型。``tuple`` 表示「任一」（只对生产者确实写 ``None`` 的键使用）。
 FieldType = type | tuple[type, ...]
 
 _NONE = type(None)
+RATCHET_ALLOCATED = "ratchet.allocated"
+ARCH_MODULE_PROVISIONAL = "arch.module.provisional"
+EVIDENCE_WAIVED = evidence_waiver.EVIDENCE_WAIVED
+RATCHET_HEADROOM = "ratchet_headroom@1"
+RATCHET_ARCH = "ARCH-0001"
+RATCHET_MEASURED_FROM = "measured_from"
+
+
+def ratchet_arch_object(obj: dict) -> bool:
+    return (obj.keys() == {"kind", "id", "rev"} and obj["kind"] == "arch" and obj["id"] == RATCHET_ARCH
+            and type(obj["rev"]) is int and obj["rev"] > 0)
+
+
+def ratchet_allowed_to(start: int, limit: int, *, single_grant: bool = False) -> int:
+    return max(start, limit) + (limit if single_grant else limit // 2)
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +124,7 @@ SHAPES: dict[str, Shape] = {
             scope=list,
             handover=list,
         ),
+        optional=_optional(basis=dict),
     ),
     "drawing.reopened": Shape(
         # ``drawing.reopen_drawing``：四段授权缺一不可（REQ-39）。
@@ -145,7 +163,7 @@ SHAPES: dict[str, Shape] = {
             suggested_action=str,
             default_if_ignored=str,
         ),
-        optional=_optional(drawing_id=str, reason=str),
+        optional=_optional(drawing_id=str, reason=str, block_code_table=str),
     ),
     "task.unblocked": Shape(
         # FLOW §8：``task.unblocked{to:"pending"|"current"|...}``。
@@ -186,6 +204,14 @@ SHAPES: dict[str, Shape] = {
         # 占位放行（REQ-110 / A4）：五事实 = 对象（含版本）/ 理由 / 到期 / 授权来源。
         # 深校验在 ``ledger_core._validate_review_fact_payload``。
         required=_requires(object=dict, reason=str, expires_at=str, authorization=str),
+    ),
+    EVIDENCE_WAIVED: Shape(
+        required=_requires(
+            finding_code=str, artifact=dict, finding_hash=str, conclusion=str,
+            review_id=str, decision_by=str, review_grant_seq=int,
+            authorization_seq=int, review_digest=str, rerun_digest=str,
+        ),
+        optional=_optional(reason=str),
     ),
     "finding.resolved": Shape(
         # 评审 finding 的稳定 id 是 ``fid``（REVIEW.draft.md §3）。
@@ -275,7 +301,10 @@ SHAPES: dict[str, Shape] = {
         # operator 授权的入账形态（REQ-110）：与 ``grant.issued``（能力签发）是两件事。
         # 五事实与 ``review.waived`` 同形，深校验同一份。
         required=_requires(object=dict, reason=str, expires_at=str, authorization=str),
+        optional=_optional(scope=dict),
     ),
+    RATCHET_ALLOCATED: Shape({"file": str, "from": int, "to": int, "grant_seq": int},
+                            _optional(milestone=str, limit=int, measured_from=int)),
     "operator.override": Shape(
         # 真实 26 条：``scope{drawing_id, revision}``；重开回收模块时写 ``scope.module``。
         required=_requires(capability_ref=str, reason=str, scope=dict),
@@ -317,6 +346,7 @@ SHAPES: dict[str, Shape] = {
     "milestone.closed": Shape(
         required=_requires(milestone_id=str, evidence_digest=str),
     ),
+    ARCH_MODULE_PROVISIONAL: Shape(_requires(module=str, layer=str, reason=str)),
     "arch.registered": Shape(
         # 必填子集 + @3 起的可选快照/签字/回滚（``ledger_core.ARCH_PAYLOAD_*``）。
         required=_requires(arch_id=str, revision=int, arch_hash=str),
@@ -359,8 +389,112 @@ def _matches(value: Any, expected: FieldType) -> bool:
 
 
 DISPATCH_OUTCOMES = frozenset({"returned", "timeout", "error"})
+RATCHET_FILE = re.compile(r"src/codist/[A-Za-z0-9_]+\.py")
+
+GRANT_SCOPE_FIELDS = {
+    "fastlane@1": Shape(_requires(milestone=str, req_ids=list)),
+    RATCHET_HEADROOM: Shape(_requires(), _optional(milestone=str, single_grant=dict)),
+    "historical_close@1": Shape(_requires(drawing_ids=list)),
+    evidence_waiver.WAIVER_SCOPE_KIND: Shape(
+        _requires(artifact=str, finding_hash=str),
+        _optional(stage=str, review_id=str, review_digest=str, rerun_digest=str),
+    ),
+    gate_adjudication.ADJUDICATION_SCOPE_KIND: Shape(_requires(artifact=str, code=str)),
+}
+GATE_ADJUDICATION_SHAPE = Shape(_requires(schema=str, source=str, code=str, ruling=str, reason=str, artifact=dict))
+DRAWING_CLOSE_BASIS_FIELDS = {
+    "accepted_task": Shape(_requires(task_id=str, accepted_seq=int)),
+    "superseded_chain": Shape(_requires(skipped_seqs=list, accepted_seq=int)),
+    "historical_pre_ledger": Shape(_requires(drawing_validated_seq=int, milestone_closed_seq=int, grant_seq=int)),
+}
+BLOCK_CODE_TABLES = frozenset({flow_model.BLOCK_CODE_TABLE_V1, flow_model.BLOCK_CODE_TABLE_V2})
+
+
+def _tagged_violations(value: dict, name: str, variants: Mapping[str, Shape]) -> list[str]:
+    kind = value.get("kind")
+    if type(kind) is not str or kind not in variants:
+        return [f"{name}.kind 必须是 {sorted(variants)} 之一"]
+    shape = variants[kind]
+    missing = sorted(set(shape.required) - value.keys())
+    unknown = sorted(value.keys() - {"kind"} - shape.required.keys() - shape.optional.keys(), key=repr)
+    problems = []
+    if missing:
+        problems.append(f"{name} 缺必填键 {missing}")
+    if unknown:
+        problems.append(f"{name} 出现未登记键 {unknown}")
+    for key, expected in sorted((shape.required | shape.optional).items()):
+        if key in value and not _matches(value[key], expected):
+            problems.append(f"{name}.{key} 必须是 {type_name(expected)}")
+    return problems
+
+
+def _unique_nonempty(items: list, pattern: str) -> bool:
+    return (bool(items) and all(type(item) is str and re.fullmatch(pattern, item) for item in items)
+            and len(set(items)) == len(items))
+
+
+def valid_single_grant(intent: Any) -> bool:
+    return (type(intent) is dict and intent.keys() == {"file", "to"}
+            and type(intent["file"]) is str and RATCHET_FILE.fullmatch(intent["file"]) is not None
+            and type(intent["to"]) is int and intent["to"] > 0)
+
+
+def _grant_scope_violations(scope: dict, *, for_write: bool) -> list[str]:
+    if not for_write and scope.get("kind") == RATCHET_HEADROOM and type(scope.get("single_grant")) is bool:
+        scope = {key: value for key, value in scope.items() if key != "single_grant"}
+    problems = _tagged_violations(scope, "scope", GRANT_SCOPE_FIELDS)
+    if problems:
+        return problems
+    if "single_grant" in scope and not valid_single_grant(scope["single_grant"]):
+        problems.append("scope.single_grant requires exactly file (src/codist/<module>.py) and to (positive integer)")
+    if "milestone" in scope and not re.fullmatch(r"M[0-9]{1,2}[A-Z]?", scope["milestone"]):
+        problems.append("scope.milestone 必须是里程碑 id")
+    if "req_ids" in scope and (len(scope["req_ids"]) > 3
+                               or not _unique_nonempty(scope["req_ids"], r"REQ-[0-9]{2,3}")):
+        problems.append("scope.req_ids 必须包含 1 至 3 个互异的 REQ id")
+    if "drawing_ids" in scope and not _unique_nonempty(scope["drawing_ids"], r"DRW-[0-9]+"):
+        problems.append("scope.drawing_ids 必须包含非空、互异的图纸 id")
+    if "artifact" in scope and not scope["artifact"].strip():
+        problems.append("scope.artifact 必须是非空制品引用")
+    if "finding_hash" in scope and not re.fullmatch(r"[0-9a-fA-F]{64}", scope["finding_hash"]):
+        problems.append("scope.finding_hash 必须是 64 位十六进制字符串")
+    if scope.get("kind") == evidence_waiver.WAIVER_SCOPE_KIND:
+        problems.extend(evidence_waiver.grant_scope_violations(scope))
+    if scope.get("kind") == gate_adjudication.ADJUDICATION_SCOPE_KIND:
+        problems.extend(gate_adjudication.grant_scope_violations(scope))
+    return problems
+
+
+def _basis_violations(basis: dict) -> list[str]:
+    problems = _tagged_violations(basis, "basis", DRAWING_CLOSE_BASIS_FIELDS)
+    if problems:
+        return problems
+    for key, value in sorted(basis.items()):
+        if key.endswith("_seq") and value < 1:
+            problems.append(f"basis.{key} 必须是正整数事件 seq")
+    if "task_id" in basis and not basis["task_id"].strip():
+        problems.append("basis.task_id 必须是非空任务 id")
+    if "skipped_seqs" in basis:
+        seqs = basis["skipped_seqs"]
+        if not seqs or any(type(seq) is not int or seq < 1 for seq in seqs) or len(set(seqs)) != len(seqs):
+            problems.append("basis.skipped_seqs 必须是非空、互异的正整数事件 seq 列表")
+    return problems
 DISPATCH_RECONCILE_REASONS = frozenset({"supervisor_interrupted"})
 HANDOVER_MODES = frozenset({"warm", "takeover"})
+
+
+def block_code_table_violations(value: Any, *, object_kind: str = "task") -> list[str]:
+    """Validate task block version, code scope, and envelope kind."""
+    if not isinstance(value, Mapping):
+        return ["block code table requires a task.blocked payload"]
+    version, code = value.get("block_code_table", flow_model.BLOCK_CODE_TABLE_V1), value.get("code")
+    if type(version) is not str or version not in BLOCK_CODE_TABLES:
+        return [f"block_code_table must be one of {sorted(BLOCK_CODE_TABLES)}"]
+    if type(code) is not str or code not in flow_model.task_blocked_codes(version):
+        return [f"invalid task blocked code {code!r} for {version}"]
+    if object_kind != "task":
+        return [f"task blocked code {code!r} requires object.kind='task', got {object_kind!r}"]
+    return []
 
 
 def violations(event_type: str, payload: Any) -> list[str]:
@@ -369,11 +503,20 @@ def violations(event_type: str, payload: Any) -> list[str]:
     纯函数：不读盘、不依赖 cwd、不改传入对象。未登记的事件类型一律报错——
     调用方（``ledger_core.validate_payload``）负责把原因转成带码的 ``LedgerError``。
     """
+    shape_problems, table_problems = partition_violations(event_type, payload)
+    return shape_problems + table_problems
+
+
+def partition_violations(event_type: str, payload: Any, *, object_kind: str = "task",
+                         for_write: bool = True) -> tuple[list[str], list[str]]:
+    """分别返回常规形状问题与版本化任务码问题，不靠文案区分。"""
     shape = SHAPES.get(event_type)
     if shape is None:
-        return [f"{event_type} 没有登记 payload 形状（E_PAYLOAD_SCHEMA）"]
+        return [f"{event_type} 没有登记 payload 形状（E_PAYLOAD_SCHEMA）"], []
     if not isinstance(payload, dict):
-        return ["payload 必须是 JSON 对象"]
+        return ["payload 必须是 JSON 对象"], []
+    if event_type == gate_adjudication.FINDING_ADJUDICATED and "schema" in payload:
+        shape = GATE_ADJUDICATION_SHAPE
     problems: list[str] = []
     required, optional = shape.required, shape.optional
     missing = sorted(set(required) - set(payload))
@@ -382,7 +525,8 @@ def violations(event_type: str, payload: Any) -> list[str]:
         problems.append(f"{diagnostic}缺必填键 {missing}")
     unknown = sorted(set(payload) - set(required) - set(optional))
     if unknown:
-        problems.append(f"出现未登记键 {unknown}")
+        note = "（evidence.waived 禁止 expires_at）" if event_type == EVIDENCE_WAIVED and "expires_at" in unknown else ""
+        problems.append(f"出现未登记键 {unknown}{note}")
     for key in sorted(set(payload) & (set(required) | set(optional))):
         expected = required.get(key, optional.get(key))
         if expected is not None and not _matches(payload[key], expected):
@@ -411,7 +555,29 @@ def violations(event_type: str, payload: Any) -> list[str]:
             problems.append("E_FIELD_OUT_OF_RANGE: reason 必须是 supervisor_interrupted")
         elif event_type == "supervisor.handover" and key == "mode" and payload[key] not in HANDOVER_MODES:
             problems.append("E_FIELD_OUT_OF_RANGE: mode 必须是 warm 或 takeover")
-    return problems
+        elif event_type == "grant.recorded" and key == "scope":
+            problems.extend(_grant_scope_violations(payload[key], for_write=for_write))
+        elif event_type == RATCHET_ALLOCATED:
+            if key == RATCHET_MEASURED_FROM and payload[key] < 0:
+                problems.append(f"{key} must be a nonnegative line count")
+            elif key == "file" and not RATCHET_FILE.fullmatch(payload[key]):
+                problems.append("file 必须是 src/codist/<module>.py")
+            elif key in {"from", "grant_seq", "limit"} and payload[key] < int(key != "from"):
+                problems.append(f"{key} 必须至少为 {int(key != 'from')}")
+            elif key == "milestone" and not re.fullmatch(r"M[0-9]+[A-Z]?", payload[key]):
+                problems.append("milestone 必须是里程碑 id")
+        elif event_type == "drawing.closed" and key == "basis":
+            problems.extend(_basis_violations(payload[key]))
+    if event_type == RATCHET_ALLOCATED and not problems and payload["to"] <= payload["from"]:
+        problems.append("to 必须大于 from")
+    if event_type == EVIDENCE_WAIVED and not problems:
+        problems.extend(evidence_waiver.payload_violations(payload))
+    if event_type == gate_adjudication.FINDING_ADJUDICATED and not problems and "schema" in payload:
+        problems.extend(gate_adjudication.payload_violations(payload))
+    if event_type == "task.blocked":
+        return problems, [f"{flow_model.FIELD_OUT_OF_RANGE}: {problem}"
+                          for problem in block_code_table_violations(payload, object_kind=object_kind)]
+    return problems, []
 
 
 #: payload 形状拒绝的 CLI 文案前缀。账本码闭集（``ledger_codes``）里没有
@@ -436,4 +602,4 @@ _EVENT_TYPE = re.compile(r"[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\Z")
 
 def invalid_names() -> list[str]:
     """返回不符合命名约定的类型名；空列表表示全部合法。"""
-    return sorted(name for name in SHAPES if _EVENT_TYPE.fullmatch(name) is None)
+    return sorted(name for name in SHAPES if name != ARCH_MODULE_PROVISIONAL and _EVENT_TYPE.fullmatch(name) is None)

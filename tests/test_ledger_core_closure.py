@@ -161,8 +161,10 @@ class MilestoneClosedContractTest(unittest.TestCase):
                                 "task.resumed", "review.waived",
                                 "grant.recorded", "prd.resigned",
                                 "dispatch.started", "dispatch.deferred",
-                                "dispatch.reconciled",
-                                "drawing.activated", "supervisor.handover"},
+                                "dispatch.reconciled", "ratchet.allocated",
+                                "arch.module.provisional",
+                                "drawing.activated", "supervisor.handover",
+                                "evidence.waived"},
             LEGACY_EVENT_TYPES,
             "除 M2/M3 的既有类型与 M6 的豁免/授权/重签三类外，事件闭集必须与 31 类历史基线完全一致",
         )

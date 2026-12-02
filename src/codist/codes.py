@@ -269,4 +269,12 @@ OTHER_CODES: dict[str, dict[str, str]] = {
         "group": "9.9 机器督导", "owner": "T01",
         "fix": "人工 --action kill 立即回收进程树；--action extend 必须带正整数 --extra-seconds；只有无人响应时的自动回收才须同时满足失联宽限与 timeout_s",
     },
+    "E_CONFIG": {
+        "group": "9.10 配置入口", "owner": "T04",
+        "fix": "按返回的 fix 修正 .codist/agents.json 中相关字段的结构、类型和取值，再重跑原命令；不要用默认值掩盖非法配置",
+    },
+    "E_TEST_ISOLATION": {
+        "group": "9.11 测试隔离", "owner": "T02",
+        "fix": "将测试对真实 ledger/ 或 drawings/ 的读写迁到隔离临时根，或改用允许的 Python 选项重跑 unittest；不要用 skip 绕过隔离门",
+    },
 }

@@ -9,10 +9,12 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from codist import arch, arch_ratchet, arch_register
+from tests import test_arch_ratchet_anchor as ratchet_fixture
 from tests.test_arch_models_declared import case
-from tests.test_arch_register import arch_events, write_arch
+from tests.test_arch_register import arch_events, write_arch, write_prd_registry
 
 
 def codes(rows):
@@ -241,56 +243,102 @@ class ArchV4GatesTest(unittest.TestCase):
                                      [(expected, "/clock-allowlist/0"),
                                       ("E_ARCH_CLOCK_READ", f"{source}:2")])
 
+    def register_ratchet_baseline(self, root: Path, baseline: dict) -> tuple[Path, dict]:
+        write_prd_registry(root)
+        put(root, ratchet_fixture.SOURCE, "pass\n" * 400)
+        pin = ratchet_fixture.pin_baseline(root, 23, baseline)
+        path = ratchet_fixture.candidate(root, 23, ratchet_fixture.marker(pin))
+        with patch.object(arch_ratchet.clock, "utc_now", return_value=ratchet_fixture.NOW):
+            ratchet_fixture.grant(root, 23, pin, None, [])
+            result = ratchet_fixture.register(root, path)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(arch_ratchet.load_registered_anchor(root, arch_events(root)),
+                         (23, pin["path"], pin["sha256"]))
+        return path, pin
+
     def test_ratchet_listed_new_growth_and_paid(self) -> None:
+        source = ratchet_fixture.SOURCE
+        for name, lines, baseline, expected in [
+            ("listed", 401, {source: ratchet_fixture.allowance(401)}, []),
+            ("new", 401, {}, [f"{source} 超过 400 行且不在基线"]),
+            ("growth", 402, {source: ratchet_fixture.allowance(401)}, [f"{source} 从 401 增到 402，无足额增长审批"]),
+            ("paid", 400, {source: ratchet_fixture.allowance(401)}, []),
+        ]:
+            with self.subTest(name=name), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                path, _ = self.register_ratchet_baseline(root, baseline)
+                put(root, source, "pass\n" * lines)
+                report = arch_register.check_report(path, root)
+                self.assertEqual([(row["code"], row["path"], row["message"]) for row in report["findings"]],
+                                 [("E_ARCH_RATCHET_GROWTH", f"/ratchet/{source}", message) for message in expected])
+                self.assertEqual(report["warnings"], [])
+
+    def test_ratchet_unanchored_working_copy_cannot_supply_a_ceiling(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            block = case(root)
-            path = write_arch(root, block)
-            source = "src/codist/sibling.py"
-            for name, lines, watermark, expected in [
-                ("listed", 401, 401, set()), ("new", 401, None, {"E_ARCH_RATCHET_NEW"}),
-                ("growth", 402, 401, {"E_ARCH_RATCHET_GROWTH"}), ("paid", 400, 401, set()),
-            ]:
-                with self.subTest(name=name):
-                    baseline = {} if watermark is None else {source: dict(lines=watermark, owner="supervisor")}
-                    put(root, "arch/ratchet.json", json.dumps(baseline))
-                    put(root, source, "pass\n" * lines)
-                    block["revision"] = 2
-                    report = arch_register.check_report(write_arch(root, block), root)
-                    self.assertEqual(codes(report["findings"]), expected)
+            source = ratchet_fixture.SOURCE
+            write_prd_registry(root)
+            path = ratchet_fixture.candidate(root, 22)
+            put(root, ratchet_fixture.WORKING, json.dumps({source: ratchet_fixture.allowance(401)}))
+            put(root, source, "pass\n" * 400)
+            result = ratchet_fixture.register(root, path)
+            self.assertTrue(result["ok"], result)
+            self.assertIsNone(arch_ratchet.load_registered_anchor(root, arch_events(root)))
+            put(root, source, "pass\n" * 401)
+            report = arch_register.check_report(path, root)
+            self.assertEqual([(row["code"], row["path"]) for row in report["findings"]],
+                             [("E_ARCH_RATCHET_NEW", f"/ratchet/{source}")])
+            self.assertEqual(report["warnings"], [])
 
     def test_ratchet_approval_is_bounded(self) -> None:
-        with TemporaryDirectory() as tmp:
+        source = ratchet_fixture.SOURCE
+        for cap, expected, warning_count in [(402, [], 1), (401, ["E_ARCH_RATCHET_GROWTH"], 0), (403, [], 1)]:
+            with self.subTest(cap=cap), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                path, _ = self.register_ratchet_baseline(root, {source: ratchet_fixture.allowance(401, cap)})
+                put(root, source, "pass\n" * 402)
+                report = arch_register.check_report(path, root)
+                self.assertEqual([(row["code"], row["path"]) for row in report["findings"]],
+                                 [(code, f"/ratchet/{source}") for code in expected])
+                self.assertEqual(report["warnings"], [{"code": "W_ARCH_RATCHET_APPROVED", "severity": "warn",
+                    "path": f"/ratchet/{source}",
+                    "message": f"{source} 从 401 增到 402，审批上限 {cap}。复核审批依据与行数上限"}] * warning_count)
+
+        with self.subTest(reference=" "), TemporaryDirectory() as tmp:
             root = Path(tmp)
-            block = case(root)
-            source = "src/codist/sibling.py"
+            parent_path, parent = self.register_ratchet_baseline(root, {source: ratchet_fixture.allowance(401)})
             put(root, source, "pass\n" * 402)
-            approval = dict(by="operator", at="2026-11-18T19:35+08:00", capability_ref="fixture", lines=402)
-            for cap, reference, expected, warnings in [
-                (402, "fixture", set(), {"W_ARCH_RATCHET_APPROVED"}),
-                (401, "fixture", {"E_ARCH_RATCHET_GROWTH"}, set()),
-                (402, " ", {"E_ARCH_RATCHET_GROWTH"}, set()),
-                (403, "fixture", set(), {"W_ARCH_RATCHET_APPROVED"}),
-            ]:
-                with self.subTest(cap=cap, reference=reference):
-                    row = dict(lines=401, owner="supervisor",
-                               approval=dict(approval, lines=cap, capability_ref=reference))
-                    put(root, "arch/ratchet.json", json.dumps({source: row}))
-                    block["revision"] = 2
-                    report = arch_register.check_report(write_arch(root, block), root)
-                    self.assertEqual(codes(report["findings"]), expected)
-                    self.assertEqual(codes(report["warnings"]), warnings)
+            anchored = arch_register.check_report(parent_path, root)
+            self.assertEqual([(row["code"], row["path"]) for row in anchored["findings"]],
+                             [("E_ARCH_RATCHET_GROWTH", f"/ratchet/{source}")])
+            self.assertEqual(anchored["warnings"], [])
+            pin = ratchet_fixture.pin_baseline(root, 24, {source: ratchet_fixture.allowance(401, 402, " ")})
+            path = ratchet_fixture.candidate(root, 24, ratchet_fixture.marker(pin))
+            before = arch_events(root)
+            with patch.object(arch_ratchet.clock, "utc_now", return_value=ratchet_fixture.NOW):
+                ratchet_fixture.grant(root, 24, pin, parent, [{"path": source, "from": 401, "to": 402}])
+                checked = arch_register.check_report(path, root)
+                result = ratchet_fixture.register(root, path)
+            self.assertFalse(result["ok"], result)
+            for report in (checked, result):
+                self.assertEqual([(row["code"], row["path"], row["message"]) for row in report["findings"]], [
+                    ("E_ARCH_RATCHET", "/ratchet/baseline",
+                     f"无法核验固定基线 {pin['path']}：基线条目 {source!r} 不合法")
+                ])
+                self.assertEqual(report["warnings"], [])
+            self.assertEqual(arch_events(root), before)
 
     def test_ratchet_legacy_due_does_not_block_until_source_grows(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            source = "src/codist/sibling.py"
+            source = ratchet_fixture.SOURCE
             baseline = {source: dict(lines=401, owner="supervisor", due="M8@2099-12-31")}
-            put(root, "arch/ratchet.json", json.dumps(baseline))
+            self.register_ratchet_baseline(root, baseline)
             put(root, source, "pass\n" * 401)
-            self.assertEqual(arch_ratchet.check_repository(root, 21), [])
+            self.assertEqual(arch_ratchet.check_repository(root, 23), [])
             put(root, source, "pass\n" * 402)
-            self.assertEqual(codes(arch_ratchet.check_repository(root, 21)), {"E_ARCH_RATCHET_GROWTH"})
+            self.assertEqual([(row["code"], row["path"]) for row in arch_ratchet.check_repository(root, 23)],
+                             [("E_ARCH_RATCHET_GROWTH", f"/ratchet/{source}")])
 
     def test_unsigned_draft_checks_but_cannot_register(self) -> None:
         with TemporaryDirectory() as tmp:

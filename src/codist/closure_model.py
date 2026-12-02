@@ -297,7 +297,9 @@ def _task_findings(
             findings.append(_self_skipped("L1", subject))
             continue
         actual = result.get("actual_exit") if isinstance(result, Mapping) else None
-        if not _is_int(actual):
+        if isinstance(result, Mapping) and result.get("isolation_violation"):
+            findings.append(_gap("L1", subject, _text(result.get("actual_code"))))
+        elif not _is_int(actual):
             findings.append(_gap("L1", subject, f"{subject} 未执行或执行失败（无退出码）"))
         elif actual == expect:
             expected_code = _text(item.get("expect_code"))
@@ -307,7 +309,6 @@ def _task_findings(
                     "L1", subject,
                     f"{subject} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
                     f"{expected_code!r}；REQ-75 要求码也相等"))
-            continue
         elif expect != 0 and actual == 0:
             if _text(item.get("expect_code")):
                 findings.append(_gap(
@@ -337,20 +338,18 @@ def _task_findings(
                 "L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
 
 
+def command_passed(result: Any, expect: Any, expect_code: Any) -> bool:
+    return (isinstance(result, Mapping) and not result.get("self_skipped")
+            and not result.get("isolation_violation") and _is_int(expect)
+            and _is_int(actual := result.get("actual_exit")) and actual == expect
+            and (expect_code is None or result.get("actual_code") == expect_code))
+
+
 def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
-    """REQ-116：一条 ``cases`` 验收的声明 + 执行事实 → 逐条收据与缺口。
+    """REQ-116：声明与执行事实 → 按声明顺序输出收据与缺口，不执行命令。
 
-    ``ac`` 只含声明（``ac_id`` / ``setup`` / ``cases``）；``result`` 是 io 层跑出来的
-    事实，形如 ``{"setup": [{"cmd", "actual_exit", "output_sha256"}, ...],
-    "cases": {"c1": {"actual_exit", "output_sha256"}, ...}}``。
-
-    判据是 fail-closed 的：setup 任一条非 0 → **一条 case 都不算执行**（收据里每条
-    case 记 ``executed: false``，整体只报一条点名全部未执行 case 的缺口）；setup 全 0
-    时逐条比对退出码，未执行（无退出码）或退出码不符都各报一条缺口并点名是哪个
-    ``case_id``。``ac_deferred`` 的验收由调用方在进入本函数之前拦下，不会走到这里。
-
-    纯函数：不读盘、不跑子进程、不取墙钟；收据按声明顺序输出（同一输入逐字相同），
-    不按结果字典的迭代顺序重排。
+    result 含 setup 收据列表及按 ID 索引的 case 收据。setup 任一条失败则全部 case
+    记为未执行；否则逐条判定。延期的验收由调用方先拦下。
     """
     ac_id = _text(ac.get("ac_id"))
     setup = [step for step in _items(ac.get("setup")) if isinstance(step, str)]
@@ -373,6 +372,8 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
             "actual_exit": actual, "executed": _is_int(actual), "ok": ok,
             "actual_code": executed.get("actual_code") if executed is not None else None,
             "output_sha256": executed.get("output_sha256") if executed is not None else None,
+            "raw_output_sha256": (executed or {}).get("raw_output_sha256"),
+            "timeout": bool((executed or {}).get("timeout")),
         })
         if not ok:
             failed_setup = f"{ac_id}/setup#{index + 1}"
@@ -391,22 +392,19 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
         label = f"{ac_id}/{name}"
         cmd, expect = _text(case.get("cmd")), case.get("expect_exit")
         executed = case_raw.get(case_id) if case_id else None
-        executed = executed if isinstance(executed, Mapping) else None
-        actual = executed.get("actual_exit") if executed is not None else None
-        # “执行过”必须有真实退出码：自指跳过/超时/空命令的结果里 actual_exit 是 None，
-        # 它们只是“收口拒绝执行”，不得记成 executed。
+        executed = executed if isinstance(executed, Mapping) else {}
+        actual, actual_code = executed.get("actual_exit"), _text(executed.get("actual_code"))
         ran = _is_int(actual)
+        violation = bool(executed.get("isolation_violation"))
         expected_code = _text(case.get("expect_code"))
-        actual_code = _text(executed.get("actual_code")) if executed is not None else ""
-        code_ok = not expected_code or actual_code == expected_code
-        ok = not blocked and ran and _is_int(expect) and actual == expect and code_ok
+        ok = not blocked and command_passed(executed, expect, expected_code or None)
         entries.append({
             "kind": "case", "scope": "ac", "ac": ac_id, "id": label, "cmd": cmd,
             "expect_exit": expect, "expect_code": case.get("expect_code"),
-            "actual_exit": actual, "actual_code":
-                executed.get("actual_code") if executed is not None else None,
+            "actual_exit": actual, "actual_code": executed.get("actual_code"),
             "executed": (not blocked) and ran, "ok": ok,
-            "output_sha256": executed.get("output_sha256") if executed is not None else None,
+            "output_sha256": executed.get("output_sha256"),
+            "raw_output_sha256": executed.get("raw_output_sha256"), "timeout": bool(executed.get("timeout")),
         })
         if not case.get("expect_code"):
             entries[-1]["code_undeclared"] = True
@@ -420,16 +418,17 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
             findings.append(_gap(
                 "L1", label,
                 f"case {name} 未执行或结果缺失（无退出码）；{ac_id} 不通过，不得默认算过"))
+        elif violation:
+            findings.append(_gap("L1", label, actual_code))
         elif actual != expect:
             findings.append(_gap(
                 "L1", label,
                 f"case {name} 实际退出 {actual}，期望 {expect}；{ac_id} 不通过"))
-        else:
-            if expected_code and actual_code != expected_code:
-                findings.append(_gap(
-                    "L1", label,
-                    f"case {name} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
-                    f"{expected_code!r}；{ac_id} 不通过"))
+        elif expected_code and actual_code != expected_code:
+            findings.append(_gap(
+                "L1", label,
+                f"case {name} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
+                f"{expected_code!r}；{ac_id} 不通过"))
 
     if blocked:
         findings.append(_gap(
@@ -710,7 +709,9 @@ def _ac_findings(
             findings.append(_self_skipped("L1", ac_id))
             return
         actual = result.get("actual_exit") if isinstance(result, Mapping) else None
-        if not _is_int(actual):
+        if isinstance(result, Mapping) and result.get("isolation_violation"):
+            findings.append(_gap("L1", ac_id, _text(result.get("actual_code"))))
+        elif not _is_int(actual):
             findings.append(_gap("L1", ac_id, f"{ac_id} 未执行或执行失败（无退出码）"))
         elif actual != expect:
             findings.append(_gap("L1", ac_id, f"{ac_id} 实际退出 {actual}，期望 {expect}"))
@@ -780,14 +781,15 @@ def evidence_entries(
                 "actual_code": result.get("actual_code"),
                 "output_sha256": result.get("output_sha256"),
                 "content_sha256": result.get("content_sha256"),
+                "raw_output_sha256": result.get("raw_output_sha256"), "timeout": bool(result.get("timeout")),
             }
             if not item.get("expect_code"):
                 entry["code_undeclared"] = True
             if result.get("isolated"):
                 entry["isolated"] = True
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
-            if result.get("self_skipped"):
-                entry["self_skipped"] = True
+            for flag in ("self_skipped", "isolation_violation"):
+                if result.get(flag): entry[flag] = True
             if key in flipped:
                 entry["red_control_flipped"] = True
                 entry["pair_id"] = flipped[key].get("pair_id")
@@ -816,14 +818,15 @@ def evidence_entries(
                 "actual_code": result.get("actual_code"),
                 "output_sha256": result.get("output_sha256"),
                 "content_sha256": result.get("content_sha256"),
+                "raw_output_sha256": result.get("raw_output_sha256"), "timeout": bool(result.get("timeout")),
             }
             if not ac.get("expect_code"):
                 entry["code_undeclared"] = True
             if result.get("isolated"):
                 entry["isolated"] = True
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
-            if result.get("self_skipped"):
-                entry["self_skipped"] = True
+            for flag in ("self_skipped", "isolation_violation"):
+                if result.get(flag): entry[flag] = True
             entries.append(entry)
         elif ac.get("kind") == "file":
             result = (ac_results or {}).get(ac_id) or {}
@@ -860,47 +863,68 @@ def evidence_entries(
     return entries
 
 
-def evidence_digest(entries: Sequence[Mapping[str, Any]]) -> str:
-    """证据摘要：按 8 个稳定字段排序后取 sha256。
+def _digest(projected: list[dict[str, Any]]) -> str:
+    projected.sort(key=lambda item: json.dumps(
+        item, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    return sha256_hex(canonical_bytes(projected))
 
-    ``output_sha256`` 由 io 层在归一化输出上计算（抹掉耗时、用例数、账本事件数、
-    绝对根路径）；本函数只做排序与规范化，不读时间、不读路径、不读随机量。
-    这是**历史比对键**（不是幂等键：幂等按 ``milestone_id``）；数字折叠是有意的，见 ``content_digest``。
-    ``self_skipped`` 单列进投影：否则"自指跳过"与"启动失败且输出为空"会撞同一个摘要。
-    """
-    projected = [{
-        "kind": _text(entry.get("kind")),
-        "drawing": _text(entry.get("drawing")),
-        "task": _text(entry.get("task")),
-        "id": _text(entry.get("id")),
-        "cmd": entry.get("cmd"),
-        "expect_exit": entry.get("expect_exit"),
-        "actual_exit": entry.get("actual_exit"),
-        "self_skipped": bool(entry.get("self_skipped")),
+
+def legacy_evidence_digest(entries: Sequence[Mapping[str, Any]]) -> str:
+    """Frozen pre-M10 event comparison; never used to mint a new event."""
+    return _digest([{
+        "kind": _text(entry.get("kind")), "drawing": _text(entry.get("drawing")),
+        "task": _text(entry.get("task")), "id": _text(entry.get("id")),
+        "cmd": entry.get("cmd"), "expect_exit": entry.get("expect_exit"),
+        "actual_exit": entry.get("actual_exit"), "self_skipped": bool(entry.get("self_skipped")),
         "output_sha256": entry.get("output_sha256"),
-    } for entry in entries]
-    projected.sort(key=lambda item: json.dumps(
-        item, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
-    return sha256_hex(canonical_bytes(projected))
+    } for entry in entries])
 
 
-def content_digest(entries: Sequence[Mapping[str, Any]]) -> str:
-    """内容摘要：与 ``evidence_digest`` 同字段，但用保留有效数字的 ``content_sha256``。
+def summary_entries(entries: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    fields = ("kind", "scope", "drawing", "task", "id", "ac", "cmd", "case", "status", "executed",
+              "expect_exit", "actual_exit", "expect_code", "actual_code", "actual", "ok",
+              "red_control_flipped", "pair_id", "self_skipped", "isolation_violation", "timeout", "owner", "due_milestone",
+              "code_undeclared", "isolated", "destination", "path", "contains", "expect", "table", "subject", "due",
+              "finding_code", "finding_hash", "review_id", "decision_by", "authorization_seq",
+              "review_grant_seq", "artifact", "conclusion", "review_digest", "rerun_digest", "waiver_seq", "finding",
+              "code", "ruling", "reason", "adjudication_seq", "grant_seq")
+    return [{key: entry[key] for key in fields if key in entry and (key != "actual_code" or entry.get("expect_code"))}
+            for entry in entries]
 
-    公开在 ``check``/``confirm --json`` 的 ``content_digest`` 里，供评审比对；
-    不参与幂等键，因此测试套件增长不会让它和冻结事件打架。
-    """
-    projected = [{
-        "kind": _text(entry.get("kind")),
-        "drawing": _text(entry.get("drawing")),
-        "task": _text(entry.get("task")),
-        "id": _text(entry.get("id")),
-        "cmd": entry.get("cmd"),
-        "expect_exit": entry.get("expect_exit"),
-        "actual_exit": entry.get("actual_exit"),
-        "self_skipped": bool(entry.get("self_skipped")),
-        "content_sha256": entry.get("content_sha256"),
-    } for entry in entries]
-    projected.sort(key=lambda item: json.dumps(
-        item, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
-    return sha256_hex(canonical_bytes(projected))
+
+def finding_hash(item: Mapping[str, Any]) -> str:
+    return sha256_hex(canonical_bytes({k: item.get(k) for k in ("level", "code", "subject", "detail")}))
+def _is_verified_entry(entry: Mapping[str, Any]) -> bool:
+    kind = entry.get("kind")
+    if kind in ("deferred", "evidence_waiver", "ratchet_exception", "gate_adjudication") or entry.get("self_skipped") or entry.get("isolation_violation"): return False
+    if kind in ("setup", "case"): return entry.get("ok") is True and entry.get("executed") is True
+    if kind in ("file", "manual"): return entry.get("actual") is True
+    return kind == "command" and command_passed(entry, entry.get("expect_exit"), entry.get("expect_code") or None)
+def r1_exceptions(tables: Mapping[str, Any]) -> list[dict[str, Any]]:
+    rows = [{"kind": "ratchet_exception", "table": "arch/ratchet.json", "subject": k, "owner": r.get("owner"), "due": r.get("due")}
+            for k, r in sorted((tables["ratchet"]["rows"] or {}).items()) if isinstance(r, Mapping) and "due" in r]
+    return rows + [{"kind": "ratchet_exception", "table": rel, "subject": f"{rel}#{i}", "owner": r.get("owner"), "due": r.get("due")}
+                   for tk, rel in (("layers", "arch/layers-allowlist.json"), ("clock", "arch/clock-allowlist.json"))
+                   for i, r in enumerate(tables[tk]["rows"] or ()) if isinstance(r, Mapping) and "due" in r]
+def format_three_columns(cols: Mapping[str, Any]) -> list[str]:
+    return (["三栏统计：verified {verified} / 性质豁免 {waived} / R1 限期例外 {ratchet_exceptions}".format(**cols["counts"])]
+            + [f"- [性质豁免] {w.get('finding_code')} ({(w.get('finding') or {}).get('subject')}) review={w.get('review_id')} by={w.get('decision_by')} auth_seq={w.get('authorization_seq')} waiver_seq={w.get('waiver_seq')}" for w in cols.get("waived") or ()]
+            + [f"- [R1 例外] {r.get('table')} {r.get('subject')} owner={r.get('owner')} due={r.get('due')}" for r in cols.get("ratchet_exceptions") or ()])
+def three_column_report(summary: Sequence[Mapping[str, Any]], waived: Sequence[Mapping[str, Any]],
+                        ratchet_exceptions: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    verified = [dict(entry) for entry in summary if _is_verified_entry(entry)]
+    w_list, r_list = [dict(item) for item in waived], [dict(item) for item in ratchet_exceptions]
+    return {"verified": verified, "waived": w_list, "ratchet_exceptions": r_list,
+            "counts": {"verified": len(verified), "waived": len(w_list), "ratchet_exceptions": len(r_list)}}
+DIGEST_BASIS = "decision@2"
+def decision_summary(entries: Sequence[Mapping[str, Any]], columns: Mapping[str, Any],
+                     adjudicated: Sequence[Mapping[str, Any]] = ()) -> list[dict[str, Any]]:
+    return summary_entries([*entries, *columns["waived"], *columns["ratchet_exceptions"], *adjudicated])
+def historical_digest_basis(stored: str | None, current: str, legacy: str | None) -> str | None:
+    return DIGEST_BASIS if stored == current else "legacy" if stored is not None and stored == legacy else None
+
+def evidence_digest(entries: Sequence[Mapping[str, Any]], findings: Sequence[Mapping[str, Any]] = ()) -> str:
+    """Versioned decision facts only; command output and path text remain forensic."""
+    return _digest([{"basis": DIGEST_BASIS}, *summary_entries(entries), *(
+        {key: item.get(key) for key in ("level", "gap", "code", "subject")}
+        for item in findings)])

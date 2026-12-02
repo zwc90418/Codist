@@ -6,10 +6,13 @@ import re
 from graphlib import CycleError, TopologicalSorter
 from typing import Any, Mapping, Sequence
 
+from .canonical import content_hash
 from .deferred_resume import lifecycle_owner
 
 PLAN_SCHEMA = "codist/plan-milestones@2"
 ID_PATTERN = re.compile(r"^(?P<prefix>[A-Za-z]*-?)(?P<number>\d+)$")
+MILESTONE_ID_RE, HEX64_RE = re.compile(r"M[0-9]{1,2}[A-Z]?"), re.compile(r"[0-9a-f]{64}")
+CLOSED_ENVELOPE_KEYS = frozenset({"v", "seq", "event_id", "type", "at", "actor", "object", "cause_seq", "payload", "prev_hash", "hash"})
 ORIGIN_LABELS = {"user": "用户", "inferred": "推断"}
 
 
@@ -429,13 +432,8 @@ def _requirement_state(
 
 
 def requirement_rows(
-    prd: dict[str, Any],
-    *,
-    prd_ok: bool,
-    current: str | None,
-    req_owner: dict[str, list[str]],
-    active_tasks: set[str],
-    editorial: dict[str, Any],
+    prd: dict[str, Any], *, prd_ok: bool, current: str | None,
+    req_owner: dict[str, list[str]], active_tasks: set[str], editorial: dict[str, Any],
 ) -> list[dict[str, Any]]:
     short_map = editorial.get("requirement_short") or {}
     milestone_map = editorial.get("requirement_milestone") or {}
@@ -451,14 +449,9 @@ def requirement_rows(
                 "short": short_map.get(req_id, item.get("statement")),
                 "origin": ORIGIN_LABELS.get(item.get("origin"), item.get("origin")),
                 "milestone": milestone_map.get(req_id, "未定"),
-                "milestone_display": display_map.get(
-                    req_id, milestone_map.get(req_id, "未定")
-                ),
+                "milestone_display": display_map.get(req_id, milestone_map.get(req_id, "未定")),
                 "state": _requirement_state(
-                    prd_ok=prd_ok,
-                    current=current,
-                    covering=covering,
-                    active_tasks=active_tasks,
+                    prd_ok=prd_ok, current=current, covering=covering, active_tasks=active_tasks
                 ),
                 "delivery": delivery_override.get(req_id, " ".join(covering) or "—"),
                 "acceptance": list(item.get("acceptance") or []),
@@ -467,41 +460,61 @@ def requirement_rows(
     return rows
 
 
+def closed_milestones(events: list[dict[str, Any]]) -> tuple[dict[str, dict[str, Any]], list[tuple[dict[str, Any], bool]]]:
+    """从事件流水折叠已验证的 ``milestone.closed``，校验前序哈希链与封套；无效项记入拒绝清单。"""
+    last_idx = max((i for i, e in enumerate(events) if isinstance(e, dict) and e.get("type") == "milestone.closed"), default=-1)
+    if last_idx < 0: return {}, []
+    closed, invalid, chain_ok, exp_prev = {}, [], True, "0" * 64
+    for idx, event in enumerate(events[:last_idx + 1]):
+        ev_hash = event.get("hash") if isinstance(event, dict) else None
+        step_ok = (
+            isinstance(event, dict) and event.get("seq") == idx + 1 and event.get("prev_hash") == exp_prev
+            and isinstance(ev_hash, str) and HEX64_RE.fullmatch(ev_hash) is not None
+            and content_hash({k: v for k, v in event.items() if k != "hash"}) == ev_hash
+        )
+        chain_ok, exp_prev = chain_ok and step_ok, (ev_hash if step_ok else "")
+        if not isinstance(event, dict) or event.get("type") != "milestone.closed":
+            continue
+        payload, actor, obj = event.get("payload"), event.get("actor"), event.get("object")
+        valid = (
+            chain_ok and set(event) == CLOSED_ENVELOPE_KEYS and event.get("v") == 1
+            and isinstance(event.get("event_id"), str) and bool(event["event_id"].strip())
+            and isinstance(event.get("at"), str) and bool(event["at"].strip())
+            and (event.get("cause_seq") is None or (type(event.get("cause_seq")) is int and event["cause_seq"] >= 1))
+            and isinstance(actor, dict) and actor.get("role") == "validator"
+            and isinstance(payload, dict) and set(payload) == {"milestone_id", "evidence_digest"}
+            and isinstance(payload["milestone_id"], str) and MILESTONE_ID_RE.fullmatch(payload["milestone_id"]) is not None
+            and isinstance(payload["evidence_digest"], str) and HEX64_RE.fullmatch(payload["evidence_digest"]) is not None
+            and isinstance(obj, dict) and obj.get("kind") == "milestone" and obj.get("id") == payload["milestone_id"]
+        )
+        if valid:
+            closed[payload["milestone_id"]] = event
+        else:
+            invalid.append((event, chain_ok))
+    return closed, invalid
+
+
 def milestone_rows(
-    editorial: dict[str, Any],
-    requirements: list[dict[str, Any]],
-    drawings: list[dict[str, Any]],
-    active: dict[str, Any] | None,
+    editorial: dict[str, Any], requirements: list[dict[str, Any]],
+    drawings: list[dict[str, Any]], active: dict[str, Any] | None,
+    closed: Mapping[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    rows = []
+    rows, closed_map = [], closed or {}
     for spec in editorial.get("milestones") or []:
         milestone_id = spec.get("id")
         owned = [row for row in requirements if row["milestone"] == milestone_id]
         acs = [ac for row in owned for ac in row["acceptance"]]
-        drawing = next(
-            (
-                row
-                for row in drawings
-                if row["milestone"] == milestone_id and row["registered"]
-            ),
-            None,
+        drawing = (active if active is not None and active["milestone"] == milestone_id
+                   else next((row for row in drawings if row["milestone"] == milestone_id and row["registered"]), None))
+        status = (
+            "已收口" if milestone_id in closed_map
+            else spec["status"] if spec.get("status")
+            else "当前实施" if active is not None and active["milestone"] == milestone_id
+            else "已注册" if drawing is not None else "未出图"
         )
-        if spec.get("status"):
-            status = spec["status"]
-        elif drawing is not None:
-            status = "当前实施" if active is not None and drawing is active else "已注册"
-        else:
-            status = "未出图"
-        rows.append(
-            {
-                "id": milestone_id,
-                "scope": spec.get("scope"),
-                "drawing": f"{drawing['id']} rev{drawing['revision']}" if drawing else "无",
-                "reqs": len(owned),
-                "acs": len(acs),
-                "status": status,
-            }
-        )
+        rows.append({"id": milestone_id, "scope": spec.get("scope"),
+                     "drawing": f"{drawing['id']} rev{drawing['revision']}" if drawing else "无",
+                     "reqs": len(owned), "acs": len(acs), "status": status})
     return rows
 
 
@@ -512,36 +525,23 @@ def fold(
     editorial, gaps = editorial_inputs
     prd_ok = (prd.get("prd_id"), prd.get("revision")) in registered_prd(events)
     tables = drawing_table(drawings, registered_drawings(events), events)
+    closed, invalid_closed = closed_milestones(events)
     activated = task_ids(events, "task.activated")
-    incomplete = (row for row in tables if row["registered"]
+    incomplete = (row for row in tables if row["registered"] and row["milestone"] not in closed
                   and any(task.get("task_id") not in row["accepted"] for task in row["tasks"]))
     active = next(incomplete, None)
     accepted = active["accepted"] if active else set()
     current = current_task(active, accepted)
     ac_owner, req_owner = owners(drawings)
     active_tasks = {task.get("task_id") for task in (active["tasks"] if active else [])}
-    requirements = requirement_rows(
-        prd,
-        prd_ok=prd_ok,
-        current=current,
-        req_owner=req_owner,
-        active_tasks=active_tasks,
-        editorial=editorial,
-    )
-
+    requirements = requirement_rows(prd, prd_ok=prd_ok, current=current, req_owner=req_owner,
+                                    active_tasks=active_tasks, editorial=editorial)
     return {
-        "prd": prd,
-        "prd_registered": prd_ok,
-        "drawings": tables,
-        "active": active,
+        "prd": prd, "prd_registered": prd_ok, "drawings": tables, "active": active,
         "current_task": current,
-        "tasks": task_rows(
-            active, current=current, accepted=accepted, activated=activated
-        ),
-        "requirements": requirements,
-        "ac_owner": ac_owner,
-        "accepted": accepted,
-        "milestones": milestone_rows(editorial, requirements, tables, active),
-        "gaps": gaps,
-        "editorial": editorial,
+        "tasks": task_rows(active, current=current, accepted=accepted, activated=activated),
+        "requirements": requirements, "ac_owner": ac_owner, "accepted": accepted,
+        "milestones": milestone_rows(editorial, requirements, tables, active, closed),
+        "closed_milestones": closed, "invalid_closed": invalid_closed,
+        "gaps": gaps, "editorial": editorial,
     }

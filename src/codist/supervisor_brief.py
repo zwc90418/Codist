@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Iterator, Literal
 from zoneinfo import ZoneInfo
 
-from . import codes, supervisor_budget, supervisor_queue
+from . import codes, gate_adjudication, supervisor_budget, supervisor_queue
 from .canonical import sha256_hex
 
 BRIEFS_DIR, BRIEF_TZ = Path("dispatch") / "briefs", ZoneInfo("Asia/Shanghai")
@@ -64,6 +64,8 @@ class BriefIntent: trigger: str; status: str; next_step: str; registered_at: str
 class BriefContext:
     closed_drawings: tuple[str, ...] = (); accepted_tasks: tuple[str, ...] = ()
     active_drawing: str | None = None; pending_drawings: tuple[str, ...] = (); decisions: tuple[BriefDecision, ...] = ()
+    gate_todos: tuple[dict[str, Any], ...] = (); gate_escalations: tuple[dict[str, Any], ...] = ()
+    rubric_calibrations: tuple[dict[str, Any], ...] = ()
 @dataclass(frozen=True, slots=True)
 class BriefReceipt: path: str; date: str; sequence: int; trigger: str; line_count: int; sha256: str; at: str
 
@@ -189,7 +191,14 @@ def extract_context(
             decisions.append(BriefDecision(seq, str(etype), _extract_reason(ev), obj.get("id") if isinstance(obj.get("id"), str) else None))
     decisions.sort(key=lambda item: (item.seq, item.event_type))
     resolved_active = active_drawing if active_drawing is not None else (facts.active.drawing_id if facts.active is not None else None)
-    return BriefContext(tuple(sorted(facts.closed.keys())), tuple(sorted(accepted)), resolved_active, tuple(str(i) for i in pending_drawings if str(i).strip()), tuple(decisions))
+    gate_todos = tuple(gate_adjudication.gate_wrong_todos(filtered, at=cutoff))
+    gate_escalations = tuple(gate_adjudication.brief_escalations(filtered, at=cutoff))
+    calibrations = tuple(gate_adjudication.rubric_calibrations(filtered, at=cutoff))
+    return BriefContext(
+        tuple(sorted(facts.closed.keys())), tuple(sorted(accepted)), resolved_active,
+        tuple(str(i) for i in pending_drawings if str(i).strip()), tuple(decisions),
+        gate_todos, gate_escalations, calibrations,
+    )
 
 
 def render_brief(intent: BriefIntent, context: BriefContext, *, at: datetime, sanitize: bool = True) -> str:
@@ -205,7 +214,12 @@ def render_brief(intent: BriefIntent, context: BriefContext, *, at: datetime, sa
     active_text = clean(context.active_drawing, 40) if context.active_drawing else "无"
     pending_text = "、".join(clean(d, 40) for d in context.pending_drawings) if context.pending_drawings else "无"
     status_line = clean(intent.status, 180) + (f"; {clean(intent.detail, 120)}" if intent.detail else "")
-    ordered = sorted({(i.seq, i.event_type): i for i in (*context.decisions, *intent.extra_decisions)}.values(), key=lambda i: (i.seq, i.event_type))
+    adj_items = (
+        *(BriefDecision(max(e["adjudication_seqs"]), "gate.escalation", f"升级：{e['code']} gate_wrong 累计 {e['count']} 次 (owner={e['owner']} due={e['due']})", e["code"]) for e in context.gate_escalations),
+        *(BriefDecision(t["adjudication_seq"], "gate.todo", f"待办：{t['code']} owner={t['owner']} due={t['due']} {t['reason']}", t["artifact_ref"]) for t in context.gate_todos),
+        *(BriefDecision(c["adjudication_seq"], "rubric.calibration", f"校准：{c['code']} review_wrong {c['reason']}", c["artifact_ref"]) for c in context.rubric_calibrations),
+    )
+    ordered = sorted({(i.seq, i.event_type): i for i in (*context.decisions, *intent.extra_decisions, *adj_items)}.values(), key=lambda i: (0 if i.event_type == "gate.escalation" else 1, i.seq, i.event_type))
     header = [
         f"# 督导简报 {day}（{stamp}）", f"- 触发类型：{intent.trigger}",
         f"- 1. 当期完成：图纸 {len(context.closed_drawings)} 张（{closed_text}）；accepted 任务 {acc_part}",

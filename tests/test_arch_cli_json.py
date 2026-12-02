@@ -71,10 +71,10 @@ class ArchCliJsonTest(unittest.TestCase):
                     else:
                         self.assertTrue(result.stdout.startswith(b"E_ARCH_CLOCK_STRUCTURE src/codist/clock.py:"))
 
-    def test_valid_arch_outputs_two_json_keys(self) -> None:
+    def test_valid_arch_outputs_exact_json_keys(self) -> None:
         result = self.run_fixture("--json")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(json.loads(result.stdout), {"findings": [], "warnings": []})
+        self.assertEqual(json.loads(result.stdout), {"arch.line_limit": 400, "findings": [], "warnings": []})
 
     def test_uncalibrated_budget_warns_without_blocking(self) -> None:
         self.block["drivers"][0]["calibrated"] = False

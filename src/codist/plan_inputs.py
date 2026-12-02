@@ -13,6 +13,8 @@ from .plan_model import fold
 
 PRD_PATTERN = re.compile(r"```codist-prd\s*\n(.*?)\n```", re.S)
 DRAWING_PATTERN = re.compile(r"```codist-drawing\s*\n(.*?)\n```", re.S)
+ARCH_DEBT_TABLES = {"layers": ("arch/layers-allowlist.json", list), "clock": ("arch/clock-allowlist.json", list),
+                    "ratchet": ("arch/ratchet.json", dict)}
 
 
 def read_milestone_json(root: str | Path = ".") -> Any:
@@ -90,14 +92,13 @@ def _load_json_table(path: Path, expected_type: type) -> dict[str, Any]:
 
 
 def load_debt_tables(root: str | Path = ".") -> dict[str, Any]:
-    """加载三张 ARCH 侧例外表与 ``drawings/RUN-DEBT.json``，供 ``closure`` 统一判逾期。"""
-    base = Path(root)
-    return {
-        "layers": _load_json_table(base / "arch" / "layers-allowlist.json", list),
-        "clock": _load_json_table(base / "arch" / "clock-allowlist.json", list),
-        "ratchet": _load_json_table(base / "arch" / "ratchet.json", dict),
-        "run_debt": run_debt.load(base),
-    }
+    return {**{key: _load_json_table(Path(root) / path, shape) for key, (path, shape) in ARCH_DEBT_TABLES.items()},
+            "run_debt": run_debt.load(root)}
+
+
+def load_close_debt_snapshot(root: Path, supplements: Mapping[str, str]) -> dict[str, Any]:
+    """读取收口债 JSON 表，保留既有三张 ARCH 例外表与 RUN-DEBT 的读盘口径。"""
+    return {**load_debt_tables(root), **{key: _load_json_table(root / path, dict) for key, path in supplements.items()}}
 
 
 def load_registered_arch(
@@ -200,8 +201,7 @@ def _basis_str(value: Any) -> str:
 def apply_replay_basis(tasks: list[dict[str, Any]], root: str | Path, milestone: str) -> list[dict[str, Any]]:
     """就地改写 L1 输入：被承接的任务出列，红门补一条同命令、``expect_exit=0`` 的绿灯。
 
-    判据（:mod:`codist.closure_model`）一行不改：补出来的绿灯走的是既有的红转绿配对通道，
-    投影里能看到 ``<门>.basis``。
+    补出来的绿灯走 ``closure_model`` 的既有红转绿配对通道，投影可见 ``<门>.basis``。
     """
     basis = read_replay_basis(root, milestone)
     if not basis:
