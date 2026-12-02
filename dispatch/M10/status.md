@@ -2698,3 +2698,20 @@ T19 只改了 `closure._collect` 让 staged 副本补一个空 `run/`，并加�
 
 **并行**：DRW-0056/T02（doc_review）与 DRW-0059/T01（supervisor_bundle）在跑，写集与 0058 修复不相交。
 DRW-0060/T01 仍等 0058 定案（共享 `ledger_shapes`/`ledger_store`）。
+
+
+## 2026-12-02T12:45 DRW-0058/T01 受理（调查后修复，r15→r18 收敛 pass）
+
+**受理**：`task.completed` 1637 / `task.accepted` 1638，review=`dispatch/DRW-0058/T01/astra-r18.md`。
+
+**我复跑的证据**：`tests.test_m10_gate_consistency` 2/2、`closure_replay_basis` 11/11、`closure_idempotent` 20/20、`event_payload_shapes`、`submit_review_report` 全 0；行数 closure_policy 400/400、closure 1503/1513、closure_model 922/936、ledger_core 1106/1106、submit 719/726、ledger_shapes 605/605。
+
+**修复要点（按 `dispatch/M10/investigation-gate-consistency.md`）**：
+1. 删掉运行时 test-id 采集（`UNITTEST_RUN_SCRIPT`、`-c` 包装、`parse_collected_*`、`_legacy_broad_green_pair` 及实现耦合断言），恢复原生 `-m unittest` 收口；**不再**按模块名猜包含关系。
+2. `extract_task_bases` 坐标规范化：seq 338 的 `DRW-0023/T01` 归一后正确识别为已受理，全量 99 条 `task.accepted` 0 双图号；11 类冲突反例全部落 `unaccepted`。
+3. `evaluate_red_flip` 历史栏缩回：只有可定位的 `legacy@1` 受理依据 + 干净退出记录才输出 `historical_basis` 说明，**不授予红绿配对**；永久负例优先拒绝；不再由任意绿步或今日套件包含关系假绿。
+4. A1/A2 保留：六键加性 `basis`、`E_LEDGER_SCHEMA` 与 `E_FIELD_OUT_OF_RANGE` 分离、两栏 + 旧三栏/旧摘要并存。
+
+**注意**：复核期间 `arch check` 一度因**另一条在施线**（DRW-0056/T02）的 `review_checks.py` 1817→1875 超预算而红；与 0058 的写集无关，0058 自身四组回归与 gate 全绿。0056/T02 的该净增若在回执时仍超预算，按图纸「净增 ≤0」拒收并要求把逻辑挪进 `doc_review.py`。
+
+**排队**：T02（A3/A4/A6）已激活（1639），等一条施工线腾出再派；DRW-0060/T01 同理。
