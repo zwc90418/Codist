@@ -2674,3 +2674,27 @@ T19 只改了 `closure._collect` 让 staged 副本补一个空 `run/`，并加�
 **处置（按操作员授权的方法）**：已派独立调查（`gpt-6.2-astra` high 只读，作业 `pwsh-48e1818972cd45be`）：① T01 是否真需要运行时采集，还是把 c3 判据提前塞进了 T01；② c3 能否只靠 `task.accepted.basis.red_refs` + 图纸 `steps[].run`（cmd/intent/expect_exit）静态配对；③ 现有 c1/c2 是否另有真缺陷；④ 最小可评审通过的 T01 交付与 T02 题面修正；⑤ 删掉采集后的伪配对失败模式。调查结论出来前**不派 DRW-0058 的修复 worker、不受理 T01**。
 
 **并行**：DRW-0059/T01 已派工（agy，作业 `pwsh-c1e6add113ca4ca3`；`supervisor_bundle` + `supervisor_wake` 净增 ≤0，与 0056/T02、0058 的写集不相交）。DRW-0060/T01 仍排队——它与 0058 的修复共享 `ledger_shapes.py`/`ledger_store.py`，等 0058 定案后再派。
+
+
+## 2026-12-02T12:20 DRW-0058/T01 调查裁定：撤掉运行时 test-id 采集 + 修历史坐标
+
+**调查结论**（`dispatch/M10/investigation-gate-consistency.md`，astra 只读）：
+
+1. **T01 不需要运行时 test-id 采集**。采集器（`UNITTEST_RUN_SCRIPT` + `-c` 包装 + `parse_collected_*`）不是 c3 的实现，
+   而是为了撑一个自行扩大的 `legacy@1` 历史判据；零用例退出码、选例等价、实例重绑等 P2 都是这项额外承诺带来的回归面。
+2. **c3 的最小判据**：静态配对键 =（已钉图纸版本/哈希、任务坐标、同一窄断言命令），`intent` 是红/绿两个互补角色；
+   执行真伪由**既有派发收据**（`_verify_red_evidence`）证明，不靠今天重跑采 ID。注意 `intent` 在 `step` 上、不在 `run` 内，
+   现有 `_l1_inputs` 投影不带它，T02 接线时必须显式传。
+3. **实锤缺陷（与采集无关）**：`closure_policy.extract_task_bases` 把 `payload.task_id="DRW-0023/T01"` 拼成
+   `DRW-0023/DRW-0023/T01`，历史栏查 `DRW-0023/T01` → 已受理历史会被误报未受理（seq 338 形状可离线复现）。
+4. `evaluate_red_flip` 历史分支仍可假绿（红步 ID 在 `red_refs` + 任务里任意绿步即翻绿，正例竟是 `python -c pass`）。
+
+**修法**（已按调查逐条写进修复合同）：删执行器替换与采集辅助、恢复原生 `-m unittest`；保留 A1 与双策略分发；
+规范化任务键并修归属核对；历史栏只在能定位旧规则与受理依据时解释；测试按「删实现断言、留业务断言」处理，
+本轮新增的采集器专属断言可删，AC-221 的业务断言一字不删。
+
+**派工**：修复 worker（agy，作业 `pwsh-fa6b788d99d449e4`），自评审从 `astra-r15` 起算。修完我按调查给的
+四组回归 + C-01/C-02 + `arch check` 复跑，再决定受理。
+
+**并行**：DRW-0056/T02（doc_review）与 DRW-0059/T01（supervisor_bundle）在跑，写集与 0058 修复不相交。
+DRW-0060/T01 仍等 0058 定案（共享 `ledger_shapes`/`ledger_store`）。

@@ -1,0 +1,42 @@
+**结论：T01 不需要采集运行时 test ID。应撤掉包装器，但不能只删包装器就验收。** `AC-221/c1` 要求受理时钉规则版本，`c2` 要求同一份收口证据按历史、当前策略分别判定；“同任务、同断言的一次修前红和一次修后绿”是 `c3`。注册图纸把这条分界写进了 C-02 的预期，而不只是写在说明里。另有一个与采集完全无关、能用真实账本复核的 T01 缺陷：历史任务键会被拼成双图号。`prd/PRD-0001.md:6730`、`drawings/DRW-0058.md:116`、`drawings/DRW-0058.md:322`、`ledger/current.jsonl:338`、`src/codist/closure_policy.py:218`
+
+### 1. 十三轮为什么不收敛
+
+- **不是十三轮都只在挑测试身份。** R1 的三个 P1 是受理依据不可信；R2 仍发现已激活但未验证的新版本可以无基受理；R3 才记录这些问题已修、余下问题集中到历史宽套件。因此要撤的是后来的采集路线，不能连带回滚前两轮有效的 c1 修复。`dispatch/DRW-0058/T01/astra-r1.md:4`、`dispatch/DRW-0058/T01/astra-r2.md:4`、`dispatch/DRW-0058/T01/astra-r3.md:4`
+- **更准确地说，采集器不是当前 c3 的实现，而是为一个自行扩大的 c2 历史判据服务。** 当前策略遇到同命令绿步就返回；只有 `legacy@1` 走 `red_ids <= green_ids`。但为满足这一个历史分支，执行层把收口中符合条件的原生 `-m unittest` 普遍换成 `-c` 包装入口。评审不得不同时检查“宽套件真包含目标”与“包装后仍等价于原命令”。零用例退出码、选例、实例重绑都是这项额外承诺带来的真实回归面。`src/codist/closure_policy.py:295`、`src/codist/closure_policy.py:279`、`src/codist/closure.py:654`、`src/codist/closure.py:690`、`dispatch/DRW-0058/T01/astra-r8.md:4`、`dispatch/DRW-0058/T01/astra-r13.md:9`
+- **历史受理事实和今天的测试集合是两种证据。** M9 原记录明说：当时受理按绿门覆盖红门模块放行，收口按同命令配对，后来又单独复验了原红命令。今天运行套件得到的 ID 既不能证明当年的执行，也不是解释当年规则的必要条件。反过来，也不能把“当年受理过”写成“今天这个宽套件实际跑了目标断言”。`docs/closure/replay-basis/M9.json:7`、`docs/closure/replay-basis/M9.json:18`、`docs/M10-BACKLOG.md:35`、`drawings/DRW-0058.md:31`
+
+R14 文件实测为 0 字节，目录里没有 `report.md` 或 `blocked.md`；**退出原因不确定，空输出不是 pass**。未获 pass 应交 `blocked.md`。本调查未改文件、未写账本、未跑测试；题给的两项通过不是本次重新执行的结果。`dispatch/DRW-0058/T01/astra-r14.md`（空文件，无行号）、`dispatch/DRW-0058/T01/prompt.md:61`
+
+### 2. c3 的最小正确判据与风险
+
+**可以静态识别“要配哪两个步骤”，不能静态证明“两次运行确实一红一绿”。** 建议采用“窄命令标识断言，既有收据证明执行”，而不是测试 ID 采集。配对键是**已钉图纸版本/哈希、完整任务坐标、同一窄断言命令**；`intent` 是红、绿两个互补角色，不是两边必须相等的键。还有一个接线细节：`intent` 在 `step` 上，不在 `run` 内；现有 `_l1_inputs` 投影只带 `cmd/expect_exit/expect_code`，T02 必须显式传它。`drawings/DRW-0058.md:16`、`src/codist/drawing_checks.py:483`、`src/codist/closure.py:206`、`src/codist/closure.py:219`
+
+| 证据 | 足以证明什么 | 不能接受的替代 |
+|---|---|---|
+| 修前红 | 在受理绑定的派发与收据里定位红步；核对命令、预期的非零实际退出、输出摘要和修前记录。已有 `_verify_red_evidence` 检查这些条件，督导确实调用它。`src/codist/worker_receipt.py:381`、`src/codist/supervisor_wake.py:299` | `red_refs=["C-01"]` 只是图纸步骤引用，不是失败收据；不能拿修后复跑倒推修前失败。`src/codist/closure_policy.py:123` |
+| 修后绿 | 同任务同窄断言的绿步骤，`intent=green`、预期和实际均为 0，运行未跳过、未隔离失败，证据可定位；带 `expect_code` 的永久负例不得翻绿。`drawings/DRW-0058.md:16`、`src/codist/supervisor_wake.py:306`、`src/codist/closure_policy.py:293` | 两条声明不是两次执行。收口会按命令串缓存结果，两个步骤可能引用同一次修后执行。`src/codist/closure.py:665`、`src/codist/closure.py:764` |
+| 同一断言 | 接受可识别的单一精确测试方法或有明确身份的单断言命令；同一红证据不能被多次消费成独立红绿对。无法确定时留缺口。`drawings/DRW-0058.md:16`、`drawings/DRW-0058.md:323` | 同模块、同类、`discover`、多目标、过滤器、同名步骤跨图或跨版，都不是断言相等。即使两边命令字符串完全相同，若它们都是整套件，也不成立。`src/codist/closure_policy.py:262`、`tests/test_m10_gate_consistency.py:894` |
+
+**仍会放过哪些伪配对？** 若只比静态三元组，会放过：没有修前执行却声明为红；导入或环境错误而非目标断言失败；空跑、跳过或无关分支返回 0；同名方法换了断言体、夹具或输入；一项方法含多个断言，红绿命中不同断言；旧派发或旧版本的 `C-01` 被新版本复用。收据与版本绑定能排除其中一部分，不能证明任意 Python 方法的语义没有变化。对后者应审核测试差异，或要求受控的单断言探针；不把它承诺成通用运行时身份证明。`src/codist/worker_receipt.py:385`、`src/codist/worker_receipt.py:394`、`tests/test_m10_gate_consistency.py:683`、`tests/test_m10_gate_consistency.py:894`、`dispatch/DRW-0058/T01/astra-r8.md:4`
+
+**若将来真的需要执行 ID：** 对明确采用受控 runner 的探针，可用 `TextTestRunner(resultclass=...)`，在 `TestResult.startTest(test)` 记 `test.id()`，用 `addSuccess/addFailure/addError/addSkip` 等区分结果；不能把“开始”当“通过”。这是公开接缝，无需改写 `TestProgram` 或 `_callTestMethod`。它证明的是 runner 收到了哪个测试对象的什么结果，不证明该对象内部运行了哪条断言。预遍历 `suite` 只得到计划集合；解析 `-v` 虽便宜，但文本由 `str(test)`、描述和输出格式组成，只宜诊断，不宜作门禁。T02 不必选这三条路中的任何一条。`src/codist/closure_policy.py:31`、`src/codist/closure_policy.py:33`。([raw.githubusercontent.com](https://raw.githubusercontent.com/python/cpython/3.12/Lib/unittest/result.py))
+
+### 3. c1/c2 现实现的判定
+
+| 检查点 | 判定与证据 |
+|---|---|
+| 六键、加性、错误码 | **基本满足。** 六键闭集、正整数版本且拒绝布尔、两个小写 64 位摘要、非空派发 ID、无重复的引用数组都有校验；新受理按已验证图纸提取引用并钉当前策略。账本只新增可选 `basis`；显式非法 basis 报 `E_LEDGER_SCHEMA`，未知收口策略报 `E_FIELD_OUT_OF_RANGE`。这两条错误码不要合并。`src/codist/closure_policy.py:61`、`src/codist/closure_policy.py:90`、`src/codist/closure_policy.py:193`、`src/codist/ledger_shapes.py:150`、`src/codist/ledger_core.py:433`、`src/codist/ledger_core.py:462`、`src/codist/closure_policy.py:317` |
+| 无基兼容与正式落账 | **要区分三件事。** 旧无基事件可读是契约；完全没有图纸生命周期、调用方也没显式钉基时，服务仍可能返回无 basis 的 `accepted`，这是已保留的旧夹具兼容路径，不是正式新受理成功钉基的证明；真实督导目前取了 `accept_code` 返回值，却没有把 basis 传给 `task.accepted`。最后一项由注册图纸明文顺延，不应让 T01 越界改督导，也不能宣称已端到端上线。`src/codist/closure_policy.py:187`、`tests/test_m10_gate_consistency.py:359`、`src/codist/submit.py:717`、`src/codist/supervisor_wake.py:317`、`src/codist/supervisor_wake.py:323`、`drawings/DRW-0058.md:42` |
+| `extract_task_bases` | **有实锤缺陷。** seq 338 的 `drawing_id="DRW-0023"`、`task_id="DRW-0023/T01"`，当前代码生成 `DRW-0023/DRW-0023/T01`，历史栏查的却是 `DRW-0023/T01`。该历史截点会把已受理误报为未受理；后续裸 `T01` 事件能遮住错误，但不能修正旧截点。先规范化裸号/全号，再核对 object、payload 归属；冲突不得作为通过证据。`ledger/current.jsonl:338`、`ledger/current.jsonl:351`、`src/codist/closure_policy.py:218`、`src/codist/closure_policy.py:354`、`src/codist/plan_model.py:58` |
+| 两栏输出与旧出口 | **框架满足。** 同一份 `inputs/results` 进入真实 L1，历史按受理策略、当前统一按当前策略；未受理与历史无基有独立状态；严格模式不可达 AC 同时入两栏。JSON 和文本均输出，旧三栏和旧摘要仍单独计算。这里是两栏 **L1 判定**，不是两次执行，也不是整项里程碑已关闭。`src/codist/closure_policy.py:349`、`src/codist/closure_policy.py:358`、`src/codist/closure_policy.py:372`、`src/codist/closure.py:1210`、`src/codist/closure.py:1230`、`src/codist/closure.py:1274`、`src/codist/closure.py:1317` |
+| `evaluate_red_flip` | **历史栏仍可假绿，删采集器本身修不好。** 即使版本、哈希都相符，现在只要红步 ID 在 `red_refs` 且任务里有任意预期为 0 的步骤，就返回 `pair_id=None` 的历史翻绿。现成正例的绿步竟是 `python -c pass`。这可以说明“受理时记过该红步”，不能说明“找到了配对绿证据”。另一条同命令分支是原有收口口径，不应冒称已经实现 c3。`src/codist/closure_policy.py:262`、`src/codist/closure_policy.py:303`、`tests/test_m10_gate_consistency.py:131`、`tests/test_m10_gate_consistency.py:477`、`src/codist/closure_model.py:15` |
+
+### 建议的修法（T01 立刻可执行）
+
+1. **删执行器替换，恢复原命令。** 在 `src/codist/closure.py:685` 撤掉记录用临时目录、环境变量、`-c` 替换和 ID 回读；保留原生收口 unittest 路径、既有隔离、超时、退出码和收据。在 `src/codist/closure_policy.py:25` 删除 `UNITTEST_RUN_SCRIPT`；删除 `_valid_test_tag`、`_valid_collected_ids`、两个 `parse_collected_*`、`_legacy_broad_green_pair` 及只为它服务的辅助函数。**不要**改成按模块名猜包含关系。`src/codist/closure.py:654`、`src/codist/closure.py:710`、`src/codist/closure_policy.py:226`、`src/codist/closure_policy.py:266`
+2. **留 A1、留双策略分发，修历史坐标。** 保留 `build_acceptance_basis`、`validate_acceptance_basis`、图纸与收据绑定、账本薄接线，以及 `resolve_policy`、`evaluate_two_columns`、`format_two_columns`。修 `extract_task_bases`，用 seq 338 形状做离线回归，另测裸号、全号、归属冲突、真正未受理。版本或哈希不同的旧引用不能给当前步骤背书。`src/codist/closure_policy.py:153`、`src/codist/closure_policy.py:212`、`src/codist/closure_policy.py:317`、`tests/test_m10_gate_consistency.py:894`
+3. **把 `evaluate_red_flip` 缩回有依据的规则。** 当前栏暂保既有同任务同命令规则及永久负例优先拒绝；历史栏能定位旧规则和对应受理依据时才按旧规则解释，并标清依据。单有 `red_refs`、任意绿步或今天的套件包含关系，一律不授予“已配对”。T01 不提前拆 `apply_replay_basis`，原有匹配项仍走可见的 `C-01.basis`，原有命令失配仍报缺口。**不确定**所有无基老任务的宽套件都曾按何规则放行；没有依据，不补造历史通过。`src/codist/closure_model.py:15`、`src/codist/closure_policy.py:293`、`src/codist/plan_inputs.py:220`、`tests/test_closure_replay_basis.py:104`、`tests/test_closure_replay_basis.py:119`
+4. **测试按“删实现断言，留业务断言”处理。** 保留 C-01/C-02 两个方法名、真实受理与收口入口、未知策略、未受理、跨版、永久负例、不可达 AC、旧摘要及 JSON/文本断言。删除只检查包装器内部 tag、记录格式、绑定恢复的新增测试；“不相干的绿不能让历史栏通过”“零用例不得被包装成绿”等回归意图保留为黑盒断言。两栏差异正例改用**可定位的历史受理依据**，不靠 `python -c pass`。若“不删既有断言”被解释为连本轮新增的“必须产出 `collected_test_ids`”也不可替换，那它与删采集器直接矛盾，应报 `blocked`，不能偷偷删断言换绿。`drawings/DRW-0058.md:232`、`tests/test_m10_gate_consistency.py:492`、`tests/test_m10_gate_consistency.py:529`、`tests/test_m10_gate_consistency.py:923`、`tests/test_m10_gate_consistency.py:966`、`tests/test_m10_gate_consistency.py:1008`
+5. **T02 不改注册题面，补清派工判据。** `gate_pairing.pair_red_green` 做窄断言识别并消费已核实的修前红与修后绿；`check_authoring_negatives` 对 `@7+` 在编写期阻断坏负例；c5 删除 replay-basis **代码**、不动历史文件。明确禁止用运行时集合包含作配对，也不允许用静态同名作执行证明。T03 与本修法无关。`drawings/DRW-0058.md:322`、`drawings/DRW-0058.md:333`、`drawings/DRW-0058.md:344`、`drawings/DRW-0058.md:41`
+6. **按小门禁交付，不承诺未验证的 pass。** 现树按物理行两种读法复核：`closure_policy 398/400`、`closure 1513/1513`、`closure_model 922/936`、`ledger_core 1106/1106`、`submit 719/726`、`ledger_shapes 605/605`；测试文件实际 **1060 行**。T01 自身还应守 `closure_model ≤933`、`submit ≤720`，给后续任务留额度。施工后只需先跑 C-01/C-02、派工书列明的四组回归、`arch check` 和 `git diff --check`，再独立评审；不动 PRD/ARCH，不扩行限。无 pass 就交阻塞回执。`drawings/DRW-0058.md:169`、`drawings/DRW-0058.md:182`、`dispatch/DRW-0058/T01/prompt.md:21`、`dispatch/DRW-0058/T01/prompt.md:39`、`dispatch/DRW-0058/T01/prompt.md:61`
