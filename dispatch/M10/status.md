@@ -2613,3 +2613,40 @@ T19 只改了 `closure._collect` 让 staged 副本补一个空 `run/`，并加�
 
 1. 四笔急债（AC-40/43/46/47）与三条评审债行仍 `blocked`：缺「单笔急债授权事件」契约；
 2. 六类非 PRD 债表（layers/clock/ratchet/capability/manual/review）的逐笔现场检查尚未实现。
+
+
+## 2026-12-02T09:52 接班 r4：复核、ARCH rev67 重钉、M10A 分批提交、M10B 缺口底数
+
+**复跑复核（不采信交接书）**：`ledger verify --full` exit 0（head 1610）；`prd check --stage full` exit 0；DRW-0048/0049/0054/0057 `drawing check --stage full` 四张全 pass。
+
+**ARCH 交班时是红的（7 条 `E_ARCH_RATCHET_GROWTH`）**：根因不是实现质量，而是 `milestone.closed M10A` 让 M10A 的 `ratchet.allocated` 全部失效（`arch_headroom._active_scope` 把已收口里程碑视为失效），而 T13–T19 是收口前在 rev66 之后落的盘。处置：按 rev53/57 同一机制注册 **ARCH rev67**，基线重钉到实测（8 条变更：closure 1476→1500、closure_debt 新→428、closure_model 906→930、drawing 1650→1676、ledger_core 1104→1102、ledger_shapes 580→605、ledger_store 413→423、supervisor_brief 新→414；全部远低于操作员授权的 +50%，closure_debt 428≤450、supervisor_brief 414≤420）。`grant.recorded` seq 1611（canonical reason）、`arch.registered` seq 1612、影响面 `arch/impacts/PRD-0001.rev52__ARCH-0001.rev67.json`（minor）。`arch check` exit 0。
+
+**M10A 成果提交（此前自 e734a301 起未提交）**：七个提交 —— src+tests、arch、prd+docs、drawings+reviews、dispatch、ledger+run、ARCH rev67。工作树现干净（仅 `run/` 忽略项）。
+
+**M10B 缺口底数**（`closure check --milestone M10B`，`run/m11/close-check-m10b-1.log`）：102 条 —— 60 条「AC 没有被任何已注册图的任务 traces.ac_refs 认领」（10 个 AC 各 6 条：req/ac/case 三面 ×2）、40 条 `E_AC_UNREACHABLE`（`tests.test_m10_*` / `tests.test_doc_review_run` / `tests.test_supervisor_*` 目标文件不存在）、1 条 `E_ARCH_CLOCK_READ`（`arch/clock-allowlist.json#0` 例外锚定 M10B@2027-03-31，收口时到期）、1 条 `E_TEACHING_MISSING`（`docs/teaching/M10B.json`）。三条都不是代码坏：是「M10B 还没有一张图」。
+
+**下一批（已派）**
+
+- 独立调查（`gpt-6.2-astra` high 只读，作业 `pwsh-022ec25a99684050`）：四笔急债从 blocked 到 cleared 的最短合规路径、授权事件契约形状、六类债表逐笔检查、M10A repair 图的任务拆分。输出 `dispatch/M10/investigation-debt-authorization.md`。
+- DRW-0056 rev1 起草（agy `gemini-4-neon-high`，作业 `pwsh-5636a3ed9113445c`）：把 11-30 的草稿补成可注册候选，钉 PRD rev52 / ARCH rev67。
+
+**判断留痕**：REQ-197/AC-223 属已收口的 M10A，**不改 plan 把 REQ 移到 M10B**（那会动已收口里程碑的声明范围）；按 DRW-0055/M8 先例，用 `operator.override` 注册一张 M10A repair 图。本班不碰四禁区：不新增/超范围共签 PRD、不删改 ADR/层/层边/技术选型、不收窄验收、不豁免 P2、不改 REQ-39、不做二次 argue。
+
+
+## 2026-12-02T09:58 四笔急债调查裁定 + DRW-0056 注册（M10B 首图）+ 三张图起草
+
+**独立调查结论**（`dispatch/M10/investigation-debt-authorization.md`，astra 只读；我复跑核过关键事实：四行 `manual_fields`/due 2026-12-31、冻结 rev `9564fd39` 可读、三条评审债行原样）：
+
+1. **四笔急债不能豁免，也不能普通裁决**：AC-40/43/46/47 的 `manual` verify 确实缺 `why/judge/due`，是真契约缺陷；`evidence.waived` 的 `prd` 表无完整 artifact、`E_PRD_BASELINE_OVERDUE` 明列不可豁免。真清偿 = 补 PRD 契约 + 退基线 + 逐笔授权 + 清偿收据。
+2. **授权事件复用 `grant.recorded` + 新 `scope.kind="debt_extension@1"`**，不新增事件类型；对象每笔一个 AC、`rev` 取冻结 PRD 版本；唯一键 `(kind,debt)` 在锁内判；消费端按 `check_at` 投影并精确比对双层对象 / scope 全字段 / reason / 授权来源 / 文件 SHA / 撤销 / `grant.at<=check_at<expires_at`。
+3. **三条评审债**（DRW-0048 r1 / DRW-0049 r20 / DRW-0057 r1）是占位债，最小清偿 = 对**原版本**补图纸级独立 `@2` 评审（后接 `verified`/`superseded`），不重开图纸、不改 46 条冻结占位。
+4. **依赖顺序**：REQ-197 授权契约（M10A repair）与 PRD 候选起草可并行；但四笔 `cleared` 的硬前置是「有效的逐笔授权 + 已注册的修正版 PRD」，而 PRD 修正版的注册需要真实独立评审 → **依赖 REQ-207～209 的文档执行面**。三条评审债同理。
+5. 六类非 PRD 债表（layers/clock/ratchet/capability/manual/review）现无 `cleared` 接线，需逐笔只读复核；四笔全部不能靠它绕过。
+
+**因此本班排期（不变更 plan、不改已收口里程碑声明范围）**：DRW-0060（M10A repair，T1 授权闭集 / T2 消费与可信时刻 / T3 评审债单笔检查 / T4 五表检查）→ 待 DRW-0056 落地后做 PRD rev53（补四行契约 + 退基线）与三份图纸级评审 → 逐笔签发 4 条 grant → 逐笔清偿 → `closure_debt` 转 0。
+
+**DRW-0056 rev1 已注册**（`drawing.validated` seq 1613，`drawing_hash 8357e21b…`）：M10B 文档评审执行面，REQ-207/208/209，T01 共享只读传输 / T02 文档执行与逐项证据 / T03 入口、消费端与退役。`arch.module.provisional` `review_transport`→`io`（seq 1616）；`task.activated` T01（1614）+ `drawing.activated`（1615）；T01 已派 agy（作业 `pwsh-0415dfb5f75d4c64`）。
+
+**并行起草**：DRW-0058（门禁一致性 AC-221 + 跨派发 AC-228）、DRW-0059（督导消费 AC-229/230/231）、DRW-0060（M10A repair，四笔急债授权与六表检查）。三份起草合同的写集互不重叠，产出后由我逐份复跑 `drawing check` 再注册。
+
+**四禁区复核**：本批不新增/超范围共签 PRD（PRD rev53 只补 REQ-197 已讨论的契约缺陷，且要等评审面；届时不改任何 REQ/AC 的 criterion 文本）；不删改 ADR/层/层边/技术选型；不收窄验收、不豁免 P2、不改 REQ-39；无二次 argue。
