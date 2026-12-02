@@ -24,6 +24,9 @@ from codist import (
     canonical,
     channel_adapter,
     code_bundle,
+    dispatch as dispatch_api,
+    drawing_schema,
+    ledger_store,
     next as next_route,
     process_tree,
     review,
@@ -68,6 +71,39 @@ def _write_json(path: Path, payload: object) -> bytes:
     raw = (json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
     path.write_bytes(raw)
     return raw
+
+
+def _activate_ledger_dispatch(root: Path, ledger: ledger_store.Ledger | None, *, task: str, dispatch_id: str, run_id: str, at: str = BOUND_AT) -> ledger_store.Ledger:
+    ld = ledger if ledger is not None else ledger_store.Ledger(root)
+    drw, tid = task.split("/", 1)
+    actor = {"role": "supervisor", "id": "codist.supervisor"}
+    if not (root / "ledger" / "current.jsonl").is_file():
+        drw_path = root / "drawings" / f"{drw}.md"
+        if drw_path.is_file():
+            raw_md = drw_path.read_text(encoding="utf-8")
+            drw_block = json.loads(raw_md.split("```codist-drawing\n", 1)[1].split("\n```", 1)[0])
+            drw_hash = drawing_schema.drawing_hash(drw_block)
+        else:
+            drw_hash = "d" * 64
+        ld.append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": drw}, {"drawing_id": drw, "revision": 1, "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}, "drawing_hash": drw_hash, "json_hash": "c" * 64, "milestone": "M8", "task_ids": [tid]}, at=at)
+        ld.append("drawing.activated", actor, {"kind": "drawing", "id": drw}, {"drawing": {"id": drw, "rev": 1}}, at=at)
+        ld.append("task.activated", actor, {"kind": "task", "id": task}, {"drawing_id": drw, "task_id": tid}, at=at)
+    prompt_rel = f"run/workers/{run_id}/prompt.txt"
+    prompt_p = root / prompt_rel
+    prompt_p.parent.mkdir(parents=True, exist_ok=True)
+    prompt_bytes = f"Dispatch ID: {dispatch_id}\n".encode("utf-8")
+    prompt_p.write_bytes(prompt_bytes)
+    runner = dispatch_api.Runner("fake", "offline", "fake-1", "high", run_id=run_id, group_id="b" * 64)
+    spec = dispatch_api.DispatchSpec(dispatch_id, "worker", task, runner, 60, prompt_rel, sha256_hex(prompt_bytes), worker_type="code", artifact_kind="code", stage="build")
+    dispatch_api.request(ld, spec, at, actor=actor, fields={"config_digest": "c" * 64})
+    ld.append("dispatch.started", actor, {"kind": "dispatch", "id": dispatch_id}, {"dispatch_id": dispatch_id, "prompt_sha256": sha256_hex(prompt_bytes), "group_id": "b" * 64, "config_digest": "c" * 64, "runner": runner.as_payload()}, at=at)
+    return ld
+
+
+def _write_verified_report(root: Path, published: supervisor_bundle.PublishedBundle, dispatch_id: str, rd: int = 1) -> tuple[int, str, str]:
+    rel = f"reviews/{dispatch_id}.json" if rd == 1 else f"reviews/{dispatch_id}-r{rd}.json"
+    _write_json(root / rel, {"input": {"artifact": {"kind": "code", "id": published.bundle.task, "path": published.binding.path, "sha256": published.binding.sha256, "bytes_len": published.binding.bytes_len}, "materials": published.bundle.materials()}})
+    return 0, json.dumps({"report": rel, "sha256": published.binding.sha256}), ""
 
 
 def _answer_covering_undeclared(*undeclared_paths: str) -> dict:
@@ -192,18 +228,19 @@ class BundleProducer(unittest.TestCase):
         self.assertEqual(declared, ("src/thing.py", "src/untouched_declared.py"))
 
         dispatch_id, run_id = "D-ac229-c1", "run-ac229-c1"
+        _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=dispatch_id, run_id=run_id, at=BOUND_AT)
+        facts = {"arch_check": {"exit": 0}, "tests": {"exit": 0}}
         producer = supervisor_bundle.BundleProducer(
             root, task=TASK, dispatch_id=dispatch_id, run_id=run_id,
             baseline=baseline, declared=declared, max_rounds=2,
         )
-        facts = {"arch_check": {"exit": 0}, "tests": {"exit": 0}}
         review_calls: list[tuple[str, str]] = []
 
         # 1) Zero real changes -> refused (never copies declared into changed).
         req1 = task_dir / "review-request-1.json"
         _write_json(req1, {"task": TASK, "dispatch_id": dispatch_id, "run_id": run_id, "round": 1})
         with self.assertRaises(code_bundle.BundleError) as empty_err:
-            producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)), code_facts=facts)
+            producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)))
         self.assertEqual(empty_err.exception.code, "E_FIELD_OUT_OF_RANGE")
         self.assertFalse((root / code_bundle.task_path(TASK)).exists())
         self.assertEqual(review_calls, [])
@@ -211,11 +248,11 @@ class BundleProducer(unittest.TestCase):
         # F01: pure deletion and modification + undeclared deletion are both rejected fail-closed.
         (root / "src" / "to_delete.py").unlink()
         with self.assertRaises(code_bundle.BundleError) as pure_del_err:
-            producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)), code_facts=facts)
+            producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)))
         self.assertEqual(pure_del_err.exception.code, "E_FIELD_OUT_OF_RANGE")
         fx.put("src/thing.py", "VALUE = 1\n")
         with self.assertRaises(code_bundle.BundleError) as mixed_del_err:
-            producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)), code_facts=facts)
+            producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)))
         self.assertEqual(mixed_del_err.exception.code, "E_FIELD_OUT_OF_RANGE")
         self.assertFalse((root / code_bundle.task_path(TASK)).exists())
         fx.put("src/to_delete.py", "DEL = 1\n")
@@ -231,7 +268,7 @@ class BundleProducer(unittest.TestCase):
         # R2-03 (publish scan): unreadable non-excluded dir during publish fails closed with 0 review calls.
         with patch.object(os, "walk", side_effect=walk_with_err):
             with self.assertRaises(code_bundle.BundleError) as walk_pub_err:
-                producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)), code_facts=facts)
+                producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)))
             self.assertEqual(walk_pub_err.exception.code, "E_FIELD_OUT_OF_RANGE")
         self.assertFalse((root / code_bundle.task_path(TASK)).exists())
         self.assertEqual(review_calls, [])
@@ -253,7 +290,7 @@ class BundleProducer(unittest.TestCase):
                 p = task_dir / fname
                 _write_json(p, body)
                 with self.assertRaises(code_bundle.BundleError) as caught:
-                    producer.handle_request(p, at=BOUND_AT, invoke_review=lambda pb, ad: review_calls.append((pb.binding.path, ad.task)), code_facts=facts)
+                    producer.handle_request(p, at=BOUND_AT, invoke_review=lambda pb, ad: review_calls.append((pb.binding.path, ad.task)))
                 self.assertEqual(caught.exception.code, expected_code)
                 self.assertFalse((root / code_bundle.task_path(TASK)).exists())
                 self.assertFalse((task_dir / "task.diff").exists())
@@ -272,11 +309,13 @@ class BundleProducer(unittest.TestCase):
                 return _in_process_review_runner(
                     ["run", "--type", "code", "--task", admitted.task, "--root", str(root),
                      "--dispatch-id", admitted.dispatch_id, "--self-review-round", str(admitted.round_num),
+                     "--report", f"reviews/{admitted.dispatch_id}.json" if admitted.round_num == 1 else f"reviews/{admitted.dispatch_id}-r{admitted.round_num}.json",
                      "--at", admitted.at, "--json"],
                     root,
                 )
 
-        published, (rc, out, err) = producer.handle_request(req1, at=BOUND_AT, invoke_review=run_real_review, code_facts=facts)
+        with patch.object(supervisor_bundle, "_collect_default_facts", return_value=facts):
+            published, (rc, out, err) = producer.handle_request(req1, at=BOUND_AT, invoke_review=run_real_review)
         self.assertEqual(rc, 0, f"real review failed: out={out} err={err}")
         self.assertEqual(len(adapter.calls), 1)
         self.assertEqual(published.bundle.schema, code_bundle.SCHEMA)
@@ -289,7 +328,7 @@ class BundleProducer(unittest.TestCase):
 
         # 5) Duplicate delivery in same session -> rejected before build & review.
         with self.assertRaises(code_bundle.BundleError) as replay_err:
-            producer.handle_request(req1, at=BOUND_AT, invoke_review=run_real_review, code_facts=facts)
+            producer.handle_request(req1, at=BOUND_AT, invoke_review=run_real_review)
         self.assertEqual(replay_err.exception.code, "E_FIELD_OUT_OF_RANGE")
         self.assertEqual(len(adapter.calls), 1)
 
@@ -483,10 +522,16 @@ class BundleProducer(unittest.TestCase):
         self.assertEqual(e2e_bundle.code_facts["tests"], {"exit": 0})
         self.assertNotIn("src/untouched_declared.py", e2e_bundle.changed)
         # R2-14: rebuild via NEW BundleProducer instance + clock +2 days -> byte-identical bundle & sha256, review calls stay 1.
+        _write_json(fx2.root / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": captured_e2e["did"], "run_id": captured_e2e["rid"], "round": 1})
+        rebuilt_adm = supervisor_bundle.admit_review_request(
+            fx2.root, fx2.root / "dispatch" / TASK / "review-request-1.json",
+            task=TASK, dispatch_id=captured_e2e["did"], run_id=captured_e2e["rid"],
+            max_rounds=3, at=BOUND_DT + timedelta(days=2), check_disk_round=False,
+        )
         rebuilt_e2e = supervisor_bundle.BundleProducer(
             fx2.root, task=TASK, dispatch_id=captured_e2e["did"], run_id=captured_e2e["rid"],
             baseline=captured_baseline_box[-1], declared=e2e_bundle.declared, gates=(GATE,),
-        ).produce(at=BOUND_DT + timedelta(days=2), request_sha256=captured_e2e["req_sha"])
+        ).produce(rebuilt_adm)
         self.assertEqual(rebuilt_e2e.bundle_bytes, captured_e2e["bundle_bytes"])
         self.assertEqual(rebuilt_e2e.binding.sha256, e2e_bind.sha256)
         self.assertEqual(len(e2e_runner_calls), 1)
@@ -495,7 +540,7 @@ class BundleProducer(unittest.TestCase):
         self.assertTrue(m_marker.is_file())
         m_marker.unlink()
         self.assertFalse(m_marker.exists())
-        self.assertTrue(supervisor_bundle._is_managed_dispatch(fx2.root, TASK, captured_e2e["did"], captured_e2e["rid"]))
+        self.assertEqual(supervisor_bundle.classify_managed_dispatch(fx2.root, TASK, captured_e2e["did"], captured_e2e["rid"]), supervisor_bundle.ManagedState.MANAGED)
         late_ledger_calls: list[list[str]] = []
         host_ledger = review_channel.HostReview(
             fx2.root, task=TASK, dispatch_id=captured_e2e["did"], run_id=captured_e2e["rid"],
@@ -503,7 +548,7 @@ class BundleProducer(unittest.TestCase):
         )
         rc_l, out_l, _, _, _, _, _, _ = host_ledger._run_review(["run", "--self-review-round", "1"], BOUND_DT, "reviews/late-ledger.json")
         self.assertEqual(rc_l, 2)
-        self.assertIn("E_FIELD_OUT_OF_RANGE", out_l)
+        self.assertIn("E_FIELD_MISSING", out_l)
         self.assertEqual(late_ledger_calls, [])
 
         # 9) R2-04: post-admission request replacement and deletion cannot bind a different or empty digest; direct _run_review without admission fails closed.
@@ -548,6 +593,7 @@ class BundleProducer(unittest.TestCase):
                     self.assertIn("E_FIELD_MISSING", out_unadm)
                     self.assertEqual(len(r4_calls), 1)
                 wrapped_r4 = supervisor_bundle.wrap_execute(fx_r4.root, r4_run, _r4_exec, store=fx_r4.ledger)
+                _activate_ledger_dispatch(fx_r4.root, fx_r4.ledger, task=TASK, dispatch_id=r4_run.dispatch_id, run_id=r4_run.run_id, at=BOUND_AT)
                 wrapped_r4(r4_run, lambda: BOUND_DT)
 
         # 10) R2-12 + R3-11: O(1) per-key markers (no append-only managed.jsonl); crossing 512 never evicts #0 and 521st succeeds.
@@ -572,7 +618,7 @@ class BundleProducer(unittest.TestCase):
         )
         rc_m, out_m, _, _, _, _, _, _ = host_late._run_review(["run", "--self-review-round", "1"], BOUND_DT, "reviews/D-b-0.json")
         self.assertEqual(rc_m, 2)
-        self.assertIn("E_FIELD_OUT_OF_RANGE", out_m)
+        self.assertIn("E_FIELD_MISSING", out_m)
         self.assertEqual(late_calls, [])
 
     def test_same_request_replays_identical_bytes(self) -> None:
@@ -591,25 +637,27 @@ class BundleProducer(unittest.TestCase):
 
             req_path = root / "dispatch" / TASK / "review-request-1.json"
             req_sha = sha256_hex(_write_json(req_path, {"task": TASK, "dispatch_id": "D-replay-1", "run_id": "run-replay-1", "round": 1}))
+            ld_p1 = _activate_ledger_dispatch(root, None, task=TASK, dispatch_id="D-replay-1", run_id="run-replay-1", at=BOUND_AT)
 
             with self.assertRaises(code_bundle.BundleError) as tz_err:
                 supervisor_bundle.BundleProducer(
                     root, task=TASK, dispatch_id="D-replay-1", run_id="run-replay-1",
                     baseline=baseline, declared=["src/a.py", "src/b.py"],
-                ).handle_request(req_path, at="2026-12-01T10:00:00", code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}})
+                ).handle_request(req_path, at="2026-12-01T10:00:00")
             self.assertEqual(tz_err.exception.code, "E_FIELD_OUT_OF_RANGE")
 
             rev_calls = 0
-            def _count_rev(_pub, _adm):
+            def _count_rev(pub, adm):
                 nonlocal rev_calls
                 rev_calls += 1
-                return rev_calls
+                return _write_verified_report(root, pub, adm.dispatch_id, adm.round_num)
 
             p1 = supervisor_bundle.BundleProducer(
                 root, task=TASK, dispatch_id="D-replay-1", run_id="run-replay-1",
                 baseline=baseline, declared=["src/a.py", "src/b.py"],
             )
-            pub1, _ = p1.handle_request(req_path, at=BOUND_AT, invoke_review=_count_rev, code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "z": 1, "a": 2})
+            with patch.object(supervisor_bundle, "_collect_default_facts", return_value={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "z": 1, "a": 2}):
+                pub1, _ = p1.handle_request(req_path, at=BOUND_AT, invoke_review=_count_rev)
             disk_bundle_1 = (root / code_bundle.task_path(TASK)).read_bytes()
             self.assertEqual(rev_calls, 1)
 
@@ -618,7 +666,8 @@ class BundleProducer(unittest.TestCase):
                 root, task=TASK, dispatch_id="D-replay-1", run_id="run-replay-1",
                 baseline=baseline, declared=["src/b.py", "src/a.py"],
             )
-            pub_new = p_new.produce(at=BOUND_DT + timedelta(days=2), request_sha256=req_sha)
+            adm_new = supervisor_bundle.admit_review_request(root, req_path, task=TASK, dispatch_id="D-replay-1", run_id="run-replay-1", max_rounds=3, at=BOUND_DT + timedelta(days=2), check_disk_round=False)
+            pub_new = p_new.produce(adm_new)
             disk_bundle_2 = (root / code_bundle.task_path(TASK)).read_bytes()
             self.assertEqual(disk_bundle_1, disk_bundle_2)
             self.assertEqual(pub_new.bundle_bytes, disk_bundle_1)
@@ -640,7 +689,7 @@ class BundleProducer(unittest.TestCase):
             adm_file.write_bytes((json.dumps(tampered_doc, sort_keys=True) + "\n").encode("utf-8"))
             try:
                 with self.assertRaises(code_bundle.BundleError) as mac_err:
-                    p_new.produce(at=BOUND_DT + timedelta(days=2), request_sha256=req_sha)
+                    p_new.produce(adm_new)
                 self.assertEqual(mac_err.exception.code, "E_REVIEW_RECORD_STALE")
             finally:
                 adm_file.write_bytes(orig_adm)
@@ -653,7 +702,8 @@ class BundleProducer(unittest.TestCase):
             self.assertEqual(rev_calls, 1)
 
             # R3-05 (a): two concurrent BundleProducer instances racing on first-bind claim cannot overwrite winner; both return identical bytes.
-            race_sha = sha256_hex(b'{"race":1}')
+            race_req_path = root / "dispatch" / TASK / "review-request-1.json"
+            _write_json(race_req_path, {"task": TASK, "dispatch_id": "D-race", "run_id": "run-race", "round": 1})
             c1 = supervisor_bundle.BundleProducer(root, task=TASK, dispatch_id="D-race", run_id="run-race", baseline=baseline, declared=["src/a.py", "src/b.py"])
             c2 = supervisor_bundle.BundleProducer(root, task=TASK, dispatch_id="D-race", run_id="run-race", baseline=baseline, declared=["src/b.py", "src/a.py"])
             barrier = threading.Barrier(2)
@@ -663,14 +713,15 @@ class BundleProducer(unittest.TestCase):
                 return orig_claim(*args, **kwargs)
             race_out: list[supervisor_bundle.PublishedBundle] = []
             race_errs: list[BaseException] = []
-            def _run_c(prod, at_val, cf_val):
+            def _run_c(prod, at_val):
                 try:
-                    race_out.append(prod.produce(at=at_val, code_facts=cf_val, request_sha256=race_sha))
+                    adm_r = supervisor_bundle.admit_review_request(root, race_req_path, task=TASK, dispatch_id="D-race", run_id="run-race", max_rounds=3, at=at_val, check_disk_round=False)
+                    race_out.append(prod.produce(adm_r))
                 except BaseException as exc:
                     race_errs.append(exc)
-            with patch.object(supervisor_bundle, "_claim_admission", side_effect=synced_claim):
-                t1 = threading.Thread(target=_run_c, args=(c1, BOUND_AT, {"arch_check": {"exit": 0}, "tests": {"exit": 0}}))
-                t2 = threading.Thread(target=_run_c, args=(c2, BOUND_DT + timedelta(days=1), {"arch_check": {"exit": 0}, "tests": {"exit": 1}}))
+            with patch.object(supervisor_bundle, "_collect_default_facts", side_effect=lambda _r, *, at_dt, **kw: {"arch_check": {"exit": 0}, "tests": {"exit": 0 if at_dt == BOUND_DT else 1}}), patch.object(supervisor_bundle, "_claim_admission", side_effect=synced_claim):
+                t1 = threading.Thread(target=_run_c, args=(c1, BOUND_AT))
+                t2 = threading.Thread(target=_run_c, args=(c2, BOUND_DT + timedelta(days=1)))
                 t1.start(); t2.start(); t1.join(10.0); t2.join(10.0)
             self.assertEqual(race_errs, [])
             self.assertEqual(len(race_out), 2)
@@ -679,13 +730,16 @@ class BundleProducer(unittest.TestCase):
             self.assertEqual(race_out[0].bundle.code_facts, race_out[1].bundle.code_facts)
 
             # R3-05 (b): interruption between _claim_admission and publish_bundle recovers winner's original (at, code_facts) on new instance.
-            crash_sha = sha256_hex(b'{"crash":1}')
+            _write_json(req_path, {"task": TASK, "dispatch_id": "D-crash", "run_id": "run-crash", "round": 1})
             c_crash = supervisor_bundle.BundleProducer(root, task=TASK, dispatch_id="D-crash", run_id="run-crash", baseline=baseline, declared=["src/a.py", "src/b.py"])
-            with patch.object(supervisor_bundle, "publish_bundle", side_effect=RuntimeError("crash before manifest commit")):
+            adm_crash = supervisor_bundle.admit_review_request(root, req_path, task=TASK, dispatch_id="D-crash", run_id="run-crash", max_rounds=3, at=BOUND_AT, check_disk_round=False)
+            with patch.object(supervisor_bundle, "_collect_default_facts", return_value={"arch_check": {"exit": 0}, "tests": {"exit": 0}}), patch.object(supervisor_bundle, "publish_bundle", side_effect=RuntimeError("crash before manifest commit")):
                 with self.assertRaises(RuntimeError):
-                    c_crash.produce(at=BOUND_AT, code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}}, request_sha256=crash_sha)
+                    c_crash.produce(adm_crash)
             c_recover = supervisor_bundle.BundleProducer(root, task=TASK, dispatch_id="D-crash", run_id="run-crash", baseline=baseline, declared=["src/a.py", "src/b.py"])
-            rec_pub = c_recover.produce(at=BOUND_DT + timedelta(days=2), code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 1}}, request_sha256=crash_sha)
+            adm_recover = supervisor_bundle.admit_review_request(root, req_path, task=TASK, dispatch_id="D-crash", run_id="run-crash", max_rounds=3, at=BOUND_DT + timedelta(days=2), check_disk_round=False)
+            with patch.object(supervisor_bundle, "_collect_default_facts", return_value={"arch_check": {"exit": 0}, "tests": {"exit": 1}}):
+                rec_pub = c_recover.produce(adm_recover)
             self.assertEqual(rec_pub.bundle.at, BOUND_AT)
             self.assertEqual(rec_pub.bundle.code_facts["tests"], {"exit": 0})
 
@@ -798,11 +852,16 @@ class BundleProducer(unittest.TestCase):
             req_git = repo / "dispatch" / TASK / "review-request-1.json"
             req_git_sha = sha256_hex(_write_json(req_git, {"task": TASK, "dispatch_id": "D-git-1", "run_id": "run-git-1", "round": 1}))
 
+            _activate_ledger_dispatch(repo, None, task=TASK, dispatch_id="D-git-1", run_id="run-git-1", at=BOUND_AT)
             g1 = supervisor_bundle.BundleProducer(repo, task=TASK, dispatch_id="D-git-1", run_id="run-git-1", baseline=git_baseline, declared=["src/committed.py"])
             g2 = supervisor_bundle.BundleProducer(repo, task=TASK, dispatch_id="D-git-1", run_id="run-git-1", baseline=git_baseline, declared=["src/committed.py"])
             git_rev_calls: list[int] = []
-            r1, _ = g1.handle_request(req_git, at=BOUND_AT, invoke_review=lambda *_: git_rev_calls.append(1), code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}})
-            r2 = g2.produce(at=BOUND_DT + timedelta(days=1), request_sha256=req_git_sha)
+            def _git_rev(pub, adm):
+                git_rev_calls.append(1)
+                return _write_verified_report(repo, pub, adm.dispatch_id, adm.round_num)
+            with patch.object(supervisor_bundle, "_collect_default_facts", return_value={"arch_check": {"exit": 0}, "tests": {"exit": 0}}):
+                r1, _ = g1.handle_request(req_git, at=BOUND_AT, invoke_review=_git_rev)
+            r2 = g2.produce(supervisor_bundle.admit_review_request(repo, req_git, task=TASK, dispatch_id="D-git-1", run_id="run-git-1", max_rounds=3, at=BOUND_DT + timedelta(days=1), check_disk_round=False))
             with self.assertRaises(code_bundle.BundleError) as g2_dup_err:
                 g2.handle_request(req_git, at=BOUND_DT + timedelta(days=1), invoke_review=lambda *_: self.fail("must not re-invoke review"))
             self.assertEqual(g2_dup_err.exception.code, "E_FIELD_OUT_OF_RANGE")
@@ -838,6 +897,10 @@ class BundleProducer(unittest.TestCase):
         source_rel, undeclared_rel = "example.py", "undeclared_one.py"
         bundle_rel = code_bundle.task_path(task)
         (root / source_rel).write_bytes(b"value = 0\n")
+        drw_id, tid = task.split("/", 1)
+        drw_block = {"schema": "codist/drawing@7", "drawing_id": drw_id, "revision": 1, "title": "test", "milestone": "M8", "entry": tid, "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}, "scope": {"req_refs": ["REQ-12"], "ac_refs": ["AC-18"]}, "tasks": [{"task_id": tid, "title": "t", "kind": "build", "depends_on": [], "steps": [], "deliverables": [], "expected": [], "done_when": {"evidence": [], "fail": []}, "must_not": [], "traces": {"prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}, "req_refs": ["REQ-12"], "ac_refs": ["AC-18"]}, "touches": [], "declarations": {"writes": [source_rel], "created": [], "modified": []}}], "forbidden": []}
+        (root / "drawings").mkdir(exist_ok=True)
+        (root / "drawings" / f"{drw_id}.md").write_text(f"# {drw_id}\n\n```codist-drawing\n{json.dumps(drw_block, ensure_ascii=False, indent=2)}\n```\n", encoding="utf-8")
         baseline = supervisor_bundle.capture_baseline(root, task=task)
         (root / source_rel).write_bytes(b"value = 1\n")
         (root / undeclared_rel).write_bytes(b"extra = 1\n")
@@ -857,9 +920,12 @@ class BundleProducer(unittest.TestCase):
             root, task=task, dispatch_id="D-c3-aba", run_id="run-c3-aba",
             baseline=baseline, declared=[source_rel], gates=(exec_gate,),
         )
+        req_aba = root / "dispatch" / task / "review-request-1.json"
+        _write_json(req_aba, {"task": task, "dispatch_id": "D-c3-aba", "run_id": "run-c3-aba", "round": 1})
+        adm_aba = supervisor_bundle.admit_review_request(root, req_aba, task=task, dispatch_id="D-c3-aba", run_id="run-c3-aba", max_rounds=3, at=sub.at, check_disk_round=False)
         try:
             with patch.object(process_tree, "run_registered_gate", side_effect=aba_gate):
-                pub_aba = p_aba.produce(at=sub.at)
+                pub_aba = p_aba.produce(adm_aba)
             self.assertEqual(pub_aba.bundle.code_facts["tests"], {"exit": 1}, "live A->B->A swap must not alter frozen snapshot gate result")
         finally:
             (root / source_rel).write_bytes(b"value = 1\n")
@@ -875,11 +941,13 @@ class BundleProducer(unittest.TestCase):
             root, task=task, dispatch_id="D-c3-gate", run_id="run-c3-gate",
             baseline=baseline, declared=[source_rel], gates=(GATE,),
         )
-        req_gate_sha = sha256_hex(b'{"gate":"req"}')
+        req_gate = root / "dispatch" / task / "review-request-1.json"
+        req_gate_sha = sha256_hex(_write_json(req_gate, {"task": task, "dispatch_id": "D-c3-gate", "run_id": "run-c3-gate", "round": 1}))
+        adm_gate = supervisor_bundle.admit_review_request(root, req_gate, task=task, dispatch_id="D-c3-gate", run_id="run-c3-gate", max_rounds=3, at=sub.at, check_disk_round=False)
         try:
             with patch.object(process_tree, "run_registered_gate", side_effect=mutating_gate):
                 with self.assertRaises(code_bundle.BundleError) as post_gate_err:
-                    p_gate.produce(at=sub.at, request_sha256=req_gate_sha)
+                    p_gate.produce(adm_gate)
             self.assertEqual(post_gate_err.exception.code, "E_REVIEW_RECORD_STALE")
             self.assertFalse((root / bundle_rel).exists())
             self.assertIsNone(supervisor_bundle._load_admission(root, task, "D-c3-gate", "run-c3-gate", req_gate_sha))
@@ -918,11 +986,13 @@ class BundleProducer(unittest.TestCase):
 
         req1 = root / "dispatch" / task / "review-request-1.json"
         req1_sha = sha256_hex(_write_json(req1, {"task": task, "dispatch_id": "D-c3-01", "run_id": "run-c3-01", "round": 1}))
+        ld_sub = _activate_ledger_dispatch(root, None, task=task, dispatch_id="D-c3-01", run_id="run-c3-01", at=sub.at)
         producer = supervisor_bundle.BundleProducer(
             root, task=task, dispatch_id="D-c3-01", run_id="run-c3-01",
             baseline=baseline, declared=[source_rel], max_rounds=3,
         )
-        pub1, _ = producer.handle_request(req1, at=sub.at, code_facts=facts)
+        with patch.object(supervisor_bundle, "_collect_default_facts", return_value=facts):
+            pub1, _ = producer.handle_request(req1, at=sub.at)
         self.assertEqual(pub1.bundle.changed, (source_rel, undeclared_rel))
         self.assertEqual(pub1.bundle.code_facts["undeclared"], [undeclared_rel])
         prev_manifest_bytes = (root / bundle_rel).read_bytes()
@@ -939,7 +1009,7 @@ class BundleProducer(unittest.TestCase):
             self.assertEqual(stale_prev_err.exception.code, "E_REVIEW_RECORD_STALE")
             # R2-05 (cached admission): replaying req1_sha after source mutated rejects E_REVIEW_RECORD_STALE instead of reusing old facts.
             with self.assertRaises(code_bundle.BundleError) as cached_stale_err:
-                producer.produce(at=sub.at, request_sha256=req1_sha)
+                producer.produce(supervisor_bundle.admit_review_request(root, req1, task=task, dispatch_id="D-c3-01", run_id="run-c3-01", max_rounds=3, at=sub.at, check_disk_round=False))
             self.assertEqual(cached_stale_err.exception.code, "E_REVIEW_RECORD_STALE")
         finally:
             (root / source_rel).write_bytes(b"value = 1\n")
@@ -977,10 +1047,10 @@ class BundleProducer(unittest.TestCase):
             "evidence": f"{undeclared_rel}:1 observed outside declared write set",
         }]
         with patch.object(review, "_invoke_channel", return_value=(fake_channel, [], 0)) as channel:
-            draft = sub._submission(stage="build", dispatch_id="D-c3-01")
+            draft = sub._submission(stage="build", dispatch_id="D-c3-sub")
             with patch.object(channel_adapter, "_default", FakeAdapter(answer)):
                 rc, out, err = _call(["run", "--type", "code", "--task", task, "--root", str(root),
-                                      "--dispatch-id", "D-c3-01", "--self-review-round", "1", "--json"])
+                                      "--dispatch-id", "D-c3-sub", "--self-review-round", "1", "--json"])
             self.assertEqual(rc, 0, f"review run failed: {err}")
             report = json.loads((root / "reviews" / json.loads(out)["report"]).read_bytes())
             report["coverage"].update(req_refs=["REQ-159"], ac_refs=["AC-185"], tasks=[task])
@@ -1015,12 +1085,25 @@ class BundleProducer(unittest.TestCase):
                     finally:
                         target.write_bytes(before)
 
-            # 2) Add second undeclared file & rebuild on round 2: undeclared files never disappear, old report is stale.
+            # 2) Add second undeclared file & rebuild on a new active dispatch: undeclared files never disappear, old report is stale (and ended D-c3-01 cannot run round 2).
+            ld_sub.append("dispatch.ended", {"role": "supervisor", "id": "codist.supervisor"}, {"kind": "dispatch", "id": "D-c3-01"}, {"dispatch_id": "D-c3-01", "outcome": "returned", "exit_code": 0, "error_class": None, "tier": None, "blocked_code": None, "excerpt": {"terminal_state": "ready_to_accept"}}, at=(datetime.fromisoformat(sub.at) + timedelta(seconds=20)).isoformat())
             undeclared_2 = "undeclared_two.py"
             (root / undeclared_2).write_bytes(b"extra2 = 2\n")
+            req2_ended = root / "dispatch" / task / "review-request-2.json"
+            _write_json(req2_ended, {"task": task, "dispatch_id": "D-c3-01", "run_id": "run-c3-01", "round": 2})
+            with self.assertRaises(code_bundle.BundleError) as ended_r2_err:
+                producer.handle_request(req2_ended, at=(datetime.fromisoformat(sub.at) + timedelta(minutes=1)).isoformat())
+            self.assertEqual(ended_r2_err.exception.code, "E_FIELD_OUT_OF_RANGE")
             req2 = root / "dispatch" / task / "review-request-2.json"
-            _write_json(req2, {"task": task, "dispatch_id": "D-c3-01", "run_id": "run-c3-01", "round": 2})
-            pub2, _ = producer.handle_request(req2, at=(datetime.fromisoformat(sub.at) + timedelta(minutes=1)).isoformat(), code_facts=facts)
+            _write_json(req2, {"task": task, "dispatch_id": "D-c3-02", "run_id": "run-c3-02", "round": 2})
+            ld_sub.append("task.activated", {"role": "supervisor", "id": "codist.supervisor"}, {"kind": "task", "id": task}, {"drawing_id": task.split("/")[0], "task_id": task.split("/")[1]}, at=(datetime.fromisoformat(sub.at) + timedelta(seconds=30)).isoformat())
+            _activate_ledger_dispatch(root, ld_sub, task=task, dispatch_id="D-c3-02", run_id="run-c3-02", at=(datetime.fromisoformat(sub.at) + timedelta(seconds=40)).isoformat())
+            producer_r2 = supervisor_bundle.BundleProducer(
+                root, task=task, dispatch_id="D-c3-02", run_id="run-c3-02",
+                baseline=baseline, declared=[source_rel], max_rounds=3,
+            )
+            with patch.object(supervisor_bundle, "_collect_default_facts", return_value=facts):
+                pub2, _ = producer_r2.handle_request(req2, at=(datetime.fromisoformat(sub.at) + timedelta(minutes=1)).isoformat())
             self.assertEqual(pub2.bundle.changed, (source_rel, undeclared_rel, undeclared_2))
             self.assertEqual(pub2.bundle.code_facts["undeclared"], [undeclared_rel, undeclared_2])
             with self.assertRaises(code_bundle.BundleError) as old_rep_err:

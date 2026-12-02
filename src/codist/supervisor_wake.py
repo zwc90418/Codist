@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
-from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, process_tree, review_debt, submit, supervisor_budget, supervisor_bundle, supervisor_close_packet, supervisor_judge, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_budget, worker_receipt, worker_status
+from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, process_tree, review_debt, submit, supervisor_budget, supervisor_bundle, supervisor_bundle_state, supervisor_close_packet, supervisor_judge, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_budget, worker_receipt, worker_status
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .worker_receipt import _parse_red_records, _verify_red_evidence
 WAKE_PATH, STALL_PATH, STALL_SCHEMA, ACTOR = supervisor_queue.WAKE_PATH, supervisor_loop.SUPERVISOR_DIR / "stall.json", "codist/supervisor-stall@1", {"role": "supervisor", "id": "codist.supervisor"}
@@ -63,7 +63,7 @@ class WakeService:
         self.root, self.loop, self.store, self.start, self.push, self.grace_s = root, loop, store, start, push, grace_s
         self.prepare, self.collect_facts, self.gate_receipts = prepare, collect_facts, gate_receipts
         self.budget = supervisor_budget.SupervisorBudget(root, loop.config, now_fn=loop._now)
-        self.pool, self.delivery, self.active, self.stalls = ThreadPoolExecutor(max_workers=2), None, None, 0
+        self.pool, self.delivery, self.active, self.stalls = ThreadPoolExecutor(max_workers=2), None, None, 0; supervisor_bundle.ensure_host_review_hook()
     def __enter__(self): return self
     def __exit__(self, *_exc):
         if self.active is not None and not self.active.future.done(): self.active.control.cancel()
@@ -381,7 +381,7 @@ def start_dispatch(root, store, run, at, pool, now, execute, *, grace_s=supervis
     group_id = content_hash({key: group[key] for key in ("channel", "provider", "model", "effort")})
     runner = dispatch.Runner(group["channel"], group["provider"], group["model"], group["effort"], run_id=run.run_id, group_id=group_id)
     spec = dispatch.DispatchSpec(run.dispatch_id, "worker", run.route["target"], runner, timeout, prompt.relative_to(root).as_posix(), sha256_hex(raw), worker_type=run.route["worker_type"], artifact_kind=run.route["artifact_kind"], stage=submit.STAGE_CHAIN["code"][0])
-    wrapped = supervisor_bundle.wrap_execute(root, run, execute, store=store); supervisor_loop.write_inflight_meta(root, run.dispatch_id, run_id=run.run_id, pid=None if group["channel"] == "dsh" else os.getpid())
+    wrapped = supervisor_bundle.wrap_execute(root, run, execute, store=store, state=supervisor_bundle_state.HostBundleState(root)); supervisor_loop.write_inflight_meta(root, run.dispatch_id, run_id=run.run_id, pid=None if group["channel"] == "dsh" else os.getpid())
     dispatch.check_axes(spec.worker_type, spec.artifact_kind, spec.stage, spec.stage); dispatch.review_gate(root, now=stamp); dispatch.impact_gate(root, spec, now=stamp)
     with store.locked():
         if store.last(locked=True)["hash"] != run.head_hash: raise ValueError("ledger advanced while preparing the worker prompt")
