@@ -1723,6 +1723,75 @@
       "title": "04 拒绝的选项：新增「忽略 codist 规则的跳过态」",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-30-reopen-after-close#01": {
+      "target": "REQ-206",
+      "title": "01 操作员原话与需求（REQ-206 / AC-232）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-reopen-after-close#02": {
+      "target": "REQ-206",
+      "title": "02 验收缺陷的重开预算另立（2026-12-01 决定）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-reopen-after-close#03": {
+      "reason": "缺陷事实与修复任务落点的具体形状留给 REQ-206 施工图决定，PRD 不预造实现细节",
+      "title": "03 本轮不做的取舍",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-30-reopen-after-close#04": {
+      "reason": "独立预算的计数对象与扣账时点：按图纸计、上限 3 次、逐次记账，第 4 次拒绝；不再计入 REQ-39 的每图变更次数，两个旧上限一字不改；窄例外只覆盖验收缺陷重开。",
+      "target": "REQ-206",
+      "title": "04 独立预算的计数对象与扣账时点（2026-12-01T08:40 澄清）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#01": {
+      "reason": "背景与授权出处，非可执行需求；落地由同文 #02–#04 承接（REQ-203/204/205）",
+      "title": "01 操作员原话与调查授权",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-30-supervisor-dispatch#02": {
+      "target": "REQ-203",
+      "title": "02 受审清单必须由宿主确定性生成（REQ-203 / AC-229）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#03": {
+      "target": "REQ-204",
+      "title": "03 评审未通过后的暂停必须能恢复（REQ-204 / AC-230）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#04": {
+      "target": "REQ-205",
+      "title": "04 常驻督导必须消费显式重派与预检入口（REQ-205 / AC-231）",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#01": {
+      "reason": "授权与起因：记录操作员 2026-12-01T08:15 对 A 方案的批准与该调查的三条事实，不承载单独 REQ。",
+      "title": "01 授权、起因与边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-01-m10b-doc-review#02": {
+      "reason": "文档评审必须真执行并按该类型 rubric 验答：正文与机器事实入只读执行请求、取结构化答卷、仅探针/空答卷不得放行、真实退出记入版本化收据。",
+      "target": "REQ-207",
+      "title": "02 文档评审必须真执行并按该类型 rubric 验答",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#03": {
+      "reason": "逐项覆盖由宿主本地判定、收据可重放：模型只答给定键、未知/重复/漏答/伪造位置均拒、delta 继承需前版独立收据、分片后主报告仍受 64 KB 上限。",
+      "target": "REQ-208",
+      "title": "03 逐项覆盖由宿主本地判定，收据可重放",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#04": {
+      "reason": "生产者失败 fail-closed、独立性由宿主证明并在消费端复核、探针不充当执行证据、新规则只对受信生效点之后的对象生效、旧探针路径退役。",
+      "target": "REQ-209",
+      "title": "04 执行失败、独立性与旧路径退役",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#05": {
+      "reason": "明确不做的取舍：不改 code 三栏语义、不重开 M6/M8、不回填历史占位、不含评估器集成与授权种类变更。",
+      "title": "05 本轮不做的取舍",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

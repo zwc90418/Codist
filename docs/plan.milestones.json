@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328",
+    "hash": "719079b834fe03566f4121e73aef1ca4b760ce1804502d895a69daa460cdfaac",
     "id": "ARCH-0001",
-    "rev": 52
+    "rev": 66
   },
   "milestones": [
     {
@@ -118,7 +118,7 @@
       "from_state": "M9 已收口：REQ-182 的实现已由 DRW-0045/T01 交付但 M9 的 plan 未声明它；棘轮每修一次门禁都要先升 ARCH；仓内临时目录与缺少超时的 `supervisor wait` 会让 worker 轮白等；已收口里程碑里的未受理任务没有重派入口；21 张前账本图与 DRW-0044 关不了图；148 条账本事件不在 Git 里；11-30 有 4 条契约债到期",
       "id": "M10A",
       "scope": "止血与解锁：发布卫生、到期债、运行期缺陷、重派路由、预检、棘轮额度、图纸终态与仪式命令化",
-      "to_state": "REQ-182 的 AC-208 四例在 M9 之上重跑通过；棘轮额度可常设授权（50%/100%）、单文件行限进 `.codist/agents.json` 且改配置不追溯基线；`doctor --preflight` 与派工器把仓外 TEMP、超时、pin 漂移挡在通道之前；`worker run --dispatch-target` 可重派已收口里程碑的激活任务并新增 `BLOCK_NO_ROUTE`；46 张图全部有终态（三种 `basis`）；收口摘要同树两次逐字相等；11-30 的 4 条契约债按授权顺延到 M10 收口；M9 收口成果分四个提交入 Git；`codist grant record/list/revoke` 可用"
+      "to_state": "REQ-182 的 AC-208 四例在 M9 之上重跑通过；棘轮额度可常设授权（50%/100%）、单文件行限进 `.codist/agents.json` 且改配置不追溯基线；`doctor --preflight` 与派工器把仓外 TEMP、超时、pin 漂移挡在通道之前；`worker run --dispatch-target` 可重派已收口里程碑的激活任务并新增 `BLOCK_NO_ROUTE`；46 张图全部有终态（三种 `basis`）；收口摘要同树两次逐字相等；11-30 的 4 条契约债按授权顺延到 M10 收口；M9 收口成果分四个提交入 Git；`codist grant record/list/revoke` 可用；REQ-185 的性质评审与 `evidence.waived` 永久豁免契约、REQ-188 的 `finding.adjudicated@2` gate 裁决契约前移进本里程碑（操作员 2026-12-01 授权，用于让 AC-223 的三类合规凭证可判），连同其 AC-211 / AC-214 用例"
     },
     {
       "after": [
@@ -127,7 +127,7 @@
       "from_state": "A1–A4/A6 未落地：验收门与收口回放对同一红项给出相反结论；文档类评审仍是占位（不调模型、`independent=false`），46 条占位只是记账；门禁码与评审 finding 冲突时没有出口",
       "id": "M10B",
       "scope": "门禁说真话：受理版钉 basis、收口两栏、红绿配对、负例阻断、证据豁免、文档评审桥与裁决扩展",
-      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；`discipline_only` 缺口可写 `evidence.waived` 永久豁免；`finding.adjudicated` 支持 `source=gate` 的裁决并自动生成门禁缺陷待办；REQ-187 的 M10B 实现任务落地并注册后切换一般注册门；仅本段交付跨派发 delta 前报"
+      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；REQ-187 的 M10B 实现任务落地并注册后切换一般注册门；仅本段交付跨派发 delta 前报；M10B 另交付宿主侧清单生产者、暂停后裁决恢复、督导消费既有重派与预检入口、验收缺陷重开闭环，以及文档类评审的执行面（REQ-207～209）"
     },
     {
       "after": [
@@ -140,9 +140,9 @@
     }
   ],
   "prd": {
-    "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
+    "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
     "id": "PRD-0001",
-    "rev": 51
+    "rev": 52
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -248,10 +248,10 @@
     "REQ-182": "M10A",
     "REQ-183": "M10C",
     "REQ-184": "M10A",
-    "REQ-185": "M10B",
+    "REQ-185": "M10A",
     "REQ-186": "M10A",
     "REQ-187": "M10B",
-    "REQ-188": "M10B",
+    "REQ-188": "M10A",
     "REQ-189": "M10C",
     "REQ-19": "M6",
     "REQ-190": "M10A",
@@ -268,6 +268,13 @@
     "REQ-200": "M10C",
     "REQ-201": "M10A",
     "REQ-202": "M10B",
+    "REQ-203": "M10B",
+    "REQ-204": "M10B",
+    "REQ-205": "M10B",
+    "REQ-206": "M10B",
+    "REQ-207": "M10B",
+    "REQ-208": "M10B",
+    "REQ-209": "M10B",
     "REQ-21": "M1",
     "REQ-22": "M1",
     "REQ-23": "M1",
@@ -351,7 +358,7 @@
   "scale_hint": {
     "derived_count": 15,
     "mode": "target_count",
-    "rationale": "202 条 REQ / 228 条 AC / 15 个里程碑，拓扑沿用 rev34。M10A 保持 10 条（含正式验收 REQ-182），M10B 五条（原四条加 REQ-202），M10C 保持六条；A/C 合计 16 条不变，A/B/C 合计 21 条，其中 REQ-183…REQ-202 是 20 条 M10 新需求。",
+    "rationale": "209 条 REQ / 235 条 AC / 15 个里程碑，拓扑沿用 rev36。M10A 十二条（rev36 十条 + REQ-185/REQ-188 前移），M10B 十条（原五条加 REQ-203…REQ-209 减前移两条），M10C 保持六条；A/C 合计 18 条，A/B/C 合计 28 条不变。",
     "target": 15
   },
   "schema": "codist/plan-milestones@2"

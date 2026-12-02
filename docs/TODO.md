@@ -1124,3 +1124,25 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 | `M8-NEXT-ALIGN` | `codist.next` 的 `kind:align` 阶段接入（T4 只交付模型、CLI 与 fail-closed 判定，未接进 `next` 的阶段选择）。 | worker | M8 | `docs/M7B-IMPACT-ALIGNMENT-DESIGN.md` T4 条 |
 | `M8-SUITE-RUNTIME` | 全量套件耗时 1132.752s → 1202.525s（+6%，3454→3455 tests）。观察项：若再涨超 10%，要定位慢测试，而不是继续抬 `SUITE_TIMEOUT`。 | supervisor | M8 | `dispatch/M7B/T6C/gates/01-full-suite.out:155`、`dispatch/M7B/T5/full-suite.out:364` |
 | `M7B-DRW0022-PROSE` | `DRW-0022` 顶部散文沿用 T0 草稿措辞（非机器权威，不阻塞）；下次动该图时顺手对齐。 | supervisor | 2026-12-31 | `reviews/DRW-0022.rev2.review.json` 的 P3 |
+
+---
+
+## M10A 进展与收尾缺口对账（2026-12-01T18:15-05:00 / 2026-12-02T07:15+08:00）
+
+> 历史里程碑状态补充：M8（`milestone.closed` seq 411）与 M9（`milestone.closed` seq 1281，`docs/closure/M9.json`）均已正式收口；Q6 四批历史提交（`511a7d14` / `11ced7f9` / `87e85b7c` / `542d4bb3`）已于 M10 首图 `DRW-0048 rev1` 注册（seq 1308 / 提交 `419b8a3c`）前落库。说明：本机时区为 UTC-5，督导日志 `dispatch/M10/status.md` 标题使用 UTC+8（如 `2026-12-02T06:40+08:00` 即 `2026-12-01T17:40-05:00`），下表统一附显式偏移。
+
+### 本轮已对账关闭（M10A）
+
+- [x] **M10A 核心能力（DRW-0048 / DRW-0049 / DRW-0054 / DRW-0057 T01–T03/T05/T08/T13/T14）**：授权统一入口（`codist.grant`）、三种关图依据与 21 张前账本历史图销账（seq 1335–1356）、`doctor --preflight` 与仓外 `TEMP/TMP`、`--dispatch-target` 重派路由、`arch headroom` 与运行时 `arch.line_limit`、仪式命令化（`amend --apply` / `rebind` / 未来时间容差拒收）、证据豁免与整树快照复跑（`waiver_snapshot`）、门禁/评审裁决 `@2`（`gate_adjudication`）。
+- [x] **发布卫生（DRW-0057/T04）**：补齐 `LICENSE`（MIT，待操作员确认或更换）、`CHANGELOG`、`README.md` 安装与 `doctor --preflight` 快速上手；清理仓根 590 项 `.tmp-*`/`*.log` 残留至 `run/legacy-root-tmp/` 并在 `.gitignore` 忽略 `run/`；`plan_model`/`plan_render` 仅认已验证 `milestone.closed`（含前序哈希链校验）并刷新 `docs/PROGRESS.md`；同步 `tests/support.py` 评审债基线（81/51）与 `tests/test_plan_segments.py` 43 处 `current.jsonl` 引用登记。
+
+### M10A 收尾仍开缺口（如实记录，不伪造）
+
+| 项 | 现状与事实 | owner | due | 依据 |
+|---|---|---|---|---|
+| **M10A 冷启动复跑（教学门）** | `docs/teaching/M10A.json` 已交教学增量，但 M10A 尚无真实冷启动复跑（无 `dispatch/RUN*/run.json` 与 `gates.log`），按停止线记 `rerun.review=not_run` 与开放教学债 `M10A-COLDSTART-PENDING`，待督导安排真实复跑或操作员签署豁免 | supervisor | M10A 收口前 | `docs/teaching/M10A.json` |
+| **T17 隔离门与三条回归** | `closure check --milestone M10A` 实测（`run/m11/close-check-m10a-1.log`，记录于 `2026-12-01T17:40-05:00` / `2026-12-02T06:40+08:00`）暴露 41 条 `E_TEST_ISOLATION`（`test_isolation` 拒 `git` 与正本 `ledger/`/`drawings/`，且 staged 副本无 `.git`）及 3 条独立回归（`test_m10_preflight`、`test_m10_runtime`、`test_gate_decoupling.DebtDue.test_c3`），由 T17/T18 跟进 | supervisor | M10A 收口前 | `run/m11/close-check-m10a-1.log`、`dispatch/M10/status.md` |
+| **`docs/plan.milestones.json` ARCH pin** | 计划文件仍钉旧版 ARCH，而最新已注册 ARCH 为 `arch/ARCH-0001.rev66.md`（`arch.registered` seq 1589，`2026-12-01T21:12:22Z`），M10A 收口前需做一次 plan 修订重钉 | supervisor | M10A 收口前 | `arch/ARCH-0001.rev66.md`、账本 seq 1589 |
+| **`dispatch/M9/GATE-CONSISTENCY/README.md` 乱码** | 文件顶部（`:1-27`）存在 UTF-8/GBK 双重编码乱码；不在 DRW-0057/T04 写集，待另行重写 | supervisor | M10A 收口前 | `REQ-198` |
+| **仓根遗留与 ACL 目录** | 仓根存在未跟踪 `codist/claims.json`（无 `PYTHONPATH` 时会遮蔽可编辑安装的 `src/codist`）；`run/t05-tmp-fa24038f/tmpssbavykk` 等 sandbox 目录受 Windows ACL 限制，需管理员权限清理 | operator / supervisor | M10A 收口前 | `dispatch/M10/status.md` |
+| **已确认顺延项** | ① 外部样例项目全链无人值守跑通与督导自动关图顺延 **M11**（§17）；② `waiver_snapshot` 同进程产地残差（#7）记于 `docs/M10-BACKLOG.md`（due 2026-12-15）；③ M10B / M10C 后续出图 | supervisor / operator | M10B / M10C / M11 | `reqdiscuss/codist/2026-11-29-m10-release.md`、`docs/M10-BACKLOG.md` |

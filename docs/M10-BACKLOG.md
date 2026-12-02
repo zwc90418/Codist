@@ -181,3 +181,130 @@ M10 = **0.1.0 发布前最后一轮优化**。需求原文与设计见 `reqdiscu
 | 统一授权命令 | 新增：§02/§03/§04/§05/§07/§19 六类授权的共同前件（现在 16 条 `grant.recorded` 都是一次性脚本写的） | #22 |
 | **明确不做** | 通用 `--force`、全仓立即拆分、重收口 M1–M8、token 计费 / 持久 DB / 跨设备同步 | #01 |
 | **顺延 0.1.1** | §17 外部样例项目全链无人值守（`out_of_scope`，0.1.0 发布后第一件事；同时是 §08 设计派工的真实 E2E） | #17 |
+
+## I. 2026-11-30：额度机制的「第二次分配」死口（已用 ARCH rev56 绕开，待定夺）
+
+**现象**：`ledger_core` 锚点 1039、实测 1070。seq 1459 的分配 `from=1046`（追加时 `from` 必须等于当时实测）在回放时被 `arch_headroom.pick_allocation` 的锚点守卫（`payload["from"] > anchor` → 跳过）丢掉，`arch check` 持续报 `E_ARCH_RATCHET_GROWTH`。
+
+**成因**：追加判据 `from == measured_now` 与回放判据 `from ≤ anchor` 合起来意味着**每个锚点周期最多放一次额度**——文件一旦在额度内长出几行，后续分配全部不可用。今日两次靠「新 ARCH rev 把基线结算到实测」绕过（rev55、rev56），但那是结算，不是审批。
+
+**两个候选收口**（择一，需评审）：
+
+1. **链式分配**：回放时若 `from` 落在另一笔**有效**分配的 `[from, to]` 区间内，视为合法；守卫从「`from ≤ anchor`」改成「`from` 可从锚点出发沿有效分配链接达」。好处：不动 ARCH、审批可追溯、无需每笔额度都换一条 ARCH rev。代价：回放要多做一次可达性判定。
+2. **明确「一次 ARCH rev 一次额度」**：把这条写进文档与图纸，接受「要第二次额度就升 ARCH rev」的成本。好处：实现不改。代价：每次调额度都要走 `grant.recorded` + 快照 + 影响面，摩擦大。
+
+**当前状态**：按 rev55 先例执行了路径 2（rev56，seq 1466 授权 + 1467 注册），未改任何回放判据。此事应在 M11 之前定夺，否则每次额度调整都重复一次 `grant → 快照 → 影响面`。
+
+## K. 2026-11-30：旧夹具没跟上 `BLOCK_CODE_TABLE@1`
+
+`tests/test_arch_register.py::test_unreadable_ledger_blocks_unregistered_arch` 用 `E_SAMPLE` 当 `task.blocked` 的 code，DRW-0048/T03 把任务阻塞码收成 `BLOCK_CODE_TABLE@1` 之后该夹具直接 `E_FIELD_OUT_OF_RANGE`，整个模块 14 项里 1 错误。该文件在工作树里未被修改，**不是 DRW-0049 引入**。
+
+处置：改成表里真实存在的阻塞码（或改成"非法码被拒"的正向断言），并把它加进那一次的写集。归属：下一次 repair 图（督导派工链那张或发布卫生那张都行），不要再用"没人跑这个套件"解释。
+
+## L. 2026-11-30：wiring 是手写元数据，靠评审兜底成本太高
+
+DRW-0049 的 T03 因为「`architecture.wiring` 的描述与真实调用路径不符」返工三轮（rev18 修四条边的错误码、rev19 修 `W-02`/`W-03` 的目标边界）。每次都是**图纸说谎**，不是用例写错；发现它靠的是独立评审逐条读代码，成本是一轮 4–6 分钟加一次返工。
+
+候选方向（不要急着做）：
+
+1. 让 wiring 的 `to`（甚至 `error_code`）从**代码的调用图**派生，图纸只声明"哪条边必须有"，符号由工具填；
+2. 或者在 `drawing check` 里加一条：wiring 的 `to` 必须能在 `src/` 的静态导入/调用图里找到一条从 `from` 出发的真实路径，找不到就报 `E_WIRING_GHOST`；
+3. 最少成本的一条：把"负例码"从 wiring 里挪到测试的断言上，让证明链只有一处。
+
+这条与 DRW-0054 的派工链修复同源：都是"声明与事实之间没有机器绑定"。
+
+## K2. 2026-11-30：REQ-192 预检落地后，三个 supervisor 夹具缺评审通道
+
+`tests/test_supervisor_wake.py` 的 `test_legacy_channel_records_effective_timeout`、`test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor`、`test_cold_start_does_not_use_local_pid_as_remote_termination` 现在失败，唤醒包 reason 是：
+
+```
+review-model: effective review for worker (code), channels=[]; at least 1 available channel required;
+fix: Configure an available review group in .codist/agents.json
+```
+
+夹具只配了 `local` 通道，而预检要求至少一个可用评审通道 → tick 返回 `wake` 而非 `dispatch`。**不是 DRW-0054/T01 引入**（HEAD 版 `supervisor_wake`/`supervisor_preview` 同夹具同失败，且失败点在预检）。
+
+处置：三个夹具补一条可用评审通道，或显式声明"本夹具不跑评审"并在预检里可辨；归下一次 repair 图（与 K1 一起）。不要再拿"没人跑这个套件"解释。
+
+**K2 更正（2026-11-30T22:45，第三班督导实测）**：`test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor` **已转绿**，且是**真修复**、不是绕过预检——r2 登记评审时没传 `at` 落到墙钟，`doctor._future_check` 因此拒绝；r3 改用 tick 时钟（夹具时钟 2026-01-02）后通过。`run/m11/diag_k2.py` 在同一夹具实测 `doctor.preflight` 返回 `ok=True, bad=[]`，动作链 `complete → reviewing → accept → activate_task → dispatch` 正常，第二条 `dispatch.requested` 入账。**K2 剩两条**：`test_legacy_channel_records_effective_timeout`、`test_cold_start_does_not_use_local_pid_as_remote_termination`。
+
+## M. 2026-11-30：已增长文件的额度**补记不了**（I 条的实测复现），且结算价码上涨
+
+给 `supervisor_judge.py`（506→656）与 `worker.py`（457→458）补记 08:18 授权（单文件 ≤ +50%）的额度，实测被硬拒：
+
+```
+py -X utf8 run/m11/allow_t01_headroom.py --write
+→ codist.ledger_core.PayloadSchemaError:
+  ratchet.allocated: from=506 does not match measured_from=656 at approval
+```
+
+追加侧要求 `from == 实测（656）`，回放侧要求 `from ≤ 锚点（506）`，两条同时成立不可能——I 条说的「第二次分配死口」不是推演。唯一可行仍是「新 ARCH rev 把基线结算到实测」，但今天这条绕法又贵了一档：新 pair 不再允许 `impact@1`（`arch_impact.write_record` 直接拒绝并指向 `impact_cone record`），结算前必须先有 `codist/impact@2` 与它钉死的 `cone.inputs`。
+
+处置：**不在 T01 收口里做 ARCH 结算**（会把 PRD 轮的锥体工作重复一遍），改在 PRD rev52 之后那次 ARCH rev 一并结算到当时实测；`to` 的额度上限沿用图纸 T01 声明的 706 / 477。R1 例外登记：owner = M10 第三班督导，到期 = PRD rev52 之后那次 ARCH rev 注册完成前。证据脚本：`run/m11/allow_t01_headroom.py`（死路复现）、`run/m11/make_arch_rev57.py` 与 `run/m11/revert_arch_rev57.py`（rev57 候选已精确还原到 rev56，正文摘要回到 `ccdb6250…`）。
+
+## N. 2026-11-30：`task.unblocked.to` 的四处折叠不一致
+
+astra 在 r4 评审里用同一事件序列喂四个真实折叠器：合法 `to=current` 时 judge 与 plan 得 `active`、view 与 converge 得 `current`（名称差异）；**非法 `to=active` 时 judge/view/converge 保持 `blocked`，只有 `plan_model` 变成 `active`**；合法的 `repairing/completed/reviewing/pending` 也全被 plan 读成 `active`。承载点：`plan_model.py:22`、`plan_model.py:236`。这不止是显示差异——`supervisor_adhoc.py:212` 会优先选取 plan 判为 `active` 的任务，等于让预览把"待修复"当成"可派工"。
+
+该缺口**早于 DRW-0054**，不在 T01 写集内（r5 已明确禁止动 `plan_model`/`supervisor_adhoc`/`ledger_view`/`supervisor_converge`）。归属：PRD 轮之后的修图；修法最小集是让 `plan_model.task_state` 也按 `flow_model.next_states(BLOCKED, "task.unblocked")` 校验，只把合法 `current` 映射为 `active`。验收要四条投影对同一序列给出同一状态。
+
+## O. 2026-11-30：崩溃后的值班计费所有权（T01 出界项，单独立图）
+
+`supervisor_wake.py` 的接管道 `begin_run` 不扣次（`start_run` 才会，但 `supervisor_budget.py:245` 会拒绝 `draining_to_pause` 期间的任何计费），于是「已 `dispatch.started`、尚未扣次」的窗口一旦崩溃，恢复后那份派工可以**免费完成**：上限 1、两份未计费孤儿依次接管并结束，最后仍是 `dispatches=0, can_dispatch=True`（astra r6 内存实测）。
+
+修它需要**可恢复的值班计费归属**：把「这份派工属于本值班、已计费」做成可从账本重建的事实，扣次幂等，且排空期间允许既有派工排空但不放行新派工。落点必然在 `supervisor_budget`（DRW-0025 写集）或需要它新增 API，所以 T01 明确出界；`drawings/DRW-0054.md:32` 也限制了 `_tick` 的增量与 `supervisor_budget` 的写权。
+
+归属：PRD 轮之后的新图（与 P2 的"重开边界未淘汰旧候选"、"零消费断言依赖请求顺序"一起）。
+
+## P. 2026-12-01：`codist.review run --type prd` 在本仓跑不起来（D-CH7 只修了 code）
+
+**现象**：`py -X utf8 -m codist.review run --type prd --artifact prd/PRD-0001.md --report reviews/PRD-0001.rev52.review.json`
+→ `E_FIELD_MISSING /channel/probe: 读不到 reviewers.json`。
+
+**根因（两处，都在 review_channel/agents_config）**：
+
+1. `src/codist/review_channel.py:373` 的 `legacy = type_value != "code" or legacy_config_present(root)`：**非 code 类型永远走旧文件**，`reviewers.json` 缺失即拒；D-CH7（`docs` 里 M8 OPS-LOG §44.1）只把 `code` 接到了 `agents.json` 的 `review` 段。
+2. 即使放开第 1 条也还不够：`_agents_probe_data` 取的是 `review.get(type_value)`，而 `.codist/agents.json` 的 `review` 是**平铺数组**（按 code 组解释），没有按类型分组的形状；要让 `prd`/`arch`/`drawing` 类评审走 agents 配置，得先定义 `review: {"code": [...], "prd": [...]}` 的兼容形状。
+
+**为什么不能绕过**：`docs` OPS-LOG 明确「**不许**为了让工具跑通而手工造 `reviewers.json`」；而 `prd register` 的注册门只要 `reviews/PRD-0001.rev52.review.json`（`codist/review@2`），占位豁免只对 adoption 之前的版本有效（`prd_revision._m4_placeholder_waiver`），rev52 不在其中。
+
+**后果**：PRD rev52 的正文、锚点、条款、契约债重冻都已就绪并通过门禁（`prd check --stage full` exit 0、`sources check --prd` 全绿），**唯独注册门卡在这条工具缺口**上。
+
+**建议修法**（下一张图，属 review_channel 的既有合同修复而非新能力）：把 `legacy` 判据改成"有旧文件才走旧文件"，`agents_config` 支持 `review` 既是数组（code 组）又是按类型分组的对象，`_agents_probe_data` 对缺失类型给可执行 fix；补两态离线测试（有/无 `reviewers.json`，且覆盖 `prd` 类型）。修好后用 `codist.review run --type prd` 真跑一次，再 `prd register` rev52。
+
+归属：M10B 首个修复任务（必须先于任何 PRD/ARCH 升版注册）。
+
+## Q. 2026-12-01：`codist.review run` 的非 code 路径**只探针、不评审**（backlog P 的后半段）
+
+**实测**（P 修好后第一次真跑）：
+
+```
+py -X utf8 -m codist.review run --type prd --artifact prd/PRD-0001.md --report reviews/PRD-0001.rev52.review.json
+```
+
+退出码 0，但产出是 **1592 字节的空壳记录**（已移到 `dispatch/M10/prd52-hollow-review-evidence.json`）：
+
+- `coverage` 四个面全空（`ac_refs/anchors/req_refs/tasks` = 0），`exits: []`；
+- `reviewer.independence_declared: false`，`reviewer.by: "codist.review"`；
+- 它自己的 `brief` 写明：「通道探针已完成，coverage 为空（0/4 面），未声明独立性，**暂不作为放行依据**」；
+- `rubric.run_channel.reuse` 只有 `{"type": "prd"}`——即 C-05 的中性短路：非 code 不读复用声明，也不执行评审透镜。
+
+**为什么这不能当放行依据**：`prd register` 的注册门（`review_checks._check_coverage`）要求报告 `coverage` **逐项覆盖制品的 scope**（全量 REQ/AC/锚点）。空 coverage 必然被拒；更要紧的是——**用一份自己声明"不是放行依据"的记录去注册，就是伪造评审**。
+
+**缺的是什么**：`review run` 的非 code 分支没有"执行评审透镜并回填 coverage/exits"的实现（只有 probe + 中性 reuse）。这是 M8/M10B 的独立特性，不属于 backlog P 的通道路由修复，也不在 DRW-0055 的写集里。
+
+**建议**：单独立图，REQ 落"文档类制品（PRD/ARCH/图纸/里程碑）的评审必须由宿主执行并把 coverage/exits 回填，缺任一不得作为注册依据"；实现落 `review.py`/`review_channel.py` 的非 code 分支与 `review_model`/`review_lenses` 的文档类型支持。在此之前，PRD rev52 的正文、锚点、条款、契约债重冻均已就绪且门禁绿，**注册一步如实停在评审执行缺口上**。
+
+**调查结论（2026-12-01T07:58，`dispatch/M10/investigation-doc-review.md`）**：`review run` 退出码 0 只代表报告发布成功；文档路径在 `review.py:813/987` 就断了，正文不进送审分支；四种文档的 rubric 已存在（`review_rubric.py:663/1174/1212/1533`），缺的是"送正文+机器结果、按 rubric 验答、本地逐项判 coverage"。注册门按项找缺口（少一个 AC 就拒），rev52 的 206 REQ / 232 AC 不能抄进 coverage 充数。
+
+**最小改法**：新建文档执行模块（共享传输 70–100 行 + 输入/判答/证据复核 200–320 行），`review.py` 只做分流（净增 ≤0）、`review_channel.py` 迁出共享执行循环（可减 25–50 行）；宿主本地判 coverage、宿主证明独立性、`exits` 记真实尝试。**不调锚、不压行腾额度。**
+
+**归属**：需操作员批准新需求（建议 M10B）；既有 REQ-129/130/131（M6）与 REQ-167/168（M8）不足以认领。存在自锁（新 REQ 需 PRD 注册，PRD 注册需 Q），解脱只能靠操作员批准一次独立外审的启动安排，或维持阻塞。
+
+## AC-211 残差：同进程收据不可证产地（#7）
+
+- **来源**：`dispatch/DRW-0057/T12/astra-final.md` 第 7 条；`dispatch/DRW-0057/T13/prompt.md` 已把它列为"不在本班范围"。
+- **事实**：`waiver_receipt_model.mint_host_run()` 对传入内容不做执行验证即可附见证；同一 Python 进程内任何收据对象都可被构造，写边界只能比对内容摘要，无法证明"这份收据确实由本轮宿主执行产生"。
+- **根治代价**：需要信任边界——独立进程 + 一次性密钥（父进程验证子进程签名），或让写边界自己触发复跑（长命令占账本锁，与既有结论冲突）。
+- **操作员决定（2026-12-02T01:00）**：选 A（快照复跑）修输入身份族；本条**单列记债**，不阻塞 T13。
+- **Owner**：supervisor。**到期**：2026-12-15。**复验**：M10A 收口前在 `docs/closure/debt-dispositions/M10A.json` 写 disposition，或在后续里程碑实现进程密钥后关闭。

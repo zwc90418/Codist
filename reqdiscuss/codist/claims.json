@@ -14287,6 +14287,189 @@
       "text": "替代路径（本轮实际采用）：存量 manual 债务**不动语义**，只在 `docs/prd-contract-baseline.json` 里重冻 pin；",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-30-reopen-after-close#01#c01": {
+      "anchor": "codist/2026-11-30-reopen-after-close#01",
+      "digest": "c681b810fc855b05",
+      "full_digest": "c681b810fc855b05",
+      "kind": "sentence",
+      "section_digest": "f92fc068260f961b",
+      "target": "REQ-206",
+      "text": "操作员 2026-11-30T20:05+08:00 逐字：「现在先按你给的B也就是第一个方案做，但是要新增一个需求就是用户可以提出实际场景验收有问题要求重新开已关闭的图纸修复相关问题，这条链路要能通还要简便」。据此要求：操作员在实际场景验收发现已收口图纸的问题时，应能用一条命令提出「重开并修复」——只需指明图纸、缺陷事实与批准出处，系统自行写重开事件、绑定缺陷并列出下一步修复任务落点（含写入范围与需要补的激活），不需要操作员手写范围列表或记住后续动作；重开预算按 REQ-39 计数并拒绝超额，缺陷事实缺失或与已受理结论冲突时拒绝，链路必须跑通且简便。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-reopen-after-close#02#c01": {
+      "anchor": "codist/2026-11-30-reopen-after-close#02",
+      "body_digest": "5a05a6b26665fa11",
+      "digest": "6c0cbe4615c9e271",
+      "full_digest": "3bf63a4e504807dd",
+      "kind": "heading",
+      "section_digest": "3bf63a4e504807dd",
+      "target": "REQ-206",
+      "text": "02 验收缺陷的重开预算另立（2026-12-01 决定）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-reopen-after-close#03#c01": {
+      "anchor": "codist/2026-11-30-reopen-after-close#03",
+      "digest": "b8fec6dca350f088",
+      "full_digest": "b8fec6dca350f088",
+      "kind": "sentence",
+      "reason": "缺陷事实与修复任务落点留给 REQ-206 施工图，PRD 不预造实现细节",
+      "section_digest": "d92596e9b88d3583",
+      "text": "重开后的修复任务由谁落盘、缺陷事实用什么形状承载（引用哪条验收记录或 AC 用例失败证据）这两项，本轮只定「必须机器可判、不得伪造」的边界，具体形状留给 REQ-206 的施工图决定，不在 PRD 里预造实现细节。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-30-reopen-after-close#04#c01": {
+      "anchor": "codist/2026-11-30-reopen-after-close#04",
+      "digest": "f376a4318d40a56b",
+      "full_digest": "f376a4318d40a56b",
+      "kind": "sentence",
+      "section_digest": "b5cc015ed7845935",
+      "target": "REQ-206",
+      "text": "它与 `REQ-39` 的关系要在文本里说死，否则「独立」是空话：验收缺陷触发的重开**不再计入** `REQ-39` 的每图变更次数，改由本独立预算封顶；`REQ-39` 的两个上限（每任务 repair 默认 2、每图变更 ≤3）**一字不改**。这是对 `REQ-74`「重开次数计入变更预算」的窄例外，只覆盖「验收缺陷触发、且由本独立预算封顶」这一类；其它重开仍按 `REQ-74` 计入变更预算。窄例外必须写在新条款里，不改 `REQ-74` 原文。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#01#c01": {
+      "anchor": "codist/2026-11-30-supervisor-dispatch#01",
+      "digest": "3dde71c65795deaa",
+      "full_digest": "3dde71c65795deaa",
+      "kind": "sentence",
+      "reason": "背景与授权出处，非可执行需求；落地由同文 #02–#04 承接",
+      "section_digest": "aef6c032d0bb990d",
+      "text": "操作员 2026-11-30T18:05+08:00 逐字：「督导的4层原因我认为需要调查一下，如果有必要升PRD的代价也要解决这个问题，另外你到第二张图收口就停下，后面我希望必须解决督导你遇到问题」——即授权为「让常驻督导真正能承担派工」而调查四层原因、必要时升 PRD，代价由操作员承担；本条只作背景与授权出处，不单独构成可执行需求。",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-30-supervisor-dispatch#02#c01": {
+      "anchor": "codist/2026-11-30-supervisor-dispatch#02",
+      "digest": "1a926b3a063ed78a",
+      "full_digest": "1a926b3a063ed78a",
+      "kind": "sentence",
+      "section_digest": "9c596da830e5a62a",
+      "target": "REQ-203",
+      "text": "调查报告的第一层原因：`code_bundle` 没有任何调用方，worker 请求自评审时拿不到一份可信的受审清单，评审只能对着裸文件或人工清单进行。因此要求：worker 请求自评审时，宿主在请求通过身份、轮次与重放检查之后、调用评审之前，从本轮基线与真实变更生成清单（受审文件哈希集、diff 哈希与代码事实），原子发布并回读校验；同一请求重放给出逐字节相同的清单；材料变更后旧清单与旧报告一律判 stale；清单内容只能来自真实变更，禁止用图纸声明的写集冒充，缺清单不得退回裸文件评审。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#03#c01": {
+      "anchor": "codist/2026-11-30-supervisor-dispatch#03",
+      "digest": "beecd5c29ff4c0bd",
+      "full_digest": "beecd5c29ff4c0bd",
+      "kind": "sentence",
+      "section_digest": "050045a91ed646fd",
+      "target": "REQ-204",
+      "text": "调查报告的第二层原因：评审未通过后 worker 落待裁决提案并让督导暂停是既有语义（REQ-174 / AC-200），不得改为继续；缺的是暂停后的恢复链路——终态不带提案标识，督导重放旧的派工结束事件会再次停机，即使之后有合法裁决也接不上。因此要求：持租约的督导把该终态、该次裁决与下一步允许的动作绑定（派工标识、运行标识、结束序号、图版与任务），形成可重放的只读折叠；无匹配裁决继续停、拒绝不派、获准才走下一合法动作；重复请求、冷启动、别任务的裁决都不得多派一轮；新一轮用新派工标识，不改写旧结束事件。",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#04#c01": {
+      "anchor": "codist/2026-11-30-supervisor-dispatch#04",
+      "digest": "516ca3da38493fee",
+      "full_digest": "516ca3da38493fee",
+      "kind": "sentence",
+      "section_digest": "04bc563be7632e71",
+      "target": "REQ-205",
+      "text": "调查报告的第三层原因：显式重派（REQ-190 的目标参数）与预检注入的仓外临时目录（REQ-192）都已存在，但常驻督导启动派工时未传目标，重派只剩手工路径；受保护路径扫描只豁免仓库顶层 `run/`，仓内不可枚举的临时目录仍会拒派。因此要求：给持租约的督导一个窄入口，把一次重派请求（绑图、任务、版本、现行能力）交给既有判定链，通过后才走原启动路径；不改图队列 schema、不新增任务状态或事件类型；锁内重验账本头、活动图版、现行任务、写集、在飞、冻结、预算与档四。预检侧：真实派工入口的子进程临时目录在仓外，受保护扫描不得因仓内不可枚举临时目录拒派，也不得放过真实受保护树。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#01#c01": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#01",
+      "body_digest": "a98be7c3a1320900",
+      "digest": "b15bb869db9d24fc",
+      "full_digest": "3dd2fd8a840f05a5",
+      "kind": "heading",
+      "reason": "授权与起因：记录操作员 2026-12-01T08:15 对 A 方案的批准与该调查的三条事实，不承载单独 REQ。",
+      "section_digest": "3dd2fd8a840f05a5",
+      "text": "01 授权、起因与边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-01-m10b-doc-review#02#c01": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#02",
+      "digest": "f32c3e3818606748",
+      "full_digest": "f32c3e3818606748",
+      "kind": "sentence",
+      "section_digest": "1f60ccbe26ed885c",
+      "target": "REQ-207",
+      "text": "对 PRD、ARCH、图纸、里程碑四类候选快照，宿主必须在登记候选身份之后、出结论之前，把该制品正文（或其确定性分片）、适用上游材料与本地机器事实送进对应 rubric 的只读执行请求，并从同一次执行的输出里取回结构化答卷。候选身份必须与注册端用同一个解析器，不得让生产端按 `PLAN` 与已确认最大版、消费端按 `MILESTONES` 与候选下一版各算一套（`src/codist/review_model.py:502`、`src/codist/milestones.py:603`）。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#02#c02": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#02",
+      "digest": "d3b28ce2cac07a31",
+      "full_digest": "d3b28ce2cac07a31",
+      "kind": "sentence",
+      "section_digest": "1f60ccbe26ed885c",
+      "target": "REQ-207",
+      "text": "通道可达、探针成功、进程退出 0、`findings` 为空，四条都不构成「评审已执行」或「结论为通过」。没有合格答卷时结论只能是失败，命令必须以非零结束。每次真实尝试（序号、通道、provider/model、请求哈希、终态、实际退出码、答卷哈希）由宿主记录；未启动或超时未取得退出码时记空值并写原因，不得补 0。顶层 `exits[]` 的既有语义是「阻塞 finding 的处置出口」（`docs/M6-REVIEW-REQUIREMENTS.md:235`），不是子进程退出码；真实退出记在版本化的执行收据里，由主报告绑定，不偷换既有语义。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#03#c01": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#03",
+      "digest": "32935f1b0f918194",
+      "full_digest": "32935f1b0f918194",
+      "kind": "sentence",
+      "section_digest": "fe8ef13bf7e4ae69",
+      "target": "REQ-208",
+      "text": "宿主必须按本次注册对象的独立 scope 生成待审行：PRD 取全量 REQ/AC，ARCH 取变化范围与上游 pin，图纸取任务、traces 与 pins，里程碑取计划 REQ 并集与 pins。模型只回答宿主给定的项目键、判断、理由与所给材料中的证据位置，不得自行勾选或补项。宿主逐项核对快照、证据位置与适用 rubric，输出 `covered` 或 `missing` 及原因，顶层四个覆盖数组只投影 `covered` 项。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#03#c02": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#03",
+      "digest": "2e390f598e1296e1",
+      "full_digest": "2e390f598e1296e1",
+      "kind": "sentence",
+      "section_digest": "fe8ef13bf7e4ae69",
+      "target": "REQ-208",
+      "text": "未知键、重复键、漏答、伪造位置、任一应审项未覆盖，均不得放行；模型自报的全覆盖不能当证据，报告里的 coverage 也不能自证。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#03#c03": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#03",
+      "digest": "9293f70f9ea33392",
+      "full_digest": "9293f70f9ea33392",
+      "kind": "sentence",
+      "section_digest": "fe8ef13bf7e4ae69",
+      "target": "REQ-208",
+      "text": "delta 评审不得把未改项说成本轮重审：只有在该项与相关输入未变、且存在可复核的前版独立收据时才能继承覆盖并保留来源，否则列为缺口，不得冒充 baseline。逐项证据分片保存，主报告只放摘要与哈希，仍受 `prd/PRD-0001.md:1669` 的 64 KB 上限约束；超容量时确定性分片并验证全部收据，不许截断正文后冒充全量已审。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#04#c01": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#04",
+      "digest": "631eb5488cadde07",
+      "full_digest": "631eb5488cadde07",
+      "kind": "sentence",
+      "section_digest": "ad973c5677d0d462",
+      "target": "REQ-209",
+      "text": "生产者失败必须 fail-closed：通道启动失败、超时、非零退出、答卷不合格，一律写 `fail` 与非零结果，不得产出可放行的注册结论，也不得占用正式注册报告名；失败报告用独立尝试路径落盘，留作反例。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#04#c02": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#04",
+      "digest": "b5e31f4d3b0dadf0",
+      "full_digest": "b5e31f4d3b0dadf0",
+      "kind": "sentence",
+      "section_digest": "ad973c5677d0d462",
+      "target": "REQ-209",
+      "text": "独立性由宿主证明并在消费端复核：新起的外部 reviewer 会话、实际生效的只读执行策略、与绑定制品的作者/worker 身份的比较，三项都要有事实。只读仅自报、作者不明、同 worker、生产 `fake`、仅探针、无答卷，都不得声明独立；报告里手填布尔值不算证明。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#04#c03": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#04",
+      "digest": "7fcc3f9cf98b60ae",
+      "full_digest": "7fcc3f9cf98b60ae",
+      "kind": "sentence",
+      "section_digest": "ad973c5677d0d462",
+      "target": "REQ-209",
+      "text": "探针只作诊断，不得充当执行证据。新规则只对受信生效点之后的对象生效，历史报告不追溯改写；生效点之前的纯重钉特例按独立 pin 差集判，不得拿来替 PRD 空覆盖开门（`src/codist/review_checks.py:1759`）。旧「只探针」路径须在实现任务落地后退役，回填与退役条件写在同一张图里，不留无期限双路径。",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#05#c01": {
+      "anchor": "codist/2026-12-01-m10b-doc-review#05",
+      "body_digest": "bb1c095dfec33e66",
+      "digest": "d608ae14e03d28cf",
+      "full_digest": "14de58dd4069514c",
+      "kind": "heading",
+      "reason": "明确不做的取舍：不改 code 三栏语义、不重开 M6/M8、不回填历史占位、不含评估器集成与授权种类变更。",
+      "section_digest": "14de58dd4069514c",
+      "text": "05 本轮不做的取舍",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01#c01": {
       "anchor": "codist/DRAWING.draft#01",
       "basis": "section",

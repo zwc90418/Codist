@@ -619,5 +619,12 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_SUPERVISOR_WAKE_INVALID` | 9.9 机器督导 | 按 wake_packet.json 契约补齐 trigger/reason/actions 与证据路径；异常分支先落合法唤醒包再继续 | T01 |
 | `E_SUPERVISOR_BUDGET_ACTION` | 9.9 机器督导 | 人工 --action kill 立即回收进程树；--action extend 必须带正整数 --extra-seconds；只有无人响应时的自动回收才须同时满足失联宽限与 timeout_s | T01 |
 
+## 9.10 配置入口
+
+| 码 | 组 | fix | 归属任务 |
+|---|---|---|---|
+| `E_CONFIG` | 9.10 配置入口 | 按返回的 fix 修正 .codist/agents.json 中相关字段的结构、类型和取值，再重跑原命令；不要用默认值掩盖非法配置 | T04 |
+| `E_TEST_ISOLATION` | 9.11 测试隔离 | 将测试对真实 ledger/ 或 drawings/ 的读写迁到隔离临时根，或改用允许的 Python 选项重跑 unittest；不要用 skip 绕过隔离门 | T02 |
+
 
 

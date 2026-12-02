@@ -1,0 +1,46 @@
+# CHANGELOG
+
+本文件仅记录仓内有账本、收口产物、派工状态或 Git 提交可核验的真实变动、边界与顺延。
+
+## 0.1.0 (Unreleased)
+
+### 发布边界与已确认顺延
+
+- **发布判据**：0.1.0 判据为本仓自举全链跑通、无已记档 P1 之外缺陷与门禁全绿；**「基本功能无障碍」在 0.1.0 尚未得到外部项目验证**（`reqdiscuss/codist/2026-11-29-m10-release.md` §17）。
+- **外部样例项目（§17）**：已由操作员移出 M10，顺延至 M11 首图。
+- **督导 `stage=close` 无人值守自动关图**：随样例项目顺延至 M11；M10 仅移除假 `close` 唤醒包里的硬编码提示，保留真实关图命令与缺口。
+- **后续里程碑**：M10B（门禁说真话）与 M10C（简易修订通道、设计阶段派工、错误封套、教学遥测与决策收件箱）尚未出图，待 M10A 收口后推进。
+- **已知残差**：`waiver_snapshot` 同进程产地边界残差（#7）已记入 `docs/M10-BACKLOG.md`（owner=`supervisor`，due=`2026-12-15`）。
+
+### M10A（施工收尾中：DRW-0048 / DRW-0049 / DRW-0054 / DRW-0057）
+
+- **Q6 历史入账（M10 首图 `DRW-0048 rev1` 注册 seq 1308 / 提交 `419b8a3c` 之前完成）**：
+  - `511a7d14`：M9 收口产物（`docs/closure/M9.json`、`docs/closure/replay-basis/M9.json`、`docs/teaching/M9.json`、M9 图纸与评审记录）。
+  - `11ced7f9`：账本增量（`ledger/current.jsonl`，截至 seq 1297）。
+  - `87e85b7c`：`src+tests` 工具改动与配套用例（`src/codist/closure.py`、`tests/test_closure_replay_basis.py` 等）。
+  - `542d4bb3`：`dispatch/` 证据（`dispatch/DRW-0045/T01/report.md` 及各轮派工、收据与评审）。
+- **授权与关图终态（DRW-0048）**：
+  - 统一授权入口 `codist.grant` 与十进制 `grant_id` 撤销语义（`REQ-201` / `AC-227`）。
+  - `drawing.closed` 支持三种关图依据：`accepted_task`、`superseded_chain`、`historical_pre_ledger`；经操作员授权（`grant.recorded` seq 1335）完成 21 张前账本历史图销账（seq 1336–1356）。
+  - `doctor --preflight worker|supervisor` 环境预检与派工前仓外 `TEMP/TMP` 注入。
+  - `worker run --dispatch-target` 显式重派路由与 `BLOCK_NO_ROUTE`。
+- **棘轮额度、仪式命令化、证据豁免与门禁裁决（DRW-0049 / DRW-0054 / DRW-0057）**：
+  - `arch headroom` 与运行时配置 `arch.line_limit`（默认 400）、`ratchet_headroom@1` 额度分配与 `arch.module.provisional` 临时层映射。
+  - 仪式命令化：`drawing amend --apply`、`codist rebind`、`ledger` 显式 `--at` 未来时间有限容差拒收。
+  - 证据性质评审与永久豁免 `evidence.waived`、三栏收口报告与整树快照复跑（`waiver_snapshot`）。
+  - 门禁与评审冲突裁决扩展（`finding.adjudicated` `@2`、`gate_adjudication` 域模型与注册/关图/收口/简报/债务五处消费）。
+- **发布卫生（DRW-0057/T04）**：
+  - 新增 `LICENSE`（MIT，待操作员确认或随时更换）、`CHANGELOG`，更新 `README.md` 安装与 `doctor --preflight` 快速上手。
+  - 清理仓根 590 项未跟踪 `.tmp-*`/`*.log` 残留至 `run/legacy-root-tmp/`，并在 `.gitignore` 忽略 `run/`。
+  - 修复 `plan_model` / `plan_render`（`render_closed_milestone`），仅认已验证 `milestone.closed` 事件为「已收口」，用 `codist.plan --write` 刷新 `docs/PROGRESS.md`。
+  - 对齐评审债计数基线（81 条 / 未清 51 条）与 43 处 `current.jsonl` 引用登记。
+  - 交付 `docs/teaching/M10A.json` 教学增量（冷启动复跑尚无真实证据，如实记 `not_run` 待督导安排）。
+
+### M9（已收口：2026-11-29，`milestone.closed` seq 1281）
+
+- **收口事实（`docs/closure/M9.json`）**：`status=closed`、`ledger_seq=1281`、`at=2026-11-29T10:07:43.447Z`、`evidence_digest=31d2fc394605c4857566655bfecb26c21e0d43c2ac9a2a98f421e143d6bb91bb`、`content_digest=6d3d2e05fced278d3c1f3eecd58c317e619a54176a034db11b6faf69a47666da`。
+- **核心能力（DRW-0025–DRW-0047）**：
+  - 机器督导常驻运行时：单实例守护、有序图纸队列与 repair 压栈、终态分流与双栈唤醒、软预算与熔断、交接班租约（warm/takeover）与 adhoc 临时任务。
+  - 统一通道配置 `.codist/agents.json` 与宿主评审执行桥（`REQ-182`：worker 只触发、宿主执行）。
+  - 账本查询面与 L1/L2/L3/L4 视图重建。
+- **教学复跑（`docs/teaching/M9.json`）**：绑定 `RUN12B`（`dispatch/RUN12B/run.json`），`wall_hits=2`（与上轮 `RUN11` 持平）。

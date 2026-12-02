@@ -156,13 +156,28 @@ M10A/B/C 及历史里程碑的 REQ 分配、依赖、起止状态和规模提示
 
 保持 15 个里程碑及既有依赖；M10A 10 条、M10B 5 条、M10C 6 条。REQ-187 的一般注册门在 M10B 实现任务落地并注册后切换，REQ-202 不进 M10A 或首图。旧机器块逐字留在 `run/m10/MILESTONES.rev33.md`；本草案只保留一个有效机器块。
 
+## rev36（2026-12-01）：钉 PRD rev52 / ARCH rev56；REQ-203…REQ-209 归 M10B
+
+保持 15 个里程碑与既有依赖；M10A 10 条、M10B 12 条、M10C 6 条，合计 209 条 REQ。PRD rev52 新增七条全部归 M10B：REQ-203/204/205/206 是 2026-11-30 与 2026-12-01T00:10 授权的四条，REQ-207/208/209 是 2026-12-01T08:15 授权认领 backlog Q（文档类评审执行面）的三条。上游 pin 改为 PRD rev52 与 ARCH rev56；里程碑划分本身不变。旧机器块逐字留在 `run/m11/MILESTONES.rev35.md`；本草案只保留一个有效机器块。
+
+## rev37（2026-12-01）：REQ-185 / REQ-188 前移进 M10A；ARCH pin 重钉 rev59
+
+操作员授权把「性质豁免契约」与「gate 裁决契约」提前到 M10A：AC-223 要求逐笔核「清偿 / REQ-185 性质豁免 / REQ-188 裁决」，而 rev36 把承载这两条契约的 REQ 排在 M10B，导致 M10A 的收口工具只能拒绝、无法正向判定。前移后 M10A 12 条、M10B 10 条，A/B/C 合计仍 28 条、209 条 REQ 全覆盖不变。ARCH pin 同步重钉到 rev59（棘轮结算与新模块预登记之后的现行版本）。
+
+## rev38（2026-12-02）：ARCH pin 重钉 rev66
+
+rev37 把 REQ-185 / REQ-188 前移进 M10A 时把 ARCH 钉在 rev59；此后 AC-211（`waiver_snapshot` 快照身份）与
+AC-214（`gate_adjudication` 纯函数裁决）各自落地并把新模块转正，ARCH 已到 rev66。
+本版只做机械重钉：`arch.rev 59→66`、`arch.hash` 同步为 rev66 正文摘要；PRD pin（rev52）、
+15 个里程碑拓扑、M10A/B/C 的 12/10/6 划分与 209 条 REQ 覆盖一律不动。
+
 ```codist-milestones
 {
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 51,
-    "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+    "rev": 52,
+    "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7"
   },
   "milestones": [
     {
@@ -483,7 +498,7 @@ M10A/B/C 及历史里程碑的 REQ 分配、依赖、起止状态和规模提示
         "M9"
       ],
       "from_state": "M9 已收口：REQ-182 的实现已由 DRW-0045/T01 交付但 M9 的 plan 未声明它；棘轮每修一次门禁都要先升 ARCH；仓内临时目录与缺少超时的 `supervisor wait` 会让 worker 轮白等；已收口里程碑里的未受理任务没有重派入口；21 张前账本图与 DRW-0044 关不了图；148 条账本事件不在 Git 里；11-30 有 4 条契约债到期",
-      "to_state": "REQ-182 的 AC-208 四例在 M9 之上重跑通过；棘轮额度可常设授权（50%/100%）、单文件行限进 `.codist/agents.json` 且改配置不追溯基线；`doctor --preflight` 与派工器把仓外 TEMP、超时、pin 漂移挡在通道之前；`worker run --dispatch-target` 可重派已收口里程碑的激活任务并新增 `BLOCK_NO_ROUTE`；46 张图全部有终态（三种 `basis`）；收口摘要同树两次逐字相等；11-30 的 4 条契约债按授权顺延到 M10 收口；M9 收口成果分四个提交入 Git；`codist grant record/list/revoke` 可用",
+      "to_state": "REQ-182 的 AC-208 四例在 M9 之上重跑通过；棘轮额度可常设授权（50%/100%）、单文件行限进 `.codist/agents.json` 且改配置不追溯基线；`doctor --preflight` 与派工器把仓外 TEMP、超时、pin 漂移挡在通道之前；`worker run --dispatch-target` 可重派已收口里程碑的激活任务并新增 `BLOCK_NO_ROUTE`；46 张图全部有终态（三种 `basis`）；收口摘要同树两次逐字相等；11-30 的 4 条契约债按授权顺延到 M10 收口；M9 收口成果分四个提交入 Git；`codist grant record/list/revoke` 可用；REQ-185 的性质评审与 `evidence.waived` 永久豁免契约、REQ-188 的 `finding.adjudicated@2` gate 裁决契约前移进本里程碑（操作员 2026-12-01 授权，用于让 AC-223 的三类合规凭证可判），连同其 AC-211 / AC-214 用例",
       "req_refs": [
         "REQ-182",
         "REQ-184",
@@ -494,7 +509,9 @@ M10A/B/C 及历史里程碑的 REQ 分配、依赖、起止状态和规模提示
         "REQ-196",
         "REQ-197",
         "REQ-198",
-        "REQ-201"
+        "REQ-201",
+        "REQ-185",
+        "REQ-188"
       ]
     },
     {
@@ -504,13 +521,18 @@ M10A/B/C 及历史里程碑的 REQ 分配、依赖、起止状态和规模提示
         "M10A"
       ],
       "from_state": "A1–A4/A6 未落地：验收门与收口回放对同一红项给出相反结论；文档类评审仍是占位（不调模型、`independent=false`），46 条占位只是记账；门禁码与评审 finding 冲突时没有出口",
-      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；`discipline_only` 缺口可写 `evidence.waived` 永久豁免；`finding.adjudicated` 支持 `source=gate` 的裁决并自动生成门禁缺陷待办；REQ-187 的 M10B 实现任务落地并注册后切换一般注册门；仅本段交付跨派发 delta 前报",
+      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；REQ-187 的 M10B 实现任务落地并注册后切换一般注册门；仅本段交付跨派发 delta 前报；M10B 另交付宿主侧清单生产者、暂停后裁决恢复、督导消费既有重派与预检入口、验收缺陷重开闭环，以及文档类评审的执行面（REQ-207～209）",
       "req_refs": [
-        "REQ-185",
         "REQ-187",
-        "REQ-188",
         "REQ-195",
-        "REQ-202"
+        "REQ-202",
+        "REQ-203",
+        "REQ-204",
+        "REQ-205",
+        "REQ-206",
+        "REQ-207",
+        "REQ-208",
+        "REQ-209"
       ]
     },
     {
@@ -533,14 +555,14 @@ M10A/B/C 及历史里程碑的 REQ 分配、依赖、起止状态和规模提示
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 52,
-    "hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328"
+    "rev": 66,
+    "hash": "719079b834fe03566f4121e73aef1ca4b760ce1804502d895a69daa460cdfaac"
   },
   "scale_hint": {
     "mode": "target_count",
     "target": 15,
     "derived_count": 15,
-    "rationale": "202 条 REQ / 228 条 AC / 15 个里程碑，拓扑沿用 rev34。M10A 保持 10 条（含正式验收 REQ-182），M10B 五条（原四条加 REQ-202），M10C 保持六条；A/C 合计 16 条不变，A/B/C 合计 21 条，其中 REQ-183…REQ-202 是 20 条 M10 新需求。"
+    "rationale": "209 条 REQ / 235 条 AC / 15 个里程碑，拓扑沿用 rev36。M10A 十二条（rev36 十条 + REQ-185/REQ-188 前移），M10B 十条（原五条加 REQ-203…REQ-209 减前移两条），M10C 保持六条；A/C 合计 18 条，A/B/C 合计 28 条不变。"
   }
 }
 ```

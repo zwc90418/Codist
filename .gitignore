@@ -9,4 +9,5 @@ ledger/snapshot.json
 *.log
 .tmp-*
 .review/
+run/
 dispatch/**/tmp/
