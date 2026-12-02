@@ -1,0 +1,1106 @@
+diff --git a/dispatch/M9/redispatch-list.json b/dispatch/M9/redispatch-list.json
+new file mode 100644
+--- /dev/null
++++ b/dispatch/M9/redispatch-list.json
+@@ -0,0 +1,25 @@
++[
++  {
++    "drawing_id": "DRW-0048",
++    "task_id": "T03",
++    "revision": 12,
++    "write_set": {
++      "paths": [
++        "dispatch/M9/redispatch-list.json",
++        "src/codist/flow_model.py",
++        "src/codist/ledger_core.py",
++        "src/codist/ledger_shapes.py",
++        "src/codist/ledger_store.py",
++        "src/codist/supervisor_converge.py",
++        "src/codist/supervisor_judge.py",
++        "src/codist/worker.py",
++        "tests/test_m10_redispatch.py"
++      ],
++      "sha256": "0ac22fc180853cd6f1bb7a2d2ed488fb946b79f02e1a1c8307ed0d966c30cc56"
++    },
++    "block_code": null,
++    "block_code_table": null,
++    "reason": null,
++    "suggested_action": "Verify live current authorization before explicit redispatch"
++  }
++]
+
+diff --git a/src/codist/flow_model.py b/src/codist/flow_model.py
+index f865917b..f1dc5822 100644
+--- a/src/codist/flow_model.py
++++ b/src/codist/flow_model.py
+@@ -3,7 +3,7 @@
+ 纯判定层：不读文件、不碰账本、不取墙钟，所有表都可以由调用方注入。六个非终态
+ 各至少一条通往**另一个**状态的出口；依赖门是 ``accepted``，未清账只等、不 block；
+ 四档中只有档 4 停。8 个 blocked 码来自 ``FLOW.draft.md`` §3.3 的 7 个码加 REQ-39
+-的 ``BLOCK_AMEND_BUDGET``（``docs/TODO.md`` 的“7 → 8”），不新增自造码。
++的 ``BLOCK_AMEND_BUDGET``（``docs/TODO.md`` 的“7 → 8”）；REQ-190 的第九码只在 @2。
+ """
+ 
+ from __future__ import annotations
+@@ -35,6 +35,11 @@ BLOCKED_CODES = frozenset({
+     "BLOCK_REVIEW_WAIVER", "BLOCK_REQUIREMENT_CONFLICT",
+     "BLOCK_VERDICT_CONFLICT", "BLOCK_LEDGER_UNRECOVERABLE",
+ })
++BLOCK_CODE_TABLE_V1 = "BLOCK_CODE_TABLE@1"
++BLOCK_CODE_TABLE_V2 = "BLOCK_CODE_TABLE@2"
++BLOCK_NO_ROUTE = "BLOCK_NO_ROUTE"
++_BLOCK_CODE_TABLES = {BLOCK_CODE_TABLE_V1: BLOCKED_CODES,
++                      BLOCK_CODE_TABLE_V2: BLOCKED_CODES | {BLOCK_NO_ROUTE}}
+ 
+ #: 每个码允许挂在哪些对象上（FLOW §3.3：task / loop）。task.blocked 不接受
+ #: ``BLOCK_LEDGER_UNRECOVERABLE``，后者只属于 loop。
+@@ -54,6 +59,12 @@ LOOP_BLOCKED_CODES = frozenset(
+     code for code, scopes in BLOCK_CODE_SCOPE.items() if "loop" in scopes
+ )
+ 
++
++def _block_scope(code: str | None, version: str) -> frozenset[str]:
++    if code == BLOCK_NO_ROUTE and version == BLOCK_CODE_TABLE_V2:
++        return _TASK
++    return BLOCK_CODE_SCOPE.get(code, frozenset())
++
+ #: 检查器的错误码。两者都来自 FLOW.draft：死路是流程设计缺陷；码外/档位错配是
+ #: ``E_BLOCK_CODE_INVALID``（该文件 §3.3 已点名）。
+ DEAD_END = "E_FLOW_DEAD_END"
+@@ -273,13 +284,21 @@ def tiers() -> tuple[Tier, ...]:
+     return TIERS
+ 
+ 
+-def blocked_codes() -> frozenset[str]:
+-    """8 个 blocked 码闭集。"""
+-    return BLOCKED_CODES
++def blocked_codes(version: str = BLOCK_CODE_TABLE_V1) -> frozenset[str]:
++    """保留 @1 默认口径；@2 必须显式选择。"""
++    if type(version) is not str or version not in _BLOCK_CODE_TABLES:
++        raise ValueError(f"unknown block_code_table {version!r}")
++    return _BLOCK_CODE_TABLES[version]
++
++
++def task_blocked_codes(version: str = BLOCK_CODE_TABLE_V1) -> frozenset[str]:
++    return frozenset(code for code in blocked_codes(version) if "task" in _block_scope(code, version))
+ 
+ 
+-def ladder() -> tuple[LadderCase, ...]:
++def ladder(version: str = BLOCK_CODE_TABLE_V1) -> tuple[LadderCase, ...]:
+     """四档判定表的样本集。"""
++    if BLOCK_NO_ROUTE in blocked_codes(version):
++        return LADDER + (LadderCase("重派", "无可派路线", 4, BLOCK_NO_ROUTE),)
+     return LADDER
+ 
+ 
+@@ -288,6 +307,7 @@ def handle_failure(
+     *,
+     state: str = CURRENT,
+     tier_table: Sequence[Tier] = TIERS,
++    version: str = BLOCK_CODE_TABLE_V1,
+ ) -> Outcome:
+     """按档位处置一次失败：档 1–3 保持原状态，档 4 进入 ``blocked``。"""
+     tier = next((item for item in tier_table if item.level == case.tier), None)
+@@ -295,9 +315,9 @@ def handle_failure(
+         raise ValueError(f"失败档位不在闭集里：{case.tier!r}")
+     if tier.produces_blocked:
+         code = case.code
+-        if code not in BLOCKED_CODES:
++        if code not in blocked_codes(version):
+             raise ValueError(f"blocked 码不在闭集里：{code!r}")
+-        allowed = BLOCK_CODE_SCOPE.get(code, frozenset())
++        allowed = _block_scope(code, version)
+         if case.object_kind not in allowed:
+             raise ValueError(f"{code} 不能挂在 {case.object_kind!r} 上")
+         target = BLOCKED if case.object_kind == "task" else LOOP_STOPPED
+@@ -306,16 +326,19 @@ def handle_failure(
+ 
+ 
+ def ladder_issues(
+-    cases: Sequence[LadderCase] = LADDER,
++    cases: Sequence[LadderCase] | None = None,
+     tier_table: Sequence[Tier] = TIERS,
+-    codes: Iterable[str] = BLOCKED_CODES,
++    codes: Iterable[str] | None = None,
+     gate: Callable[[Iterable[str]], str] = dependency_gate,
++    *, version: str = BLOCK_CODE_TABLE_V1,
+ ) -> tuple[Issue, ...]:
+     """四档自检：档位闭集、8 码闭集、码/档位一致、依赖门不产生 blocked。
+ 
+     参数可注入，测试用坏表证明检查器真的在看表，而不是只在看常量。
+     """
+-    code_set = frozenset(codes)
++    expected_codes = blocked_codes(version)
++    code_set = expected_codes if codes is None else frozenset(codes)
++    cases = ladder(version) if cases is None else cases
+     issues: list[Issue] = []
+     levels = [tier.level for tier in tier_table]
+     if len(levels) != 4 or sorted(levels) != [1, 2, 3, 4]:
+@@ -328,12 +351,12 @@ def ladder_issues(
+             tier.produces_blocked and tier.waits_for_human and tier.changes_state
+         ):
+             issues.append(Issue(DEAD_END, "档 4 必须改状态、产生 blocked 并等人"))
+-    if len(code_set) != 8:
+-        issues.append(Issue(BLOCK_CODE_INVALID, f"blocked 码必须恰好 8 个，实际为 {len(code_set)}"))
++    if len(code_set) != len(expected_codes):
++        issues.append(Issue(BLOCK_CODE_INVALID, f"blocked 码必须恰好 {len(expected_codes)} 个，实际为 {len(code_set)}"))
+     for code in sorted(code_set):
+         if not code.startswith("BLOCK_") or not code.replace("_", "").isalnum():
+             issues.append(Issue(BLOCK_CODE_INVALID, f"{code!r} 不是 BLOCK_ 形式的闭集码"))
+-        if code not in BLOCK_CODE_SCOPE:
++        if not _block_scope(code, version):
+             issues.append(Issue(BLOCK_CODE_INVALID, f"{code!r} 没有登记适用的对象（task/loop）"))
+ 
+     covered: set[str] = set()
+@@ -350,14 +373,14 @@ def ladder_issues(
+         else:
+             code = case.code
+             if code not in code_set:
+-                issues.append(Issue(BLOCK_CODE_INVALID, f"案例 #{position} 的码 {code!r} 不在 8 码闭集里"))
++                issues.append(Issue(BLOCK_CODE_INVALID, f"案例 #{position} 的码 {code!r} 不在 {version} 闭集里"))
+             else:
+                 covered.add(code)
+-                allowed = BLOCK_CODE_SCOPE.get(code, frozenset())
++                allowed = _block_scope(code, version)
+                 if case.object_kind not in allowed:
+                     issues.append(Issue(BLOCK_CODE_INVALID, f"案例 #{position} 把 {code} 挂在 {case.object_kind} 上，但该码只适用于 {'/'.join(sorted(allowed)) or '未登记对象'}"))
+         try:
+-            outcome = handle_failure(case, tier_table=tier_table)
++            outcome = handle_failure(case, tier_table=tier_table, version=version)
+         except ValueError as exc:
+             issues.append(Issue(BLOCK_CODE_INVALID, f"案例 #{position} 无法处置：{exc}"))
+             continue
+diff --git a/src/codist/ledger_core.py b/src/codist/ledger_core.py
+index 2f0346e8..ced08e2f 100644
+--- a/src/codist/ledger_core.py
++++ b/src/codist/ledger_core.py
+@@ -293,7 +293,7 @@ def _is_hex64(value: Any) -> bool:
+     )
+ 
+ 
+-def validate_payload(event_type: str, payload: Any) -> None:
++def validate_payload(event_type: str, payload: Any, *, for_write: bool = True, object_kind: str = "task") -> None:
+     """按事件类型校验 payload 形状；所有拒绝都抛 :class:`PayloadSchemaError`。
+ 
+     入口先过 :mod:`codist.ledger_shapes` 的顶层表（闭集全覆盖、未知键一律拒、
+@@ -301,11 +301,14 @@ def validate_payload(event_type: str, payload: Any) -> None:
+     ``milestone.closed`` / ``arch.registered`` / ``milestones.confirmed`` /
+     ``prd.registered`` / ``prd.resigned`` / ``review.waived``+``grant.recorded``）。
+     表里没有的类型不是「放行」，而是拒绝——新增事件类型必须同时登记形状。
++    仅写入且只有任务码契约违规时，透出字段越界码；读链校验 payload 仍按账本损坏处理。
+     """
+     code = "E_LEDGER_SCHEMA" if event_type == DRAWING_ACTIVATED else "E_SEGMENT_TAMPERED"
+-    problems = ledger_shapes.violations(event_type, payload)
+-    if problems:
+-        raise PayloadSchemaError(ledger_shapes.shape_message(event_type, problems), code=code)
++    shape_problems, table_problems = ledger_shapes.partition_violations(event_type, payload, object_kind=object_kind)
++    if shape_problems or table_problems:
++        if for_write and not shape_problems:
++            code = flow_model.FIELD_OUT_OF_RANGE
++        raise PayloadSchemaError(ledger_shapes.shape_message(event_type, shape_problems + table_problems), code=code)
+     try:
+         _validate_payload_deep(event_type, payload)
+     except LedgerError as exc:
+@@ -923,7 +926,7 @@ def payload_report(events: Iterable[dict[str, Any]]) -> int:
+         if not isinstance(event, dict):
+             raise EnvelopeError(f"第 {index} 条事件不是 JSON 对象", code="E_LEDGER_SCHEMA")
+         try:
+-            validate_payload(event.get("type"), event.get("payload"))
++            validate_payload(event.get("type"), event.get("payload"), for_write=False)
+         except LedgerError as exc:
+             raise EnvelopeError(
+                 f"第 {index} 条事件（{event.get('type')}）的 payload 不合形状：{exc.detail}",
+@@ -961,7 +964,7 @@ def verify_chain(
+         obj = event["object"]
+         if not isinstance(obj, dict) or not isinstance(obj.get("kind"), str) or obj.get("kind") not in OBJECT_KINDS:
+             raise LedgerError(f"第 {index} 条事件的 object.kind 不合法")
+-        validate_payload(event["type"], event["payload"])
++        validate_payload(event["type"], event["payload"], for_write=False, object_kind=obj["kind"])
+         prev = event["hash"]
+     return len(events)
+ 
+diff --git a/src/codist/ledger_shapes.py b/src/codist/ledger_shapes.py
+index 96e693fb..39b7ff45 100644
+--- a/src/codist/ledger_shapes.py
++++ b/src/codist/ledger_shapes.py
+@@ -17,8 +17,8 @@
+ 历史 175 条真实事件的键就是契约的一部分：表里的 required / optional 是照真实
+ 事件与**生产者代码**（``prd.py`` / ``drawing.py`` / ``dispatch.py`` / ``closure.py`` /
+ ``milestones.py`` / ``arch_register.py`` / ``_ledger_recover.py`` / ``ledger_store.py``）
+-定的，不是「先放行再收紧」。类型只声明到顶层：深一层（例如 ``drawing.validated.prd``
+-的 ``{id,rev,hash}``）仍由 ``ledger_core`` 里原有的六类深校验负责。
++定的，不是「先放行再收紧」。已有深校验仍由 ``ledger_core`` 负责；本表额外校验
++M10 的 scope、basis 和 block_code_table 可选扩展。
+ """
+ 
+ from __future__ import annotations
+@@ -27,6 +27,8 @@ import re
+ from dataclasses import dataclass, field
+ from typing import Any, Mapping
+ 
++from . import flow_model
++
+ #: 一个键允许的类型。``tuple`` 表示「任一」（只对生产者确实写 ``None`` 的键使用）。
+ FieldType = type | tuple[type, ...]
+ 
+@@ -107,6 +109,7 @@ SHAPES: dict[str, Shape] = {
+             scope=list,
+             handover=list,
+         ),
++        optional=_optional(basis=dict),
+     ),
+     "drawing.reopened": Shape(
+         # ``drawing.reopen_drawing``：四段授权缺一不可（REQ-39）。
+@@ -145,7 +148,7 @@ SHAPES: dict[str, Shape] = {
+             suggested_action=str,
+             default_if_ignored=str,
+         ),
+-        optional=_optional(drawing_id=str, reason=str),
++        optional=_optional(drawing_id=str, reason=str, block_code_table=str),
+     ),
+     "task.unblocked": Shape(
+         # FLOW §8：``task.unblocked{to:"pending"|"current"|...}``。
+@@ -275,6 +278,7 @@ SHAPES: dict[str, Shape] = {
+         # operator 授权的入账形态（REQ-110）：与 ``grant.issued``（能力签发）是两件事。
+         # 五事实与 ``review.waived`` 同形，深校验同一份。
+         required=_requires(object=dict, reason=str, expires_at=str, authorization=str),
++        optional=_optional(scope=dict),
+     ),
+     "operator.override": Shape(
+         # 真实 26 条：``scope{drawing_id, revision}``；重开回收模块时写 ``scope.module``。
+@@ -359,21 +363,111 @@ def _matches(value: Any, expected: FieldType) -> bool:
+ 
+ 
+ DISPATCH_OUTCOMES = frozenset({"returned", "timeout", "error"})
++
++GRANT_SCOPE_FIELDS = {
++    "fastlane@1": Shape(_requires(milestone=str, req_ids=list)),
++    "ratchet_headroom@1": Shape(_requires(), _optional(milestone=str)),
++    "historical_close@1": Shape(_requires(drawing_ids=list)),
++    "evidence_waiver@1": Shape(_requires(artifact=str, finding_hash=str)),
++}
++DRAWING_CLOSE_BASIS_FIELDS = {
++    "accepted_task": Shape(_requires(task_id=str, accepted_seq=int)),
++    "superseded_chain": Shape(_requires(skipped_seqs=list, accepted_seq=int)),
++    "historical_pre_ledger": Shape(_requires(drawing_validated_seq=int, milestone_closed_seq=int, grant_seq=int)),
++}
++BLOCK_CODE_TABLES = frozenset({flow_model.BLOCK_CODE_TABLE_V1, flow_model.BLOCK_CODE_TABLE_V2})
++
++
++def _tagged_violations(value: dict, name: str, variants: Mapping[str, Shape]) -> list[str]:
++    kind = value.get("kind")
++    if type(kind) is not str or kind not in variants:
++        return [f"{name}.kind 必须是 {sorted(variants)} 之一"]
++    shape = variants[kind]
++    missing = sorted(set(shape.required) - value.keys())
++    unknown = sorted(value.keys() - {"kind"} - shape.required.keys() - shape.optional.keys(), key=repr)
++    problems = []
++    if missing:
++        problems.append(f"{name} 缺必填键 {missing}")
++    if unknown:
++        problems.append(f"{name} 出现未登记键 {unknown}")
++    for key, expected in sorted((shape.required | shape.optional).items()):
++        if key in value and not _matches(value[key], expected):
++            problems.append(f"{name}.{key} 必须是 {type_name(expected)}")
++    return problems
++
++
++def _unique_nonempty(items: list, pattern: str) -> bool:
++    return (bool(items) and all(type(item) is str and re.fullmatch(pattern, item) for item in items)
++            and len(set(items)) == len(items))
++
++
++def _grant_scope_violations(scope: dict) -> list[str]:
++    problems = _tagged_violations(scope, "scope", GRANT_SCOPE_FIELDS)
++    if problems:
++        return problems
++    if "milestone" in scope and not re.fullmatch(r"M[0-9]{1,2}[A-Z]?", scope["milestone"]):
++        problems.append("scope.milestone 必须是里程碑 id")
++    if "req_ids" in scope and (len(scope["req_ids"]) > 3
++                               or not _unique_nonempty(scope["req_ids"], r"REQ-[0-9]{2,3}")):
++        problems.append("scope.req_ids 必须包含 1 至 3 个互异的 REQ id")
++    if "drawing_ids" in scope and not _unique_nonempty(scope["drawing_ids"], r"DRW-[0-9]+"):
++        problems.append("scope.drawing_ids 必须包含非空、互异的图纸 id")
++    if "artifact" in scope and not scope["artifact"].strip():
++        problems.append("scope.artifact 必须是非空制品引用")
++    if "finding_hash" in scope and not re.fullmatch(r"[0-9a-fA-F]{64}", scope["finding_hash"]):
++        problems.append("scope.finding_hash 必须是 64 位十六进制字符串")
++    return problems
++
++
++def _basis_violations(basis: dict) -> list[str]:
++    problems = _tagged_violations(basis, "basis", DRAWING_CLOSE_BASIS_FIELDS)
++    if problems:
++        return problems
++    for key, value in sorted(basis.items()):
++        if key.endswith("_seq") and value < 1:
++            problems.append(f"basis.{key} 必须是正整数事件 seq")
++    if "task_id" in basis and not basis["task_id"].strip():
++        problems.append("basis.task_id 必须是非空任务 id")
++    if "skipped_seqs" in basis:
++        seqs = basis["skipped_seqs"]
++        if not seqs or any(type(seq) is not int or seq < 1 for seq in seqs) or len(set(seqs)) != len(seqs):
++            problems.append("basis.skipped_seqs 必须是非空、互异的正整数事件 seq 列表")
++    return problems
+ DISPATCH_RECONCILE_REASONS = frozenset({"supervisor_interrupted"})
+ HANDOVER_MODES = frozenset({"warm", "takeover"})
+ 
+ 
++def block_code_table_violations(value: Any, *, object_kind: str = "task") -> list[str]:
++    """Validate task block version, code scope, and envelope kind."""
++    if not isinstance(value, Mapping):
++        return ["block code table requires a task.blocked payload"]
++    version, code = value.get("block_code_table", flow_model.BLOCK_CODE_TABLE_V1), value.get("code")
++    if type(version) is not str or version not in BLOCK_CODE_TABLES:
++        return [f"block_code_table must be one of {sorted(BLOCK_CODE_TABLES)}"]
++    if type(code) is not str or code not in flow_model.task_blocked_codes(version):
++        return [f"invalid task blocked code {code!r} for {version}"]
++    if object_kind != "task":
++        return [f"task blocked code {code!r} requires object.kind='task', got {object_kind!r}"]
++    return []
++
++
+ def violations(event_type: str, payload: Any) -> list[str]:
+     """返回 payload 违反形状表的所有原因；空列表表示形状通过。
+ 
+     纯函数：不读盘、不依赖 cwd、不改传入对象。未登记的事件类型一律报错——
+     调用方（``ledger_core.validate_payload``）负责把原因转成带码的 ``LedgerError``。
+     """
++    shape_problems, table_problems = partition_violations(event_type, payload)
++    return shape_problems + table_problems
++
++
++def partition_violations(event_type: str, payload: Any, *, object_kind: str = "task") -> tuple[list[str], list[str]]:
++    """分别返回常规形状问题与版本化任务码问题，不靠文案区分。"""
+     shape = SHAPES.get(event_type)
+     if shape is None:
+-        return [f"{event_type} 没有登记 payload 形状（E_PAYLOAD_SCHEMA）"]
++        return [f"{event_type} 没有登记 payload 形状（E_PAYLOAD_SCHEMA）"], []
+     if not isinstance(payload, dict):
+-        return ["payload 必须是 JSON 对象"]
++        return ["payload 必须是 JSON 对象"], []
+     problems: list[str] = []
+     required, optional = shape.required, shape.optional
+     missing = sorted(set(required) - set(payload))
+@@ -411,7 +505,14 @@ def violations(event_type: str, payload: Any) -> list[str]:
+             problems.append("E_FIELD_OUT_OF_RANGE: reason 必须是 supervisor_interrupted")
+         elif event_type == "supervisor.handover" and key == "mode" and payload[key] not in HANDOVER_MODES:
+             problems.append("E_FIELD_OUT_OF_RANGE: mode 必须是 warm 或 takeover")
+-    return problems
++        elif event_type == "grant.recorded" and key == "scope":
++            problems.extend(_grant_scope_violations(payload[key]))
++        elif event_type == "drawing.closed" and key == "basis":
++            problems.extend(_basis_violations(payload[key]))
++    if event_type == "task.blocked":
++        return problems, [f"{flow_model.FIELD_OUT_OF_RANGE}: {problem}"
++                          for problem in block_code_table_violations(payload, object_kind=object_kind)]
++    return problems, []
+ 
+ 
+ #: payload 形状拒绝的 CLI 文案前缀。账本码闭集（``ledger_codes``）里没有
+diff --git a/src/codist/ledger_store.py b/src/codist/ledger_store.py
+index a4183e69..619f57d5 100644
+--- a/src/codist/ledger_store.py
++++ b/src/codist/ledger_store.py
+@@ -322,7 +322,7 @@ class Ledger:
+             raise CapabilityError(f"{role} 无权产生 {event_type}")
+         lifecycle = deferred_resume.is_lifecycle(event_type, payload)
+         if not lifecycle or event_type != "task.skipped" or flow_model.RESUME_AFTER not in payload:
+-            validate_payload(event_type, payload)
++            validate_payload(event_type, payload, object_kind=obj["kind"])
+         with nullcontext() if locked else self.locked():
+             history = event_type in DISPATCH_EVENT_TYPES or (lifecycle and deferred_resume.needs_history(obj, payload))
+             predecessors = self.verified_events() if history else None
+diff --git a/src/codist/supervisor_converge.py b/src/codist/supervisor_converge.py
+index 4d5f2344..bb479cc5 100644
+--- a/src/codist/supervisor_converge.py
++++ b/src/codist/supervisor_converge.py
+@@ -2,7 +2,7 @@
+ from __future__ import annotations
+ import re
+ from collections.abc import Callable, Mapping, Sequence; from dataclasses import dataclass; from datetime import datetime, timedelta; from types import MappingProxyType; from typing import Any, Literal; from zoneinfo import ZoneInfo
+-from . import codes, deferred_resume, drawing_codes, flow_model, ledger_core, supervisor_authority, supervisor_judge, supervisor_queue, supervisor_reconcile
++from . import codes, deferred_resume, drawing_codes, flow_model, ledger_core, ledger_shapes, supervisor_authority, supervisor_judge, supervisor_queue, supervisor_reconcile
+ from .canonical import canonical_bytes, sha256_hex
+ SCHEMA, GATE_SCHEMA, WAKE_SCHEMA, CONVERGE_TZ = "codist/supervisor-converge@1", "codist/supervisor-converge-gate@1", "codist/supervisor-wake@1", ZoneInfo("Asia/Shanghai")
+ WAKE_INVALID, FIELD_RANGE, QUEUE_INVALID, DEPENDS_CYCLE, AMEND_OUT_OF_SCOPE = "E_SUPERVISOR_WAKE_INVALID", "E_FIELD_OUT_OF_RANGE", supervisor_queue.INVALID, supervisor_queue.CYCLE, supervisor_authority.AMEND_OUT_OF_SCOPE
+@@ -200,9 +200,22 @@ def _active_selected_task(ordered: Sequence[Mapping[str, Any]], drw: str, rev: i
+         etype, p = ev.get("type"), ev["payload"]; _step_drawing_stack(etype, p, reg_revs, latest_revs, active_revs, open_stack)
+         if isinstance(etype, str) and etype.startswith("task."): _record_task_selection(selected, states, active_revs, etype, ev, open_stack[-1] if open_stack else None)
+     return _current_selected_task(selected, states, drw, rev if rev is not None else active_revs.get(drw))
++def active_block_codes(events: Sequence[Mapping[str, Any]]) -> dict[int, str]:
++    """Select tier-four task codes by event seq, preserving legacy unversioned replay."""
++    codes_by_seq: dict[int, str] = {}
++    for event in events:
++        if event.get("type") != "task.blocked" or type(seq := event.get("seq")) is not int:
++            continue
++        payload, obj = event.get("payload"), event.get("object")
++        if isinstance(obj, Mapping) and not ledger_shapes.block_code_table_violations(payload, object_kind=obj.get("kind")):
++            codes_by_seq[seq] = payload["code"]
++    return codes_by_seq
++
++
+ def _fold_timeline(ordered: Sequence[Mapping[str, Any]], dispatch_info: Mapping[str, Mapping[str, Any]], env_by_dispatch: dict[str, list[dict[str, Any]]]) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, BlockRecord], dict[str, set[str]]]:
+     tstate: dict[str, dict[str, Any]] = {}; rounds: dict[str, dict[str, Any]] = {}; latest_revs: dict[str, int] = {}; active_revs: dict[str, int] = {}; reg_revs: set[tuple[str, int]] = set()
+     open_stack: list[str] = []; preempted_by: dict[str, tuple[str, str | None]] = {}; selected: dict[tuple[str, int], str] = {}; states: dict[tuple[str, int, str], str] = {}; active_blocks: dict[str, BlockRecord] = {}; blocked_rounds: dict[str, set[str]] = {}; seen_rounds: dict[str, set[str]] = {}
++    codes_by_seq = active_block_codes(ordered)
+     def _flush_env(did: str, seq: int) -> None:
+         if did not in env_by_dispatch or not isinstance(tk := dispatch_info.get(did, {}).get("task_key"), str): return
+         for env in env_by_dispatch.pop(did): term = str(env["terminal_state"]); _apply_signal(tstate, rounds, dispatch_info, did, tk, seq, None, nc=term in NON_CONVERGENT_TERMINALS, ic=term in INTERMEDIATE_TERMINALS, sig=f"envelope:{term}", run_id=str(env["run_id"]), ev_ref=f"run/inbox/{env['run_id']}.done.json")
+@@ -219,7 +232,7 @@ def _fold_timeline(ordered: Sequence[Mapping[str, Any]], dispatch_info: Mapping[
+         elif isinstance(etype, str) and etype.startswith("task.") and (tk := _record_task_selection(selected, states, active_revs, etype, ev, active_drw)):
+             if etype == "task.accepted": _reset_task(tstate, tk, "task.accepted", seq, accepted=True)
+             elif etype == "task.repairing": _reset_task(tstate, tk, "repair", seq)
+-            elif etype == "task.blocked" and (code := _s(p, "code")) in flow_model.TASK_BLOCKED_CODES: blocked_rounds.setdefault(tk, set()).update(seen_rounds.get(tk, ())); active_blocks[tk] = BlockRecord(tk, code, seq, _s(p, "reason") or code, tuple(sorted(blocked_rounds[tk])))
++            elif etype == "task.blocked" and (code := codes_by_seq.get(seq)) is not None: blocked_rounds.setdefault(tk, set()).update(seen_rounds.get(tk, ())); active_blocks[tk] = BlockRecord(tk, code, seq, _s(p, "reason") or code, tuple(sorted(blocked_rounds[tk])))
+             elif etype == "task.unblocked":
+                 cap = p.get("capability_ref"); valid_op = type(cap) is str and ledger_core.PRD_AUTHORIZATION.fullmatch(cap.strip()) is not None
+                 if valid_op: active_blocks.pop(tk, None); _reset_task(tstate, tk, "task.unblocked", seq, accepted=True)
+diff --git a/src/codist/supervisor_judge.py b/src/codist/supervisor_judge.py
+index c55def8e..73ddd6fc 100644
+--- a/src/codist/supervisor_judge.py
++++ b/src/codist/supervisor_judge.py
+@@ -7,8 +7,8 @@ from datetime import datetime, timedelta
+ from types import MappingProxyType
+ from typing import Any, Literal, Protocol, runtime_checkable
+ from zoneinfo import ZoneInfo
+-from . import codes, flow_model, ledger_core, next_model, supervisor_queue, supervisor_reconcile
+-from .canonical import canonical_bytes, sha256_hex
++from . import codes, deferred_resume, flow_model, ledger_core, ledger_shapes, next_model, supervisor_queue, supervisor_reconcile
++from .canonical import canonical_bytes, content_hash, sha256_hex
+ 
+ SCHEMA, DRY_RUN_SCHEMA, JUDGE_TZ = "codist/supervisor-judge@1", "codist/supervisor-dry-run@1", ZoneInfo("Asia/Shanghai")
+ BACKOFF_SECONDS: tuple[int, ...] = (900, 3600, 10800)  # REQ-08: 15m / 1h / 3h
+@@ -204,6 +204,111 @@ def validate_judge_action(action: object) -> JudgeAction | None:
+ def _split_target(target: str) -> tuple[str | None, str | None]:
+     match = _TARGET_RE.fullmatch(target)
+     return (match.group(1), match.group(2)) if match is not None else (None, None)
++
++
++def _task_block_version(payload: Mapping[str, Any]) -> str:
++    version = payload.get("block_code_table", flow_model.BLOCK_CODE_TABLE_V1)
++    if problems := ledger_shapes.block_code_table_violations({**payload, "block_code_table": version}):
++        raise JudgeError(FIELD_RANGE, "/task.blocked", "; ".join(problems))
++    return version
++
++
++def _write_set_summary(task: Mapping[str, Any]) -> dict[str, Any]:
++    declarations = task.get("declarations", {})
++    scope = {key: declarations.get(key, []) for key in ("created", "modified", "retires", "writes")}
++    paths = sorted({path for key in ("created", "modified", "retires") for item in scope[key]
++                    if (path := item if isinstance(item, str) else item.get("path"))})
++    return {"paths": paths, "sha256": content_hash({**scope, "touches": task.get("touches", [])})}
++
++
++def _brief_block(drawing_id: str, revision: int, task_id: str, blocked_seq: int,
++                 events: Sequence[dict[str, Any]]) -> Mapping[str, Any]:
++    path = "/task.blocked"
++    if type(blocked_seq) is not int or blocked_seq < 1:
++        raise JudgeError(FIELD_RANGE, path, "expected a positive blocked event seq")
++    if type(revision) is not int or revision < 1:
++        raise JudgeError(FIELD_RANGE, path, "expected a positive candidate revision")
++    try:
++        ledger_core.verify_events(list(events))
++    except ledger_core.LedgerError as exc:
++        raise JudgeError(FIELD_RANGE, path, "blocked event requires a verified ledger chain") from exc
++    context = deferred_resume.DrawingContext()
++    for event in events:
++        if event["seq"] > blocked_seq:
++            break
++        kind, payload, obj = event["type"], event["payload"], event["object"]
++        if event["actor"]["role"] not in ledger_core.allowed_roles(kind):
++            continue
++        if event["seq"] < blocked_seq:
++            context.record(event)
++        elif kind == "task.blocked" and (payload.get("drawing_id"), payload.get("task_id")) == (drawing_id, task_id):
++            scope = context.task_registration(obj, payload)
++            if (scope is not None and scope.registration["revision"] == revision
++                    and (scope.activation_seq is not None or obj.get("rev", obj.get("revision")) is not None)
++                    and ("rev" not in obj or "revision" not in obj or obj["rev"] == obj["revision"])):
++                _task_block_version(payload)
++                return payload
++    raise JudgeError(FIELD_RANGE, path, "blocked event does not match candidate drawing, task and revision")
++
++
++def redispatch_brief(drawing_id: str, revision: int, task: Mapping[str, Any], *,
++                     blocked_seq: int | None = None, events: Sequence[dict[str, Any]] = (),
++                     suggested_action: str = "Verify live current authorization before explicit redispatch") -> dict[str, Any]:
++    """Build a candidate row, optionally attributing a verified, version-matched block."""
++    task_id = task["task_id"]
++    blocked = _brief_block(drawing_id, revision, task_id, blocked_seq, events) if blocked_seq is not None else None
++    return {"drawing_id": drawing_id, "task_id": task_id, "revision": revision,
++            "write_set": _write_set_summary(task),
++            "block_code": blocked["code"] if blocked is not None else None,
++            "block_code_table": blocked.get("block_code_table") if blocked is not None else None,
++            "reason": blocked.get("reason") if blocked is not None else None,
++            "suggested_action": blocked["suggested_action"] if blocked is not None else suggested_action}
++
++
++def judge_redispatch(candidate: Mapping[str, Any], facts: Mapping[str, Any],
++                     events: Sequence[Mapping[str, Any]], *, now: datetime) -> None:
++    """Reject candidates without current authority; replay facts without changing current or the ledger."""
++    drawing_id, task_id, revision = (candidate.get(key) for key in ("drawing_id", "task_id", "revision"))
++    target = f"{drawing_id}/{task_id}"
++    path = "/redispatch/" + target
++    context, closed, last_task_event = deferred_resume.DrawingContext(), False, None
++    lifecycle = ("task.activated", "task.completed", "task.accepted", "task.blocked")
++    for event in _ordered_events(events, now=now):
++        context.record(event)
++        kind, payload = event["type"], event["payload"]
++        if kind in ("drawing.closed", "drawing.reopened") and payload.get("drawing_id") == drawing_id:
++            closed = kind == "drawing.closed"
++        if kind not in lifecycle or payload.get("task_id") != task_id:
++            continue
++        obj = event["object"]
++        scope = context.task_registration(obj, payload)
++        if kind == "task.accepted":
++            owner = deferred_resume.lifecycle_owner(event)
++            if owner == drawing_id or (owner == "" and scope is not None and scope.registration["drawing_id"] == drawing_id):
++                last_task_event = kind
++            continue
++        if (scope is None or (scope.registration["drawing_id"], scope.registration["revision"]) != (drawing_id, revision)
++                or (scope.activation_seq is None and obj.get("rev", obj.get("revision")) is None)):
++            continue
++        if last_task_event != "task.accepted":
++            last_task_event = kind
++    if closed:
++        raise JudgeError(FIELD_RANGE, path, "drawing is closed")
++    pin, _ = context.active_registration()
++    if type(revision) is not int or pin is None or (pin["id"], pin["rev"]) != (drawing_id, revision):
++        raise JudgeError(FIELD_RANGE, path, f"revision mismatch: candidate rev={revision!r}, active drawing pin={pin!r}")
++    if last_task_event is not None and last_task_event != "task.activated":
++        raise JudgeError(FIELD_RANGE, path, f"task already ended by {last_task_event}")
++    task, contract = facts.get("current_task") or {}, facts.get("active_contract") or {}
++    if facts.get("drawing_drift") and (facts.get("drawing") or {}).get("id") == drawing_id:
++        raise JudgeError(FIELD_RANGE, path, "write-set drift: drawing no longer matches its registration")
++    if (last_task_event is None or (contract.get("drawing_id"), task.get("task_id"), contract.get("revision"))
++            != (drawing_id, task_id, revision)):
++        raise JudgeError(FIELD_RANGE, path, "target must match the supervisor's current task with live task.activated authorization")
++    if "write_set" in candidate and candidate["write_set"] != _write_set_summary(task):
++        raise JudgeError(FIELD_RANGE, path, "write-set drift: redispatch summary differs from the registered task")
++
++
+ def _validate_action_fields(kind: str, target: str, payload: Mapping[str, Any]) -> None:
+     if kind == "adjudicate_finding":
+         _non_empty_line(payload.get("fid"), "/judge/action/payload/fid"); _non_empty_line(payload.get("verdict"), "/judge/action/payload/verdict")
+@@ -213,7 +318,7 @@ def _validate_action_fields(kind: str, target: str, payload: Mapping[str, Any])
+         if "findings" in payload and (not isinstance(payload["findings"], list) or any(type(x) is not str or not x.strip() for x in payload["findings"])): raise JudgeError(FIELD_RANGE, "/judge/action/payload/findings", "findings must be a list of non-empty strings")
+     elif kind == "pause_stop":
+         _non_empty_line(payload.get("task_id", _split_target(target)[1]), "/judge/action/payload/task_id")
+-        if type(code := payload.get("code")) is not str or code not in flow_model.TASK_BLOCKED_CODES: raise JudgeError(FIELD_RANGE, "/judge/action/payload/code", f"invalid task blocked code {code!r}")
++        _task_block_version(payload)
+         _non_empty_line(payload.get("suggested_action"), "/judge/action/payload/suggested_action"); _non_empty_line(payload.get("default_if_ignored"), "/judge/action/payload/default_if_ignored")
+     elif kind == "select_channel":
+         _non_empty_line(payload.get("channel"), "/judge/action/payload/channel")
+@@ -247,8 +352,10 @@ def plan_action_event(action: JudgeAction, *, now: datetime, events: Sequence[Ma
+         body = {"reason": action.reason, "task_id": tid} | ({"drawing_id": drw.strip()} if isinstance(drw, str) and drw.strip() else {}) | ({"findings": list(p["findings"])} if "findings" in p else {}) | ({"capability_ref": cap.strip()} if isinstance(cap := p.get("capability_ref"), str) and cap.strip() else {})
+         etype, role, obj = "task.repairing", "supervisor", {"kind": "task", "id": f"{body['drawing_id']}/{tid}" if "drawing_id" in body else tid}
+     elif action.kind == "pause_stop":
++        version = _task_block_version(p)
+         tid, drw = str(p.get("task_id") or tid_t), p.get("drawing_id", drw_t)
+         body = {"code": str(p["code"]), "default_if_ignored": str(p["default_if_ignored"]), "reason": action.reason, "suggested_action": str(p["suggested_action"]), "task_id": tid} | ({"drawing_id": drw.strip()} if isinstance(drw, str) and drw.strip() else {})
++        if "block_code_table" in p: body["block_code_table"] = version
+         etype, role, obj = "task.blocked", "supervisor", {"kind": "task", "id": f"{body['drawing_id']}/{tid}" if "drawing_id" in body else tid}
+     else:
+         body = {"detail": str(p["detail"]), "object": {"id": str(p["object"]["id"]), "kind": str(p["object"]["kind"])}, "reason": action.reason, "suggested_action": str(p["suggested_action"])} | ({"due_by": due.strip()} if isinstance(due := p.get("due_by"), str) and due.strip() else {})
+diff --git a/src/codist/worker.py b/src/codist/worker.py
+index 12adb317..d1796b7d 100644
+--- a/src/codist/worker.py
++++ b/src/codist/worker.py
+@@ -9,9 +9,9 @@ from pathlib import Path
+ from types import SimpleNamespace
+ from uuid import uuid4
+ 
+-from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, drawing_parse, ledger_view,
+-               next as next_tool, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
+-               worker_prompt, worker_receipt, worker_runtime, worker_status)
++from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, doctor, drawing_parse, ledger_view,
++               next as next_tool, next_model, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
++               supervisor_converge, supervisor_judge, worker_prompt, worker_receipt, worker_runtime, worker_status)
+ from .canonical import canonical_bytes, content_hash, sha256_hex
+ from .codes import CODES, WORKER_CODES
+ from .ledger_core import DISPATCH_ENDED, DISPATCH_REQUESTED, LedgerError
+@@ -34,13 +34,17 @@ class WorkerBriefDenylist:
+ 
+ def _protected(root, events):
+     paths, errors = {}, {}
+-    def walk_error(error): errors[Path(error.filename) if error.filename else root] = str(error)
++    runtime = root / "run"
++    def record_os_error(path, error):
++        if not path.is_relative_to(runtime): errors[path] = str(error)
++    def walk_error(error): record_os_error(Path(error.filename) if error.filename else root, error)
+     def cannot_walk(path):
+         try:
+             if not _link(path): return False
+             if path == root or not path.resolve(strict=True).is_relative_to(root) or path.relative_to(root).parts[0].lower() in ("ledger", "reviews", "dispatch"):
+                 errors[path] = "linked directory is outside the audited tree or under a protected tree"
+-        except (OSError, RuntimeError) as exc: errors[path] = str(exc)
++        except OSError as exc: record_os_error(path, exc)
++        except RuntimeError as exc: errors[path] = str(exc)
+         return True
+     if cannot_walk(root): return paths, errors
+     for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
+@@ -204,15 +208,63 @@ def _cooled_priorities(events, target, at):
+             and "cooled_priority" in row["payload"]["excerpt"]
+             and at < datetime.fromisoformat(row["at"]) + timedelta(seconds=900)}
+ 
++def _dispatch_route(root, target, facts, events, *, now):
++    path = root / "dispatch/M9/redispatch-list.json"
++    if not re.fullmatch(r"DRW-[0-9]+/T[0-9]+", target):
++        raise WorkerError(doctor.PREFLIGHT_CODE, "--dispatch-target must have the form <DRW>/<T>")
++    drawing_id, task_id = target.split("/")
++    try:
++        if any(_link(part) for part in (path.parent.parent, path.parent, path)) or not path.resolve(strict=True).is_relative_to(root):
++            raise ValueError("redispatch list and its ancestors must not be links or leave the project")
++        rows = json.loads(path.read_text(encoding="utf-8"))
++    except (OSError, ValueError, RecursionError) as exc:
++        raise WorkerError(doctor.PREFLIGHT_CODE, f"cannot read {path}: {exc}; obtain the T03 redispatch list from the supervisor") from exc
++    if not isinstance(rows, list):
++        raise WorkerError(doctor.PREFLIGHT_CODE, f"{path} must contain an array of redispatch entries")
++    previous = None
++    for number, row in enumerate(rows, 1):
++        if (not isinstance(row, dict) or type(row.get("drawing_id")) is not str
++                or not re.fullmatch(r"DRW-[0-9]+", row["drawing_id"]) or type(row.get("task_id")) is not str
++                or not re.fullmatch(r"T[0-9]+", row["task_id"]) or type(row.get("revision")) is not int or row["revision"] < 1):
++            raise WorkerError(doctor.PREFLIGHT_CODE, f"{path} row {number} requires a valid drawing_id, task_id and revision")
++        key = (row["drawing_id"], row["task_id"])
++        if previous is not None and key <= previous:
++            raise WorkerError(doctor.PREFLIGHT_CODE, f"{path} entries must be sorted and unique by (drawing_id, task_id)")
++        previous = key
++    candidate = next((row for row in rows if (row["drawing_id"], row["task_id"]) == (drawing_id, task_id)), None)
++    if candidate is None:
++        raise WorkerError(doctor.PREFLIGHT_CODE, f"{path} has 0 entries for {target}; expected exactly one")
++    try:
++        supervisor_judge.judge_redispatch(candidate, facts, events, now=now)
++    except supervisor_judge.JudgeError as exc:
++        raise WorkerError(exc.code, f"{target}: redispatch judge rejected: {exc.detail}") from exc
++    supervisor_converge.ConvergenceAuthorityGate().guard_dispatch(events, target=target, now=now)
++    return {"stage": "dispatch", **next_model.route_fields("dispatch", facts)}
++
+ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
++    explicit = getattr(args, "dispatch_target", None)
++    if explicit is not None and args.target is not None:
++        raise WorkerError(doctor.PREFLIGHT_CODE, "--dispatch-target and --target are mutually exclusive; use only one")
+     if args.stage is not None and args.stage not in STAGES:
+         raise WorkerError("E_FIELD_OUT_OF_RANGE", f"unknown stage {args.stage!r}")
+     root = args.root.resolve(strict=True)
+-    facts = next_tool.collect_facts(root, events=(events := next_tool._events(root)))
+-    route = {key: value for key, value in next_tool.recommendation(facts).items() if key in (*_AXES, "task_kind")}
++    events = next_tool._events(root)
++    stamp = now()
++    visible = events if explicit is None else [event for event in events if datetime.fromisoformat(event["at"]) <= stamp]
++    facts = next_tool.collect_facts(root, events=visible)
++    selection = (_dispatch_route(root, explicit, facts, visible, now=stamp) if explicit is not None
++                 else next_tool.recommendation(facts))
++    route = {key: value for key, value in selection.items() if key in (*_AXES, "task_kind")}
++    result = doctor.preflight(root, "worker", now=stamp)
++    if not result["ok"]:
++        failures = [check for check in result["checks"] if not check["ok"]]
++        details = [check["detail"] for check in failures]
++        if any(check["id"] == "write-set-margin" for check in failures):
++            limit = result["line_limit"]
++            details.append(f"preflight line_limit={limit['value']}, source={limit['source']}")
++        raise WorkerError(doctor.PREFLIGHT_CODE, "; ".join(details))
+     if not route["worker_type"] or any(getattr(args, key) not in (None, route[key]) for key in _AXES):
+         raise WorkerError(_MISMATCH, f"expected next route {route}")
+-    stamp = now()
+     l1 = ledger_view.build_tier(root, 1, now=stamp)
+     if len(l1) > 1024:
+         raise WorkerError(_CONTEXT, f"L1 exceeds the 1 KiB dispatch contract ({len(l1)} bytes)")
+@@ -246,7 +298,8 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
+     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
+     rel_dir = run_dir.relative_to(root).as_posix() if dispatch_id is not None else None
+     prompt = worker_prompt.render_worker_prompt(route, l1, l2, evidence, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_dir, gates=gates, guidance=guidance)
+-    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id, events[-1]["hash"] if events else None, review_channel.exec_config_digests(root, resolved), review_channel.pin_code_commit(root))
++    digests = review_channel.exec_config_digests(root, resolved)
++    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id, events[-1]["hash"] if events else None, digests, review_channel.pin_code_commit(root))
+ 
+ gate_receipts = worker_receipt.gate_receipts
+ 
+@@ -325,7 +378,8 @@ def execute_prepared(run, now, *, started=None, control=None):
+     result, bridge = channel_adapter.ExecResult(False, "deferred", "no_available_channel"), None
+     if group is not None:
+         status.set_phase(worker_status.Phase.EXECUTION)
+-        result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
++        with channel_adapter.round_temp_env(root, prefix="codist-dispatch-") as env:
++            result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir, env=env), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+     if run_dir.resolve() != run_dir or (os.path.lexists(run_dir / "inbox") and _link(run_dir / "inbox")):
+         raise WorkerError(_DENY, "run output directory or inbox was redirected")
+     status.set_phase(worker_status.Phase.FINALIZING)
+@@ -381,6 +435,7 @@ def main(argv=None, *, now=clock.utc_now) -> int:
+     run.add_argument("--root", type=Path, default=Path(".")); run.add_argument("--run-dir", type=Path, help="fresh run output directory")
+     for key in _AXES:
+         run.add_argument("--" + key.replace("_", "-"), help="expected value to check against codist.next")
++    run.add_argument("--dispatch-target", help="dispatch a supervisor-authorized <DRW>/<T> from the redispatch list")
+     commands.add_parser("status", help="read status").add_argument("--run-dir", type=Path, required=True)
+     watch = commands.add_parser("watch", help="follow status and transcript")
+     watch.add_argument("--run-dir", type=Path, required=True); watch.add_argument("--once", action="store_true")
+@@ -390,6 +445,9 @@ def main(argv=None, *, now=clock.utc_now) -> int:
+         if args.command == "status": print(json.dumps(asdict(worker_status.read_status(args.run_dir)), sort_keys=True))
+         else: _watch(args.run_dir, args.once)
+         return 0
++    except supervisor_converge.ConvergenceError as exc:
++        print(f"{exc.code}: {exc.detail}; fix: {exc.fix}", file=sys.stderr)
++        return 2
+     except (OSError, KeyError, TypeError, ValueError, LedgerError, next_tool.NextError) as exc:
+         code = exc.code if isinstance(exc, WorkerError) else _CONTEXT
+         print(f"{code}: {exc}; fix: {(WORKER_CODES.get(code) or CODES[code]).fix}", file=sys.stderr)
+diff --git a/tests/test_m10_redispatch.py b/tests/test_m10_redispatch.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_m10_redispatch.py
+@@ -0,0 +1,353 @@
++"""AC-216: explicit worker routing and backward-compatible task block records."""
++
++import json
++import subprocess
++import unittest
++from copy import deepcopy
++from pathlib import Path
++from unittest.mock import patch
++
++from codist import channel_adapter, drawing_parse, flow_model, ledger_core, ledger_shapes, supervisor_converge, supervisor_judge, worker
++from codist.drawing_schema import drawing_hash
++from tests import test_m10_preflight as preflight
++from tests import test_worker_entry as entry
++
++
++MANIFEST = "dispatch/M9/redispatch-list.json"
++DRAWING, TASK = entry.TARGET.split("/")
++VERSION_1, VERSION_2 = flow_model.BLOCK_CODE_TABLE_V1, flow_model.BLOCK_CODE_TABLE_V2
++NO_ROUTE = flow_model.BLOCK_NO_ROUTE
++ERROR = "E_FIELD_OUT_OF_RANGE"
++
++
++class Redispatch(unittest.TestCase):
++    def fixture(self):
++        harness = preflight.Preflight()
++        self.addCleanup(harness.doCleanups)
++        harness.setUp()
++        self.repo, self.ledger, self.worker_cli = harness.fixture, harness.ledger, harness.worker_cli
++        self.repo.add("milestone.closed", {"milestone_id": "M8", "evidence_digest": "c" * 64},
++                      "milestone", "M8", role="validator")
++        self.task = self.repo.drawing["tasks"][0]
++        self.candidate = supervisor_judge.redispatch_brief(DRAWING, 1, self.task)
++        self.repo.put(MANIFEST, [self.candidate])
++
++    def close_drawing(self):
++        self.repo.add("drawing.closed", {"drawing_id": DRAWING, "revision": 1,
++                      "drawing_hash": drawing_hash(self.repo.drawing), "reason": "offline closure",
++                      "capability_ref": "fixture-close", "scope": [], "handover": []},
++                      "drawing", DRAWING, role="validator")
++
++    def activate_revision(self, revision):
++        drawing = {**self.repo.drawing, "revision": revision}
++        self.repo.document(entry.DRAWING_DOC, "codist-drawing", drawing)
++        self.repo.add("drawing.validated", {"drawing_id": DRAWING, "revision": revision, "prd": self.repo.prd_pin,
++                      "drawing_hash": drawing_hash(drawing), "json_hash": "c" * 64, "milestone": "M8",
++                      "task_ids": [task["task_id"] for task in drawing["tasks"]]}, "drawing", DRAWING,
++                      role="validator", rev=revision)
++        self.repo.add("drawing.activated", {"drawing": {"id": DRAWING, "rev": revision}}, "drawing", DRAWING, rev=revision)
++        self.repo.add("task.activated", {"drawing_id": DRAWING, "task_id": TASK}, "task", entry.TARGET, rev=revision)
++
++    def assert_refused(self, reason, *flags, judge_calls=1, code=ERROR):
++        before = self.ledger.verified_events()
++        with (patch.object(channel_adapter, "probe", side_effect=AssertionError("unexpected channel probe")) as probe,
++              patch.object(channel_adapter, "execute", side_effect=AssertionError("unexpected channel execution")) as execute,
++              patch.object(subprocess, "Popen", side_effect=AssertionError("unexpected process")) as spawn,
++              patch.object(supervisor_judge, "judge_redispatch", wraps=supervisor_judge.judge_redispatch) as judge):
++            status, output, errors = self.worker_cli("--dispatch-target", entry.TARGET, *flags)
++        self.assertEqual((status, output), (2, ""), errors)
++        self.assertIn(code, errors)
++        self.assertIn(reason, errors)
++        self.assertEqual(judge.call_count, judge_calls)
++        probe.assert_not_called()
++        execute.assert_not_called()
++        spawn.assert_not_called()
++        self.assertEqual(self.ledger.verified_events(), before)
++
++    def assert_fake_dispatch(self):
++        before = self.ledger.verified_events()
++        with (patch.object(channel_adapter, "execute", wraps=channel_adapter.execute) as execute,
++              patch.object(supervisor_judge, "judge_redispatch", wraps=supervisor_judge.judge_redispatch) as judge,
++              patch.object(worker.next_tool, "recommendation", side_effect=AssertionError("implicit route used"))):
++            status, output, errors = self.worker_cli("--dispatch-target", entry.TARGET)
++        self.assertEqual(status, 0, (output, errors))
++        judge.assert_called_once()
++        execute.assert_called_once()
++        group, request = execute.call_args.args
++        self.assertEqual(group["channel"], "fake")
++        self.assertIn(f'"target":"{entry.TARGET}"', request.prompt)
++        self.assertEqual(json.loads(output)["terminal_state"], "ready_to_accept")
++        self.assertEqual(self.ledger.verified_events(), before)
++
++    def test_explicit_redispatch(self):
++        self.fixture()
++        facts = worker.next_tool.collect_facts(self.repo.root, events=self.ledger.verified_events())
++        self.assertTrue(facts["milestone_closed"])
++        self.assert_fake_dispatch()
++
++        self.repo.put(MANIFEST, [{**self.candidate, "revision": 2}])
++        self.assert_refused("revision mismatch")
++        self.repo.put(MANIFEST, [self.candidate])
++
++        self.close_drawing()
++        events = self.ledger.verified_events()
++        self.assertEqual(worker.next_tool._latest_drawing_for(events)["drawing_id"], DRAWING)
++        self.assert_refused("drawing is closed")
++        self.repo.add("drawing.reopened", {"drawing_id": DRAWING, "revision": 1, "reason": "offline reopen",
++                      "approved_by": "operator", "capability_ref": "fixture-reopen", "scope": []}, "drawing", DRAWING)
++        self.assert_fake_dispatch()
++
++        self.repo.add("task.completed", {"drawing_id": DRAWING, "task_id": TASK}, "task", entry.TARGET)
++        self.assert_refused("task already ended by task.completed")
++        self.repo.add("task.blocked", {"drawing_id": DRAWING, "task_id": TASK, "code": "BLOCK_AUTH_REQUIRED",
++                      "suggested_action": "Restore authority", "default_if_ignored": "Keep blocked"}, "task", entry.TARGET)
++        self.repo.add("task.unblocked", {"drawing_id": DRAWING, "task_id": TASK, "to": "current"}, "task", entry.TARGET)
++        self.assert_refused("task already ended by task.blocked")
++
++    def test_redispatch_guards(self):
++        self.fixture()
++        frozen = self.repo.put("src/thing.py", "FROZEN = True\n")
++        original = frozen.read_bytes()
++        drawing_file = self.repo.root / entry.DRAWING_DOC
++        authentic = drawing_file.read_bytes()
++        events = self.ledger.verified_events()
++        milestone_close = next(event for event in events if event["type"] == "milestone.closed")
++
++        bad_summary = {**self.candidate["write_set"], "paths": ["src/frozen.py"]}
++        self.repo.put(MANIFEST, [{**self.candidate, "write_set": bad_summary}])
++        self.assert_refused("write-set drift")
++        self.repo.put(MANIFEST, [self.candidate])
++        drifted = deepcopy(self.repo.drawing)
++        drifted["tasks"][0]["declarations"]["created"].append({"path": "src/frozen.py"})
++        self.repo.document(entry.DRAWING_DOC, "codist-drawing", drifted)
++        self.assert_refused("write-set drift")
++        drawing_file.write_bytes(authentic)
++
++        self.repo.add("task.accepted", {"drawing_id": DRAWING, "task_id": TASK}, "task", entry.TARGET)
++        self.assert_refused("task already ended by task.accepted")
++        self.close_drawing()
++        self.assert_refused("drawing is closed")
++        self.assertEqual(frozen.read_bytes(), original)
++        self.assertEqual(drawing_file.read_bytes(), authentic)
++        self.assertEqual([event for event in self.ledger.verified_events() if event["type"] == "milestone.closed"],
++                         [milestone_close])
++
++    def block_action(self, code, **fields):
++        return supervisor_judge.JudgeAction("pause_stop", entry.TARGET, "No eligible route", {
++            "code": code, "suggested_action": "Restore a verified route", "default_if_ignored": "Keep blocked", **fields,
++        })
++
++    def plan_block(self, code, **fields):
++        action = supervisor_judge.validate_judge_action(self.block_action(code, **fields))
++        return supervisor_judge.plan_action_event(action, now=entry.NOW)
++
++    def test_accepted_task_cannot_be_redispatched_in_a_new_revision(self):
++        self.fixture()
++        self.activate_revision(7)
++        self.repo.add("task.accepted", {"drawing_id": DRAWING, "task_id": TASK}, "task", entry.TARGET, rev=7)
++        self.activate_revision(8)
++        self.repo.put(MANIFEST, [supervisor_judge.redispatch_brief(DRAWING, 8, self.task)])
++        facts = worker.next_tool.collect_facts(self.repo.root, events=self.ledger.verified_events())
++        self.assertEqual((facts["active_contract"]["revision"], facts["current_task"]["task_id"]), (8, TASK))
++        self.assert_refused("task already ended by task.accepted")
++
++    def test_invalid_unrequested_rows_reject_the_whole_manifest(self):
++        self.fixture()
++        other = {"drawing_id": DRAWING, "task_id": "T99", "revision": 1}
++        for manifest, reason in (
++            (self.candidate, "must contain an array"),
++            ([self.candidate, None], "row 2 requires"),
++            ([self.candidate, {"drawing_id": DRAWING, "task_id": "T99"}], "row 2 requires"),
++            ([self.candidate, other | {"revision": True}], "row 2 requires"),
++            ([self.candidate, other, other | {"revision": 2}], "sorted and unique"),
++            ([other, self.candidate], "sorted and unique"),
++        ):
++            with self.subTest(manifest=manifest):
++                self.repo.put(MANIFEST, manifest)
++                self.assert_refused(reason, judge_calls=0)
++        self.repo.put(MANIFEST, [self.candidate, other])
++        self.assert_fake_dispatch()
++
++    def test_block_no_route(self):
++        self.fixture()
++        self.assertEqual(flow_model.blocked_codes(VERSION_2) - flow_model.blocked_codes(VERSION_1), {NO_ROUTE})
++        self.assertEqual(flow_model.task_blocked_codes(VERSION_2),
++                         flow_model.blocked_codes(VERSION_2) - {"BLOCK_LEDGER_UNRECOVERABLE"})
++        cases = flow_model.ladder(VERSION_2)
++        self.assertEqual({case.code for case in cases if case.tier == 4}, flow_model.blocked_codes(VERSION_2))
++        self.assertEqual(flow_model.ladder_issues(version=VERSION_2), ())
++        (no_route,) = [case for case in cases if case.code == NO_ROUTE]
++        self.assertEqual((no_route.tier, no_route.object_kind), (4, "task"))
++        self.assertTrue(flow_model.handle_failure(no_route, version=VERSION_2).human_required)
++
++        before = self.ledger.verified_events()
++        planned = self.plan_block(NO_ROUTE, block_code_table=VERSION_2)
++        self.assertEqual(self.ledger.verified_events(), before)
++        self.assertEqual((planned.event_type, planned.actor_role, planned.obj["id"]),
++                         ("task.blocked", "supervisor", entry.TARGET))
++        ledger_core.validate_payload(planned.event_type, planned.payload)
++        self.repo.add(planned.event_type, planned.payload, planned.obj["kind"], planned.obj["id"], role=planned.actor_role)
++        after = self.ledger.verified_events()
++        self.assertEqual(after[:-1], before)
++        recorded = after[-1]["payload"]
++        self.assertEqual(recorded, planned.payload)
++        brief = supervisor_judge.redispatch_brief(DRAWING, 1, self.task, blocked_seq=after[-1]["seq"], events=after)
++        manifest = self.repo.put(MANIFEST, [brief])
++        (candidate,) = json.loads(manifest.read_text(encoding="utf-8"))
++        self.assertEqual(candidate, brief)
++        self.assertEqual((candidate["block_code"], candidate["block_code_table"], candidate["reason"], candidate["suggested_action"]),
++                         (NO_ROUTE, VERSION_2, recorded["reason"], recorded["suggested_action"]))
++        self.assert_refused("task already ended by task.blocked")
++        self.assertEqual(supervisor_converge.active_block_codes(after), {after[-1]["seq"]: NO_ROUTE})
++        gate = supervisor_converge.ConvergenceAuthorityGate()
++        self.assertTrue(gate.guard_dispatch(before, target=entry.TARGET, now=entry.NOW).allowed)
++        with self.assertRaisesRegex(supervisor_converge.ConvergenceError, NO_ROUTE) as refused:
++            gate.guard_dispatch(after, target=entry.TARGET, now=entry.NOW)
++        self.assertEqual(refused.exception.code, supervisor_converge.AMEND_OUT_OF_SCOPE)
++
++    def test_reactivation_does_not_clear_active_tier_four_block(self):
++        self.fixture()
++        planned = self.plan_block(NO_ROUTE, block_code_table=VERSION_2)
++        blocked = self.repo.add(planned.event_type, planned.payload, "task", entry.TARGET)
++        self.repo.add("task.activated", {"drawing_id": DRAWING, "task_id": TASK}, "task", entry.TARGET)
++        events = self.ledger.verified_events()
++        brief = supervisor_judge.redispatch_brief(DRAWING, 1, self.task, blocked_seq=blocked["seq"], events=events)
++        self.repo.put(MANIFEST, [brief])
++        facts = worker.next_tool.collect_facts(self.repo.root, events=events)
++        supervisor_judge.judge_redispatch(brief, facts, events, now=entry.NOW)
++        self.assertTrue(worker.doctor.preflight(self.repo.root, "worker", now=entry.NOW)["ok"])
++
++        self.assert_refused(f"is blocked ({NO_ROUTE})", code=supervisor_converge.AMEND_OUT_OF_SCOPE)
++
++    def test_unversioned_loop_only_code_cannot_be_appended_to_task(self):
++        self.fixture()
++        payload = {**self.plan_block("BLOCK_AUTH_REQUIRED").payload, "code": "BLOCK_LEDGER_UNRECOVERABLE"}
++        self.assertNotIn("block_code_table", payload)
++        before = self.ledger.verified_events()
++        with self.assertRaises(ledger_core.PayloadSchemaError) as refused:
++            self.repo.add("task.blocked", payload, "task", entry.TARGET)
++        self.assertEqual(refused.exception.code, ERROR)
++        self.assertEqual(self.ledger.verified_events(), before)
++
++    def test_task_block_codes_require_a_task_envelope(self):
++        self.fixture()
++        planned = self.plan_block(NO_ROUTE, block_code_table=VERSION_2)
++        before = self.ledger.verified_events()
++        with self.assertRaises(ledger_core.PayloadSchemaError) as refused:
++            self.repo.add(planned.event_type, planned.payload, "system", entry.TARGET)
++        self.assertEqual(refused.exception.code, ERROR)
++        self.assertEqual(self.ledger.verified_events(), before)
++
++        recorded = self.repo.add(planned.event_type, planned.payload, "task", entry.TARGET)
++        after = self.ledger.verified_events()
++        self.assertEqual(after, [*before, recorded])
++        self.assertEqual(supervisor_converge.active_block_codes(after), {recorded["seq"]: NO_ROUTE})
++
++    def test_verified_events_rejects_rehashed_block_with_system_envelope(self):
++        self.fixture()
++        planned = self.plan_block(NO_ROUTE, block_code_table=VERSION_2)
++        before = self.ledger.verified_events()
++        recorded = self.repo.add(planned.event_type, planned.payload, "task", entry.TARGET)
++        self.assertEqual(self.ledger.verified_events(), [*before, recorded])
++
++        wrong_envelope = {**recorded, "object": {**recorded["object"], "kind": "system"}}
++        wrong_envelope["hash"] = ledger_core.envelope_hash(wrong_envelope)
++        segment = self.ledger.path
++        lines = segment.read_bytes().splitlines(keepends=True)
++        segment.write_bytes(b"".join(lines[:-1]) + ledger_core.canonical_bytes(wrong_envelope) + b"\n")
++
++        with self.assertRaises(ledger_core.LedgerError) as refused:
++            self.ledger.verified_events()
++        self.assertNotIsInstance(refused.exception, ledger_core.PayloadSchemaError)
++        self.assertEqual(refused.exception.code, "E_SEGMENT_TAMPERED")
++
++    def assert_ledger_append_rejects_invalid_ninth_code_versions(self):
++        planned = self.plan_block(NO_ROUTE, block_code_table=VERSION_2)
++        self.assertEqual(ledger_shapes.block_code_table_violations(planned.payload), [])
++        before = self.ledger.verified_events()
++        unversioned = {key: value for key, value in planned.payload.items() if key != "block_code_table"}
++        cases = (
++            ("missing version", unversioned, ERROR),
++            ("v1 ninth code", {**planned.payload, "block_code_table": VERSION_1}, ERROR),
++            ("unknown version", {**planned.payload, "block_code_table": "BLOCK_CODE_TABLE@99"}, ERROR),
++            ("loop-only code", {**planned.payload, "code": "BLOCK_LEDGER_UNRECOVERABLE"}, ERROR),
++            ("unknown key", {**planned.payload, "unknown": True}, "E_SEGMENT_TAMPERED"),
++            ("invalid version type", {**planned.payload, "block_code_table": 99}, "E_SEGMENT_TAMPERED"),
++            ("unknown key and missing version", {**unversioned, "unknown": True}, "E_SEGMENT_TAMPERED"),
++        )
++        for case, payload, expected in cases:
++            with self.subTest(case=case):
++                with self.assertRaises(ledger_core.PayloadSchemaError) as refused:
++                    self.repo.add(planned.event_type, payload, planned.obj["kind"], planned.obj["id"], role=planned.actor_role)
++                self.assertEqual(self.ledger.verified_events(), before)
++                self.assertEqual(refused.exception.code, expected)
++
++        rehashed = {**before[-1], "payload": unversioned}
++        rehashed["hash"] = ledger_core.envelope_hash(rehashed)
++        with self.assertRaises(ledger_core.PayloadSchemaError) as refused:
++            ledger_core.verify_chain([*before[:-1], rehashed])
++        self.assertEqual(refused.exception.code, "E_SEGMENT_TAMPERED")
++
++    def test_brief_requires_verified_matching_block_event(self):
++        self.fixture()
++        planned = self.plan_block(NO_ROUTE, block_code_table=VERSION_2)
++        other_drawing = "DRW-0099"
++        self.repo.add("task.blocked", {**planned.payload, "drawing_id": other_drawing}, "task", f"{other_drawing}/{TASK}")
++        other = self.ledger.verified_events()[-1]
++        self.repo.add("task.blocked", {key: value for key, value in planned.payload.items() if key != "drawing_id"}, "task", TASK)
++        unscoped = self.ledger.verified_events()[-1]
++        self.assertNotIn("drawing_id", unscoped["payload"])
++        self.repo.add("task.blocked", planned.payload, "task", entry.TARGET)
++        old = self.ledger.verified_events()[-1]
++        self.activate_revision(2)
++        events = self.ledger.verified_events()
++        for revision, event in ((1, other), (1, unscoped), (2, old)):
++            with self.subTest(revision=revision, seq=event["seq"]), self.assertRaises(supervisor_judge.JudgeError) as refused:
++                supervisor_judge.redispatch_brief(DRAWING, revision, self.task, blocked_seq=event["seq"], events=events)
++            self.assertEqual(refused.exception.code, ERROR)
++        forged = deepcopy(events)
++        forged[old["seq"] - 1]["payload"]["reason"] = "not a verified reason"
++        with self.assertRaisesRegex(supervisor_judge.JudgeError, "verified ledger chain"):
++            supervisor_judge.redispatch_brief(DRAWING, 1, self.task, blocked_seq=old["seq"], events=forged)
++
++    def test_flags_mutually_exclusive(self):
++        self.fixture()
++        self.assert_refused("mutually exclusive; use only one", "--target", entry.TARGET, judge_calls=0)
++
++    def test_v1_readable_and_unversioned_ninth_code_rejected(self):
++        expected = {"BLOCK_CONFIRM_REQUIRED", "BLOCK_AMEND_BUDGET", "BLOCK_SCOPE_CHANGE", "BLOCK_AUTH_REQUIRED",
++                    "BLOCK_REVIEW_WAIVER", "BLOCK_REQUIREMENT_CONFLICT", "BLOCK_VERDICT_CONFLICT", "BLOCK_LEDGER_UNRECOVERABLE"}
++        self.assertEqual(flow_model.blocked_codes(VERSION_1), expected)
++        self.assertEqual(flow_model.ladder_issues(version=VERSION_1), ())
++        self.fixture()
++        before = self.ledger.verified_events()
++        appended = []
++        for code in sorted(flow_model.task_blocked_codes(VERSION_1)):
++            planned = self.plan_block(code)
++            self.assertNotIn("block_code_table", planned.payload)
++            appended.append(self.repo.add(planned.event_type, planned.payload, "task", entry.TARGET))
++        events = self.ledger.verified_events()
++        replay = events[len(before):]
++        self.assertEqual(replay, appended)
++        self.assertEqual({event["payload"]["code"] for event in replay}, expected - {"BLOCK_LEDGER_UNRECOVERABLE"})
++        self.assertEqual(supervisor_converge.active_block_codes(events), {event["seq"]: event["payload"]["code"] for event in replay})
++        for event in replay:
++            payload = event["payload"]
++            brief = supervisor_judge.redispatch_brief(DRAWING, 1, self.task, blocked_seq=event["seq"], events=events)
++            self.assertEqual(brief["block_code"], payload["code"])
++            self.assertIsNone(brief["block_code_table"])
++            self.assertNotIn("block_code_table", payload)
++
++        for fields in ({"block_code_table": VERSION_1}, {"block_code_table": "BLOCK_CODE_TABLE@99"}, {}):
++            with self.subTest(fields=fields), self.assertRaises(supervisor_judge.JudgeError) as refused:
++                self.plan_block(NO_ROUTE, **fields)
++            self.assertEqual(refused.exception.code, ERROR)
++        self.assert_ledger_append_rejects_invalid_ninth_code_versions()
++
++    def test_redispatch_list_matches_registered_drawing(self):
++        root = Path(__file__).resolve().parents[1]
++        rows = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
++        block, issues = drawing_parse.parse_document((root / "drawings/DRW-0048.md").read_text(encoding="utf-8"))
++        self.assertFalse(issues)
++        (task,) = [task for task in block["tasks"] if task["task_id"] == "T03"]
++        self.assertEqual(rows, [supervisor_judge.redispatch_brief(block["drawing_id"], block["revision"], task)])
+

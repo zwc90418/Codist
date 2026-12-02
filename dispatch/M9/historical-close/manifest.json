@@ -1,0 +1,153 @@
+{
+  "format": 1,
+  "kind": "historical_close@1",
+  "drawings": [
+    {
+      "drawing_id": "DRW-0001",
+      "revision": 30,
+      "milestone": "M1",
+      "drawing_validated_seq": 263,
+      "milestone_closed_seq": 159
+    },
+    {
+      "drawing_id": "DRW-0002",
+      "revision": 26,
+      "milestone": "M1",
+      "drawing_validated_seq": 264,
+      "milestone_closed_seq": 159
+    },
+    {
+      "drawing_id": "DRW-0003",
+      "revision": 17,
+      "milestone": "M2",
+      "drawing_validated_seq": 261,
+      "milestone_closed_seq": 160
+    },
+    {
+      "drawing_id": "DRW-0004",
+      "revision": 6,
+      "milestone": "M2",
+      "drawing_validated_seq": 266,
+      "milestone_closed_seq": 160
+    },
+    {
+      "drawing_id": "DRW-0005",
+      "revision": 5,
+      "milestone": "M2",
+      "drawing_validated_seq": 116,
+      "milestone_closed_seq": 160
+    },
+    {
+      "drawing_id": "DRW-0007",
+      "revision": 3,
+      "milestone": "M2",
+      "drawing_validated_seq": 127,
+      "milestone_closed_seq": 160
+    },
+    {
+      "drawing_id": "DRW-0008",
+      "revision": 5,
+      "milestone": "M2",
+      "drawing_validated_seq": 284,
+      "milestone_closed_seq": 160
+    },
+    {
+      "drawing_id": "DRW-0009",
+      "revision": 3,
+      "milestone": "M2",
+      "drawing_validated_seq": 280,
+      "milestone_closed_seq": 160
+    },
+    {
+      "drawing_id": "DRW-0010",
+      "revision": 3,
+      "milestone": "M2",
+      "drawing_validated_seq": 123,
+      "milestone_closed_seq": 160
+    },
+    {
+      "drawing_id": "DRW-0011",
+      "revision": 2,
+      "milestone": "M3",
+      "drawing_validated_seq": 268,
+      "milestone_closed_seq": 165
+    },
+    {
+      "drawing_id": "DRW-0012",
+      "revision": 2,
+      "milestone": "M3",
+      "drawing_validated_seq": 270,
+      "milestone_closed_seq": 165
+    },
+    {
+      "drawing_id": "DRW-0013",
+      "revision": 2,
+      "milestone": "M3",
+      "drawing_validated_seq": 272,
+      "milestone_closed_seq": 165
+    },
+    {
+      "drawing_id": "DRW-0014",
+      "revision": 3,
+      "milestone": "M4",
+      "drawing_validated_seq": 278,
+      "milestone_closed_seq": 176
+    },
+    {
+      "drawing_id": "DRW-0015",
+      "revision": 3,
+      "milestone": "M5",
+      "drawing_validated_seq": 276,
+      "milestone_closed_seq": 189
+    },
+    {
+      "drawing_id": "DRW-0016",
+      "revision": 5,
+      "milestone": "M6",
+      "drawing_validated_seq": 256,
+      "milestone_closed_seq": 241
+    },
+    {
+      "drawing_id": "DRW-0017",
+      "revision": 1,
+      "milestone": "M5B",
+      "drawing_validated_seq": 217,
+      "milestone_closed_seq": 218
+    },
+    {
+      "drawing_id": "DRW-0018",
+      "revision": 4,
+      "milestone": "M5C",
+      "drawing_validated_seq": 252,
+      "milestone_closed_seq": 229
+    },
+    {
+      "drawing_id": "DRW-0019",
+      "revision": 5,
+      "milestone": "M6",
+      "drawing_validated_seq": 254,
+      "milestone_closed_seq": 241
+    },
+    {
+      "drawing_id": "DRW-0020",
+      "revision": 2,
+      "milestone": "M7",
+      "drawing_validated_seq": 250,
+      "milestone_closed_seq": 296
+    },
+    {
+      "drawing_id": "DRW-0021",
+      "revision": 2,
+      "milestone": "M7",
+      "drawing_validated_seq": 251,
+      "milestone_closed_seq": 296
+    },
+    {
+      "drawing_id": "DRW-0022",
+      "revision": 2,
+      "milestone": "M7B",
+      "drawing_validated_seq": 309,
+      "milestone_closed_seq": 310
+    }
+  ]
+}

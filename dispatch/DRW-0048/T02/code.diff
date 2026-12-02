@@ -1,0 +1,879 @@
+diff --git a/dispatch/M9/historical-close/manifest.json b/dispatch/M9/historical-close/manifest.json
+new file mode 100644
+--- /dev/null
++++ b/dispatch/M9/historical-close/manifest.json
+@@ -0,0 +1,153 @@
++{
++  "format": 1,
++  "kind": "historical_close@1",
++  "drawings": [
++    {
++      "drawing_id": "DRW-0001",
++      "revision": 30,
++      "milestone": "M1",
++      "drawing_validated_seq": 263,
++      "milestone_closed_seq": 159
++    },
++    {
++      "drawing_id": "DRW-0002",
++      "revision": 26,
++      "milestone": "M1",
++      "drawing_validated_seq": 264,
++      "milestone_closed_seq": 159
++    },
++    {
++      "drawing_id": "DRW-0003",
++      "revision": 17,
++      "milestone": "M2",
++      "drawing_validated_seq": 261,
++      "milestone_closed_seq": 160
++    },
++    {
++      "drawing_id": "DRW-0004",
++      "revision": 6,
++      "milestone": "M2",
++      "drawing_validated_seq": 266,
++      "milestone_closed_seq": 160
++    },
++    {
++      "drawing_id": "DRW-0005",
++      "revision": 5,
++      "milestone": "M2",
++      "drawing_validated_seq": 116,
++      "milestone_closed_seq": 160
++    },
++    {
++      "drawing_id": "DRW-0007",
++      "revision": 3,
++      "milestone": "M2",
++      "drawing_validated_seq": 127,
++      "milestone_closed_seq": 160
++    },
++    {
++      "drawing_id": "DRW-0008",
++      "revision": 5,
++      "milestone": "M2",
++      "drawing_validated_seq": 284,
++      "milestone_closed_seq": 160
++    },
++    {
++      "drawing_id": "DRW-0009",
++      "revision": 3,
++      "milestone": "M2",
++      "drawing_validated_seq": 280,
++      "milestone_closed_seq": 160
++    },
++    {
++      "drawing_id": "DRW-0010",
++      "revision": 3,
++      "milestone": "M2",
++      "drawing_validated_seq": 123,
++      "milestone_closed_seq": 160
++    },
++    {
++      "drawing_id": "DRW-0011",
++      "revision": 2,
++      "milestone": "M3",
++      "drawing_validated_seq": 268,
++      "milestone_closed_seq": 165
++    },
++    {
++      "drawing_id": "DRW-0012",
++      "revision": 2,
++      "milestone": "M3",
++      "drawing_validated_seq": 270,
++      "milestone_closed_seq": 165
++    },
++    {
++      "drawing_id": "DRW-0013",
++      "revision": 2,
++      "milestone": "M3",
++      "drawing_validated_seq": 272,
++      "milestone_closed_seq": 165
++    },
++    {
++      "drawing_id": "DRW-0014",
++      "revision": 3,
++      "milestone": "M4",
++      "drawing_validated_seq": 278,
++      "milestone_closed_seq": 176
++    },
++    {
++      "drawing_id": "DRW-0015",
++      "revision": 3,
++      "milestone": "M5",
++      "drawing_validated_seq": 276,
++      "milestone_closed_seq": 189
++    },
++    {
++      "drawing_id": "DRW-0016",
++      "revision": 5,
++      "milestone": "M6",
++      "drawing_validated_seq": 256,
++      "milestone_closed_seq": 241
++    },
++    {
++      "drawing_id": "DRW-0017",
++      "revision": 1,
++      "milestone": "M5B",
++      "drawing_validated_seq": 217,
++      "milestone_closed_seq": 218
++    },
++    {
++      "drawing_id": "DRW-0018",
++      "revision": 4,
++      "milestone": "M5C",
++      "drawing_validated_seq": 252,
++      "milestone_closed_seq": 229
++    },
++    {
++      "drawing_id": "DRW-0019",
++      "revision": 5,
++      "milestone": "M6",
++      "drawing_validated_seq": 254,
++      "milestone_closed_seq": 241
++    },
++    {
++      "drawing_id": "DRW-0020",
++      "revision": 2,
++      "milestone": "M7",
++      "drawing_validated_seq": 250,
++      "milestone_closed_seq": 296
++    },
++    {
++      "drawing_id": "DRW-0021",
++      "revision": 2,
++      "milestone": "M7",
++      "drawing_validated_seq": 251,
++      "milestone_closed_seq": 296
++    },
++    {
++      "drawing_id": "DRW-0022",
++      "revision": 2,
++      "milestone": "M7B",
++      "drawing_validated_seq": 309,
++      "milestone_closed_seq": 310
++    }
++  ]
++}
+
+diff --git a/src/codist/closure.py b/src/codist/closure.py
+index fc29226d..852dc46b 100644
+--- a/src/codist/closure.py
++++ b/src/codist/closure.py
+@@ -26,7 +26,7 @@ from typing import Any, Mapping, Sequence
+ 
+ from . import (
+     alignment, arch_impact, arch_model, arch_schema, checklist, clock, closure_model, debt_due,
+-    drawing_prd, ledger_core, ledger_codes, ledger_store, ownership, plan_inputs, prd_consistency,
++    drawing_prd, ledger_core, ledger_codes, ledger_shapes, ledger_store, ownership, plan_inputs, prd_consistency,
+     review_debt, run_debt, teaching,
+ )
+ from .canonical import sha256_hex
+@@ -147,6 +147,34 @@ def _closed_event(events: Sequence[Mapping[str, Any]], milestone: str) -> dict[s
+     return None
+ 
+ 
++def _drawing_summary(events: Sequence[Mapping[str, Any]], drawing_ids: Collection[str] | None = None) -> dict[str, Any]:
++    """Report the current close per drawing, using only the verified event snapshot."""
++    closed: dict[str, Mapping[str, Any]] = {}
++    for event in events:
++        if event["type"] not in {"drawing.closed", "drawing.reopened"}:
++            continue
++        drawing_id = event["payload"]["drawing_id"]
++        if drawing_ids is not None and drawing_id not in drawing_ids:
++            continue
++        if event["type"] == "drawing.reopened":
++            closed.pop(drawing_id, None)
++        else:
++            closed[drawing_id] = event
++    by_basis = {kind: 0 for kind in sorted(ledger_shapes.DRAWING_CLOSE_BASIS_FIELDS)}
++    verified, closed_with_waiver = [], []
++    for drawing_id, event in sorted(closed.items()):
++        payload = event["payload"]
++        basis = payload.get("basis", {"kind": "accepted_task"})
++        kind = basis["kind"]
++        by_basis[kind] += 1
++        row = {"drawing_id": drawing_id, "revision": payload["revision"],
++               "close_seq": event["seq"], "basis": basis}
++        (verified if kind == "accepted_task" else closed_with_waiver).append(row)
++    return {"counts": {"by_basis": by_basis, "verified": len(verified),
++                       "closed_with_waiver": len(closed_with_waiver)},
++            "verified": verified, "closed_with_waiver": closed_with_waiver}
++
++
+ def _scope(plan: Mapping[str, Any], milestone: str) -> list[str]:
+     mapping = plan.get("requirement_milestone")
+     if not isinstance(mapping, Mapping):
+@@ -1067,6 +1095,9 @@ def _collect(
+         "deferred": deferred,
+         "red_control_flipped": [f for f in findings if f.get("red_control_flipped")],
+         "self_skipped": self_skipped,
++        "drawing_closures": _drawing_summary(events, {
++            block["drawing_id"] for block in blocks if block.get("milestone") == milestone
++        }),
+         "counts": {"reqs": len(req_ids), "acs": len(ac_ids),
+                    "task_evidence": sum(len(t["evidence"]) for t in inputs["tasks"]),
+                    "ac_evidence": len(ac_ids),
+@@ -1094,6 +1125,7 @@ def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
+             "acs": sorted(closure_model.deferred_index(
+                 data["deferred"], "ac_deferred", "ac_id"))},
+         "counts": data["counts"], "red_control_flipped": data["red_control_flipped"],
++        "drawing_closures": data.get("drawing_closures"),
+         "self_skipped": list(data.get("self_skipped") or []),
+         # REQ-116：收据本体——逐条命令/证据（cases 的 setup 与每条 case 都在里面）。
+         "evidence": list(data.get("entries") or []),
+@@ -1107,6 +1139,9 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
+     counts = data["counts"]
+     print(f"{data['milestone']} 判据：L0 {counts['reqs']} REQ / {counts['acs']} AC；"
+           f"L1 {counts['task_evidence']} 任务证据 / {counts['ac_evidence']} AC 证据")
++    if summary := data.get("drawing_closures"):
++        print("图级收口：" + " / ".join(f"{kind} {count}"
++                                          for kind, count in summary["counts"]["by_basis"].items()))
+     gaps = data["gaps"]
+     if gaps:
+         print(f"缺口 {len(gaps)}：")
+@@ -1238,10 +1273,7 @@ def check(milestone: str, root: Path, as_json: bool = False, *, now: str) -> int
+         rows = _hold_gap_rows(hold)
+         data["findings"] = list(data["findings"]) + rows
+         data["gaps"] = list(data["gaps"]) + rows
+-    if as_json:
+-        print(json.dumps(_public(data, "check"), ensure_ascii=False, indent=2, sort_keys=True))
+-    else:
+-        _print_text(data, "check")
++    _report(data, "check", as_json)
+     return 0 if not data["gaps"] else 2
+ 
+ 
+@@ -1377,6 +1409,8 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str) -> i
+ def main(argv: Sequence[str] | None = None) -> int:
+     parser = _Parser(prog="python -m codist.closure")
+     subcommands = parser.add_subparsers(dest="command", required=True)
++    drawing_summary = subcommands.add_parser("drawing-summary", help="只读核对图级关图依据，不复跑里程碑门禁")
++    drawing_summary.add_argument("--root", default=".")
+     for name in ("check", "confirm"):
+         command = subcommands.add_parser(name)
+         command.add_argument("--milestone", required=True)
+@@ -1394,12 +1428,16 @@ def main(argv: Sequence[str] | None = None) -> int:
+         print("fix: 用 --milestone M1 --root . 形式调用；只接受 --milestone/--root/--json",
+               file=sys.stderr)
+         return 3
+-    if os.environ.get("CODIST_CLOSURE_NESTED") == "1":
++    if os.environ.get("CODIST_CLOSURE_NESTED") == "1" and args.command != "drawing-summary":
+         print("closure nested guard：证据复跑不递归收口")
+         return 0
+     # 时钟只在判定入口取一次；domain 不读系统时钟。非法 --now 已在 argparse 里退 3。
+-    now = arch_impact.now_iso(args.now or clock.utc_now())
+     try:
++        if args.command == "drawing-summary":
++            print(json.dumps(_drawing_summary(_events(Path(args.root))), ensure_ascii=False,
++                             indent=2, sort_keys=True))
++            return 0
++        now = arch_impact.now_iso(args.now or clock.utc_now())
+         if args.command == "check":
+             return check(args.milestone, Path(args.root), args.json, now=now)
+         return confirm(args.milestone, Path(args.root), args.json, now=now)
+diff --git a/src/codist/drawing.py b/src/codist/drawing.py
+index 0823116e..cf28cfe1 100644
+--- a/src/codist/drawing.py
++++ b/src/codist/drawing.py
+@@ -15,17 +15,17 @@ import json
+ import os
+ import sys
+ from contextlib import nullcontext
+-from datetime import date
++from datetime import date, datetime
+ from pathlib import Path
+ from typing import Any, Iterable, Mapping, Sequence, TextIO
+ 
+-from . import clock
++from . import clock, grant, ledger_shapes, plan_model
+ from .alignment import _subst
+ from .arch_impact import clock_arg, now_iso, run_with_reason, verdict_day
+ from .canonical import sha256_hex
+ from .code_registry import KNOWN_REJECT_CODES
+ from .declarations import register_check
+-from .deferred_resume import DrawingContext
++from .deferred_resume import DrawingContext, lifecycle_owner
+ from .drawing_archive import archive_snapshot
+ from .drawing_audit import (
+     CheckModule as CheckModule,
+@@ -983,24 +983,23 @@ def _handover_snapshot(block: dict[str, Any]) -> list[dict[str, str]]:
+     ]
+ 
+ 
+-def _registered_block(events: Iterable[dict[str, Any]], block: dict[str, Any]) -> bool:
++def _registered_block(events: Sequence[dict[str, Any]], block: dict[str, Any]) -> dict[str, Any] | None:
+     """``(drawing_id, revision, drawing_hash)`` 已在账本登记，才允许收口。"""
+     drawing_id, revision = block.get("drawing_id"), block.get("revision")
+     if not is_str(drawing_id) or not isinstance(revision, int):
+-        return False
++        return None
+     try:
+         digest = drawing_hash(block)
+     except (TypeError, ValueError, KeyError):
+-        return False
+-    return any(
+-        is_dict(event)
++        return None
++    return next((
++        event for event in reversed(events) if is_dict(event)
+         and event.get("type") == "drawing.validated"
+         and is_dict(event.get("payload"))
+         and event["payload"].get("drawing_id") == drawing_id
+         and event["payload"].get("revision") == revision
+         and event["payload"].get("drawing_hash") == digest
+-        for event in events
+-    )
++    ), None)
+ 
+ 
+ def _latest_validated_revision(
+@@ -1030,11 +1029,11 @@ def _closing_task_id(block: dict[str, Any]) -> str | None:
+     return (integrations[-1] if integrations else tasks[-1]).get("task_id")
+ 
+ 
+-def _task_is_accepted(
+-    events: Iterable[dict[str, Any]], drawing_id: str, task_id: str
+-) -> bool:
++def _accepted_task(
++    events: Sequence[dict[str, Any]], drawing_id: str, task_id: str
++) -> dict[str, Any] | None:
+     """账本里是否有该图该任务的 ``task.accepted``（object.id 或 payload.drawing_id 归属）。"""
+-    for event in events:
++    for event in reversed(events):
+         if not is_dict(event) or event.get("type") != "task.accepted":
+             continue
+         payload = event.get("payload")
+@@ -1043,8 +1042,109 @@ def _task_is_accepted(
+         # 与 plan_model.task_state 同一口径：旧格式缺 drawing_id 时按全局受理，
+         # 不能同一条合法事件在进度视图算 accepted、在收口门算未受理。
+         if payload.get("drawing_id") in (None, drawing_id):
+-            return True
+-    return False
++            return event
++    return None
++
++
++HISTORICAL_CLOSE_MANIFEST = Path("dispatch/M9/historical-close/manifest.json")
++HISTORICAL_CLOSE_IDS = frozenset(f"DRW-{number:04d}" for number in range(1, 23) if number != 6)
++HISTORICAL_CLOSE_SCOPE = "historical_close@1"
++DEFAULT_CLOSE_BASIS = "accepted_task"
++
++
++def _superseded_close_basis(events: Sequence[dict[str, Any]], drawing_id: str,
++                            closing: str | None) -> dict[str, Any]:
++    registered: dict[str, dict[str, Any]] = {}
++    task_events: dict[tuple[str, str], dict[str, Any]] = {}
++    for event in events:
++        payload = event["payload"]
++        if event["type"] == "drawing.validated":
++            owner = payload["drawing_id"]
++            if owner not in registered or payload["revision"] >= registered[owner]["revision"]:
++                registered[owner] = payload
++        elif event["type"] in plan_model.TASK_STATES and (owner := lifecycle_owner(event)):
++            task_events[owner, payload["task_id"]] = event
++    current = (drawing_id, closing) if closing is not None else None
++    seen: set[tuple[str, str]] = set()
++    skipped: list[int] = []
++    while current is not None:
++        if current in seen:
++            raise DrawingStateError("收口任务的替代链成环")
++        seen.add(current)
++        owner, task_id = current
++        if task_id not in registered.get(owner, {}).get("task_ids", ()):
++            break
++        event = task_events.get(current)
++        if event is None:
++            break
++        if skipped and event["type"] == "task.accepted":
++            return {"kind": "superseded_chain", "skipped_seqs": skipped, "accepted_seq": event["seq"]}
++        if event["type"] != "task.skipped" or event["payload"].get("kind") != "superseded":
++            break
++        skipped.append(event["seq"])
++        current = plan_model.split_ref(event["payload"]["superseded_by"], owner)
++    raise DrawingStateError("收口任务必须 skipped(superseded)，替代链须完整并以已受理任务收口")
++
++
++def _historical_close_basis(root: Path, events: Sequence[dict[str, Any]],
++                            block: dict[str, Any], registered: dict[str, Any],
++                            capability_ref: str, at: str) -> dict[str, Any]:
++    drawing_id, milestone = block["drawing_id"], block.get("milestone")
++    if drawing_id not in HISTORICAL_CLOSE_IDS:
++        raise DrawingStateError("前账本关图只适用于已确认的 21 张历史图")
++    used_grants = set()
++    for event in events:
++        payload = event["payload"]
++        prior_basis = payload.get("basis", {}) if event["type"] == "drawing.closed" else {}
++        if prior_basis.get("kind") == "historical_pre_ledger":
++            used_grants.add(prior_basis["grant_seq"])
++        if not event["type"].startswith(("task.", "dispatch.")):
++            continue
++        refs = (event["object"]["id"], payload.get("drawing_id"), payload.get("target"))
++        if any(isinstance(ref, str) and ref.split("/", 1)[0] == drawing_id for ref in refs):
++            raise DrawingStateError("前账本关图不允许已有 task.* 或 dispatch.* 事件")
++    closed = next((event for event in reversed(events) if event["type"] == "milestone.closed"
++                   and event["payload"]["milestone_id"] == milestone), None)
++    if closed is None or registered["payload"].get("milestone") not in (None, milestone):
++        raise DrawingStateError("前账本关图要求所属里程碑已收口")
++    row = {"drawing_id": drawing_id, "revision": block["revision"], "milestone": milestone,
++           "drawing_validated_seq": registered["seq"], "milestone_closed_seq": closed["seq"]}
++    try:
++        raw = (root / HISTORICAL_CLOSE_MANIFEST).read_bytes()
++        manifest = json.loads(raw)
++        rows = manifest["drawings"]
++        ids = [entry["drawing_id"] for entry in rows]
++        if (manifest["format"] != 1 or manifest["kind"] != HISTORICAL_CLOSE_SCOPE
++                or len(ids) != len(HISTORICAL_CLOSE_IDS) or set(ids) != HISTORICAL_CLOSE_IDS
++                or next(entry for entry in rows if entry["drawing_id"] == drawing_id) != row):
++            raise ValueError("清单与账本证据不一致")
++    except (KeyError, OSError, StopIteration, TypeError, ValueError) as exc:
++        raise DrawingStateError(f"前账本关图清单无效：{exc}") from exc
++    binding = {"manifest_path": HISTORICAL_CLOSE_MANIFEST.as_posix(), "manifest_sha256": sha256_hex(raw)}
++    now = datetime.fromisoformat(at)
++    recorded, revoked, ambiguous = grant.project_grants(events, now)
++    matches = []
++    for grant_id, event in recorded.items():
++        payload = event["payload"]
++        scope = payload.get("scope", {})
++        if scope.get("kind") != HISTORICAL_CLOSE_SCOPE:
++            continue
++        try:
++            reason = json.loads(payload["reason"])
++        except ValueError:
++            continue
++        if (isinstance(reason, dict) and all(reason.get(key) == value for key, value in binding.items())
++                and set(scope["drawing_ids"]) == HISTORICAL_CLOSE_IDS):
++            matches.append((grant_id, event))
++    if len(matches) == 1:
++        grant_id, event = matches[0]
++        payload = event["payload"]
++        if (used_grants <= {event["seq"]} and payload["authorization"] == capability_ref and grant_id not in revoked
++                and not any(grant_id in row["grant_ids"] for row in ambiguous)
++                and now < datetime.fromisoformat(payload["expires_at"])):
++            return {"kind": "historical_pre_ledger", "drawing_validated_seq": registered["seq"],
++                    "milestone_closed_seq": closed["seq"], "grant_seq": event["seq"]}
++    raise DrawingStateError("前账本关图要求一次有效的操作员授权，绑定同一份 21 图清单")
+ 
+ 
+ def close_drawing(
+@@ -1054,16 +1154,20 @@ def close_drawing(
+     reason: str,
+     capability_ref: str,
+     scope: Sequence[str] = (),
++    basis: str = DEFAULT_CLOSE_BASIS,
+ ) -> dict[str, Any]:
+     """图级收口：写 ``drawing.closed``（reason / capability_ref / scope / 写权去向）。
+ 
+     只收口**已注册且内容未被改写**的 ``(drawing_id, revision)``；同一状态重复调用是
+     幂等的（返回已有事件，不追加第二条）。收口后冻结由校验器读事件判定。
++    兼容无收口任务的旧图；没有可引用的受理事件时仍省略可选的 ``basis``。
+     """
+     if not is_str(reason) or not reason.strip():
+         raise ValueError("收口必须写 reason")
+     if not is_str(capability_ref) or not capability_ref.strip():
+         raise ValueError("收口必须写 capability_ref")
++    if not is_str(basis) or basis not in ledger_shapes.DRAWING_CLOSE_BASIS_FIELDS:
++        raise ValueError("未知收口 basis")
+     scope_values = _scope_values(scope)
+     drawing_id = block.get("drawing_id")
+     revision = block.get("revision")
+@@ -1072,13 +1176,15 @@ def close_drawing(
+     ledger = Ledger(root)
+     with ledger.locked():
+         events = ledger.verified_events()
+-        if not _registered_block(events, block):
++        registered = _registered_block(events, block)
++        if registered is None:
+             raise DrawingStateError("只能收口已注册的图与 revision（当前内容未注册或已被改写）")
+         latest = _latest_validated_revision(events, drawing_id)
+         if latest is not None and revision != latest:
+             raise DrawingStateError(f"只能收口最新已注册的 rev{latest}，不是 rev{revision}")
+         closing = _closing_task_id(block)
+-        if closing is not None and not _task_is_accepted(events, drawing_id, closing):
++        accepted = _accepted_task(events, drawing_id, closing) if closing is not None else None
++        if basis == DEFAULT_CLOSE_BASIS and closing is not None and accepted is None:
+             raise DrawingStateError(
+                 f"收口任务 {closing} 尚未受理；先完成并落 task.accepted，"
+                 "再写 drawing.closed 与写权去向"
+@@ -1086,10 +1192,29 @@ def close_drawing(
+         state = reopen_state(block, events)
+         if state.closed and not state.reopened:
+             if state.closed_revision == revision:
+-                return _drawing_events(events, "drawing.closed", drawing_id)[-1]
++                existing = _drawing_events(events, "drawing.closed", drawing_id)[-1]
++                recorded_basis = existing["payload"].get("basis", {}).get("kind", DEFAULT_CLOSE_BASIS)
++                if basis == recorded_basis and (basis == DEFAULT_CLOSE_BASIS
++                                               or existing["payload"]["capability_ref"] == capability_ref.strip()):
++                    return existing
++                raise DrawingStateError("图已用不同的依据或授权收口")
+             raise DrawingStateError(
+                 f"图已收口在 rev{state.closed_revision}；要收口 rev{revision} 先重开"
+             )
++        at = None
++        evidence = None
++        handover = _handover_snapshot(block)
++        if basis == "historical_pre_ledger":
++            if state.reopened:
++                raise DrawingStateError("重开的图不能按前账本依据关图")
++            at = utc_now_ms()
++            evidence = _historical_close_basis(Path(root), events, block, registered, capability_ref.strip(), at)
++        elif basis == "superseded_chain":
++            if handover:
++                raise DrawingStateError("替代链只销账，不允许绕过收口任务移交写权")
++            evidence = _superseded_close_basis(events, drawing_id, closing)
++        elif accepted is not None:
++            evidence = {"kind": DEFAULT_CLOSE_BASIS, "task_id": closing, "accepted_seq": accepted["seq"]}
+         payload = {
+             "drawing_id": drawing_id,
+             "revision": revision,
+@@ -1097,14 +1222,17 @@ def close_drawing(
+             "reason": reason.strip(),
+             "capability_ref": capability_ref.strip(),
+             "scope": scope_values,
+-            "handover": _handover_snapshot(block),
++            "handover": handover,
+         }
++        if evidence is not None:
++            payload["basis"] = evidence
+         return ledger.append(
+             "drawing.closed",
+             {"role": "validator", "id": "codist.drawing"},
+             {"kind": "drawing", "id": drawing_id, "rev": revision},
+             payload,
+             locked=True,
++            at=at,
+         )
+ 
+ 
+@@ -1318,6 +1446,8 @@ def main(argv: Sequence[str] | None = None) -> int:
+     close.add_argument("--reason", required=True, help="收口理由（必填）")
+     close.add_argument("--capability-ref", required=True, dest="capability_ref",
+                        help="授权出处（必填，如 operator@2026-11-05:close#A3）")
++    close.add_argument("--basis", choices=sorted(ledger_shapes.DRAWING_CLOSE_BASIS_FIELDS),
++                       default=DEFAULT_CLOSE_BASIS)
+     close.add_argument("--scope", action="append", default=[], dest="scope",
+                        help="收口范围（任务号或路径，可重复）")
+     close.add_argument("--root", default=".", help="项目根目录（账本相对它定位）")
+@@ -1421,6 +1551,7 @@ def main(argv: Sequence[str] | None = None) -> int:
+                     reason=args.reason,
+                     capability_ref=args.capability_ref,
+                     scope=args.scope,
++                    basis=args.basis,
+                 )
+             else:
+                 event = reopen_drawing(
+diff --git a/tests/test_m10_close_basis.py b/tests/test_m10_close_basis.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_m10_close_basis.py
+@@ -0,0 +1,308 @@
++"""AC-212: exercise isolated closes; the release receipt is real and read-only."""
++
++from __future__ import annotations
++
++import io
++import json
++import tempfile
++import unittest
++from contextlib import redirect_stderr, redirect_stdout
++from datetime import datetime, timezone
++from pathlib import Path
++from unittest.mock import patch
++
++from codist import clock, closure, drawing, grant, ledger, ledger_shapes
++from codist.canonical import sha256_hex
++from codist.ledger_core import LedgerError
++from codist.ledger_store import Ledger
++
++AT = "2026-11-30T10:00:00+08:00"
++BEFORE = "2026-11-30T09:00:00+08:00"
++AFTER = "2026-11-30T11:00:00+08:00"
++CAP = "operator@fixture:historical-close"
++HISTORICAL = "historical_pre_ledger"
++SUPERSEDED = "superseded_chain"
++SUPERVISOR = {"role": "supervisor", "id": "fixture"}
++VALIDATOR = {"role": "validator", "id": "fixture"}
++ROOT = Path(__file__).resolve().parents[1]
++
++
++def invoke(main, argv):
++    stdout, stderr = io.StringIO(), io.StringIO()
++    with redirect_stdout(stdout), redirect_stderr(stderr):
++        code = main(argv)
++    return code, stdout.getvalue(), stderr.getvalue()
++
++
++def block(drawing_id="DRW-0001", **extra):
++    return {"drawing_id": drawing_id, "revision": 1, "milestone": "M1",
++            "tasks": [{"task_id": "T01", "kind": "integration"}], **extra}
++
++
++def workspace_root(store):
++    return store.path.parents[1]
++
++
++class CloseBasis(unittest.TestCase):
++    def setUp(self):
++        instant = datetime.fromisoformat(AT).astimezone(timezone.utc)
++        self.enterContext(patch.object(clock, "utc_now", return_value=instant))
++        self.enterContext(patch.object(clock, "now_ms", return_value=int(instant.timestamp() * 1000)))
++
++    def workspace(self):
++        return Ledger(Path(self.enterContext(tempfile.TemporaryDirectory())))
++
++    def register(self, store, item):
++        drawing_id, revision = item["drawing_id"], item["revision"]
++        return store.append("drawing.validated", VALIDATOR, {"kind": "drawing", "id": drawing_id, "rev": revision},
++                            {"drawing_id": drawing_id, "revision": revision, "milestone": item["milestone"],
++                             "drawing_hash": drawing.drawing_hash(item), "json_hash": "0" * 64,
++                             "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64},
++                             "task_ids": [task["task_id"] for task in item["tasks"]]})
++
++    def task(self, store, event_type, owner, **fields):
++        return store.append(event_type, SUPERVISOR, {"kind": "task", "id": f"{owner}/T01"},
++                            {"task_id": "T01", "drawing_id": owner, **fields})
++
++    def close(self, store, item, **kwargs):
++        return drawing.close_drawing(item, workspace_root(store), reason="fixture", capability_ref=kwargs.pop("cap", CAP), **kwargs)
++
++    def grant(self, store, manifest_path, *, expires=AFTER, recorded=BEFORE, digest=None, ids=None):
++        service = grant.GrantCli(workspace_root(store), now=lambda: datetime.fromisoformat(recorded))
++        return service.record(actor=SUPERVISOR, capability_ref=CAP, object_kind="milestone", object_id="M9",
++                              revision=1, reason=json.dumps({
++                                  "manifest_path": drawing.HISTORICAL_CLOSE_MANIFEST.as_posix(),
++                                  "manifest_sha256": digest or sha256_hex(manifest_path.read_bytes()),
++                              }), expires_at=expires,
++                              scope={"kind": "historical_close@1", "drawing_ids": ids or sorted(drawing.HISTORICAL_CLOSE_IDS)})
++
++    def historical(self, store, item=None, *, registered=True, closed=True):
++        item = block() if item is None else item
++        reg_seq = self.register(store, item)["seq"] if registered else 0
++        milestone = item["milestone"]
++        closed_seq = store.append("milestone.closed", VALIDATOR, {"kind": "milestone", "id": milestone},
++                                  {"milestone_id": milestone, "evidence_digest": "0" * 64})["seq"] if closed else 0
++        path = workspace_root(store) / drawing.HISTORICAL_CLOSE_MANIFEST
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(json.dumps({"format": 1, "kind": "historical_close@1", "drawings": [
++            {"drawing_id": drawing_id, "revision": item["revision"], "milestone": milestone,
++             "drawing_validated_seq": reg_seq, "milestone_closed_seq": closed_seq}
++            for drawing_id in sorted(drawing.HISTORICAL_CLOSE_IDS)
++        ]}), encoding="utf8")
++        return item, path, reg_seq, closed_seq
++
++    def summary(self, root):
++        code, stdout, stderr = invoke(closure.main, ["drawing-summary", "--root", str(root)])
++        self.assertEqual(code, 0, stderr)
++        return json.loads(stdout)
++
++    def test_default_basis_unchanged(self):
++        store = self.workspace()
++        old, current = block("DRW-9000"), block("DRW-9001")
++        self.register(store, old)
++        self.task(store, "task.accepted", old["drawing_id"])
++        required = {"drawing_id": old["drawing_id"], "revision": 1, "drawing_hash": drawing.drawing_hash(old),
++                    "reason": "old format", "capability_ref": CAP, "scope": [], "handover": []}
++        self.assertEqual(set(required), set(ledger_shapes.SHAPES["drawing.closed"].required))
++        original = store.append("drawing.closed", VALIDATOR, {"kind": "drawing", "id": old["drawing_id"], "rev": 1}, required)
++        old_bytes = store.path.read_bytes()
++        self.assertEqual(self.close(store, old), original)
++        self.assertEqual(store.path.read_bytes(), old_bytes)
++        self.register(store, current)
++        with self.assertRaisesRegex(drawing.DrawingStateError, "尚未受理"):
++            self.close(store, current)
++        accepted = self.task(store, "task.accepted", current["drawing_id"])
++        event = self.close(store, current)
++        self.assertEqual(event["payload"]["basis"],
++                         {"kind": "accepted_task", "task_id": "T01", "accepted_seq": accepted["seq"]})
++        self.assertEqual(event, self.close(store, current))
++        self.assertTrue(store.path.read_bytes().startswith(old_bytes))
++        self.assertEqual(self.summary(workspace_root(store))["verified"][0]["basis"], {"kind": "accepted_task"})
++
++    def test_historical_preconditions(self):
++        cases = {"unregistered": "已注册", "task-object": "task\\.\\*", "task-payload": "task\\.\\*",
++                 "dispatch-target": "dispatch\\.\\*", "milestone": "里程碑", "reopened": "重开",
++                 "ungranted": "授权", "wrong-capability": "授权", "revoked": "授权", "expired": "授权",
++                 "future": "授权", "wrong-digest": "授权", "short-scope": "授权", "duplicate": "授权",
++                 "out-of-cohort": "21 张历史图"}
++        for invalid, expected in cases.items():
++            with self.subTest(invalid=invalid):
++                store = self.workspace()
++                item, path, *_ = self.historical(
++                    store, block("DRW-0044") if invalid == "out-of-cohort" else None,
++                    registered=invalid != "unregistered", closed=invalid != "milestone")
++                if invalid != "ungranted":
++                    recorded = self.grant(store, path, expires=AT if invalid == "expired" else AFTER,
++                                          recorded=AFTER if invalid == "future" else BEFORE,
++                                          digest="0" * 64 if invalid == "wrong-digest" else None,
++                                          ids=[item["drawing_id"]] if invalid == "short-scope" else None)
++                if invalid in {"task-object", "task-payload"}:
++                    did = item["drawing_id"]
++                    obj = {"kind": "task", "id": f"{did}/T01" if invalid == "task-object" else "T01"}
++                    payload = {"task_id": "T01"} if invalid == "task-object" else {"task_id": "T01", "drawing_id": did}
++                    store.append("task.activated", SUPERVISOR, obj, payload)
++                if invalid == "dispatch-target":
++                    store.append("dispatch.requested", SUPERVISOR, {"kind": "dispatch", "id": "D-fixture"},
++                                 {"dispatch_id": "D-fixture", "kind": "task", "target": "DRW-0001/T01",
++                                  "runner": {}, "timeout_s": 1, "prompt": {}, "fingerprint": "0" * 64})
++                if invalid == "reopened":
++                    store.append("drawing.reopened", SUPERVISOR, {"kind": "drawing", "id": item["drawing_id"], "rev": 1},
++                                 {"drawing_id": item["drawing_id"], "revision": 1, "reason": "fixture",
++                                  "approved_by": "operator", "capability_ref": CAP, "scope": ["T01"]})
++                if invalid == "revoked":
++                    service = grant.GrantCli(workspace_root(store), now=lambda: datetime.fromisoformat(AT))
++                    service.revoke(grant_id=str(recorded["seq"]), actor=SUPERVISOR, reason="fixture", capability_ref=CAP)
++                if invalid == "duplicate":
++                    self.grant(store, path)
++                before = store.path.read_bytes()
++                with self.assertRaisesRegex(drawing.DrawingStateError, expected):
++                    self.close(store, item, basis=HISTORICAL, cap="operator@wrong:test" if invalid == "wrong-capability" else CAP)
++                self.assertEqual(store.path.read_bytes(), before)
++
++    def chain(self, store, *, mode="valid", **source_fields):
++        source, middle, successor = (block(owner) for owner in ("DRW-0044", "DRW-0045", "DRW-0046"))
++        source.update(source_fields)
++        for item in (source, middle, successor):
++            self.register(store, item)
++        target = "DRW-0099/T01" if mode == "broken" else "DRW-0045/T01"
++        skips = []
++        if mode != "not-skipped":
++            skips.append(self.task(store, "task.skipped", "DRW-0044", kind="superseded", superseded_by=target,
++                                   reason="fixture", capability_ref=CAP)["seq"])
++        next_target = "DRW-0044/T01" if mode == "cycle" else "DRW-0046/T01"
++        skips.append(self.task(store, "task.skipped", "DRW-0045", kind="superseded", superseded_by=next_target,
++                               reason="fixture", capability_ref=CAP)["seq"])
++        end = None if mode == "not-accepted" else self.task(store, "task.accepted", "DRW-0046")["seq"]
++        return source, {"kind": SUPERSEDED, "skipped_seqs": skips, "accepted_seq": end}
++
++    def test_superseded_chain_rejected(self):
++        for mode in ("not-skipped", "not-accepted", "broken", "cycle"):
++            with self.subTest(mode=mode):
++                store = self.workspace()
++                item, _ = self.chain(store, mode=mode)
++                before = store.path.read_bytes()
++                with self.assertRaisesRegex(drawing.DrawingStateError, "替代链"):
++                    self.close(store, item, basis=SUPERSEDED)
++                self.assertEqual(store.path.read_bytes(), before)
++
++    def test_basis_recorded_and_reported(self):
++        store = self.workspace()
++        hist, path, reg_seq, closed_seq = self.historical(store)
++        grant_seq = self.grant(store, path)["seq"]
++        historical = {"kind": HISTORICAL, "drawing_validated_seq": reg_seq,
++                      "milestone_closed_seq": closed_seq, "grant_seq": grant_seq}
++        root = workspace_root(store)
++        path = root / "fixture.md"
++        path.write_text(f"# fixture\n\n```codist-drawing\n{json.dumps(hist)}\n```\n", encoding="utf8")
++        code, _, stderr = invoke(drawing.main, ["close", str(path), "--root", str(root), "--basis", HISTORICAL,
++                                               "--capability-ref", CAP, "--reason", "fixture"])
++        self.assertEqual(code, 0, stderr)
++        self.assertEqual(store.verified_events()[-1]["payload"]["basis"], historical)
++        superseded, evidence = self.chain(store)
++        self.assertEqual(self.close(store, superseded, basis=SUPERSEDED)["payload"]["basis"], evidence)
++        normal = block("DRW-9001")
++        self.register(store, normal)
++        self.task(store, "task.accepted", normal["drawing_id"])
++        self.close(store, normal)
++        report = self.summary(root)
++        self.assertEqual(report["counts"], {"by_basis": {"accepted_task": 1, SUPERSEDED: 1, HISTORICAL: 1},
++                                            "verified": 1, "closed_with_waiver": 2})
++        self.assertEqual([row["drawing_id"] for row in report["verified"]], [normal["drawing_id"]])
++        self.assertEqual([row["basis"] for row in report["closed_with_waiver"]], [historical, evidence])
++        drawing.reopen_drawing(superseded, root, reason="repair", approved_by="operator", capability_ref=CAP, scope=["T01"])
++        self.assertEqual(self.summary(root)["counts"]["closed_with_waiver"], 1)
++
++    def test_no_task_events_invented(self):
++        store = self.workspace()
++        item, path, *_ = self.historical(store)
++        self.grant(store, path)
++        before = store.verified_events()
++        event = self.close(store, item, basis=HISTORICAL)
++        self.assertEqual(event["type"], "drawing.closed")
++        self.assertEqual(self.close(store, item, basis=HISTORICAL), event)
++        self.assertEqual(store.verified_events(), before + [event])
++
++    def test_ledger_verify_still_catches_tamper(self):
++        store = self.workspace()
++        item, path, *_ = self.historical(store)
++        self.grant(store, path)
++        event = self.close(store, item, basis=HISTORICAL)
++        for basis in ({"kind": "unknown"}, {"kind": HISTORICAL, "drawing_validated_seq": True},
++                      {"kind": SUPERSEDED, "skipped_seqs": [1, 1], "accepted_seq": 2}):
++            with self.subTest(basis=basis), self.assertRaises(LedgerError):
++                store.append("drawing.closed", VALIDATOR, event["object"], {**event["payload"], "basis": basis})
++        root = str(workspace_root(store))
++        argv = ["verify", "--full", "--root", root]
++        code, _, stderr = invoke(ledger.main, argv)
++        self.assertEqual(code, 0, stderr)
++        damaged = store.path.read_bytes().replace(b'"grant_seq":3', b'"grant_seq":2')
++        self.assertNotEqual(damaged, store.path.read_bytes())
++        store.path.write_bytes(damaged)
++        for main, args in ((ledger.main, argv), (closure.main, ["drawing-summary", "--root", root])):
++            code, stdout, stderr = invoke(main, args)
++            self.assertNotEqual(code, 0)
++            self.assertFalse(stdout)
++            self.assertIn("E_SEGMENT_TAMPERED", stderr)
++        other = self.workspace()
++        source, _ = self.chain(other, handover=[{"module": "fixture", "to_drawing": "DRW-0046",
++                                                 "to_task": "T01", "capability_ref": CAP}])
++        with self.assertRaisesRegex(drawing.DrawingStateError, "移交写权"):
++            self.close(other, source, basis=SUPERSEDED)
++        with self.assertRaisesRegex(drawing.DrawingStateError, "21 张历史图"):
++            self.close(other, source, basis=HISTORICAL)
++
++    def test_historical_manifest_closes_exactly_twenty_one(self):
++        raw = (ROOT / drawing.HISTORICAL_CLOSE_MANIFEST).read_bytes()
++        manifest = json.loads(raw)
++        self.assertEqual((manifest["format"], manifest["kind"]), (1, "historical_close@1"))
++        entries = manifest["drawings"]
++        ids = {row["drawing_id"] for row in entries}
++        self.assertEqual(len(entries), 21)
++        self.assertEqual(len(ids), 21)
++        self.assertEqual(ids, drawing.HISTORICAL_CLOSE_IDS)
++        events = Ledger(ROOT).verified_events()
++        by_seq = {event["seq"]: event for event in events}
++        for row in entries:
++            validated = by_seq[row["drawing_validated_seq"]]
++            milestone = by_seq[row["milestone_closed_seq"]]
++            self.assertEqual(validated["type"], "drawing.validated")
++            self.assertEqual(validated["payload"]["drawing_id"], row["drawing_id"])
++            self.assertEqual(validated["payload"]["revision"], row["revision"])
++            self.assertEqual(milestone["type"], "milestone.closed")
++            self.assertEqual(milestone["payload"]["milestone_id"], row["milestone"])
++
++        closures = [event for event in events if event["type"] == "drawing.closed"
++                    and event["payload"].get("basis", {}).get("kind") == HISTORICAL]
++        self.assertEqual(len(closures), 21, "AC-212/c7 requires 21 real supervisor closes; fixtures do not count")
++        self.assertEqual({event["payload"]["drawing_id"] for event in closures}, ids)
++        grant_seqs = {event["payload"]["basis"]["grant_seq"] for event in closures}
++        self.assertEqual(len(grant_seqs), 1)
++        authorized = by_seq[grant_seqs.pop()]
++        self.assertEqual((authorized["type"], authorized["actor"]["role"]), ("grant.recorded", "supervisor"))
++        auth = authorized["payload"]
++        self.assertEqual(auth["scope"]["kind"], "historical_close@1")
++        self.assertEqual(set(auth["scope"]["drawing_ids"]), ids)
++        binding = json.loads(auth["reason"])
++        self.assertEqual(binding["manifest_path"], drawing.HISTORICAL_CLOSE_MANIFEST.as_posix())
++        self.assertEqual(binding["manifest_sha256"], sha256_hex(raw))
++        report = self.summary(ROOT)
++        self.assertEqual(report["counts"]["by_basis"][HISTORICAL], 21)
++        reported = {row["drawing_id"]: row for row in report["closed_with_waiver"] if row["basis"]["kind"] == HISTORICAL}
++        self.assertEqual(reported.keys(), ids)
++        by_id = {event["payload"]["drawing_id"]: event for event in closures}
++        for row in entries:
++            event = by_id[row["drawing_id"]]
++            at = datetime.fromisoformat(event["at"])
++            grants, revoked, ambiguous = grant.project_grants(events[:event["seq"] - 1], at)
++            grant_id = str(authorized["seq"])
++            self.assertIn(grant_id, grants)
++            self.assertNotIn(grant_id, revoked)
++            self.assertFalse(any(grant_id in entry["grant_ids"] for entry in ambiguous))
++            self.assertLess(at, datetime.fromisoformat(auth["expires_at"]))
++            self.assertEqual(event["payload"]["capability_ref"], auth["authorization"])
++            self.assertEqual(event["payload"]["revision"], row["revision"])
++            saved = event["payload"]["basis"]
++            for key in ("drawing_validated_seq", "milestone_closed_seq"):
++                self.assertEqual(saved[key], row[key])
++            self.assertEqual(reported[row["drawing_id"]], {"drawing_id": row["drawing_id"], "revision": row["revision"],
++                                                           "close_seq": event["seq"], "basis": saved})
+

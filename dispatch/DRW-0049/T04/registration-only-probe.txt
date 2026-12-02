@@ -1,0 +1,4 @@
+exit=0
+table-only append and verified replay both accepted an unknown layer: {'module': 'provisional_example', 'layer': 'not_registered', 'reason': 'fixture'}
+dot-name diagnostic: ['arch.module.provisional']
+missing GOOD entries after adding event: ['arch.module.provisional']

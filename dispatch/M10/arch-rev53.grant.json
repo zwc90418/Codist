@@ -1,0 +1,26 @@
+{
+  "actor": {
+    "id": "codist.supervisor",
+    "role": "supervisor"
+  },
+  "object": {
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 53
+  },
+  "payload": {
+    "authorization": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+    "expires_at": "2026-12-31T23:59:59+08:00",
+    "object": {
+      "id": "ARCH-0001",
+      "kind": "arch",
+      "revision": 53
+    },
+    "reason": "{\"changes\":[{\"from\":null,\"path\":\"src/codist/channel_adapter.py\",\"to\":450},{\"from\":1438,\"path\":\"src/codist/closure.py\",\"to\":1476},{\"from\":1065,\"path\":\"src/codist/doctor.py\",\"to\":1380},{\"from\":1519,\"path\":\"src/codist/drawing.py\",\"to\":1650},{\"from\":null,\"path\":\"src/codist/flow_model.py\",\"to\":413},{\"from\":978,\"path\":\"src/codist/ledger_core.py\",\"to\":979},{\"from\":443,\"path\":\"src/codist/ledger_shapes.py\",\"to\":540},{\"from\":641,\"path\":\"src/codist/next.py\",\"to\":637},{\"from\":409,\"path\":\"src/codist/next_model.py\",\"to\":407},{\"from\":2102,\"path\":\"src/codist/review.py\",\"to\":2090},{\"from\":1415,\"path\":\"src/codist/review_channel.py\",\"to\":1402},{\"from\":1988,\"path\":\"src/codist/review_debt.py\",\"to\":1985},{\"from\":976,\"path\":\"src/codist/review_schema.py\",\"to\":974},{\"from\":null,\"path\":\"src/codist/supervisor_converge.py\",\"to\":412},{\"from\":null,\"path\":\"src/codist/supervisor_judge.py\",\"to\":506},{\"from\":null,\"path\":\"src/codist/worker.py\",\"to\":457}],\"format\":1,\"kind\":\"ratchet_baseline\",\"parent_sha256\":\"36e62fb4c9e58d0535b761cd220ad2bf49371aae181499f45323308b562dc1d0\",\"path\":\"arch/ratchet-baselines/ARCH-0001.rev53.json\",\"sha256\":\"9aa19a8f5d273b27b1bb87f6f0d57c96a70dfec97e2d2fa978f98bb7f05d5643\"}",
+    "scope": {
+      "kind": "ratchet_headroom@1",
+      "milestone": "M10A"
+    }
+  },
+  "type": "grant.recorded"
+}

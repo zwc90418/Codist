@@ -1,0 +1,1007 @@
+diff --git a/src/codist/arch_ratchet.py b/src/codist/arch_ratchet.py
+index d2b46115..0e934649 100644
+--- a/src/codist/arch_ratchet.py
++++ b/src/codist/arch_ratchet.py
+@@ -12,6 +12,7 @@ from . import arch_snapshot, clock, ratchet_inputs
+ from .arch_review import LINE_LIMIT, check_ratchet
+ from .arch_schema import content_digest, finding, parse as parse_arch
+ from .canonical import canonical_bytes
++from .grant import GRANT_REVOKED, project_grants
+ from .ledger_core import GRANT_RECORDED, allowed_roles
+ from .ledger_store import Ledger, LedgerError
+ 
+@@ -139,18 +140,37 @@ def _changes(parent: dict[str, Any], child: dict[str, Any]) -> list[dict[str, An
+     return changes
+ 
+ 
+-def _active_grant(event: dict[str, Any], events: list[dict[str, Any]], now: datetime) -> bool:
++def _active_grant(event: dict[str, Any], revoked: dict[str, dict], now: datetime) -> bool:
+     payload = event["payload"]
+     identity = payload["object"]
+-    reference = f"{GRANT_RECORDED}#{event['seq']}"
+-    return (event["actor"]["role"] in allowed_roles(GRANT_RECORDED)
+-            and event["object"] == {"kind": "arch", "id": ARCH_ID, "rev": identity["revision"]}
++    envelope = event["object"]
++    revision = identity.get("revision")
++    envelope_rev = envelope.get("rev")
++    return (identity.get("kind") == "arch" and identity.get("id") == ARCH_ID
++            and envelope.get("kind") == "arch" and envelope.get("id") == ARCH_ID
++            and type(envelope_rev) is int and type(revision) is int and envelope_rev == revision
+             and datetime.fromisoformat(payload["expires_at"]) > now
+-            and not any(revoke["type"] == "grant.revoked" and revoke["seq"] > event["seq"]
+-                        and revoke["actor"]["role"] in allowed_roles("grant.revoked")
+-                        and (reference in (revoke["payload"]["grant_id"], revoke["payload"]["capability_ref"])
+-                             or revoke["cause_seq"] == event["seq"])
+-                        for revoke in events))
++            and str(event["seq"]) not in revoked)
++
++
++def allocation_valid(events: list[dict[str, Any]], allocation: dict[str, Any], now: datetime) -> bool:
++    """Recheck the bound headroom grant against verified ledger events."""
++    if not isinstance(allocation, dict) or not {"grant_seq", "file", "from", "to"} <= allocation.keys():
++        return False
++    grant_seq = allocation["grant_seq"]
++    try:
++        if isinstance(grant_seq, str) and grant_seq.isascii() and grant_seq.isdecimal():
++            grant_seq = int(grant_seq)
++        if type(grant_seq) is not int or grant_seq <= 0:
++            return False
++        recorded, revoked, _ = project_grants(events, now)
++        if (event := recorded.get(str(grant_seq))) is not None:
++            scope = event["payload"].get("scope")
++            return (isinstance(scope, dict) and scope.get("kind") == "ratchet_headroom@1"
++                    and _active_grant(event, revoked, now))
++    except (KeyError, TypeError, ValueError):
++        return False
++    return False
+ 
+ 
+ def _reason(marker: dict[str, str], parent_sha: str | None, changes: list[dict[str, Any]]) -> str:
+@@ -158,6 +178,18 @@ def _reason(marker: dict[str, str], parent_sha: str | None, changes: list[dict[s
+                             "parent_sha256": parent_sha, "changes": changes}).decode("utf-8")
+ 
+ 
++def _revokes_registration_grant(revoke: dict[str, Any], grant_seq: int) -> bool:
++    if (revoke["type"] != GRANT_REVOKED or revoke["seq"] <= grant_seq
++            or revoke["actor"]["role"] not in allowed_roles(GRANT_REVOKED)):
++        return False
++    payload = revoke["payload"]
++    target = payload["grant_id"]
++    if target.isascii() and target.isdecimal():
++        return target == str(grant_seq)
++    reference = f"{GRANT_RECORDED}#{grant_seq}"
++    return reference in (target, payload["capability_ref"]) or revoke["cause_seq"] == grant_seq
++
++
+ def _authorize(events: list[dict[str, Any]], revision: int, marker: dict[str, str],
+                parent_event: dict[str, Any] | None, parent_sha: str | None,
+                parent: dict[str, Any], child: dict[str, Any], now: datetime) -> None:
+@@ -167,7 +199,11 @@ def _authorize(events: list[dict[str, Any]], revision: int, marker: dict[str, st
+     for event in events:
+         if (event["type"] == GRANT_RECORDED and event["payload"]["object"] == identity
+                 and event["seq"] > (parent_event["seq"] if parent_event else 0)
+-                and event["payload"]["reason"] == reason and _active_grant(event, events, now)):
++                and event["payload"]["reason"] == reason
++                and event["actor"]["role"] in allowed_roles(GRANT_RECORDED)
++                and event["object"] == {"kind": "arch", "id": ARCH_ID, "rev": revision}
++                and datetime.fromisoformat(event["payload"]["expires_at"]) > now
++                and not any(_revokes_registration_grant(revoke, event["seq"]) for revoke in events)):
+             return
+     raise RatchetError("/ratchet/grant", f"rev{revision} 缺少绑定父锚、目标基线和额度变化的有效授权",
+                        "E_ARCH_RATCHET_GROWTH")
+diff --git a/src/codist/grant.py b/src/codist/grant.py
+new file mode 100644
+--- /dev/null
++++ b/src/codist/grant.py
+@@ -0,0 +1,255 @@
++"""Supervisor authorization commands; list is also the read-only inbox seam."""
++
++from __future__ import annotations
++
++import argparse
++import json
++import re
++import sys
++from collections import defaultdict
++from collections.abc import Callable, Iterable
++from datetime import datetime
++from pathlib import Path
++from typing import Any
++
++from . import clock, ledger_shapes
++from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerError, allowed_roles
++from .ledger_store import Ledger
++
++GRANT_REVOKED = "grant.revoked"
++_GRANT_ID = re.compile(r"[1-9][0-9]*")
++_OLD_SEQ = re.compile(r"grant\.recorded#([1-9][0-9]*)")
++_STATUSES = ("active", "expired", "revoked")
++
++
++class GrantError(ValueError):
++    def __init__(self, code: str, detail: str) -> None:
++        super().__init__(detail)
++        self.code = code
++
++
++def _require_writer(event_type: str, actor: dict[str, str], capability_ref: str | None) -> str:
++    if actor.get("role") not in allowed_roles(event_type):
++        raise CapabilityError(f"only supervisor may write {event_type}")
++    if set(actor) != {"role", "id"} or not isinstance(actor["id"], str) or not actor["id"].strip():
++        raise CapabilityError("writer requires a nonempty supervisor actor id")
++    if not isinstance(capability_ref, str) or not PRD_AUTHORIZATION.fullmatch(capability_ref):
++        raise GrantError("E_FIELD_OUT_OF_RANGE", "provide --capability-ref 'operator@<decision>:<reason>'")
++    return capability_ref
++
++
++def _envelope_object(identity: dict) -> dict:
++    return {"kind": identity["kind"], "id": identity["id"], "rev": identity["revision"]}
++
++
++def _revoke_fix(target: str) -> str:
++    return (f'python -m codist.grant revoke --grant-id "<{target}>" --actor-id "<supervisor-id>" '
++            '--capability-ref "<operator-ref>" --reason "<reason>"')
++
++
++def _legacy_targets(event: dict, authorizations: dict[str, list[str]]) -> list[str]:
++    payload = event["payload"]
++    refs = (payload["grant_id"], payload["capability_ref"])
++    for ref in refs:
++        if match := _OLD_SEQ.fullmatch(ref):
++            return [match[1]]
++    if event["cause_seq"] is not None:
++        return [str(event["cause_seq"])]
++    return sorted({target for ref in refs for target in authorizations.get(ref, ())}, key=int)
++
++
++def _revoke_target(
++    event: dict, moment: datetime, recorded: dict[str, dict], authorizations: dict[str, list[str]],
++) -> tuple[str | None, list[str] | None]:
++    """Return one target, or the original candidates for an unresolved legacy reference."""
++    payload = event["payload"]
++    target = payload["grant_id"]
++    decimal = target.isascii() and target.isdecimal()
++    if decimal:
++        if not PRD_AUTHORIZATION.fullmatch(payload["capability_ref"]):
++            raise GrantError("E_GRANT_HISTORY", f"invalid revocation capability at seq {event['seq']}")
++    refs = [target] if decimal else _legacy_targets(event, authorizations)
++    candidates = [candidate for candidate in refs
++                  if (record := recorded.get(candidate)) is not None
++                  and record["seq"] < event["seq"] and _recorded_at(record) <= moment]
++    if len(candidates) == 1:
++        return candidates[0], None
++    return None, None if decimal else candidates
++
++
++def _recorded_at(event: dict) -> datetime:
++    try:
++        moment = datetime.fromisoformat(event["at"])
++        if moment.utcoffset() is not None:
++            return moment
++    except ValueError:
++        pass
++    raise GrantError("E_GRANT_HISTORY", f"grant event {event['seq']} requires a timestamp with a UTC offset")
++
++
++def project_grants(events: Iterable[dict], now: datetime | None) -> tuple[dict[str, dict], dict[str, dict], list[dict]]:
++    """Project verified grants as of now, binding legacy candidates at each revocation's own time."""
++    recorded: dict[str, dict] = {}
++    revoked: dict[str, dict] = {}
++    authorizations: dict[str, list[str]] = defaultdict(list)
++    ambiguous: list[dict] = []
++    for event in events:
++        event_type = event["type"]
++        if event_type not in {GRANT_RECORDED, GRANT_REVOKED}:
++            continue
++        moment = _recorded_at(event)
++        if now is not None and moment > now:
++            continue
++        if event["actor"]["role"] not in allowed_roles(event_type):
++            raise GrantError("E_GRANT_HISTORY", f"unauthorized {event_type} at seq {event['seq']}")
++        if event_type == GRANT_RECORDED:
++            grant_id = str(event["seq"])
++            recorded[grant_id] = event
++            authorizations[event["payload"]["authorization"]].append(grant_id)
++        else:
++            target, candidates = _revoke_target(event, moment, recorded, authorizations)
++            if candidates is not None:
++                ambiguous.append({"revocation_seq": event["seq"], "grant_ids": candidates})
++            if target is not None:
++                revoked.setdefault(target, event)
++    return recorded, revoked, ambiguous
++
++
++def _matches(row: dict, kind: str | None, status: str | None, target: dict[str, Any]) -> bool:
++    if kind is not None and row["kind"] != kind:
++        return False
++    if status == "active" and (row["expired"] or row["revoked"]):
++        return False
++    if status in {"expired", "revoked"} and not row[status]:
++        return False
++    return all(row["object"][key] == value for key, value in target.items() if value is not None)
++
++
++class GrantCli:
++    """Thin service around the verified ledger and an injectable clock."""
++
++    def __init__(self, root: str | Path = ".", *, now: Callable[[], datetime] | None = None) -> None:
++        self.ledger = Ledger(root)
++        self.now = clock.utc_now if now is None else now
++
++    def _moment(self) -> datetime:
++        moment = self.now()
++        if moment.utcoffset() is None:
++            raise GrantError("E_GRANT_TIME", "clock must include a UTC offset")
++        return moment
++
++    def record(self, *, actor: dict[str, str], capability_ref: str | None = None,
++               object_kind: str, object_id: str, revision: int, reason: str, expires_at: str,
++               scope: dict) -> dict:
++        authorization = _require_writer(GRANT_RECORDED, actor, capability_ref)
++        identity = {"kind": object_kind, "id": object_id, "revision": revision}
++        payload = {"object": identity, "reason": reason, "expires_at": expires_at,
++                   "authorization": authorization, "scope": scope}
++        return self.ledger.append(GRANT_RECORDED, actor, _envelope_object(identity), payload,
++                                  at=self._moment().isoformat())
++
++    def list(self, *, kind: str | None = None, status: str | None = None,
++             object_kind: str | None = None, object_id: str | None = None, revision: int | None = None) -> dict:
++        if kind is not None and kind not in ledger_shapes.GRANT_SCOPE_FIELDS:
++            raise GrantError("E_GRANT_FILTER", f"unknown grant scope kind: {kind}")
++        if status is not None and status not in _STATUSES:
++            raise GrantError("E_GRANT_FILTER", f"unknown grant status: {status}")
++        now = self._moment()
++        recorded, revoked, ambiguous = project_grants(self.ledger.verified_events(), now)
++        groups: dict[tuple, list[str]] = defaultdict(list)
++        visible: dict[str, dict] = {}
++        target = {"kind": object_kind, "id": object_id, "revision": revision}
++        for grant_id, event in recorded.items():
++            payload = event["payload"]
++            identity = payload["object"]
++            revocation = revoked.get(grant_id)
++            row = {"grant_id": grant_id, **payload, "kind": payload.get("scope", {}).get("kind"),
++                   "expired": now >= datetime.fromisoformat(payload["expires_at"]),
++                   "revoked": revocation is not None, "revoked_by_seq": revocation["seq"] if revocation else None}
++            if revocation is None:
++                groups[(identity["kind"], identity["id"], identity["revision"])].append(grant_id)
++            if _matches(row, kind, status, target):
++                visible[grant_id] = row
++        conflicts = [
++            {"code": "E_GRANT_CONFLICT", "object": recorded[ids[0]]["payload"]["object"], "grant_ids": ids,
++              "fix": _revoke_fix("unwanted-seq")}
++            for _, ids in sorted(groups.items()) if len(ids) > 1 and any(grant_id in visible for grant_id in ids)
++        ]
++        for history in ambiguous:
++            pending = [grant_id for grant_id in history["grant_ids"] if grant_id not in revoked]
++            if pending:
++                conflicts.append({"code": "E_GRANT_REVOKE_AMBIGUOUS", "revocation_seq": history["revocation_seq"],
++                                  "grant_ids": pending, "fix": _revoke_fix("intended-seq")})
++        result = {"grants": list(visible.values()), "conflicts": conflicts}
++        if ambiguous:
++            result["historical_ambiguities"] = ambiguous
++        return result
++
++    def revoke(self, *, actor: dict[str, str], capability_ref: str | None = None,
++               grant_id: str, reason: str) -> dict:
++        authorization = _require_writer(GRANT_REVOKED, actor, capability_ref)
++        if not isinstance(grant_id, str) or not _GRANT_ID.fullmatch(grant_id):
++            raise GrantError("E_GRANT_ID", "grant_id must be a grant.recorded event seq in decimal")
++        if not isinstance(reason, str) or not reason.strip():
++            raise GrantError("E_GRANT_REASON", "revoke requires a nonempty reason")
++        with self.ledger.locked():
++            now = self._moment()
++            recorded, revoked, _ = project_grants(self.ledger.verified_events(), now)
++            if grant_id not in recorded:
++                raise GrantError("E_GRANT_NOT_FOUND", f"no visible grant.recorded event at seq {grant_id}")
++            if grant_id in revoked:
++                raise GrantError("E_GRANT_REVOKED", f"grant {grant_id} is already revoked")
++            identity = recorded[grant_id]["payload"]["object"]
++            payload = {"grant_id": grant_id, "reason": reason, "capability_ref": authorization}
++            return self.ledger.append(GRANT_REVOKED, actor, _envelope_object(identity), payload,
++                                      locked=True, at=now.isoformat())
++
++
++def _object_args(parser: argparse.ArgumentParser, *, required: bool = False) -> None:
++    parser.add_argument("--object-kind", required=required)
++    parser.add_argument("--object-id", required=required)
++    parser.add_argument("--revision", type=int, required=required)
++
++
++def _write_args(parser: argparse.ArgumentParser) -> None:
++    parser.add_argument("--role", default="supervisor")
++    parser.add_argument("--actor-id", required=True)
++    parser.add_argument("--capability-ref", help="required operator authorization")
++    parser.add_argument("--reason", required=True)
++
++
++def main(argv: list[str] | None = None, *, now: Callable[[], datetime] | None = None) -> int:
++    parser = argparse.ArgumentParser(prog="python -m codist.grant", description=__doc__)
++    parser.add_argument("--root", type=Path, default=Path("."))
++    commands = parser.add_subparsers(dest="command", required=True)
++    recorder = commands.add_parser("record")
++    _write_args(recorder)
++    _object_args(recorder, required=True)
++    recorder.add_argument("--expires-at", required=True)
++    recorder.add_argument("--scope", type=json.loads, required=True, help="a JSON object with a versioned kind")
++    listing = commands.add_parser("list")
++    _object_args(listing)
++    listing.add_argument("--kind", choices=sorted(ledger_shapes.GRANT_SCOPE_FIELDS))
++    listing.add_argument("--status", choices=_STATUSES)
++    revoker = commands.add_parser("revoke")
++    _write_args(revoker)
++    revoker.add_argument("--grant-id", required=True)
++    args = vars(parser.parse_args(argv))
++    service = GrantCli(args.pop("root"), now=now)
++    command = args.pop("command")
++    if command != "list":
++        args["actor"] = {"role": args.pop("role"), "id": args.pop("actor_id")}
++    try:
++        result = getattr(service, command)(**args)
++    except (GrantError, LedgerError) as exc:
++        print(f"{exc.code}: {exc}", file=sys.stderr)
++        return 1
++    except OSError as exc:
++        print(f"E_GRANT_IO: {exc}", file=sys.stderr)
++        return 1
++    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
++    return int(command == "list" and bool(result["conflicts"]))
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+diff --git a/src/codist/ledger_shapes.py b/src/codist/ledger_shapes.py
+index 96e693fb..eb1405f8 100644
+--- a/src/codist/ledger_shapes.py
++++ b/src/codist/ledger_shapes.py
+@@ -17,8 +17,8 @@
+ 历史 175 条真实事件的键就是契约的一部分：表里的 required / optional 是照真实
+ 事件与**生产者代码**（``prd.py`` / ``drawing.py`` / ``dispatch.py`` / ``closure.py`` /
+ ``milestones.py`` / ``arch_register.py`` / ``_ledger_recover.py`` / ``ledger_store.py``）
+-定的，不是「先放行再收紧」。类型只声明到顶层：深一层（例如 ``drawing.validated.prd``
+-的 ``{id,rev,hash}``）仍由 ``ledger_core`` 里原有的六类深校验负责。
++定的，不是「先放行再收紧」。已有深校验仍由 ``ledger_core`` 负责；本表额外校验
++M10 的 scope、basis 和 block_code_table 可选扩展。
+ """
+ 
+ from __future__ import annotations
+@@ -107,6 +107,7 @@ SHAPES: dict[str, Shape] = {
+             scope=list,
+             handover=list,
+         ),
++        optional=_optional(basis=dict),
+     ),
+     "drawing.reopened": Shape(
+         # ``drawing.reopen_drawing``：四段授权缺一不可（REQ-39）。
+@@ -145,7 +146,7 @@ SHAPES: dict[str, Shape] = {
+             suggested_action=str,
+             default_if_ignored=str,
+         ),
+-        optional=_optional(drawing_id=str, reason=str),
++        optional=_optional(drawing_id=str, reason=str, block_code_table=str),
+     ),
+     "task.unblocked": Shape(
+         # FLOW §8：``task.unblocked{to:"pending"|"current"|...}``。
+@@ -275,6 +276,7 @@ SHAPES: dict[str, Shape] = {
+         # operator 授权的入账形态（REQ-110）：与 ``grant.issued``（能力签发）是两件事。
+         # 五事实与 ``review.waived`` 同形，深校验同一份。
+         required=_requires(object=dict, reason=str, expires_at=str, authorization=str),
++        optional=_optional(scope=dict),
+     ),
+     "operator.override": Shape(
+         # 真实 26 条：``scope{drawing_id, revision}``；重开回收模块时写 ``scope.module``。
+@@ -359,6 +361,76 @@ def _matches(value: Any, expected: FieldType) -> bool:
+ 
+ 
+ DISPATCH_OUTCOMES = frozenset({"returned", "timeout", "error"})
++
++GRANT_SCOPE_FIELDS = {
++    "fastlane@1": Shape(_requires(milestone=str, req_ids=list)),
++    "ratchet_headroom@1": Shape(_requires(), _optional(milestone=str)),
++    "historical_close@1": Shape(_requires(drawing_ids=list)),
++    "evidence_waiver@1": Shape(_requires(artifact=str, finding_hash=str)),
++}
++DRAWING_CLOSE_BASIS_FIELDS = {
++    "accepted_task": Shape(_requires(task_id=str, accepted_seq=int)),
++    "superseded_chain": Shape(_requires(skipped_seqs=list, accepted_seq=int)),
++    "historical_pre_ledger": Shape(_requires(drawing_validated_seq=int, milestone_closed_seq=int, grant_seq=int)),
++}
++BLOCK_CODE_TABLES = frozenset({"BLOCK_CODE_TABLE@1", "BLOCK_CODE_TABLE@2"})
++
++
++def _tagged_violations(value: dict, name: str, variants: Mapping[str, Shape]) -> list[str]:
++    kind = value.get("kind")
++    if type(kind) is not str or kind not in variants:
++        return [f"{name}.kind 必须是 {sorted(variants)} 之一"]
++    shape = variants[kind]
++    missing = sorted(set(shape.required) - value.keys())
++    unknown = sorted(value.keys() - {"kind"} - shape.required.keys() - shape.optional.keys(), key=repr)
++    problems = []
++    if missing:
++        problems.append(f"{name} 缺必填键 {missing}")
++    if unknown:
++        problems.append(f"{name} 出现未登记键 {unknown}")
++    for key, expected in sorted((shape.required | shape.optional).items()):
++        if key in value and not _matches(value[key], expected):
++            problems.append(f"{name}.{key} 必须是 {type_name(expected)}")
++    return problems
++
++
++def _unique_nonempty(items: list, pattern: str) -> bool:
++    return (bool(items) and all(type(item) is str and re.fullmatch(pattern, item) for item in items)
++            and len(set(items)) == len(items))
++
++
++def _grant_scope_violations(scope: dict) -> list[str]:
++    problems = _tagged_violations(scope, "scope", GRANT_SCOPE_FIELDS)
++    if problems:
++        return problems
++    if "milestone" in scope and not re.fullmatch(r"M[0-9]{1,2}[A-Z]?", scope["milestone"]):
++        problems.append("scope.milestone 必须是里程碑 id")
++    if "req_ids" in scope and (len(scope["req_ids"]) > 3
++                               or not _unique_nonempty(scope["req_ids"], r"REQ-[0-9]{2,3}")):
++        problems.append("scope.req_ids 必须包含 1 至 3 个互异的 REQ id")
++    if "drawing_ids" in scope and not _unique_nonempty(scope["drawing_ids"], r"DRW-[0-9]+"):
++        problems.append("scope.drawing_ids 必须包含非空、互异的图纸 id")
++    if "artifact" in scope and not scope["artifact"].strip():
++        problems.append("scope.artifact 必须是非空制品引用")
++    if "finding_hash" in scope and not re.fullmatch(r"[0-9a-fA-F]{64}", scope["finding_hash"]):
++        problems.append("scope.finding_hash 必须是 64 位十六进制字符串")
++    return problems
++
++
++def _basis_violations(basis: dict) -> list[str]:
++    problems = _tagged_violations(basis, "basis", DRAWING_CLOSE_BASIS_FIELDS)
++    if problems:
++        return problems
++    for key, value in sorted(basis.items()):
++        if key.endswith("_seq") and value < 1:
++            problems.append(f"basis.{key} 必须是正整数事件 seq")
++    if "task_id" in basis and not basis["task_id"].strip():
++        problems.append("basis.task_id 必须是非空任务 id")
++    if "skipped_seqs" in basis:
++        seqs = basis["skipped_seqs"]
++        if not seqs or any(type(seq) is not int or seq < 1 for seq in seqs) or len(set(seqs)) != len(seqs):
++            problems.append("basis.skipped_seqs 必须是非空、互异的正整数事件 seq 列表")
++    return problems
+ DISPATCH_RECONCILE_REASONS = frozenset({"supervisor_interrupted"})
+ HANDOVER_MODES = frozenset({"warm", "takeover"})
+ 
+@@ -411,6 +483,12 @@ def violations(event_type: str, payload: Any) -> list[str]:
+             problems.append("E_FIELD_OUT_OF_RANGE: reason 必须是 supervisor_interrupted")
+         elif event_type == "supervisor.handover" and key == "mode" and payload[key] not in HANDOVER_MODES:
+             problems.append("E_FIELD_OUT_OF_RANGE: mode 必须是 warm 或 takeover")
++        elif event_type == "grant.recorded" and key == "scope":
++            problems.extend(_grant_scope_violations(payload[key]))
++        elif event_type == "drawing.closed" and key == "basis":
++            problems.extend(_basis_violations(payload[key]))
++        elif event_type == "task.blocked" and key == "block_code_table" and payload[key] not in BLOCK_CODE_TABLES:
++            problems.append(f"E_FIELD_OUT_OF_RANGE: block_code_table 必须是 {sorted(BLOCK_CODE_TABLES)} 之一")
+     return problems
+ 
+ 
+diff --git a/tests/test_m10_grant.py b/tests/test_m10_grant.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_m10_grant.py
+@@ -0,0 +1,519 @@
++"""DRW-0048/T01: offline grant lifecycle and ledger-boundary evidence."""
++
++from __future__ import annotations
++
++import io
++import json
++import shlex
++import tempfile
++import unittest
++from contextlib import redirect_stderr, redirect_stdout
++from datetime import datetime, timedelta
++from pathlib import Path
++from unittest.mock import patch
++
++from codist import arch_ratchet, clock, ledger_core
++from codist.grant import GrantCli, GrantError, main
++from codist.ledger_store import Ledger
++
++NOW = datetime.fromisoformat("2026-11-30T00:07:00+08:00")
++EXPIRY = (NOW + timedelta(days=1)).isoformat()
++ACTOR = {"role": "supervisor", "id": "fixture"}
++CAPABILITY = "operator@fixture:grant"
++SCOPES = (
++    {"kind": "fastlane@1", "milestone": "M10A", "req_ids": ["REQ-201"]},
++    {"kind": "ratchet_headroom@1", "milestone": "M10A"},
++    {"kind": "historical_close@1", "drawing_ids": ["DRW-0001", "DRW-0002"]},
++    {"kind": "evidence_waiver@1", "artifact": "drawings/DRW-0048.md", "finding_hash": "a" * 64},
++)
++
++
++class Grant(unittest.TestCase):
++    def setUp(self) -> None:
++        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
++        self.moment = NOW
++        self.enterContext(patch.object(clock, "utc_now", side_effect=AssertionError("unexpected wall clock")))
++        self.enterContext(patch.object(clock, "now_ms", return_value=1795968420000))
++        self.ledger = Ledger(self.root)
++        self.service = GrantCli(self.root, now=lambda: self.moment)
++
++    def _record(self, **changes):
++        args = {"actor": ACTOR, "capability_ref": CAPABILITY, "scope": SCOPES[0],
++                "object_kind": "prd", "object_id": "PRD-0001", "revision": 51,
++                "reason": "fixture grant", "expires_at": EXPIRY}
++        return self.service.record(**(args | changes))
++
++    def _headroom(self, **changes):
++        args = {"object_kind": "arch", "object_id": arch_ratchet.ARCH_ID, "scope": SCOPES[1]}
++        return self._record(**(args | changes))
++
++    def _allocation_valid(self, event):
++        allocation = {"grant_seq": event["seq"], "file": "src/codist/example.py", "from": 401, "to": 402}
++        return arch_ratchet.allocation_valid(self.ledger.verified_events(), allocation, self.moment)
++
++    def _revoke(self, event, **changes):
++        args = {"actor": ACTOR, "capability_ref": "operator@fixture:revoke", "grant_id": str(event["seq"]),
++                "reason": "fixture revoke"}
++        return self.service.revoke(**(args | changes))
++
++    def _legacy(self, object_id="PRD-0002", authorization="operator@legacy:grant"):
++        payload = ledger_core.review_fact_payload(object_kind="prd", object_id=object_id, revision=51,
++                                                  reason="legacy fixture", expires_at=EXPIRY,
++                                                  authorization=authorization)
++        return self.ledger.append("grant.recorded", ACTOR, {"kind": "prd", "id": object_id, "rev": 51},
++                                  payload, at=NOW.isoformat())
++
++    def _old_revoke(self, event, *, grant_id, cause_seq=None, capability_ref="operator@legacy:revoke"):
++        return self.ledger.append("grant.revoked", ACTOR, event["object"],
++                                  {"grant_id": grant_id, "reason": "old revoke", "capability_ref": capability_ref},
++                                  cause_seq=cause_seq, at=self.moment.isoformat())
++
++    def _ratchet_registration(self, revision):
++        marker = {"path": "arch/ratchet.fixture.json", "sha256": "b" * 64}
++        parent_sha = "a" * 64
++        source = "src/codist/example.py"
++        parent, child = {source: {"lines": 401}}, {source: {"lines": 402}}
++        changes = [{"path": source, "from": 401, "to": 402}]
++        parent_rev = revision - 1
++        parent_event = self.ledger.append(
++            "arch.registered", {"role": "validator", "id": "fixture"},
++            {"kind": "arch", "id": arch_ratchet.ARCH_ID, "rev": parent_rev},
++            {"arch_id": arch_ratchet.ARCH_ID, "revision": parent_rev, "arch_hash": "c" * 64}, at=NOW.isoformat(),
++        )
++        target = self._headroom(revision=revision, reason=arch_ratchet._reason(marker, parent_sha, changes))
++        return target, (revision, marker, parent_event, parent_sha, parent, child, NOW)
++
++    def _assert_legacy_target_fixed_at_revoke(self, field):
++        baseline = self.service.list()
++        authorization = "operator@fixture:time-bound"
++        first = self._headroom(revision=70, capability_ref=authorization)
++        future_at = NOW + timedelta(minutes=2)
++        self.moment = future_at
++        future = self._headroom(revision=71, capability_ref=authorization)
++        revoked_at = NOW + timedelta(minutes=1)
++        self.moment = revoked_at
++        refs = {"grant_id": "old-id", field: authorization}
++        revoke = self._old_revoke(first, **refs)
++        self.assertLess(first["seq"], future["seq"])
++        self.assertLess(future["seq"], revoke["seq"])
++
++        for moment, future_visible in ((revoked_at, False), (future_at, True)):
++            with self.subTest(legacy_field=field, now=moment):
++                self.moment = moment
++                expected = [(str(first["seq"]), revoke["seq"])]
++                if future_visible:
++                    expected.append((str(future["seq"]), None))
++                view = self.service.list()
++                self.assertEqual(view["conflicts"], baseline["conflicts"])
++                self.assertEqual(view.get("historical_ambiguities"), baseline.get("historical_ambiguities"))
++                self.assertEqual([(row["grant_id"], row["revoked_by_seq"]) for row in view["grants"]
++                                  if row["authorization"] == authorization], expected)
++                self.assertFalse(self._allocation_valid(first))
++                self.assertIs(self._allocation_valid(future), future_visible)
++
++    def _bytes(self):
++        return {path.relative_to(self.root): path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
++
++    def _cli(self, *args):
++        out, err = io.StringIO(), io.StringIO()
++        with redirect_stdout(out), redirect_stderr(err):
++            code = main(["--root", str(self.root), *args], now=lambda: self.moment)
++        return code, json.loads(out.getvalue()) if out.getvalue() else None, err.getvalue()
++
++    def _apply_revoke_fix(self, fix, target_placeholder, event):
++        substitutions = {target_placeholder: str(event["seq"]), "<supervisor-id>": ACTOR["id"],
++                         "<operator-ref>": "operator@fixture:revoke", "<reason>": "fixture resolution"}
++        for placeholder, value in substitutions.items():
++            fix = fix.replace(placeholder, value)
++        args = shlex.split(fix)
++        self.assertEqual(args[:4], ["python", "-m", "codist.grant", "revoke"])
++        code, revoked, stderr = self._cli(*args[3:])
++        self.assertEqual((code, stderr), (0, ""))
++        self.assertEqual(revoked["payload"]["grant_id"], str(event["seq"]))
++
++    def test_record_list_revoke(self):
++        event_ids = []
++        write = ("--actor-id", "fixture", "--capability-ref", CAPABILITY, "--reason", "fixture")
++        for index, scope in enumerate(SCOPES, start=1):
++            with self.subTest(kind=scope["kind"]):
++                code, recorded, stderr = self._cli("record", *write, "--object-kind", "prd", "--object-id",
++                                                   f"PRD-{index:04d}", "--revision", "1", "--expires-at", EXPIRY,
++                                                   "--scope", json.dumps(scope))
++                self.assertEqual((code, stderr), (0, ""))
++                grant_id = str(recorded["seq"])
++                event_ids.append(grant_id)
++                code, view, _ = self._cli("list", "--kind", scope["kind"], "--status", "active")
++                self.assertEqual(code, 0)
++                self.assertEqual([(row["grant_id"], row["scope"]) for row in view["grants"]], [(grant_id, scope)])
++                code, revoked, stderr = self._cli("revoke", *write, "--grant-id", grant_id)
++                self.assertEqual((code, stderr, revoked["payload"]["grant_id"]), (0, "", grant_id))
++        history = self._legacy()
++        before = self._bytes()
++        for scope in ({"kind": "unknown@1"}, SCOPES[0] | {"typo": True}, SCOPES[2] | {"drawing_ids": ["DRW-0001"] * 2},
++                      SCOPES[0] | {"req_ids": ["REQ-201", 1]}, SCOPES[3] | {"finding_hash": "not-a-hash"}):
++            with self.subTest(scope=scope), self.assertRaises(ledger_core.PayloadSchemaError):
++                self._record(scope=scope)
++        inbox_view = GrantCli(self.root, now=lambda: self.moment).list()
++        self.assertEqual([row["grant_id"] for row in inbox_view["grants"] if row["revoked"]], event_ids)
++        self.assertEqual(set(history["payload"]), {"object", "reason", "expires_at", "authorization"})
++        self.assertEqual(set(history["payload"]["object"]), {"kind", "id", "revision"})
++        self.assertNotIn("scope", inbox_view["grants"][-1])
++        with self.assertRaises(ledger_core.CapabilityError):
++            self._record(actor={"role": "inbox", "id": "read-side"})
++        self.assertEqual(self._bytes(), before)
++
++        target = self._record()
++        other_object = self._record(object_id="PRD-0002")
++        other_revision = self._record(revision=52)
++        filters = {"kind": SCOPES[0]["kind"], "status": "active"}
++        for extra, expected in (({}, [target, other_object, other_revision]),
++                                ({"object_id": "PRD-0001"}, [target, other_revision]),
++                                ({"revision": 51}, [target, other_object]),
++                                ({"object_id": "PRD-0001", "revision": 51}, [target])):
++            with self.subTest(filters=extra):
++                rows = self.service.list(**(filters | extra))["grants"]
++                self.assertEqual([row["grant_id"] for row in rows], [str(event["seq"]) for event in expected])
++
++    def test_expiry_listed_and_allocation_invalid(self):
++        expiring = self._record(expires_at=NOW.isoformat())
++        unexpired = self._record(object_id="PRD-0002", expires_at=EXPIRY)
++        self.moment -= timedelta(seconds=1)
++        self.assertEqual(self.service.list()["grants"], [])
++        self.moment = NOW
++        self.assertEqual([row["grant_id"] for row in self.service.list(status="expired")["grants"]],
++                         [str(expiring["seq"])])
++        active = self.service.list(kind="fastlane@1", status="active", object_id="PRD-0002", revision=51)["grants"]
++        self.assertEqual([(row["grant_id"], row["expired"], row["revoked"]) for row in active],
++                         [(str(unexpired["seq"]), False, False)])
++        self.assertEqual(self.service.list(kind="historical_close@1", status="active")["grants"], [])
++
++        target = self._record(object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=52, scope=SCOPES[1])
++        allocation = {"grant_seq": target["seq"], "file": "src/codist/example.py", "from": 401, "to": 402}
++        events = self.ledger.verified_events()
++        self.assertTrue(arch_ratchet.allocation_valid(events, allocation, NOW))
++        self.assertTrue(arch_ratchet.allocation_valid(events, allocation | {"grant_seq": str(target["seq"])}, NOW))
++        self.assertFalse(arch_ratchet.allocation_valid(events, allocation, datetime.fromisoformat(EXPIRY)))
++        for invalid_seq in (unexpired["seq"], target["seq"] + 1, True, f"grant.recorded#{target['seq']}"):
++            with self.subTest(grant_seq=invalid_seq):
++                self.assertFalse(arch_ratchet.allocation_valid(events, allocation | {"grant_seq": invalid_seq}, NOW))
++
++        revoked = self._revoke(target)
++        self.assertEqual(revoked["payload"]["grant_id"], str(target["seq"]))
++        self.assertFalse(arch_ratchet.allocation_valid(self.ledger.verified_events(), allocation, NOW))
++        self.assertEqual([row["grant_id"] for row in self.service.list(status="revoked")["grants"]],
++                         [str(target["seq"])])
++        self._assert_legacy_target_fixed_at_revoke("grant_id")
++
++    def test_allocation_invalid_after_revoke(self):
++        marker = {"path": "arch/ratchet.fixture.json", "sha256": "b" * 64}
++        parent_sha = "a" * 64
++        source = "src/codist/example.py"
++        parent, child = {source: {"lines": 401}}, {source: {"lines": 402}}
++        changes = [{"path": source, "from": 401, "to": 402}]
++        target = self._record(object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=52, scope=SCOPES[1],
++                              reason=arch_ratchet._reason(marker, parent_sha, changes))
++        args = (52, marker, None, parent_sha, parent, child, NOW)
++        allocation = {"grant_seq": str(target["seq"]), "file": source, "from": 401, "to": 402, "task": "T01"}
++        events = self.ledger.verified_events()
++        self.assertTrue(arch_ratchet.allocation_valid(events, allocation, NOW))
++        arch_ratchet._authorize(events, *args)
++        other = self._record(object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=53, scope=SCOPES[1])
++        self._revoke(target)
++        events = self.ledger.verified_events()
++        self.assertFalse(arch_ratchet.allocation_valid(events, allocation, NOW))
++        self.assertTrue(arch_ratchet.allocation_valid(events, allocation | {"grant_seq": other["seq"]}, NOW))
++        with self.assertRaises(arch_ratchet.RatchetError) as caught:
++            arch_ratchet._authorize(events, *args)
++        self.assertEqual([item["code"] for item in caught.exception.findings], ["E_ARCH_RATCHET_GROWTH"])
++
++    def test_allocation_invalid_after_legacy_revoke(self):
++        for revision, field in enumerate(("grant_id", "capability_ref", "cause_seq"), start=52):
++            with self.subTest(field=field):
++                target = self._headroom(revision=revision)
++                self.assertTrue(self._allocation_valid(target))
++                refs = {"grant_id": "legacy-revoke", field: (target["seq"] if field == "cause_seq"
++                                                               else f"grant.recorded#{target['seq']}")}
++                self._old_revoke(target, **refs)
++                self.assertFalse(self._allocation_valid(target))
++
++    def test_allocation_rejects_other_grant_objects(self):
++        for kind, object_id in (("prd", "PRD-0001"), ("arch", "ARCH-0002"), ("drawing", "DRW-0048")):
++            with self.subTest(kind=kind, object_id=object_id):
++                target = self._headroom(object_kind=kind, object_id=object_id)
++                self.assertFalse(self._allocation_valid(target))
++
++    def test_allocation_requires_integer_envelope_revision(self):
++        payload = ledger_core.review_fact_payload(object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=1,
++                                                  reason="fixture grant", expires_at=EXPIRY, authorization=CAPABILITY)
++        payload["scope"] = SCOPES[1]
++        for revision, expected in ((True, False), (1, True)):
++            with self.subTest(revision_type=type(revision).__name__):
++                envelope = {"kind": "arch", "id": arch_ratchet.ARCH_ID, "rev": revision}
++                target = self.ledger.append("grant.recorded", ACTOR, envelope, payload, at=NOW.isoformat())
++                persisted = next(event for event in self.ledger.verified_events() if event["seq"] == target["seq"])
++                self.assertIs(type(persisted["object"]["rev"]), type(revision))
++                self.assertIs(type(persisted["payload"]["object"]["revision"]), int)
++                self.assertIs(self._allocation_valid(persisted), expected)
++
++    def test_allocation_requires_headroom_scope_for_valid_arch(self):
++        wrong_scope = self._headroom(scope=SCOPES[0])
++        self.assertFalse(self._allocation_valid(wrong_scope))
++        self.assertTrue(self._allocation_valid(self._headroom()))
++
++    def test_allocation_and_list_share_as_of_time(self):
++        target = self._headroom()
++        grant_id = str(target["seq"])
++        step = timedelta(microseconds=1)
++        self.moment = NOW - step
++        self.assertFalse(self._allocation_valid(target))
++        self.assertEqual(self.service.list()["grants"], [])
++
++        self.moment = NOW
++        self.assertTrue(self._allocation_valid(target))
++        self.assertEqual([row["grant_id"] for row in self.service.list(status="active")["grants"]], [grant_id])
++
++        revocation_time = NOW + timedelta(seconds=1)
++        self.moment = revocation_time
++        revoke = self._revoke(target)
++        self.moment = revocation_time - step
++        self.assertTrue(self._allocation_valid(target))
++        self.assertEqual([row["grant_id"] for row in self.service.list(status="active")["grants"]], [grant_id])
++        self.moment = revocation_time
++        self.assertFalse(self._allocation_valid(target))
++        self.assertEqual([row["revoked_by_seq"] for row in self.service.list(status="revoked")["grants"]],
++                         [revoke["seq"]])
++
++    def test_legacy_exact_reference_beats_conflicting_cause_seq(self):
++        first = self._headroom(revision=52)
++        second, args = self._ratchet_registration(53)
++        arch_ratchet._authorize(self.ledger.verified_events(), *args)
++        revoke = self._old_revoke(first, grant_id=f"grant.recorded#{first['seq']}", cause_seq=second["seq"])
++        self.assertFalse(self._allocation_valid(first))
++        self.assertTrue(self._allocation_valid(second))
++        self.assertEqual([(row["grant_id"], row["revoked_by_seq"]) for row in self.service.list()["grants"]],
++                         [(str(first["seq"]), revoke["seq"]), (str(second["seq"]), None)])
++        with self.assertRaises(arch_ratchet.RatchetError) as caught:
++            arch_ratchet._authorize(self.ledger.verified_events(), *args)
++        self.assertEqual([item["code"] for item in caught.exception.findings], ["E_ARCH_RATCHET_GROWTH"])
++
++    def test_registration_ignores_unrelated_malformed_decimal_revoke(self):
++        target, args = self._ratchet_registration(52)
++        other = self._record()
++        self._old_revoke(other, grant_id=str(other["seq"]), capability_ref="old-capability")
++        with self.assertRaises(GrantError) as malformed:
++            self.service.list()
++        self.assertEqual(malformed.exception.code, "E_GRANT_HISTORY")
++        arch_ratchet._authorize(self.ledger.verified_events(), *args)
++
++        self._old_revoke(other, grant_id=str(other["seq"]), cause_seq=target["seq"])
++        arch_ratchet._authorize(self.ledger.verified_events(), *args)
++
++        self._old_revoke(target, grant_id=str(target["seq"]))
++        with self.assertRaises(arch_ratchet.RatchetError) as caught:
++            arch_ratchet._authorize(self.ledger.verified_events(), *args)
++        self.assertEqual([item["code"] for item in caught.exception.findings], ["E_ARCH_RATCHET_GROWTH"])
++
++    def test_legacy_revocation_shapes_from_ledger_target_only_exact_grants(self):
++        grants = []
++        for revision, version_field, authorization in ((30, "revision", CAPABILITY), (30, "rev", CAPABILITY),
++                                                       (48, "rev", "operator@fixture:rev48")):
++            payload = ledger_core.review_fact_payload(object_kind="arch", object_id=arch_ratchet.ARCH_ID,
++                                                      revision=revision, reason="legacy fixture", expires_at=EXPIRY,
++                                                      authorization=authorization)
++            envelope = {"kind": "arch", "id": arch_ratchet.ARCH_ID, version_field: revision}
++            grants.append(self.ledger.append("grant.recorded", ACTOR, envelope, payload, at=NOW.isoformat()))
++        kept, first, second = grants
++        first_revoke = self._old_revoke(first, grant_id=f"grant.recorded#{first['seq']}",
++                                        capability_ref=CAPABILITY, cause_seq=first["seq"])
++        second_ref = f"grant.recorded#{second['seq']}"
++        second_revoke = self._old_revoke(second, grant_id=second_ref, capability_ref=second_ref)
++
++        code, view, stderr = self._cli("list")
++        self.assertEqual((code, stderr, view["conflicts"]), (0, "", []))
++        self.assertNotIn("historical_ambiguities", view)
++        self.assertEqual([(row["grant_id"], row["revoked_by_seq"]) for row in view["grants"]],
++                         [(str(kept["seq"]), None), (str(first["seq"]), first_revoke["seq"]),
++                          (str(second["seq"]), second_revoke["seq"])])
++
++    def test_legacy_capability_only_revocation_matches_allocation_and_list(self):
++        target = self._headroom()
++        self.assertTrue(self._allocation_valid(target))
++        revoke = self._old_revoke(target, grant_id="old-id", capability_ref=CAPABILITY)
++        self.assertFalse(self._allocation_valid(target))
++        row, = self.service.list(status="revoked")["grants"]
++        self.assertEqual((row["grant_id"], row["revoked_by_seq"]), (str(target["seq"]), revoke["seq"]))
++
++    def test_duplicate_grant_conflict(self):
++        first = self._record()
++        second = self._record(scope=SCOPES[1])
++        code, view, stderr = self._cli("list", "--kind", SCOPES[0]["kind"])
++        self.assertEqual((code, stderr), (1, ""))
++        conflict, = view["conflicts"]
++        self.assertEqual(conflict["code"], "E_GRANT_CONFLICT")
++        self.assertEqual(conflict["grant_ids"], [str(first["seq"]), str(second["seq"])])
++        self._apply_revoke_fix(conflict["fix"], "<unwanted-seq>", second)
++        code, view, stderr = self._cli("list", "--status", "active")
++        self.assertEqual((code, stderr, view["conflicts"]), (0, "", []))
++        self.assertEqual([row["grant_id"] for row in view["grants"]], [str(first["seq"])])
++
++    def test_capability_ref_required(self):
++        target = self._record()
++        before = self._bytes()
++        write = ("--actor-id", ACTOR["id"], "--reason", "fixture")
++        record = ("--object-kind", "prd", "--object-id", "PRD-0001", "--revision", "51",
++                  "--expires-at", EXPIRY, "--scope", json.dumps(SCOPES[0]))
++        revoke = ("--grant-id", str(target["seq"]))
++        for invalid in (None, "", "worker@fixture:grant", "operator@", "operator@fixture", "operator@fixture: "):
++            with self.subTest(capability=invalid):
++                with self.assertRaises(GrantError) as caught:
++                    self._record(capability_ref=invalid)
++                self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
++                with self.assertRaises(GrantError) as caught:
++                    self._revoke(target, capability_ref=invalid)
++                self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
++                capability = () if invalid is None else ("--capability-ref", invalid)
++                for command, args in (("record", record), ("revoke", revoke)):
++                    with self.subTest(command=command):
++                        code, result, stderr = self._cli(command, *write, *args, *capability)
++                        self.assertEqual((code, result, stderr.partition(":")[0]), (1, None, "E_FIELD_OUT_OF_RANGE"))
++                self.assertEqual(self._bytes(), before)
++
++    def test_non_supervisor_rejected_and_list_is_readonly(self):
++        self.assertEqual(self._cli("list"), (0, {"grants": [], "conflicts": []}, ""))
++        self.assertEqual(list(self.root.iterdir()), [])
++        target = self._record()
++        before = self._bytes()
++        for role in ("worker", "operator", "validator"):
++            with self.subTest(role=role):
++                actor = {"role": role, "id": "fixture"}
++                with self.assertRaises(ledger_core.CapabilityError):
++                    self._record(actor=actor)
++                with self.assertRaises(ledger_core.CapabilityError):
++                    self._revoke(target, actor=actor)
++        self.assertEqual(self._cli("list")[0], 0)
++        self.assertEqual(self._bytes(), before)
++
++    def test_revoke_targets_recorded_grant_id(self):
++        first, second = self._record(), self._record()
++        old = self._legacy()
++        third = self._legacy("PRD-0003", "operator@legacy:other")
++        from_capability = self._legacy("PRD-0004", "operator@legacy:capability")
++        authorization = from_capability["payload"]["authorization"]
++        for invalid in ("999", "001"):
++            self._old_revoke(from_capability, grant_id=invalid, capability_ref=authorization)
++        self.assertEqual(self.service.list(status="revoked")["grants"], [])
++        capability_revoke = self._old_revoke(from_capability, grant_id="old-id", capability_ref=authorization)
++        self._old_revoke(third, grant_id="old-id", cause_seq=third["seq"])
++        self._old_revoke(old, grant_id=old["payload"]["authorization"], capability_ref=old["payload"]["authorization"])
++        shared = self._old_revoke(first, grant_id=CAPABILITY)
++        left = self._legacy("PRD-0005", "operator@legacy:left")
++        right = self._legacy("PRD-0006", "operator@legacy:right")
++        split = self._old_revoke(left, grant_id=left["payload"]["authorization"],
++                                 capability_ref=right["payload"]["authorization"])
++        code, view, stderr = self._cli("list")
++        self.assertEqual((code, stderr), (1, ""))
++        self.assertEqual([row["revoked"] for row in view["grants"]], [False, False, True, True, True, False, False])
++        self.assertEqual(view["grants"][4]["revoked_by_seq"], capability_revoke["seq"])
++        ambiguous = {item["revocation_seq"]: item for item in view["conflicts"]
++                     if item["code"] == "E_GRANT_REVOKE_AMBIGUOUS"}
++        self.assertEqual({seq: item["grant_ids"] for seq, item in ambiguous.items()},
++                         {shared["seq"]: [str(first["seq"]), str(second["seq"])],
++                          split["seq"]: [str(left["seq"]), str(right["seq"])]})
++        self._apply_revoke_fix(ambiguous[split["seq"]]["fix"], "<intended-seq>", left)
++        self.assertEqual([row["revoked"] for row in self.service.list()["grants"][-2:]], [True, False])
++        revoked = self._revoke(first, capability_ref=CAPABILITY)
++        self.assertEqual(revoked["payload"]["grant_id"], str(first["seq"]))
++        self.assertIsNone(revoked["cause_seq"])
++        rows = self.service.list()["grants"]
++        self.assertTrue(rows[0]["revoked"])
++        self.assertFalse(rows[1]["revoked"])
++        before = self._bytes()
++        for invalid in ("999", str(revoked["seq"]), CAPABILITY, f"grant.recorded#{first['seq']}", "001"):
++            with self.subTest(grant_id=invalid), self.assertRaises(GrantError):
++                self._revoke(second, grant_id=invalid)
++        with self.assertRaisesRegex(GrantError, "already revoked"):
++            self._revoke(first)
++        self.assertEqual(self._bytes(), before)
++        self._assert_legacy_target_fixed_at_revoke("capability_ref")
++
++    def test_decimal_revoke_cannot_precede_its_grant(self):
++        revoked_at = NOW + timedelta(minutes=1)
++        granted_at = NOW + timedelta(minutes=2)
++        self.moment = granted_at
++        grant = self._headroom()
++        self.moment = revoked_at
++        with self.assertRaisesRegex(GrantError, "no visible grant"):
++            self._revoke(grant)
++        premature = self._old_revoke(grant, grant_id=str(grant["seq"]))
++        self.assertLess(grant["seq"], premature["seq"])
++        self.assertEqual(self.service.list()["grants"], [])
++        self.moment = granted_at
++        self.assertTrue(self._allocation_valid(grant))
++        self.assertFalse(self.service.list()["grants"][0]["revoked"])
++        valid = self._revoke(grant)
++        self.assertEqual(self.service.list()["grants"][0]["revoked_by_seq"], valid["seq"])
++        self.assertFalse(self._allocation_valid(grant))
++
++    def test_legacy_ambiguity_history_is_not_an_open_conflict(self):
++        first, second = self._headroom(revision=52), self._headroom(revision=53)
++        kept = self._headroom(revision=54, capability_ref="operator@fixture:keep")
++        ambiguous = self._old_revoke(first, grant_id=CAPABILITY)
++        missing = self._old_revoke(first, grant_id="old-missing-reference")
++        history = [{"revocation_seq": ambiguous["seq"], "grant_ids": [str(first["seq"]), str(second["seq"])]},
++                   {"revocation_seq": missing["seq"], "grant_ids": []}]
++        code, view, stderr = self._cli("list")
++        self.assertEqual((code, stderr, view["historical_ambiguities"]), (1, "", history))
++        conflict, = view["conflicts"]
++        self.assertEqual(conflict["grant_ids"], history[0]["grant_ids"])
++        self.assertTrue(self._allocation_valid(first))
++        self.assertTrue(self._allocation_valid(second))
++
++        self._apply_revoke_fix(conflict["fix"], "<intended-seq>", first)
++        code, view, stderr = self._cli("list")
++        self.assertEqual((code, stderr, view["historical_ambiguities"]), (1, "", history))
++        pending, = view["conflicts"]
++        self.assertEqual((pending["code"], pending["revocation_seq"], pending["grant_ids"]),
++                         ("E_GRANT_REVOKE_AMBIGUOUS", ambiguous["seq"], [str(second["seq"])]))
++        self.assertTrue(self._allocation_valid(second))
++
++        self._apply_revoke_fix(pending["fix"], "<intended-seq>", second)
++        code, view, stderr = self._cli("list")
++        self.assertEqual((code, stderr, view["conflicts"], view["historical_ambiguities"]), (0, "", [], history))
++        self.assertEqual([row["grant_id"] for row in view["grants"] if not row["revoked"]], [str(kept["seq"])])
++        self.assertTrue(self._allocation_valid(kept))
++
++    def test_ledger_rejects_unknown_scope_kind(self):
++        payload = self._legacy()["payload"]
++        ledger_core.validate_payload("grant.recorded", payload)
++        ledger_core.validate_payload("grant.recorded", payload | {"scope": {"kind": "ratchet_headroom@1"}})
++        for scope in ({"kind": "unknown@1"}, {"kind": {}}, SCOPES[1] | {"other": 1, 2: True}):
++            with self.subTest(scope=scope), self.assertRaises(ledger_core.PayloadSchemaError) as caught:
++                ledger_core.validate_payload("grant.recorded", payload | {"scope": scope})
++            self.assertEqual(caught.exception.code, "E_SEGMENT_TAMPERED")
++            self.assertIn("scope", str(caught.exception))
++
++    def test_other_optional_shapes(self):
++        closed = {"drawing_id": "DRW-0048", "revision": 1, "drawing_hash": "a" * 64, "reason": "closed",
++                  "capability_ref": CAPABILITY, "scope": [], "handover": []}
++        blocked = {"task_id": "T01", "code": "BLOCK_AUTH_REQUIRED", "suggested_action": "grant",
++                   "default_if_ignored": "wait"}
++        ledger_core.validate_payload("drawing.closed", closed)
++        ledger_core.validate_payload("task.blocked", blocked)
++        for basis in ({"kind": "accepted_task", "task_id": "T01", "accepted_seq": 5},
++                      {"kind": "superseded_chain", "skipped_seqs": [3, 4], "accepted_seq": 5},
++                      {"kind": "historical_pre_ledger", "drawing_validated_seq": 1, "milestone_closed_seq": 2,
++                       "grant_seq": 3}):
++            with self.subTest(basis=basis):
++                ledger_core.validate_payload("drawing.closed", closed | {"basis": basis})
++                incomplete = {key: value for key, value in basis.items() if key == "kind"}
++                with self.assertRaises(ledger_core.PayloadSchemaError):
++                    ledger_core.validate_payload("drawing.closed", closed | {"basis": incomplete})
++        for invalid in ({"kind": "none"}, {"kind": "accepted_task", "task_id": "T01", "accepted_seq": True},
++                        {"kind": "superseded_chain", "skipped_seqs": [3, 3], "accepted_seq": 5}):
++            with self.subTest(basis=invalid), self.assertRaises(ledger_core.PayloadSchemaError):
++                ledger_core.validate_payload("drawing.closed", closed | {"basis": invalid})
++        for version in ("BLOCK_CODE_TABLE@1", "BLOCK_CODE_TABLE@2"):
++            ledger_core.validate_payload("task.blocked", blocked | {"block_code_table": version})
++        for version in ("BLOCK_CODE_TABLE@99", "", 2):
++            with self.subTest(version=version), self.assertRaises(ledger_core.PayloadSchemaError):
++                ledger_core.validate_payload("task.blocked", blocked | {"block_code_table": version})
+

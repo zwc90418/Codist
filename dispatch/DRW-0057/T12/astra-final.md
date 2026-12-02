@@ -1,0 +1,17 @@
+verdict: fail
+
+DRW-0057 rev8 / T12 修掉了多条 T11 的原始反例，但还不能关闭 AC-211。最直接的两个阻断是：**门实际读取的路径仍可能不在锁内清单中；写边界的见证仍不能证明收据确实来自本轮执行。** 以下按原复审编号列出，均为静态核对结果。
+
+| 原项 | 判定 | 实现、反例与测试边界 |
+|---|---|---|
+| 1 · 清单漏项 / 反向误拒 | **P1** | 字面量 `hold.json` 和 PRD 声明的 `assets/proof.txt` 已有针对性覆盖。但门若用 `Path("assets").joinpath("hold.json").exists()`，扫描器能收集到根目录的 `hold.json`，却不能解析 `joinpath` 得到实际的 `assets/hold.json`。取证后、提交前新增后者，实盘门应变红，锁内仍只重读旧路径，可接受旧绿。见 `src/codist/waiver_manifest.py:36`、`src/codist/waiver_manifest.py:59`、`src/codist/ledger_store.py:78`；现有测试只用了直接字面路径，见 `tests/test_m10_waiver.py:1354`。 |
+| 2 · 执行中暂改身份文件 | **P1** | 根目录 `cfg.json` 跨 setup/case 暂改的原例已覆盖。但若已声明、已存在的身份文件是 `.waiver-tmp/cfg.json`，它会进入 `identity`，其父目录却仍是可写 `workspace`。同一条命令内暂改、执行断言、恢复，写检查按父目录放行，命令返回后的身份检查只能看到原字节。见 `src/codist/waiver_manifest.py:98`、`src/codist/waiver_manifest.py:115`、`src/codist/closure.py:635`、`src/codist/closure.py:1057`。`tests/test_m10_waiver.py:1413` 未覆盖两层路径重叠。 |
+| 3 · 评审时断言基线 | **P1** | 缺基线和评审后删改 `.py` 断言都会拒绝。遗漏的是**非 `.py` 的可执行断言源**：例如 Python 门用 `doctest.testfile` 检查已声明的 `examples.txt`。评审后、首张收据前删去其中唯一示例，命令和文件断言声明不变，零示例也没有失败；文本虽在当前树摘要中，却不在评审基线中。第二授权绑定改后收据时，基线比较仍可相等。见 `src/codist/waiver_manifest.py:119`、`src/codist/waiver_receipt_model.py:170`；`tests/test_m10_waiver.py:988` 改的是 `.py`。 |
+| 4 · 跨图继任义务 | **P1** | `prerequisite` 和 `traces.prd` 的原例已锁住，但“全义务”仍不成立。若原任务有一个必须先完成的 `depends_on` 前序，已受理的继任任务删掉该依赖且没有等价前序，其余比较字段相同，`covers()` 仍返回真。`depends_on` 与 `prerequisite` 是两个独立字段，见 `tests/test_m10_waiver.py:46`；比较见 `src/codist/waiver_receipt_model.py:117`、`src/codist/waiver_receipt_model.py:122`，现有变体见 `tests/test_m10_waiver.py:680`。 |
+| 5 · 宿主重算原 finding | **P1** | 无运行债行时自填哈希已不能签发。但评审债分支只按 `artifact.id/rev` 选行：债行指向图纸 A/rev1/**H1**，本次制品是 A/rev1/**H2**，该行摘要仍进入本次有效集合。于是一个真实、但属于另一份内容的债行也能令 `finding_verified=True`。见 `src/codist/waiver_receipt_model.py:133`、`src/codist/closure.py:1016`、`src/codist/closure.py:1065`。`tests/test_m10_waiver.py:713` 锁的是缺失运行债，不是评审债错绑。 |
+| 6 · 候选映射 | **原项闭环** | 候选映射在执行前建立，候选字节被放到门读取的正本路径，映射也进入身份摘要。测试把正本移走后，同时断言映射、正本路径上的文件检查和绿门结果。见 `src/codist/closure.py:1003`、`src/codist/closure.py:1026`、`src/codist/waiver_manifest.py:108`、`tests/test_m10_waiver.py:1419`。 |
+| 7 · 写边界宿主见证 | **P1** | 空清单和无标记的直接构造都已拒绝，但 `mint_host_run(manifest, receipt)` 对传入内容不做执行验证就附上见证。若同进程调用方给出仅含真实评审原件的非空清单，以及与该清单、基线和第二授权一致的收据，写边界只重读这份清单，并不独立发现遗漏的门脚本。故即使没有本轮门执行，产地和清单检查也可同时成立。见 `src/codist/waiver_receipt_model.py:25`、`src/codist/waiver_receipt_model.py:33`、`src/codist/ledger_store.py:78`。`tests/test_m10_waiver.py:1370` 的两个反例都没有见证，未检验这个分支。 |
+| 8 · 最终授权时刻 | **签发原例闭环；消费端仍有 P1** | `evidence.waived` 写边界现在读取最终时钟，且有跨到期点的反例。但 `close_drawing(at=...)` 仍把事件时间传作最终 `check_at`。若传入 `11:59:59`，授权 `12:00:00` 到期，锁内核验时已是 `12:00:01`，图纸消费仍按 `11:59:59` 判断。对照 `src/codist/ledger_store.py:84` 与 `src/codist/drawing.py:1186`、`src/codist/drawing.py:1213`；`tests/test_m10_waiver.py:1388` 检查的是签发边界。 |
+| 9 · 销债人工 AC 时钟 | **P2** | 销债复跑已透传 `check_at`，不再回退机器当天。但日期取自输入字符串自身的时区：对 `due=2026-12-01` 的同一条已核验记录，`2026-12-01T16:01:00Z` 与 `2026-12-02T00:01:00+08:00` 是**同一瞬间**，却分别按 12 月 1 日和 12 月 2 日判限期，结果可一过一拒。见 `src/codist/closure_debt.py:270`、`src/codist/evidence_waiver.py:46`、`src/codist/closure.py:1062`、`src/codist/closure.py:1021`。`tests/test_m10_waiver.py:1431` 比较的是相同时区的两个不同瞬间。 |
+
+本次仅读取指定合同、原复审及合同范围内的代码和测试；**未运行测试或门禁，未改文件**。C-44～C-46 的运行结果仍是施工方自报，不计作本次独立验证。

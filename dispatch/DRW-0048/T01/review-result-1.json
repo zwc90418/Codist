@@ -1,0 +1,32 @@
+{
+  "at": "2026-11-29T17:42:05.573657+00:00",
+  "bound_dispatch_id": "D-f3d6e46d9bb740e38947a5dd73b79c4e",
+  "bound_run_id": "71b002b6a6f544abad867b6bc28f3a4f",
+  "bound_task": "DRW-0048/T01",
+  "code": "E_FIELD_MISSING",
+  "dispatch_id": "D-f3d6e46d9bb740e38947a5dd73b79c4e",
+  "error_kind": "input_error",
+  "exit_code": 2,
+  "ignored_fields": [],
+  "ignored_fields_truncated": false,
+  "message": "cannot read dispatch/DRW-0048/T01/code-bundle.json: [WinError 2] 系统找不到指定的文件。: 'F:\\\\codist\\\\dispatch\\\\DRW-0048\\\\T01\\\\code-bundle.json'",
+  "ok": false,
+  "reason": "input_incomplete",
+  "report": null,
+  "report_sha256": null,
+  "request_sha256": "589f0a1252f1bacc84ab28426f6e1a6ccf960733b52291f2734078868435cf55",
+  "request_sig": [
+    143,
+    1795974125516765800,
+    14071600391824235817,
+    1688849860305231,
+    33206,
+    1
+  ],
+  "round": 1,
+  "run_id": "71b002b6a6f544abad867b6bc28f3a4f",
+  "schema": "codist/review-bridge-result@1",
+  "status": "failed",
+  "task": "DRW-0048/T01",
+  "type": "code"
+}
