@@ -16,7 +16,7 @@
 |---|---|---|
 | `<X>:\codist` 整目录（含 `.git`） | 2,138 MB / 53,411 文件 | 仓库 + 全部历史。`.git` 单独 75.5 MB，含 3,851 对象文件；不搬 `.git` 等于没有账本以外的历史 |
 | `<X>:\codist\ledger\HEAD.json` | 169 B | **`.gitignore` 第 7 行把它忽略了**，仓里没有。缺它账本读不出 head（现在 `last_seq=1648`、`last_hash=62ad8e36…`） |
-| `<X>:\_df_agent_home\dsh\sessions\--F-codist--` | 360.7 MB / 约 250 个会话 | 你明确要的 DSH 会话记录（本仓全部会话正文，`session.v4.jsonl.zstd`） |
+| `<X>:\_df_agent_home\dsh\sessions\--F-codist--` | 360.7 MB / 204 个会话正文 | 你明确要的 DSH 会话记录（本仓全部会话，每个目录一份 `session.v4.jsonl.zstd`） |
 | `<X>:\_df_agent_home\dsh\storages\workspace.json` | 10 KB | **会话索引**：`tables.workspaces[].path`（`F:\codist`）+ `sessionIds`（144 条）。只搬 sessions 不搬它，界面上会话会全部消失 |
 | `<X>:\_df_agent_home\codex\auth.json`、`config.toml`、`installation_id` | < 10 KB | 评审通道（`codex exec -m gpt-6.2-astra`）的身份与默认参数；缺了评审跑不起来 |
 | `<X>:\_df_agent_home\agy\_credentials.*` 一类的小文件（整个目录也行） | 237 MB | worker 通道 `agy` 的登录态，整个目录一起搬最省事 |
