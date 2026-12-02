@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "milestones",
+    "id": "MILESTONES",
+    "rev": 39,
+    "hash": "8a8af8324e96af437a20ee337c3db463af6afdbf3c8da547ebbddfacd780c4dd"
+  },
+  "reason": "REQ-100：plan rev39 仅把 ARCH pin 从 rev66 重钉到 rev69（M10B 在施模块状态同步后的现行正本），拓扑、PRD pin 与 REQ 划分不变",
+  "target_milestone": "M10B",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev39 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev39.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-02T13:05:00-05:00"
+}

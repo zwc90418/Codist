@@ -555,8 +555,8 @@ AC-214（`gate_adjudication` 纯函数裁决）各自落地并把新模块转正
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 66,
-    "hash": "719079b834fe03566f4121e73aef1ca4b760ce1804502d895a69daa460cdfaac"
+    "rev": 69,
+    "hash": "99d5077cd006e1d4a6e1de3c6f007bb6b11dd6302df1d439dcea71d9470aeff9"
   },
   "scale_hint": {
     "mode": "target_count",
