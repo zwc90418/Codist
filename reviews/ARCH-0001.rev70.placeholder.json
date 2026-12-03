@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "710106efb8e63e6847e837a51b8f2320ed016fcae793d4119512796b681995c4",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 70
+  },
+  "at": "2026-12-03T11:32:15-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev70 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev70.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "DRW-0056/T02 rev2：doc_snapshot/doc_delta 两个 service 模块入册；0058 已落盘模块按事实转 existing。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}

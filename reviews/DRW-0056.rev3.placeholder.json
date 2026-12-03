@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "1472479f900f76fe5e746c7b492e3fc9c335e1b7fee35d5ebcbc8f1ba4e95efb",
+    "id": "DRW-0056",
+    "kind": "drawing",
+    "rev": 3
+  },
+  "at": "2026-12-03T11:47:24-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0056 rev3 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0056.rev3.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "repair：R33 按调查模块图新增 doc_facts，切断事实旁路与 milestones 依赖环（施工前置）",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}

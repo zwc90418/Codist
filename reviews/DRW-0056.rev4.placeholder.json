@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "309720e6e0be02187f087388ac94a685c3e648db821376ff97126cf445c258d5",
+    "id": "DRW-0056",
+    "kind": "drawing",
+    "rev": 4
+  },
+  "at": "2026-12-03T12:08:47-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0056 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0056.rev4.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "repair：R33 预算阻塞后按实测拆 doc_materials，保持 400 硬顶",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}
