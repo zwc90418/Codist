@@ -2848,3 +2848,98 @@ ext 派 T04，不修 supervisor 状态、不启用宿主 Goal。
 - M10B 全局剩余 5 个：0056/T02、0056/T03、0058/T03、0059/T02、0059/T03。
 - `next --preflight` 当前仍报 `upstream_pin`（ARCH + PRD）：根因是图 pin 钉 ARCH rev67，而注册事实是 rev69；`_drawing_pin_ok` 一处 False 同时把两条都标红。0056 的 repair 预算已 3/3，重钉需要 operator 的 amend 预算覆盖。
 - 另外两条收口前必须清：ARCH rev70 未登记（被 0058/T03 未提交棘轮增长挡住）；`run/supervisor/queue.json` pending 为空，0056 关图后要给督导一条明确路线。
+
+## 2026-12-03T15:05 沙箱定论 → 操作员选 A → R44 收尾轮（danger-full-access）
+
+**定论**（探针 + 对照组，见 `dispatch/M10/dispatch-channel-rule.md` §3、defect-log B1）：`workspace-write` 拦的不是 `os.link`/`os.replace`，而是 **`tempfile.mkdtemp()` 造出来的目录**——往里写 `Errno 13`、`rmdir`/`chmod`/`TemporaryDirectory` 清理 `WinError 5`。凡用 `TemporaryDirectory` 的用例在沙箱内成片 error（`test_m6_review` 66 项 → 90 errors，2 秒结束，一条业务断言都没跑到）。同机换 `-s danger-full-access` → 66 项 OK。
+
+**操作员选 A**：施工轮 `-s danger-full-access`，评审保持 `-s read-only`；worker/review/独立审查的配置优先级不变。
+
+**A 的落地不需要改代码**：本轮次的派工本来就是督导手工起 `cmd /c codex exec`，多一个 `-s danger-full-access` 即可。工具自动派工那条路（`channel_adapter._native_argv:119` 硬编码 `workspace-write`）记为 **B9**，按纪律不由督导手改代码，owner=supervisor / 到期 2026-12-10。
+
+**督导真实 shell 复跑（收尾前基线，全部绿）**
+
+| 门 | 结果 |
+|---|---|
+| `tests.test_doc_review_run` | 38 OK（18.3s） |
+| `tests.test_m6_review` | 66 OK（2.3s） |
+| 五组回归（review_channel / review_run_path / milestones / review_model / milestones_confirm） | 93 OK（1.6s） |
+| `arch check arch/ARCH-0001.md` | exit 0（仅 `W_ARCH_PLANNED_MATERIALIZED`、`W_ARCH_BUDGET_UNCALIBRATED` 两条预期告警） |
+| `git diff --check -- src/codist tests` | exit 0 |
+| 七文件行数 | 292 / 1803 / 369 / 370 / 399 / 391 / 400，全在限内 |
+
+**上一轮 `blocked-r44` 的四个假红归因**：3 失败 1 错误（`%TEMP%` 下 `os.link`/`os.replace` 被拒）+ 15 失败 3 错误（同源，施工前后逐条相同）；另 `ReviewInput.test_c4` 的“rev70 无注册记录”是我方投影滞后，已由 `codist.arch rebuild` 修好（68 版，最高 rev70 = `c5d1cf63…`）。
+
+**R44 收尾轮已派**：`dispatch/DRW-0056/T02/prompt-close-r44.md`，codex `gpt-6.2-sol` / high / `-s danger-full-access`，后台作业 `pwsh-191075e9094e4ee1`，回执 `codex-r44b.md` + `console-r44b.log`。合同：重落 C-1…C-5 证据到 `run/r44/11`–`16`（旧的 02–10 保留，作为假红对照）→ 跑 `astra-r44` 自评审并把 P0/P1 修到 0（最多两轮）→ 写 `report-r44.md`。不许 commit、不许动账本/图纸/ARCH/reviews。
+
+**之后（无人值守队列）**：report 到 → 我复跑受理 T02 → R45（第 3 步：材料派生去重、调用方与历史迁移）→ T03（入口接线、注册证据复核、退役 probe-only 路径）→ 关图 → 交班新会话。
+
+**仍挂着的操作员事项**（不阻塞本轮）：① 追认 DRW-0056 的 amend `used=4 / budget=3`（B8）；② `repair_amend` 不在 `grant record` 的 scope 闭集里（B7）；③ `drawing amend` 失败仍写账本（B6）；④ `next._drawing_pin_ok` 两条 pin 共用一个布尔（A9）。
+
+## 2026-12-03T15:25 R44 收尾轮 → 五门全绿，但 astra-r44 = fail（P0=0 / P1=5 / P2=1）→ R44c 修复轮
+
+**收尾轮结果**（worker 自跑，`-s danger-full-access`，作业 `pwsh-191075e9094e4ee1`）：C-1…C-5 全绿，证据 `run/r44/11-close-doc.out`…`16-close-budgets.out`；旧的 `02`–`10` 保留作假红对照。但 `astra-r44.md` 两次 0 字节，worker 只能写 `blocked-r44b.md`。
+
+**0 字节的根因（我的合同缺陷，B10）**：`scripts/review.py` 默认 `--timeout 300`，评审在 332s 需要的时间被 300s 切断；R43 §7 的命令模板没带 `--timeout`。带 `--timeout 1800 --retries 2` 重跑 → 332s 出 7888 字节，exit 0。`astra-r5` 那次 0 字节同因（当时误判成模型故障）。
+
+**astra-r44 判定**：`fail`，**P0=0 / P1=5 / P2=1**。已核实的合同项：两入口共用一处签发与一处规范 `.raw` 读点、唯一构造点、共用 `snapshot_key`、宿主/身份/逐片独立性、无上游 PRD 与 baseline ARCH、摘录零签发、历史多代继承、结构断言四条收紧、七文件行数（评审复算与 `16` 号证据一致）。
+
+| # | P1 事实 | 定位 |
+|---|---|---|
+| 1 | 前驱缺快照**掩盖已知包内矛盾**（清空 `upstream_lines` 或改 `shard_count` 后删 `.raw`，先落缺件可降级分支，变化项仍可能派发） | `review_checks.py:1503/1523/1607` |
+| 2 | `read_checked_json` 接受 `bytearray` 并原样存入 frozen 凭据 → 缓冲复用后重放消费未核验内容 | `doc_review.py:374`、`doc_receipt_binding.py:291`、`review_checks.py:1472` |
+| 3 | `_index_pins` 转字典后**丢失 pins 顺序**，仅换序即绕过 | `doc_receipt_binding.py:205`、`doc_review.py:73` |
+| 4 | 跨图取证 `StoreError` 逸出公开入口，调用方拿不到 `E_REVIEW_RECORD_STALE` | `doc_materials.py:381`、`review_checks.py:1383` |
+| 5 | 三组负例到不了目标判据（只断通用 stale 码） | `test_doc_review_run.py:1439/2112/2368` |
+
+P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预期被当成包内事实（`review_checks.py:1463`）。
+
+**R44c 修复轮已派**：`prompt-fix-r44c.md`，codex `gpt-6.2-sol` / high / `-s danger-full-access`，作业 `pwsh-93ca321ca53941c8`。合同要点：六条逐条先红后修、预算不够就**搬**（`doc_receipt_binding` 余 108 行；`doc_review` 仅 +1、`doc_materials` 为 0，不许压行/删注释）、C-1…C-6 落 `run/r44/31`–`36`、自评审必须带 `--timeout 1800`、P0/P1 清零后写 `report-r44.md`。
+
+**R45（第 3 步：材料派生去重、调用方与历史迁移）顺延到 R44c 收口之后**，编号不挪。
+
+## 2026-12-03T15:40 R44c：五条 P1 全部落地，剩一处契约冲突 → 裁定后派 R44d
+
+**R44c 结果**（codex `gpt-6.2-sol` high / `-s danger-full-access`，`blocked-r44c.md`，4340 B）：五条 P1 与 P2-1 全部落地，针对性用例绿（`run/r44/21-red-p11`…`27-green-targeted`）；C-2/C-3/C-4/C-5/C-6 绿。
+
+| P1 | 落地 |
+|---|---|
+| 1 缺快照掩盖矛盾 | 三种元数据冲突叠加缺件 → 由“1 次签发 / 1 次 `.raw` 读 / 1 次派发”变为**三项全零**；完整 baseline ARCH 包仍可签发、读取、派发 |
+| 2 可变 `bytearray` | 缓冲在签发后被覆写仍可重放，收据与 exec 的封存值均为原始不可变字节 |
+| 3 pins 顺序 | 索引保留用于查重，另按权威序列逐项核对；序列化层同步保留题面顺序 |
+| 4 `StoreError` 逸出 | 注册表损坏 → `E_REVIEW_RECORD_STALE`，finding 定位 `/registry` |
+| 5 负例到不了分支 | 材料缺项命中 `/input/materials`、重复退出命中 `/input/doc_receipt/exits/{位置}`、伪造分流命中 `/evidence_shards/1`，三组完整对照通过 |
+
+**C-1 唯一红**（`test_delta_object_chain_gap_precedes_later_difference:5608`）：旧断言要求“被拒报告仍逐条列出 `/coverage/tasks` 缺 T01”，现在返回的是 `/input/doc_receipt/independence/reviewers`「执行证明列表缺失或与正文分片数不一致」。**新行为不是误报**：该场景的报告声明了正文分片却没有执行证明，按 P1-1/P1-2 本就是无效凭据，比列未覆盖项更早更硬。
+
+**裁定**（`dispatch/DRW-0056/T02/adjudication-r44c.md`）：准予“移动检查面”，且必须更强——5602–5607 保留；5608 换成「findings 恰好一条绑定拒绝、path 以 `/independence/reviewers` 结尾」+「另加 `require_execution=False` 重建断言 T01 仍作为未覆盖项出现」；5623（3c）一字不许改。
+
+**另一处**：`review_schema.py` 被改 3 行（带 `doc_receipt` 的报告不再排序 pins，否则“仅换序”会被序列化器抹平）。该文件不在 rev5 的 T02 写集里 → 记 **A11**（图纸声明遗漏），改动接受、收口前一次性 amend 补登。
+
+**R44d 已派**：`prompt-r44d.md`，同一通道（作业 `pwsh-0576eedc72eb4b77`）；先红后绿（`run/r44/41-red-s4b.out`）、C-1…C-6 落 `run/r44/42`–`47`、自评审带 `--timeout 1800`、P0/P1 清零后写 `report-r44.md`。
+
+## 2026-12-03T15:45 codex 额度用尽（B11）→ 落 agy；R44d 未收敛 → 独立调查（R44e）
+
+**R44d 结果**：`codex-r44d.md` 0 字节。`console-r44d.log` 尾部：`ERROR: You've hit your usage limit … try again at 7:25 PM`（`tokens used 82,023` 正常打印 → 额度用尽，不是被切断）。**操作员预判命中**，按梯子落 agy（B11）。
+
+**R44d 已做的**：C-2…C-6 落盘（`run/r44/43`–`47`）；S4 3b 的断言按裁定改到“恰好一条绑定拒因”，但复跑后 **3c 也落在同一处**（`42-doc.out`，5643 行）——`/input/doc_receipt/independence/reviewers`「执行证明列表缺失或与正文分片数不一致」，原本该是 `E_FIELD_MISSING /coverage/tasks` + T01。
+
+**判定**：这是 R44c 新增的 P1-1 判据**在降级路径上过粗**（`doc_receipt_binding.py:126-127` 无条件要求 `len(reviewers) == len(content_shards)`），不是测试问题；出现“声明了分片但没有执行证明”的报告时，正确结论应是逐项未覆盖，而不是笼统的凭据拒绝。**同一处已修 2 次未收敛 → 按规则开独立调查**（不是继续叠补丁）。
+
+**R44e 独立调查已派**（agy `gemini-4-carbon-high`，accept-edits + 明确只读，作业 `pwsh-8d641b6a02c248a6`）：四问 —— ① 3c 到底在 seal 哪份收据、字段形貌；② “有分片无证明”是降级正常产物还是必须整份拒收；③ 在**不削弱**“矛盾+缺件⇒三项全零”与“可变字节不得进凭据”两不变量前提下，让未执行报告仍逐项报未覆盖的最小修法；④ 还有谁依赖当前严格性。报告落 `dispatch/DRW-0056/T02/investigation-r44e.md`，结构固定 `ROOT_CAUSE / DECISION / PATCH PLAN / ASSERTIONS / RISKS`，**不许给“两种都行”**。
+
+**agy 通道事实（新增，B12）**：`--mode plan` 下 `run_command` 被拒且只回计划不产出结论 → 调查/评审必须走 `--mode accept-edits` + 提示词只读约束，事后 `git diff` 复核。
+
+## 2026-12-03T16:05 独立调查裁定：选（b）——生产零改动，3c 断言按 3b 同一口径拆分；R44f 已派
+
+**调查结论**（`dispatch/DRW-0056/T02/investigation-r44e.md`，24870 B，agy `gemini-4-carbon-high` 只读）：
+
+1. **被拒的是本轮 rev3 自己的未执行失败收据**，不是前驱 rev1 的。3c 里 `ain3_miss["ok"]=False`（直接前驱 rev2 缺归档正文 → `E_RUBRIC_FACTS_UNREADABLE`）→ `run_document_review` 命中 `skip_exec`，零派发，组装出 `content_shards=1 片 / exits=[] / reviewers=[]` 的失败包；`verify_document_receipt` 默认 `require_execution=True`，于是 `_answer_manifest` 的 `len(reviewers) != len(shards)` 整份拒收。
+2. **判定选（b）**：在 `require_execution=True` 的签发边界上，“有分片无执行证明”就是无凭据，必须整份拒收；逐项缺项改由 `require_execution=False` 的重建入口证明。
+   选（a）会在三处击穿：`doc_receipt_binding.py:170` 直接索引 `reviewers[-1]`（放行空列表即 `IndexError`）；`review_checks.py:1575-1583` 对 `conclusion=="fail"` 不再核执行存在性，空 `scope` 的未执行包会返回 **`ok=True`**；`_verify_prior_node` 在缺 `.raw` 时把应 `stale` 阻断的前报误记成可降级 `missing_snapshot`。**且 3b 与 3c 的包逐字节同构**（`_assemble_bundle` 只把 host findings 写进失败诊断），任何生产侧放宽都会同时打红已按裁定修好的 3b。
+3. **7 处 `skip_exec` 断言 + 3 处结构/安全断言**依赖当前严格性（`:3329/:4196/:5560/:5572/:5605/:5640/:5704`，以及 `:6411-6516`、`:6533-6609`、`:6705-6722`）——**不放宽**。
+4. 修法：只在 `:5643` 把单行混合断言拆成 ① 宿主诊断保留 `E_FIELD_MISSING /coverage/tasks` + T01；② `aver3_m` 恰好一条 `/input/doc_receipt/independence/reviewers`；③ `require_execution=False` 重建：`seal_prior_bytes` 零调用、`.raw` 零读、`tasks/T01` 为 `missing/prior_evidence_unverifiable`。净增约 18 行，**生产模块一字不改**。
+
+**这条也解释了前两次为什么白修**：R44 曾经在 `verify_document_receipt:1463` 从入参 `expected_missing` 拼出覆盖 finding 来维持 3c 假绿——正是 `astra-r44` 的 P2-1；P2-1 一删，3b/3c 同步露出旧断言耦合。
+
+**R44f 已派**（agy `gemini-4-neon-high`，作业 `pwsh-db87ad97be344038`）：`prompt-r44f.md`，只改测试一处，C-1…C-6 落 `run/r44/51`–`56`，写 `report-r44.md` 并**如实标注自评审待评**（codex 额度 19:25 恢复，评审由督导用 `gpt-6.2-astra` 只读补，落 `astra-r44f.md`）。
