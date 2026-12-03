@@ -133,27 +133,23 @@ def resolve_cross_drawing_pins(
     extra: list[dict[str, Any]] = []
     for drawing_id, explicit_rev in targets:
         revision = explicit_rev
-        if revision is None:
-            try:
-                latest = session.latest_revision("drawing", drawing_id)
-            except review_store.StoreError as exc:
-                findings.append(review_schema.finding("E_REVIEW_RECORD_STALE", exc.path, f"跨图依赖 {drawing_id} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
-                continue
-            if latest is None:
-                findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} 没有已注册版本：目标版本不可核"))
-                continue
-            declared_pin = declared.get(drawing_id)
-            if declared_pin is not None:
-                try:
-                    extra.append({"kind": "drawing", "id": drawing_id, "rev": declared_pin["rev"], "hash": session.registered_content_hash_for("drawing", drawing_id, declared_pin["rev"])})
-                    continue
-                except review_store.StoreError:
-                    pass
-            revision = latest
         try:
-            extra.append({"kind": "drawing", "id": drawing_id, "rev": revision, "hash": session.registered_content_hash_for("drawing", drawing_id, revision)})
+            revs = session.registered_revisions("drawing", drawing_id)
+            if revision is None:
+                if not revs:
+                    findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} 没有已注册版本：目标版本不可核"))
+                    continue
+                declared_pin = declared.get(drawing_id)
+                revision = declared_pin["rev"] if (declared_pin is not None and declared_pin["rev"] in revs) else max(revs)
+            elif revision not in revs and review_store.ledger_hash_from_events(session.events(), "drawing", drawing_id, revision) is None:
+                findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} rev{revision} 未注册：必需上游 pin 无法确定"))
+                continue
+            digest = session.registered_content_hash_for("drawing", drawing_id, revision)
         except review_store.StoreError as exc:
-            findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} rev{revision} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
+            label = f"{drawing_id} rev{revision}" if revision is not None else drawing_id
+            findings.append(review_schema.finding("E_REVIEW_RECORD_STALE", exc.path, f"跨图依赖 {label} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
+            continue
+        extra.append({"kind": "drawing", "id": drawing_id, "rev": revision, "hash": digest})
     return extra
 
 
@@ -164,8 +160,8 @@ def _valid_artifact_for_key(artifact: Any) -> bool:
 
 def check_evidence_shards(shards: Any, ref: Mapping[str, Any], artifact: Mapping[str, Any] | None = None) -> Rejected | None:
     count = ref.get("shard_count")
-    if not isinstance(shards, list) or not is_int(count) or len(shards) != count:
-        return Rejected("/input/doc_receipt/evidence_shards", "证据分片数量与主报告绑定不一致")
+    if not isinstance(shards, list) or not is_int(count) or count < 1 or len(shards) != count:
+        return Rejected("/input/doc_receipt/evidence_shards", "证据分片数量非法或与主报告绑定不一致")
     digests: list[str] = []
     use_exact = _valid_artifact_for_key(artifact)
     for idx, row in enumerate(shards):
@@ -249,20 +245,27 @@ def _index_pins(pins):
     return indexed if len(indexed) == len(pins) else None
 
 
-def _check_upstream_lines(upstream_lines: Any, expected_paths: set[str], evidence: MaterialEvidence) -> Rejected | None:
+def check_upstream_lines(
+    upstream_lines: Any, expected_paths: set[str],
+    expected_excerpts: Mapping[str, Sequence[tuple[Any, Any]]] | None = None,
+    snapshots: Mapping[str, VerifiedSnapshot] | None = None,
+) -> Rejected | None:
     base = "/input/doc_receipt/upstream_lines"
     if not isinstance(upstream_lines, Mapping) or upstream_lines.keys() != expected_paths:
         return Rejected(base, "收据上游展示清单的路径集合与已验材料不一致")
+    snaps = snapshots or {}
     for path in sorted(upstream_lines):
         rows = upstream_lines[path]
-        snap = evidence.snapshots.get(path)
+        snap = snaps.get(path)
         max_line = len(snap.text.splitlines()) if snap is not None else None
         if (not isinstance(rows, list) or not rows
                 or any(not is_int(ln) or ln < 1 or (max_line is not None and ln > max_line) for ln in rows)
                 or any(prev >= curr for prev, curr in zip(rows, rows[1:]))):
             return Rejected(f"{base}/{path}", f"上游 {path} 展示行号必须是严格递增的正整数列表")
-        if evidence.upstream_excerpts is not None and rows != [ln for ln, _ in evidence.upstream_excerpts.get(path, ())]:
-            return Rejected(f"{base}/{path}", f"上游 {path} 展示行号与权威材料重算不一致")
+        if expected_excerpts is not None:
+            auth = [ln for ln, _ in expected_excerpts.get(path, ())]
+            if any(not is_int(ln) or ln < 1 for ln in auth) or rows != sorted(auth):
+                return Rejected(f"{base}/{path}", f"上游 {path} 展示行号与权威材料重算不一致")
     return None
 
 
@@ -300,7 +303,7 @@ def _check_materials(report_input, receipt, execution, artifact, evidence, expec
         return Rejected("/input/pins", "收据、主报告或调用方 pins 与权威 pins 的内容或顺序不一致")
     if report_input.get("materials") != paths or (expected_materials is not None and expected_materials != paths):
         return Rejected("/input/materials", "主报告或调用方 materials 与权威路径→原文 SHA 映射不一致")
-    if rejection := _check_upstream_lines(receipt.get("upstream_lines"), paths.keys() - {artifact["path"]}, evidence):
+    if rejection := check_upstream_lines(receipt.get("upstream_lines"), paths.keys() - {artifact["path"]}, evidence.upstream_excerpts, evidence.snapshots):
         return rejection
     return tuple(sorted(paths.items()))
 
