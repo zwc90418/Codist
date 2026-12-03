@@ -5,7 +5,7 @@
 不新增语义、不改判据。
 
 先读：`dispatch/DRW-0056/T02/investigation-r42-result.md` §3（退役清单）、§5 第 3 行（本步的行数与验收）、
-§6（最可能误杀的报告）。当前树：HEAD `45cbfeab`，工作树应干净。
+§6（最可能误杀的报告）。当前树：HEAD `2ab9d3d6`（R46 已修 3 条 P1 + 1 条 P2），工作树应干净。
 
 ## 0. 环境
 
@@ -31,9 +31,9 @@ $env:PYTHONPATH='F:\codist\src'
 
 | 文件 | 现 | 硬顶 | 本轮要求 |
 |---|---|---|---|
-| `review_checks.py` | 1804 | **1817** | 净增 ≤0（目标 −5～−15） |
-| `doc_materials.py` | **400** | 400 | **Δ0**；若去重后需要加行，把逻辑搬去 `doc_receipt_binding`，不许挤 |
-| `doc_receipt_binding.py` | 307 | 400 | 可承接搬入 |
+| `review_checks.py` | **1814** | **1817** | **只剩 3 行**：本轮必须净减（目标 −5～−15），任何新增都要先用删除抵扣 |
+| `doc_receipt_binding.py` | **392** | 400 | 只剩 8 行；可承接搬入，但先算清楚 |
+| `doc_materials.py` | 375 | 400 | +25 余量；R46 已搬出 27 行 |
 | `doc_facts.py` | 391 | 400 | +0～+5（必需种类规则集中到这里） |
 | `doc_delta.py` | 369 | 400 | Δ0 或净减 |
 | `doc_snapshot.py` | 370 | 400 | Δ0 |
@@ -43,7 +43,7 @@ $env:PYTHONPATH='F:\codist\src'
 
 | # | 命令 | 判据 | 证据 |
 |---|---|---|---|
-| C-1 | `-m unittest tests.test_doc_review_run` | 43 OK（若新增断言则 ≥44） | `run/r45/01-doc.out` |
+| C-1 | `-m unittest tests.test_doc_review_run` | 47 OK（本轮若新增断言则 ≥48） | `run/r45/01-doc.out` |
 | C-2 | `-m unittest tests.test_m6_review` | 66 OK | `run/r45/02-m6.out` |
 | C-3 | `-m unittest tests.test_review_channel tests.test_review_run_path tests.test_milestones tests.test_review_model tests.test_milestones_confirm` | 93 OK | `run/r45/03-regression.out` |
 | C-4 | `-m codist.arch check arch/ARCH-0001.md --root .` | exit 0（两条预期告警） | `run/r45/04-arch.out` |

@@ -2991,3 +2991,22 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 **为什么单独开一轮而不是并进 R45**：这四条与第 3 步碰同一批函数（`_replay_upstream_lines` / `_verify_prior_node` / `document_receipt_inputs`）；先修小口子再动结构，评审对象才干净。
 
 **R46 已派**：`prompt-r46.md`，agy `gemini-4-neon-high`，作业 `pwsh-7eae4494f95a40e7`。四条逐条**先红后绿**（`run/r46/10`–`13`），C-1…C-6 落 `run/r46/01`–`06`。预算警示：`review_checks` 只剩 13 行余量，`doc_materials`/`doc_review` 已 400 顶死（只许搬、不许挤）。
+
+## 2026-12-03T16:35 R46 收敛（47/66/93 全绿，我复跑）→ 已提交 → 派 R45 第 3 步
+
+**R46 结果**（agy `gemini-4-neon-high`，作业 `pwsh-7eae4494f95a40e7`，`report-r46.md` 11813 B）
+
+| 修复 | 落地 |
+|---|---|
+| P1-1 `upstream_lines` | 逐项校验严格递增正整数，优先与权威派生行精确比较 → 非法展示行在**签发前**被拒，不再先签发再读 `.raw`、不再被记成 `missing_snapshot` |
+| P1-2 证据分片 | 逐项校验 `path`/`sha256`/字节长度，拒因定位到 `/input/doc_receipt/evidence_shards/{i}` |
+| P1-3 `StoreError` | 在共用跨图取证边界统一转换（保留对象路径），执行与非执行两条重放路径都覆盖；`doc_materials` 相应搬出 27 行 |
+| P2-1 `attempt_count` | 必须等于 `len(exits)`（非布尔整数） |
+
+**我独立复跑**：`test_doc_review_run` **47 OK**（43 + 4 新用例）、`test_m6_review` **66 OK**、五组回归 **93 OK**、`arch check` exit 0、`git diff --check` 0。行数：392/1814/**375**/400/369/370/391。
+
+**预算告急（必须记）**：`review_checks` **1814/1817（只剩 3 行）**、`doc_receipt_binding` **392/400（8 行）**、`doc_review` 400 顶死。R45 是“去重/删重复派生”，正好用来把这几行挣回来，所以第 3 步必须**净减**。
+
+**已提交** `2ab9d3d6`（WIP 未受理）。
+
+**R45 已派**：`prompt-r45.md`（预算表已按当前实测更新），agy `gemini-4-neon-high`，作业 `pwsh-e16fa1927b584703`。五项目标：`_replay_upstream_lines`/`_verify_prior_node` 的二次求值、字典 reader 回灌残留、`document_receipt_inputs` 的收据兜底取 pins、`_check_prior_inputs` 的 `node is None and not findings` 缺件推断、`doc_delta` 的自报清单建字典。C-1…C-6 落 `run/r45/`。
