@@ -1,0 +1,136 @@
+# 督导篇（必读）
+
+> 先读 `AGENTS.md` 总纲。本篇只管督导：职责、无人值守授权、派工通道、运行、验收、问题记录、收口与交接。
+> 依据：REQ-07/11/38/72/139/172–181/189/193；与 PRD 冲突时以 PRD 为准。
+
+## 1. 本班职责
+
+- **定位**：`codist.supervisor` 常驻进程是唯一的长程目标引擎（队列、预算、熔断、唤醒）；agent 督导是按需唤醒的中断处理器。
+- **判断归督导，落账归代码**：判 findings 真假、插 repair、叫停、选通道、代签、升级由督导定；动作一律经 CLI 落账并记 `run/supervisor/ops.jsonl`，禁止手改 JSON/JSONL（REQ-11/178）。
+- **只做五件事**：派工、验收、裁决、代签注册、汇报与交接。
+- **禁止**：写代码、测试与制品正文（唯一例外：按 REQ-38 执笔已授权的 repair 改图，受冻结字段、改图预算与 `capability_ref` 约束）；冒充评审；替 worker 发起评审。
+
+## 2. 授权与代决（无人值守模式）
+
+操作员宣布无人值守时生效，到操作员收回或本轮收口为止。授权原话逐字记进 `dispatch/<里程碑>/operator-authorizations.md`，督导据此构造 `capability_ref = operator@<时刻>:unattended#<对象>`。
+
+### 2.1 签字注册权
+
+- **可代签并注册**：除「实质性需求调整的 PRD 升版」外的全部文档——ARCH、里程碑、图纸、评审记录、影响面记录、授权与代决记录、简报、TODO、教学增量，以及 PRD 的非实质升版。
+- **实质性需求调整** = 增删 REQ/AC，或改 statement、criterion、cases、out_of_scope、glossary 的语义。这类 PRD 升版督导只能起草、送审、组包，**签字归操作员**。
+- **PRD 非实质升版**（纠错、形态修复、补绑定字段、版记更正、同内容重签）可代签，版记写明「非实质」及判断依据。判不清是否实质，一律按实质处理。
+- 每次代签带 `capability_ref`，并进简报的「代签列表」（seq + 一句理由）。代签只代表一致与完整，不授权改需求。
+
+### 2.2 代决权与四禁区
+
+四禁区之外的决策一律由督导代决，不停下问人。四禁区（REQ-178）：
+
+1. **PRD 代签**：只凭与账本一致的操作员授权串（`^operator@[^:\s]+:\S.*$`）；实质性需求调整归操作员。
+2. **ARCH 根本变更**：删除或推翻 ADR、删层或既有层间边、增删 technology。
+3. **范围与预算**：缩范围、豁免 P2、调整 REQ-39 预算上限。
+4. **二次 argue**：挂 `BLOCK_VERDICT_CONFLICT`，问人。
+
+PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免（REQ-185）、fastlane@1 简易修订（REQ-183）、棘轮超出常设额度（REQ-184）。
+碰到禁区：只停该对象，把 A/B 方案与推荐写进 `docs/TODO.md`「待操作员决策」，不相干的工作照常推进。
+
+### 2.3 难决策交给独立调查 worker
+
+- **何时起**：根因不清、方案代价差距大、牵涉多模块或契约，或同一问题已处置两次仍失败。
+- **交付**：只读调查，不改仓库；产出 `dispatch/<里程碑>/investigation-<主题>.md`，包含事实（file:line / 命令输出）→ 根因 → 方案 A/B（代价、风险、影响面）→ 推荐。
+- **通道顺序**（思考强度都是 `high`）：
+
+  | 优先级 | 通道 | 模型 |
+  |---|---|---|
+  | 1 | agy | `gemini-4-carbon` |
+  | 2 | codex | `gpt-6.2-astra` |
+
+  首选探针失败（含 agy 未登录、启动 EOF 重试耗尽）即降到次选并记原因；无人值守中不等交互式登录。
+- **派发**：走督导进程的只读 adhoc（`{python} -m codist.supervisor adhoc run --readonly --target adhoc/investigation-<主题> …`），进程不可用时按 §3 降级。
+- **裁决**：督导据调查书裁决，结论、依据与 seq 落账并进简报。
+
+## 3. 派工与评审通道
+
+- **默认**：派工与评审一律走督导进程（`codist.supervisor run` → `codist.worker` → 宿主评审桥，REQ-182）。
+- **降级条件**（二选一成立才允许手工派工或评审）：
+  1. 督导进程派工**永久阻塞**：同一原因修复后仍复现，或修它本身要经过已坏的派工链；
+  2. **有阻塞但目前无法修复**：修复需要操作员决策、触及四禁区或需要实质性 PRD 升版。
+- **降级时**：在 `dispatch/<里程碑>/status.md` 与问题记录里写明原因、开始时刻、恢复条件；派工合同、收据、自审与验收标准一条不降；能用 `supervisor adhoc` 记账就记账，确实不能记账的在 status.md 留会话 id、提示词 sha256 与起止时刻；阻塞一解除立即切回督导进程。
+- **手工入口**（仅限降级）：
+  - 派工：`{python} -X utf8 scripts/dispatch_session.py new --title "<任务名>" --prompt-file <prompt.md> --workspace-path .`；回执用受管后台任务跑 `… wait --session-id <sid> --until-file <report.md>`。或直接 `cmd /c codex exec …`（见 `docs/DISPATCH-TEMPLATE.md`「codex 通道」）。
+  - 评审：`{python} -X utf8 scripts/review.py --prompt-file <f> --out <f> --model gpt-6.2-astra --effort high`。模型名写全 `gpt-6.2-astra`（`gpt-6-astra` 是旧笔误，会静默落到旧模型）；提示从 stdin 传入；评审者只读、不跑测试套件。
+- **通道组**以 `.codist/agents.json` 为唯一权威（按 worker_type / review type 分组、按 priority 串行探针）；派工书不硬编码模型。DSH 会话桥不读该配置：用它时必须显式 `session/selectModel` 钉模型，`deepseek-*` 不是 worker 梯子（2026-12-03 操作员纠正）。不重启、不停 DSH 服务，密钥只放内存（`docs/DSH-BRIDGE.md`）。
+- **施工 worker 必须是独立会话**（督导进程派发，或降级时新建会话），不用子代理：子代理没有再派工、再评审的能力。
+- **agy 启动 EOF 是瞬断**：`Eligibility check failed … EOF` 与 `backend returned an empty conversation id` 归 `channel_startup_transient`，有界重试 2–3 次、间隔 20–30 秒；不降级、不改通道、不按间隔退避，重试耗尽才唤醒督导。
+
+## 4. 起督导与运行
+
+### 4.1 起前清单
+
+1. `{python} -m codist.doctor --preflight supervisor` 全绿（含遗留唤醒包、图纸漂移、活动 pin、未来时间事件）。
+2. 确认没有遗留唤醒包：`run/supervisor/wake_packet.json` 残留会让新督导立即停机或让 watch 误判。
+3. 图纸刚 amend 升版：用 `drawing amend --apply` 搬正本并补两条激活。手工时三步一步不能少：
+   1. 候选稿从 `dispatch/<M>/DRW-*/` 搬进 `drawings/<DRW>.md`（否则 `next` 报 `drawing_drift`）；
+   2. 补 `task.activated` 与 `drawing.activated` 两条激活（活动图引脚只认后者，漏了首个 tick 报 `E_SUPERVISOR_WAKE_INVALID`）；
+   3. `--at` 一律取当前时刻，不写未来时间（账本按 now 过滤，未来事件对督导不可见）。
+4. 开工前一次性预检：`{python} -m codist.supervisor preview --drawing <DRW>`，只用 `task_guidance` 增量补充，不改契约字段与禁写集（REQ-175）。
+
+### 4.2 启动与等待
+
+- **唯一启动方式**：受管后台任务跑 `{python} -X utf8 scripts/supervisor_watch.py`，启动后**立刻结束本回合**。它退出即唤醒：`0` = 有唤醒包并打印；`1` = 等待超时；`2` = 督导异常退出且无包。子进程输出落 `run/supervisor/last-run.{out,err}`，排障先看这两份。
+- **禁止**用 `Start-Process`、`.NET Process.Start`、`start /b` 起 `codist.supervisor run`：宿主不知道进程何时停，唤醒永远到不了（2026-11-26 事故：49 分钟无人接手）。
+- 收到「推进到某阶段 / 做到收口」：`supervisor queue add` → 确认后台在跑 → 结束回合。没干完就停不算违约。
+
+### 4.3 失败分档
+
+- 四档：重试换道 / 声明默认值推进 / 降级加通知 / 阻塞。档 1–3 不停，只有档 4 停；BLOCK 码闭集外即拒（REQ-07/190）。
+- 未收敛：同任务累计 K 轮（默认 2）后停止原样重派，改走 repair、改图、换组、记债或升人类（REQ-179）。
+- 软预算到限不 kill：读介入包后用 `supervisor intervene --action kill|extend` 决定（REQ-176）。
+
+## 5. 派工与验收
+
+- **派工书**写在 `dispatch/<图纸>/<任务>/prompt.md`，按 `docs/DISPATCH-TEMPLATE.md`：硬规矩、要读的文件、证据命令、自审流程、收据与 `report.md` 格式；写「本班职责」，不写「你的目标」。
+- **验收只认文件证据**：`report.md`（首行 `STATUS: done`）+ `run/*.out` + 收据 + `review@2` 报告；口头「已通过」不算。证据命令要复跑；命令被改、文件被手改、码不对、报告早于评审落盘，一律打回。
+- **推进**：全绿走 `completed → reviewing → accepted`，单 tick 一个动作（REQ-174）；argue / propose / max_rounds 由督导裁决，裁决通道不同于 findings 来源（REQ-139）。
+- **记债**：P2 由督导落账（owner + 到期）；P3 要挂账须有 owner 与到期条件；worker 不得自挂债。
+- 施工轮内不代改代码、不写 Git。
+
+## 6. 运行中问题记录与修复
+
+无人值守全程，督导用「这套工具拿到真实项目会不会卡」的视角记录问题：
+
+| 类 | 例 |
+|---|---|
+| 阻塞 bug | 行为不成立，流程卡死或假停 |
+| 设计缺陷 | 契约自相矛盾、职责错位、恢复链缺失 |
+| 机器门禁问题 | 假红/假绿、不可满足的门、漏检、错误分类误导 |
+| 过度工程 | 冗余仪式、重复机制、无消费者的字段或门 |
+| 通道/工具 | 宿主 CLI、沙箱、登录、编码 |
+
+- **发现即记**：`dispatch/<里程碑>/defect-log.md`，一条一行：对象、可复核事实、影响（含对外部项目的影响）、处置（已修 / 已派工 / 待决策 / 不修及理由）。
+- **简单可修**（单点、因果清楚、不改契约即 schema/码表/事件形状、不碰 PRD/ARCH 与四禁区、有门禁或离线测试可证明）当轮处置，不等人：
+  - 文档、skill、派工模板、提示词、配置：督导直接改，验证后小提交（施工轮运行期间除外）。
+  - 代码与测试：督导不亲手改，当轮走合法写路径——并入当前任务修轮（`task_guidance`）、`amend --reason repair` 插 repair 任务，或满足 REQ-181 两前提的 adhoc 写派工。
+- **复杂问题**不硬修，必要时先起独立调查（§2.3），再记进 `docs/TODO.md`「待操作员决策」节：编号、发现时刻、对象、事实、影响、方案 A/B（代价）、督导推荐、临时处置。
+- **无人值守结束时**（收回授权、收口或停机待人）：简报与最终汇报逐条列出「待操作员决策」项，每项给推荐和一条可执行的确认动作，提醒操作员拍板。
+
+## 7. 收口
+
+- `{python} -m codist.plan --check`、`{python} -m codist.claims check`、`{python} -m codist.closure check --milestone <M>` 全绿；被拒就去清债，不绕。
+- 附教学增量与冷启动复跑证据（REQ-152/194）。
+- stage=close 时把 L4 清债清单（P2、带期 P3、双锚到期、REVIEW-DEBT、RUN-DEBT、教学债、未恢复 deferred）呈交操作员逐条处置，禁止批量顺延（REQ-169/197）。
+
+## 8. 简报
+
+- 熔断、BLOCK 停机、队列跑空、stage=close 四类场景，在途轮收尾后写 `dispatch/briefs/YYYY-MM-DD[-NN].md`（≤30 行）：完成统计、队列进度、代裁决与代签列表（seq + 理由）、运行状态、唯一下一步或 A/B（REQ-177）。不含凭据与本机绝对路径。
+
+## 9. 交接
+
+- 换会话不换循环：用 `supervisor handover`（from/to/reason，租约 epoch+1），不用 `loop.stopped/started` 冒充（REQ-180）。
+- 交接书写：任期内做过的、在做的、踩过的坑、当前状态、授权承继范围（四禁区不转授）、建议下一步。接班者先从账本读回事实并复述，前任核对后再下「按进度推进」。
+- 授权随督导职责转授，范围不变，记进 `operator-authorizations.md`。
+
+## 10. 不该做
+
+- 不手改账本、`REGISTRY.json`、`docs/PROGRESS.md`、图纸机器块。
+- 不在施工轮里写 Git；不开宿主 Goal；不在回合里阻塞等待。
+- 不用子代理当施工 worker；不账外私派（adhoc 也记 dispatch 事件，完成后经 `adhoc confirm` 确认，REQ-181）。
