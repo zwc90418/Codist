@@ -6,7 +6,7 @@ import re
 from dataclasses import InitVar, dataclass
 from typing import Any, Mapping, Sequence
 
-from . import review_schema
+from . import doc_materials, review_schema, review_store
 from .canonical import canonical_bytes, sha256_hex
 from .doc_delta import ART_KEYS, explicit_pin_problem, is_hex64, is_int
 from .doc_materials import VerifiedSnapshot
@@ -31,6 +31,10 @@ def evidence_root(artifact: Mapping[str, Any]) -> str:
 
 def snapshot_key(artifact: Mapping[str, Any]) -> str:
     return f"{evidence_root(artifact)}/snapshots/{artifact['sha256']}.raw"
+
+
+def evidence_shard_key(artifact: Mapping[str, Any], index: int, digest: str) -> str:
+    return f"{evidence_root(artifact)}/shards/shard-{index:03d}.{digest}.json"
 
 
 def json_key_matches(path: Any, role: str, digest: Any) -> bool:
@@ -61,6 +65,7 @@ class MaterialEvidence:
     snapshots: Mapping[str, VerifiedSnapshot]
     error: str = ""
     error_path: str = _MATERIAL_PATH
+    upstream_lines: Mapping[str, list[int]] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,12 +111,74 @@ def check_content_shards(shards: Any, size: int, raw: bytes | None) -> str:
     return "" if cursor == size else f"正文分片总字节 {cursor} != {size}"
 
 
-def check_evidence_shards(shards: Any, ref: Mapping[str, Any]) -> Rejected | None:
+def expected_upstream_lines(
+    pins: Sequence[Mapping[str, Any]], scope: Mapping[str, Any], block: Mapping[str, Any],
+    snapshots: Mapping[str, VerifiedSnapshot],
+) -> dict[str, list[int]]:
+    checked = {(snap.kind, snap.artifact_id, snap.rev): snap for snap in snapshots.values()}
+    _, excerpts, _ = doc_materials.upstream_material_excerpts(None, pins, scope, block, checked=checked)
+    return {path: sorted(line for line, _ in rows) for path, rows in excerpts.items()}
+
+
+def resolve_cross_drawing_pins(
+    session: Any, targets: Sequence[tuple[str, int | None]], declared_pins: Any, findings: list[dict[str, str]],
+) -> list[dict[str, Any]]:
+    """跨图依赖的必需 pin：显式版本优先，否则取声明的已注册版本或最新版。"""
+    declared = {
+        pin["id"]: pin for pin in (declared_pins if isinstance(declared_pins, list) else ())
+        if isinstance(pin, Mapping) and pin.get("kind") == "drawing" and explicit_pin_problem(pin) is None
+    }
+    extra: list[dict[str, Any]] = []
+    for drawing_id, explicit_rev in targets:
+        revision = explicit_rev
+        if revision is None:
+            try:
+                latest = session.latest_revision("drawing", drawing_id)
+            except review_store.StoreError as exc:
+                findings.append(review_schema.finding("E_REVIEW_RECORD_STALE", exc.path, f"跨图依赖 {drawing_id} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
+                continue
+            if latest is None:
+                findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} 没有已注册版本：目标版本不可核"))
+                continue
+            declared_pin = declared.get(drawing_id)
+            if declared_pin is not None:
+                try:
+                    extra.append({"kind": "drawing", "id": drawing_id, "rev": declared_pin["rev"], "hash": session.registered_content_hash_for("drawing", drawing_id, declared_pin["rev"])})
+                    continue
+                except review_store.StoreError:
+                    pass
+            revision = latest
+        try:
+            extra.append({"kind": "drawing", "id": drawing_id, "rev": revision, "hash": session.registered_content_hash_for("drawing", drawing_id, revision)})
+        except review_store.StoreError as exc:
+            findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} rev{revision} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
+    return extra
+
+
+def _valid_artifact_for_key(artifact: Any) -> bool:
+    return (isinstance(artifact, Mapping) and isinstance(artifact.get("id"), str) and bool(artifact["id"])
+            and is_int(artifact.get("rev")) and artifact["rev"] >= 1 and is_hex64(artifact.get("sha256")))
+
+
+def check_evidence_shards(shards: Any, ref: Mapping[str, Any], artifact: Mapping[str, Any] | None = None) -> Rejected | None:
     count = ref.get("shard_count")
     if not isinstance(shards, list) or not is_int(count) or len(shards) != count:
         return Rejected("/input/doc_receipt/evidence_shards", "证据分片数量与主报告绑定不一致")
-    digests = [row.get("sha256") if isinstance(row, Mapping) else None for row in shards]
-    if not all(is_hex64(digest) for digest in digests) or sha256_hex(canonical_bytes(digests)) != ref.get("shards_sha256"):
+    digests: list[str] = []
+    use_exact = _valid_artifact_for_key(artifact)
+    for idx, row in enumerate(shards):
+        path = row.get("path") if isinstance(row, Mapping) else None
+        digest = row.get("sha256") if isinstance(row, Mapping) else None
+        size = row.get("bytes_len") if isinstance(row, Mapping) else None
+        if use_exact and isinstance(artifact, Mapping) and is_hex64(digest):
+            path_ok = path == evidence_shard_key(artifact, idx + 1, digest)
+        else:
+            path_ok = (isinstance(path, str) and bool(path) and json_key_matches(path, "shards", digest)
+                       and path.rsplit("/", 1)[-1] == f"shard-{idx + 1:03d}.{digest}.json")
+        if not path_ok or not is_hex64(digest) or not is_int(size) or size < 0:
+            return Rejected(f"/input/doc_receipt/evidence_shards/{idx}", f"证据分片 {idx} 的路径、摘要或字节长度非法")
+        digests.append(digest)
+    if sha256_hex(canonical_bytes(digests)) != ref.get("shards_sha256"):
         return Rejected("/input/doc_receipt/shards_sha256", "证据分片摘要非法或总哈希不一致")
     return None
 
@@ -180,6 +247,23 @@ def _index_pins(pins):
     return indexed if len(indexed) == len(pins) else None
 
 
+def _check_upstream_lines(upstream_lines: Any, expected_paths: set[str], evidence: MaterialEvidence) -> Rejected | None:
+    base = "/input/doc_receipt/upstream_lines"
+    if not isinstance(upstream_lines, Mapping) or upstream_lines.keys() != expected_paths:
+        return Rejected(base, "收据上游展示清单的路径集合与已验材料不一致")
+    for path in sorted(upstream_lines):
+        rows = upstream_lines[path]
+        snap = evidence.snapshots.get(path)
+        max_line = len(snap.text.splitlines()) if snap is not None else None
+        if (not isinstance(rows, list) or not rows
+                or any(not is_int(ln) or ln < 1 or (max_line is not None and ln > max_line) for ln in rows)
+                or any(prev >= curr for prev, curr in zip(rows, rows[1:]))):
+            return Rejected(f"{base}/{path}", f"上游 {path} 展示行号必须是严格递增的正整数列表")
+        if evidence.upstream_lines is not None and rows != evidence.upstream_lines.get(path):
+            return Rejected(f"{base}/{path}", f"上游 {path} 展示行号与权威材料重算不一致")
+    return None
+
+
 def _check_materials(report_input, receipt, execution, artifact, evidence, expected_pins, expected_materials) -> tuple[tuple[str, str], ...] | Rejected:
     rows = execution.get("upstream_materials")
     if not isinstance(rows, list):
@@ -216,9 +300,8 @@ def _check_materials(report_input, receipt, execution, artifact, evidence, expec
         return Rejected("/input/pins", "收据、主报告或调用方 pins 与权威 pins 的内容或顺序不一致")
     if report_input.get("materials") != paths or (expected_materials is not None and expected_materials != paths):
         return Rejected("/input/materials", "主报告或调用方 materials 与权威路径→原文 SHA 映射不一致")
-    upstream_lines = receipt.get("upstream_lines")
-    if not isinstance(upstream_lines, Mapping) or upstream_lines.keys() != paths.keys() - {artifact["path"]}:
-        return Rejected("/input/doc_receipt/upstream_lines", "收据上游展示清单的路径集合与已验材料不一致")
+    if rejection := _check_upstream_lines(receipt.get("upstream_lines"), paths.keys() - {artifact["path"]}, evidence):
+        return rejection
     return tuple(sorted(paths.items()))
 
 
@@ -290,6 +373,8 @@ def seal_prior_bytes(
     manifest = _answer_manifest(report, rec, host.author)
     if isinstance(manifest, Rejected):
         return manifest
+    if not is_int(ref.get("attempt_count")) or ref["attempt_count"] != len(ex["exits"]):
+        return Rejected("/input/doc_receipt/attempt_count", "主报告 attempt_count 与受信执行记录尝试次数不一致")
     if historical and (not isinstance(rec.get("verdict"), str) or rec["verdict"] not in review_schema.PASSING_CONCLUSIONS
                        or rec["verdict"] != report.get("conclusion")
                        or independence.get("declared") is not True or report["reviewer"].get("independence_declared") is not True):
@@ -297,7 +382,7 @@ def seal_prior_bytes(
     material_paths = _check_materials(report_input, rec, ex, identity, materials, expected_pins, expected_materials)
     if isinstance(material_paths, Rejected):
         return material_paths
-    if rejection := check_evidence_shards(rec.get("evidence_shards"), ref):
+    if rejection := check_evidence_shards(rec.get("evidence_shards"), ref, identity):
         return rejection
     path = snapshot_key(identity)
     snapshot = rec.get("snapshot")

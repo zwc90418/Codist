@@ -8,7 +8,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from . import doc_delta, doc_facts, drawing_parse, drawing_registry, review_schema, review_store
+from . import doc_delta, doc_facts, drawing_parse, drawing_registry, review_schema
 from .canonical import sha256_hex
 
 #: 各 kind 的机器块围栏（正文索引只认这些）。
@@ -370,31 +370,6 @@ def upstream_material_excerpts(session: Any, pins: Sequence[Mapping[str, Any]], 
         picked = [(index, line[:160]) for index, line in enumerate(lines, 1) if any(token in line for token in tokens)][:10]
         excerpts[snap.path] = picked or [(index, line[:160]) for index, line in enumerate(lines[:6], 1)]
     return materials, excerpts, snapshots
-
-def resolve_cross_drawing_pins(session: Any, targets: Sequence[tuple[str, int | None]], declared_pins: Any, findings: list[dict[str, str]]) -> list[dict[str, Any]]:
-    """跨图依赖的必需 pin：显式版本优先，否则取声明的已注册版本或最新版。"""
-    declared = {pin["id"]: pin for pin in (declared_pins if isinstance(declared_pins, list) else ()) if isinstance(pin, Mapping) and pin.get("kind") == "drawing" and doc_delta.explicit_pin_problem(pin) is None}
-    extra: list[dict[str, Any]] = []
-    for drawing_id, explicit_rev in targets:
-        revision = explicit_rev
-        if revision is None:
-            latest = session.latest_revision("drawing", drawing_id)
-            if latest is None:
-                findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} 没有已注册版本：目标版本不可核"))
-                continue
-            declared_pin = declared.get(drawing_id)
-            if declared_pin is not None:
-                try:
-                    extra.append({"kind": "drawing", "id": drawing_id, "rev": declared_pin["rev"], "hash": session.registered_content_hash_for("drawing", drawing_id, declared_pin["rev"])})
-                    continue
-                except review_store.StoreError:
-                    pass
-            revision = latest
-        try:
-            extra.append({"kind": "drawing", "id": drawing_id, "rev": revision, "hash": session.registered_content_hash_for("drawing", drawing_id, revision)})
-        except review_store.StoreError as exc:
-            findings.append(review_schema.finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {drawing_id} rev{revision} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
-    return extra
 
 #: 公开别名：调用方按 ``text_info`` 使用纯索引器。
 text_info = _text_info

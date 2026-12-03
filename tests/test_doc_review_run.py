@@ -7155,6 +7155,200 @@ class DocReviewRun(unittest.TestCase):
         self.assertNotIn(formal, res.files)
         self.assertIsNotNone(out.failure_report)
 
+    def _r46_arch_prior_fixture(self, name: str):
+        """带 PRD 上游的合法 baseline ARCH 包及其后续 rev2 候选（供 R46 P1-1/P1-2 复用）。"""
+        root = self._fresh_root(name)
+        reqs, acs = self._sample_reqs_acs()
+        prd_pin = self._register_prd(root, 1, reqs, acs)
+        path = "arch/ARCH-0001.md"
+        raw = self._write_doc(root, path, self._arch_md(1, prd_pin, ["REQ-01", "REQ-02"]))
+        inputs = review_checks.document_receipt_inputs(root, "arch", path, raw)
+        self.assertEqual(inputs["axes"]["mode"], "baseline")
+        rubric, lines = self._arch_rubric_payload()
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        for row in lines.values():
+            row["focus"].sort()
+        adapter, _, _ = self._doc_adapter(self._clear_items_ans(rubric, extra_cov={"lines": lines}))
+        bundle = doc_review.run_document_review(
+            inputs, raw, groups, self._probe_for(groups, 0), execute=adapter.execute,
+            request=channel_adapter.ExecRequest, author_channel=author,
+        )
+        self.assertTrue(bundle.ok, bundle.findings)
+        self.assertTrue(bundle.receipt["upstream_lines"])
+        self._register_arch(root, 1, prd_pin, ["REQ-01", "REQ-02"])
+        next_raw = self._write_doc(root, path, self._arch_md(2, prd_pin, ["REQ-01"]))
+        return root, path, next_raw, bundle, groups, author, adapter
+
+    def test_prior_invalid_upstream_lines_rejected_before_raw(self) -> None:
+        """R46 P1-1：前驱 upstream_lines 含 [0]/[2,1]/[] 或偏离权威行号时，缺 .raw 仍零签发、零读盘、零派发。"""
+        root, path, next_raw, bundle, groups, author, adapter = self._r46_arch_prior_fixture("r46_p11_upstream_lines")
+        raw_path = bundle.receipt["snapshot"]["path"]
+        prd_path = next(iter(bundle.receipt["upstream_lines"]))
+        authoritative_lines = list(bundle.receipt["upstream_lines"][prd_path])
+        wrong_authoritative = [1] if authoritative_lines != [1] else [1, 2]
+        original = review_checks.seal_prior_bytes
+        for label, bad_lines in (
+            ("zero", [0]),
+            ("non_increasing", [2, 1]),
+            ("empty", []),
+            ("mismatch_authoritative", wrong_authoritative),
+        ):
+            with self.subTest(variant=label):
+                report = json.loads(bundle.report_bytes)
+                ref = report["input"]["doc_receipt"]
+                files = dict(bundle.files)
+                del files[raw_path]
+                altered = json.loads(json.dumps(bundle.receipt))
+                altered["upstream_lines"][prd_path] = bad_lines
+                data = canonical.canonical_bytes(altered) + b"\n"
+                files[self._rebind_bundle_blob(ref, data)] = data
+                reads, seals, calls = [], [], []
+
+                def read(address):
+                    reads.append(address)
+                    return files[address]
+
+                def issue(*args, **kwargs):
+                    res = original(*args, **kwargs)
+                    if isinstance(res, review_checks.SealedBytes):
+                        seals.append(res.path)
+                    return res
+
+                def execute(group, request):
+                    calls.append(request)
+                    return adapter.execute(group, request)
+
+                with patch.object(review_checks, "seal_prior_bytes", issue):
+                    outcome = review_checks.document_receipt_inputs(
+                        root, "arch", path, next_raw, prior_report=report, prior_file_reader=read,
+                        prior_trusted_exec_sha256=self._exec_host(bundle, author)["trusted_exec_sha256"],
+                        prior_author_channel=author,
+                    )
+                    doc_review.run_document_review(
+                        outcome, next_raw, groups, self._probe_for(groups, 0), execute=execute,
+                        request=channel_adapter.ExecRequest, author_channel=author,
+                    )
+                paths = [f["path"] for f in outcome["prior_check"]["findings"]]
+                raw_reads = [addr for addr in reads if addr.endswith(".raw")]
+                self.assertEqual(
+                    (len(seals), len(raw_reads), len(calls), paths, outcome["prior_check"]["missing_snapshot"]),
+                    (0, 0, 0, [f"/input/doc_receipt/upstream_lines/{prd_path}"], False),
+                )
+                self.assertEqual(outcome["code"], "E_REVIEW_RECORD_STALE")
+
+    def test_prior_invalid_evidence_shard_entry_rejected_before_raw(self) -> None:
+        """R46 P1-2：前驱 evidence_shards[0] 删 path / 改错 path / 长度非整数，缺 .raw 仍三项零并定位到分片项。"""
+        root, path, next_raw, bundle, groups, author, adapter = self._r46_arch_prior_fixture("r46_p12_evidence_shards")
+        raw_path = bundle.receipt["snapshot"]["path"]
+        original = review_checks.seal_prior_bytes
+        for label, mutate in (
+            ("missing_path", lambda entry: entry.pop("path", None)),
+            ("wrong_path", lambda entry: entry.update({"path": entry["path"].replace("/shards/", "/other/")})),
+            ("wrong_shard_index_path", lambda entry: entry.update({"path": entry["path"].replace("shard-001.", "shard-002.")})),
+            ("non_int_bytes_len", lambda entry: entry.update({"bytes_len": "12"})),
+            ("bool_bytes_len", lambda entry: entry.update({"bytes_len": True})),
+            ("negative_bytes_len", lambda entry: entry.update({"bytes_len": -1})),
+        ):
+            with self.subTest(variant=label):
+                report = json.loads(bundle.report_bytes)
+                ref = report["input"]["doc_receipt"]
+                files = dict(bundle.files)
+                del files[raw_path]
+                altered = json.loads(json.dumps(bundle.receipt))
+                mutate(altered["evidence_shards"][0])
+                data = canonical.canonical_bytes(altered) + b"\n"
+                files[self._rebind_bundle_blob(ref, data)] = data
+                reads, seals, calls = [], [], []
+
+                def read(address):
+                    reads.append(address)
+                    return files[address]
+
+                def issue(*args, **kwargs):
+                    res = original(*args, **kwargs)
+                    if isinstance(res, review_checks.SealedBytes):
+                        seals.append(res.path)
+                    return res
+
+                def execute(group, request):
+                    calls.append(request)
+                    return adapter.execute(group, request)
+
+                with patch.object(review_checks, "seal_prior_bytes", issue):
+                    outcome = review_checks.document_receipt_inputs(
+                        root, "arch", path, next_raw, prior_report=report, prior_file_reader=read,
+                        prior_trusted_exec_sha256=self._exec_host(bundle, author)["trusted_exec_sha256"],
+                        prior_author_channel=author,
+                    )
+                    doc_review.run_document_review(
+                        outcome, next_raw, groups, self._probe_for(groups, 0), execute=execute,
+                        request=channel_adapter.ExecRequest, author_channel=author,
+                    )
+                paths = [f["path"] for f in outcome["prior_check"]["findings"]]
+                raw_reads = [addr for addr in reads if addr.endswith(".raw")]
+                self.assertEqual(
+                    (len(seals), len(raw_reads), len(calls), paths, outcome["prior_check"]["missing_snapshot"]),
+                    (0, 0, 0, ["/input/doc_receipt/evidence_shards/0"], False),
+                )
+                self.assertEqual(outcome["code"], "E_REVIEW_RECORD_STALE")
+
+    def test_replay_unreadable_cross_drawing_registry_both_modes(self) -> None:
+        """R46 P1-3：同一损坏图纸注册表在执行模式与非执行模式下均不外逸 StoreError，且同报 stale + /registry。"""
+        root, raw, inputs, bundle, host = self._r44c_drawing_bundle("r46_p13_cross_registry_both", cross=True)
+        exec_args = dict(root=root, raw=raw, file_reader=bundle.files.__getitem__, require_execution=True, **host)
+        no_exec_args = dict(root=root, raw=raw, file_reader=bundle.files.__getitem__, require_execution=False)
+        for mode_label, kwargs in (("execution", exec_args), ("non_execution", no_exec_args)):
+            with self.subTest(phase="intact", mode=mode_label):
+                intact = review_checks.verify_document_receipt(bundle.report, inputs["artifact"], inputs["scope"], **kwargs)
+                self.assertTrue(intact["ok"], intact["findings"])
+        self._write_doc(root, "drawings/REGISTRY.json", "{")
+        observed_paths: dict[str, list[str]] = {}
+        for mode_label, kwargs in (("execution", exec_args), ("non_execution", no_exec_args)):
+            with self.subTest(phase="corrupt_registry", mode=mode_label):
+                stale = review_checks.verify_document_receipt(bundle.report, inputs["artifact"], inputs["scope"], **kwargs)
+                self.assertFalse(stale["ok"])
+                self.assertEqual(stale["code"], "E_REVIEW_RECORD_STALE")
+                paths = [f["path"] for f in stale["findings"]]
+                self.assertEqual(paths, ["/registry"])
+                self.assertIn("REGISTRY.json", stale["findings"][0]["message"])
+                observed_paths[mode_label] = paths
+        self.assertEqual(observed_paths["execution"], observed_paths["non_execution"])
+
+    def test_replay_rejects_mismatched_attempt_count(self) -> None:
+        """R46 P2-1：主报告 attempt_count 与受信执行记录 len(exits) 矛盾或非整数（含布尔）时在签发前拒绝。"""
+        root, raw, inputs, bundle, host = self._r44c_drawing_bundle("r46_p21_attempt_count")
+        self.assertEqual(bundle.report["input"]["doc_receipt"]["attempt_count"], 1)
+        original = review_checks.seal_prior_bytes
+        for label, value in (("zero", 0), ("bool_true", True), ("missing", None)):
+            with self.subTest(variant=label):
+                report = json.loads(bundle.report_bytes)
+                ref = report["input"]["doc_receipt"]
+                if value is None:
+                    ref.pop("attempt_count", None)
+                else:
+                    ref["attempt_count"] = value
+                reads, seals = [], []
+
+                def read(address):
+                    reads.append(address)
+                    return bundle.files[address]
+
+                def issue(*args, **kwargs):
+                    res = original(*args, **kwargs)
+                    if isinstance(res, review_checks.SealedBytes):
+                        seals.append(res.path)
+                    return res
+
+                with patch.object(review_checks, "seal_prior_bytes", issue):
+                    outcome = review_checks.verify_document_receipt(
+                        report, inputs["artifact"], inputs["scope"], root=root, raw=raw, file_reader=read, **host,
+                    )
+                raw_reads = [addr for addr in reads if addr.endswith(".raw")]
+                self.assertFalse(outcome["ok"])
+                self.assertEqual(outcome["code"], "E_REVIEW_RECORD_STALE")
+                self.assertEqual([f["path"] for f in outcome["findings"]], ["/input/doc_receipt/attempt_count"])
+                self.assertEqual((len(seals), len(raw_reads)), (0, 0))
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

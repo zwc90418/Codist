@@ -18,7 +18,8 @@ from .doc_delta import (
 )
 from .doc_receipt_binding import (
     CheckedJSON, HostBinding, MaterialEvidence, Rejected, SealedBytes, check_evidence_shards,
-    REQUIRED_PIN_KINDS, check_content_shards, seal_prior_bytes,
+    REQUIRED_PIN_KINDS, check_content_shards, expected_upstream_lines, resolve_cross_drawing_pins,
+    seal_prior_bytes,
 )
 from .doc_snapshot import SnapshotSession, VerifiedSnapshot, open_operation
 from .ledger_store import Ledger
@@ -903,7 +904,7 @@ def _scope_and_pins(operation, kind: str, block: Mapping[str, Any], prev_block: 
     cross_pins, cross_ok = None, True
     if kind == "drawing":
         targets, cross_ok = slice_digest.drawing_cross_refs(block)
-        if cross_ok: cross_pins = doc_materials.resolve_cross_drawing_pins(operation, targets, declared_pins, findings)
+        if cross_ok: cross_pins = resolve_cross_drawing_pins(operation, targets, declared_pins, findings)
     if kind == "arch" and prd_block is None:
         pinned = block.get("prd")
         if isinstance(pinned, Mapping) and is_int(pinned.get("rev")):
@@ -1362,6 +1363,9 @@ def _replay_upstream_lines(report: Mapping[str, Any], receipt: Mapping[str, Any]
         kind, up_probs = str(expected_artifact.get("kind", "")), []
         prev_b = _snap_block(operation, kind, str(expected_artifact.get("id", "")), expected_artifact["rev"] - 1, role="doc") if (kind == "arch" and is_int(expected_artifact.get("rev")) and expected_artifact["rev"] > 1) else None
         _, auth_pins = _scope_and_pins(operation, kind, cur_block, prev_b, up_probs, declared_pins=rep_in.get("pins")) if (cur_block is not None and (kind != "milestones" or _check_milestones_shape(cur_block, up_probs))) else ({}, [])
+        if stale_probs := [item for item in up_probs if item.get("code") == "E_REVIEW_RECORD_STALE"]:
+            findings.extend(stale_probs)
+            return {}, {}, cur_block, auth_pins, {}
         if cur_block is None or receipt.get("pins") != auth_pins or rep_in.get("pins") != auth_pins: _stale(findings, "/input/pins", "收据或主报告 pins 与候选权威 pins 不一致")
         exp_mats, exp_excerpts, up_snaps = doc_materials.upstream_material_excerpts(operation, auth_pins, expected_scope, cur_block or {}, up_probs)
         exp_decl, full_mats = {m: sorted(ln for ln, _ in rows) for m, rows in exp_excerpts.items()}, {art_p: art_s, **exp_mats}
@@ -1374,17 +1378,17 @@ def _replay_upstream_lines(report: Mapping[str, Any], receipt: Mapping[str, Any]
         return {m: dict(rows) for m, rows in exp_ex.items()}, exp_ex, cur_block, list(expected_pins or (receipt.get("pins") if isinstance(receipt.get("pins"), list) else ())), {}
     if (isinstance(up_decl, Mapping) and up_decl) or (up_decl is not None and not isinstance(up_decl, Mapping)): _stale(findings, "/input/doc_receipt/upstream_lines", "收据声明了上游展示行但重放缺少会话或 upstream_excerpts")
     return {}, {}, cur_block, list(expected_pins or (receipt.get("pins") if isinstance(receipt.get("pins"), list) else ())), {}
-def _binding_materials(operation, kind, block, historical_pins=None):
+def _binding_materials(operation, kind, block, historical_pins=None, *, expected_scope=None, prev_block=None, derive_lines=True):
     """取证所需的整件快照，缺失时把原因交给签发器。"""
     if block is None:
         return MaterialEvidence(None, {})
     problems: list[dict[str, str]] = []
     try:
-        _, pins = _scope_and_pins(operation, kind, block, None, problems, declared_pins=historical_pins)
-    except review_store.StoreError as exc:
-        return MaterialEvidence(None, {}, exc.detail, exc.path)
+        derived_scope, pins = _scope_and_pins(operation, kind, block, prev_block, problems, declared_pins=historical_pins)
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
         return MaterialEvidence(None, {}, f"候选机器块无法确证 pins: {exc}")
+    if problems:
+        return MaterialEvidence(None, {}, problems[0]["message"], problems[0]["path"])
     snapshots = {}
     if operation is not None:
         for pin in pins:
@@ -1394,14 +1398,17 @@ def _binding_materials(operation, kind, block, historical_pins=None):
             problems.extend(errors)
             if snap is not None:
                 snapshots[snap.path] = snap
-    return MaterialEvidence(pins, snapshots, problems[0]["message"] if problems else "")
+    active_scope = expected_scope if isinstance(expected_scope, Mapping) else (derived_scope if derive_lines else None)
+    up_lines = expected_upstream_lines(pins, active_scope, block, snapshots) if (not problems and active_scope is not None and len(snapshots) == len(pins)) else None
+    return MaterialEvidence(pins, snapshots, problems[0]["message"] if problems else "", upstream_lines=up_lines)
 
 
 def _history_materials(operation, kind, aid, rev, artifact, raw):
-    problems: list[dict[str, str]] = []
+    problems, hist_scope, prev_block = [], None, None
     block = doc_snapshot.receipt_machine(kind, artifact.get("path"), raw)
     if kind == "milestones":
         plan = doc_facts.plan_projection(block) if block is not None and _check_milestones_shape(block, problems) else None
+        hist_scope = doc_facts.milestone_review_scope(block) if plan is not None else None
         event = doc_snapshot.milestone_confirmation(operation, rev, plan, problems, "/input/prior/artifact")
         if event is not None and isinstance(event.get("prd_id"), str) and is_int(event.get("prd_rev")):
             pid, prv = event["prd_id"], event["prd_rev"]
@@ -1425,6 +1432,8 @@ def _history_materials(operation, kind, aid, rev, artifact, raw):
             elif archive.raw is not None and raw is None:
                 block = doc_snapshot.receipt_machine(kind, artifact.get("path"), archive.raw)
                 _verify_prior_identity(operation, kind, artifact, rev, block, problems)
+        elif kind == "arch" and is_int(rev) and rev > 1:
+            prev_block = _snap_block(operation, kind, aid, rev - 1, role="doc")
     cross = None
     if kind == "drawing" and block is not None:
         targets, cross_ok = slice_digest.drawing_cross_refs(block)
@@ -1433,7 +1442,8 @@ def _history_materials(operation, kind, aid, rev, artifact, raw):
             _stale(problems, "/input/prior/pins", "前版跨图 pin 缺历史选版依据")
     if problems:
         return MaterialEvidence(None, {}, problems[0]["message"], problems[0]["path"])
-    return _binding_materials(operation, kind, block, cross)
+    derive_lines = (kind != "milestones" or hist_scope is not None) and (kind != "arch" or not is_int(rev) or rev <= 1 or prev_block is not None)
+    return _binding_materials(operation, kind, block, cross, expected_scope=hist_scope, prev_block=prev_block, derive_lines=derive_lines)
 
 
 def _facts_valid(kind: str, mode: str, stage: str, operation: Any, cur_block: Mapping[str, Any], auth_pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -> bool:
@@ -1459,7 +1469,7 @@ def verify_document_receipt(report: Any, expected_artifact: Mapping[str, Any], e
         if raw is None:
             return _replay_failure(_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt/raw", "执行重放必须提供经哈希校验的候选原文 raw"))
         block = doc_snapshot.receipt_machine(expected_artifact.get("kind"), expected_artifact.get("path"), raw)
-        materials = _binding_materials(store, expected_artifact.get("kind"), block)
+        materials = _binding_materials(store, expected_artifact.get("kind"), block, expected_scope=expected_scope)
         host = HostBinding(expected_artifact, trusted_exec_sha256, author_channel, raw)
         bound = _load_binding(report, file_reader, host, materials, expected_pins=expected_pins, expected_materials=expected_materials)
         if isinstance(bound, Rejected):
@@ -1520,7 +1530,7 @@ def _replay_document_receipt(report, receipt, expected_artifact, expected_scope,
         elif replay_facts is None: replay_facts = dict(f_obj["facts"])
         if replay_facts is not None and cur_block is not None and not _facts_valid(str(expected_artifact.get("kind", "")), str(report.get("mode", "")), str(report.get("stage", "")), store, cur_block, auth_pins, replay_facts): _stale(findings, "/input/doc_receipt/facts_file", "历史机器事实与候选对象或阶段口径不匹配")
     e_shards = receipt.get("evidence_shards")
-    if not require_execution and (rejection := check_evidence_shards(e_shards, ref)):
+    if not require_execution and (rejection := check_evidence_shards(e_shards, ref, expected_artifact)):
         _stale(findings, rejection.path, rejection.message)
         return done(empty, [], receipt, {})
     items, seen, shard_by_pair, ev_by_pair, ev_vis_by_pair, verified_cov, verified_inh, missing_inh, current_rows = [], set(), {}, {}, {}, {f: [] for f in review_schema.COVERAGE_FIELDS}, set(), set(), []
