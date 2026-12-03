@@ -23,7 +23,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from . import activation, channel_probe, cross_dispatch_prior, flow_model, ledger_core, ledger_store, worker_runtime
+from . import activation, channel_probe, flow_model, ledger_core, ledger_store, worker_runtime
 from .canonical import content_hash
 from .worker_runtime import DispatchError, check_axes, require_initiator, require_stage, single_artifact
 
@@ -749,41 +749,6 @@ def _execute(
     return OnceResult(spec.dispatch_id, "recorded", outcome.outcome,
                       0 if outcome.outcome == "returned" else 1, outcome.tier, budget.duration_s,
                       raw.output if dry_run else None)
-
-
-class _CodedDispatchError(DispatchError):
-    """DispatchError subclass carrying a structured error code for machine callers."""
-
-    def __init__(self, kind: str, detail: str, *, code: str | None = None) -> None:
-        self.code = code
-        super().__init__(kind, detail)
-
-
-def select_cross_dispatch_prior(
-    root: str | Path,
-    task: str,
-    *,
-    dispatch_id: str | None = None,
-    artifact: str | None = None,
-    prior_review: str | None = None,
-    prior: Mapping[str, Any] | None = None,
-    round_number: int | None = None,
-    persist: bool = False,
-) -> dict[str, Any] | None:
-    try:
-        return cross_dispatch_prior.select_prior(
-            root,
-            task,
-            dispatch_id=dispatch_id,
-            artifact=artifact,
-            prior_review=prior_review,
-            prior=prior,
-            round_number=round_number,
-            persist=persist,
-        )
-    except cross_dispatch_prior.PriorError as exc:
-        kind = "conflict" if exc.code == cross_dispatch_prior.STALE else "invalid_input"
-        raise _CodedDispatchError(kind, f"{exc.code}: {exc.detail}", code=exc.code) from exc
 
 
 class _ArgumentParser(argparse.ArgumentParser):
