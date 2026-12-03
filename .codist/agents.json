@@ -10,7 +10,7 @@
     "code": [
       {
         "channel": "codex",
-        "provider": "custom",
+        "provider": "openai",
         "model": "gpt-6.2-astra",
         "effort": "high",
         "timeout_s": 7200,
@@ -30,7 +30,7 @@
     "prd": [
       {
         "channel": "codex",
-        "provider": "custom",
+        "provider": "openai",
         "model": "gpt-6.2-astra",
         "effort": "high",
         "timeout_s": 7200,
@@ -51,7 +51,7 @@
       },
       {
         "channel": "codex",
-        "provider": "custom",
+        "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "high",
         "timeout_s": 7200,

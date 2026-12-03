@@ -1,5 +1,31 @@
 # 派工通道规则（督导须知）
 
+## 0. codex 供应商：官方账号登录（2026-12-03 起）
+
+操作员换掉了自定义供应商，codex 改用**官方账号登录**。影响三处：
+
+| 位置 | 旧 | 新 |
+|---|---|---|
+| `$env:CODEX_HOME` | — | `F:\_df_agent_home\codex`（`auth.json` 官方登录；`config.toml` 里**没有** `[model_providers.custom]`） |
+| `.codist/agents.json` 的 codex 组 | `"provider": "custom"` | **`"provider": "openai"`**（`channel_adapter` 会拼 `-c model_provider="openai"`，写 `custom` 现在必然失败） |
+| 手写 `codex exec` 命令 | 偶尔带 `-c model_provider=...` | **不要带**，走 `config.toml` 默认（官方） |
+
+模型清单来自官方 `models_cache.json`（11 个，均可 `low/medium/high/xhigh/max`，多数还有 `ultra`）：
+`gpt-6.2-sol`、`gpt-6.2-astra`、`gpt-6.1-terra`、`gpt-6.1-sol`、`gpt-6-astra`、`gpt-6-sol`、`gpt-6-luna`、
+`gpt-5.6-sol`、`gpt-5.6-terra`、`gpt-5.6-luna`、`gpt-reserve`、`codex-auto-review`。
+
+**连通性判据（2026-12-03 实测通过）**：
+
+```powershell
+$env:TEMP='F:\codist\.tmp'; $env:TMP='F:\codist\.tmp'
+'Reply with exactly: PROVIDER_OK. Do not use tools.' | cmd /c codex exec --skip-git-repo-check --ephemeral `
+  --model gpt-6.1-terra -c 'model_provider="openai"' -c 'model_reasoning_effort="low"' `
+  --sandbox read-only --cd F:\codist -
+# → PROVIDER_OK（exit 0；首次会 WebSocket 回退 HTTPS，可能等 1–2 分钟，属正常）
+```
+
+判据：**模型名不认识**先看 `models_cache.json` 有没有这个 slug；**连不上**先看是不是还在传 `model_provider="custom"`。
+
 ## 1. 梯子（唯一权威：`.codist/agents.json`）
 
 | 角色 | 首选（priority 1） | 次选（priority 2） |

@@ -82,6 +82,8 @@ Get-Content dispatch/<图纸>/<任务>/review-task-r1.md -Raw -Encoding UTF8 | c
 ```
 
 `--skip-git-repo-check` 不能省（仓库不在 codex trusted 列表时会直接失败）。
+**不要传 `-c model_provider=...`**：2026-12-03 起 codex 走官方账号登录，供应商由 `config.toml` 默认决定；
+项目内 `.codist/agents.json` 的 codex 组用 `"provider": "openai"`（旧值 `custom` 已失效）。
 P0/P1/P2 修完再复审一轮（`codex-r2.md`），P3 记录。
 
 ## 回执
