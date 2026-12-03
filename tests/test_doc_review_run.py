@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import contextlib
 import hashlib
+import inspect
 import io
 import json
 import os
@@ -8293,6 +8294,242 @@ class DocReviewRun(unittest.TestCase):
                 branch = prev_ifs[0]
                 lines = [branch.lineno, *(stmt.lineno for stmt in branch.body)]
                 self.assertEqual(len(lines), len(set(lines)), f"_verify_prior_node 的 if prev_node is None 仍挤在同一行: {lines}")
+
+    def test_r50_p11_f4_current_prior_source_membership_rejected_before_seal(self) -> None:
+        """R50 P1-1 (F4)：当前执行入口必须把已核前版集合传入 HostBinding，未注册 prior_source 在签发前被拒且零 .raw 读。"""
+        root = self._fresh_root("r50_p11_f4_current_prior_source")
+        reqs = [
+            {"req_id": "REQ-01", "statement": "r1", "acceptance": ["AC-01"]},
+            {"req_id": "REQ-02", "statement": "r2", "acceptance": ["AC-02"]},
+            {"req_id": "REQ-03", "statement": "r3", "acceptance": ["AC-03"]},
+        ]
+        acs = [{"ac_id": f"AC-0{i}", "statement": f"ac{i}"} for i in (1, 2, 3)]
+        p1, p2 = self._register_prd(root, 1, reqs[:1], acs[:1]), self._register_prd(root, 2, reqs[:2], acs[:2])
+        path = "arch/ARCH-0001.md"
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        rubric, lines = self._arch_rubric_payload()
+        for row in lines.values():
+            row["focus"].sort()
+        raw1 = self._write_doc(root, path, self._arch_md(1, p1, ["REQ-01"]))
+        in1 = review_checks.document_receipt_inputs(root, "arch", path, raw1)
+        adp1, _, _ = self._doc_adapter(self._clear_items_ans(rubric, extra_cov={"lines": lines}))
+        res1 = doc_review.run_document_review(in1, raw1, groups, self._probe_for(groups, 0), execute=adp1.execute, request=channel_adapter.ExecRequest, author_channel=author)
+        self.assertTrue(res1.ok, res1.findings)
+        self._register_arch(root, 1, p1, ["REQ-01"])
+        # 已注册前版仅 {1}；当前 rev3 为 delta（合法 prior_source 指向 rev1）
+        raw3 = self._write_doc(root, path, self._arch_md(3, p2, ["REQ-01", "REQ-02"]))
+        in3 = review_checks.document_receipt_inputs(
+            root, "arch", path, raw3, prior_report=res1.report, prior_file_reader=res1.files.__getitem__,
+            prior_trusted_exec_sha256=self._exec_host(res1, author)["trusted_exec_sha256"], prior_author_channel=author,
+        )
+        adp3, _, _ = self._doc_adapter(self._clear_items_ans(rubric, extra_cov={"lines": lines}))
+        res3 = doc_review.run_document_review(in3, raw3, groups, self._probe_for(groups, 0), execute=adp3.execute, request=channel_adapter.ExecRequest, author_channel=author)
+        self.assertTrue(res3.ok, res3.findings)
+        # 1) 合法对照：rev3 声明已注册来源 rev1 → 通过
+        ok_out = review_checks.verify_document_receipt(
+            res3.report, in3["artifact"], in3["scope"], file_reader=res3.files.__getitem__, raw=raw3,
+            root=root, trusted_exec_sha256=res3.report["input"]["doc_receipt"]["exec_sha256"], author_channel=author,
+        )
+        self.assertTrue(ok_out["ok"], ok_out["findings"])
+        # 2) 反例：receipt 与 exec 一致声明未注册来源 rev2（双合法 hex64），缺 .raw → 0 签发、0 读 .raw、/input/doc_receipt/prior_source/artifact_rev
+        bad_psrc = {**res3.receipt["prior_source"], "artifact_rev": 2}
+        rep, files, exec_sha = self._r49_rebind(
+            res3,
+            mutate_receipt=lambda r: r.update(prior_source=dict(bad_psrc)),
+            mutate_exec=lambda e: e.update(prior_source=dict(bad_psrc)),
+            drop_raw=True,
+        )
+        orig_seal = review_checks.seal_prior_bytes
+        for label, extra_kw in (("with_root_only_rev1", {"root": root}), ("without_store_empty_prev_revs", {})):
+            with self.subTest(case=label):
+                reads, seals = [], []
+                def _reader(addr, f=files):
+                    reads.append(addr)
+                    return f[addr]
+                def _issue(*a, **k):
+                    out = orig_seal(*a, **k)
+                    if isinstance(out, review_checks.SealedBytes):
+                        seals.append(out.path)
+                    return out
+                with patch.object(review_checks, "seal_prior_bytes", _issue):
+                    out = review_checks.verify_document_receipt(
+                        rep, in3["artifact"], in3["scope"], file_reader=_reader, raw=raw3,
+                        trusted_exec_sha256=exec_sha, author_channel=author, **extra_kw,
+                    )
+                self.assertFalse(out["ok"])
+                self.assertEqual((len(seals), [a for a in reads if a.endswith(".raw")]), (0, []))
+                self.assertEqual([f["path"] for f in out["findings"]], ["/input/doc_receipt/prior_source/artifact_rev"])
+
+    def test_r50_p12_f8_historical_milestones_upstream_lines_exact_before_seal(self) -> None:
+        """R50 P1-2 (F8)：删掉 derive_lines=False 捷径；历史里程碑签发前按受信 scope 精确推导 upstream_lines，不可确证即材料拒绝。"""
+        root = self._fresh_root("r50_p12_f8_hist_ms_upstream_lines")
+        reqs, acs = self._sample_reqs_acs()
+        p1 = self._register_prd(root, 1, reqs, acs)
+        a1 = self._register_arch(root, 1, p1, ["REQ-01", "REQ-02"])
+        ms_path = "docs/milestones.md"
+        ms_list1 = [
+            {"id": "M1", "title": "m1", "after": [], "from_state": "s0", "to_state": "s1", "req_refs": ["REQ-01"]},
+            {"id": "M2", "title": "m2", "after": ["M1"], "from_state": "s1", "to_state": "s2", "req_refs": ["REQ-02"]},
+        ]
+        ms_raw1 = self._write_doc(root, ms_path, self._milestones_md(p1, a1, ["REQ-01", "REQ-02"], ms_list=ms_list1))
+        ms_in1 = review_checks.document_receipt_inputs(root, "milestones", ms_path, ms_raw1)
+        self.assertTrue(ms_in1["ok"], ms_in1["findings"])
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        adp, _, _ = self._doc_adapter(self._clear_items_ans(self._milestones_baseline_rubric()))
+        res1 = doc_review.run_document_review(ms_in1, ms_raw1, groups, self._probe_for(groups, 0), execute=adp.execute, request=channel_adapter.ExecRequest, author_channel=author)
+        self.assertTrue(res1.ok, res1.findings)
+        plan1 = doc_facts.plan_projection(ms_in1["block"])
+        self._write_doc(root, "docs/plan.milestones.json", json.dumps(plan1, ensure_ascii=False, indent=2) + "\n")
+        Ledger(root).append(
+            "milestones.confirmed", {"role": "validator", "id": "codist.milestones"},
+            {"kind": "milestone", "id": "PLAN", "rev": 1},
+            {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a1), "milestone_count": 2, "requirement_count": 2,
+             "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan1))},
+            at="2026-12-01T11:05:00+08:00",
+        )
+        ms_raw2 = self._write_doc(root, ms_path, self._milestones_md(p1, a1, ["REQ-01", "REQ-02"], ms_list=[ms_list1[0], {**ms_list1[1], "title": "m2-v2"}]))
+        prd_mat = next(p for p in res1.receipt["upstream_lines"] if p.startswith("prd/"))
+        auth_lines = list(res1.receipt["upstream_lines"][prd_mat])
+        prd_total = len((root / prd_mat).read_text(encoding="utf-8").splitlines())
+        self.assertGreaterEqual(prd_total, 11)
+        eleven_lines = list(range(1, 12))
+        self.assertNotEqual(auth_lines, eleven_lines)
+        wrong_short = [1] if auth_lines != [1] else [2]
+        orig_seal = review_checks.seal_prior_bytes
+        # 1) 反例：收据 upstream_lines 改为 [1..11]（11 行合法递增）及短错行 [1]，不传 prior_artifact_raw 且删 .raw → 0 签发、0 读 .raw、missing_snapshot=False
+        for label, bad_lines in (("eleven_lines_1_to_11", eleven_lines), ("wrong_short_line", wrong_short)):
+            with self.subTest(case=label):
+                rep, files, exec_sha = self._r49_rebind(
+                    res1,
+                    mutate_receipt=lambda r, bl=bad_lines: r["upstream_lines"].update({prd_mat: bl}),
+                    drop_raw=True,
+                )
+                reads, seals = [], []
+                def _reader(addr, f=files):
+                    reads.append(addr)
+                    return f[addr]
+                def _issue(*a, **k):
+                    out = orig_seal(*a, **k)
+                    if isinstance(out, review_checks.SealedBytes):
+                        seals.append(out.path)
+                    return out
+                with patch.object(review_checks, "seal_prior_bytes", _issue):
+                    out = review_checks.document_receipt_inputs(
+                        root, "milestones", ms_path, ms_raw2, prior_report=rep, prior_file_reader=_reader,
+                        prior_trusted_exec_sha256=exec_sha, prior_author_channel=author,
+                    )
+                self.assertFalse(out["prior_check"]["ok"])
+                self.assertEqual((len(seals), [a for a in reads if a.endswith(".raw")], out["prior_check"]["missing_snapshot"]), (0, [], False))
+                self.assertEqual([f["path"] for f in out["prior_check"]["findings"]], [f"/input/doc_receipt/upstream_lines/{prd_mat}"])
+        # 2) 无法确证 scope（plan.milestones.json 已覆写且确认事件 requirement_count 与 PRD 不等、缺显式 raw）→ 0 签发、0 读 .raw、/input/prior/upstream_lines
+        root_unp = self._fresh_root("r50_p12_f8_unprovable_ms_scope")
+        p1u = self._register_prd(root_unp, 1, reqs, acs)
+        a1u = self._register_arch(root_unp, 1, p1u, ["REQ-01", "REQ-02"])
+        self._write_doc(root_unp, ms_path, ms_raw1.decode("utf-8"))
+        Ledger(root_unp).append(
+            "milestones.confirmed", {"role": "validator", "id": "codist.milestones"},
+            {"kind": "milestone", "id": "PLAN", "rev": 1},
+            {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a1u), "milestone_count": 2, "requirement_count": 1,
+             "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan1))},
+            at="2026-12-01T11:05:00+08:00",
+        )
+        no_raw = {k: v for k, v in res1.files.items() if not k.endswith(".raw")}
+        reads_u, seals_u = [], []
+        def _reader_u(addr):
+            reads_u.append(addr)
+            return no_raw[addr]
+        def _issue_u(*a, **k):
+            out = orig_seal(*a, **k)
+            if isinstance(out, review_checks.SealedBytes):
+                seals_u.append(out.path)
+            return out
+        with patch.object(review_checks, "seal_prior_bytes", _issue_u):
+            out_u = review_checks.document_receipt_inputs(
+                root_unp, "milestones", ms_path, ms_raw2, prior_report=res1.report, prior_file_reader=_reader_u,
+                prior_trusted_exec_sha256=res1.report["input"]["doc_receipt"]["exec_sha256"], prior_author_channel=author,
+            )
+        self.assertFalse(out_u["prior_check"]["ok"])
+        self.assertEqual((len(seals_u), [a for a in reads_u if a.endswith(".raw")], out_u["prior_check"]["missing_snapshot"]), (0, [], False))
+        self.assertEqual([f["path"] for f in out_u["prior_check"]["findings"]], ["/input/prior/upstream_lines"])
+        self.assertNotIn("derive_lines", inspect.signature(review_checks._binding_materials).parameters)
+
+    def test_r50_p13_derived_fields_tamper_rejected_in_verify_and_gates(self) -> None:
+        """R50 P1-3：brief、independence.note、summary.inherited_count 篡改在重放与 gates()['registration'] 均被拒。"""
+        root = self._fresh_root("r50_p13_derived_fields")
+        reqs, acs = self._sample_reqs_acs()
+        prd_path = "prd/PRD-0001.md"
+        raw_prd = self._write_doc(root, prd_path, self._prd_md(1, reqs, acs))
+        inputs = review_checks.document_receipt_inputs(root, "prd", prd_path, raw_prd)
+        self.assertTrue(inputs["ok"], inputs["findings"])
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        at = "2026-12-01T12:00:00+08:00"
+        adp, _, _ = self._doc_adapter(self._clear_items_ans(self._prd_baseline_rubric("REQ-01")))
+        bundle = doc_review.run_document_review(
+            inputs, raw_prd, groups, self._probe_for(groups, 0),
+            execute=adp.execute, request=channel_adapter.ExecRequest, author_channel=author, at=at,
+        )
+        self.assertTrue(bundle.ok, bundle.findings)
+        self.assertIn("covered=4/4", bundle.report["brief"])
+        self.assertEqual(bundle.receipt["summary"]["inherited_count"], 0)
+        gate_art = {**inputs["artifact"], "scope": inputs["scope"]}
+        orig_exec_sha = bundle.report["input"]["doc_receipt"]["exec_sha256"]
+        # 1) 正常对照：重放 ok=True
+        clean_ver = review_checks.verify_document_receipt(
+            bundle.report, inputs["artifact"], inputs["scope"], file_reader=bundle.files.__getitem__, raw=raw_prd,
+            root=root, trusted_exec_sha256=orig_exec_sha, author_channel=author,
+        )
+        self.assertTrue(clean_ver["ok"], clean_ver["findings"])
+        # 2) 三类独立篡改（后两例仅重绑收据、宿主 exec 摘要不变）→ verify 拒 E_REVIEW_RECORD_STALE + 精确路径，gates()['registration'] 全 fail
+        cases = (
+            ("brief_covered_0_of_4", None, lambda rep: rep.update(brief=rep["brief"].replace("covered=4/4", "covered=0/4")), "/brief"),
+            ("independence_note_same", lambda r: r["independence"].update(note="作者与评审相同"), None, "/input/doc_receipt/independence/note"),
+            ("summary_inherited_count_1", lambda r: r["summary"].update(inherited_count=1), None, "/input/doc_receipt/summary/inherited_count"),
+        )
+        for label, m_rec, m_rep, expected_path in cases:
+            with self.subTest(case=label):
+                rep, files, exec_sha = self._r49_rebind(bundle, mutate_receipt=m_rec, mutate_report=m_rep, drop_raw=False)
+                self.assertEqual(exec_sha, orig_exec_sha)
+                ver = review_checks.verify_document_receipt(
+                    rep, inputs["artifact"], inputs["scope"], file_reader=files.__getitem__, raw=raw_prd,
+                    root=root, trusted_exec_sha256=orig_exec_sha, author_channel=author,
+                )
+                self.assertFalse(ver["ok"], f"{label} 重放不应 ok=True")
+                self.assertEqual(ver["code"], "E_REVIEW_RECORD_STALE")
+                self.assertIn(expected_path, [f["path"] for f in ver["findings"]], ver["findings"])
+                disk_root = self._fresh_root(f"r50_p13_disk_{label}")
+                self._write_doc(disk_root, prd_path, raw_prd.decode("utf-8"))
+                for rel_p, blob in files.items():
+                    dst = disk_root / rel_p
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst.write_bytes(blob)
+                reg_disk = review_checks.gates(disk_root, report=rep, artifact=gate_art, required_pins=[], now=at)["registration"]
+                self.assertEqual(reg_disk["verdict"], "fail", f"{label} 落盘证据注册门应拒绝")
+                self.assertIn(expected_path, [f["path"] for f in reg_disk["findings"]], reg_disk["findings"])
+                reg_chk = review_checks.gates(root, report=rep, artifact=gate_art, required_pins=[], now=at, doc_receipt_check=ver)["registration"]
+                self.assertEqual(reg_chk["verdict"], "fail", f"{label} 传 doc_receipt_check 注册门应拒绝")
+                self.assertIn(expected_path, [f["path"] for f in reg_chk["findings"]], reg_chk["findings"])
+                reg_rdr = review_checks.gates(root, report=rep, artifact=gate_art, required_pins=[], now=at, file_reader=files.__getitem__, trusted_exec_sha256=orig_exec_sha, author_channel=author)["registration"]
+                self.assertEqual(reg_rdr["verdict"], "fail", f"{label} 传 file_reader 注册门应拒绝")
+                self.assertIn(expected_path, [f["path"] for f in reg_rdr["findings"]], reg_rdr["findings"])
+        # 3) 正常对照在注册门 doc_receipt_check / file_reader / 落盘证据三种入口均 pass
+        self.assertEqual(review_checks.gates(root, report=bundle.report, artifact=gate_art, required_pins=[], now=at, doc_receipt_check=clean_ver)["registration"]["verdict"], "pass")
+        self.assertEqual(review_checks.gates(root, report=bundle.report, artifact=gate_art, required_pins=[], now=at, file_reader=bundle.files.__getitem__, trusted_exec_sha256=orig_exec_sha, author_channel=author)["registration"]["verdict"], "pass")
+        # 4) brief 篡改即便盘上无证据目录、未传额外参数，注册门也直接拒绝
+        rep_b, _, _ = self._r49_rebind(bundle, mutate_report=lambda rep: rep.update(brief=rep["brief"].replace("covered=4/4", "covered=0/4")), drop_raw=False)
+        reg_bare = review_checks.gates(root, report=rep_b, artifact=gate_art, required_pins=[], now=at)["registration"]
+        self.assertEqual(reg_bare["verdict"], "fail")
+        self.assertIn("/brief", [f["path"] for f in reg_bare["findings"]])
+
+    def test_r50_p14_check_evidence_shards_unpacked_assignments(self) -> None:
+        """R50 P1-4：doc_receipt_binding.check_evidence_shards 中不得把多项赋值合并为元组解包赋值。"""
+        src = (_SRC_CODIST / "doc_receipt_binding.py").read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        fn = next(node for node in _iter_functions(tree) if node.name == "check_evidence_shards")
+        packed = [
+            node.lineno for node in ast.walk(fn)
+            if isinstance(node, ast.Assign) and any(isinstance(t, (ast.Tuple, ast.List)) for t in node.targets)
+        ]
+        self.assertEqual(packed, [], f"check_evidence_shards 含合并元组赋值行: {packed}")
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -34,10 +34,6 @@ def snapshot_key(artifact: Mapping[str, Any]) -> str:
     return f"{evidence_root(artifact)}/snapshots/{artifact['sha256']}.raw"
 
 
-def evidence_shard_key(artifact: Mapping[str, Any], index: int, digest: str) -> str:
-    return f"{evidence_root(artifact)}/shards/shard-{index:03d}.{digest}.json"
-
-
 def json_key_matches(path: Any, role: str, digest: Any) -> bool:
     if role not in ("receipts", "exec", "facts", "answers", "shards") or not isinstance(path, str) or not is_hex64(digest):
         return False
@@ -142,31 +138,33 @@ def check_evidence_shards(shards: Any, ref: Mapping[str, Any], artifact: Mapping
     count = ref.get("shard_count")
     if not isinstance(shards, list) or not is_int(count) or count < 1 or len(shards) != count:
         return Rejected("/input/doc_receipt/evidence_shards", "证据分片数量非法或与主报告绑定不一致")
-    digests, use_exact, tot_items, tot_cov, tot_miss = [], _valid_artifact_for_key(artifact), 0, 0, 0
+    digests: list[str] = []
+    ev_root = evidence_root(artifact) if _valid_artifact_for_key(artifact) else ""
+    totals = [0, 0, 0]
     for idx, row in enumerate(shards):
         seq = idx + 1
         if not isinstance(row, Mapping):
             return Rejected(f"/input/doc_receipt/evidence_shards/{idx}", f"证据分片 {idx} 结构非法")
-        path, digest, size = row.get("path"), row.get("sha256"), row.get("bytes_len")
-        ic, cc, mc = row.get("item_count"), row.get("covered_count"), row.get("missing_count")
-        exact = use_exact and isinstance(artifact, Mapping) and is_hex64(digest)
-        path_ok = (path == evidence_shard_key(artifact, seq, digest)) if exact else (isinstance(path, str) and json_key_matches(path, "shards", digest) and path.rsplit("/", 1)[-1] == f"shard-{seq:03d}.{digest}.json")
+        path = row.get("path")
+        digest = row.get("sha256")
+        size = row.get("bytes_len")
+        counts = tuple(row.get(k) for k in ("item_count", "covered_count", "missing_count"))
+        path_ok = (path == f"{ev_root}/shards/shard-{seq:03d}.{digest}.json") if (ev_root and is_hex64(digest)) else (isinstance(path, str) and json_key_matches(path, "shards", digest) and path.rsplit("/", 1)[-1] == f"shard-{seq:03d}.{digest}.json")
         if (row.get("shard_id") != f"shard-{seq:03d}" or not is_int(row.get("index")) or row["index"] != seq
                 or not is_int(row.get("total")) or row["total"] != count or not path_ok or not is_hex64(digest)
-                or not is_int(size) or size < 2 or not all(is_int(v) and v >= 0 for v in (ic, cc, mc)) or cc + mc != ic):
+                or not is_int(size) or size < 2 or not all(is_int(v) and v >= 0 for v in counts) or counts[1] + counts[2] != counts[0]):
             return Rejected(f"/input/doc_receipt/evidence_shards/{idx}", f"证据分片 {idx} 的元数据、路径、长度或计数非法")
         digests.append(digest)
-        tot_items, tot_cov, tot_miss = tot_items + ic, tot_cov + cc, tot_miss + mc
+        totals = [acc + val for acc, val in zip(totals, counts)]
     if sha256_hex(canonical_bytes(digests)) != ref.get("shards_sha256"):
         return Rejected("/input/doc_receipt/shards_sha256", "证据分片摘要非法或总哈希不一致")
     if summary is not _UNSET:
         vals = tuple(summary.get(k) for k in ("total_items", "covered_count", "missing_count", "inherited_count")) if isinstance(summary, Mapping) else ()
-        if len(vals) != 4 or not all(is_int(v) and v >= 0 for v in vals) or vals[3] > vals[1] or vals[:3] != (tot_items, tot_cov, tot_miss):
+        if len(vals) != 4 or not all(is_int(v) and v >= 0 for v in vals) or vals[3] > vals[1] or vals[:3] != tuple(totals):
             return Rejected("/input/doc_receipt/summary", "收据 summary 计数非法或与证据分片求和不一致")
-    if not is_int(ref.get("covered_count")) or ref["covered_count"] != tot_cov:
-        return Rejected("/input/doc_receipt/covered_count", "主报告 doc_receipt.covered_count 与证据分片不一致")
-    if not is_int(ref.get("missing_count")) or ref["missing_count"] != tot_miss:
-        return Rejected("/input/doc_receipt/missing_count", "主报告 doc_receipt.missing_count 与证据分片不一致")
+    for key, expected in (("covered_count", totals[1]), ("missing_count", totals[2])):
+        if not is_int(ref.get(key)) or ref[key] != expected:
+            return Rejected(f"/input/doc_receipt/{key}", f"主报告 doc_receipt.{key} 与证据分片不一致")
     return None
 
 
@@ -232,7 +230,7 @@ def _check_prior_source(psrc: Any, mode: str, revision: int, prev_revs: Sequence
     if mode != "delta" or not isinstance(psrc, Mapping) or set(psrc) - {"artifact_rev", "report_sha256", "receipt_sha256"}:
         return Rejected(f"{base}/prior_source", "prior_source 仅允许在 delta 模式且只含 artifact_rev/report_sha256/receipt_sha256")
     srev = psrc.get("artifact_rev")
-    if not is_int(srev) or not (1 <= srev < revision) or (prev_revs and srev not in prev_revs):
+    if not is_int(srev) or not (1 <= srev < revision) or srev not in prev_revs:
         return Rejected(f"{base}/prior_source/artifact_rev", "prior_source.artifact_rev 非法、越界或不在已注册前版中")
     for key in ("report_sha256", "receipt_sha256"):
         if not is_hex64(psrc.get(key)):
@@ -242,29 +240,26 @@ def _check_prior_source(psrc: Any, mode: str, revision: int, prev_revs: Sequence
 
 def check_upstream_lines(
     upstream_lines: Any, expected_paths: set[str],
-    expected_excerpts: Mapping[str, Sequence[tuple[Any, Any]]] | None = None,
-    snapshots: Mapping[str, VerifiedSnapshot] | None = None,
+    expected_excerpts: Mapping[str, Sequence[tuple[Any, Any]]] | None,
+    *, missing_base: str = "/input/doc_receipt/upstream_lines",
 ) -> Rejected | None:
     base = "/input/doc_receipt/upstream_lines"
     if not isinstance(upstream_lines, Mapping) or upstream_lines.keys() != expected_paths:
         return Rejected(base, "收据上游展示清单的路径集合与已验材料不一致")
-    snaps = snapshots or {}
+    if expected_paths and expected_excerpts is None:
+        return Rejected(missing_base, "缺少本版权威上游摘录，无法确证展示行号")
     for path in sorted(upstream_lines):
         rows = upstream_lines[path]
-        snap = snaps.get(path)
-        max_line = len(snap.text.splitlines()) if snap is not None else None
-        if (not isinstance(rows, list) or not rows
-                or any(not is_int(ln) or ln < 1 or (max_line is not None and ln > max_line) for ln in rows)
+        auth = [ln for ln, _ in (expected_excerpts or {}).get(path, ())]
+        if (not isinstance(rows, list) or not rows or any(not is_int(ln) or ln < 1 for ln in rows)
                 or any(prev >= curr for prev, curr in zip(rows, rows[1:]))):
             return Rejected(f"{base}/{path}", f"上游 {path} 展示行号必须是严格递增的正整数列表")
-        if expected_excerpts is not None:
-            auth = [ln for ln, _ in expected_excerpts.get(path, ())]
-            if any(not is_int(ln) or ln < 1 for ln in auth) or rows != sorted(auth):
-                return Rejected(f"{base}/{path}", f"上游 {path} 展示行号与权威材料重算不一致")
+        if any(not is_int(ln) or ln < 1 for ln in auth) or rows != sorted(auth):
+            return Rejected(f"{base}/{path}", f"上游 {path} 展示行号与权威材料重算不一致")
     return None
 
 
-def _check_materials(report_input, receipt, execution, artifact, evidence, expected_pins, expected_materials) -> tuple[tuple[str, str], ...] | Rejected:
+def _check_materials(report_input, receipt, execution, artifact, evidence, expected_pins, expected_materials, base="/input/doc_receipt") -> tuple[tuple[str, str], ...] | Rejected:
     rows = execution.get("upstream_materials")
     if not isinstance(rows, list):
         return Rejected(_MATERIAL_PATH, "宿主执行事实缺必填 upstream_materials")
@@ -298,7 +293,7 @@ def _check_materials(report_input, receipt, execution, artifact, evidence, expec
         return Rejected("/input/pins", "收据、主报告或调用方 pins 与权威 pins 的内容或顺序不一致")
     if report_input.get("materials") != paths or (expected_materials is not None and expected_materials != paths):
         return Rejected("/input/materials", "主报告或调用方 materials 与权威路径→原文 SHA 映射不一致")
-    if rejection := check_upstream_lines(receipt.get("upstream_lines"), paths.keys() - {artifact["path"]}, evidence.upstream_excerpts, evidence.snapshots):
+    if rejection := check_upstream_lines(receipt.get("upstream_lines"), paths.keys() - {artifact["path"]}, evidence.upstream_excerpts, missing_base=f"{base}/upstream_lines"):
         return rejection
     return tuple(sorted(paths.items()))
 
@@ -384,7 +379,7 @@ def seal_prior_bytes(
         return Rejected("/reviewer/independence_declared", "主报告 independence_declared 与收据不一致")
     if historical and (verdict not in review_schema.PASSING_CONCLUSIONS or independence["declared"] is not True):
         return Rejected(base, "前报收据未通过或未独立，不得继承")
-    material_paths = _check_materials(report_input, rec, ex, identity, materials, expected_pins, expected_materials)
+    material_paths = _check_materials(report_input, rec, ex, identity, materials, expected_pins, expected_materials, base)
     if isinstance(material_paths, Rejected):
         return material_paths
     if rejection := check_evidence_shards(rec.get("evidence_shards"), ref, identity, rec.get("summary")):
