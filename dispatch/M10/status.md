@@ -2943,3 +2943,25 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 **这条也解释了前两次为什么白修**：R44 曾经在 `verify_document_receipt:1463` 从入参 `expected_missing` 拼出覆盖 finding 来维持 3c 假绿——正是 `astra-r44` 的 P2-1；P2-1 一删，3b/3c 同步露出旧断言耦合。
 
 **R44f 已派**（agy `gemini-4-neon-high`，作业 `pwsh-db87ad97be344038`）：`prompt-r44f.md`，只改测试一处，C-1…C-6 落 `run/r44/51`–`56`，写 `report-r44.md` 并**如实标注自评审待评**（codex 额度 19:25 恢复，评审由督导用 `gpt-6.2-astra` 只读补，落 `astra-r44f.md`）。
+
+## 2026-12-03T16:35 R44f 收敛：43/66/93 全绿（我独立复跑）；已提交 WIP；评审排到 19:27
+
+**R44f 结果**（agy `gemini-4-neon-high`，作业 `pwsh-db87ad97be344038`，`report-r44.md` 25387 B）：只按调查 PATCH PLAN 改 `tests/test_doc_review_run.py` 3c 一处，**生产零改动**（`src` 文件 mtime 全部停在 15:28 之前）。
+
+**我独立复跑（不采信回执）**
+
+| 门 | 我实测 |
+|---|---|
+| `tests.test_doc_review_run` | **43 OK**（20.5s） |
+| `tests.test_m6_review` | **66 OK** |
+| 五组回归 | **93 OK** |
+| `git diff --check -- src/codist tests` | exit 0 |
+| 八文件行数 | 307/1804/369/370/**400**/391/**400**/974（`doc_review`、`doc_materials` 已顶死 400） |
+
+注：派工书写的 “N ≥ 44” 是我手算错——P1-5 强化的是三组**既有**负例，没有新增测试方法，R44c 新增的是 5 个方法（38+5=43）。已在报告里如实说明。
+
+**已提交**：`8c688a94`（WIP 未受理：src + tests + `arch/REGISTRY.json`）、`e627a489`（R43–R44f 的合同/回执/评审/调查/裁定/报告 + 缺陷 A11/B9–B12）。工作树干净。
+
+**评审排期**：codex 额度实测仍未恢复（16:27 探针仍报 `try again at 7:25 PM`，B11）。已起受管后台作业 `pwsh-2d01ccb08eaa4923`：睡到 **19:27** 自动跑 `scripts/review.py --prompt-file review-task-r44f.md --model gpt-6.2-astra --timeout 1800 --retries 2`，落 `astra-r44f.md`。评审任务覆盖四组：上一轮五条 P1 的复述反例、S4 3b/3c 拆分是否“更强而非放宽”、生产侧不变量、预算与遗漏。
+
+**P0/P1 清零前不受理 T02**；受理后 → R45（第 3 步材料派生去重）→ T03（入口接线/退役 probe-only/注册证据复核）→ 关图 → 交班。
