@@ -3029,3 +3029,21 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 **已提交** `21bca2a0`（WIP 未受理）。
 
 **终审已起**：`review-task-r45.md` → `astra-r45.md`，覆盖 `aae864a0..21bca2a0` 全量（作业 `pwsh-fedae97de8984c0e`，`--timeout 3600`）。五组：rev5 那句“不得各自决定哪些事实必须取得”是否真成立、R46 四条是否被 R45 重新打开、迁移是否等价（真缺件降级路径/合法输入误杀）、预算是否靠删除而非压行、断言有无跟着实现改。
+
+## 2026-12-03T17:00 astra-r45（终审）= fail（P0=0 / P1=4 / P2=3）→ 派 R47
+
+**评审事实**（`astra-r45.md`，5604 B，495s，范围 `aae864a0..21bca2a0`）
+
+| # | 事实 | 定位 |
+|---|---|---|
+| P1-1 | **真 bug**：跨版本 ARCH（rev1、rev3 已注册，rev2 未注册）时，`document_receipt_inputs` 按“最近已注册前版 rev1”生成 scope，而 `_history_materials`/`_verify_prior_node` 固定取 `rev-1` → 读不到 rev2 → 未变的 `REQ-01` 被当应审项 → **合法前报失去继承资格** | `review_checks.py:1390`、`:1597`、`:1740` |
+| P1-2 | 零片证据仍能取得读取凭据：`evidence_shards=[]` + `shard_count=0` 全过检查；同时缺 `.raw` 时进可降级的 `missing_snapshot` | `doc_receipt_binding.py:167` |
+| P1-3 | 非执行重建接受布尔展示行：`[True] == [1]` 成立；仅摘录分支还 `int()` 强转掩盖类型错误 | `review_checks.py:1323/1326` |
+| P1-4 | 三条既有负例在目标检查失效时仍绿灯（只改收据、先命中 `/exec`；两条只断通用 stale） | `tests:2064/2069/2106` |
+| P2-1 | 带 `prior_artifact_raw` 的历史里程碑仍重复派生材料（求值次数用例只覆盖图纸） | `review_checks.py:1360/1588/1471` |
+| P2-2 | 跨图取证还有丢 `StoreError` 原因/路径的分支（吞异常改试最新版） | `doc_receipt_binding.py:150/155` |
+| P2-3 | `review_checks.py:1319` **一行多语句**，违反本轮排版约束 | 同上 |
+
+**判断**：R45 的“去重”方向对，但 P1-1 是它带出来的真 bug（前版取值两处不一致），P1-2/P1-3 是同一族“签发前可见的矛盾没在签发前判”的残留；P1-4 是测试夹具没绑到目标矛盾上。均属实现级，不动设计。
+
+**R47 已派**：`prompt-r47.md`，agy `gemini-4-neon-high`，作业 `pwsh-9efed7da2799497e`。四条 P1 + 三条 P2 逐条先红后绿（`run/r47/10`–`16`），C-1…C-6 落 `run/r47/01`–`06`。预算提醒：`doc_receipt_binding` 只剩 8 行、`doc_materials` 9 行、`doc_facts` 4 行，加校验要从 `review_checks` 搬等量代码抵扣。
