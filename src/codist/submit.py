@@ -8,7 +8,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping
 
-from . import closure_policy, code_bundle, drawing_parse, drawing_schema, review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
+from . import closure_policy, code_bundle, cross_dispatch_prior, drawing_parse, drawing_schema, review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
 from . import review_lenses, review_report
 from .canonical import content_hash, sha256_hex
 from .ledger_core import MAX_PAYLOAD_BYTES, REVIEW_WAIVED, CapabilityError, LedgerError
@@ -695,11 +695,41 @@ def accepted_task_payload(task_id: str, **fields: Any) -> dict[str, Any]:
     except closure_policy.PolicyError as exc: raise SubmitError(exc.code, exc.detail) from exc
 
 
+def verify_cross_dispatch_prior(
+    root: str | Path, task: str, *, dispatch_id: str, artifact: str | None = None,
+    submission: Mapping[str, Any] | None = None, report: Mapping[str, Any] | None = None,
+    prior_review: str | None = None, prior: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    try:
+        return cross_dispatch_prior.verify_prior_continuity(
+            root, task, dispatch_id=dispatch_id, artifact=artifact,
+            submission=submission, report=report, prior_review=prior_review, prior=prior,
+        )
+    except cross_dispatch_prior.PriorError as exc:
+        raise SubmitError(exc.code, exc.detail) from exc
+
+
+def recheck_cross_dispatch_prior(
+    root: str | Path, task: str, *, dispatch_id: str,
+    expected_prior: Mapping[str, Any] | None, report: Mapping[str, Any] | None = None,
+    artifact: str | None = None,
+) -> dict[str, Any] | None:
+    try:
+        return cross_dispatch_prior.recheck_prior_at_commit(
+            root, task, dispatch_id=dispatch_id, expected_prior=expected_prior,
+            report=report, artifact=artifact,
+        )
+    except cross_dispatch_prior.PriorError as exc:
+        raise SubmitError(exc.code, exc.detail) from exc
+
+
 def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str]) -> dict[str, Any]:
     submission = _object(submission, "submission")
     axes = _axes(submission, code=True)
-    artifact = _artifact(Path(root), submission)
-    events = _events(Ledger(root))
+    root_path = Path(root)
+    artifact = _artifact(root_path, submission)
+    store = Ledger(root_path)
+    events = _events(store)
     if submission.get("status") is None and submission.get("report_path") is None:
         _receipt(submission, events, axes, artifact[1], first_submission=True)
         return {"status": "completed"}
@@ -709,11 +739,44 @@ def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str
     if request is None:
         raise SubmitError("E_STAGE_SKIP", "code acceptance requires a supervisor review request")
     task = "/".join(artifact[0].split("/")[1:-1])
-    if submission.get("report_path") is not None: _receipt(submission, events, axes, artifact[1], code_task=task)
-    report, report_digest, _ = _report(Path(root), submission, "code", artifact, dispatch=request["payload"]["dispatch_id"])
+    dispatch_id = request["payload"]["dispatch_id"]
+    if submission.get("report_path") is not None:
+        _receipt(submission, events, axes, artifact[1], code_task=task)
+    report, report_digest, _ = _report(root_path, submission, "code", artifact, dispatch=dispatch_id)
     _release_basis(report)
     _check_receipt_report(submission["receipt"], report_digest)
-    doc = drawing_parse.parse_document_bytes(raw) if (raw := _waiver_input_bytes(Path(root), f"drawings/{task.split('/', 1)[0]}.md")) is not None else (None, [])
-    try: basis = closure_policy.resolve_acceptance_basis(submission, events, task=task, dispatch_id=request["payload"]["dispatch_id"], receipt_sha256=content_hash(submission["receipt"]), drawing_block=doc[0] if not doc[1] else None, drawing_hash_fn=drawing_schema.drawing_hash)
-    except closure_policy.PolicyError as exc: raise SubmitError(exc.code, exc.detail) from exc
-    return {"status": "accepted", "report_sha256": report_digest} | ({"basis": basis} if basis is not None else {})
+    raw_drawing = _waiver_input_bytes(root_path, f"drawings/{task.split('/', 1)[0]}.md")
+    doc = drawing_parse.parse_document_bytes(raw_drawing) if raw_drawing is not None else (None, [])
+    drawing_block = doc[0] if not doc[1] else None
+    enforce_prior = cross_dispatch_prior.should_enforce_for_submission(
+        root_path, task, dispatch_id, drawing_block=drawing_block, submission=submission,
+    )
+    verified_prior: dict[str, Any] | None = None
+    if enforce_prior:
+        try:
+            verified_prior = cross_dispatch_prior._verify_prior_with_events(
+                root_path, task, dispatch_id=dispatch_id, events=events,
+                artifact=artifact[0], submission=submission, report=report,
+            )
+        except cross_dispatch_prior.PriorError as exc:
+            raise SubmitError(exc.code, exc.detail) from exc
+    try:
+        basis = closure_policy.resolve_acceptance_basis(
+            submission, events, task=task, dispatch_id=dispatch_id,
+            receipt_sha256=content_hash(submission["receipt"]),
+            drawing_block=drawing_block, drawing_hash_fn=drawing_schema.drawing_hash,
+        )
+    except closure_policy.PolicyError as exc:
+        raise SubmitError(exc.code, exc.detail) from exc
+    if enforce_prior:
+        with store.locked():
+            recheck_cross_dispatch_prior(
+                root_path, task, dispatch_id=dispatch_id,
+                expected_prior=verified_prior, report=report, artifact=artifact[0],
+            )
+    result: dict[str, Any] = {"status": "accepted", "report_sha256": report_digest}
+    if basis is not None:
+        result["basis"] = basis
+    if verified_prior is not None:
+        result["prior"] = verified_prior
+    return result
