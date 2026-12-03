@@ -314,6 +314,11 @@ def _milestone_delta_to_state(cand_plan: Mapping[str, Any], cand_s: Mapping[str,
 # scope / pins 与历史截点的跨图 pin
 # --------------------------------------------------------------------------- #
 
+REQUIRED_PIN_KINDS = {"prd": (), "arch": ("prd",), "drawing": ("prd", "arch"), "milestones": ("prd",)}
+
+def missing_pin_kinds(kind: str, pins: Sequence[Mapping[str, Any]]) -> tuple[str, ...]:
+    present = {pin.get("kind") for pin in pins if isinstance(pin, Mapping)}
+    return tuple(req for req in REQUIRED_PIN_KINDS[kind] if req not in present)
 
 def _arch_scope_reqs(block: Mapping[str, Any]) -> set[str]:
     return {r for c in (block.get("components") if isinstance(block.get("components"), list) else ()) if isinstance(c, Mapping) for r in (c.get("req_refs") if isinstance(c.get("req_refs"), list) else ()) if isinstance(r, str)}

@@ -371,5 +371,21 @@ def upstream_material_excerpts(session: Any, pins: Sequence[Mapping[str, Any]], 
         excerpts[snap.path] = picked or [(index, line[:160]) for index, line in enumerate(lines[:6], 1)]
     return materials, excerpts, snapshots
 
+def upstream_material_rows(snapshots: Mapping[str, VerifiedSnapshot]) -> list[dict[str, Any]]:
+    """由已验上游快照生成规范排序的 upstream_materials 清单（生产与校验共用）。"""
+    ordered = sorted(snapshots.values(), key=lambda snap: (snap.kind, snap.artifact_id, snap.rev, snap.path))
+    return [
+        {"kind": snap.kind, "id": snap.artifact_id, "rev": snap.rev, "path": snap.path,
+         "sha256": snap.raw_sha256, "bytes_len": len(snap.raw), "content_hash": snap.content_hash}
+        for snap in ordered
+    ]
+
+def upstream_index(snapshots: Mapping[str, VerifiedSnapshot]) -> dict[tuple[str, str], dict[str, Any]]:
+    """由已验上游快照构造逐跳比较所需的上游视图。"""
+    return {
+        (snap.kind, snap.artifact_id): {"rev": snap.rev, "hash": snap.content_hash, "block": snap.block, "tinfo": snap.tinfo}
+        for snap in snapshots.values()
+    }
+
 #: 公开别名：调用方按 ``text_info`` 使用纯索引器。
 text_info = _text_info

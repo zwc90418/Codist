@@ -18,7 +18,7 @@ from .doc_delta import (
 )
 from .doc_receipt_binding import (
     CheckedJSON, HostBinding, MaterialEvidence, Rejected, SealedBytes, check_evidence_shards,
-    REQUIRED_PIN_KINDS, check_content_shards, expected_upstream_lines, resolve_cross_drawing_pins,
+    check_content_shards, expected_upstream_excerpts, resolve_cross_drawing_pins,
     seal_prior_bytes,
 )
 from .doc_snapshot import SnapshotSession, VerifiedSnapshot, open_operation
@@ -207,7 +207,7 @@ def _check_pins(
     c_kind = artifact.get("kind") if isinstance(artifact, Mapping) else None
     for index, pin in enumerate(pins):
         path = f"/input/pins/{index}"
-        if pin_only and (problem := _explicit_pin_problem(pin)) is not None:
+        if pin_only and (problem := explicit_pin_problem(pin)) is not None:
             findings.append(_finding("E_TYPE_MISMATCH", path, problem))
             continue
         if not isinstance(pin, Mapping):
@@ -334,29 +334,6 @@ def _drawing_dependencies(
             return block, targets
     return None, []
 
-def _resolve_cross_drawing_pins(
-    root: str | Path, targets: Sequence[tuple[str, int | None]],
-    declared_pins: Any, findings: list[dict[str, str]], *, store: _SnapStore | None = None,
-) -> list[dict[str, Any]]:
-    decl = {p["id"]: p for p in (declared_pins if isinstance(declared_pins, list) else ()) if isinstance(p, Mapping) and p.get("kind") == "drawing" and _explicit_pin_problem(p) is None}
-    extra: list[dict[str, Any]] = []
-    def _reg_h(tid: str, trev: int) -> str:
-        if store is None: return review_store.registered_content_hash(root, "drawing", tid, trev)
-        snap, sf = load_snapshot(root, ("drawing", tid, trev), {"role": "registered"}, store=store)
-        if snap is not None and not sf and snap.content_hash: return snap.content_hash
-        raise review_store.StoreError("E_FIELD_MISSING", sf[0]["message"] if sf else f"drawing {tid} rev{trev} 不可核", path="/input/pins")
-    for tid, explicit_rev in targets:
-        trev = explicit_rev
-        if trev is None:
-            if (latest_rev := review_store.latest_revision(root, "drawing", tid)) is None: findings.append(_finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {tid} 没有已注册版本：目标版本不可核")); continue
-            if (dpin := decl.get(tid)) is not None:
-                try: extra.append({"kind": "drawing", "id": tid, "rev": dpin["rev"], "hash": _reg_h(tid, dpin["rev"])}); continue
-                except review_store.StoreError: pass
-            trev = latest_rev
-        try: extra.append({"kind": "drawing", "id": tid, "rev": trev, "hash": _reg_h(tid, trev)})
-        except review_store.StoreError as exc: findings.append(_finding("E_FIELD_MISSING", "/input/pins", f"跨图依赖 {tid} rev{trev} 不可核（{exc.detail}）：必需上游 pin 无法确定"))
-    return extra
-
 def _extra_drawing_pins(
     root: str | Path, block: Mapping[str, Any] | None, declared_pins: Any, findings: list[dict[str, str]],
     *, aid: Any = None, rev: Any = None, path_hint: Any = None,
@@ -368,7 +345,7 @@ def _extra_drawing_pins(
                else "图纸跨图依赖字段缺失、形状非法或目标版本冲突，且无法从匹配正文恢复：必需上游 pin 不可核")
         findings.append(_finding("E_FIELD_MISSING", "/input/pins", msg))
         return []
-    return _resolve_cross_drawing_pins(root, targets, declared_pins, findings)
+    return resolve_cross_drawing_pins(open_operation(root), targets, declared_pins, findings)
 
 def _required_pins(
     root: str | Path, artifact: Mapping[str, Any], findings: list[dict[str, str]], *, pins: Any = None,
@@ -388,29 +365,9 @@ def _required_pins(
     return base
 
 def _required_pin_missing(required: Mapping[str, Any], pins: Any, findings: list[dict[str, str]]) -> None:
-    declared = {(pin["kind"], pin["id"], pin["rev"], pin["hash"]) for pin in (pins if isinstance(pins, list) else []) if isinstance(pin, Mapping) and _explicit_pin_problem(pin) is None}
+    declared = {(pin["kind"], pin["id"], pin["rev"], pin["hash"]) for pin in (pins if isinstance(pins, list) else []) if isinstance(pin, Mapping) and explicit_pin_problem(pin) is None}
     if (required["kind"], required["id"], required["rev"], required["hash"]) not in declared:
         findings.append(_finding("E_FIELD_MISSING", "/input/pins", f"上游 pin 缺失或被改：已注册制品声明的 {required['id']} rev{required['rev']}（{required['hash']}）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"))
-
-_PIN_KINDS = frozenset({"prd", "arch", "drawing", "milestones"})
-_PIN_HASH = re.compile(r"[0-9a-f]{64}\Z")
-
-def _explicit_pin_problem(pin: Any) -> str | None:
-    """显式必需 pin 形状判定；坏形状给可读原因，不进集合查找。"""
-    if not isinstance(pin, Mapping):
-        return "每条必需 pin 必须是 {kind,id,rev,hash} 对象"
-    if missing := [key for key in ("kind", "id", "rev", "hash") if key not in pin]:
-        return f"必需 pin 缺 {missing}"
-    if not isinstance(pin["kind"], str) or pin["kind"] not in _PIN_KINDS:
-        return f"必需 pin 的 kind 必须是 {sorted(_PIN_KINDS)}，实际 {pin['kind']!r}"
-    if not isinstance(pin["id"], str) or not pin["id"].strip():
-        return "必需 pin 的 id 必须是非空字符串"
-    rev = pin["rev"]
-    if not isinstance(rev, int) or isinstance(rev, bool) or rev < 1:
-        return "必需 pin 的 rev 必须是 ≥1 的整数（布尔不算）"
-    if not isinstance(pin["hash"], str) or _PIN_HASH.fullmatch(pin["hash"]) is None:
-        return "必需 pin 的 hash 必须是 64 位小写十六进制"
-    return None
 
 def _check_materials(root: str | Path, materials: Any, findings: list[dict[str, str]]) -> None:
     """材料清单哈希：每个 label 都必须是仓库相对路径，重新读字节核对。"""
@@ -879,9 +836,9 @@ def _merge_direct_claim(direct: Mapping[str, Any], chained: Mapping[str, Any]) -
         if direct.get(key) != chained.get(key): conflicts.append(label)
     return merged, conflicts
 
-def _remember_node(node_cache: dict[int, Any], revision: int, node: Any, findings: Sequence[Mapping[str, str]]) -> None:
-    """节点缓存只有一个写者：成功、缺件与错误结果都无条件记忆。"""
-    node_cache[revision] = (node, [dict(item) for item in findings])
+def _remember_node(node_cache: dict[int, Any], revision: int, node: Any, findings: Sequence[Mapping[str, str]], status: str = "rejected") -> None:
+    """节点缓存只有一个写者：成功、缺件与错误结果都显式记录状态。"""
+    node_cache[revision] = (node, [dict(item) for item in findings], status)
 
 def _verified_pin_map(operation, raw_pins: Any, required_pins: Sequence[Mapping[str, Any]] | None, findings: list[dict[str, str]], path: str) -> dict[tuple[str, str], dict[str, Any]] | None:
     if not isinstance(raw_pins, list): findings.append(_finding("E_REVIEW_RECORD_STALE", path, "pins 必须是数组")); return None
@@ -930,16 +887,16 @@ def _verify_prior_identity(operation, kind: str, p_art: Mapping[str, Any], p_rev
         if p_art.get("id") != review_model.MILESTONES_ID or prior_block.get("schema") != doc_facts.MILESTONES_SCHEMA: _stale(findings, "/input/prior/artifact", f"前版里程碑候选身份或草案 schema 非法: {p_art.get('id')!r}"); return
         if _check_milestones_shape(prior_block, findings): doc_snapshot.verify_milestone_confirmed(operation, p_rev, doc_facts.plan_projection(dict(prior_block)), findings)
 
-def read_prior_bytes(reader: Callable[[str], bytes], sealed: SealedBytes) -> tuple[bytes | None, list[dict[str, str]]]:
-    """唯一 ``.raw`` 读取出口：凭据已核过元数据，这里只读一次并复核字节摘要。"""
+def read_prior_bytes(reader: Callable[[str], bytes], sealed: SealedBytes) -> tuple[str, bytes | None, list[dict[str, str]]]:
+    """唯一 ``.raw`` 读取出口：凭据已核过元数据，返回三态 (ok|missing|error, bytes|None, findings)。"""
     if not isinstance(sealed, SealedBytes):
         raise TypeError("原文读取必须持有同一操作的签发凭据")
     try: raw = reader(sealed.path)
-    except (FileNotFoundError, KeyError): return None, []
-    except OSError as exc: return None, [_finding("E_REVIEW_RECORD_STALE", "/input/prior/artifact", f"前报快照读取失败（{type(exc).__name__}: {exc}）：I/O 故障不得降级为 missing_snapshot")]
+    except (FileNotFoundError, KeyError): return "missing", None, []
+    except OSError as exc: return "error", None, [_finding("E_REVIEW_RECORD_STALE", "/input/prior/artifact", f"前报快照读取失败（{type(exc).__name__}: {exc}）：I/O 故障不得降级为 missing_snapshot")]
     if not isinstance(raw, (bytes, bytearray)) or sha256_hex(bytes(raw)) != sealed.sha256 or len(raw) != sealed.bytes_len:
-        return None, [_finding("E_REVIEW_RECORD_STALE", "/input/prior/artifact", "前报快照字节与声明哈希或长度不符")]
-    return bytes(raw), []
+        return "error", None, [_finding("E_REVIEW_RECORD_STALE", "/input/prior/artifact", "前报快照字节与声明哈希或长度不符")]
+    return "ok", bytes(raw), []
 
 def build_window_span(lines, roffs, text, ln, eln, vis=None, *, clens=None):
     """Build displayed span plus per-char raw intervals and O(1) truncation-gap prefix sums."""
@@ -1028,12 +985,12 @@ def prepare_hop_nodes(operation, kind: str, aid: str, start_rev: int, current_re
 
 def _load_mid_node(operation, kind: str, aid: str, revision: int, prev_revs: Sequence[int], chain: Mapping[int, Mapping[str, Any]], state: dict[str, Any], replay: Callable[..., Any]) -> tuple[Any, list[dict[str, str]]]:
     node_cache, mid_cache = state["node_cache"], state["mid_cache"]
-    if revision in node_cache: return node_cache[revision]
+    if revision in node_cache: return node_cache[revision][:2]
     if revision in mid_cache: return mid_cache[revision]
     if isinstance(chain.get(revision), Mapping):
-        node, findings = verify_node({**chain[revision], "rev": revision, "kind": kind, "artifact_id": aid, "prev_revs": list(prev_revs), "state": state}, operation, replay)
-        _remember_node(node_cache, revision, node, findings)
-        return node_cache[revision]
+        node, findings, status = verify_node({**chain[revision], "rev": revision, "kind": kind, "artifact_id": aid, "prev_revs": list(prev_revs), "state": state}, operation, replay)
+        _remember_node(node_cache, revision, node, findings, status)
+        return node_cache[revision][:2]
     msnap, mp = operation.verified_snapshot((kind, aid, revision), {"role": "doc", "require_digest": True})
     block, declared = (msnap.block if msnap is not None else None), None
     if block is not None and not mp and kind == "drawing":
@@ -1049,9 +1006,6 @@ def _load_mid_node(operation, kind: str, aid: str, revision: int, prev_revs: Seq
     node = {"rev": revision, "block": block, "pin_map": pin_map, "item_digests": digests, "tinfo": msnap.tinfo if msnap is not None else None, "upstream": _node_upstream(operation, pin_map or {})} if digests is not None else None
     mid_cache[revision] = (node, [dict(item) for item in mp])
     return mid_cache[revision]
-
-def _make_node(revision: int, block: Mapping[str, Any], pin_map: Mapping[tuple[str, str], Mapping[str, Any]], digests: Mapping[tuple[str, str], str], tinfo: Any, operation, pins: Sequence[Mapping[str, Any]], p_pin_probs: list[dict[str, str]]) -> dict[str, Any]:
-    return {"rev": revision, "block": block, "pin_map": pin_map, "item_digests": dict(digests), "tinfo": tinfo, "upstream": _node_upstream(operation, pin_map)}
 
 # P0–P3 三道门（AC-156 / REQ-131）：注册 / 派工 / 收口一处判定
 
@@ -1292,7 +1246,7 @@ def _check_claimed_binding(
         else:
             seen_explicit: set[tuple[Any, Any, Any, Any]] = set()
             for pin in required_pins:
-                if (problem := _explicit_pin_problem(pin)) is not None:
+                if (problem := explicit_pin_problem(pin)) is not None:
                     findings.append(_gate_finding("E_TYPE_MISMATCH", "/input/pins", f"显式必需 pin 形状坏：{problem}；上游集合不可核，判不了即拒"))
                     continue
                 seen_explicit.add((pin["kind"], pin["id"], pin["rev"], pin["hash"]))
@@ -1349,37 +1303,34 @@ def _load_binding(report, reader, host, materials, *, expected_pins=None, expect
                             expected_pins=expected_pins, expected_materials=expected_materials)
 
 
-def _replay_upstream_lines(report: Mapping[str, Any], receipt: Mapping[str, Any], expected_artifact: Mapping[str, Any], expected_scope: Mapping[str, Any], raw: bytes | None, upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]] | None, expected_pins: Sequence[Mapping[str, Any]] | None, expected_materials: Mapping[str, str] | None, findings: list[dict[str, str]], *, operation: Any = None) -> tuple[dict[str, dict[int, str]], dict[str, list[tuple[int, str]]], dict[str, Any] | None, list[dict[str, Any]], dict[str, VerifiedSnapshot]]:
-    """上游展示行与材料映射的重算：**有会话就逐件核整件字节**，摘录只用于离线重建题面。"""
+def _replay_upstream_lines(report: Mapping[str, Any], receipt: Mapping[str, Any], expected_artifact: Mapping[str, Any], expected_scope: Mapping[str, Any], raw: bytes | None, upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]] | None, expected_pins: Sequence[Mapping[str, Any]] | None, expected_materials: Mapping[str, str] | None, findings: list[dict[str, str]], *, operation: Any = None) -> None:
+    """非执行摘录重建的材料校验：有会话复用权威派生，无会话核显式摘录与绑定，不从收据兜底取 pins。"""
     up_decl, rep_in = receipt.get("upstream_lines"), (report.get("input") if isinstance(report.get("input"), Mapping) else {})
-    mats, art_p, art_s, cur_block = rep_in.get("materials"), str(expected_artifact.get("path", "")), expected_artifact.get("sha256"), None
-    if raw is not None:
-        try: cur_block, _ = _parse_doc_block(str(expected_artifact.get("kind", "")), art_p, raw.decode("utf-8"))
-        except UnicodeError: cur_block = None
+    mats, art_p, art_s = rep_in.get("materials"), str(expected_artifact.get("path", "")), expected_artifact.get("sha256")
     if not isinstance(mats, Mapping) or mats.get(art_p) != art_s: _stale(findings, "/input/materials", "主报告 input.materials 缺失或与候选快照哈希不匹配")
     if expected_materials is not None and mats != expected_materials: _stale(findings, "/input/materials", "主报告 materials 与调用方材料映射不一致")
     if expected_pins is not None and (receipt.get("pins") != list(expected_pins) or rep_in.get("pins") != list(expected_pins)): _stale(findings, "/input/pins", "收据或主报告 pins 与权威 pins 不一致")
     if operation is not None and raw is not None:
-        kind, up_probs = str(expected_artifact.get("kind", "")), []
+        kind = str(expected_artifact.get("kind", ""))
+        cur_block = doc_snapshot.receipt_machine(kind, art_p, raw)
+        if cur_block is not None and kind == "milestones" and not _check_milestones_shape(cur_block, []): cur_block = None
         prev_b = _snap_block(operation, kind, str(expected_artifact.get("id", "")), expected_artifact["rev"] - 1, role="doc") if (kind == "arch" and is_int(expected_artifact.get("rev")) and expected_artifact["rev"] > 1) else None
-        _, auth_pins = _scope_and_pins(operation, kind, cur_block, prev_b, up_probs, declared_pins=rep_in.get("pins")) if (cur_block is not None and (kind != "milestones" or _check_milestones_shape(cur_block, up_probs))) else ({}, [])
-        if stale_probs := [item for item in up_probs if item.get("code") == "E_REVIEW_RECORD_STALE"]:
-            findings.extend(stale_probs)
-            return {}, {}, cur_block, auth_pins, {}
-        if cur_block is None or receipt.get("pins") != auth_pins or rep_in.get("pins") != auth_pins: _stale(findings, "/input/pins", "收据或主报告 pins 与候选权威 pins 不一致")
-        exp_mats, exp_excerpts, up_snaps = doc_materials.upstream_material_excerpts(operation, auth_pins, expected_scope, cur_block or {}, up_probs)
-        exp_decl, full_mats = {m: sorted(ln for ln, _ in rows) for m, rows in exp_excerpts.items()}, {art_p: art_s, **exp_mats}
-        if up_probs or not isinstance(mats, Mapping) or dict(mats) != full_mats or not isinstance(up_decl, Mapping) or dict(up_decl) != exp_decl: _stale(findings, "/input/doc_receipt/upstream_lines", "收据上游材料映射或展示行号与权威重算不一致")
-        return {m: dict(rows) for m, rows in exp_excerpts.items()}, exp_excerpts, cur_block, auth_pins, up_snaps
+        ev = _binding_materials(operation, kind, cur_block, rep_in.get("pins"), expected_scope=expected_scope, prev_block=prev_b)
+        if ev.pins is None and ev.error and ev.error_path != "/input/pins": _stale(findings, ev.error_path, ev.error); return
+        if cur_block is None or ev.pins is None or receipt.get("pins") != list(ev.pins) or rep_in.get("pins") != list(ev.pins): _stale(findings, "/input/pins", "收据或主报告 pins 与候选权威 pins 不一致")
+        exp_decl = {m: [ln for ln, _ in rows] for m, rows in (ev.upstream_excerpts or {}).items()}
+        full_mats = {art_p: art_s, **{p: s.raw_sha256 for p, s in ev.snapshots.items()}}
+        if ev.error or ev.upstream_excerpts is None or not isinstance(mats, Mapping) or dict(mats) != full_mats or not isinstance(up_decl, Mapping) or dict(up_decl) != exp_decl: _stale(findings, "/input/doc_receipt/upstream_lines", "收据上游材料映射或展示行号与权威重算不一致")
+        return
     if upstream_excerpts is not None:
-        exp_decl, exp_ex = {m: sorted(int(ln) for ln, _ in rows) for m, rows in upstream_excerpts.items() if isinstance(m, str)}, {m: [(int(ln), str(txt)) for ln, txt in rows] for m, rows in upstream_excerpts.items() if isinstance(m, str)}
+        exp_decl = {m: sorted(int(ln) for ln, _ in rows) for m, rows in upstream_excerpts.items() if isinstance(m, str)}
         if not isinstance(up_decl, Mapping) or dict(up_decl) != exp_decl: _stale(findings, "/input/doc_receipt/upstream_lines", "收据声明的上游展示行与权威片段不一致")
         if isinstance(mats, Mapping) and any(not doc_review.is_hex64(mats.get(m)) for m in exp_decl): _stale(findings, "/input/materials", "主报告 materials 缺少已展示上游材料摘要")
-        return {m: dict(rows) for m, rows in exp_ex.items()}, exp_ex, cur_block, list(expected_pins or (receipt.get("pins") if isinstance(receipt.get("pins"), list) else ())), {}
-    if (isinstance(up_decl, Mapping) and up_decl) or (up_decl is not None and not isinstance(up_decl, Mapping)): _stale(findings, "/input/doc_receipt/upstream_lines", "收据声明了上游展示行但重放缺少会话或 upstream_excerpts")
-    return {}, {}, cur_block, list(expected_pins or (receipt.get("pins") if isinstance(receipt.get("pins"), list) else ())), {}
-def _binding_materials(operation, kind, block, historical_pins=None, *, expected_scope=None, prev_block=None, derive_lines=True):
-    """取证所需的整件快照，缺失时把原因交给签发器。"""
+    elif (isinstance(up_decl, Mapping) and up_decl) or (up_decl is not None and not isinstance(up_decl, Mapping)):
+        _stale(findings, "/input/doc_receipt/upstream_lines", "收据声明了上游展示行但重放缺少会话或 upstream_excerpts")
+
+def _binding_materials(operation, kind, block, historical_pins=None, *, expected_scope=None, prev_block=None, derive_lines=True, raw_sha256=None):
+    """取证所需的整件快照与权威展示行，一次派生供签发与重放共用；缺失时把原因交给签发器。"""
     if block is None:
         return MaterialEvidence(None, {})
     problems: list[dict[str, str]] = []
@@ -1399,13 +1350,12 @@ def _binding_materials(operation, kind, block, historical_pins=None, *, expected
             if snap is not None:
                 snapshots[snap.path] = snap
     active_scope = expected_scope if isinstance(expected_scope, Mapping) else (derived_scope if derive_lines else None)
-    up_lines = expected_upstream_lines(pins, active_scope, block, snapshots) if (not problems and active_scope is not None and len(snapshots) == len(pins)) else None
-    return MaterialEvidence(pins, snapshots, problems[0]["message"] if problems else "", upstream_lines=up_lines)
-
+    up_ex = expected_upstream_excerpts(pins, active_scope, block, snapshots) if (not problems and active_scope is not None and len(snapshots) == len(pins)) else None
+    return MaterialEvidence(pins, snapshots, problems[0]["message"] if problems else "", upstream_excerpts=up_ex, block=block, scope=active_scope, raw_sha256=raw_sha256)
 
 def _history_materials(operation, kind, aid, rev, artifact, raw):
-    problems, hist_scope, prev_block = [], None, None
-    block = doc_snapshot.receipt_machine(kind, artifact.get("path"), raw)
+    problems, hist_scope, prev_block, source_sha = [], None, None, None
+    block = doc_snapshot.receipt_machine(kind, artifact.get("path"), raw) if raw is not None else None
     if kind == "milestones":
         plan = doc_facts.plan_projection(block) if block is not None and _check_milestones_shape(block, problems) else None
         hist_scope = doc_facts.milestone_review_scope(block) if plan is not None else None
@@ -1423,8 +1373,11 @@ def _history_materials(operation, kind, aid, rev, artifact, raw):
         problems.extend(errors)
         if raw is None and registered is not None:
             block = registered.block
+            if registered.source_kind == "source" and registered.path == artifact.get("path") and registered.raw_sha256 == artifact.get("sha256"):
+                source_sha = registered.raw_sha256
         elif block is not None:
             _verify_prior_identity(operation, kind, artifact, rev, block, problems)
+            source_sha = sha256_hex(raw)
         if kind == "drawing":
             archive = operation.read_once(f"drawings/archive/{aid}.rev{rev}.md")
             if archive.status == "io_error" or (archive.raw is not None and sha256_hex(archive.raw) != artifact.get("sha256")):
@@ -1432,6 +1385,7 @@ def _history_materials(operation, kind, aid, rev, artifact, raw):
             elif archive.raw is not None and raw is None:
                 block = doc_snapshot.receipt_machine(kind, artifact.get("path"), archive.raw)
                 _verify_prior_identity(operation, kind, artifact, rev, block, problems)
+                source_sha = sha256_hex(archive.raw) if block is not None else None
         elif kind == "arch" and is_int(rev) and rev > 1:
             prev_block = _snap_block(operation, kind, aid, rev - 1, role="doc")
     cross = None
@@ -1443,7 +1397,7 @@ def _history_materials(operation, kind, aid, rev, artifact, raw):
     if problems:
         return MaterialEvidence(None, {}, problems[0]["message"], problems[0]["path"])
     derive_lines = (kind != "milestones" or hist_scope is not None) and (kind != "arch" or not is_int(rev) or rev <= 1 or prev_block is not None)
-    return _binding_materials(operation, kind, block, cross, expected_scope=hist_scope, prev_block=prev_block, derive_lines=derive_lines)
+    return _binding_materials(operation, kind, block, cross, expected_scope=hist_scope, prev_block=prev_block, derive_lines=derive_lines, raw_sha256=source_sha if derive_lines else None)
 
 
 def _facts_valid(kind: str, mode: str, stage: str, operation: Any, cur_block: Mapping[str, Any], auth_pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -> bool:
@@ -1469,13 +1423,13 @@ def verify_document_receipt(report: Any, expected_artifact: Mapping[str, Any], e
         if raw is None:
             return _replay_failure(_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt/raw", "执行重放必须提供经哈希校验的候选原文 raw"))
         block = doc_snapshot.receipt_machine(expected_artifact.get("kind"), expected_artifact.get("path"), raw)
-        materials = _binding_materials(store, expected_artifact.get("kind"), block, expected_scope=expected_scope)
+        materials = _binding_materials(store, expected_artifact.get("kind"), block, expected_scope=expected_scope, raw_sha256=sha256_hex(raw) if block is not None else None)
         host = HostBinding(expected_artifact, trusted_exec_sha256, author_channel, raw)
         bound = _load_binding(report, file_reader, host, materials, expected_pins=expected_pins, expected_materials=expected_materials)
         if isinstance(bound, Rejected):
             return _replay_failure(_finding("E_REVIEW_RECORD_STALE", bound.path, bound.message))
-        snapshot, faults = read_prior_bytes(file_reader, bound)
-        if snapshot != raw:
+        rstatus, snapshot, faults = read_prior_bytes(file_reader, bound)
+        if rstatus != "ok" or snapshot != raw:
             message = faults[0]["message"] if faults else "收据绑定的原文快照缺失或与候选字节不一致"
             return _replay_failure(_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt/snapshot", message))
         raw, report, receipt = snapshot, json.loads(bound.report), json.loads(bound.receipt)
@@ -1494,7 +1448,7 @@ def _replay_failure(finding):
             "items": [], "receipt": None, "shard_sha_by_pair": {}, "evidence_by_pair": {}, "evidence_vis_by_pair": {}}
 
 
-def _replay_document_receipt(report, receipt, expected_artifact, expected_scope, file_reader, raw, store, *, bound=None, materials=None,
+def _replay_document_receipt(report, receipt, expected_artifact, expected_scope, file_reader, raw, store, *, bound=None, materials=None, cur_block=None,
                              upstream_excerpts=None, expected_pins=None, expected_materials=None, expected_facts=None,
                              expected_inherited=None, expected_missing=None, disallow_current=None, verify_inherited_src=None):
     findings, empty = [], {f: [] for f in review_schema.COVERAGE_FIELDS}
@@ -1502,19 +1456,26 @@ def _replay_document_receipt(report, receipt, expected_artifact, expected_scope,
     ref, rec_art = report["input"]["doc_receipt"], receipt.get("artifact")
     require_execution = bound is not None
     ex_psrc = json.loads(bound.execution).get("prior_source") if require_execution else None
+    replay_up_lines, replay_up_ex, auth_pins, replay_up_snaps = {}, {}, [], {}
     if require_execution:
         auth_pins = json.loads(bound.pins)
-        cur_block = doc_snapshot.receipt_machine(expected_artifact.get("kind"), expected_artifact.get("path"), raw)
+        if cur_block is None:
+            cur_block = materials.block if materials.raw_sha256 == bound.sha256 else doc_snapshot.receipt_machine(expected_artifact.get("kind"), expected_artifact.get("path"), raw)
         assert cur_block is not None
-        checked = {(snap.kind, snap.artifact_id, snap.rev): snap for path, _ in bound.materials if (snap := materials.snapshots.get(path)) is not None}
-        _, replay_up_ex, replay_up_snaps = doc_materials.upstream_material_excerpts(store, auth_pins, expected_scope, cur_block, findings, checked=checked)
-        replay_up_lines = {path: dict(rows) for path, rows in replay_up_ex.items()}
-        if receipt.get("upstream_lines") != {path: sorted(rows) for path, rows in replay_up_lines.items()}:
-            _stale(findings, "/input/doc_receipt/upstream_lines", "收据上游展示行号与已验材料重算不一致")
+        replay_up_snaps = {path: snap for path, _ in bound.materials if (snap := materials.snapshots.get(path)) is not None}
+        if materials.upstream_excerpts is not None and materials.raw_sha256 == bound.sha256 and materials.scope == expected_scope:
+            replay_up_ex = materials.upstream_excerpts
+            replay_up_lines = {path: dict(rows) for path, rows in replay_up_ex.items()}
+        else:
+            checked = {(snap.kind, snap.artifact_id, snap.rev): snap for snap in replay_up_snaps.values()}
+            _, replay_up_ex, replay_up_snaps = doc_materials.upstream_material_excerpts(store, auth_pins, expected_scope, cur_block, findings, checked=checked)
+            replay_up_lines = {path: dict(rows) for path, rows in replay_up_ex.items()}
+            if receipt.get("upstream_lines") != {path: sorted(rows) for path, rows in replay_up_lines.items()}:
+                _stale(findings, "/input/doc_receipt/upstream_lines", "收据上游展示行号与已验材料重算不一致")
     else:
         if receipt.get("prompt_format") != doc_review.PROMPT_FORMAT: _stale(findings, "/input/doc_receipt/prompt_format", f"收据题面格式缺省或未知: {receipt.get('prompt_format')!r}：@1 必填且必须是 {doc_review.PROMPT_FORMAT}")
         if not isinstance(rec_art, Mapping) or any(rec_art.get(k) != expected_artifact.get(k) for k in doc_review.ART_KEYS) or (raw is not None and sha256_hex(raw) != expected_artifact.get("sha256")): _stale(findings, "/input/doc_receipt/artifact", "执行收据或字节快照与候选对象不一致")
-        replay_up_lines, replay_up_ex, cur_block, auth_pins, replay_up_snaps = _replay_upstream_lines(report, receipt, expected_artifact, expected_scope, raw, upstream_excerpts, expected_pins, expected_materials, findings, operation=store)
+        _replay_upstream_lines(report, receipt, expected_artifact, expected_scope, raw, upstream_excerpts, expected_pins, expected_materials, findings, operation=store)
     if c_err := check_content_shards(receipt.get("content_shards"), expected_artifact.get("bytes_len"), raw): _stale(findings, "/input/doc_receipt/content_shards", c_err)
     shards_trusted = require_execution
     exp_pairs = doc_review.scope_pairs(expected_scope)
@@ -1592,7 +1553,9 @@ def _replay_document_receipt(report, receipt, expected_artifact, expected_scope,
     findings.extend(_finding("E_FIELD_MISSING", f"/coverage/{f}", f"重建收据缺少应审项 {k}") for f, k in sorted(exp_set) if k not in rebuilt[f])
     return done(rebuilt, items, receipt, shard_by_pair, ev_by_pair, ev_vis_by_pair)
 
-def _verify_prior_node(claim: Mapping[str, Any], operation: Any, replay: Callable[..., Any]) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+_PRIOR_MISSING_REASON = {"unsupplied": "missing_prior_report", "rejected": "prior_evidence_stale", "missing_snapshot": "prior_evidence_unverifiable", "ok": "prior_item_not_clear"}
+
+def _verify_prior_node(claim: Mapping[str, Any], operation: Any, replay: Callable[..., Any]) -> tuple[dict[str, Any] | None, list[dict[str, str]], str]:
     """重放/继承的唯一核验出口：先核三方身份与材料清单，再读 ``.raw``，最后调宿主重放。"""
     kind, aid, rev = str(claim.get("kind")), str(claim.get("artifact_id")), claim.get("rev")
     findings: list[dict[str, str]] = []
@@ -1601,64 +1564,68 @@ def _verify_prior_node(claim: Mapping[str, Any], operation: Any, replay: Callabl
     node_cache, mid_cache, edge_cache = state.get("node_cache", {}), state.get("mid_cache", {}), state.get("edge_cache", {})
     if not isinstance(rep, Mapping) or not isinstance(rep.get("input"), Mapping) or not callable(reader):
         _stale(findings, "/input/prior", "前报缺少输入或证据读取器")
-        return None, findings
+        return None, findings, "rejected"
     p_art = rep["input"].get("artifact")
     if not isinstance(p_art, Mapping):
         _stale(findings, "/input/prior/artifact", "前报缺少制品身份")
-        return None, findings
+        return None, findings, "rejected"
     history_mode = "delta" if any(r < rev for r in prev_revs) else "baseline"
     host = HostBinding({"kind": kind, "id": aid, "rev": rev}, claim.get("trusted_exec_sha256"), claim.get("author_channel"), raw, history_mode)
     materials = _history_materials(operation, kind, aid, rev, p_art, raw)
     sealed = _load_binding(rep, reader, host, materials)
     if isinstance(sealed, Rejected):
         _stale(findings, sealed.path, sealed.message)
-        return None, findings
+        return None, findings, "rejected"
     rep, receipt = json.loads(sealed.report), json.loads(sealed.receipt)
     p_art, p_ref = rep["input"]["artifact"], rep["input"]["doc_receipt"]
-    verified_raw, raw_findings = read_prior_bytes(reader, sealed)
-    if verified_raw is None:
-        if not raw_findings:
-            state.setdefault("missing_snapshots", set()).add(rev)
-        return None, raw_findings
-    prior_block = doc_snapshot.receipt_machine(kind, p_art["path"], verified_raw)
-    if prior_block is None:
-        _stale(findings, "/input/prior/artifact", "前版快照机器块不可解析")
-        return None, findings
-    _verify_prior_identity(operation, kind, p_art, rev, prior_block, findings)
-    p_pins, p_pin_probs = json.loads(sealed.pins), []
+    rstatus, verified_raw, raw_findings = read_prior_bytes(reader, sealed)
+    if rstatus == "missing":
+        return None, [], "missing_snapshot"
+    if rstatus != "ok" or verified_raw is None:
+        return None, raw_findings, "rejected"
+    p_pins = json.loads(sealed.pins)
     prior_text = verified_raw.decode("utf-8")
-    previous = _snap_block(operation, kind, aid, rev - 1, role="doc") if (kind == "arch" and rev > 1) else None
-    prior_scope, prior_pins = _scope_and_pins(operation, kind, prior_block, previous, p_pin_probs, declared_pins=p_pins)
-    if p_pin_probs or prior_pins != p_pins:
-        _stale(findings, "/input/prior/pins", p_pin_probs[0]["message"] if p_pin_probs else "已读前版的 pins 与签发依据不一致")
-        return None, findings
-    if findings:
-        return None, findings
+    if materials.raw_sha256 == sealed.sha256 and materials.block is not None and materials.scope is not None:
+        prior_block, prior_scope = materials.block, materials.scope
+    else:
+        prior_block = doc_snapshot.receipt_machine(kind, p_art["path"], verified_raw)
+        if prior_block is None:
+            _stale(findings, "/input/prior/artifact", "前版快照机器块不可解析")
+            return None, findings, "rejected"
+        _verify_prior_identity(operation, kind, p_art, rev, prior_block, findings)
+        p_pin_probs: list[dict[str, str]] = []
+        previous = _snap_block(operation, kind, aid, rev - 1, role="doc") if (kind == "arch" and rev > 1) else None
+        prior_scope, prior_pins = _scope_and_pins(operation, kind, prior_block, previous, p_pin_probs, declared_pins=p_pins)
+        if p_pin_probs or prior_pins != p_pins:
+            _stale(findings, "/input/prior/pins", p_pin_probs[0]["message"] if p_pin_probs else "已读前版的 pins 与签发依据不一致")
+            return None, findings, "rejected"
+        if findings:
+            return None, findings, "rejected"
     pri_map = {(pin["kind"], pin["id"]): pin for pin in p_pins}
     pri_digests = _cached_item_digests(state.setdefault("dig_cache", {}), rev, kind, prior_block)
     pri_path, inh_ev, inh_origin, hist_dis_cur = str(p_art.get("path") or ""), {}, {}, set(); pri_tinfo = doc_materials.text_info(kind, prior_text, pri_path); assert pri_tinfo is not None
-    pri_node = _make_node(rev, prior_block, pri_map, pri_digests, pri_tinfo, operation, p_pins, p_pin_probs)
-    pri_pin_map, pri_upstream = pri_map, pri_node["upstream"]
+    pri_upstream = doc_materials.upstream_index(materials.snapshots)
+    pri_node = {"rev": rev, "block": prior_block, "pin_map": pri_map, "item_digests": dict(pri_digests), "tinfo": pri_tinfo, "upstream": pri_upstream}
 
     def _ensure_anc(srev: int) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
         if srev not in node_cache:
             ancestor = (state.get("chain") or {}).get(srev)
             if isinstance(ancestor, Mapping):
-                node, node_findings = verify_node({**ancestor, "rev": srev, "kind": kind, "artifact_id": aid, "prev_revs": prev_revs, "state": state}, operation, replay)
-                _remember_node(node_cache, srev, node, node_findings)
-        return node_cache.get(srev, (None, []))
+                node, node_findings, nstatus = verify_node({**ancestor, "rev": srev, "kind": kind, "artifact_id": aid, "prev_revs": prev_revs, "state": state}, operation, replay)
+                _remember_node(node_cache, srev, node, node_findings, nstatus)
+        return node_cache.get(srev, (None, [], "unsupplied"))[:2]
 
     psrc = json.loads(sealed.execution).get("prior_source")
     if history_mode == "delta":
         prev_r = max(r for r in prev_revs if r < rev); prev_node, pn_f = _load_mid_node(operation, kind, aid, prev_r, prev_revs, state.get("chain") or {}, state, replay)
-        if prev_node is None: findings.extend(pn_f or [_finding("E_REVIEW_RECORD_STALE", "/input/prior", f"历史 delta 前报直接前驱 rev{prev_r} 不可核")]); return None, findings
+        if prev_node is None: findings.extend(pn_f or [_finding("E_REVIEW_RECORD_STALE", "/input/prior", f"历史 delta 前报直接前驱 rev{prev_r} 不可核")]); return None, findings, "rejected"
         prev_pin_st = pins_status(kind, prior_block, pri_map, prev_node.get("pin_map"), pri_upstream, prev_node.get("upstream"))
-        if not (isinstance(psrc, Mapping) and is_int(psrc.get("artifact_rev")) and 1 <= psrc["artifact_rev"] < rev and (not prev_revs or psrc["artifact_rev"] in prev_revs) and is_hex64(psrc.get("report_sha256")) and is_hex64(psrc.get("receipt_sha256"))): _stale(findings, "/input/prior", "前报收据 prior_source 元数据非法或缺失"); return None, findings
+        if not (isinstance(psrc, Mapping) and is_int(psrc.get("artifact_rev")) and 1 <= psrc["artifact_rev"] < rev and (not prev_revs or psrc["artifact_rev"] in prev_revs) and is_hex64(psrc.get("report_sha256")) and is_hex64(psrc.get("receipt_sha256"))): _stale(findings, "/input/prior", "前报收据 prior_source 元数据非法或缺失"); return None, findings, "rejected"
         src_r = psrc["artifact_rev"]; src_an, _ = _ensure_anc(src_r)
-        if src_an is not None and (sha256_hex(canonical_bytes(src_an["report"])) != psrc["report_sha256"] or not isinstance(src_an["ref"], Mapping) or src_an["ref"].get("sha256") != psrc["receipt_sha256"]): _stale(findings, "/input/prior", "前报实际采用来源摘要与 prior_chain 节点不匹配"); return None, findings
+        if src_an is not None and (sha256_hex(canonical_bytes(src_an["report"])) != psrc["report_sha256"] or not isinstance(src_an["ref"], Mapping) or src_an["ref"].get("sha256") != psrc["receipt_sha256"]): _stale(findings, "/input/prior", "前报实际采用来源摘要与 prior_chain 节点不匹配"); return None, findings, "rejected"
         src_clear = {(it["field"], it["key"]) for it in src_an["verified"]["items"] if it.get("status") == "covered" and it.get("verdict") == "clear"} if src_an is not None else set()
         def _s4_cur_ok(pair: tuple[str, str]) -> bool:
-            if src_an is None or pair not in src_clear or (onode := (node_cache.get(orig_r, (None, []))[0] if (orig_r := src_an["origin_by_pair"].get(pair, src_r)) != src_r else src_an)) is None: return False
+            if src_an is None or pair not in src_clear or (onode := (node_cache.get(orig_r, (None, [], "unsupplied"))[0] if (orig_r := src_an["origin_by_pair"].get(pair, src_r)) != src_r else src_an)) is None: return False
             hnodes, _ = prepare_hop_nodes(operation, kind, aid, orig_r, rev, prev_revs, onode, pri_node, state.get("chain") or {}, state, replay)
             return hnodes is not None and prove_hops(hnodes, src_an["evidence_by_pair"].get(pair), edge_cache, kind=kind) == "cur_changed"
         hist_dis_cur.update(p for p in scope_pairs(prior_scope) if bool(pri_digests.get(p)) and pri_digests.get(p) == prev_node["item_digests"].get(p) and (prev_pin_st == "unverifiable" or (prev_pin_st == "eq" and not _s4_cur_ok(p))))
@@ -1672,26 +1639,26 @@ def _verify_prior_node(claim: Mapping[str, Any], operation: Any, replay: Callabl
         hnodes, _ = prepare_hop_nodes(operation, kind, aid, srev, rev, prev_revs, anode, pri_node, state.get("chain") or {}, state, replay, out_findings=findings)
         if hnodes is None or prove_hops(hnodes, {**(anc_ev or {}), "pair": pair}, edge_cache, kind=kind) != "ok": return False
         inh_ev[pair], inh_origin[pair] = anc_ev, anode["origin_by_pair"].get(pair, srev); return True
-    if not callable(replay): _stale(findings, "/input/prior", "缺少宿主受信收据校验回调：前报不得继承"); return None, findings
-    ver = replay(rep, receipt, p_art, prior_scope, reader, verified_raw, operation, bound=sealed, materials=materials,
+    if not callable(replay): _stale(findings, "/input/prior", "缺少宿主受信收据校验回调：前报不得继承"); return None, findings, "rejected"
+    ver = replay(rep, receipt, p_art, prior_scope, reader, verified_raw, operation, bound=sealed, materials=materials, cur_block=prior_block,
                  expected_facts=claim.get("facts"), disallow_current=hist_dis_cur or None, verify_inherited_src=_verify_edge)
-    if not ver["ok"]: findings.extend(f for f in ver["findings"] if f not in findings); return None, findings
+    if not ver["ok"]: findings.extend(f for f in ver["findings"] if f not in findings); return None, findings, "rejected"
     ev_vis = ver.get("evidence_vis_by_pair") or {}
     normed = {pair: _norm_evidence(operation, pair, ev, pri_path, pri_tinfo, pri_map, vis=ev_vis.get(pair)) for pair, ev in ver["evidence_by_pair"].items()}
-    if any(isinstance(v, Mapping) and v.get("stale") for v in normed.values()): _stale(findings, "/input/materials", "上游展示快照与归属缓存绑定矛盾"); return None, findings
-    return {"report": rep, "artifact": dict(p_art), "ref": p_ref, "block": prior_block, "pin_map": pri_map, "scope": prior_scope, "raw": verified_raw, "tinfo": pri_tinfo, "verified": ver, "pins": p_pins, "item_digests": pri_digests, "upstream": pri_upstream, "evidence_by_pair": {**inh_ev, **normed}, "origin_by_pair": {**inh_origin, **{pair: rev for pair in ver["evidence_by_pair"]}}}, []
+    if any(isinstance(v, Mapping) and v.get("stale") for v in normed.values()): _stale(findings, "/input/materials", "上游展示快照与归属缓存绑定矛盾"); return None, findings, "rejected"
+    return {"report": rep, "artifact": dict(p_art), "ref": p_ref, "block": prior_block, "pin_map": pri_map, "scope": prior_scope, "raw": verified_raw, "tinfo": pri_tinfo, "verified": ver, "pins": p_pins, "item_digests": pri_digests, "upstream": pri_upstream, "evidence_by_pair": {**inh_ev, **normed}, "origin_by_pair": {**inh_origin, **{pair: rev for pair in ver["evidence_by_pair"]}}}, [], "ok"
 
 def verify_node(claim, operation, replay):
-    """编排端：核一个前驱版本（收据 / 执行事实 / 身份 / 字节），返回节点或阻断 finding。"""
+    """编排端：核一个前驱版本（收据 / 执行事实 / 身份 / 字节），返回节点、阻断 finding 与显式状态。"""
     return _verify_prior_node(claim, operation, replay)
 
-def _check_prior_inputs(operation, kind: str, mode: str, artifact: Mapping[str, Any], cand_snap: VerifiedSnapshot, scope: Mapping[str, Any], cur_map: dict[tuple[str, str], dict[str, Any]] | None, baseline_block: Mapping[str, Any] | None, base_pin_map_pre: Mapping[tuple[str, str], Mapping[str, Any]] | None, prev_revs: list[int], curr_d: Mapping[tuple[str, str], str], prior_report: Any, node: dict[str, Any] | None, p_rev: int | None, findings: list[dict[str, str]], state: dict[str, Any], replay: Callable[..., Any], chain: Mapping[int, Mapping[str, Any]]) -> tuple[dict[str, Any], dict[tuple[str, str], dict[str, Any]], list[tuple[str, str]], dict[tuple[str, str], str], dict[tuple[str, str], str]]:
+def _check_prior_inputs(operation, kind: str, mode: str, artifact: Mapping[str, Any], cand_snap: VerifiedSnapshot, scope: Mapping[str, Any], cur_map: dict[tuple[str, str], dict[str, Any]] | None, cur_up: Mapping[tuple[str, str], dict[str, Any]], baseline_block: Mapping[str, Any] | None, base_pin_map_pre: Mapping[tuple[str, str], Mapping[str, Any]] | None, base_up_pre: Mapping[tuple[str, str], dict[str, Any]] | None, prev_revs: list[int], curr_d: Mapping[tuple[str, str], str], prior_report: Any, node: dict[str, Any] | None, p_rev: int | None, prior_status: str, findings: list[dict[str, str]], state: dict[str, Any], replay: Callable[..., Any], chain: Mapping[int, Mapping[str, Any]]) -> tuple[dict[str, Any], dict[tuple[str, str], dict[str, Any]], list[tuple[str, str]], dict[tuple[str, str], str], dict[tuple[str, str], str]]:
     block, base_rev = cand_snap.block or {}, (max(prev_revs) if prev_revs else None)
     base_d = _cached_item_digests(state["dig_cache"], base_rev, kind, baseline_block) if base_rev is not None and baseline_block is not None else {}
     base_present = ({("req_refs", r["req_id"]) for r in (baseline_block.get("requirements") or ()) if isinstance(r, Mapping) and isinstance(r.get("req_id"), str)} | {("ac_refs", a["ac_id"]) for a in (baseline_block.get("acceptance") or ()) if isinstance(a, Mapping) and isinstance(a.get("ac_id"), str)}) if (kind == "prd" and isinstance(baseline_block, Mapping)) else set(base_d)
-    base_pin_map, base_pin_unverifiable = base_pin_map_pre, False
+    base_pin_map, base_up, base_pin_unverifiable = base_pin_map_pre, base_up_pre, False
     if baseline_block is not None and base_rev is not None and base_pin_map is None:
-        if node is not None and p_rev == base_rev: base_pin_map = node["pin_map"]
+        if node is not None and p_rev == base_rev: base_pin_map, base_up = node["pin_map"], node["upstream"]
         else:
             bp_probs, b_decl = [], None
             if kind == "drawing":
@@ -1700,26 +1667,29 @@ def _check_prior_inputs(operation, kind: str, mode: str, artifact: Mapping[str, 
                 previous = _snap_block(operation, kind, artifact["id"], base_rev - 1, role="doc") if (kind == "arch" and base_rev > 1) else None
                 _, b_pins = _scope_and_pins(operation, kind, baseline_block, previous, bp_probs, declared_pins=b_decl); base_pin_map = _verified_pin_map(operation, b_pins, b_pins, bp_probs, "/input/pins") if not bp_probs else None
             base_pin_unverifiable = base_pin_map is None
-    base_pin_st = "unverifiable" if (baseline_block is None or base_pin_unverifiable) else pins_status(kind, block, cur_map, base_pin_map, _node_upstream(operation, cur_map or {}), _node_upstream(operation, base_pin_map or {}) if base_pin_map else None)
-    pins_eq, prior_clear = bool(node is not None and not findings and pins_status(kind, block, cur_map, node["pin_map"], _node_upstream(operation, cur_map or {}), node.get("upstream")) == "eq"), ({(it["field"], it["key"]) for it in node["verified"]["items"] if it.get("status") == "covered" and it.get("verdict") == "clear"} if node is not None else set())
+            base_up = _node_upstream(operation, base_pin_map) if base_pin_map else None
+    effective_status = "unsupplied" if prior_report is None else ("rejected" if findings else prior_status)
+    base_pin_st = "unverifiable" if (baseline_block is None or base_pin_unverifiable) else pins_status(kind, block, cur_map, base_pin_map, cur_up, base_up)
+    pins_eq, prior_clear = bool(effective_status == "ok" and node is not None and pins_status(kind, block, cur_map, node["pin_map"], cur_up, node.get("upstream")) == "eq"), ({(it["field"], it["key"]) for it in node["verified"]["items"] if it.get("status") == "covered" and it.get("verdict") == "clear"} if node is not None else set())
     prior_sha, rec_sha, smap = (sha256_hex(canonical_bytes(node["report"])), (node["ref"] or {}).get("sha256", "") if isinstance(node["ref"], Mapping) else "", node["verified"]["shard_sha_by_pair"]) if node is not None else ("", "", {})
-    cur_node = _make_node(artifact["rev"], block, cur_map or {}, curr_d, cand_snap.tinfo, operation, [], [])
+    cur_node = {"rev": artifact["rev"], "block": block, "pin_map": cur_map or {}, "item_digests": dict(curr_d), "tinfo": cand_snap.tinfo, "upstream": cur_up}
     inherited, delta_current, delta_missing = {}, [], {}
     for pair in scope_pairs(scope):
         if mode != "delta": delta_current.append(pair); continue
         if baseline_block is None or not (cd := curr_d.get(pair)) or (pair in base_present and not base_d.get(pair)): delta_missing[pair] = "prior_evidence_unverifiable"; continue
         if pair not in base_present or base_d.get(pair) != cd or base_pin_st == "changed": delta_current.append(pair); continue
         if base_pin_st != "eq": delta_missing[pair] = "prior_pins_unverifiable"; continue
-        if node is not None and p_rev is not None and not findings and pair in prior_clear:
-            orig_r = node["origin_by_pair"].get(pair, p_rev); onode = (state["node_cache"].get(orig_r, (None, []))[0] if orig_r != p_rev else node)
+        if effective_status == "ok" and node is not None and p_rev is not None and pair in prior_clear:
+            orig_r = node["origin_by_pair"].get(pair, p_rev); onode = (state["node_cache"].get(orig_r, (None, [], "unsupplied"))[0] if orig_r != p_rev else node)
             hnodes, hst = prepare_hop_nodes(operation, kind, artifact["id"], orig_r, artifact["rev"], prev_revs, onode, cur_node, chain, state, replay, out_findings=findings) if onode is not None else (None, "unverifiable")
             hop = prove_hops(hnodes, {**((node["evidence_by_pair"].get(pair)) or {}), "pair": pair}, state.get("edge_cache"), kind=kind) if hnodes is not None else hst
             if hop == "ok": inherited[pair] = {"field": pair[0], "key": pair[1], "status": "covered", "source": "inherited", "verdict": "clear", "reason": "unchanged_inherited_from_verified_prior", "inherited_from": {"report_sha256": prior_sha, "receipt_sha256": rec_sha, "shard_sha256": smap.get(pair, ""), "artifact_rev": node["artifact"]["rev"], "artifact_sha256": node["artifact"]["sha256"], "item_digest": curr_d[pair]}}
             elif hop == "cur_changed": delta_current.append(pair)
             else: delta_missing[pair] = {"stale": "prior_evidence_stale", "pins_unverifiable": "prior_pins_unverifiable", "unverifiable": "prior_evidence_unverifiable"}.get(hop, "prior_chain_changed_intermediate")
-        else: delta_missing[pair] = "missing_prior_report" if prior_report is None else ("prior_evidence_stale" if findings else ("prior_evidence_unverifiable" if node is None else "prior_item_not_clear"))
-    p_src = {"artifact_rev": node["artifact"]["rev"], "report_sha256": prior_sha, "receipt_sha256": rec_sha} if (node is not None and not findings) else None
-    return {"supplied": prior_report is not None, "ok": not findings, "receipt_verified": node is not None and not findings, "missing_snapshot": p_rev in state.get("missing_snapshots", ()) and not findings, "findings": findings, "pins_equivalent": pins_eq, "prior_artifact": node["artifact"] if node is not None else None, "prior_source": p_src, "prior_scope": node["scope"] if node is not None else None, "prior_raw": node["raw"] if node is not None else None}, inherited, delta_current, delta_missing, base_d
+        else: delta_missing[pair] = _PRIOR_MISSING_REASON[effective_status]
+    final_status = "unsupplied" if prior_report is None else ("rejected" if findings else prior_status)
+    p_src = {"artifact_rev": node["artifact"]["rev"], "report_sha256": prior_sha, "receipt_sha256": rec_sha} if (final_status == "ok" and node is not None) else None
+    return {"supplied": prior_report is not None, "ok": not findings, "receipt_verified": final_status == "ok", "missing_snapshot": final_status == "missing_snapshot", "findings": findings, "pins_equivalent": pins_eq, "prior_artifact": node["artifact"] if node is not None else None, "prior_source": p_src, "prior_scope": node["scope"] if node is not None else None, "prior_raw": node["raw"] if node is not None else None}, inherited, delta_current, delta_missing, base_d
 
 def document_receipt_inputs(root: str | Path, artifact_type: str, artifact_path: str, raw: bytes, *, prior_report: Any = None, prior_artifact_raw: bytes | None = None, prior_file_reader: Callable[[str], bytes] | None = None, prior_chain: Mapping[int, Mapping[str, Any]] | None = None, prior_facts: Mapping[str, Any] | None = None, prior_trusted_exec_sha256: str | None = None, prior_author_channel: Mapping[str, Any] | None = None, max_prompt_bytes: int = doc_review.DEFAULT_PROMPT_BYTES) -> dict[str, Any]:
     """生产与消费重放共用的权威候选身份、scope/pins、三类分流、上游材料、机器事实与前报核对边界（DRW-0056/T02）。"""
@@ -1750,7 +1720,7 @@ def document_receipt_inputs(root: str | Path, artifact_type: str, artifact_path:
     operation.snaps[(artifact_type, artifact["id"], artifact["rev"], "doc", False)] = (cand_snap, [])
     state = {"node_cache": {}, "mid_cache": {}, "edge_cache": {}, "dig_cache": {}}
     curr_d = _cached_item_digests(state["dig_cache"], artifact["rev"], artifact_type, block)
-    prior_findings, node, p_rev = [], None, None
+    prior_findings, node, p_rev, prior_status = [], None, None, ("unsupplied" if prior_report is None else "rejected")
     p_art = (prior_report.get("input") or {}).get("artifact") if isinstance(prior_report, Mapping) and isinstance(prior_report.get("input"), Mapping) else None
     p_rev = p_art.get("rev") if isinstance(p_art, Mapping) else None
     if prior_report is not None:
@@ -1762,17 +1732,17 @@ def document_receipt_inputs(root: str | Path, artifact_type: str, artifact_path:
     chain = chain or {}
     state["chain"] = chain
     if not prior_findings and chain and isinstance(p_rev, int) and p_rev in chain:
-        node, node_findings = verify_node({**chain[p_rev], "rev": p_rev, "kind": artifact_type, "artifact_id": artifact["id"], "prev_revs": prev_revs, "state": state}, operation, _replay_document_receipt)
-        _remember_node(state["node_cache"], p_rev, node, node_findings)
+        node, node_findings, prior_status = verify_node({**chain[p_rev], "rev": p_rev, "kind": artifact_type, "artifact_id": artifact["id"], "prev_revs": prev_revs, "state": state}, operation, _replay_document_receipt)
+        _remember_node(state["node_cache"], p_rev, node, node_findings, prior_status)
         prior_findings.extend(state["node_cache"][p_rev][1])
-    baseline_block, base_pin_map_pre = None, None
+    baseline_block, base_pin_map_pre, base_up_pre = None, None, None
     if prev_revs:
         base_rev = max(prev_revs)
         if base_rev not in state["node_cache"] and isinstance(chain.get(base_rev), Mapping):
-            bnode, bfindings = verify_node({**chain[base_rev], "rev": base_rev, "kind": artifact_type, "artifact_id": artifact["id"], "prev_revs": prev_revs, "state": state}, operation, _replay_document_receipt)
-            _remember_node(state["node_cache"], base_rev, bnode, bfindings)
-        bnode, bnf = state["node_cache"].get(base_rev, (None, []))
-        if bnode is not None and not bnf: baseline_block, base_pin_map_pre = (doc_facts.plan_projection(dict(bnode["block"])) if artifact_type == "milestones" else bnode["block"]), bnode["pin_map"]
+            bnode, bfindings, bstatus = verify_node({**chain[base_rev], "rev": base_rev, "kind": artifact_type, "artifact_id": artifact["id"], "prev_revs": prev_revs, "state": state}, operation, _replay_document_receipt)
+            _remember_node(state["node_cache"], base_rev, bnode, bfindings, bstatus)
+        bnode, bnf, _ = state["node_cache"].get(base_rev, (None, [], "unsupplied"))
+        if bnode is not None and not bnf: baseline_block, base_pin_map_pre, base_up_pre = (doc_facts.plan_projection(dict(bnode["block"])) if artifact_type == "milestones" else bnode["block"]), bnode["pin_map"], bnode["upstream"]
         else:
             if bnf and p_rev != base_rev: prior_findings.extend(f for f in bnf if f not in prior_findings)
             bsnap, b_stale = operation.verified_snapshot((artifact_type, artifact["id"], base_rev), {"role": "doc"})
@@ -1780,8 +1750,7 @@ def document_receipt_inputs(root: str | Path, artifact_type: str, artifact_path:
             elif bsnap is None or bsnap.block is None: fact_findings.append(_facts_problem(f"{artifact_type}/{artifact['id']}.rev{base_rev}", f"已注册前版 rev{base_rev} 机器块不可读：delta 范围与影响面算不出"))
             else: baseline_block = bsnap.block
     scope, pins = _scope_and_pins(operation, artifact_type, block, baseline_block, fact_findings)
-    present_kinds = {p.get("kind") for p in pins if isinstance(p, Mapping)}
-    fact_findings.extend(_finding("E_FIELD_MISSING", "/input/pins", f"{artifact_type} 候选缺少必需上游 {rk} pin") for rk in REQUIRED_PIN_KINDS[artifact_type] if rk not in present_kinds)
+    fact_findings.extend(_finding("E_FIELD_MISSING", "/input/pins", f"{artifact_type} 候选缺少必需上游 {rk} pin") for rk in doc_facts.missing_pin_kinds(artifact_type, pins))
     cur_pin_map = _verified_pin_map(operation, pins, pins, fact_findings, "/input/pins")
     facts: dict[str, Any] = {}
     if artifact_type == "prd":
@@ -1807,8 +1776,9 @@ def document_receipt_inputs(root: str | Path, artifact_type: str, artifact_path:
         base_pin = doc_facts.plan_pin(baseline_block, "prd") if isinstance(baseline_block, Mapping) else None; base_prd_b = _snap_block(operation, "prd", base_pin[0], base_pin[1]) if base_pin is not None else None
         d_blocks, d_probs = latest_drawings(operation); fact_findings.extend(d_probs); facts.update(doc_facts.milestone_delta_facts(block, baseline_block, prd_b, base_prd_b, d_blocks, fact_findings))
     up_mats, up_excerpts, up_snaps = doc_materials.upstream_material_excerpts(operation, pins, scope, block, fact_findings)
-    upstream_materials = [{"kind": snap.kind, "id": snap.artifact_id, "rev": snap.rev, "path": snap.path, "sha256": snap.raw_sha256, "bytes_len": len(snap.raw), "content_hash": snap.content_hash} for snap in sorted(up_snaps.values(), key=lambda s: (s.kind, s.artifact_id, s.rev, s.path))]
+    upstream_materials = doc_materials.upstream_material_rows(up_snaps)
     cur_shards, cur_pair_shard, plan_err = doc_review.plan_content_shards(artifact, machine["mode"], machine["stage"], pins, facts, up_excerpts, {k: dict(v) for k, v in up_excerpts.items()}, text, doc_review.scope_pairs(scope), max_prompt_bytes=max_prompt_bytes)
-    prior_check, inherited, delta_current, delta_missing, base_d = _check_prior_inputs(operation, artifact_type, machine["mode"], artifact, cand_snap, scope, cur_pin_map, baseline_block, base_pin_map_pre, prev_revs, curr_d, prior_report, node, p_rev, prior_findings, state, _replay_document_receipt, state["chain"])
+    cur_up = doc_materials.upstream_index(up_snaps) if cur_pin_map else {}
+    prior_check, inherited, delta_current, delta_missing, base_d = _check_prior_inputs(operation, artifact_type, machine["mode"], artifact, cand_snap, scope, cur_pin_map, cur_up, baseline_block, base_pin_map_pre, base_up_pre, prev_revs, curr_d, prior_report, node, p_rev, prior_status, prior_findings, state, _replay_document_receipt, state["chain"])
     all_findings, shard_plan = list(prior_check["findings"]) + fact_findings, ({"max_prompt_bytes": max_prompt_bytes, "shard_method": doc_review.SHARD_METHOD, "artifact_sha256": digest, "body_shards": cur_shards, "pair_shard": cur_pair_shard} if not plan_err else None)
     return {"ok": not all_findings, "code": all_findings[0]["code"] if all_findings else "", "findings": all_findings, "artifact": artifact, "axes": machine, "block": block, "scope": scope, "pins": pins, "materials": {rel_path: digest, **up_mats}, "materials_text": {rel_path: text}, "upstream_materials": upstream_materials, "upstream_excerpts": up_excerpts, "machine_facts": facts, "item_digests": curr_d, "previous_item_digests": base_d, "prior_check": prior_check, "inherited": inherited, "delta_current": delta_current, "delta_missing": delta_missing, "shard_plan": shard_plan}

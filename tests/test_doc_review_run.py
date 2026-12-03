@@ -7349,6 +7349,102 @@ class DocReviewRun(unittest.TestCase):
                 self.assertEqual([f["path"] for f in outcome["findings"]], ["/input/doc_receipt/attempt_count"])
                 self.assertEqual((len(seals), len(raw_reads)), (0, 0))
 
+    def test_r45_single_material_derivation_and_explicit_prior_status(self) -> None:
+        """R45 第 3 步：材料只派生一次、三态显式缺件映射、权威行严格比较与无残留检查。"""
+        from codist import doc_delta, doc_facts, doc_materials, doc_receipt_binding, doc_snapshot
+        root = self._fresh_root("r45_single_derivation")
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        reqs, acs = self._sample_reqs_acs()
+        p1 = self._register_prd(root, 1, reqs, acs)
+        a1 = self._register_arch(root, 1, p1, ["REQ-01", "REQ-02"])
+        path = "drawings/DRW-0001.md"
+        t1 = self._make_task("T01", p1, ["REQ-01"], ["AC-01"], title="a")
+        t2 = self._make_task("T02", p1, ["REQ-02"], ["AC-02"], title="b")
+        raw1 = self._write_doc(root, path, self._drawing_md(1, p1, a1, [t1, t2]))
+        in1 = review_checks.document_receipt_inputs(root, "drawing", path, raw1)
+        adp, _, _ = self._doc_adapter(self._clear_items_ans(self._drawing_rubric_payload(["AC-01", "AC-02"], ["T01", "T02"])))
+        res1 = doc_review.run_document_review(in1, raw1, groups, self._probe_for(groups, 0), execute=adp.execute, request=channel_adapter.ExecRequest, author_channel=author)
+        self.assertTrue(res1.ok, res1.findings)
+        self._register_drawing(root, 1, raw1)
+        raw2 = self._write_doc(root, path, self._drawing_md(2, p1, a1, [t1, {**t2, "title": "b2"}]))
+        ref1 = res1.report["input"]["doc_receipt"]
+
+        def counted(fn):
+            counts = {"rm": 0, "sp": 0, "ue": 0, "nu": 0, "seal": 0, "rp": 0, "vpi": 0}
+            orig = (doc_snapshot.receipt_machine, review_checks._scope_and_pins, doc_materials.upstream_material_excerpts,
+                    review_checks._node_upstream, review_checks.seal_prior_bytes, review_checks.read_prior_bytes, review_checks._verify_prior_identity)
+            def wrap(key, func):
+                def _inner(*a, **k):
+                    counts[key] += 1
+                    return func(*a, **k)
+                return _inner
+            with patch.object(doc_snapshot, "receipt_machine", wrap("rm", orig[0])), \
+                 patch.object(review_checks, "_scope_and_pins", wrap("sp", orig[1])), \
+                 patch.object(doc_materials, "upstream_material_excerpts", wrap("ue", orig[2])), \
+                 patch.object(review_checks, "_node_upstream", wrap("nu", orig[3])), \
+                 patch.object(review_checks, "seal_prior_bytes", wrap("seal", orig[4])), \
+                 patch.object(review_checks, "read_prior_bytes", wrap("rp", orig[5])), \
+                 patch.object(review_checks, "_verify_prior_identity", wrap("vpi", orig[6])):
+                return fn(), counts
+
+        # 1) 独立执行重放与历史前驱（带 raw / 无 raw 走归档）均只派生一次，不重算、不重复建 upstream
+        standalone, sc = counted(lambda: review_checks.verify_document_receipt(
+            res1.report, in1["artifact"], in1["scope"], file_reader=res1.files.__getitem__, raw=raw1,
+            root=root, trusted_exec_sha256=ref1["exec_sha256"], author_channel=author))
+        self.assertTrue(standalone["ok"], standalone["findings"])
+        self.assertEqual(sc, {"rm": 1, "sp": 1, "ue": 1, "nu": 0, "seal": 1, "rp": 1, "vpi": 0})
+        for label, extra in (("with_raw", {"prior_artifact_raw": raw1}), ("archive_no_raw", {})):
+            with self.subTest(prior_mode=label):
+                out, pc = counted(lambda: review_checks.document_receipt_inputs(
+                    root, "drawing", path, raw2, prior_report=res1.report, prior_file_reader=res1.files.__getitem__,
+                    prior_trusted_exec_sha256=ref1["exec_sha256"], prior_author_channel=author, **extra))
+                self.assertTrue(out["ok"], out["findings"])
+                self.assertIn(("tasks", "T01"), out["inherited"])
+                self.assertEqual(pc, {"rm": 1, "sp": 2, "ue": 2, "nu": 0, "seal": 1, "rp": 1, "vpi": 1})
+
+        # 2) 三种非通过前报状态显式映射：未供前报 / 前置拒绝 / 真缺件
+        unsupplied = review_checks.document_receipt_inputs(root, "drawing", path, raw2)
+        self.assertTrue(unsupplied["prior_check"]["ok"])
+        self.assertFalse(unsupplied["prior_check"]["supplied"])
+        self.assertFalse(unsupplied["prior_check"]["missing_snapshot"])
+        self.assertEqual(unsupplied["delta_missing"][("tasks", "T01")], "missing_prior_report")
+
+        no_raw_files = {k: v for k, v in res1.files.items() if not k.endswith(".raw")}
+        missing_out, mc = counted(lambda: review_checks.document_receipt_inputs(
+            root, "drawing", path, raw2, prior_report=res1.report, prior_file_reader=no_raw_files.__getitem__,
+            prior_trusted_exec_sha256=ref1["exec_sha256"], prior_author_channel=author))
+        self.assertTrue(missing_out["prior_check"]["ok"])
+        self.assertTrue(missing_out["prior_check"]["missing_snapshot"])
+        self.assertFalse(missing_out["prior_check"]["receipt_verified"])
+        self.assertEqual(missing_out["delta_missing"][("tasks", "T01")], "prior_evidence_unverifiable")
+        self.assertEqual((mc["seal"], mc["rp"]), (1, 1))
+
+        rejected_out, rc = counted(lambda: review_checks.document_receipt_inputs(
+            root, "drawing", path, raw2, prior_report=res1.report, prior_file_reader=no_raw_files.__getitem__,
+            prior_trusted_exec_sha256="0" * 64, prior_author_channel=author))
+        self.assertFalse(rejected_out["prior_check"]["ok"])
+        self.assertFalse(rejected_out["prior_check"]["missing_snapshot"])
+        self.assertEqual(rejected_out["delta_missing"][("tasks", "T01")], "prior_evidence_stale")
+        self.assertEqual(rc["rp"], 0)
+
+        # 3) 权威快照应有行严格比较（多余键拒绝）+ 必需种类唯一来源 + doc_delta 无自报字典残留
+        self.assertIs(doc_receipt_binding.REQUIRED_PIN_KINDS, doc_facts.REQUIRED_PIN_KINDS)
+        self.assertFalse(hasattr(doc_delta, "same_exec_artifact"))
+        self.assertFalse(hasattr(doc_delta, "preflight_exec_materials"))
+        extra_exec = json.loads(res1.files[ref1["exec_path"]])
+        extra_exec["upstream_materials"][0]["extra_field"] = "unexpected"
+        extra_exec_raw = canonical.canonical_bytes(extra_exec) + b"\n"
+        extra_exec_sha = canonical.sha256_hex(extra_exec_raw)
+        extra_rep = json.loads(res1.report_bytes)
+        eref = extra_rep["input"]["doc_receipt"]
+        eref.update(exec_path=eref["exec_path"].replace(eref["exec_sha256"], extra_exec_sha), exec_sha256=extra_exec_sha, exec_bytes_len=len(extra_exec_raw))
+        extra_files = {**no_raw_files, eref["exec_path"]: extra_exec_raw}
+        extra_out = review_checks.verify_document_receipt(
+            extra_rep, in1["artifact"], in1["scope"], root=root, raw=raw1,
+            file_reader=extra_files.__getitem__, trusted_exec_sha256=extra_exec_sha, author_channel=author)
+        self.assertFalse(extra_out["ok"])
+        self.assertEqual([f["path"] for f in extra_out["findings"]], ["/input/doc_receipt/exec/upstream_materials"])
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

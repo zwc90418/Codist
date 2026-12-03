@@ -9,6 +9,7 @@ from typing import Any, Mapping, Sequence
 from . import doc_materials, review_schema, review_store
 from .canonical import canonical_bytes, sha256_hex
 from .doc_delta import ART_KEYS, explicit_pin_problem, is_hex64, is_int
+from .doc_facts import REQUIRED_PIN_KINDS, missing_pin_kinds
 from .doc_materials import VerifiedSnapshot
 
 RECEIPT_SCHEMA = "codist/doc-review-receipt@1"
@@ -18,7 +19,6 @@ SHARD_METHOD = "utf8-prefix-v1"
 DELTA_POLICY = "s4-object-v1"
 REAL_READONLY_CHANNELS = frozenset({"codex", "agy", "custom-cli"})
 READONLY_PROOFS = frozenset({"argv", "declared"})
-REQUIRED_PIN_KINDS = {"prd": (), "arch": ("prd",), "drawing": ("prd", "arch"), "milestones": ("prd",)}
 
 _MATERIAL_PATH = "/input/doc_receipt/exec/upstream_materials"
 _EVIDENCE_ROOT = r"reviews/evidence/[A-Z][A-Z0-9-]*\.rev[1-9][0-9]*\.[0-9a-f]{12}"
@@ -65,7 +65,10 @@ class MaterialEvidence:
     snapshots: Mapping[str, VerifiedSnapshot]
     error: str = ""
     error_path: str = _MATERIAL_PATH
-    upstream_lines: Mapping[str, list[int]] | None = None
+    upstream_excerpts: Mapping[str, list[tuple[int, str]]] | None = None
+    block: Mapping[str, Any] | None = None
+    scope: Mapping[str, list[str]] | None = None
+    raw_sha256: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,13 +114,12 @@ def check_content_shards(shards: Any, size: int, raw: bytes | None) -> str:
     return "" if cursor == size else f"正文分片总字节 {cursor} != {size}"
 
 
-def expected_upstream_lines(
+def expected_upstream_excerpts(
     pins: Sequence[Mapping[str, Any]], scope: Mapping[str, Any], block: Mapping[str, Any],
     snapshots: Mapping[str, VerifiedSnapshot],
-) -> dict[str, list[int]]:
+) -> dict[str, list[tuple[int, str]]]:
     checked = {(snap.kind, snap.artifact_id, snap.rev): snap for snap in snapshots.values()}
-    _, excerpts, _ = doc_materials.upstream_material_excerpts(None, pins, scope, block, checked=checked)
-    return {path: sorted(line for line, _ in rows) for path, rows in excerpts.items()}
+    return doc_materials.upstream_material_excerpts(None, pins, scope, block, checked=checked)[1]
 
 
 def resolve_cross_drawing_pins(
@@ -259,7 +261,7 @@ def _check_upstream_lines(upstream_lines: Any, expected_paths: set[str], evidenc
                 or any(not is_int(ln) or ln < 1 or (max_line is not None and ln > max_line) for ln in rows)
                 or any(prev >= curr for prev, curr in zip(rows, rows[1:]))):
             return Rejected(f"{base}/{path}", f"上游 {path} 展示行号必须是严格递增的正整数列表")
-        if evidence.upstream_lines is not None and rows != evidence.upstream_lines.get(path):
+        if evidence.upstream_excerpts is not None and rows != [ln for ln, _ in evidence.upstream_excerpts.get(path, ())]:
             return Rejected(f"{base}/{path}", f"上游 {path} 展示行号与权威材料重算不一致")
     return None
 
@@ -271,8 +273,9 @@ def _check_materials(report_input, receipt, execution, artifact, evidence, expec
     if evidence.error:
         return Rejected(evidence.error_path, evidence.error)
     authority = _index_pins(evidence.pins)
-    if authority is None or set(REQUIRED_PIN_KINDS[artifact["kind"]]) - {kind for kind, _ in authority}:
+    if authority is None or missing_pin_kinds(artifact["kind"], evidence.pins):
         return Rejected(_MATERIAL_PATH, "缺少本版权威上游 pins：摘录和声明不能核验整件")
+    expected_rows = doc_materials.upstream_material_rows(evidence.snapshots)
     order = []
     paths = {artifact["path"]: artifact["sha256"]}
     for pos, row in enumerate(rows):
@@ -284,15 +287,12 @@ def _check_materials(report_input, receipt, execution, artifact, evidence, expec
         identity, path = (row["kind"], row["id"], row["rev"]), row["path"]
         if path in paths or (order and (*identity, path) <= order[-1]):
             return Rejected(f"{_MATERIAL_PATH}/{pos}", "upstream_materials 路径重复或身份排序非法")
-        snap, pin = evidence.snapshots.get(path), authority.get(identity[:2])
-        if (snap is None or pin is None or (row["rev"], row["content_hash"]) != (pin["rev"], pin["hash"])
-                or (snap.kind, snap.artifact_id, snap.rev, snap.path) != (*identity, path)
-                or (snap.raw_sha256, len(snap.raw), snap.content_hash) != (row["sha256"], row["bytes_len"], row["content_hash"])):
-            return Rejected(_MATERIAL_PATH, f"上游 {path} 的身份或受信字节与 exec 不一致")
-        paths[path] = snap.raw_sha256
+        paths[path] = row["sha256"]
         order.append((*identity, path))
-    if len(order) != len(authority) or {identity[:2] for identity in order} != authority.keys():
-        return Rejected(_MATERIAL_PATH, "upstream_materials 与必需上游 pins 不是一一对应")
+    if (len(expected_rows) != len(authority)
+            or {(r["kind"], r["id"]): (r["rev"], r["content_hash"]) for r in expected_rows} != {k: (p["rev"], p["hash"]) for k, p in authority.items()}
+            or rows != expected_rows):
+        return Rejected(_MATERIAL_PATH, "upstream_materials 与必需上游 pins 或受信字节不一致")
     declarations = [report_input.get("pins"), receipt.get("pins")]
     if expected_pins is not None:
         declarations.append(expected_pins)
