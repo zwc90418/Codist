@@ -2976,3 +2976,18 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 - 操作员确认梯子不变：**worker** p1 agy `gemini-4-neon-high` → p2 codex `gpt-6.2-sol`；**评审** p1 codex `gpt-6.2-astra` → p2 agy `gemini-4-carbon`；**独立调查** p1 agy `gemini-4-carbon`。与 `.codist/agents.json` 一致，无需改配置。
 - 原先排到 19:27 的延后评审作业已 kill，改为**立即**跑 `astra-r44f`（作业 `pwsh-39b8bcdd25b340ea`，`--timeout 1800 --retries 2`）。
 - 评审落盘后：一轮同时做「评审 P1 修复（若有）+ R45 第 3 步材料派生去重」→ 终审 → 受理 T02 → T03。
+
+## 2026-12-03T16:25 astra-r44f = fail（P0=0 / P1=3 / P2=1）→ 派 R46（只修这四条，不做第 3 步）
+
+**评审事实**（`astra-r44f.md`，2697 B，347s，P1 清单比上一轮少而更硬）：
+
+| # | 事实 | 定位 |
+|---|---|---|
+| P1-1 | `upstream_lines` 只比键集，值改成 `[0]` 也能签发并读 `.raw`，随后把前驱记成 `missing_snapshot`（行号从 1 起，读快照前可判） | `doc_receipt_binding.py:220`、`review_checks.py:1608` |
+| P1-2 | `evidence_shards[i].path` 缺失也能过 `check_evidence_shards`；路径要到读分片时才校验 → 缺 `.raw` 时归成可降级的快照缺失 | `doc_receipt_binding.py:113`、`review_checks.py:1529` |
+| P1-3 | 带 `root` 的**非执行重建**仍会外逸 `StoreError`（`_replay_upstream_lines → _scope_and_pins → latest_revision` 绕过 `_binding_materials`） | `review_checks.py:1364`、`doc_materials.py:381` |
+| P2-1 | `report.input.doc_receipt.attempt_count` 改成 0 仍 `ok=True`（没和 `len(exits)` 比） | `doc_review.py:260`、`doc_receipt_binding.py:278` |
+
+**为什么单独开一轮而不是并进 R45**：这四条与第 3 步碰同一批函数（`_replay_upstream_lines` / `_verify_prior_node` / `document_receipt_inputs`）；先修小口子再动结构，评审对象才干净。
+
+**R46 已派**：`prompt-r46.md`，agy `gemini-4-neon-high`，作业 `pwsh-7eae4494f95a40e7`。四条逐条**先红后绿**（`run/r46/10`–`13`），C-1…C-6 落 `run/r46/01`–`06`。预算警示：`review_checks` 只剩 13 行余量，`doc_materials`/`doc_review` 已 400 顶死（只许搬、不许挤）。
