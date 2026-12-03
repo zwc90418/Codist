@@ -176,8 +176,8 @@ worker 与 review 都走 codex CLI，不再是 DSH 会话。差异与硬约束�
 
 | 项 | worker | review |
 |---|---|---|
-| 命令 | `Get-Content -Raw <prompt.md> \| cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="high" -s workspace-write -C <repo> -o <out>.md -` | `py -X utf8 scripts/review.py --prompt-file <review-task.md> --out <out>.md --model gpt-6.2-astra --timeout 1800`（或 `cmd /c codex exec` + `-m gpt-6.2-astra` + `-s read-only`，不写裸 `codex`） |
-| 写权 | 仓库内按合同白名单 | 只能写 `dispatch/<任务>/**` |
+| 命令 | `Get-Content -Raw <prompt.md> \| cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="high" -s danger-full-access -C <repo> -o <out>.md -` | `py -X utf8 scripts/review.py --prompt-file <review-task.md> --out <out>.md --model gpt-6.2-astra --timeout 1800`（或 `cmd /c codex exec` + `-m gpt-6.2-astra` + `-s read-only`，不写裸 `codex`） |
+| 写权 | 合同白名单 + 督导 `git diff` 复核（`danger-full-access` 下没有沙箱兜底，别再写 `workspace-write`：那里 `tempfile.mkdtemp` 目录不可写，整套件成片假红，见 `dispatch/M10/dispatch-channel-rule.md` §3） | 只能写 `dispatch/<任务>/**` |
 | 自评审 | **不能**：codex worker 里起不了嵌套 codex（`failed to initialize in-process app-server client: 拒绝访问`），评审必须由督导另起一条 astra 命令 | — |
 | 解释器 | worker 侧用 `python`（它环境里 `py` 启动器不可用） | 只读，不需要 |
 | 噪声 | PowerShell 抓 stderr 会带 `System.Management.Automation.RemoteException` 前缀，只是观感，判据看退出码与文件字节 | — |

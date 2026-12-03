@@ -59,20 +59,31 @@ $env:HTTP_PROXY='http://127.0.0.1:10808'; $env:HTTPS_PROXY='http://127.0.0.1:108
 
 **判据**：如果 agy 报“不认识模型”，先跑 `agy models`；它拉不到清单就是代理问题，不要去改配置里的模型名。
 
-## 3. codex 通道的沙箱坑
+## 3. codex 通道的沙箱：`workspace-write` 跑不了测试套件（2026-12-03 探针纠正）
 
-`codex exec -s workspace-write` 只允许写工作区，系统临时目录会被拒：
+**旧结论（错）**：以为沙箱拒绝 `os.link`/`os.replace`。**实测不是。**
 
-```
-PermissionError [WinError 5] ...\Packages\sandbox.{…}\AC\Temp\tmp...
-```
+`.tmp/probe_sandbox.py` 与 `.tmp/probe2.py` 在真实 shell 与沙箱内各跑一遍，结论：
 
-跑测试前必须设 `TEMP`/`TMP` 到工作区内：
+| 操作 | 真实 shell | `-s workspace-write` |
+|---|---|---|
+| 工作区内写文件 / `os.link` / `os.replace` / `pathlib.rename` | PASS | **PASS** |
+| 工作区内 `mkdir` + `rmtree` | PASS | PASS |
+| **`tempfile.mkdtemp()` 造出的目录**：写文件 / `os.rmdir` / `os.chmod` / `TemporaryDirectory` 清理 | PASS | **全 FAIL**（`Errno 13`、`WinError 5`） |
+| 写 `%USERPROFILE%` | PASS | FAIL（预期边界） |
+| `os.symlink` | FAIL（`WinError 1314`，需特权） | FAIL（同因，与沙箱无关） |
+
+后果：**凡用 `TemporaryDirectory` 的测试在沙箱内成片报错**——`test_m6_review` 66 项跑出 **90 errors**、2 秒结束，
+看起来像“一堆真失败”，其实一条业务断言都没跑到（R44 因此误报 `blocked`，白丢一轮）。
+
+**处置（施工轮）**：worker 一律 `-s danger-full-access` 跑。同机实测 `test_m6_review` → **66 项 OK**。
 
 ```powershell
-New-Item -ItemType Directory -Force -Path F:\codist\.tmp | Out-Null
-$env:TEMP='F:\codist\.tmp'; $env:TMP='F:\codist\.tmp'
+Get-Content -Raw <prompt.md> | cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol `
+  -c 'model_reasoning_effort="high"' -s danger-full-access -C F:\codist -o <out>.md -
 ```
 
-不设的话一轮测试能报出 80 多个假错误；文件发布类（`os.link`/`os.replace`）用例即使设了也仍可能被拒，
-所以 **codex 报的回归失败必须在督导的真实 shell 里复跑复核**（R35/R36/R37/R38 都出现过这类假红）。
+- 评审保持 `-s read-only`（只读，不受影响）。
+- `TEMP`/`TMP` 指进工作区**不再是必需**（那只挡系统 TEMP 那一层；full-access 下系统 TEMP 可用），保留也无害。
+- 代价：worker 可写工作区外。兜底三件套 = 提示词写集白名单 + 督导 `git diff` 复核 + 督导真实 shell 复跑收口判据。
+- **不要**再拿沙箱内的套件结果当判据；但仍要防“worker 报绿其实没跑到”——看 `Ran N tests` 的行数与耗时是否合理。
