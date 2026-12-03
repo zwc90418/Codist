@@ -3084,3 +3084,16 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 每轮的具体反例都修掉了，但新一轮换个方向又能找出 10 条 —— 这不是“同一个 bug 修两次不收敛”，而是**判据本身可能无界**：字面“签发前可知的矛盾必须签发前判”会让签发器去重算整条链路，与 400 行硬顶和“单一核算”设计直接冲突。按操作员的收敛规则，这种“判据问题而非代码质量”必须先开独立调查。
 
 **R48 已派**（agy `gemini-4-carbon-high` 只读，作业 `pwsh-c8d05aca33884ab5`）：五问 —— ① 10 条逐条归类（A 签发器绑定职责 / B 形状与跨文档一致性属于 schema 层 / C 设计固有 / D 纯测试质量）；② 给出**有限的“签发前必须成立的事实集合”**（≤12 条，含每条由谁负责、不在集合上的字段最坏会怎样）；③ 在现有预算内给最小补丁（含“删/搬什么腾行”与降级为 P2 债的条目）；④ P1-1 的口径：ARCH 对称差 scope 下“未变项要有继承来源”是契约要求还是评审过度（要引 `drawings/DRW-0056.md` 与 `prd/PRD-0001.md` 原文）；⑤ 按该清单还差几条、会不会再来一轮 10 条；若判据无界，给有界化措辞（这条**将上呈操作员**）。
+
+## 2026-12-03T18:05 R48 调查裁定：R47 #1 关闭（契约不要求）+ 采用有界签发判据 F1–F10 → R49 已派
+
+**调查结论**（`investigation-r48.md`，36665 B，agy carbon 只读）：
+
+1. **R47 P1-1 是评审过度，根因在我的派工书**：我把 R45 的“前版别取 `rev-1`、别把未变项误列应审”口语化成“继承 REQ-01、只派 REQ-02”，评审照字面去查继承记录。原文依据三条：`PRD-0001` REQ-208「宿主按**本次注册对象的独立 scope** 生成待审行」；`DRW-0056.md:11/367/484`「ARCH **变化范围**」「不新造 scope 权威」「不得另造生产者专用 scope」；`arch_register._review_scope` 用对称差、`tests/test_review_record_gate.py:536` 已锁死“无对称差→空 scope 必须拒”。强行塞入 `REQ-01` 会立刻击穿 `doc_delta.py:78` 与 `review_checks.py:1578`。**生产零改动**，写成 `adjudication-r48.md` §1。
+2. **判据无界是四轮不收敛的根因**：三份 JSON 全在内存时，“不读 `.raw` 即可推知的任何矛盾”= 要求 400 行签发器覆盖几十个字段的全部静态 schema 与冗余展示字段的代数蕴涵。调查给了无限变体清单（`exits` 失败项 `attempt` 不连续、`exit_code=0` 却标 `invalid_answer`、`brief` 里 `covered=X/Y` 与 `summary` 不符……）。
+3. **采用有界判据**（`adjudication-r48.md` §2）：签发前必拦**闭集 F1–F9** + `read_prior_bytes` 单次冻结（F10）+ 收敛红线（闭集外字段只要**篡改后不会 `ok=True`/`pass`**、历史缺 `.raw` 时 `inherited` 恒空，就不算 P1）；继承只对权威 scope 内项目生效。**不是放宽 AC**：REQ-208/REQ-129 的“缺 scope 任一项即拒”仍在（读后判），裁定的只是“每条检查归哪层、什么算 P1”。
+4. **实测确认三条真放行口子**（必须修）：`evidence_shards` 的 `index=9`、`covered_count=99` → `ok=True`；答卷路径指别人目录 / `shard_index 1→true` / `exits[0].ok true→1` → 三例 `ok=True`；`coverage.req_refs=true`、`conclusion=fail` 而收据 `pass` → 两例 `ok=True`。
+
+**R49 已派**：`prompt-r49.md`，agy `gemini-4-neon-high`，作业 `pwsh-538f0421d1b54c52`。把 R47 #2–#10 九条按调查的 PATCH_PLAN 落地（#1 不动），逐条先红后绿（`run/r49/10`–`18`），C-1…C-6 落 `run/r49/01`–`06`；预算按调查算过：`doc_receipt_binding` 395→~390、`review_checks` 1811→~1800、`doc_delta` 369→~397、`doc_materials` 391→~399、`doc_snapshot` 370→~392。
+
+**下一次复审改用有界判据**（不再用 `review-task-r47.md` Q4 那种开放式措辞），并要求评审逐条对照 F1–F10 打勾。
