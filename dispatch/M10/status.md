@@ -2780,3 +2780,71 @@ ext 派 T04，不修 supervisor 状态、不启用宿主 Goal。
 - 已提交 f21bea9（代码+测试+证据），账本 	ask.completed seq 1650 / 	ask.accepted seq 1651（review=stra:dispatch/DRW-0059/T04/astra-r3.md）。F03/F06/F09 按 T04 must_not/done_when.fail 明确排除，已在 dispatch/DRW-0059/T04/report.md 披露。
 - codist.next 在 T04 受理后指向 DRW-0059/T01（T01 是 0059 的 entry，尚未受理；T02/T03 也未开工）。按操作员给的优先序，先处理已激活的三条在飞线：**0058/T02、0056/T02、0060/T01**；0059 的 T01/T02/T03 留到这三条之后。
 - 0058/T02 已续跑派工：dispatch/DRW-0058/T02/prompt-resume.md（说明 HEAD 含 93d35d70 的 0058/0056 未受理 WIP、0056 的 eview_checks.py 红不在写集），agy gemini-4-neon-high / high / accept-edits，作业 pwsh-52f38ad08e81432e，回执 gy-r1.md。评审提示 eview-task-r1.md 已补。
+
+## 2026-12-02T23:37 0056/T02 评审收敛尝试（R15→R17）
+
+- R14 修订后 R15 仍 fail（2 P1：关闭执行重放仅凭回调继承；缺正文中间版丢失原文引文）→ worker 修完 R15、R16 两轮；R16 fail（1 P1：同里程碑跨字段替代）+1 P3 → 修完；R17 fail（1 P1：多行引文含空白行后丢失字段标签，退回行上下文误继承）。三轮都是 `review_checks` 继承/重放同一处，属对抗式边缘，不是返工。
+- R17 修复已交（`report-r17.md`，agy 636s，exit 0）：标签升级为 `(mid, field)`/`(mid, after, i)`，`_in_spans` 独立于 `in_slice` 按命中位置收集 `(tag, sub)` 与 `tags_exact`，`_evidence_preserved` 有标签时只比同标签词元，另有 `not in_slice and not tags_exact` 的行上下文兜底；净增 0 行（1817/1817）。
+- 督导复跑：`tests.test_doc_review_run` 16/16、159 回归全绿、`git diff --check` 0；R18 独立评审批次 `astra-r18.md` 已起（读 `review-task-r18.md`），重点追问标签为空/`tags_exact` 为空时的误放行与合法继承误杀。
+- 若 R18 pass：受理 0056/T02 → 激活并派 0058/T03（`cross_dispatch_prior.py`，ARCH rev68 已 planned；派工书 `dispatch/DRW-0058/T03/prompt.md` 已备）。若 R18 仍 fail 且仍是同类边缘，按「同一类第 6 次补丁」升级为结构性重构，不再叠启发式。
+- 2026-12-02T23:40 R18 fail（3 P1 + 1 P2，同一处「子串+标签」判据不闭合）。按操作员指示改派独立调查：`dispatch/M10/investigation-0056-evidence-design.md`，codex gpt-6.2-astra high 只读，验证「LF-only 拆行 + 被引词元原文 token 哈希绑定 + 索引失败不回退」能否根治。同时 0058/T03 已激活（seq 1662）并派 agy，写集与 0056 不重叠。
+- 2026-12-03T14:05 0058/T03：R2 仍 fail（3 P1 + 3 P2），独立调查判 **B**：AC-228/c1 在 T03 四文件写集内不可证，新增 T05（deps T03/0056-T03/0059-T04）承接 c1 端到端。rev3 候选已起草：dispatch/DRW-0058/rev3/DRAW-0058.md + NOTES.md，drawing check 只剩占位/confirmation。REQ-34 冻结 T03 的 expected/done_when，C-06/X-06 保留为冻结兼容行（加 -v），c1 最终验收归 T05。下一步：补 reviews/DRW-0058.rev3.placeholder.json（hash=candidate 重算值）→ drawing amend --reason repair --of 2 → 复制候选到 drawings/DRW-0058.md → drawing.activated rev3。不得删冻结行。
+- 2026-12-03T14:05 0056/T02：R22 仍 fail（4 P1 + 3 P2，目标端仍在完整对象重搜），第二次独立调查 investigation-0056-visible-window 已派（job pwsh-d21eedbdbf264d50），判据=每跳按实际可见窗口重建同一次命中。
+
+## 2026-12-03T11:06:42-05:00 DRW-0056/T02 R32 派工（rev2 已升版）
+
+- 采纳独立调查方案 A（`dispatch/M10/T02-decision-a.md`）：保留 S4、补 `exec.upstream_materials`、拆 `doc_snapshot`/`doc_delta`；伪历史按口径①删除。
+- 前置修复两处既有漂移：① `drawings/DRW-0056.rev1.json` 缺失（用 canonical 字节物化，sha256 与账本 `json_hash` 一致 `c129a463…`）；② AC-235 四条验收方法从未落盘，按门级补进 `tests/test_doc_review_run.py`（4/4 绿，全套 27/27 绿）。
+- `DRW-0056` rev2 `repair` 已 amend（`drawing.validated` seq 1666，`drawing_hash=50811bae…`），`task.activated` 1667 + `drawing.activated` 1668；`drawing check --stage full` 0 findings。
+- 账本已记 `grant.recorded`（`operator@2026-12-03T23:56+08:00:m10b-succession#DRW-0056-rev2`）与两条 `arch.module.provisional`（`doc_snapshot`/`doc_delta` → service，ARCH rev69）。
+- R32 派工：session `session-4799091e-37bd-4374-8446-df7431ee8887`，两段纪律（纯搬迁全绿 → 再改语义），写集与上限见 `dispatch/DRW-0056/T02/prompt-repair-r32.md`。
+- 已知遗留：`arch check` 退出 2（0058 的 `W_ARCH_PLANNED_MATERIALIZED` + 预算未校准），非本轮引入；ARCH 转正留到收口。
+
+## 2026-12-03T11:40:00-05:00 DRW-0056/T02 R32 施工返回：代码与测试全绿，ARCH 登记被邻居 WIP 挡住
+
+- R32 完成：`doc_snapshot.py` 400、`doc_delta.py` 392、`doc_review.py` 364（495→364）、`review_checks.py` 1549（1933→1549）、`review_store.py` 1219、`review_model.py` 607；全部在硬顶/锚内，未压行。
+- 我独立复跑：`tests.test_doc_review_run` **29/29 OK**（2 项 legacy 按裁定删除，新增 4 项）、6 组关联回归 **159/159 OK**、`git diff --check` **0**、`drawing check --stage full` **0 findings**。
+- `arch check` 唯一红门：① `doc_snapshot`/`doc_delta` 未进 ARCH rev69（`E_ARCH_LAYER_IMPORT_INPUT`）；② 想升 ARCH 时被 `DRW-0058/T03` 未提交改动挡下——`dispatch.py` 791→826、`submit.py` 712→782、`cross_dispatch_prior.py` 超 400 且不在基线，三条 `E_ARCH_RATCHET_GROWTH`。
+- 处置：**不给 0058 的 WIP 发棘轮额度**（那是它自己的任务要论证的）；ARCH rev70 候选已备（`dispatch/M10/ARCH-0001.rev70.final.md`，含两个新模块 + 0058 已落盘模块按事实转 existing，`arch_hash=710106ef…`），等 0058/T03 收口后一次性登记，届时 `arch check` 应只剩 0058 的 W 告警。
+- 独立只读评审已发：`gpt-6.2-astra` high，合同 `dispatch/DRW-0056/T02/review-r32-prompt.md`，结果落 `astra-r32.md`；后台 job `pwsh-737a7ca7bab54151`。
+- 已知非阻断项：`doc_review.py`/`review_checks.py`/`tests/test_doc_review_run.py` 工作副本是 CRLF，提交前需归一（`git diff --check` 已过）。
+
+## 2026-12-03T12:00:00-05:00 DRW-0056/T02 R32 复审 fail（5 P1 + 5 P2 + 1 P3），按规则开独立调查
+
+- `astra-r32.md`：错版 exec 顺序、S4 改判、兜底码三处已 pass；仍 fail 在 ①机器事实旁路（`_arch_block` 不核注册哈希、计划二次 `exists()`）②`upstream_materials` 在「带 root + 旧摘录」的重放分支被跳过 ③同版前驱链侧矛盾字节未归并、链键未严格校验 ④归档 `PermissionError` 仍被压成缺件 ⑤`arch/REGISTRY.json` 一次操作读两次、三轴两次取账本。
+- 我抽查确认评审不是误报：两个新模块各 **69 个分号**、`doc_delta` 直接 `from . import milestones` 且 `Ledger(root).verified_events()` 自己读账本（与「纯内存」冲突）；`review_store` 1202→1219（+17）。
+- 判定：设计没被推翻，是「单读会话只是可选参数、调用点可绕过」的执行面漏。按 2026-12-03 规则（修两次不收敛且非纯代码质量 → 必开独立调查），已发定向调查 `dispatch/M10/investigation-0056-structural.md`（codex `gpt-6.2-astra` high，job `pwsh-e00f2d487cbf48e4`），问的是：400 行硬顶下的模块图、依赖环反转、能把 5 个 P1 一次变红的 AST 强制规则。
+- 未做：不给 0058 的 WIP 发棘轮额度；不在调查结论前再派 R33；图纸 rev3 待调查结论决定是否加第三个 service 模块。
+
+## 2026-12-03T12:05:00-05:00 DRW-0056 rev3 + R33 派工（调查判定 rewrite-module-map）
+
+- 调查结论：设计没被推翻，根因是「编排函数同时握有 root / 可选 session / 裸 reader / 可写缓存」，所以单读不变量只能靠自觉；`up_snaps` 空集、`None`、空节点都同时表示两件事。
+- 采纳：新增 `doc_facts.py`（无 I/O 的机器事实派生），`doc_snapshot` 收缩为唯一读点，`doc_delta` 变纯内存；切断 `review_checks → milestones` 与 `doc_snapshot → milestones`；`review_store` 收回 ≤1202。
+- `DRW-0056` rev3 已 amend（`drawing.validated` seq 1673，`drawing_hash=1472479f…`），`doc_facts` 已记 provisional；`drawing check --stage full` 0 findings。
+- 踩到一个激活顺序坑：`_derive_snapshot` 用 `active_rev` 判 task 版本，所以必须先 `drawing.activated` 再 `task.activated`；顺序反了会让 snapshot 的 `task_id` 变 None，`amend --apply` 报 `E_SCOPE_FROZEN: apply requires the active, non-terminal task on the base`。已按正确顺序补写（seq 1671–1672、1676）。
+- R33 派工：session `session-93856f3b-438d-4880-8861-de66aa306432`，合同 `dispatch/DRW-0056/T02/prompt-repair-r33.md`；先落红灯（AST 五条规则 + 读次统计）再改结构；后台 wait job `pwsh-a3c2d1276d3c444a` / `pwsh-b90c7c9fc8834541`。
+- 边界裁定：账本 seq 1664/1665 两条 provisional 会让 `verified_events()` 每次读 ARCH 两次（`ratchet_inputs` 不在写集）——测试必须如实统计并归因，不许改 `ratchet_inputs` 或从计数器删 ARCH；ARCH 登记仍被 0058 在途代码挡着，留收口。
+
+## 2026-12-03T12:12:00-05:00 DRW-0056 rev4：R33 预算阻塞已解（拆 doc_materials）
+
+- R33 中途阻塞（`blocked-r33.md`）：结构重切已落码，但 `doc_snapshot` 实测 **642 > 400**、`review_checks` 1672（目标 1460）、`doc_delta` 索引器仍 25 个分号；38 项测试 13 红。
+- 裁定：**不放宽 400 硬顶**，改拆第五个模块 `doc_materials.py`（图纸候选/归档、上游摘录、跨图 pin、区间索引器，只收已读字节、无 I/O）。`review_checks` 以硬锚 **1817** 为准（1672 合规），不再要求 1460。
+- `DRW-0056` rev4 已 amend（`drawing_hash=309720e6…`），`doc_materials` 已记 provisional；`drawing check` 0 findings；`task.activated` rev4 已补（激活顺序：先 drawing 后 task，seq 1681/1682）。
+- 继续同一 worker 会话（`send_session.py`），把 13 红按四组收敛：前驱/继承回归、操作视图（1 次 `verified_events`）、AST 口径、事实入口错误码。等待 job `pwsh-1e2a34dd3e4e420f` / `pwsh-76f7650973504460`。
+- 修完仍要过：38 项测试、159 关联回归、`git diff --check`、行数表；`arch check` 仍红（ARCH rev70 待收口）。
+
+## 2026-12-03T12:20:00-05:00 R33b 再阻塞：会话容量耗尽，拆成「纯搬运」+「修行为」两轮
+
+- `blocked-r33b.md` 给出逐函数实测的切法与四组红灯根因；但同一 worker 会话已无余量，`doc_materials` 未建、`doc_snapshot` 仍 642、13 红未修。
+- 我实测确认：`doc_snapshot=642`、`doc_delta=378`、`doc_facts=389`、`review_checks=1672`、`doc_materials` 不存在；失败集合恰为 13 项，已存 `baseline-r33b-failures.txt`。
+- 拆成两轮：R34 只做搬运（失败集合必须与基线逐字相同，不许新增），R35 再修 13 红。R34 合同 `prompt-split-r34.md`，session `session-074367f4-…`。
+- 预算警示：rev4 是第 3 次 repair 升版（预算 3/3）。**再加模块或改硬顶需 operator 授权重开**，本轮之后结构必须定型。
+- 未做：不放宽 400、不合并成 642 行单文件（那需要 operator 的 amend 预算覆盖）、不动 0058/0059。
+
+## 2026-12-03T12:30:00-05:00 通道纠错 + 0056 收口盘点
+
+- 操作员纠正：施工 worker 应走 `codex/gpt-6.2-sol` → `agy/gemini-4-neon-high` 梯子，不是 DSH `deepseek-flash`；R32–R34 误用已记录到 `dispatch/M10/dispatch-channel-rule.md`，本轮按要求不叫停，后续一律回梯子。
+- DRW-0056 任务盘点：T01 已受理；T02 进行中；T03 未激活 → **还剩 2 个任务**。
+- M10B 全局剩余 5 个：0056/T02、0056/T03、0058/T03、0059/T02、0059/T03。
+- `next --preflight` 当前仍报 `upstream_pin`（ARCH + PRD）：根因是图 pin 钉 ARCH rev67，而注册事实是 rev69；`_drawing_pin_ok` 一处 False 同时把两条都标红。0056 的 repair 预算已 3/3，重钉需要 operator 的 amend 预算覆盖。
+- 另外两条收口前必须清：ARCH rev70 未登记（被 0058/T03 未提交棘轮增长挡住）；`run/supervisor/queue.json` pending 为空，0056 关图后要给督导一条明确路线。

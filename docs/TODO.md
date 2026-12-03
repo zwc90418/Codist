@@ -1146,3 +1146,22 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 | **`dispatch/M9/GATE-CONSISTENCY/README.md` 乱码** | 文件顶部（`:1-27`）存在 UTF-8/GBK 双重编码乱码；不在 DRW-0057/T04 写集，待另行重写 | supervisor | M10A 收口前 | `REQ-198` |
 | **仓根遗留与 ACL 目录** | 仓根存在未跟踪 `codist/claims.json`（无 `PYTHONPATH` 时会遮蔽可编辑安装的 `src/codist`）；`run/t05-tmp-fa24038f/tmpssbavykk` 等 sandbox 目录受 Windows ACL 限制，需管理员权限清理 | operator / supervisor | M10A 收口前 | `dispatch/M10/status.md` |
 | **已确认顺延项** | ① 外部样例项目全链无人值守跑通与督导自动关图顺延 **M11**（§17）；② `waiver_snapshot` 同进程产地残差（#7）记于 `docs/M10-BACKLOG.md`（due 2026-12-15）；③ M10B / M10C 后续出图 | supervisor / operator | M10B / M10C / M11 | `reqdiscuss/codist/2026-11-29-m10-release.md`、`docs/M10-BACKLOG.md` |
+
+---
+
+## 规则拆分（2026-12-03T12:50-05:00）：AGENTS.md 总纲 + 三份角色篇
+
+> `AGENTS.md` 改为总纲（定位、流程、四条硬规矩、架构纪律、通用纪律、Git、汇报）；角色细则拆到 `docs/roles/SUPERVISOR.md`、`docs/roles/WORKER.md`、`docs/roles/REVIEWER.md`。督导篇新增无人值守授权（签字注册权、四禁区外代决、独立调查 worker 通道 agy `gemini-4-carbon` → codex `gpt-6.2-astra`，均 high）、督导进程优先与降级条件、运行中问题记录与「待操作员决策」流程。
+
+### 待操作员决策
+
+| 项 | 事实 | 方案与推荐 | owner | due |
+|---|---|---|---|---|
+| `RULES-CHANNEL-LADDER` | 施工 worker 梯子两处不一致：`.codist/agents.json` 是 agy `gemini-4-neon-high`（priority 1）→ codex `gpt-6.2-sol`（priority 2）；`dispatch/M10/dispatch-channel-rule.md` 写的是 codex 优先。角色篇已改为「以 `.codist/agents.json` 为唯一权威」 | A：按 agents.json（推荐，单一权威）并改 channel-rule；B：改 agents.json 为 codex 优先 | operator | 下次起督导前 |
+| `RULES-AGY-LOGIN` | `dispatch/M10/defect-log.md` B3：本机 agy 非交互调用要 OAuth 登录，独立调查的首选通道当前不可用，会自动降到 codex | 操作员在本机交互登录一次 agy 后复测 `agy --print` | operator | 下次无人值守前 |
+
+### 跟进（督导可直接做）
+
+- [ ] `scripts/dispatch_session.py` 文档串仍写「用法见 `AGENTS.md` 的『DSH 通道派工』一节」，改指 `docs/roles/SUPERVISOR.md` §3（施工轮结束后改，避免动在用脚本）。owner：supervisor，due：M10B 收口前。
+- [ ] `skills/codist-supervisor/SKILL.md`、`skills/codist-review/SKILL.md` 增一句指回对应角色篇（改后跑 `doctor --skills` 确认无 `SKILL_DRIFT`）。owner：supervisor，due：M10B 收口前。
+- [ ] REQ-29 注入用户项目的规则块（`codist.rules`）仍是单块；是否按「总纲 + 三角色」重组属产品行为，需另走需求讨论，不在本次拆分内。owner：operator，due：M11 立项时评估。

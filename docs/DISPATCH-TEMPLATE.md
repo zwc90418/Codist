@@ -1,7 +1,7 @@
 # 派工模板（dispatch prompt）
 
 复制下面整段到 `dispatch/<图纸>/<任务>/prompt.md`，把 `<>` 填掉即可。配套规则见
-`AGENTS.md`「DSH 通道派工」；RUN8 暴露的两条流程事故（报告先于评审落盘、`gates.log`
+`docs/roles/SUPERVISOR.md`「派工与评审通道」与 `docs/roles/WORKER.md`；RUN8 暴露的两条流程事故（报告先于评审落盘、`gates.log`
 手记时刻被当成真实调用时刻）见 `dispatch/RUN8/sup-correction.md`。
 
 ## 模板
@@ -48,7 +48,7 @@
 
 ## 要读的文件
 
-- `AGENTS.md`、`skills/codist-flow/SKILL.md`、`docs/DRAWING-CODES.md` 的相关小节。
+- `AGENTS.md`（总纲）、`docs/roles/WORKER.md`（worker 必读）、`skills/codist-flow/SKILL.md`、`docs/DRAWING-CODES.md` 的相关小节。
 - 本任务引用的实现：`<file>`。
 
 ## 证据（命令 + 退出码 + 原始输出）
