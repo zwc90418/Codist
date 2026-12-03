@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from stat import S_ISREG
 from typing import Any
 
 from .canonical import sha256_hex
@@ -197,102 +198,6 @@ def _strict_entries(
     return result
 
 
-def _prd_revisions(root: str | Path, artifact_id: str) -> list[int]:
-    from .prd_registry import load_registry
-
-    entries = _strict_entries(
-        load_registry(root), kind="prd", id_key="prd_id",
-        id_pattern=_ID["prd"], hash_key="prd_hash",
-    )
-    return sorted(
-        entry["revision"] for entry in entries if entry["prd_id"] == artifact_id
-    )
-
-
-def _drawing_revisions(root: str | Path, artifact_id: str) -> list[int]:
-    from .drawing_registry import load_registry
-
-    entries = _strict_entries(
-        load_registry(root), kind="drawing", id_key="drawing_id",
-        id_pattern=_ID["drawing"], hash_key="drawing_hash",
-    )
-    return sorted(
-        entry["revision"] for entry in entries if entry["drawing_id"] == artifact_id
-    )
-
-
-def _arch_revisions(root: str | Path, artifact_id: str) -> list[int]:
-    """ARCH 注册投影的**严格**读取。
-
-    ``arch_snapshot.load_registry`` 是给展示用的宽容投影读法（读不到返回空），
-    拿它判“有没有上一版”会把读取故障当成零版本。这里自己按同一个 schema 常量
-    严格解析：文件在但坏了就抛，不静默返回空。
-    """
-    from .arch_snapshot import REGISTRY, REGISTRY_SCHEMA
-
-    path = Path(root) / REGISTRY
-    if not path.exists():
-        return []
-    if not path.is_file():
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{REGISTRY.as_posix()} 存在但不是普通文件（目录/链接？）：注册投影不可读",
-            path="/registry",
-        )
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError) as exc:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{REGISTRY.as_posix()} 读不了/不是合法 JSON（{type(exc).__name__}: {exc}）："
-            "不能把读取失败当成“没有上一版”",
-            path="/registry",
-        ) from exc
-    if not isinstance(data, dict) or data.get("schema") != REGISTRY_SCHEMA:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{REGISTRY.as_posix()} 的 schema 必须是 {REGISTRY_SCHEMA}",
-            path="/registry",
-        )
-    rows = data.get("archs")
-    if not isinstance(rows, list):
-        raise StoreError(
-            "E_FIELD_MISSING", f"{REGISTRY.as_posix()} 的 archs 必须是数组", path="/registry",
-        )
-    revisions: list[int] = []
-    for index, row in enumerate(rows):
-        # 逐条校验：坏条目不能被静默过滤成“没有上一版”。
-        if not isinstance(row, dict):
-            raise StoreError(
-                "E_FIELD_MISSING", f"{REGISTRY.as_posix()} 的 archs[{index}] 不是对象",
-                path="/registry",
-            )
-        if not isinstance(row.get("arch_id"), str) or _ID["arch"].fullmatch(
-            row["arch_id"]
-        ) is None:
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{REGISTRY.as_posix()} 的 archs[{index}].arch_id 形状不合法",
-                path="/registry",
-            )
-        revision = row.get("revision")
-        if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{REGISTRY.as_posix()} 的 archs[{index}].revision 必须是 ≥1 的整数",
-                path="/registry",
-            )
-        if not _is_hex64(row.get("arch_hash")):
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{REGISTRY.as_posix()} 的 archs[{index}] 缺 64 位 arch_hash",
-                path="/registry",
-            )
-        if row["arch_id"] == artifact_id:
-            revisions.append(revision)
-    return sorted(revisions)
-
-
 def _milestone_revisions(root: str | Path) -> list[int]:
     """计划没有 ``.rev<n>`` 产物：版本 = ``milestones.confirmed`` 的 ``object.rev``。
 
@@ -326,179 +231,227 @@ def _milestone_revisions(root: str | Path) -> list[int]:
 
 def _registry_entry(root: str | Path, kind: str, artifact_id: str, revision: int) -> dict:
     """取注册表里该 ``(kind,id,rev)`` 的条目；没有就抛。"""
+    if kind not in ("prd", "drawing", "arch"):
+        return {}
+    return registry_entry_from(registry_document(root, kind), kind, artifact_id, revision)
+
+
+def _verify_content_bytes(
+    kind: str, artifact_id: str, revision: int,
+    raw: bytes, digest: str, *, events: Any = None, root: str | Path | None = None,
+    path: str | None = None,
+) -> str:
+    """按已读快照字节 ``raw`` 重算内容哈希，必须等于账本/注册表给的 ``digest``（零额外读盘）。"""
+    label = path or relative_path(kind, artifact_id, revision)
     if kind == "prd":
-        from .prd_registry import find_entry, load_registry
-
-        entry = find_entry(load_registry(root), artifact_id, revision)
-    elif kind == "drawing":
-        from .drawing_registry import find_entry, load_registry
-
-        entry = find_entry(load_registry(root), artifact_id, revision)
-    elif kind == "arch":
-        from .arch_snapshot import REGISTRY
+        from .canonical import prd_hash
 
         try:
-            data = json.loads((Path(root) / REGISTRY).read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError) as exc:
+            payload = json.loads(raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n"))
+        except (UnicodeError, ValueError) as exc:
             raise StoreError(
-                "E_FIELD_MISSING", f"{REGISTRY.as_posix()} 读不了：{exc}", path="/registry",
+                "E_FIELD_MISSING", f"{label} 读不了/不是合法 JSON（{exc}）：内容哈希无从复核",
+                path="/input/pins",
             ) from exc
-        rows = data.get("archs") if isinstance(data, dict) else None
-        entry = next(
-            (
-                row for row in (rows or [])
-                if isinstance(row, dict) and row.get("arch_id") == artifact_id
-                and row.get("revision") == revision
-            ),
-            None,
-        )
-    else:
-        return {}
-    if entry is None:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{kind} {artifact_id} rev{revision} 没有注册记录",
-            path="/input/pins",
-        )
-    return entry
+        machine = payload.get("machine") if isinstance(payload, dict) else None
+        if (
+            not isinstance(machine, dict)
+            or payload.get("prd_hash") != digest
+            or prd_hash(machine) != digest
+        ):
+            raise StoreError(
+                "E_FIELD_MISSING",
+                f"{label} 的封套 prd_hash/machine 重算值与 {digest} 不符：快照被改过",
+                path="/input/pins",
+            )
+        return digest
+    if kind == "arch":
+        from . import arch_schema
+
+        try:
+            text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        except UnicodeError as exc:
+            raise StoreError(
+                "E_FIELD_MISSING", f"{label} 读不了：{exc}", path="/input/pins",
+            ) from exc
+        block, problems = arch_schema.parse(text)
+        if block is None or problems:
+            raise StoreError(
+                "E_FIELD_MISSING",
+                f"{label} 里没有可解析的 codist-arch 机器块：内容哈希无从复核",
+                path="/input/pins",
+            )
+        if arch_schema.content_digest(block) != digest:
+            raise StoreError(
+                "E_FIELD_MISSING",
+                f"{label} 的机器块内容哈希与 {digest} 不符：快照被改过",
+                path="/input/pins",
+            )
+        return digest
+    if kind == "drawing":
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeError, ValueError) as exc:
+            raise StoreError(
+                "E_FIELD_MISSING", f"{label} 读不了/不是合法 JSON：{exc}",
+                path="/input/pins",
+            ) from exc
+        if not isinstance(data, dict) or data.get("drawing_hash") != digest:
+            raise StoreError(
+                "E_FIELD_MISSING",
+                f"{label} 的 drawing_hash 与 {digest} 不符：快照被改过",
+                path="/input/pins",
+            )
+        if events is None:
+            from .ledger_store import Ledger
+
+            try:
+                events = Ledger(root).verified_events()
+            except (OSError, RuntimeError, ValueError, TypeError) as exc:
+                raise StoreError(
+                    "E_FIELD_MISSING",
+                    f"账本不可读（{type(exc).__name__}: {exc}）：图纸内容哈希无从复核",
+                    path="/input/pins",
+                ) from exc
+        payloads = [
+            event["payload"] for event in events
+            if event.get("type") == "drawing.validated"
+            and isinstance(event.get("payload"), dict)
+            and event["payload"].get("drawing_id") == artifact_id
+            and event["payload"].get("revision") == revision
+        ]
+        if not payloads:
+            raise StoreError(
+                "E_FIELD_MISSING",
+                f"账本没有 {artifact_id} rev{revision} 的 drawing.validated："
+                "图纸内容哈希不能由文件自证",
+                path="/input/pins",
+            )
+        json_hash = sha256_hex(raw)
+        if not any(
+            _is_hex64(payload.get("json_hash"))
+            and payload.get("json_hash") == json_hash
+            and payload.get("drawing_hash") == digest
+            for payload in payloads
+        ):
+            raise StoreError(
+                "E_FIELD_MISSING",
+                f"{label} 的字节 sha256 或 drawing_hash 与账本事件不符：快照被改过",
+                path="/input/pins",
+            )
+        return digest
+    raise StoreError(
+        "E_FIELD_OUT_OF_RANGE", f"{kind} 没有内容哈希口径", path="/input/pins",
+    )
 
 
-def _registered_prd_hash(root: str | Path, entry: dict, artifact_id: str, revision: int) -> str:
-    """PRD 的内容哈希：注册表值 + 快照封套 ``machine`` 重算，两处必须一致。"""
-    from .canonical import prd_hash
-
-    digest = entry.get("prd_hash")
-    if not _is_hex64(digest):
-        raise StoreError(
-            "E_FIELD_MISSING", f"prd {artifact_id} rev{revision} 缺 prd_hash", path="/registry",
-        )
-    label = f"prd/{artifact_id}.rev{revision}.json"
-    try:
-        payload = json.loads((Path(root) / label).read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError) as exc:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 读不了/不是合法 JSON（{exc}）：内容哈希无从复核",
-            path="/input/pins",
-        ) from exc
-    machine = payload.get("machine") if isinstance(payload, dict) else None
-    if (
-        not isinstance(machine, dict)
-        or payload.get("prd_hash") != digest
-        or prd_hash(machine) != digest
-    ):
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 的封套 prd_hash/machine 与注册表的 {digest} 不符："
-            "上游 pin 不可核",
-            path="/input/pins",
-        )
-    return digest
-
-
-def _registered_arch_hash(root: str | Path, entry: dict, artifact_id: str, revision: int) -> str:
-    """ARCH 的内容哈希：注册表值 + 快照机器块重算 ``content_digest``，两处必须一致。"""
-    from . import arch_schema
-
-    digest = entry.get("arch_hash")
-    if not _is_hex64(digest):
-        raise StoreError(
-            "E_FIELD_MISSING", f"arch {artifact_id} rev{revision} 缺 arch_hash", path="/registry",
-        )
-    label = f"arch/{artifact_id}.rev{revision}.md"
-    try:
-        text = (Path(root) / label).read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as exc:
-        raise StoreError(
-            "E_FIELD_MISSING", f"{label} 读不了：{exc}", path="/input/pins",
-        ) from exc
-    block, problems = arch_schema.parse(text)
-    if block is None or problems:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 里没有可解析的 codist-arch 机器块：内容哈希无从复核",
-            path="/input/pins",
-        )
-    if arch_schema.content_digest(block) != digest:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 的机器块内容哈希与注册表的 {digest} 不符：上游 pin 不可核",
-            path="/input/pins",
-        )
-    return digest
-
-
-def _registered_drawing_hash(
-    root: str | Path, entry: dict, artifact_id: str, revision: int
+def _verify_bytes_after_reg(
+    root: str | Path, kind: str, artifact_id: str, revision: int,
+    raw: bytes, *, path: str | None = None, document: Any = None,
 ) -> str:
-    """图纸内容哈希：注册表值 == 快照 ``drawing_hash`` == 账本 ``drawing.validated``。
+    """在身份与已注册版本核过之后，按唯一注册规则校验已读字节 ``raw``。"""
+    if not isinstance(raw, (bytes, bytearray)):
+        raise StoreError("E_TYPE_MISMATCH", "raw 必须是字节串", path="/input/artifact")
+    buf = bytes(raw)
+    if kind == "milestones":
+        return _verify_milestone_bytes(root, revision, buf)
+    ledger_hash = _ledger_registrations(root, kind, artifact_id, revision).get(revision)
+    document = registry_document(root, kind) if document is None else document
+    entry = registry_entry_from(document, kind, artifact_id, revision)
+    return content_hash_from_facts(kind, artifact_id, revision, buf, entry, ledger_hash, root=root, path=path)
 
-    只看 json 里自带的 ``drawing_hash`` 不够：改了 tasks/architecture 而保留该字段，
-    自证仍然通过。这里同时核**账本事件**的 ``json_hash``（快照字节 sha256）与
-    ``drawing_hash``（内容哈希），三者缺一即拒。
-    """
-    from .ledger_store import Ledger
 
-    digest = entry.get("drawing_hash")
-    if not _is_hex64(digest):
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"drawing {artifact_id} rev{revision} 缺 drawing_hash",
-            path="/registry",
-        )
-    label = f"drawings/{artifact_id}.rev{revision}.json"
+def registry_document(root: str | Path, kind: str) -> list[dict[str, Any]]:
+    """注册投影的**一次**严格解析（prd / drawing / arch）；文件缺失返回空表。"""
+    if kind == "prd":
+        from .prd_registry import load_registry
+
+        return _strict_entries(load_registry(root), kind="prd", id_key="prd_id", id_pattern=_ID["prd"], hash_key="prd_hash")
+    if kind == "drawing":
+        from .drawing_registry import REGISTRY_PATH, load_registry
+
+        try:
+            entries = load_registry(root)
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise StoreError(
+                "E_FIELD_MISSING", f"{REGISTRY_PATH.as_posix()} 注册表读不了（{type(exc).__name__}: {exc}）",
+                path="/registry",
+            ) from exc
+        return _strict_entries(entries, kind="drawing", id_key="drawing_id", id_pattern=_ID["drawing"], hash_key="drawing_hash")
+    if kind != "arch":
+        return []
+    from .arch_snapshot import REGISTRY, REGISTRY_SCHEMA
+
+    path = Path(root) / REGISTRY
     try:
-        raw = (Path(root) / label).read_bytes()
-    except OSError as exc:
-        raise StoreError(
-            "E_FIELD_MISSING", f"{label} 读不了：{exc}", path="/input/pins",
-        ) from exc
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeError, ValueError) as exc:
-        raise StoreError(
-            "E_FIELD_MISSING", f"{label} 读不了/不是合法 JSON：{exc}", path="/input/pins",
-        ) from exc
-    if not isinstance(data, dict) or data.get("drawing_hash") != digest:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 的 drawing_hash 与注册表的 {digest} 不符：上游 pin 不可核",
-            path="/input/pins",
-        )
-    try:
-        events = Ledger(root).verified_events()
-    except (OSError, RuntimeError, ValueError, TypeError) as exc:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"账本不可读（{type(exc).__name__}: {exc}）：图纸内容哈希无从复核",
-            path="/input/pins",
-        ) from exc
-    payloads = [
-        event["payload"] for event in events
-        if event.get("type") == "drawing.validated"
-        and isinstance(event.get("payload"), dict)
-        and event["payload"].get("drawing_id") == artifact_id
-        and event["payload"].get("revision") == revision
-    ]
-    json_hash = sha256_hex(raw)
-    if not payloads:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"账本没有 {artifact_id} rev{revision} 的 drawing.validated："
-            "图纸内容哈希不能由文件自证",
-            path="/input/pins",
-        )
-    if not any(
-        payload.get("json_hash") == json_hash
-        and payload.get("drawing_hash") == digest
-        for payload in payloads
-    ):
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 的字节 sha256 或 drawing_hash 与账本事件不符：快照被改过",
-            path="/input/pins",
-        )
-    return digest
+        try:
+            mode = path.stat().st_mode
+        except FileNotFoundError:
+            return []
+        if not S_ISREG(mode):
+            raise StoreError(
+                "E_FIELD_MISSING", f"{REGISTRY.as_posix()} 不是普通文件（目录或特殊文件），注册表不可读",
+                path="/registry",
+            )
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise StoreError("E_FIELD_MISSING", f"{REGISTRY.as_posix()} 读不了/不是合法 JSON（{type(exc).__name__}: {exc}）：不能把读取失败当成“没有已注册版本”", path="/registry") from exc
+    if not isinstance(data, dict) or data.get("schema") != REGISTRY_SCHEMA:
+        raise StoreError("E_FIELD_MISSING", f"{REGISTRY.as_posix()} 的 schema 必须是 {REGISTRY_SCHEMA}", path="/registry")
+    return _strict_entries(data.get("archs"), kind="arch", id_key="arch_id", id_pattern=_ID["arch"], hash_key="arch_hash")
+
+
+def registry_entries(document: Any, kind: str) -> list[dict[str, Any]]:
+    """注册投影的条目表（已在 :func:`registry_document` 严格校验过）。"""
+    return document if isinstance(document, list) else []
+
+
+def registry_entry_from(document: Any, kind: str, artifact_id: str, revision: int) -> dict[str, Any]:
+    """从已解析的注册投影里取 ``(kind,id,rev)`` 条目；没有就抛。"""
+    for entry in registry_entries(document, kind):
+        if entry.get(ID_KEY[kind]) == artifact_id and entry.get("revision") == revision:
+            return entry
+    raise StoreError("E_FIELD_MISSING", f"{kind} {artifact_id} rev{revision} 没有注册记录", path="/input/pins")
+
+
+def ledger_hash_from_events(events: Any, kind: str, artifact_id: str, revision: int) -> str | None:
+    """从**已验事件视图**取该版本的注册内容哈希（不再读账本）。"""
+    event_type = _EVENT_TYPE.get(kind)
+    if event_type is None:
+        return None
+    facts: dict[int, str] = {}
+    for event in events or ():
+        if event.get("type") != event_type:
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, dict) or payload.get(ID_KEY[kind]) != artifact_id:
+            continue
+        rev, digest = payload.get("revision"), payload.get(_HASH_KEY[kind])
+        if not isinstance(rev, int) or isinstance(rev, bool) or rev < 1 or not _is_hex64(digest):
+            raise StoreError("E_FIELD_MISSING", f"账本 {event_type} 的 revision/hash 不合法：{payload!r}", path="/registry")
+        if rev in facts and facts[rev] != digest:
+            raise StoreError("E_FIELD_MISSING", f"账本 {event_type} 对 {artifact_id} rev{rev} 有冲突哈希", path="/registry")
+        facts[rev] = digest
+    return facts.get(revision)
+
+
+def content_hash_from_facts(
+    kind: str, artifact_id: str, revision: int, raw: bytes | None, entry: Any, ledger_hash: str | None,
+    *, events: Any = None, root: str | Path | None = None, path: str | None = None,
+) -> str:
+    """账本事实优先、注册投影兜底的内容哈希；有 ``raw`` 时按注册规则复核字节。"""
+    if ledger_hash is not None:
+        entry_hash = entry.get(_HASH_KEY[kind]) if isinstance(entry, dict) else None
+        if entry and entry_hash != ledger_hash:
+            raise StoreError("E_FIELD_MISSING", f"{kind} {artifact_id} rev{revision} 的注册表 {entry_hash} 与账本 {ledger_hash} 不符：注册事实矛盾", path="/input/pins")
+        digest = ledger_hash
+    else:
+        digest = entry.get(_HASH_KEY[kind]) if isinstance(entry, dict) else None
+        if not _is_hex64(digest):
+            raise StoreError("E_FIELD_MISSING", f"{kind} {artifact_id} rev{revision} 缺 {_HASH_KEY[kind]}", path="/registry")
+    if raw is None:
+        return digest
+    return _verify_content_bytes(kind, artifact_id, revision, raw, digest, events=events, root=root, path=path)
 
 
 _EVENT_TYPE = {
@@ -506,6 +459,7 @@ _EVENT_TYPE = {
 }
 _ID_KEY = {"prd": "prd_id", "arch": "arch_id", "drawing": "drawing_id"}
 _HASH_KEY = {"prd": "prd_hash", "arch": "arch_hash", "drawing": "drawing_hash"}
+ID_KEY = _ID_KEY
 
 
 def _ledger_registrations(
@@ -556,6 +510,41 @@ def _ledger_registrations(
     return facts
 
 
+def verify_registered_bytes(
+    root: str | Path, kind: str, artifact_id: str, revision: int, raw: bytes,
+    *, path: str | None = None,
+) -> str:
+    """复用唯一注册规则校验调用方已读字节 ``raw``，返回已核内容哈希（不再读制品文件）。"""
+    problems = check_identity(root, kind, artifact_id, revision)
+    if problems:
+        raise StoreError(problems[0]["code"], problems[0]["message"])
+    document = registry_document(root, kind) if kind in ("prd", "drawing", "arch") else None
+    registered = registered_revisions(root, kind, artifact_id, document=document)
+    if revision not in registered:
+        raise StoreError(
+            "E_FIELD_MISSING",
+            f"{kind} {artifact_id} rev{revision} 没有注册记录（已注册 {registered}）",
+            path="/input/pins",
+        )
+    return _verify_bytes_after_reg(root, kind, artifact_id, revision, raw, path=path, document=document)
+
+def registered_content_hash_from_facts(
+    root: str | Path, kind: str, artifact_id: str, revision: int,
+) -> str:
+    """注册内容的哈希（账本事件优先、注册投影兜底），**不读制品字节**。"""
+    ledger = _ledger_registrations(root, kind, artifact_id, revision)
+    if revision in ledger:
+        return ledger[revision]
+    entry = _registry_entry(root, kind, artifact_id, revision)
+    digest = entry.get(_HASH_KEY[kind])
+    if not _is_hex64(digest):
+        raise StoreError(
+            "E_FIELD_MISSING", f"{kind} {artifact_id} rev{revision} 缺 {_HASH_KEY[kind]}",
+            path="/registry",
+        )
+    return digest
+
+
 def registered_content_hash(
     root: str | Path, kind: str, artifact_id: str, revision: int
 ) -> str:
@@ -577,51 +566,25 @@ def registered_content_hash(
             f"{kind} {artifact_id} rev{revision} 没有注册记录（已注册 {registered}）",
             path="/input/pins",
         )
-    ledger = _ledger_registrations(root, kind, artifact_id, revision)
-    ledger_hash = ledger.get(revision)
-    if kind == "milestones":
-        # 计划没有 `.rev<n>` 产物、账本也不记 plan hash：用“文件内容 + 账本确认事件
-        # 的 prd/arch pin”做可核凭据，而不是跳过内容复核。
-        return _milestone_content_hash(root, revision)
-    if ledger_hash is not None:
-        try:
-            entry = _registry_entry(root, kind, artifact_id, revision)
-        except StoreError:
-            entry = {}
-        if entry and entry.get(_HASH_KEY[kind]) != ledger_hash:
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{kind} {artifact_id} rev{revision} 的注册表 "
-                f"{entry.get(_HASH_KEY[kind])} 与账本 {ledger_hash} 不符：注册事实矛盾",
-                path="/input/pins",
-            )
-        return _verify_content(root, kind, artifact_id, revision, ledger_hash)
-    entry = _registry_entry(root, kind, artifact_id, revision)
-    if kind == "prd":
-        return _registered_prd_hash(root, entry, artifact_id, revision)
-    if kind == "arch":
-        return _registered_arch_hash(root, entry, artifact_id, revision)
-    if kind == "drawing":
-        return _registered_drawing_hash(root, entry, artifact_id, revision)
-    raise StoreError(
-        "E_FIELD_OUT_OF_RANGE", f"{kind} 没有内容哈希口径", path="/input/pins",
-    )
+    label = relative_path(kind, artifact_id, revision)
+    try:
+        raw = (Path(root) / label).read_bytes()
+    except OSError as exc:
+        raise StoreError(
+            "E_FIELD_MISSING", f"{label} 读不了：{exc}",
+            path="/input/artifacts" if kind == "milestones" else "/input/pins",
+        ) from exc
+    return _verify_bytes_after_reg(root, kind, artifact_id, revision, raw, path=label)
 
 
-def _milestone_content_hash(root: str | Path, revision: int) -> str:
-    """里程碑计划的内容哈希：计划正文 + 账本 ``milestones.confirmed`` 的 pin 对账。
-
-    计划是单文件（``docs/plan.milestones.json``），没有 ``.rev<n>`` 快照、账本事件也
-    不记 plan hash；但确认事件的 ``object.rev`` / ``prd_id`` / ``prd_rev`` / ``arch``
-    是注册事实。这里要求：该 revision 有确认事件，且计划里的 ``prd`` / ``arch`` pin
-    与事件逐项一致，再用 canonical JSON 算内容哈希。
-    """
+def _verify_milestone_bytes(root: str | Path, revision: int, raw: bytes) -> str:
+    """里程碑计划的内容哈希：按已读字节 ``raw`` + 账本 ``milestones.confirmed`` 对账。"""
     from .canonical import canonical_bytes
     from .ledger_store import Ledger
 
     try:
-        data = json.loads((Path(root) / PLAN_LABEL).read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError) as exc:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, ValueError) as exc:
         raise StoreError(
             "E_FIELD_MISSING", f"{PLAN_LABEL} 读不了/不是合法 JSON：{exc}",
             path="/input/artifacts",
@@ -654,27 +617,19 @@ def _milestone_content_hash(root: str | Path, revision: int) -> str:
             path="/input/artifact",
         )
     payload = payloads[-1]
-    # ``plan_digest``（T12 的 P1 修复）：confirm 路径追加的正文摘要。有摘要时按它
-    # 判计划绑定——同计数但改 after/to_state 的篡改会被判 stale；没有摘要的是历史
-    # 事件，不能让历史事件变成硬红，但**必须可见降级**（由 :func:`binding` 报
-    # ``degraded=["milestones.plan_digest"]`` 并给一条 P2 债）。
+    actual_digest = sha256_hex(canonical_bytes(data))
     recorded_digest = payload.get("plan_digest")
-    if recorded_digest is not None:
-        from .canonical import canonical_bytes
-
-        actual_digest = sha256_hex(canonical_bytes(data))
-        if recorded_digest != actual_digest:
-            raise StoreError(
-                "E_REVIEW_RECORD_STALE",
-                f"{PLAN_LABEL} 的正文摘要 {actual_digest} 与 milestones.confirmed 记的 "
-                f"{recorded_digest} 不符：计划在确认后被改过（pin/计数相同也不成立）",
-                path="/input/artifact",
-            )
-
+    if recorded_digest is not None and recorded_digest != actual_digest:
+        raise StoreError(
+            "E_REVIEW_RECORD_STALE",
+            f"{PLAN_LABEL} 的正文摘要 {actual_digest} 与 milestones.confirmed 记的 "
+            f"{recorded_digest} 不符：计划在确认后被改过（pin/计数相同也不成立）",
+            path="/input/artifact",
+        )
     problem = _plan_pin_count_problem(data, payload)
     if problem is not None:
         raise StoreError("E_FIELD_MISSING", problem, path="/input/artifact")
-    return sha256_hex(canonical_bytes(data))
+    return actual_digest
 
 
 def _plan_pin_count_problem(data: dict[str, Any], payload: dict[str, Any]) -> str | None:
@@ -730,109 +685,6 @@ def _plan_pin_count_problem(data: dict[str, Any], payload: dict[str, Any]) -> st
     return None
 
 
-def _verify_content(
-    root: str | Path, kind: str, artifact_id: str, revision: int, digest: str
-) -> str:
-    """按快照字节重算内容哈希，必须等于账本/注册表给的 ``digest``。"""
-    if kind == "prd":
-        from .canonical import prd_hash
-
-        label = f"prd/{artifact_id}.rev{revision}.json"
-        try:
-            payload = json.loads((Path(root) / label).read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError) as exc:
-            raise StoreError(
-                "E_FIELD_MISSING", f"{label} 读不了/不是合法 JSON：{exc}",
-                path="/input/pins",
-            ) from exc
-        machine = payload.get("machine") if isinstance(payload, dict) else None
-        if (
-            not isinstance(machine, dict)
-            or payload.get("prd_hash") != digest
-            or prd_hash(machine) != digest
-        ):
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{label} 的封套 prd_hash/machine 重算值与 {digest} 不符：快照被改过",
-                path="/input/pins",
-            )
-        return digest
-    if kind == "arch":
-        from . import arch_schema
-
-        label = f"arch/{artifact_id}.rev{revision}.md"
-        try:
-            text = (Path(root) / label).read_text(encoding="utf-8")
-        except (OSError, UnicodeError) as exc:
-            raise StoreError(
-                "E_FIELD_MISSING", f"{label} 读不了：{exc}", path="/input/pins",
-            ) from exc
-        block, problems = arch_schema.parse(text)
-        if block is None or problems:
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{label} 里没有可解析的 codist-arch 机器块：内容哈希无从复核",
-                path="/input/pins",
-            )
-        if arch_schema.content_digest(block) != digest:
-            raise StoreError(
-                "E_FIELD_MISSING",
-                f"{label} 的机器块内容哈希与 {digest} 不符：快照被改过",
-                path="/input/pins",
-            )
-        return digest
-    # drawing：账本同时给 json_hash（字节）与 drawing_hash（内容），两者都要核。
-    label = f"drawings/{artifact_id}.rev{revision}.json"
-    try:
-        raw = (Path(root) / label).read_bytes()
-        data = json.loads(raw.decode("utf-8"))
-    except (OSError, UnicodeError, ValueError) as exc:
-        raise StoreError(
-            "E_FIELD_MISSING", f"{label} 读不了/不是合法 JSON：{exc}", path="/input/pins",
-        ) from exc
-    json_hash = sha256_hex(raw)
-    if not isinstance(data, dict) or data.get("drawing_hash") != digest:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 的 drawing_hash 与 {digest} 不符：快照被改过",
-            path="/input/pins",
-        )
-    event_json_hashes = _ledger_json_hashes(root, artifact_id, revision)
-    if not event_json_hashes:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"账本没有 {artifact_id} rev{revision} 的 drawing.validated.json_hash："
-            "图纸内容哈希不能由文件自证",
-            path="/input/pins",
-        )
-    if json_hash not in event_json_hashes:
-        raise StoreError(
-            "E_FIELD_MISSING",
-            f"{label} 的字节 sha256 与账本事件不符：快照被改过",
-            path="/input/pins",
-        )
-    return digest
-
-
-def _ledger_json_hashes(root: str | Path, artifact_id: str, revision: int) -> set[str]:
-    """该图纸版本在账本里的 ``json_hash``（快照字节 sha256）集合。"""
-    from .ledger_store import Ledger
-
-    hashes = set()
-    for event in Ledger(root).verified_events():
-        if event.get("type") != "drawing.validated":
-            continue
-        payload = event.get("payload")
-        if (
-            isinstance(payload, dict)
-            and payload.get("drawing_id") == artifact_id
-            and payload.get("revision") == revision
-            and _is_hex64(payload.get("json_hash"))
-        ):
-            hashes.add(payload["json_hash"])
-    return hashes
-
-
 def registered_upstream_pins(
     root: str | Path, kind: str, artifact_id: str, revision: int
 ) -> list[dict[str, Any]]:
@@ -846,7 +698,7 @@ def registered_upstream_pins(
         return []
     if kind == "milestones":
         try:
-            data = json.loads((Path(root) / PLAN_LABEL).read_text(encoding="utf-8"))
+            data = json.loads((Path(root) / PLAN_LABEL).read_bytes().decode("utf-8"))
         except (OSError, UnicodeError, ValueError) as exc:
             raise StoreError(
                 "E_FIELD_MISSING", f"{PLAN_LABEL} 读不了/不是合法 JSON：{exc}",
@@ -866,10 +718,10 @@ def registered_upstream_pins(
                 path="/input/pins",
             )
         return pins
-    current = read_registered(root, kind, artifact_id, revision)
+    current = read_registered_bytes(root, kind, artifact_id, revision)
     try:
-        text = (Path(root) / current["path"]).read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as exc:
+        text = current["raw"].decode("utf-8")
+    except UnicodeError as exc:
         raise StoreError(
             "E_FIELD_MISSING", f"{current['label']} 读不了：{exc}", path="/input/pins",
         ) from exc
@@ -898,7 +750,7 @@ def registered_upstream_pins(
         return pins
     from . import arch_schema
 
-    block, problems = arch_schema.parse(text)
+    block, problems = arch_schema.parse(text.replace("\r\n", "\n").replace("\r", "\n"))
     if block is None or problems:
         raise StoreError(
             "E_FIELD_MISSING",
@@ -964,13 +816,14 @@ def _drawing_arch_pin(value: Any, label: str) -> dict[str, Any]:
 
 
 def registered_revisions(
-    root: str | Path, kind: str, artifact_id: str
+    root: str | Path, kind: str, artifact_id: str, *, document: Any = None,
 ) -> list[int]:
     """该 ``(kind, id)`` 的**已注册** revision（升序）；注册表坏掉抛 ``StoreError``。
 
     这是“已注册”的唯一读取面：账本注册事实（真值）与注册投影（缓存）取并集。
     只读投影会把“账本有、投影缺”的版本误判成未注册（真实仓库的 ARCH 投影只到
     rev4，账本到 rev17）。注册表缺失 = 没有登记（``[]``），存在但读不了 = 抛。
+    ``document`` 允许同一操作复用一次注册投影解析。
     """
     problems = check_kind(kind)
     if problems:
@@ -978,14 +831,10 @@ def registered_revisions(
     if not isinstance(artifact_id, str) or _ID[kind].fullmatch(artifact_id) is None:
         return []
     try:
-        if kind == "prd":
-            registry = _prd_revisions(root, artifact_id)
-        elif kind == "drawing":
-            registry = _drawing_revisions(root, artifact_id)
-        elif kind == "milestones":
+        if kind == "milestones":
             return _milestone_revisions(root)
-        else:
-            registry = _arch_revisions(root, artifact_id)
+        entries = registry_entries(registry_document(root, kind) if document is None else document, kind)
+        registry = sorted({entry["revision"] for entry in entries if entry.get(ID_KEY[kind]) == artifact_id})
         ledger = sorted(_ledger_registrations(root, kind, artifact_id))
         return sorted(set(registry) | set(ledger))
     except StoreError:
@@ -999,19 +848,16 @@ def registered_revisions(
         ) from exc
 
 
-def read_registered(
-    root: str | Path, kind: str, artifact_id: str, revision: int
+def read_registered_bytes(
+    root: str | Path, kind: str, artifact_id: str, revision: int,
+    *, verify_content: bool = False,
 ) -> dict[str, Any]:
-    """读**已注册**制品字节并算哈希；读不到/未登记即抛 :class:`StoreError`。
-
-    返回 ``{label, sha256, bytes_len, path}``。``label``/``path`` 都是仓库相对
-    POSIX 路径；候选后缀按 :data:`KIND_SUFFIXES` 的顺序，**不读工作稿**；并且
-    先核 ``(kind,id,rev)`` 有注册记录——孤立快照不算已注册。
-    """
+    """按 ``(kind, id, rev)`` 单次读盘返回 ``{label, path, sha256, bytes_len, raw[, content_hash]}``。"""
     problems = check_identity(root, kind, artifact_id, revision)
     if problems:
         raise StoreError(problems[0]["code"], problems[0]["message"])
-    registered = registered_revisions(root, kind, artifact_id)
+    document = registry_document(root, kind) if kind in ("prd", "drawing", "arch") else None
+    registered = registered_revisions(root, kind, artifact_id, document=document)
     if revision not in registered:
         raise StoreError(
             "E_FIELD_MISSING",
@@ -1032,17 +878,41 @@ def read_registered(
             raise StoreError(
                 "E_FIELD_MISSING", f"{relative} 读不到：{exc}",
             ) from exc
-        return {
+        result: dict[str, Any] = {
             "label": relative,
+            "path": relative,
             "sha256": sha256_hex(data),
             "bytes_len": len(data),
-            "path": relative,
+            "raw": data,
         }
+        if verify_content:
+            result["content_hash"] = _verify_bytes_after_reg(
+                root, kind, artifact_id, revision, data, path=relative, document=document,
+            )
+        return result
     raise StoreError(
         "E_FIELD_MISSING",
         f"按 (kind={kind}, id={artifact_id}, rev={revision}) 读不到已注册制品 "
         f"（试过 {tried}）：不退回工作稿，先注册该版本再评审",
     )
+
+
+def read_registered(
+    root: str | Path, kind: str, artifact_id: str, revision: int
+) -> dict[str, Any]:
+    """读**已注册**制品字节并算哈希；读不到/未登记即抛 :class:`StoreError`。
+
+    返回 ``{label, sha256, bytes_len, path}``。``label``/``path`` 都是仓库相对
+    POSIX 路径；候选后缀按 :data:`KIND_SUFFIXES` 的顺序，**不读工作稿**；并且
+    先核 ``(kind,id,rev)`` 有注册记录——孤立快照不算已注册。
+    """
+    data = read_registered_bytes(root, kind, artifact_id, revision, verify_content=False)
+    return {
+        "label": data["label"],
+        "sha256": data["sha256"],
+        "bytes_len": data["bytes_len"],
+        "path": data["path"],
+    }
 
 
 def latest_revision(root: str | Path, kind: str, artifact_id: str) -> int | None:
@@ -1076,7 +946,7 @@ def plan_binding(
         "degraded": [], "debt": [],
     }
     try:
-        data = json.loads((Path(root) / PLAN_LABEL).read_text(encoding="utf-8"))
+        data = json.loads((Path(root) / PLAN_LABEL).read_bytes().decode("utf-8"))
         if not isinstance(data, dict) or not isinstance(data.get("milestones"), list):
             raise StoreError(
                 "E_FIELD_MISSING", f"{PLAN_LABEL} 不是计划对象（缺 milestones 数组）",

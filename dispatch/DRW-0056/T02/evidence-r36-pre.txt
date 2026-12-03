@@ -1,0 +1,129 @@
+FFFF.FF....F..F..........FF.F.......[doc_review] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): 执行失败：terminal=terminal_state_unverifiable error=terminal_state_unverifiable exit=7 stderr='force fallback to group 1'
+.F
+======================================================================
+FAIL: test_axes_and_registry_share_operation_view (tests.test_doc_review_run.DocReviewRun.test_axes_and_registry_share_operation_view)
+R33 P1-10：三轴的事件计数与 stage 来自同一份已验事件视图；注册表只解析一次。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6275, in test_axes_and_registry_share_operation_view
+    self.assertEqual(len(views), 1, f"一次操作只许一份已验事件视图，实际 {len(views)}")
+AssertionError: 2 != 1 : 一次操作只许一份已验事件视图，实际 2
+
+======================================================================
+FAIL: test_conflicting_same_rev_prior_bindings_rejected (tests.test_doc_review_run.DocReviewRun.test_conflicting_same_rev_prior_bindings_rejected)
+R32 P1-4：prior_report 与 prior_chain[rev] 同版绑定冲突必 stale 零派发；一致则共用节点。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 5980, in test_conflicting_same_rev_prior_bindings_rejected
+    self.assertFalse(bad_in["ok"], bad_in["findings"])
+AssertionError: True is not false : []
+
+======================================================================
+FAIL: test_delta_confirmed_milestone_round_trip (tests.test_doc_review_run.DocReviewRun.test_delta_confirmed_milestone_round_trip)
+真实 milestones confirm 端到端：合法 rev2 执行+回放通过、四代中间版通过、拒计划 JSON 候选、拒重复确认/改摘要/删原文。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 2632, in test_delta_confirmed_milestone_round_trip
+    self.assertFalse(in_orph_del["machine_facts"]["to_state"]["provable"])
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_delta_coverage_needs_prior_evidence (tests.test_doc_review_run.DocReviewRun.test_delta_coverage_needs_prior_evidence)
+C-03（AC-234/c3 & W-04）：delta 仅继承可信前报未变项并留来源；篡改前报/改输入/错候选版均拒；等价切片 pin 换版不拒。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 1683, in test_delta_coverage_needs_prior_evidence
+    self.assertTrue(in3_ok["ok"], in3_ok["findings"])
+AssertionError: False is not true : [{'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '继承项 AC-01 来源元数据残缺、版本非法或与权威来源不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '继承项 REQ-01 来源元数据残缺、版本非法或与权威来源不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/coverage', 'message': '主报告 coverage 与分片收据重建结果不一致'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/ac_refs', 'message': '重建收据缺少应审项 AC-01'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/req_refs', 'message': '重建收据缺少应审项 REQ-01'}]
+
+======================================================================
+FAIL: test_delta_equivalent_repin_with_valid_task_traces (tests.test_doc_review_run.DocReviewRun.test_delta_equivalent_repin_with_valid_task_traces)
+等价换钉正例同步更新顶层 prd 与任务 traces.prd 仍可继承；漏换任务 traces.prd 则拒。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 4281, in test_delta_equivalent_repin_with_valid_task_traces
+    self.assertTrue(ud3_in["ok"], ud3_in["findings"])
+AssertionError: False is not true : [{'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '继承项 AC-01 来源元数据残缺、版本非法或与权威来源不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '继承项 REQ-01 来源元数据残缺、版本非法或与权威来源不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '继承项 T01 来源元数据残缺、版本非法或与权威来源不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/coverage', 'message': '主报告 coverage 与分片收据重建结果不一致'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/ac_refs', 'message': '重建收据缺少应审项 AC-01'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/req_refs', 'message': '重建收据缺少应审项 REQ-01'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/tasks', 'message': '重建收据缺少应审项 T01'}]
+
+======================================================================
+FAIL: test_delta_middle_hop_changed_slice_only (tests.test_doc_review_run.DocReviewRun.test_delta_middle_hop_changed_slice_only)
+三代图纸中 T01 业务行摘要完全相同，仅中间跳消费切片（显式 PRD pin 与未定版跨图 depends_on）变化 → 均被拦截。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 4456, in test_delta_middle_hop_changed_slice_only
+    self.assertEqual(min2_3["delta_missing"][("tasks", "T01")], "prior_pins_unverifiable")
+AssertionError: 'prior_evidence_unverifiable' != 'prior_pins_unverifiable'
+- prior_evidence_unverifiable
+?       ^^ -- ^^
++ prior_pins_unverifiable
+?       ^  ^
+
+
+======================================================================
+FAIL: test_delta_prior_replay_requires_historical_facts (tests.test_doc_review_run.DocReviewRun.test_delta_prior_replay_requires_historical_facts)
+历史重放需要 facts_file 且题面序列化确定性；正文引文实质改变不得继承；缺失/退化事实与补出 rubric/lines 均拒。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 4717, in test_delta_prior_replay_requires_historical_facts
+    self.assertTrue(mh_in4["ok"], mh_in4["findings"])
+AssertionError: False is not true : [{'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '未改可继承项 AC-01 不得声明为本轮 current 覆盖'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '未改可继承项 REQ-01 不得声明为本轮 current 覆盖'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '未改可继承项 T01 不得声明为本轮 current 覆盖'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/input/doc_receipt/answers/1', 'message': '分片 1 缺少唯一真实只读成功尝试、执行证明或答卷绑定'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '本轮项 AC-02 的判级/理由/引文与分片 1 原始答卷不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '本轮项 REQ-02 的判级/理由/引文与分片 1 原始答卷不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/evidence_shards/1', 'message': '本轮项 T02 的判级/理由/引文与分片 1 原始答卷不匹配'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/rubric', 'message': '主报告 rubric 与原始答卷重建结果不一致'}, {'code': 'E_REVIEW_RECORD_STALE', 'severity': 'block', 'path': '/coverage', 'message': '主报告 coverage 与分片收据重建结果不一致'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/ac_refs', 'message': '重建收据缺少应审项 AC-01'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/ac_refs', 'message': '重建收据缺少应审项 AC-02'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/req_refs', 'message': '重建收据缺少应审项 REQ-01'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/req_refs', 'message': '重建收据缺少应审项 REQ-02'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/tasks', 'message': '重建收据缺少应审项 T01'}, {'code': 'E_FIELD_MISSING', 'severity': 'block', 'path': '/coverage/tasks', 'message': '重建收据缺少应审项 T02'}]
+
+======================================================================
+FAIL: test_document_fact_boundaries (tests.test_doc_review_run.DocReviewRun.test_document_fact_boundaries)
+R33 结构边界：取数权收进会话、事实层零 I/O、归并单入口、单一重放出口、无生产环。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6160, in test_document_fact_boundaries
+    self.assertNotIn("up_snaps", ast.unparse(node.test), f"{func.name} 用上游快照映射控制是否比对：{ast.unparse(node)}")
+AssertionError: 'up_snaps' unexpectedly found in 'emat in replay_up_snaps' : verify_document_receipt 用上游快照映射控制是否比对：{'snap': replay_up_snaps[emat]} if emat in replay_up_snaps else {}
+
+======================================================================
+FAIL: test_merged_prior_outcomes_are_cached (tests.test_doc_review_run.DocReviewRun.test_merged_prior_outcomes_are_cached)
+R33 P1-4：先归并同版声明再验证；非法链键零派发；每版结果（含失败）只验一次。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6357, in test_merged_prior_outcomes_are_cached
+    self.assertFalse(bad_in["ok"], f"非法 prior_chain 键 {bad_key!r} 必须在验证前拒绝")
+AssertionError: True is not false : 非法 prior_chain 键 3 必须在验证前拒绝
+
+======================================================================
+FAIL: test_missing_raw_does_not_mask_exec_conflict_or_io_error (tests.test_doc_review_run.DocReviewRun.test_missing_raw_does_not_mask_exec_conflict_or_io_error)
+R32 P1-3：错版 exec + 缺 .raw 必 stale；PermissionError 必阻断；均零派发。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 5955, in test_missing_raw_does_not_mask_exec_conflict_or_io_error
+    self.assertEqual(io_in["code"], "E_REVIEW_RECORD_STALE")
+AssertionError: 'E_RUBRIC_FACTS_UNREADABLE' != 'E_REVIEW_RECORD_STALE'
+- E_RUBRIC_FACTS_UNREADABLE
++ E_REVIEW_RECORD_STALE
+
+
+======================================================================
+FAIL: test_operation_reads_with_provisional_history (tests.test_doc_review_run.DocReviewRun.test_operation_reads_with_provisional_history)
+R33 P1-10：一次操作只有一份已验事件视图；材料各读一次，账本完整性读次单列并归因 ratchet_inputs。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6249, in test_operation_reads_with_provisional_history
+    self.assertEqual(integrity, [1, 1], "两条 provisional 事件必须各读一次 ARCH 快照（账本完整性读次）")
+AssertionError: Lists differ: [1, 1, 1, 1] != [1, 1]
+
+First list contains 2 additional elements.
+First extra element 2:
+1
+
+- [1, 1, 1, 1]
++ [1, 1] : 两条 provisional 事件必须各读一次 ARCH 快照（账本完整性读次）
+
+======================================================================
+FAIL: test_verified_machine_facts_on_all_entries (tests.test_doc_review_run.DocReviewRun.test_verified_machine_facts_on_all_entries)
+R33 P1-1：事实只消费已验视图；ARCH 核注册内容哈希；计划用首读状态；arch_candidates 无会话也核投影。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6306, in test_verified_machine_facts_on_all_entries
+    self.assertNotEqual(tampered["machine_facts"].get("impact", {}).get("arch"), [], tampered["machine_facts"])
+AssertionError: [] == [] : {'level': '仅架构完成', 'impact': {'arch': [], 'milestones': ['M1'], 'drawings': [], 'implemented_code': False, 'drawing_for_req': {}}}
+
+----------------------------------------------------------------------
+Ran 38 tests in 4.462s
+
+FAILED (failures=12)

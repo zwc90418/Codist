@@ -32,7 +32,7 @@ from pathlib import Path
 from unittest import mock
 
 from codist import (
-    arch_schema, closure, dispatch, doctor, milestones, prd_registration, review,
+    arch_schema, closure, dispatch, doc_facts, doctor, milestones, prd_registration, review,
     review_checks, review_debt, review_model, review_rubric, review_schema,
     review_store,
 )
@@ -724,12 +724,18 @@ def _ledger_event(
     )
 
 
-def _seed_stage(root: Path, stage: str, *, drawing_id: str = "DRW-0001") -> None:
+def _seed_stage(
+    root: Path, stage: str, *, drawing_id: str = "DRW-0001",
+    bindings: dict[str, dict[str, str]] | None = None,
+) -> None:
     """按 stage 铺账本事实：arch → 里程碑 → 出图 → 开工 → 完工。"""
     if stage == "无架构":
         return
+    if bindings is not None:
+        design_chain_support.append_prd(root, revision=1, digest=bindings["prd:1"]["content"])
+    arch_hash = bindings["arch:1"]["content"] if bindings is not None else _HEX
     _ledger_event(root, "arch.registered", {
-        "arch_id": "ARCH-0001", "revision": 1, "arch_hash": _HEX,
+        "arch_id": "ARCH-0001", "revision": 1, "arch_hash": arch_hash,
     })
     if stage == "架构完成":
         return
@@ -739,10 +745,12 @@ def _seed_stage(root: Path, stage: str, *, drawing_id: str = "DRW-0001") -> None
     }, object_rev=1)
     if stage == "里程碑已确认":
         return
+    prd_content = bindings["prd:1"]["content"] if bindings is not None else _HEX
+    drawing = bindings["drawing:1"] if bindings is not None else {"content": _HEX, "sha256": _HEX}
     _ledger_event(root, "drawing.validated", {
         "drawing_id": drawing_id, "revision": 1,
-        "drawing_hash": _HEX, "json_hash": _HEX,
-        "prd": {"id": "PRD-0001", "rev": 1, "hash": _HEX},
+        "drawing_hash": drawing["content"], "json_hash": drawing["sha256"],
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": prd_content},
         "task_ids": ["T01"], "milestone": "M1",
     })
     if stage == "已出图未开工":
@@ -1813,6 +1821,19 @@ def _six_answers(**overrides: object) -> dict:
     return answers
 
 
+def _seed_rubric_drawing(root: Path, snapshot: dict) -> dict[str, str]:
+    drawing_id, revision = snapshot["drawing_id"], snapshot["revision"]
+    machine = {**snapshot, "schema": "codist/drawing@7"}
+    digest = drawing_hash(machine)
+    label = f"drawings/{drawing_id}.rev{revision}.json"
+    _write_json(root / label, {**snapshot, "drawing_hash": digest})
+    _write_json(root / "drawings" / "REGISTRY.json", {
+        "schema": "codist/drawing-registry@1",
+        "entries": [{"drawing_id": drawing_id, "revision": revision, "drawing_hash": digest}],
+    })
+    return {"content": digest, "sha256": _sha((root / label).read_bytes())}
+
+
 def _stage_root(
     testcase: unittest.TestCase, stage: str, *,
     drawing_id: str = "DRW-0007",
@@ -1824,21 +1845,21 @@ def _stage_root(
     testcase.addCleanup(temporary.cleanup)
     root = Path(temporary.name) / "repo"
     root.mkdir()
-    _seed_stage(root, stage, drawing_id=drawing_id)
-    _seed_registries(
-        root, prd_revisions=(1,), arch_revisions=(1,), drawing_revisions=(1,),
-        drawing_id=drawing_id,
-    )
-    _write_json(root / "drawings" / f"{drawing_id}.rev1.json", {
+    bindings = _seed_registries(root, prd_revisions=(1,), arch_revisions=(1,))
+    prd_pin = {"id": "PRD-0001", "rev": 1, "hash": bindings["prd:1"]["content"]}
+    arch_pin = {"id": "ARCH-0001", "rev": 1, "hash": bindings["arch:1"]["content"]}
+    bindings["drawing:1"] = _seed_rubric_drawing(root, {
         "schema": "codist/drawing-json@1", "drawing_id": drawing_id, "revision": 1,
+        "prd": prd_pin,
         "scope": {"req_refs": list(req_refs), "ac_refs": list(ac_refs)},
         "tasks": [{"task_id": "T01", "traces": {"ac_refs": list(ac_refs)}}],
         "architecture": {"entrypoints": []},
     })
+    _seed_stage(root, stage, drawing_id=drawing_id, bindings=bindings)
     _write_json(root / "docs" / "plan.milestones.json", {
         "schema": "codist/plan-milestones@2",
-        "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
-        "arch": {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64},
+        "prd": prd_pin,
+        "arch": arch_pin,
         "milestones": [{"id": "M1", "after": [], "title": "夹具"}],
         "requirement_milestone": {req: "M1" for req in req_refs},
     })
@@ -1889,10 +1910,6 @@ def _arch_root(testcase: unittest.TestCase) -> Path:
     testcase.addCleanup(temporary.cleanup)
     root = Path(temporary.name) / "repo"
     root.mkdir()
-    _seed_registries(
-        root, prd_revisions=(1,), arch_revisions=(1,), drawing_revisions=(1,),
-        drawing_id="DRW-0007",
-    )
     arch, drawing = _arch_facts()
     prd = {
         "prd_id": "PRD-0001", "revision": 1,
@@ -1902,19 +1919,37 @@ def _arch_root(testcase: unittest.TestCase) -> Path:
         ],
         "acceptance": [],
     }
+    prd_content = prd_hash(prd)
+    prd_pin = {"id": "PRD-0001", "rev": 1, "hash": prd_content}
+    arch["prd"] = prd_pin
+    arch_content = arch_schema.content_digest(arch)
+    arch_pin = {"id": "ARCH-0001", "rev": 1, "hash": arch_content}
     _write_json(root / "prd" / "PRD-0001.rev1.json", {
         "schema": "codist/prd-artifact@1", "prd_id": "PRD-0001", "revision": 1,
-        "prd_hash": "a" * 64, "digest": "a" * 64, "machine": prd,
+        "prd_hash": prd_content, "digest": prd_content, "machine": prd,
     })
-    body = json.dumps(arch, ensure_ascii=False, indent=2)
-    (root / "arch" / "ARCH-0001.rev1.md").write_text(
-        f"# ARCH-0001 rev1\n\n```codist-arch\n{body}\n```\n", encoding="utf-8",
+    _write_json(root / "prd" / "REGISTRY.json", {
+        "schema": "codist/prd-registry@1",
+        "entries": [{"prd_id": "PRD-0001", "revision": 1, "prd_hash": prd_content}],
+    })
+    _write_artifact(
+        root, "arch/ARCH-0001.rev1.md", design_chain_support.arch_markdown(arch).encode("utf-8"),
     )
-    _write_json(root / "drawings" / "DRW-0007.rev1.json", drawing)
+    _write_json(root / "arch" / "REGISTRY.json", {
+        "schema": "codist/arch-registry@1",
+        "archs": [{"arch_id": "ARCH-0001", "revision": 1, "arch_hash": arch_content}],
+    })
+    drawing["prd"] = prd_pin
+    drawing_binding = _seed_rubric_drawing(root, drawing)
+    _seed_stage(root, "已出图未开工", drawing_id=drawing["drawing_id"], bindings={
+        "prd:1": {"content": prd_content},
+        "arch:1": {"content": arch_content},
+        "drawing:1": drawing_binding,
+    })
     _write_json(root / "docs" / "plan.milestones.json", {
         "schema": "codist/plan-milestones@2",
-        "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64},
-        "arch": {"id": "ARCH-0001", "rev": 1, "hash": "b" * 64},
+        "prd": prd_pin,
+        "arch": arch_pin,
         "milestones": [{"id": "M1", "after": [], "title": "夹具"}],
         "requirement_milestone": {"REQ-140": "M1"},
     })
@@ -2698,7 +2733,7 @@ class MilestoneReview(unittest.TestCase):
         source = inspect.getsource(review_checks)
         self.assertNotIn("subprocess", source)
         self.assertNotIn("os.system", source)
-        self.assertIn("l0_closure", inspect.getsource(review_checks.milestone_to_state))
+        self.assertIn("l0_closure", inspect.getsource(doc_facts.milestone_to_state))
         # 可证时同一份 delta 放行（拒绝点是 to_state，不是 delta 一律拒）。
         self.assertTrue(
             review_rubric.milestone_delta(report, provable=True)["ok"],

@@ -1,0 +1,54 @@
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/closure_red_receipt.py 未映射为 existing
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/doc_delta.py 未映射为 existing
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/doc_snapshot.py 未映射为 existing
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/gate_pairing_core.py 未映射为 existing
+E_ARCH_RATCHET_GROWTH /ratchet/src/codist/dispatch.py: src/codist/dispatch.py 从 791 增到 826，无足额增长审批
+E_ARCH_RATCHET_GROWTH /ratchet/src/codist/submit.py: src/codist/submit.py 从 712 增到 782，无足额增长审批
+E_ARCH_RATCHET_GROWTH /ratchet/src/codist/cross_dispatch_prior.py: src/codist/cross_dispatch_prior.py 超过 400 行且不在基线
+E_ARCH_LAYER_IMPORT_INPUT closure → closure_red_receipt: src/codist/closure.py:27：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_policy → gate_pairing_core: src/codist/closure_policy.py:17：模块未在 ARCH 归层：gate_pairing_core
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → canonical: src/codist/closure_red_receipt.py:18：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → code_bundle: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → gate_pairing: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → gate_pairing_core: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt, gate_pairing_core
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → ratchet_inputs: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → review_schema: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → supervisor_reconcile: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → waiver_snapshot: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT closure_red_receipt → worker_receipt: src/codist/closure_red_receipt.py:17：模块未在 ARCH 归层：closure_red_receipt
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → canonical: src/codist/doc_delta.py:16：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → doc_snapshot: src/codist/doc_delta.py:17：模块未在 ARCH 归层：doc_delta, doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → drawing_registry: src/codist/doc_delta.py:15：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → ledger_store: src/codist/doc_delta.py:22：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → milestones: src/codist/doc_delta.py:15：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → review_model: src/codist/doc_delta.py:15：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → review_schema: src/codist/doc_delta.py:15：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → review_store: src/codist/doc_delta.py:15：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_delta → slice_digest: src/codist/doc_delta.py:15：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_review → doc_delta: src/codist/doc_review.py:12：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT doc_review → doc_snapshot: src/codist/doc_review.py:13：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → arch_schema: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → canonical: src/codist/doc_snapshot.py:16：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → drawing_parse: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → drawing_registry: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → ledger_store: src/codist/doc_snapshot.py:17：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → milestones: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → prd_parse: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → review_model: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → review_rubric: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → review_schema: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → review_store: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT doc_snapshot → slice_digest: src/codist/doc_snapshot.py:15：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT gate_pairing → gate_pairing_core: src/codist/gate_pairing.py:11, src/codist/gate_pairing.py:14：模块未在 ARCH 归层：gate_pairing_core
+E_ARCH_LAYER_IMPORT_INPUT gate_pairing_core → waiver_snapshot: src/codist/gate_pairing_core.py:13：模块未在 ARCH 归层：gate_pairing_core
+E_ARCH_LAYER_IMPORT_INPUT review_checks → doc_delta: src/codist/review_checks.py:15：模块未在 ARCH 归层：doc_delta
+E_ARCH_LAYER_IMPORT_INPUT review_checks → doc_snapshot: src/codist/review_checks.py:19：模块未在 ARCH 归层：doc_snapshot
+E_ARCH_LAYER_IMPORT_INPUT waiver_receipt_model → gate_pairing_core: src/codist/waiver_receipt_model.py:10：模块未在 ARCH 归层：gate_pairing_core
+arch.line_limit: 400
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/cross_dispatch_prior.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/gate_pairing.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/supervisor_bundle_state.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准

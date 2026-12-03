@@ -36,17 +36,17 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import arch_impact, arch_snapshot, review_model
+from . import arch_impact, arch_snapshot, doc_facts, review_model
 from .arch_schema import CONFIRM_BY
 from .canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from .ledger_store import Ledger, LedgerBusy, LedgerError
 from .plan_model import PLAN_SCHEMA as PLAN_SCHEMA
 from .prd_parse import parse_document as parse_prd
 
-SCHEMA = "codist/milestones@2"
+SCHEMA = doc_facts.MILESTONES_SCHEMA
 #: 只读兼容的历史草案 schema：``check`` 收，``confirm`` 不收。
 LEGACY_SCHEMAS = frozenset({"codist/milestones@1"})
-FENCE = "codist-milestones"
+FENCE = doc_facts.MILESTONE_FENCE
 #: 只读兼容的历史产物 schema。
 PLAN_LEGACY_SCHEMAS = frozenset({"codist/plan-milestones@1"})
 PLAN_PATH = Path("docs") / "plan.milestones.json"
@@ -109,21 +109,8 @@ def _arch_finding(code: str, path: str, message: str) -> dict[str, str]:
 
 
 def parse_document(text: str) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-    findings: list[dict[str, str]] = []
-    fences = text.count("```" + FENCE)
-    if fences == 0:
-        return None, [_finding("E_MS_BLOCK_MISSING", "/", "没有 codist-milestones 机器块")]
-    if fences > 1:
-        return None, [_finding("E_MS_BLOCK_DUPLICATE", "/", "机器块出现了不止一次")]
-    body = text.split("```" + FENCE, 1)[1]
-    raw = body.split("```", 1)[0]
-    try:
-        block = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        return None, [_finding("E_MS_NOT_JSON", "/", f"机器块不是合法 JSON：{exc.msg}")]
-    if not isinstance(block, dict):
-        return None, [_finding("E_MS_NOT_JSON", "/", "机器块必须是 JSON 对象")]
-    return block, findings
+    """解析 ``codist-milestones`` 围栏（唯一实现与诊断在 :mod:`codist.doc_facts`）。"""
+    return doc_facts.parse_milestones(text)
 
 
 def _require(item: dict[str, Any], keys: tuple[str, ...], path: str) -> list[dict[str, str]]:
@@ -617,36 +604,13 @@ def _review_gate(
 
 
 def _upstream_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
-    """本版计划声明的必需上游 pin（``prd`` 与 ``arch``），形状坏也照样交门判缺失。"""
-    pins: list[dict[str, Any]] = []
-    for key, kind in (("prd", "prd"), ("arch", "arch")):
-        value = block.get(key)
-        if not isinstance(value, dict):
-            continue
-        pins.append({
-            "kind": kind,
-            "id": value.get("id"),
-            "rev": value.get("rev"),
-            "hash": value.get("hash"),
-        })
-    return pins
+    """本版计划声明的必需上游 pin（纯投影在 :mod:`codist.doc_facts`）。"""
+    return doc_facts.milestone_upstream_pins(block)
 
 
 def _review_scope(block: dict[str, Any]) -> dict[str, list[str]]:
-    """计划覆盖的 REQ 全集（所有里程碑 ``req_refs`` 的并集）。"""
-    req_refs = {
-        req
-        for item in block.get("milestones") or []
-        if isinstance(item, dict)
-        for req in item.get("req_refs") or []
-        if isinstance(req, str)
-    }
-    return {
-        "anchors": [],
-        "req_refs": sorted(req_refs),
-        "ac_refs": [],
-        "tasks": [],
-    }
+    """计划覆盖的 REQ 全集（纯投影在 :mod:`codist.doc_facts`）。"""
+    return doc_facts.milestone_review_scope(block)
 
 
 def check(block: dict[str, Any], prd_block: dict[str, Any], requirements: list[str],
@@ -692,32 +656,8 @@ def _check_cycles(milestones: list[Any], findings: list[dict[str, str]]) -> list
 
 
 def plan_document(block: dict[str, Any]) -> dict[str, Any]:
-    milestone_map: dict[str, str] = {}
-    milestones = []
-    for item in block["milestones"]:
-        refs = item.get("req_refs") or []
-        for req in refs:
-            milestone_map[req] = item["id"]
-        milestones.append(
-            {
-                "id": item["id"],
-                "scope": item.get("title", ""),
-                "after": item.get("after", []),
-                "from_state": item.get("from_state", ""),
-                "to_state": item.get("to_state", ""),
-            }
-        )
-    document: dict[str, Any] = {
-        "schema": PLAN_SCHEMA,
-        "prd": block["prd"],
-        "milestones": milestones,
-        "requirement_milestone": dict(sorted(milestone_map.items())),
-    }
-    if isinstance(block.get("arch"), dict):
-        document["arch"] = block["arch"]
-    if isinstance(block.get("scale_hint"), dict):
-        document["scale_hint"] = block["scale_hint"]
-    return document
+    """草案 -> 计划投影（唯一实现在 :mod:`codist.doc_facts`）。"""
+    return doc_facts.plan_projection(block)
 
 
 def next_rev(events: list[dict[str, Any]]) -> int:

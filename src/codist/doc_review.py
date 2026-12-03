@@ -9,16 +9,19 @@ from typing import Any
 
 from . import review_channel, review_rubric, review_schema
 from .canonical import canonical_bytes, sha256_hex
+from .doc_delta import ART_KEYS, INHERIT_SHAS, is_hex64, is_int, scope_pairs, validated_inherited
+from .doc_delta import assign_pending_buckets, shard_line_maps, shard_text
+
+def _art_ref(a: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: a[key] for key in ART_KEYS}
 
 DOC_TYPES = frozenset({"prd", "arch", "drawing", "milestones"})
-RECEIPT_SCHEMA, SHARD_SCHEMA, FAILURE_SCHEMA, EXEC_SCHEMA, FACTS_SCHEMA = "codist/doc-review-receipt@1", "codist/doc-review-shard@1", "codist/doc-review-failure@1", "codist/doc-review-exec@1", "codist/doc-review-facts@1"
+RECEIPT_SCHEMA, SHARD_SCHEMA, FAILURE_SCHEMA, EXEC_SCHEMA, FACTS_SCHEMA, PROMPT_FORMAT, SHARD_METHOD, DELTA_POLICY = "codist/doc-review-receipt@1", "codist/doc-review-shard@1", "codist/doc-review-failure@1", "codist/doc-review-exec@1", "codist/doc-review-facts@1", "canonical-json-v2", "utf8-prefix-v1", "s4-object-v1"
 MAX_REPORT_BYTES = review_schema.MAX_REPORT_BYTES
 DEFAULT_PROMPT_BYTES, DEFAULT_SHARD_BYTES = 48 * 1024, 16 * 1024
 DEFAULT_ANSWER_BYTES, TRANSPORT_WRAPPER_RESERVE = review_channel.review_lenses.MAX_ANSWER_BYTES, 256
 ITEM_VERDICTS, SIMULATED_CHANNELS = frozenset({"clear", "finding"}), frozenset({"fake"})
 REAL_READONLY_CHANNELS, READONLY_PROOFS = frozenset({"codex", "agy", "custom-cli"}), frozenset({"argv", "declared"})
-ART_KEYS = ("kind", "id", "rev", "path", "sha256", "bytes_len")
-INHERIT_SHAS = ("report_sha256", "receipt_sha256", "shard_sha256", "artifact_sha256", "item_digest")
 _FINDING_STR_KEYS = ("severity", "status", "code", "path", "message", "summary", "id", "owner", "due", "artifact", "fix")
 
 @dataclass(frozen=True, slots=True)
@@ -40,12 +43,7 @@ def requires_doc_receipt(policy: EffectivePolicy | None, *, kind: str, object_at
     return datetime.fromisoformat(object_at.replace("Z", "+00:00")) >= p_dt
 
 def _json_bytes(obj: Any) -> bytes: return canonical_bytes(obj) + b"\n"
-def _js(obj: Any) -> str: return json.dumps(obj, ensure_ascii=False)
-def _is_int(v: Any) -> bool: return isinstance(v, int) and not isinstance(v, bool)
-def is_hex64(v: Any) -> bool: return isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)
-def _art_ref(a: Mapping[str, Any]) -> dict[str, Any]: return {k: a[k] for k in ART_KEYS}
-def scope_pairs(scope: Mapping[str, Any]) -> list[tuple[str, str]]:
-    return [(f, k) for f in review_schema.COVERAGE_FIELDS for k in sorted({x for x in (scope.get(f) or ()) if isinstance(x, str) and x.strip()})]
+def _js(obj: Any, *, sort_keys: bool = True) -> str: return json.dumps(obj, ensure_ascii=False, sort_keys=sort_keys)
 def _dedup_dicts(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     seen: set[bytes] = set()
     return [dict(r) for r in rows if (cb := canonical_bytes(r)) not in seen and not seen.add(cb)]
@@ -59,74 +57,20 @@ def _merge_nested(dst: dict[str, Any], src: Mapping[str, Any], conflicts: list[s
             dst[key].extend(x for x in val if (cb := canonical_bytes(x)) not in seen and not seen.add(cb))
         elif canonical_bytes(dst[key]) != canonical_bytes(val): conflicts.append(sub)
 
-def shard_text(text: str, *, max_bytes: int = DEFAULT_PROMPT_BYTES, _count_prefix: bool = False) -> list[dict[str, Any]]:
-    """Deterministic, lossless UTF-8 sharding covering exact byte range 0..len(text.encode('utf-8'))."""
-    if not _is_int(max_bytes) or max_bytes < 16: raise ValueError("max_bytes must be an integer >= 16")
-    if not text:
-        return [{"index": 1, "total": 1, "start_line": 1, "end_line": 1, "start_byte": 0, "end_byte": 0, "sha256": sha256_hex(b""), "text": "", "lines": [(1, "")]}]
-    pieces: list[tuple[int, str, int]] = []
-    for ln, line in enumerate(text.splitlines(keepends=True), 1):
-        pfx = len(f"L{ln}: ".encode("utf-8")) + 1 if _count_prefix else 0
-        cap = max(1, max_bytes - pfx)
-        if (elen := len(line.encode("utf-8"))) <= cap: pieces.append((ln, line, elen + pfx)); continue
-        buf, size = [], 0
-        for ch in line:
-            cl = len(ch.encode("utf-8"))
-            if buf and size + cl > cap: pieces.append((ln, "".join(buf), size + pfx)); buf, size = [], 0
-            buf.append(ch); size += cl
-        if buf: pieces.append((ln, "".join(buf), size + pfx))
-    chunks, cur, cur_lines, cost, off, sl, el = [], [], [], 0, 0, pieces[0][0], pieces[0][0]
-    for ln, part, pcost in (*pieces, (-1, "", max_bytes + 1)):
-        if cur and (ln == -1 or cost + pcost > max_bytes):
-            joined = "".join(cur); raw = joined.encode("utf-8")
-            chunks.append({"start_line": sl, "end_line": el, "start_byte": off, "end_byte": off + len(raw), "sha256": sha256_hex(raw), "text": joined, "lines": cur_lines})
-            off, cur, cur_lines, cost, sl = off + len(raw), [], [], 0, ln
-        if ln != -1: cur.append(part); cur_lines.append((ln, part.rstrip("\r\n"))); cost, el = cost + pcost, ln
-    return [{"index": i, "total": len(chunks), **c} for i, c in enumerate(chunks, 1)]
-def assign_pending_buckets(body_shards: Sequence[Mapping[str, Any]], pending: Sequence[tuple[str, str]], text: str = "") -> list[list[tuple[str, str]]]:
-    buckets: list[list[tuple[str, str]]] = [[] for _ in body_shards]
-    for pair in pending:
-        idx = next((i for i, sh in enumerate(body_shards) if pair[1] in sh["text"]), None)
-        if idx is None and text and (pos := text.find(pair[1])) >= 0:
-            boff = len(text[:pos].encode("utf-8"))
-            idx = next((i for i, sh in enumerate(body_shards) if sh["start_byte"] <= boff < sh["end_byte"]), 0)
-        buckets[0 if idx is None else idx].append(pair)
-    return buckets
-def shard_line_maps(raw: bytes, c_shards: Sequence[Mapping[str, Any]]) -> tuple[dict[int, dict[int, str]], dict[int, str]]:
-    text = raw.decode("utf-8")
-    if not text: return {cs["index"]: {1: ""} for cs in c_shards}, {cs["index"]: "" for cs in c_shards}
-    spans, off = [], 0
-    for ln, line in enumerate(text.splitlines(keepends=True), 1):
-        blen = len(line.encode("utf-8")); spans.append((ln, off, off + blen)); off += blen
-    lmaps, texts = {}, {}
-    for cs in c_shards:
-        s, e, idx = cs["start_byte"], cs["end_byte"], cs["index"]
-        texts[idx], lm = raw[s:e].decode("utf-8"), {}
-        for ln, ls, le in spans:
-            if le <= s: continue
-            if ls >= e: break
-            lm[ln] = lm.get(ln, "") + raw[max(s, ls) : min(e, le)].decode("utf-8").rstrip("\r\n")
-        lmaps[idx] = lm or {1: ""}
-    return lmaps, texts
-def _rubric_brief(doc_type: str, mode: str, facts: Mapping[str, Any]) -> str:
-    if doc_type == "prd" and mode == "baseline":
-        return "PRD baseline 六问: " + "; ".join(f"{q.id}({q.code}:{q.title})" for q in review_rubric.PRD_BASELINE_QUESTIONS) + f" | omissions={_js(facts.get('omissions') or [])}"
-    if doc_type == "prd":
-        return f"PRD delta 五档={list(review_rubric.PRD_DELTA_LEVELS)} exits={list(review_rubric.PRD_DELTA_EXITS)} | level={facts.get('level')!r} impact={_js(facts.get('impact') or {})}"
-    if doc_type == "arch":
-        lns = ", ".join(f"{ln}:{list(review_rubric.ARCH_LINE_FOCUS[ln])}" for ln in review_rubric.ARCH_LINES)
-        return f"ARCH 双线({lns}) | candidates={_js(facts.get('candidates') or [])}"
-    if doc_type == "milestones":
-        return ("里程碑 baseline 四反模式: " + "; ".join(f"{p.id}({p.code}:{p.title})" for p in review_rubric.MILESTONE_PATTERNS)) if mode == "baseline" else f"里程碑 delta: to_state={_js(facts.get('to_state') or {})} drawing_advice 必填"
+def _rubric_brief(doc_type: str, mode: str, facts: Mapping[str, Any], *, sort_keys: bool = True) -> str:
+    if doc_type == "prd" and mode == "baseline": return "PRD baseline 六问: " + "; ".join(f"{q.id}({q.code}:{q.title})" for q in review_rubric.PRD_BASELINE_QUESTIONS) + f" | omissions={_js(facts.get('omissions') or [], sort_keys=sort_keys)}"
+    if doc_type == "prd": return f"PRD delta 五档={list(review_rubric.PRD_DELTA_LEVELS)} exits={list(review_rubric.PRD_DELTA_EXITS)} | level={facts.get('level')!r} impact={_js(facts.get('impact') or {}, sort_keys=sort_keys)}"
+    if doc_type == "arch": return f"ARCH 双线({', '.join(f'{ln}:{list(review_rubric.ARCH_LINE_FOCUS[ln])}' for ln in review_rubric.ARCH_LINES)}) | candidates={_js(facts.get('candidates') or [], sort_keys=sort_keys)}"
+    if doc_type == "milestones": return ("里程碑 baseline 四反模式: " + "; ".join(f"{p.id}({p.code}:{p.title})" for p in review_rubric.MILESTONE_PATTERNS)) if mode == "baseline" else f"里程碑 delta: to_state={_js(facts.get('to_state') or {}, sort_keys=sort_keys)} drawing_advice 必填"
     return "图纸四问(N4): " + "; ".join(f"{q.id}({q.code}:{q.title})" for q in review_rubric.DRAWING_QUESTIONS) + f" | ac_verdicts={list(review_rubric.AC_VERDICTS)} ac_refs={facts.get('ac_refs') or []}"
 
-def build_doc_prompt(artifact: Mapping[str, Any], mode: str, stage: str, shard: Mapping[str, Any], assigned: Sequence[str], pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any], materials: Sequence[str], *, upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]] | None = None, header_only: bool = False) -> str:
+def build_doc_prompt(artifact: Mapping[str, Any], mode: str, stage: str, shard: Mapping[str, Any], assigned: Sequence[str], pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any], materials: Sequence[str], *, upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]] | None = None, header_only: bool = False, sort_keys: bool = True) -> str:
     up_block = "".join(f"UPSTREAM[{m}]:\n" + "\n".join(f"L{ln}: {t}" for ln, t in rows) + "\n" for m in sorted(upstream_excerpts or ()) if (rows := upstream_excerpts[m]))  # type: ignore[index]
     hdr = (
         f"[codist-doc-review] type={artifact['kind']} mode={mode} stage={stage} id={artifact['id']} rev={artifact['rev']} "
         f"path={artifact['path']} sha256={artifact['sha256']} shard={shard['index']}/{shard['total']} lines={shard['start_line']}-{shard['end_line']}\n"
-        f"RUBRIC({review_rubric.RUBRIC}): {_rubric_brief(artifact['kind'], mode, facts)}\n"
-        f"PINS: {_js(list(pins))}\nMATERIALS: {_js(list(materials))}\nASSIGNED_KEYS: {_js(list(assigned))}\n{up_block}"
+        f"RUBRIC({review_rubric.RUBRIC}): {_rubric_brief(artifact['kind'], mode, facts, sort_keys=sort_keys)}\n"
+        f"PINS: {_js(list(pins), sort_keys=sort_keys)}\nMATERIALS: {_js(list(materials), sort_keys=sort_keys)}\nASSIGNED_KEYS: {_js(list(assigned), sort_keys=sort_keys)}\n{up_block}"
         '返回 JSON: {"snapshot_sha256":"...","items":[{"key":"...","verdict":"clear|finding","reason":"...",'
         '"evidence":{"material":"...","line":1,"quote":"..."}}],"rubric":{...},"findings":[...]}\nCONTENT:\n'
     )
@@ -153,14 +97,14 @@ def verify_evidence(evidence: Any, upstream_lines: Mapping[str, Mapping[int, str
         return False, f"unknown_material:{evidence.get('material') if isinstance(evidence, Mapping) else None!r}"
     if (line_map := shard_lines if mat == art_path else upstream_lines.get(mat)) is None: return False, f"unknown_material:{mat!r}"
     line, end_line, quote = evidence.get("line"), evidence.get("end_line", evidence.get("line")), evidence.get("quote")
-    if not _is_int(line) or not _is_int(end_line) or line < 1 or end_line < line: return False, f"line_out_of_range:{line!r}-{end_line!r}"
+    if not is_int(line) or not is_int(end_line) or line < 1 or end_line < line: return False, f"line_out_of_range:{line!r}-{end_line!r}"
     if any(ln not in line_map for ln in range(line, end_line + 1)): return False, f"line_outside_shard:{line}-{end_line}"
     span = "\n".join(line_map[ln] for ln in range(line, end_line + 1))
     if not isinstance(quote, str) or not quote.strip() or quote not in span: return False, f"quote_not_at_line:{mat}:{line}"
     return True, ""
 def valid_item_key(value: Any) -> str: return value if isinstance(value, str) and value and value == value.strip() else ""
 def _build_evidence_shards(artifact: Mapping[str, Any], records: Sequence[Mapping[str, Any]], root_dir: str, *, max_shard_bytes: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, bytes], list[dict[str, str]]]:
-    if not _is_int(max_shard_bytes) or max_shard_bytes < 512: raise ValueError("max_shard_bytes must be an integer >= 512")
+    if not is_int(max_shard_bytes) or max_shard_bytes < 512: raise ValueError("max_shard_bytes must be an integer >= 512")
     ordered, art_ref, probs, bounded = sorted(records, key=lambda r: (str(r.get("field", "")), str(r.get("key", "")))), _art_ref(artifact), [], []
     probe = lambda its: len(_json_bytes({"schema": SHARD_SCHEMA, "shard_id": "shard-999", "index": 999, "total": 999, "artifact": art_ref, "items": its}))
     for rec in ordered:
@@ -191,26 +135,6 @@ def _run_rubric(doc_type: str, mode: str, report: Mapping[str, Any], block: Any,
         ts = facts.get("to_state") if isinstance(facts.get("to_state"), Mapping) else {}
         return review_rubric.milestone_baseline(report) if mode == "baseline" else review_rubric.milestone_delta(report, provable=bool(ts.get("provable")), gaps=ts.get("gaps") or (), downstream_drawings=facts.get("downstream_drawings") or ())
     return review_rubric.drawing_four(report, block, ac_refs=facts.get("ac_refs") or (), sandbox=False, arch=facts.get("arch"))
-def _validated_inherited(mode: str, art: Mapping[str, Any], expected_set: set[tuple[str, str]], inputs: Mapping[str, Any]) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[tuple[str, str], str], list[dict[str, str]]]:
-    pcheck, raw_inh, raw_miss = inputs.get("prior_check"), inputs.get("inherited"), inputs.get("delta_missing")
-    p_verified = isinstance(pcheck, Mapping) and pcheck.get("supplied") is True and pcheck.get("ok") is True and pcheck.get("receipt_verified") is True
-    missing_prior = {p: str(r) for p, r in raw_miss.items() if p in expected_set and isinstance(r, str) and r.strip()} if (mode == "delta" and isinstance(raw_miss, Mapping)) else {}
-    unverified_prior = isinstance(pcheck, Mapping) and pcheck.get("supplied") and pcheck.get("ok") and not pcheck.get("receipt_verified")
-    has_raw_inh = isinstance(raw_inh, Mapping) and bool(raw_inh)
-    if unverified_prior or (has_raw_inh and (mode != "delta" or not p_verified)):
-        if mode == "delta" and has_raw_inh:
-            missing_prior.update({p: "prior_receipt_unverified" for p in raw_inh if p in expected_set and p not in missing_prior})
-        return {}, missing_prior, [review_schema.finding("E_REVIEW_RECORD_STALE", "/input/prior", "前报收据未经重放验证，不得继承覆盖")]
-    if not has_raw_inh: return {}, missing_prior, []
-    out: dict[tuple[str, str], dict[str, Any]] = {}
-    for pair, row in raw_inh.items():
-        if pair in expected_set and isinstance(row, Mapping):
-            src = row.get("inherited_from")
-            ok_src = isinstance(src, Mapping) and all(is_hex64(src.get(h)) for h in INHERIT_SHAS) and _is_int(src.get("artifact_rev")) and 1 <= src["artifact_rev"] < art["rev"]
-            if row.get("status") == "covered" and row.get("source") == "inherited" and row.get("verdict") == "clear" and ok_src:
-                out[pair] = dict(row); missing_prior.pop(pair, None)
-            elif pair not in missing_prior: missing_prior[pair] = "invalid_inherited_metadata"
-    return out, missing_prior, []
 def _score_shard_items(
     ans: Mapping[str, Any], bmap: Mapping[str, str], expected_keys: set[str], seen_keys: set[str],
     upstream_lines: Mapping[str, Mapping[int, str]], art_path: str, shard: Mapping[str, Any], ans_sha: str, st: dict[str, Any],
@@ -235,11 +159,27 @@ def _score_shard_items(
             "field": pair[0], "key": key, "status": "covered", "source": "current", "verdict": v_val,
             "reason": r_val.strip(), "evidence": dict(entry["evidence"]), "shard_index": shard["index"], "answer_sha256": ans_sha,
         }
+def plan_content_shards(artifact: Mapping[str, Any], mode: str, stage: str, pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any], upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]], upstream_lines: Mapping[str, Mapping[int, str]], text: str, scope_items: Sequence[tuple[str, str]], *, max_prompt_bytes: int = DEFAULT_PROMPT_BYTES) -> tuple[list[dict[str, Any]], dict[tuple[str, str], int], str]:
+    """Deterministically freeze content shards and item-to-shard assignment for the full scope under max_prompt_bytes."""
+    mat_labels, effective_limit = sorted({artifact["path"], *upstream_lines}), max_prompt_bytes - TRANSPORT_WRAPPER_RESERVE
+    min_hdr = len(build_doc_prompt(artifact, mode, stage, {"index": 1, "total": 1, "start_line": 1, "end_line": 1}, (), pins, facts, mat_labels, upstream_excerpts=upstream_excerpts, header_only=True).encode("utf-8"))
+    if effective_limit <= min_hdr:
+        return shard_text(text, max_bytes=max(16, max_prompt_bytes), _count_prefix=True), {}, f"题面元信息 {min_hdr}+{TRANSPORT_WRAPPER_RESERVE} 字节超出 max_prompt_bytes={max_prompt_bytes}"
+    body_budget = max(16, effective_limit - min_hdr)
+    while True:
+        body_shards = shard_text(text, max_bytes=body_budget, _count_prefix=True)
+        buckets = assign_pending_buckets(body_shards, scope_items, text)
+        over = max((len(build_doc_prompt(artifact, mode, stage, sh, [k for _, k in bkt], pins, facts, mat_labels, upstream_excerpts=upstream_excerpts).encode("utf-8")) - effective_limit for sh, bkt in zip(body_shards, buckets)), default=0)
+        if over <= 0 or body_budget <= 16: break
+        body_budget = max(16, body_budget - max(over, (body_budget + 3) // 4))
+    return body_shards, {p: sh["index"] for sh, bkt in zip(body_shards, buckets) for p in bkt}, ""
+
 def _execute_shards(
     artifact: Mapping[str, Any], mode: str, stage: str, pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any],
     upstream_excerpts: Mapping[str, Sequence[tuple[int, str]]], upstream_lines: Mapping[str, Mapping[int, str]],
     text: str, pending: Sequence[tuple[str, str]], expected_keys: set[str],
     groups: Sequence[Mapping[str, Any]], probe_result: Mapping[str, Any], execute: Any, request: Any, max_prompt_bytes: int, max_answer_bytes: int,
+    *, planned_shards: Sequence[Mapping[str, Any]] | None = None, scope_pairs_all: Sequence[tuple[str, str]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     st: dict[str, Any] = {
         "exits": [], "answer_blobs": {}, "unknown": [], "duplicate": [], "forged": [], "conflicts": [],
@@ -250,18 +190,11 @@ def _execute_shards(
         if transport: st["transport_ok"] = False
         st["host_findings"].append(review_schema.finding(code, path, msg)); st["failed_reason"].update({p: reason for p in items})
     mat_labels, effective_limit = sorted({artifact["path"], *upstream_lines}), max_prompt_bytes - TRANSPORT_WRAPPER_RESERVE
-    min_sh = {"index": 1, "total": 1, "start_line": 1, "end_line": 1}
-    min_hdr = len(build_doc_prompt(artifact, mode, stage, min_sh, (), pins, facts, mat_labels, upstream_excerpts=upstream_excerpts, header_only=True).encode("utf-8"))
-    if effective_limit <= min_hdr:
-        _fail_shard("E_FIELD_OUT_OF_RANGE", "/prompt", f"题面元信息 {min_hdr}+{TRANSPORT_WRAPPER_RESERVE} 字节超出 max_prompt_bytes={max_prompt_bytes}", "prompt_header_too_large", pending)
-        return shard_text(text, max_bytes=max(16, max_prompt_bytes), _count_prefix=True), st
-    body_budget = max(16, effective_limit - min_hdr)
-    while True:
-        body_shards = shard_text(text, max_bytes=body_budget, _count_prefix=True)
-        buckets = assign_pending_buckets(body_shards, pending, text)
-        over = max((len(build_doc_prompt(artifact, mode, stage, sh, [k for _, k in bkt], pins, facts, mat_labels, upstream_excerpts=upstream_excerpts).encode("utf-8")) - effective_limit for sh, bkt in zip(body_shards, buckets)), default=0)
-        if over <= 0 or body_budget <= 16: break
-        body_budget = max(16, body_budget - max(over, (body_budget + 3) // 4))
+    if planned_shards is not None: body_shards = [dict(sh) for sh in planned_shards]
+    else:
+        body_shards, _, plan_err = plan_content_shards(artifact, mode, stage, pins, facts, upstream_excerpts, upstream_lines, text, scope_pairs_all if scope_pairs_all is not None else pending, max_prompt_bytes=max_prompt_bytes)
+        if plan_err: _fail_shard("E_FIELD_OUT_OF_RANGE", "/prompt", plan_err, "prompt_header_too_large", pending); return body_shards, st
+    buckets = assign_pending_buckets(body_shards, pending, text)
     seen_keys, seq = set(), 0
     for shard, bucket in zip(body_shards, buckets):
         bmap, sidx = {k: f for f, k in bucket}, shard["index"]
@@ -304,17 +237,25 @@ def _assemble_bundle(ctx: Mapping[str, Any], *, ind_ok: bool, verdict: str, host
     snap_path = f"{ev_root}/snapshots/{art['sha256']}.raw"
     facts_bytes = _json_bytes({"schema": FACTS_SCHEMA, "artifact": _art_ref(art), "facts": ctx["facts"]})
     facts_sha = sha256_hex(facts_bytes); facts_path = f"{ev_root}/facts/{facts_sha}.json"
+    content_shards = [{k: v for k, v in s.items() if k not in ("text", "lines")} for s in ctx["body_shards"]]
     receipt = {
-        "schema": RECEIPT_SCHEMA, "type": ctx["doc_type"], "mode": ctx["mode"], "stage": ctx["stage"], "artifact": _art_ref(art),
+        "schema": RECEIPT_SCHEMA, "prompt_format": PROMPT_FORMAT, "type": ctx["doc_type"], "mode": ctx["mode"], "stage": ctx["stage"], "artifact": _art_ref(art),
+        **({"prior_source": ctx["prior_source"]} if ctx.get("prior_source") is not None else {}),
         "snapshot": {"path": snap_path, "sha256": art["sha256"], "bytes_len": art["bytes_len"]},
         "facts_file": {"path": facts_path, "sha256": facts_sha, "bytes_len": len(facts_bytes)},
-        "pins": ctx["pins"], "rubric": review_rubric.RUBRIC, "content_shards": [{k: v for k, v in s.items() if k not in ("text", "lines")} for s in ctx["body_shards"]],
+        "pins": ctx["pins"], "rubric": review_rubric.RUBRIC, "content_shards": content_shards,
         "exits": ctx["exits"], "answer_files": ctx["ans_manifest"], "evidence_shards": ctx["ev_manifest"],
         "upstream_lines": {k: sorted(v) for k, v in ctx["upstream_lines"].items()},
         "independence": {"declared": ind_ok, "note": ctx["ind_note"], "reviewer": last_proof, "reviewers": proofs}, "summary": summary, "verdict": verdict,
     }
     rec_bytes = _json_bytes(receipt); rec_sha = sha256_hex(rec_bytes); rec_path = f"{ev_root}/receipts/{rec_sha}.json"
-    exec_bytes = _json_bytes({"schema": EXEC_SCHEMA, "artifact": _art_ref(art), "exits": ctx["exits"], "reviewers": proofs})
+    exec_bytes = _json_bytes({
+        "schema": EXEC_SCHEMA, "artifact": _art_ref(art), "prompt_format": PROMPT_FORMAT, "facts_sha256": facts_sha,
+        "shard_method": SHARD_METHOD, "content_shards": content_shards, "delta_policy": DELTA_POLICY,
+        "upstream_materials": ctx.get("upstream_materials") or [],
+        **({"prior_source": ctx["prior_source"]} if ctx.get("prior_source") is not None else {}),
+        "exits": ctx["exits"], "reviewers": proofs,
+    })
     exec_sha = sha256_hex(exec_bytes); exec_path = f"{ev_root}/exec/{exec_sha}.json"
     doc_ref = {"schema": RECEIPT_SCHEMA, "path": rec_path, "sha256": rec_sha, "bytes_len": len(rec_bytes), "exec_path": exec_path, "exec_sha256": exec_sha, "exec_bytes_len": len(exec_bytes), "shard_count": len(ctx["ev_manifest"]), "shards_sha256": sha256_hex(canonical_bytes([s["sha256"] for s in ctx["ev_manifest"]])), "covered_count": summary["covered_count"], "missing_count": summary["missing_count"], "attempt_count": len(ctx["exits"])}
     brief = f"doc_review type={ctx['doc_type']} mode={ctx['mode']} stage={ctx['stage']} {art['id']} rev{art['rev']} covered={summary['covered_count']}/{summary['total_items']} shards={len(ctx['ev_manifest'])} conclusion={verdict} {ctx['ind_note']}"
@@ -330,12 +271,33 @@ def _assemble_bundle(ctx: Mapping[str, Any], *, ind_ok: bool, verdict: str, host
     bundle_files = {snap_path: ctx["raw"], facts_path: facts_bytes, exec_path: exec_bytes, rec_path: rec_bytes}
     return receipt, report, bundle_files, f"reviews/attempts/{art['id']}.rev{art['rev']}.{sha256_hex(fail_bytes or rec_bytes)}.fail.json", fail_rep, fail_bytes
 
+def _early_input_failure(host_findings: Sequence[Mapping[str, str]], at: str) -> DocReviewResult:
+    cov = {f: [] for f in review_schema.COVERAGE_FIELDS}
+    summary = {"total_items": 0, "covered_count": 0, "missing_count": 0, "inherited_count": 0, "unknown_keys": [], "duplicate_keys": [], "forged_evidence": []}
+    fail_rep = {"schema": FAILURE_SCHEMA, "type": "", "verdict": "fail", "artifact": None, "at": at, "receipt": None, "exits": [], "findings": [dict(f) for f in host_findings], "coverage": cov, "summary": summary}
+    fail_bytes = _json_bytes(fail_rep)
+    return DocReviewResult(ok=False, verdict="fail", code=str(host_findings[0]["code"]), report={}, report_bytes=b"", receipt={}, shards=(), files={}, failure_path=f"reviews/attempts/invalid.{sha256_hex(fail_bytes)}.fail.json", failure_report=fail_rep, failure_bytes=fail_bytes, findings=tuple(dict(f) for f in host_findings))
+
+def _plan_matches(plan: Any, artifact: Mapping[str, Any], mode: str, stage: str, pins: Sequence[Mapping[str, Any]], facts: Mapping[str, Any], up_excerpts: Mapping[str, Sequence[tuple[int, str]]], up_lines: Mapping[str, Mapping[int, str]], text: str, expected_pairs: Sequence[tuple[str, str]], max_prompt_bytes: int) -> bool:
+    if not (isinstance(plan, Mapping) and isinstance(plan.get("body_shards"), list) and plan.get("max_prompt_bytes") == max_prompt_bytes and plan.get("shard_method") == SHARD_METHOD and plan.get("artifact_sha256") == artifact["sha256"]): return False
+    exp_sh, exp_ps, exp_err = plan_content_shards(artifact, mode, stage, pins, facts, up_excerpts, up_lines, text, expected_pairs, max_prompt_bytes=max_prompt_bytes)
+    return not exp_err and plan["body_shards"] == exp_sh and isinstance(plan.get("pair_shard"), Mapping) and plan["pair_shard"] == exp_ps
+
 def run_document_review(
     receipt_inputs: Mapping[str, Any], raw: bytes, groups: Sequence[Mapping[str, Any]], probe_result: Mapping[str, Any], *,
     execute: Any = None, request: Any = None, author_channel: Any = None, at: str = review_schema.AT_UNSPECIFIED,
     max_prompt_bytes: int = DEFAULT_PROMPT_BYTES, max_shard_bytes: int = DEFAULT_SHARD_BYTES, max_answer_bytes: int = DEFAULT_ANSWER_BYTES,
 ) -> DocReviewResult:
     """Execute read-only document review, verify items locally, build sharded receipts without publishing."""
+    inputs_bad = receipt_inputs.get("ok") is False
+    host_findings = [dict(f) for f in (receipt_inputs.get("findings") or ())]
+    if inputs_bad and not host_findings:
+        fallback_code = str(receipt_inputs.get("code") or "")
+        if fallback_code not in review_schema.CODES: fallback_code = "E_FIELD_MISSING"
+        host_findings.append(review_schema.finding(fallback_code, "/input", "候选机器事实或前置输入不可核"))
+    raw_art, raw_axes, raw_scope = receipt_inputs.get("artifact"), receipt_inputs.get("axes"), receipt_inputs.get("scope")
+    if inputs_bad and not (isinstance(raw_art, Mapping) and all(k in raw_art for k in ART_KEYS) and isinstance(raw_axes, Mapping) and "mode" in raw_axes and "stage" in raw_axes and isinstance(raw_scope, Mapping)):
+        return _early_input_failure(host_findings, at)
     artifact = dict(receipt_inputs["artifact"])
     doc_type, mode, stage = str(artifact["kind"]), str(receipt_inputs["axes"]["mode"]), str(receipt_inputs["axes"]["stage"])
     if doc_type not in DOC_TYPES or sha256_hex(raw) != artifact["sha256"] or len(raw) != artifact["bytes_len"]:
@@ -343,19 +305,24 @@ def run_document_review(
     scope, pins = receipt_inputs["scope"], list(receipt_inputs.get("pins") or ())
     facts, block = dict(receipt_inputs.get("machine_facts") or {}), receipt_inputs.get("block")
     materials, text = dict(receipt_inputs.get("materials") or {artifact["path"]: artifact["sha256"]}), raw.decode("utf-8")
-    host_findings = [dict(f) for f in (receipt_inputs.get("findings") or ())]
-    if receipt_inputs.get("ok") is False and not host_findings:
-        host_findings.append(review_schema.finding(str(receipt_inputs.get("code") or "E_RUBRIC_FACTS_UNREADABLE"), "/input", "候选机器事实或前置输入不可核"))
     up_excerpts, up_lines = {}, {}
     for k, rows in (receipt_inputs.get("upstream_excerpts") or {}).items():
         if isinstance(k, str) and k != artifact["path"] and k in materials and isinstance(rows, Sequence):
-            if clean := [(int(ln), str(txt)) for ln, txt in rows if _is_int(ln) and ln >= 1 and isinstance(txt, str)]:
+            if clean := [(int(ln), str(txt)) for ln, txt in rows if is_int(ln) and ln >= 1 and isinstance(txt, str)]:
                 up_excerpts[k] = clean; up_lines[k] = dict(clean)
     expected_pairs = scope_pairs(scope)
-    inherited, missing_prior, inh_findings = _validated_inherited(mode, artifact, set(expected_pairs), receipt_inputs)
-    host_findings.extend(inh_findings)
-    pending = [p for p in expected_pairs if p not in inherited and p not in missing_prior]
-    body_shards, st = _execute_shards(artifact, mode, stage, pins, facts, up_excerpts, up_lines, text, pending, {k for _, k in pending}, groups, probe_result, execute, request, max_prompt_bytes, max_answer_bytes)
+    inherited, missing_prior, pending, inh_findings = validated_inherited(mode, artifact, expected_pairs, receipt_inputs)
+    plan, planned_shards, plan_findings = receipt_inputs.get("shard_plan"), None, []
+    if not inputs_bad and plan is not None:
+        if _plan_matches(plan, artifact, mode, stage, pins, facts, up_excerpts, up_lines, text, expected_pairs, max_prompt_bytes): planned_shards = plan["body_shards"]
+        else: plan_findings.append(review_schema.finding("E_REVIEW_RECORD_STALE", "/input/shard_plan", "冻结分片计划缺 body_shards/pair_shard 或与本轮重算的预算、快照不一致"))
+    host_findings.extend(inh_findings); host_findings.extend(plan_findings)
+    prior_failed = isinstance(pcheck := receipt_inputs.get("prior_check"), Mapping) and pcheck.get("supplied") is True and pcheck.get("ok") is not True
+    skip_exec = inputs_bad or bool(inh_findings) or bool(plan_findings) or prior_failed
+    if skip_exec:
+        fail_rsn = "prior_evidence_stale" if prior_failed else ("shard_plan_budget_mismatch" if plan_findings else ("invalid_delta_split" if inh_findings else "invalid_inputs"))
+        body_shards, st = shard_text(text, max_bytes=max(16, max_prompt_bytes), _count_prefix=True), {"exits": [], "answer_blobs": {}, "unknown": [], "duplicate": [], "forged": [], "conflicts": [], "host_findings": [], "model_findings": [], "rubric": {}, "arch_lines": None, "verified": {}, "failed_reason": {p: fail_rsn for p in pending}, "shard_proofs": [], "transport_ok": False}
+    else: body_shards, st = _execute_shards(artifact, mode, stage, pins, facts, up_excerpts, up_lines, text, pending, {k for _, k in pending}, groups, probe_result, execute, request, max_prompt_bytes, max_answer_bytes, planned_shards=planned_shards, scope_pairs_all=expected_pairs)
     host_findings.extend(st["host_findings"])
     ev_root = f"reviews/evidence/{artifact['id']}.rev{artifact['rev']}.{artifact['sha256'][:12]}"
     item_records = [inherited[p] if p in inherited else {"field": p[0], "key": p[1], "status": "missing", "source": "inherited", "reason": missing_prior[p]} if p in missing_prior else st["verified"][p] if p in st["verified"] else {"field": p[0], "key": p[1], "status": "missing", "source": "current", "reason": st["failed_reason"].get(p, "omitted_from_answer")} for p in expected_pairs]
@@ -363,11 +330,11 @@ def run_document_review(
     host_findings.extend(shard_probs)
     final_items = [it for sh in shards for it in sh["items"]] if shard_probs else item_records
     missing = [r for r in final_items if r["status"] != "covered"]
-    host_findings.extend(review_schema.finding("E_FIELD_MISSING", f"/coverage/{r['field']}", f"应审项 {r['key']} 未覆盖（{r['reason']}）") for r in missing if r.get("source") == "inherited")
+    if not plan_findings: host_findings.extend(review_schema.finding("E_FIELD_MISSING", f"/coverage/{r['field']}", f"应审项 {r['key']} 未覆盖（{r['reason']}）") for r in missing if r.get("source") == "inherited")
     for label, vals, path in (("未知/越界键", st["unknown"], "/items"), ("重复键", st["duplicate"], "/items"), ("跨分片冲突键", st["conflicts"], "/rubric")):
         if vals: host_findings.append(review_schema.finding("E_FIELD_OUT_OF_RANGE", path, f"答卷含{label}: {sorted(set(vals))}"))
     if st["forged"]: host_findings.append(review_schema.finding("E_FIELD_OUT_OF_RANGE", "/items/evidence", f"答卷证据位置核对失败: {st['forged'][:4]}"))
-    host_findings.extend(review_schema.finding("E_FIELD_MISSING", f"/coverage/{r['field']}", f"应审项 {r['key']} 未覆盖（{r['reason']}）") for r in missing if r.get("source") != "inherited")
+    if not skip_exec: host_findings.extend(review_schema.finding("E_FIELD_MISSING", f"/coverage/{r['field']}", f"应审项 {r['key']} 未覆盖（{r['reason']}）") for r in missing if r.get("source") != "inherited")
     coverage: dict[str, Any] = {f: sorted(r["key"] for r in final_items if r["field"] == f and r["status"] == "covered") for f in review_schema.COVERAGE_FIELDS}
     if st["arch_lines"] is not None: coverage["lines"] = st["arch_lines"]
     ans_files, ans_manifest = {}, []
@@ -386,7 +353,8 @@ def run_document_review(
         host_findings.extend(dict(rf) for rf in _run_rubric(doc_type, mode, probe_rep, block, facts)["findings"] if rf.get("severity") == "block")
     final_ok = st["transport_ok"] and not host_findings and review_schema.conclusion_from_findings(base_findings) != "fail"
     final_conc = ("pass" if not base_findings else "pass-with-notes") if final_ok else "fail"
-    ctx = {"artifact": artifact, "raw": raw, "facts": facts, "doc_type": doc_type, "mode": mode, "stage": stage, "pins": pins, "materials": materials, "coverage": coverage, "base_findings": base_findings, "rubric": st["rubric"], "body_shards": body_shards, "exits": st["exits"], "ans_manifest": ans_manifest, "ev_manifest": ev_manifest, "shard_proofs": st["shard_proofs"], "ind_note": ind_note, "summary": summary, "at": at, "ev_root": ev_root, "upstream_lines": up_lines}
+    prior_source = dict(ps) if isinstance(pcheck := receipt_inputs.get("prior_check"), Mapping) and pcheck.get("receipt_verified") is True and isinstance(ps := pcheck.get("prior_source"), Mapping) and is_int(ps.get("artifact_rev")) and is_hex64(ps.get("report_sha256")) and is_hex64(ps.get("receipt_sha256")) else None
+    ctx = {"artifact": artifact, "raw": raw, "facts": facts, "doc_type": doc_type, "mode": mode, "stage": stage, "pins": pins, "materials": materials, "coverage": coverage, "base_findings": base_findings, "rubric": st["rubric"], "body_shards": body_shards, "exits": st["exits"], "ans_manifest": ans_manifest, "ev_manifest": ev_manifest, "shard_proofs": st["shard_proofs"], "ind_note": ind_note, "summary": summary, "at": at, "ev_root": ev_root, "upstream_lines": up_lines, "prior_source": prior_source, "upstream_materials": list(receipt_inputs.get("upstream_materials") or ())}
     receipt, report, bfiles, fail_path, fail_rep, fail_bytes = _assemble_bundle(ctx, ind_ok=all_ind if final_ok else False, verdict=final_conc, host_findings=host_findings)
     schema_probs, canonical = review_schema.validate_report(report)
     if schema_probs:

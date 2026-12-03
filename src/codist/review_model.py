@@ -7,11 +7,10 @@
 
 from __future__ import annotations
 
-import json
-import re
+import json, os, posixpath, re
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 from . import plan_inputs, review_inputs, review_schema, review_store
 from .ledger_store import Ledger
@@ -76,8 +75,10 @@ def _finding(code: str, path: str, message: str) -> dict[str, str]:
     return review_schema.finding(code, path, message)
 
 
-def _is_confirmed_plan(artifact: Any) -> bool:
-    return isinstance(artifact, str) and artifact.replace("\\", "/").lstrip("./") == review_store.PLAN_LABEL
+def _is_confirmed_plan(artifact: Any, root: str | Path | None = None) -> bool:
+    if not isinstance(artifact, str): return False
+    norm = posixpath.normpath(artifact.replace("\\", "/")).lstrip("/")
+    return os.path.normcase(norm) == os.path.normcase(review_store.PLAN_LABEL) or (root is not None and (Path(root) / norm).exists() and (Path(root) / review_store.PLAN_LABEL).exists() and os.path.samefile(Path(root) / norm, Path(root) / review_store.PLAN_LABEL))
 
 
 def milestone_candidate_from_revisions(revisions: Iterable[int]) -> tuple[str, int]:
@@ -99,22 +100,22 @@ def milestone_candidate(events: Iterable[Mapping[str, Any]]) -> tuple[str, int]:
     return milestone_candidate_from_revisions(revisions)
 
 
-def _milestone_target(root: str | Path, artifact: Any) -> tuple[str, list[int], int, str]:
+def _milestone_target(root: str | Path, artifact: Any, revisions: list[int] | None = None) -> tuple[str, list[int], int, str]:
     """已确认计划保持 PLAN/最大版（不改旧报告回读）；候选草案共用下一版解析器。"""
-    revisions = _registered_revisions(root, "milestones", PLAN_ID)
-    if _is_confirmed_plan(artifact):
+    revisions = _registered_revisions(root, "milestones", PLAN_ID) if revisions is None else list(revisions)
+    if _is_confirmed_plan(artifact, root):
         return PLAN_ID, revisions, (max(revisions) if revisions else 1), "milestones"
     aid, nxt = milestone_candidate_from_revisions(revisions)
     return aid, revisions, nxt, "milestones-candidate"
 
 
-def identify(artifact_type: Any, artifact: Any) -> tuple[str, str, int | None] | None:
+def identify(artifact_type: Any, artifact: Any, *, root: str | Path | None = None) -> tuple[str, str, int | None] | None:
     """从 ``--artifact`` 路径认出 ``(kind, id, rev)``；认不出返回 ``None``。"""
     kind = _KIND_BY_TYPE.get(artifact_type)
     if kind is None or not isinstance(artifact, str) or not artifact.strip():
         return None
     if kind == "milestones":
-        return kind, (PLAN_ID if _is_confirmed_plan(artifact) else MILESTONES_ID), None
+        return kind, (PLAN_ID if _is_confirmed_plan(artifact, root) else MILESTONES_ID), None
     if kind == "code":
         # 代码评审对象没有注册版本轴：id 取文件 stem，rev 固定 1（baseline）。
         # 认不出 stem 时退回 ``unknown``，不把空 id 写进报告。
@@ -145,11 +146,7 @@ def _fallback_id(artifact: Any) -> str:
 
 
 def _registered_revisions(root: str | Path, kind: str, artifact_id: str) -> list[int]:
-    """该制品已注册的 revision 集合（稳定升序）；注册表读不了就拒。
-
-    读取面是 :func:`codist.review_store.registered_revisions`（严格读，注册表存在
-    但坏掉时抛，不把读取失败当成“没有上一版”）。
-    """
+    """该制品已注册的 revision 集合（稳定升序）；注册表读不了就拒。"""
     try:
         return review_store.registered_revisions(root, kind, artifact_id)
     except review_store.StoreError as exc:
@@ -166,12 +163,7 @@ _DECLARED_ID = {"prd": "prd_id", "arch": "arch_id", "drawing": "drawing_id"}
 
 
 def _machine_block(kind: str, artifact: str, text: str) -> dict[str, Any] | None:
-    """读工作稿里的机器块；读不到/解析不出返回 ``None``（调用方按“声明不可读”）。
-
-    只负责取块，不判字段：``drawing_parse`` / ``prd_parse`` / ``arch_schema`` 各自是
-    “从 Markdown 切机器块”的唯一实现，这里不另写一套围栏解析。``.json`` 工作稿
-    兼容 ``machine`` / ``block`` 封套（PRD/图纸快照的既有形状）。
-    """
+    """读工作稿里的机器块；读不到/解析不出返回 ``None``（调用方按“声明不可读”）。"""
     if Path(artifact).suffix.lower() == ".json":
         try:
             data = json.loads(text)
@@ -258,11 +250,17 @@ def _registered_hash(
 
 def _reject_rewritten(
     root: str | Path, kind: str, artifact_id: str, artifact: str, revision: int,
-    *, block: Mapping[str, Any] | None = None,
+    *, block: Mapping[str, Any] | None = None, content_hash: str | None = None,
+    registered_hash: Callable[[str, str, int], str] | None = None,
 ) -> None:
     """声明版本已注册且工作稿内容不同 → 拒；不许静默当成下一版。"""
-    registered = _registered_hash(root, kind, artifact_id, revision)
-    draft = _draft_hash(root, kind, artifact, block=block)
+    if registered_hash is not None:
+        registered = registered_hash(kind, artifact_id, revision)
+    elif content_hash is not None:
+        registered = review_store.registered_content_hash_from_facts(root, kind, artifact_id, revision)
+    else:
+        registered = _registered_hash(root, kind, artifact_id, revision)
+    draft = content_hash if content_hash is not None else _draft_hash(root, kind, artifact, block=block)
     if draft is None:
         raise AxisError(
             "E_FIELD_MISSING",
@@ -281,6 +279,7 @@ def _reject_rewritten(
 def _resolve_target(
     root: str | Path, kind: str, artifact_id: str, revision: int | None,
     artifact: str, revisions: list[int], *, block: Mapping[str, Any] | None = None,
+    content_hash: str | None = None, registered_hash: Callable[[str, str, int], str] | None = None,
 ) -> tuple[int, str, int | None]:
     """评审目标版本与定位来源；传入 ``block`` 时只用已读块并交叉核对路径/ID/声明版。"""
     if block is not None and kind in _DECLARED_ID:
@@ -301,10 +300,10 @@ def _resolve_target(
                     path="/input/artifact/rev",
                 )
             if revision in revisions:
-                _reject_rewritten(root, kind, artifact_id, artifact, revision, block=block)
+                _reject_rewritten(root, kind, artifact_id, artifact, revision, block=block, content_hash=content_hash, registered_hash=registered_hash)
             return revision, "snapshot", blk_rev
         if blk_rev in revisions:
-            _reject_rewritten(root, kind, artifact_id, artifact, blk_rev, block=block)
+            _reject_rewritten(root, kind, artifact_id, artifact, blk_rev, block=block, content_hash=content_hash, registered_hash=registered_hash)
         return blk_rev, "declared", blk_rev
     if revision is not None:
         return revision, "snapshot", None
@@ -312,7 +311,7 @@ def _resolve_target(
     if declared is None:
         return (max(revisions) + 1 if revisions else 1), "fallback-next", None
     if declared in revisions:
-        _reject_rewritten(root, kind, artifact_id, artifact, declared)
+        _reject_rewritten(root, kind, artifact_id, artifact, declared, content_hash=content_hash, registered_hash=registered_hash)
     return declared, "declared", declared
 
 
@@ -350,7 +349,7 @@ def previous_revisions(root: str | Path, artifact_type: str, artifact: str) -> l
     if artifact_type == "milestones":
         _aid, revisions, target, _source = _milestone_target(root, artifact)
         return [item for item in revisions if item < target]
-    ident = identify(artifact_type, artifact)
+    ident = identify(artifact_type, artifact, root=root)
     if ident is None:
         return []
     kind, artifact_id, revision = ident
@@ -367,7 +366,7 @@ def target_revision(root: str | Path, artifact_type: str, artifact: str) -> int:
         return 1
     if artifact_type == "milestones":
         return _milestone_target(root, artifact)[2]
-    ident = identify(artifact_type, artifact)
+    ident = identify(artifact_type, artifact, root=root)
     if ident is None:
         return 1
     kind, artifact_id, revision = ident
@@ -399,9 +398,8 @@ def _payload(event: Mapping[str, Any]) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-def stage(root: str | Path, artifact_type: str, artifact: str) -> str:
-    """下游推进到哪：闭集六档，全部从账本既有事件读。"""
-    events = _events(root)
+def stage_from_events(events: list[dict[str, Any]], artifact_type: str, artifact: str) -> str:
+    """下游推进到哪：闭集六档，全部从同一份已验事件视图读。"""
     if not any(event.get("type") == "arch.registered" for event in events):
         return "无架构"
     if not any(event.get("type") == "milestones.confirmed" for event in events):
@@ -438,6 +436,11 @@ def stage(root: str | Path, artifact_type: str, artifact: str) -> str:
     if not started:
         return "已出图未开工"
     return "已开工"
+
+
+def stage(root: str | Path, artifact_type: str, artifact: str) -> str:
+    """适配入口：读一次账本，再走 :func:`stage_from_events`（同一份视图）。"""
+    return stage_from_events(_events(root), artifact_type, artifact)
 
 
 def _closure(
@@ -482,12 +485,14 @@ def _closure(
 def _axes_core(
     root: str | Path, artifact_type: str, artifact: str,
     *, prior_report: Any = None, block: Mapping[str, Any] | None = None,
+    content_hash: str | None = None, plan_milestones: Sequence[str] | None = None, registered_hash: Callable[[str, str, int], str] | None = None,
+    events: list[dict[str, Any]] | None = None, registered_revisions: Sequence[int] | None = None,
 ) -> dict[str, Any]:
     if artifact_type not in review_schema.TYPES:
         raise AxisError(
             "E_FIELD_OUT_OF_RANGE", f"未知 type {artifact_type!r}：闭集是 {review_schema.TYPES}",
         )
-    ident = identify(artifact_type, artifact)
+    ident = identify(artifact_type, artifact, root=root)
     if artifact_type == "code":
         if prior_report is not None and not (isinstance(prior_report, Mapping)
                 and isinstance(prior_report.get("report_sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", prior_report["report_sha256"])
@@ -497,7 +502,7 @@ def _axes_core(
         resolved, source, declared = 1, "code", None
     elif artifact_type == "milestones":
         kind, revision, declared = "milestones", None, None
-        artifact_id, revisions, resolved, source = _milestone_target(root, artifact)
+        artifact_id, revisions, resolved, source = _milestone_target(root, artifact, list(registered_revisions) if registered_revisions is not None else None)
     else:
         if ident is None and block is not None:
             raise AxisError("E_REVIEW_RECORD_STALE", f"无法从路径 {artifact!r} 识别 {artifact_type} 身份", path="/input/artifact")
@@ -507,12 +512,13 @@ def _axes_core(
         if ident is None:
             revisions, resolved, source, declared = [], 1, "fallback", None
         else:
-            revisions = _registered_revisions(root, kind, artifact_id)
+            revisions = _registered_revisions(root, kind, artifact_id) if registered_revisions is None else list(registered_revisions)
             resolved, source, declared = _resolve_target(
                 root, kind, artifact_id, revision, artifact, revisions, block=block,
+                content_hash=content_hash, registered_hash=registered_hash,
             )
     previous = [item for item in revisions if item < resolved]
-    events = _events(root)
+    events = _events(root) if events is None else events
     counts: dict[str, int] = {}
     for event in events:
         if isinstance(name := event.get("type"), str):
@@ -521,12 +527,13 @@ def _axes_core(
         "type": artifact_type,
         "mode": "delta" if previous or (artifact_type == "code" and prior_report is not None) else "baseline",
         **({"prior_report_sha256": prior_report["report_sha256"], "round": prior_report["round"]} if artifact_type == "code" and prior_report is not None else {}),
-        "stage": stage(root, artifact_type, artifact),
+        "stage": stage_from_events(events, artifact_type, artifact),
         "kind": kind, "artifact_id": artifact_id, "revision": resolved,
         "revision_source": source, "declared_revision": declared, "previous_revisions": previous,
         "evidence": {
             "registered_revisions": revisions, "revision_source": source, "declared_revision": declared,
-            "ledger_event_types": sorted(counts), "ledger_event_counts": counts, "plan_milestones": _plan_milestone_ids(root),
+            "ledger_event_types": sorted(counts), "ledger_event_counts": counts,
+            "plan_milestones": list(plan_milestones) if plan_milestones is not None else _plan_milestone_ids(root),
         },
     }
 
@@ -539,22 +546,16 @@ def axes(root: str | Path, type: str, artifact: str, *, prior_report: Any = None
 def candidate_axes(
     root: str | Path, artifact_type: str, artifact: str,
     *, block: Mapping[str, Any] | None = None, prior_report: Any = None,
+    content_hash: str | None = None, plan_milestones: Sequence[str] | None = None, registered_hash: Callable[[str, str, int], str] | None = None,
+    events: list[dict[str, Any]] | None = None, registered_revisions: Sequence[int] | None = None,
 ) -> dict[str, Any]:
-    """单次读取候选的机器三轴解析：复用已读机器块，绝不二次读盘。"""
-    return _axes_core(root, artifact_type, artifact, prior_report=prior_report, block=block)
+    """单次读取候选的机器三轴解析：复用已读机器块与已验哈希/计划/事件视图，绝不二次读盘。"""
+    return _axes_core(root, artifact_type, artifact, prior_report=prior_report, block=block, content_hash=content_hash, plan_milestones=plan_milestones, events=events, registered_revisions=registered_revisions, registered_hash=registered_hash)
 
 
 def check_axes(root: str | Path, type: str, artifact: str, declared: Any, *,
                prior_report: Any = None) -> list[dict[str, str]]:
-    """核对报告声明的 ``type`` / ``mode`` / ``stage`` 与机器值。
-
-    - 缺 ``mode`` 或 ``stage`` → ``E_FIELD_MISSING``（AC-153/c4）；
-    - 没有上一版却声明 ``delta`` → ``E_FIELD_OUT_OF_RANGE``（AC-153/c1）；
-    - ``stage`` 与账本不符 → ``E_FIELD_OUT_OF_RANGE``（AC-153/c2）；
-    - 三轴一致 → ``[]``（AC-153/c3）。
-
-    报告**没有**任何入口能覆盖机器值：``declared`` 只被比较，从不被采纳。
-    """
+    """核对报告声明的 ``type`` / ``mode`` / ``stage`` 与机器值；报告只被比较、不被采纳。"""
     artifact_type = type
     if not isinstance(declared, Mapping):
         return [_finding(
