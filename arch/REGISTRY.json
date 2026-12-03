@@ -1302,6 +1302,236 @@
         "path": "arch/ARCH-0001.rev59.md",
         "sha256": "cc0cfcdcde3542355b73a5ef51023ad6a135a7869717b5ce9a8cf960c8b9251d"
       }
+    },
+    {
+      "arch_hash": "c3af0d12b9ca600720590face43da450190d2368c198e8faaa02e28de82f8b66",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-01T16:15:33+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-01T13:39+08:00:ac223-contract-forward",
+        "reason": "DRW-0057/T10：把 test_isolation/supervisor_close_packet/closure_debt 转正为 existing（文件已落盘），并预登记 planned 模块 evidence_waiver（AC-211 豁免验真单一权威）"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 60,
+      "rollback_of": null,
+      "seq": 1561,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev60.md",
+        "sha256": "bb2921bbd5c5f2ec62b49023ad364d4fe0d9ec805d8c8d6665c3f45c8325e7a9"
+      }
+    },
+    {
+      "arch_hash": "50495480804ccdf2b04ac4ac1b390571377fd4d14daa92a59c5d606c25141945",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-01T20:49:30+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-01T13:39+08:00:ac223-contract-forward",
+        "reason": "DRW-0057/T11：按 T10 调查推荐的路线 B，预登记 planned 模块 waiver_receipt_model（domain，输入身份/收据/继任义务的单一权威）"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 61,
+      "rollback_of": null,
+      "seq": 1565,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev61.md",
+        "sha256": "8ac81bde5b81793d63670f368b28ac7df1d10c792467a861940fb93b90b420e2"
+      }
+    },
+    {
+      "arch_hash": "e189b4273c0753fb8cdd07af90c77770c29e5696707f74c41744d7eaa9a5587d",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-01T23:23:41+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-01T13:39+08:00:ac223-contract-forward",
+        "reason": "DRW-0057/T12：按 T11 复审结论，预登记 planned 模块 waiver_manifest（domain，输入清单的存在/缺失与工作区分离）"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 62,
+      "rollback_of": null,
+      "seq": 1569,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev62.md",
+        "sha256": "73bdc129fac0099b042418a44a478c046f97bb5fbf9043e583d243274314d761"
+      }
+    },
+    {
+      "arch_hash": "90c153f8a49215a2abf15a18427e7abbb7ac31230f2122ad0a829aacd64b9019",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-02T01:04:29+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-02T01:00+08:00:ac211-snapshot-rerun",
+        "reason": "DRW-0057/T13：操作员选 A（快照复跑），预登记 planned 模块 waiver_snapshot（domain，树快照身份与全树比对）"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 63,
+      "rollback_of": null,
+      "seq": 1573,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev63.md",
+        "sha256": "709c881251739614e3ec0fd83d8fd18aa30883a29b444844bb8b398a40293bff"
+      }
+    },
+    {
+      "arch_hash": "7809049219a67e44fd29a098c45ed34f1eee534ef03a8c8debe6538cb8f5d87d",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-02T03:05:37+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-02T03:00+08:00:unattended-m10a-close",
+        "reason": "DRW-0057/T13 复审 pass（dispatch/DRW-0057/T13/astra-final.md）：waiver_snapshot 已落盘并被 drawing rev9 EP-13/W-13 接线，按施工期口径转正 planned→existing"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 64,
+      "rollback_of": null,
+      "seq": 1577,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev64.md",
+        "sha256": "662f05ca4984dc5746e8f5469474e1ebbb83393ff992fd28682ccac0491d0348"
+      }
+    },
+    {
+      "arch_hash": "ad26729a4c29ab5bbc80a91eb82ce359cf50a8252732a4dd5ec7f626d68df98d",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-02T03:48:03+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-02T03:00+08:00:unattended-m10a-close",
+        "reason": "DRW-0057/T07 施工阻塞（dispatch/DRW-0057/T07/blocked.md）+ 独立调查（dispatch/DRW-0057/T07/investigation.md）：AC-214 的注册/关图/收口共用判定收敛到新建 domain 模块 gate_adjudication，先登记 planned"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 65,
+      "rollback_of": null,
+      "seq": 1581,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev65.md",
+        "sha256": "d146dc1f381156732adf8f955f887b7d8742e87e168260d4e75a69efffafb463"
+      }
+    },
+    {
+      "arch_hash": "719079b834fe03566f4121e73aef1ca4b760ce1804502d895a69daa460cdfaac",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-02T05:12:19+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-02T03:00+08:00:unattended-m10a-close",
+        "reason": "DRW-0057/T14 复审 pass（dispatch/DRW-0057/T14/astra-r3.md）：gate_adjudication 已落盘（354 行）并被 EP-14/W-14 与注册/关图/收口/简报/债务五处消费，按施工期口径转正 planned→existing"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 66,
+      "rollback_of": null,
+      "seq": 1589,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev66.md",
+        "sha256": "7196f4fa9de5ad596d95361f78902b9df4e9ef987091789242ac8f1dee56bf74"
+      }
+    },
+    {
+      "arch_hash": "9006e740ed1d41a857faa2bce5ce052db52104061e7a653adf8da5de0d106133",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-02T09:32:58+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-02T09:35+08:00:m10b-succession#ratchet-rev67",
+        "reason": "M10A 收口后按操作员承继授权（2026-12-02 交接：所有授权沿用、棘轮审批可代签）把 R1 棘轮重钉到实测，供 M10B 施工"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 67,
+      "rollback_of": null,
+      "seq": 1612,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev67.md",
+        "sha256": "5c72b7151ff1b72085841acb5013ab624dbcce36d2821fe05131cb3696aeefd5"
+      }
+    },
+    {
+      "arch_hash": "f655287e44f27fd896aa9772340c52522e3d73812b2067474a9e21c82b994d0b",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-02T10:09:57+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-02T09:35+08:00:m10b-succession#arch-rev68",
+        "reason": "M10B 在施图的 11 个交付模块按工作树事实入 ARCH（在盘 existing、未盘 planned）"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 68,
+      "rollback_of": null,
+      "seq": 1629,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev68.md",
+        "sha256": "6b8897d31f0ca88784fe34a260fdb714227be571d6f1dbb288773922ba830d84"
+      }
+    },
+    {
+      "arch_hash": "99d5077cd006e1d4a6e1de3c6f007bb6b11dd6302df1d439dcea71d9470aeff9",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-02T14:07:07+08:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-02T09:35+08:00:m10b-succession#arch-rev69",
+        "reason": "M10B 在施图模块按工作树事实同步（doc_review/supervisor_bundle 转 existing），并预登记 supervisor_bundle_state"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 69,
+      "rollback_of": null,
+      "seq": 1640,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev69.md",
+        "sha256": "d9fc8562e7a4cb097b307b83ac70dcb1bfd632883f845c03a2e1c2939ce5ff20"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"
