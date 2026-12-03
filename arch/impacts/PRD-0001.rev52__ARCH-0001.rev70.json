@@ -1,0 +1,74 @@
+{
+  "affected": {
+    "components": [
+      "review"
+    ],
+    "drawings": [],
+    "milestones": [
+      "M10",
+      "M10B"
+    ],
+    "modules": [
+      "closure_red_receipt",
+      "doc_delta",
+      "doc_facts",
+      "doc_materials",
+      "doc_receipt_binding",
+      "doc_snapshot",
+      "gate_pairing_core"
+    ]
+  },
+  "at": "2026-12-03T13:39:17.2257501-05:00",
+  "capability_ref": "operator@2026-12-03T23:56+08:00:m10b-succession#ARCH-0001-rev70",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "99d5077cd006e1d4a6e1de3c6f007bb6b11dd6302df1d439dcea71d9470aeff9",
+        "revision": 69
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "c5d1cf63b6aba9d22083c42c2a3bf6575d8145c849d18c2b9a262feec2b249f9",
+        "revision": 70
+      },
+      "modules": {
+        "added": [
+          "closure_red_receipt",
+          "doc_delta",
+          "doc_facts",
+          "doc_materials",
+          "doc_receipt_binding",
+          "doc_snapshot",
+          "gate_pairing_core"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "78181da19f5f4dabffbb189db127cb31e0cf76fdb6e34ffab9a0c3338fcaefa0",
+    "summary": "ARCH rev70：转入四个文档评审 service 模块，并为签发单一核算预登记 doc_receipt_binding（planned）",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 70,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "rev70 只做层内 service 模块入册与已落盘模块按事实转 existing，不动 layers/层间边/技术选型/ADR/PRD pin，组件归属不变，故判 minor",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

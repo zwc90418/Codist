@@ -23,6 +23,9 @@ CAP = "operator@2026-12-03T23:56+08:00:m10b-succession#arch-rev70"
 NEW = [
     {"id": "doc_snapshot", "component": "review", "layer": "service", "status": "existing"},
     {"id": "doc_delta", "component": "review", "layer": "service", "status": "existing"},
+    {"id": "doc_facts", "component": "review", "layer": "service", "status": "existing"},
+    {"id": "doc_materials", "component": "review", "layer": "service", "status": "existing"},
+    {"id": "doc_receipt_binding", "component": "review", "layer": "service", "status": "planned"},
 ]
 NOTE_OLD = "## rev69 变更说明"
 NOTE_NEW = "## rev70 变更说明"
@@ -74,8 +77,10 @@ def main() -> int:
         "at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "capability_ref": CAP,
         "reason": (
-            "DRW-0056/T02 rev2 施工落盘 doc_snapshot（S4 单读会话）与 doc_delta（S4 越跳证明）两个 service 模块；"
-            "同时按工作树事实把 DRW-0058 新增模块转 existing，避免 arch check 的 planned-materialized 告警。"
+            "DRW-0056/T02 施工落盘 doc_snapshot（S4 单读会话）、doc_delta（S4 越跳证明）、"
+            "doc_facts（无 I/O 的机器事实派生）、doc_materials（材料视图与跨图 pin）四个 service 模块；"
+            "R42 独立调查认定“签发凭据所需事实被四处各校验一段”为反复漏检的根因，"
+            "故预留 doc_receipt_binding（签发单一核算，planned）由 T02 收尾落地。"
             "不动 layers/层间边/ADR/技术选型/PRD pin/棘轮基线。"
         ),
     }
