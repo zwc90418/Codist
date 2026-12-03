@@ -348,7 +348,7 @@ def load_drawing(session: Any, artifact_id: str, revision: int, binding: Mapping
     index = text_info("drawing", chosen_text, chosen_rel, source_kind="source") if expected_sha is not None else None
     return VerifiedSnapshot("drawing", artifact_id, revision, chosen_rel, "source", chosen_raw, sha256_hex(chosen_raw), registered_hash, chosen_text, chosen_block, index, raw_trusted=(expected_sha is not None)), []
 
-def upstream_material_excerpts(session: Any, pins: Sequence[Mapping[str, Any]], scope: Mapping[str, Any], block: Mapping[str, Any], findings: list[dict[str, str]] | None = None) -> tuple[dict[str, str], dict[str, list[tuple[int, str]]], dict[str, VerifiedSnapshot]]:
+def upstream_material_excerpts(session: Any, pins: Sequence[Mapping[str, Any]], scope: Mapping[str, Any], block: Mapping[str, Any], findings: list[dict[str, str]] | None = None, *, checked: Mapping[tuple[str, str, int], VerifiedSnapshot] | None = None) -> tuple[dict[str, str], dict[str, list[tuple[int, str]]], dict[str, VerifiedSnapshot]]:
     """逐 pin 装载已验证上游材料；摘录只取命中 token 的前 10 行，无命中取前 6 行。"""
     tokens = {key for _, key in doc_delta.scope_pairs(scope)}
     architecture = block.get("architecture")
@@ -359,7 +359,8 @@ def upstream_material_excerpts(session: Any, pins: Sequence[Mapping[str, Any]], 
     snapshots: dict[str, VerifiedSnapshot] = {}
     ordered = sorted((item for item in pins if isinstance(item, Mapping) and doc_delta.explicit_pin_problem(item) is None), key=lambda item: (str(item["kind"]), str(item["id"]), int(item["rev"])))
     for pin in ordered:
-        snap, problems = session.verified_snapshot((pin["kind"], pin["id"], pin["rev"]), {"role": "registered", "pin_hash": pin["hash"]})
+        identity = pin["kind"], pin["id"], pin["rev"]
+        snap, problems = (checked.get(identity), []) if checked is not None else session.verified_snapshot(identity, {"role": "registered", "pin_hash": pin["hash"]})
         if snap is None or problems:
             if findings is not None:
                 findings.append(doc_facts.facts_problem(f"{pin['kind']}/{pin['id']}.rev{pin['rev']}", f"已验证上游材料不可读: {problems[0]['message'] if problems else 'unknown'}"))

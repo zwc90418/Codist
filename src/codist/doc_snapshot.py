@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Mapping, NamedTuple
 
@@ -28,23 +28,6 @@ class ReadResult(NamedTuple):
     status: str
     raw: bytes | None
     detail: str
-
-
-@dataclass(frozen=True, slots=True)
-class SealedBytes:
-    """元数据核验通过后才可读的 ``.raw`` 凭据（唯一构造点在 :func:`seal_prior_bytes`）。"""
-
-    path: str
-    sha256: str
-    bytes_len: int
-
-
-def seal_prior_bytes(path: Any, sha256: Any, bytes_len: Any) -> SealedBytes:
-    if not isinstance(path, str) or not path.strip():
-        raise review_store.StoreError("E_FIELD_MISSING", "前报快照缺路径：不得触碰 .raw", path="/input/prior/artifact")
-    if not is_hex64(sha256) or not is_int(bytes_len) or bytes_len < 0:
-        raise review_store.StoreError("E_FIELD_MISSING", "前报快照摘要/长度非法：不得触碰 .raw", path="/input/prior/artifact")
-    return SealedBytes(path, sha256, bytes_len)
 
 
 def _ref_parts(ref: Mapping[str, Any] | tuple[Any, ...]) -> tuple[str, str, Any]:
@@ -353,20 +336,35 @@ def load_snapshot(root: str | Path, ref: Mapping[str, Any] | tuple[Any, ...], bi
     return session.verified_snapshot(ref, binding)
 
 
-def verify_milestone_confirmed(session: SnapshotSession, revision: int, plan_doc: Mapping[str, Any] | None, findings: list[dict[str, str]], path: str = "/input/prior/artifact") -> bool:
-    """里程碑确认事件与计划正文摘要的唯一核对（事件来自本操作的已验视图）。"""
+def milestone_confirmation(session: SnapshotSession, revision: int, plan_doc: Mapping[str, Any] | None, findings: list[dict[str, str]], path: str) -> Mapping[str, Any] | None:
+    """取唯一的里程碑确认事件，并核对已有的计划正文摘要。"""
     from .canonical import canonical_bytes
 
     try:
         events = [event for event in session.events() if event.get("type") == "milestones.confirmed" and event.get("object") == {"kind": "milestone", "id": review_store.PLAN_ID, "rev": revision}]
     except Exception as exc:
         stale(findings, path, f"无法核对里程碑 rev{revision} 确认事件: {exc}")
-        return False
+        return None
     if len(events) != 1 or not isinstance(events[0].get("payload"), Mapping):
         stale(findings, path, f"里程碑 rev{revision} 缺少唯一匹配的确认事件 plan_digest，不得继承")
-        return False
+        return None
     expected = events[0]["payload"].get("plan_digest")
     if not is_hex64(expected) or (plan_doc is not None and sha256_hex(canonical_bytes(plan_doc)) != expected):
         stale(findings, path, f"里程碑 rev{revision} 缺少唯一匹配的确认事件 plan_digest，不得继承")
-        return False
-    return True
+        return None
+    return events[0]["payload"]
+
+
+def verify_milestone_confirmed(session: SnapshotSession, revision: int, plan_doc: Mapping[str, Any] | None, findings: list[dict[str, str]], path: str = "/input/prior/artifact") -> bool:
+    """里程碑确认事件与计划正文摘要的唯一核对（事件来自本操作的已验视图）。"""
+    return milestone_confirmation(session, revision, plan_doc, findings, path) is not None
+
+
+def receipt_machine(kind, path, raw):
+    if not isinstance(kind, str) or kind not in ("prd", "arch", "drawing", "milestones") or not isinstance(path, str) or not isinstance(raw, bytes):
+        return None
+    try:
+        block, problems = parse_doc_block(kind, path, raw.decode("utf-8"))
+    except (UnicodeError, KeyError, TypeError, ValueError):
+        return None
+    return block if not problems else None

@@ -333,8 +333,8 @@ def _rubric_view(value: dict[str, Any]) -> dict[str, Any]:
 def normalize_report(report: Mapping[str, Any]) -> dict[str, Any]:
     """把报告整理成**唯一**的序列化视图：列表稳定排序、键序固定。
 
-    只调整顺序/去重，不改任何值：同一份输入快照下，两份只有列表顺序不同的报告
-    会得到同一串字节；反过来，任何内容差异都会让字节不同。
+    只调整顺序和去重。带文档收据的 pins 保持题面顺序，其余按各字段的规则规范化。
+    规范化视图中的任何内容差异都会改变序列化字节。
     """
     normalized = dict(report)
     findings = normalized.get("findings")
@@ -347,7 +347,7 @@ def normalize_report(report: Mapping[str, Any]) -> dict[str, Any]:
     if isinstance(input_value, dict):
         view = dict(input_value)
         pins = view.get("pins")
-        if isinstance(pins, list):
+        if isinstance(pins, list) and "doc_receipt" not in view:
             view["pins"] = sorted(
                 pins,
                 key=lambda item: (

@@ -273,6 +273,16 @@ class DocReviewRun(unittest.TestCase):
             },
         }
 
+    def _exec_host(self, result: doc_review.DocReviewResult, author: dict) -> dict:
+        path = result.report["input"]["doc_receipt"]["exec_path"]
+        return {"trusted_exec_sha256": canonical.sha256_hex(result.files[path]), "author_channel": author}
+
+    def _rebind_bundle_blob(self, ref: dict, data: bytes, *, prefix: str = "") -> str:
+        digest = canonical.sha256_hex(data)
+        path = re.sub(r"[0-9a-f]{64}\.json$", f"{digest}.json", ref[prefix + "path"])
+        ref.update({prefix + "path": path, prefix + "sha256": digest, prefix + "bytes_len": len(data)})
+        return path
+
     def test_four_document_types_execute_then_register(self) -> None:
         """C-01（传输前置，端到端由 T03 验证）：四类文档中性题面与既有 code 包装器共用只读传输与候选字节预算。"""
         # 边界核对：公开入口不能通过未声明 plan 绕过只读校验；review_transport 不导入 channel_adapter/review_channel
@@ -1270,8 +1280,8 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(ok_r1.ok and ok_r2.ok)
         self.assertNotEqual(ok_r1.report["input"]["doc_receipt"]["path"], ok_r2.report["input"]["doc_receipt"]["path"])
         combined_files = {**ok_r1.files, **ok_r2.files}
-        self.assertTrue(review_checks.verify_document_receipt(ok_r1.report, inputs["artifact"], inputs["scope"], file_reader=combined_files.__getitem__, raw=raw_prd)["ok"])
-        self.assertTrue(review_checks.verify_document_receipt(ok_r2.report, inputs["artifact"], inputs["scope"], file_reader=combined_files.__getitem__, raw=raw_prd)["ok"])
+        self.assertTrue(review_checks.verify_document_receipt(ok_r1.report, inputs["artifact"], inputs["scope"], file_reader=combined_files.__getitem__, raw=raw_prd, **self._exec_host(ok_r1, author))["ok"])
+        self.assertTrue(review_checks.verify_document_receipt(ok_r2.report, inputs["artifact"], inputs["scope"], file_reader=combined_files.__getitem__, raw=raw_prd, **self._exec_host(ok_r2, author))["ok"])
 
         # 启动异常、超限输出与无效答卷均按尝试精确绑定摘要（P2-4, P2-6），不同时点失败落点不碰撞（P2-3）
         g2 = self._groups()[:2]
@@ -1405,29 +1415,30 @@ class DocReviewRun(unittest.TestCase):
                     adp_up, _, _ = self._doc_adapter(up_cite_ans)
                     r_up = doc_review.run_document_review(d_in, rbytes, groups, self._probe_for(groups, 0), execute=adp_up.execute, request=channel_adapter.ExecRequest, author_channel=author, at=at)
                     self.assertTrue(r_up.ok, r_up.findings)
-                    rep_up = review_checks.verify_document_receipt(r_up.report, d_in["artifact"], d_in["scope"], file_reader=r_up.files.__getitem__, raw=rbytes, root=rroot)
+                    up_host = self._exec_host(r_up, author)
+                    rep_up = review_checks.verify_document_receipt(r_up.report, d_in["artifact"], d_in["scope"], file_reader=r_up.files.__getitem__, raw=rbytes, root=rroot, **up_host)
                     self.assertTrue(rep_up["ok"], rep_up["findings"])
                     # 篡改收据 upstream_lines 加入未展示行 → 重放重算展示清单并拒绝 E_REVIEW_RECORD_STALE（R3 P1-5）
                     t_rec = json.loads(json.dumps(r_up.receipt))
                     t_rec["upstream_lines"][arch_mat] = sorted(set(t_rec["upstream_lines"][arch_mat]) | {99})
                     t_rb = canonical.canonical_bytes(t_rec) + b"\n"
                     t_rep = json.loads(json.dumps(r_up.report))
-                    t_rpath = t_rep["input"]["doc_receipt"]["path"]
-                    t_rep["input"]["doc_receipt"].update({"sha256": canonical.sha256_hex(t_rb), "bytes_len": len(t_rb)})
+                    t_rpath = self._rebind_bundle_blob(t_rep["input"]["doc_receipt"], t_rb)
                     t_files = {**r_up.files, t_rpath: t_rb}
-                    self.assertEqual(review_checks.verify_document_receipt(t_rep, d_in["artifact"], d_in["scope"], file_reader=t_files.__getitem__, raw=rbytes, root=rroot)["code"], "E_REVIEW_RECORD_STALE")
+                    self.assertEqual(review_checks.verify_document_receipt(t_rep, d_in["artifact"], d_in["scope"], file_reader=t_files.__getitem__, raw=rbytes, root=rroot, **up_host)["code"], "E_REVIEW_RECORD_STALE")
                     # 清空收据 pins/upstream_lines（即使逐项引文都在候选正文）→ root 重放以候选权威 pins 拒绝；upstream_excerpts 路径删材料哈希同拒（R4 P1-5）
                     clr_rec = json.loads(json.dumps(r.receipt))
                     clr_rec["pins"] = []
                     clr_rec["upstream_lines"] = {}
                     clr_rb = canonical.canonical_bytes(clr_rec) + b"\n"
                     clr_rep = json.loads(json.dumps(r.report))
-                    clr_rpath = clr_rep["input"]["doc_receipt"]["path"]
-                    clr_rep["input"]["doc_receipt"].update({"sha256": canonical.sha256_hex(clr_rb), "bytes_len": len(clr_rb)})
-                    self.assertEqual(review_checks.verify_document_receipt(clr_rep, d_in["artifact"], d_in["scope"], file_reader={**r.files, clr_rpath: clr_rb}.__getitem__, raw=rbytes, root=rroot)["code"], "E_REVIEW_RECORD_STALE")
+                    clr_rpath = self._rebind_bundle_blob(clr_rep["input"]["doc_receipt"], clr_rb)
+                    self.assertEqual(review_checks.verify_document_receipt(clr_rep, d_in["artifact"], d_in["scope"], file_reader={**r.files, clr_rpath: clr_rb}.__getitem__, raw=rbytes, root=rroot, **self._exec_host(r, author))["code"], "E_REVIEW_RECORD_STALE")
                     no_mat_rep = json.loads(json.dumps(r_up.report))
                     no_mat_rep["input"]["materials"].pop(arch_mat, None)
-                    self.assertEqual(review_checks.verify_document_receipt(no_mat_rep, d_in["artifact"], d_in["scope"], file_reader=r_up.files.__getitem__, raw=rbytes, upstream_excerpts=d_in["upstream_excerpts"])["code"], "E_REVIEW_RECORD_STALE")
+                    no_mat = review_checks.verify_document_receipt(no_mat_rep, d_in["artifact"], d_in["scope"], file_reader=r_up.files.__getitem__, raw=rbytes, root=rroot, **up_host)
+                    self.assertEqual(no_mat["code"], "E_REVIEW_RECORD_STALE")
+                    self.assertEqual([f["path"] for f in no_mat["findings"]], ["/input/materials"])
                     # 已验证上游材料磁盘不可读时生产边界 fail-closed（R3 P1-5）
                     arch_snap = rroot / arch_mat
                     saved_arch = arch_snap.read_bytes()
@@ -1996,21 +2007,22 @@ class DocReviewRun(unittest.TestCase):
         for es in res1.receipt["evidence_shards"]:
             self.assertLessEqual(len(res1.files[es["path"]]), 4096)
 
-        rebuilt = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=res1.files.__getitem__, raw=raw_big)
+        main_host = self._exec_host(res1, author)
+        rebuilt = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=res1.files.__getitem__, raw=raw_big, **main_host)
         self.assertTrue(rebuilt["ok"], rebuilt["findings"])
         self.assertEqual(rebuilt["coverage"], inputs["scope"])
 
         # 缺一片证据 → 失败 E_REVIEW_RECORD_STALE
         missing_files = dict(res1.files)
         missing_files.pop(res1.receipt["evidence_shards"][1]["path"])
-        miss_check = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=missing_files.__getitem__, raw=raw_big)
+        miss_check = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=missing_files.__getitem__, raw=raw_big, **main_host)
         self.assertFalse(miss_check["ok"])
         self.assertEqual(miss_check["code"], "E_REVIEW_RECORD_STALE")
 
         # 删一份原始答卷文件 → 失败 E_REVIEW_RECORD_STALE（P1-2）
         no_ans_files = dict(res1.files)
         no_ans_files.pop(res1.receipt["answer_files"][1]["path"])
-        no_ans_check = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=no_ans_files.__getitem__, raw=raw_big)
+        no_ans_check = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=no_ans_files.__getitem__, raw=raw_big, **main_host)
         self.assertFalse(no_ans_check["ok"])
         self.assertEqual(no_ans_check["code"], "E_REVIEW_RECORD_STALE")
 
@@ -2018,16 +2030,28 @@ class DocReviewRun(unittest.TestCase):
         bad_hash_files = dict(res1.files)
         p0 = res1.receipt["evidence_shards"][0]["path"]
         bad_hash_files[p0] = bad_hash_files[p0][:-1] + b" \n"
-        hash_check = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=bad_hash_files.__getitem__, raw=raw_big)
+        hash_check = review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=bad_hash_files.__getitem__, raw=raw_big, **main_host)
         self.assertFalse(hash_check["ok"])
         self.assertEqual(hash_check["code"], "E_REVIEW_RECORD_STALE")
 
         def _rebind_receipt(mod_rec: dict, extra_files: dict[str, bytes] | None = None) -> tuple[dict, dict[str, bytes]]:
+            files = {**res1.files, **(extra_files or {})}
+            for entry in (*mod_rec["answer_files"], *mod_rec["evidence_shards"]):
+                if entry["path"] in (extra_files or {}):
+                    data = files[entry["path"]]
+                    files[self._rebind_bundle_blob(entry, data)] = data
             rb = canonical.canonical_bytes(mod_rec) + b"\n"
-            rpath = res1.report["input"]["doc_receipt"]["path"]
             rep = json.loads(json.dumps(res1.report))
-            rep["input"]["doc_receipt"].update({"sha256": canonical.sha256_hex(rb), "bytes_len": len(rb)})
-            return rep, {**res1.files, **(extra_files or {}), rpath: rb}
+            files[self._rebind_bundle_blob(rep["input"]["doc_receipt"], rb)] = rb
+            return rep, files
+
+        def _rebind_execution(rep, files, receipt):
+            ref = rep["input"]["doc_receipt"]
+            execution = json.loads(res1.files[ref["exec_path"]])
+            execution.update(exits=receipt["exits"], reviewers=receipt["independence"]["reviewers"])
+            data = canonical.canonical_bytes(execution) + b"\n"
+            files[self._rebind_bundle_blob(ref, data, prefix="exec_")] = data
+            return {"trusted_exec_sha256": canonical.sha256_hex(data), "author_channel": author}
 
         # 截断正文分片 / 篡改正文分片 SHA / 缺少中间分片执行 / 空正文清单 → 均拒 E_REVIEW_RECORD_STALE（P1-2）
         trunc_rec = json.loads(json.dumps(res1.receipt))
@@ -2035,22 +2059,22 @@ class DocReviewRun(unittest.TestCase):
         for idx, cs in enumerate(trunc_rec["content_shards"], 1):
             cs["index"], cs["total"] = idx, len(trunc_rec["content_shards"])
         rep_t, files_t = _rebind_receipt(trunc_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_t, inputs["artifact"], inputs["scope"], file_reader=files_t.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_t, inputs["artifact"], inputs["scope"], file_reader=files_t.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         bad_cs_rec = json.loads(json.dumps(res1.receipt))
         bad_cs_rec["content_shards"][0]["sha256"] = "0" * 64
         rep_cs, files_cs = _rebind_receipt(bad_cs_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_cs, inputs["artifact"], inputs["scope"], file_reader=files_cs.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_cs, inputs["artifact"], inputs["scope"], file_reader=files_cs.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         miss_mid_rec = json.loads(json.dumps(res1.receipt))
         miss_mid_rec["exits"] = [ex for ex in miss_mid_rec["exits"] if ex.get("shard_index") != 2]
         rep_mid, files_mid = _rebind_receipt(miss_mid_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_mid, inputs["artifact"], inputs["scope"], file_reader=files_mid.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_mid, inputs["artifact"], inputs["scope"], file_reader=files_mid.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         empty_cs_rec = json.loads(json.dumps(res1.receipt))
         empty_cs_rec["content_shards"] = []
         rep_ecs, files_ecs = _rebind_receipt(empty_cs_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_ecs, inputs["artifact"], inputs["scope"], file_reader=files_ecs.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_ecs, inputs["artifact"], inputs["scope"], file_reader=files_ecs.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         # 证据分片夹带 scope 外额外项 → 拒 E_REVIEW_RECORD_STALE（P1-2）
         s0_obj = json.loads(res1.files[p0].decode("utf-8"))
@@ -2060,7 +2084,7 @@ class DocReviewRun(unittest.TestCase):
         extra_rec["evidence_shards"][0].update({"sha256": canonical.sha256_hex(s0_raw), "bytes_len": len(s0_raw)})
         rep_ex, files_ex = _rebind_receipt(extra_rec, {p0: s0_raw})
         rep_ex["input"]["doc_receipt"]["shards_sha256"] = canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in extra_rec["evidence_shards"]]))
-        self.assertEqual(review_checks.verify_document_receipt(rep_ex, inputs["artifact"], inputs["scope"], file_reader=files_ex.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_ex, inputs["artifact"], inputs["scope"], file_reader=files_ex.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         # 篡改分片项 reason / quote / 未知 source / artifact_rev=0 → 均拒 E_REVIEW_RECORD_STALE（R2 P1-1/P1-3）
         def _mut_shard0(mutator) -> str:
@@ -2071,7 +2095,7 @@ class DocReviewRun(unittest.TestCase):
             rec_m["evidence_shards"][0].update({"sha256": canonical.sha256_hex(raw_m), "bytes_len": len(raw_m)})
             rep_m, files_m = _rebind_receipt(rec_m, {p0: raw_m})
             rep_m["input"]["doc_receipt"]["shards_sha256"] = canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in rec_m["evidence_shards"]]))
-            return review_checks.verify_document_receipt(rep_m, inputs["artifact"], inputs["scope"], file_reader=files_m.__getitem__, raw=raw_big)["code"]
+            return review_checks.verify_document_receipt(rep_m, inputs["artifact"], inputs["scope"], file_reader=files_m.__getitem__, raw=raw_big, **main_host)["code"]
 
         self.assertEqual(_mut_shard0(lambda it: it.update({"reason": "tampered reason"})), "E_REVIEW_RECORD_STALE")
         self.assertEqual(_mut_shard0(lambda it: it["evidence"].update({"quote": "tampered"})), "E_REVIEW_RECORD_STALE")
@@ -2082,22 +2106,25 @@ class DocReviewRun(unittest.TestCase):
         contra_rec = json.loads(json.dumps(res1.receipt))
         contra_rec["exits"][0]["terminal"] = "exec_failed"
         rep_ct, files_ct = _rebind_receipt(contra_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_ct, inputs["artifact"], inputs["scope"], file_reader=files_ct.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_ct, inputs["artifact"], inputs["scope"], file_reader=files_ct.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         dup_win_rec = json.loads(json.dumps(res1.receipt))
         dup_win_rec["exits"].append(dict(dup_win_rec["exits"][0]))
         rep_dw, files_dw = _rebind_receipt(dup_win_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_dw, inputs["artifact"], inputs["scope"], file_reader=files_dw.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        duplicate_host = _rebind_execution(rep_dw, files_dw, dup_win_rec)
+        duplicate_exit = review_checks.verify_document_receipt(rep_dw, inputs["artifact"], inputs["scope"], file_reader=files_dw.__getitem__, raw=raw_big, **duplicate_host)
+        self.assertEqual(duplicate_exit["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual([f["path"] for f in duplicate_exit["findings"]], [f"/input/doc_receipt/exits/{len(res1.receipt['exits'])}"])
 
         oor_rec = json.loads(json.dumps(res1.receipt))
         oor_rec["exits"].append({**oor_rec["exits"][0], "shard_index": 99, "ok": False, "terminal": "exec_failed"})
         rep_oor, files_oor = _rebind_receipt(oor_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_oor, inputs["artifact"], inputs["scope"], file_reader=files_oor.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_oor, inputs["artifact"], inputs["scope"], file_reader=files_oor.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         int_cs_rec = json.loads(json.dumps(res1.receipt))
         int_cs_rec["content_shards"] = 5
         rep_ics, files_ics = _rebind_receipt(int_cs_rec)
-        self.assertEqual(review_checks.verify_document_receipt(rep_ics, inputs["artifact"], inputs["scope"], file_reader=files_ics.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_ics, inputs["artifact"], inputs["scope"], file_reader=files_ics.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         # 无候选原文 raw=None 不得声明已重放（R3 P1-1）
         self.assertEqual(review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=res1.files.__getitem__, raw=None)["code"], "E_REVIEW_RECORD_STALE")
@@ -2124,8 +2151,9 @@ class DocReviewRun(unittest.TestCase):
             es.update({"sha256": canonical.sha256_hex(sraw), "bytes_len": len(sraw)})
             mut_files_ea[es["path"]] = sraw
         rep_ea, files_ea = _rebind_receipt(extra_ans_rec, mut_files_ea)
+        ea_host = _rebind_execution(rep_ea, files_ea, extra_ans_rec)
         rep_ea["input"]["doc_receipt"]["shards_sha256"] = canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in extra_ans_rec["evidence_shards"]]))
-        self.assertEqual(review_checks.verify_document_receipt(rep_ea, inputs["artifact"], inputs["scope"], file_reader=files_ea.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_ea, inputs["artifact"], inputs["scope"], file_reader=files_ea.__getitem__, raw=raw_big, **ea_host)["code"], "E_REVIEW_RECORD_STALE")
 
         # 删掉只读凭据 / 换不存在通道 / 合法通道互换(codex->agy) / 替换合法 request_hash / 篡改 prompt_sha256 / 篡改执行证明 → 均拒 E_REVIEW_RECORD_STALE（R3/R4 P1-2, P1-4）
         for mut_ex in (
@@ -2139,19 +2167,16 @@ class DocReviewRun(unittest.TestCase):
             mrec = json.loads(json.dumps(res1.receipt))
             mut_ex(mrec)
             mrep, mfiles = _rebind_receipt(mrec)
-            self.assertEqual(review_checks.verify_document_receipt(mrep, inputs["artifact"], inputs["scope"], file_reader=mfiles.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+            self.assertEqual(review_checks.verify_document_receipt(mrep, inputs["artifact"], inputs["scope"], file_reader=mfiles.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         # 带 expected_facts 时重算每片 prompt_sha256：真收据通过；即使同改 receipt+exec+reviewers 的 prompt_sha256 仍被重算拒绝（R4 P1-4）
-        self.assertTrue(review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=res1.files.__getitem__, raw=raw_big, expected_facts=inputs["machine_facts"])["ok"])
+        self.assertTrue(review_checks.verify_document_receipt(res1.report, inputs["artifact"], inputs["scope"], file_reader=res1.files.__getitem__, raw=raw_big, expected_facts=inputs["machine_facts"], **main_host)["ok"])
         ps_rec = json.loads(json.dumps(res1.receipt))
         ps_rec["exits"][0]["prompt_sha256"] = "d" * 64
         ps_rec["independence"]["reviewers"][0]["prompt_sha256"] = "d" * 64
-        ps_exec = {"schema": doc_review.EXEC_SCHEMA, "artifact": ps_rec["artifact"], "facts_sha256": ps_rec["facts_file"]["sha256"], "exits": ps_rec["exits"], "reviewers": ps_rec["independence"]["reviewers"]}
-        ps_exec_raw = canonical.canonical_bytes(ps_exec) + b"\n"
-        ps_epath = res1.report["input"]["doc_receipt"]["exec_path"]
-        ps_rep, ps_files = _rebind_receipt(ps_rec, {ps_epath: ps_exec_raw})
-        ps_rep["input"]["doc_receipt"].update({"exec_sha256": canonical.sha256_hex(ps_exec_raw), "exec_bytes_len": len(ps_exec_raw)})
-        self.assertEqual(review_checks.verify_document_receipt(ps_rep, inputs["artifact"], inputs["scope"], file_reader=ps_files.__getitem__, raw=raw_big, expected_facts=inputs["machine_facts"])["code"], "E_REVIEW_RECORD_STALE")
+        ps_rep, ps_files = _rebind_receipt(ps_rec)
+        ps_host = _rebind_execution(ps_rep, ps_files, ps_rec)
+        self.assertEqual(review_checks.verify_document_receipt(ps_rep, inputs["artifact"], inputs["scope"], file_reader=ps_files.__getitem__, raw=raw_big, expected_facts=inputs["machine_facts"], **ps_host)["code"], "E_REVIEW_RECORD_STALE")
 
         # 不可哈希结构（channel=[]、read_only={}、start_byte=0.0）与坏结构（artifact=[1]、coverage.req_refs=5）均返回带路径的 E_REVIEW_RECORD_STALE 无未捕异常（R3/R4 P2-1）
         for bad_mut in (
@@ -2162,7 +2187,7 @@ class DocReviewRun(unittest.TestCase):
             brec = json.loads(json.dumps(res1.receipt))
             bad_mut(brec)
             brep, bfiles = _rebind_receipt(brec)
-            bres = review_checks.verify_document_receipt(brep, inputs["artifact"], inputs["scope"], file_reader=bfiles.__getitem__, raw=raw_big)
+            bres = review_checks.verify_document_receipt(brep, inputs["artifact"], inputs["scope"], file_reader=bfiles.__getitem__, raw=raw_big, **main_host)
             self.assertEqual(bres["code"], "E_REVIEW_RECORD_STALE")
             self.assertTrue(all(f.get("path") for f in bres["findings"]))
         bad_art_obj = json.loads(res1.files[p0].decode("utf-8"))
@@ -2172,11 +2197,11 @@ class DocReviewRun(unittest.TestCase):
         bad_art_rec["evidence_shards"][0].update({"sha256": canonical.sha256_hex(bad_art_raw), "bytes_len": len(bad_art_raw)})
         rep_ba, files_ba = _rebind_receipt(bad_art_rec, {p0: bad_art_raw})
         rep_ba["input"]["doc_receipt"]["shards_sha256"] = canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in bad_art_rec["evidence_shards"]]))
-        self.assertEqual(review_checks.verify_document_receipt(rep_ba, inputs["artifact"], inputs["scope"], file_reader=files_ba.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(rep_ba, inputs["artifact"], inputs["scope"], file_reader=files_ba.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         bad_cov_rep = json.loads(json.dumps(res1.report))
         bad_cov_rep["coverage"]["req_refs"] = 5
-        self.assertEqual(review_checks.verify_document_receipt(bad_cov_rep, inputs["artifact"], inputs["scope"], file_reader=res1.files.__getitem__, raw=raw_big)["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(review_checks.verify_document_receipt(bad_cov_rep, inputs["artifact"], inputs["scope"], file_reader=res1.files.__getitem__, raw=raw_big, **main_host)["code"], "E_REVIEW_RECORD_STALE")
 
         # 全局键列表超过预算、但分桶后每片均可放下时应正常分片完成，且紧张预算下仍可拆分并重建
         adp_tight, tight_prompts, _ = self._doc_adapter(shard_ans)
@@ -2186,7 +2211,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertGreater(len(tight_res.receipt["content_shards"]), 1)
         for pt in tight_prompts:
             self.assertLessEqual(len(pt.encode("utf-8")), 2400)
-        self.assertTrue(review_checks.verify_document_receipt(tight_res.report, tight_in["artifact"], tight_in["scope"], file_reader=tight_res.files.__getitem__, raw=raw_big)["ok"])
+        self.assertTrue(review_checks.verify_document_receipt(tight_res.report, tight_in["artifact"], tight_in["scope"], file_reader=tight_res.files.__getitem__, raw=raw_big, **self._exec_host(tight_res, author))["ok"])
         tiny_root = self.tmp / "c04_tiny"
         tiny_root.mkdir()
         t_reqs = [{"req_id": "REQ-01", "statement": "短", "origin": "user", "source_refs": ["codist/t#01"], "acceptance": ["AC-01"]}]
@@ -2199,7 +2224,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertGreater(len(sub_res.receipt["content_shards"]), 1)
         for pt in sub_prompts:
             self.assertLessEqual(len(pt.encode("utf-8")), 1400)
-        self.assertTrue(review_checks.verify_document_receipt(sub_res.report, tiny_in["artifact"], tiny_in["scope"], file_reader=sub_res.files.__getitem__, raw=raw_tiny)["ok"])
+        self.assertTrue(review_checks.verify_document_receipt(sub_res.report, tiny_in["artifact"], tiny_in["scope"], file_reader=sub_res.files.__getitem__, raw=raw_tiny, **self._exec_host(sub_res, author))["ok"])
 
         # 单独 CR（\r）换行的跨片文档在生产与重放端行号完全一致（R3 P2-4）
         cr_root = self.tmp / "c04_cr"
@@ -2220,7 +2245,7 @@ class DocReviewRun(unittest.TestCase):
         cr_res = doc_review.run_document_review(cr_in, raw_cr, groups, self._probe_for(groups, 0), execute=adp_cr.execute, request=channel_adapter.ExecRequest, author_channel=author, at=at, max_prompt_bytes=3600, max_shard_bytes=4096)
         self.assertTrue(cr_res.ok, cr_res.findings)
         self.assertGreater(len(cr_res.receipt["content_shards"]), 1)
-        cr_replay = review_checks.verify_document_receipt(cr_res.report, cr_in["artifact"], cr_in["scope"], file_reader=cr_res.files.__getitem__, raw=raw_cr)
+        cr_replay = review_checks.verify_document_receipt(cr_res.report, cr_in["artifact"], cr_in["scope"], file_reader=cr_res.files.__getitem__, raw=raw_cr, **self._exec_host(cr_res, author))
         self.assertTrue(cr_replay["ok"], cr_replay["findings"])
 
     def _fresh_root(self, prefix: str) -> Path:
@@ -2341,16 +2366,26 @@ class DocReviewRun(unittest.TestCase):
         # 重放端核对三类分流：若伪造一份把未改可继承项 REQ-01 全部当作 current 审出的 delta 报告，传宿主 expected_inherited/expected_missing 必须拒 E_REVIEW_RECORD_STALE
         in2_valid = review_checks.document_receipt_inputs(root, "prd", "prd/PRD-0001.md", raw2, **self._prior_args(res1, author, raw=raw1))
         self.assertTrue(in2_valid["ok"], in2_valid["findings"])
+        honest, _, honest_replay = self._run_and_verify_delta(root, in2_valid, raw2, delta_rub, author)
+        self.assertTrue(honest.ok, honest.findings)
+        self.assertTrue(honest_replay["ok"], honest_replay["findings"])
         fake_all_cur_in = {**in2_valid, "inherited": {}, "delta_missing": {}, "delta_current": doc_review.scope_pairs(in2_valid["scope"])}
         adp_fc, _, _ = self._doc_adapter(self._clear_items_ans(delta_rub))
         fc_res = doc_review.run_document_review(fake_all_cur_in, raw2, groups, self._probe_for(groups, 0), execute=adp_fc.execute, request=channel_adapter.ExecRequest, author_channel=author, at=at)
         self.assertTrue(fc_res.ok, fc_res.findings)
-        ver_cur_wash = review_checks.verify_document_receipt(fc_res.report, in2_valid["artifact"], in2_valid["scope"], file_reader=fc_res.files.__getitem__, raw=raw2, root=root, expected_inherited=in2_valid["inherited"], expected_missing=in2_valid["delta_missing"])
+        replay_args = dict(file_reader=fc_res.files.__getitem__, raw=raw2, root=root, **self._exec_host(fc_res, author))
+        intact = review_checks.verify_document_receipt(fc_res.report, in2_valid["artifact"], in2_valid["scope"], **replay_args)
+        self.assertTrue(intact["ok"], intact["findings"])
+        ver_cur_wash = review_checks.verify_document_receipt(fc_res.report, in2_valid["artifact"], in2_valid["scope"], expected_inherited=in2_valid["inherited"], expected_missing=in2_valid["delta_missing"], **replay_args)
         self.assertFalse(ver_cur_wash["ok"])
         self.assertEqual(ver_cur_wash["code"], "E_REVIEW_RECORD_STALE")
-        ver_miss_wash = review_checks.verify_document_receipt(fc_res.report, in2["artifact"], in2["scope"], file_reader=fc_res.files.__getitem__, raw=raw2, root=root, expected_inherited=in2["inherited"], expected_missing=in2["delta_missing"])
+        self.assertEqual(ver_cur_wash["findings"][0]["path"], "/evidence_shards/1")
+        self.assertIn("不得声明为本轮 current", ver_cur_wash["findings"][0]["message"])
+        ver_miss_wash = review_checks.verify_document_receipt(fc_res.report, in2["artifact"], in2["scope"], expected_inherited=in2["inherited"], expected_missing=in2["delta_missing"], **replay_args)
         self.assertFalse(ver_miss_wash["ok"])
         self.assertEqual(ver_miss_wash["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(ver_miss_wash["findings"][0]["path"], "/evidence_shards/1")
+        self.assertIn("不得声明为 covered", ver_miss_wash["findings"][0]["message"])
 
         # 注册 rev2 后把这份全 current 错报 fc_res 作为 rev3 前报（无论是否带 prior_chain）均必须拒 E_REVIEW_RECORD_STALE（R7 P1-1）
         self._register_prd(root, 2, reqs2, acs1)
@@ -5061,16 +5096,19 @@ class DocReviewRun(unittest.TestCase):
         self.assertEqual(in_nf["delta_missing"][("req_refs", "REQ-01")], "prior_evidence_stale")
 
         # 2) 篡改 facts_file 为空事实并重绑 receipt（不匹配当时题面且缺 omissions）→ 拒 E_REVIEW_RECORD_STALE
-        f_path = res1.receipt["facts_file"]["path"]
         bad_f = canonical.canonical_bytes({"schema": doc_review.FACTS_SCHEMA, "artifact": res1.receipt["artifact"], "facts": {}}) + b"\n"
         rec_bf = json.loads(json.dumps(res1.receipt))
-        rec_bf["facts_file"].update({"sha256": canonical.sha256_hex(bad_f), "bytes_len": len(bad_f)})
+        f_path = self._rebind_bundle_blob(rec_bf["facts_file"], bad_f)
         rec_bf_b = canonical.canonical_bytes(rec_bf) + b"\n"
         rep_bf = json.loads(json.dumps(res1.report))
-        r_path = rep_bf["input"]["doc_receipt"]["path"]
-        rep_bf["input"]["doc_receipt"].update({"sha256": canonical.sha256_hex(rec_bf_b), "bytes_len": len(rec_bf_b)})
-        bf_files = {**res1.files, f_path: bad_f, r_path: rec_bf_b}
-        in_bf = review_checks.document_receipt_inputs(root, "prd", "prd/PRD-0001.md", raw2, **{**self._prior_args(res1, author, raw=raw1, files=bf_files), "prior_report": rep_bf})
+        bf_ref = rep_bf["input"]["doc_receipt"]
+        bf_path = self._rebind_bundle_blob(bf_ref, rec_bf_b)
+        bf_exec = json.loads(res1.files[bf_ref["exec_path"]])
+        bf_exec["facts_sha256"] = rec_bf["facts_file"]["sha256"]
+        bf_exec_raw = canonical.canonical_bytes(bf_exec) + b"\n"
+        bf_exec_path = self._rebind_bundle_blob(bf_ref, bf_exec_raw, prefix="exec_")
+        bf_files = {**res1.files, f_path: bad_f, bf_path: rec_bf_b, bf_exec_path: bf_exec_raw}
+        in_bf = review_checks.document_receipt_inputs(root, "prd", "prd/PRD-0001.md", raw2, prior_report=rep_bf, prior_artifact_raw=raw1, prior_file_reader=bf_files.__getitem__, prior_trusted_exec_sha256=canonical.sha256_hex(bf_exec_raw), prior_author_channel=author)
         self.assertFalse(in_bf["ok"])
         self.assertEqual(in_bf["code"], "E_REVIEW_RECORD_STALE")
 
@@ -5081,14 +5119,14 @@ class DocReviewRun(unittest.TestCase):
         a_raw = canonical.canonical_bytes(a_obj) + b"\n"
         a_sha = canonical.sha256_hex(a_raw)
         rec_nr = json.loads(json.dumps(res1.receipt))
-        rec_nr["answer_files"][0].update({"sha256": a_sha, "bytes_len": len(a_raw)})
+        nr_answer_path = self._rebind_bundle_blob(rec_nr["answer_files"][0], a_raw)
         rec_nr["exits"][0]["answer_sha256"] = a_sha
         s_path = rec_nr["evidence_shards"][0]["path"]
         s_obj = json.loads(res1.files[s_path].decode("utf-8"))
         for row in s_obj["items"]:
             row["answer_sha256"] = a_sha
         s_raw = canonical.canonical_bytes(s_obj) + b"\n"
-        rec_nr["evidence_shards"][0].update({"sha256": canonical.sha256_hex(s_raw), "bytes_len": len(s_raw)})
+        nr_shard_path = self._rebind_bundle_blob(rec_nr["evidence_shards"][0], s_raw)
         ex_obj = json.loads(res1.files[res1.report["input"]["doc_receipt"]["exec_path"]])
         ex_obj["exits"] = rec_nr["exits"]
         ex_raw = canonical.canonical_bytes(ex_obj) + b"\n"
@@ -5096,9 +5134,10 @@ class DocReviewRun(unittest.TestCase):
         rec_nr_b = canonical.canonical_bytes(rec_nr) + b"\n"
         rep_nr = json.loads(json.dumps(res1.report))
         nr_ref = rep_nr["input"]["doc_receipt"]
-        nr_exec_path = nr_ref["exec_path"].replace(nr_ref["exec_sha256"], ex_sha)
-        nr_ref.update({"sha256": canonical.sha256_hex(rec_nr_b), "bytes_len": len(rec_nr_b), "exec_path": nr_exec_path, "exec_sha256": ex_sha, "exec_bytes_len": len(ex_raw), "shards_sha256": canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in rec_nr["evidence_shards"]]))})
-        nr_files = {**res1.files, a_entry["path"]: a_raw, s_path: s_raw, rep_nr["input"]["doc_receipt"]["exec_path"]: ex_raw, r_path: rec_nr_b}
+        nr_exec_path = self._rebind_bundle_blob(nr_ref, ex_raw, prefix="exec_")
+        nr_rec_path = self._rebind_bundle_blob(nr_ref, rec_nr_b)
+        nr_ref["shards_sha256"] = canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in rec_nr["evidence_shards"]]))
+        nr_files = {**res1.files, nr_answer_path: a_raw, nr_shard_path: s_raw, nr_exec_path: ex_raw, nr_rec_path: rec_nr_b}
         in_nr = review_checks.document_receipt_inputs(root, "prd", "prd/PRD-0001.md", raw2, prior_report=rep_nr, prior_artifact_raw=raw1, prior_file_reader=nr_files.__getitem__, prior_trusted_exec_sha256=ex_sha, prior_author_channel=author)
         self.assertFalse(in_nr["ok"])
         self.assertEqual(in_nr["code"], "E_REVIEW_RECORD_STALE")
@@ -5116,14 +5155,17 @@ class DocReviewRun(unittest.TestCase):
         aa_raw = canonical.canonical_bytes(aa_obj) + b"\n"
         aa_sha = canonical.sha256_hex(aa_raw)
         arec = json.loads(json.dumps(a_res.receipt))
-        arec["answer_files"][0].update({"sha256": aa_sha, "bytes_len": len(aa_raw)})
+        aa_path = aa_entry["path"].replace(aa_entry["sha256"], aa_sha)
+        arec["answer_files"][0].update({"path": aa_path, "sha256": aa_sha, "bytes_len": len(aa_raw)})
         arec["exits"][0]["answer_sha256"] = aa_sha
         as_path = arec["evidence_shards"][0]["path"]
         as_obj = json.loads(a_res.files[as_path].decode("utf-8"))
         for row in as_obj["items"]:
             row["answer_sha256"] = aa_sha
         as_raw = canonical.canonical_bytes(as_obj) + b"\n"
-        arec["evidence_shards"][0].update({"sha256": canonical.sha256_hex(as_raw), "bytes_len": len(as_raw)})
+        as_sha = canonical.sha256_hex(as_raw)
+        as_path = as_path.replace(arec["evidence_shards"][0]["sha256"], as_sha)
+        arec["evidence_shards"][0].update({"path": as_path, "sha256": as_sha, "bytes_len": len(as_raw)})
         aex_obj = json.loads(a_res.files[a_res.report["input"]["doc_receipt"]["exec_path"]])
         aex_obj["exits"] = arec["exits"]
         aex_raw = canonical.canonical_bytes(aex_obj) + b"\n"
@@ -5131,10 +5173,11 @@ class DocReviewRun(unittest.TestCase):
         arec_b = canonical.canonical_bytes(arec) + b"\n"
         arep = json.loads(json.dumps(a_res.report))
         ar_ref = arep["input"]["doc_receipt"]
-        ar_path = ar_ref["path"]
+        ar_sha = canonical.sha256_hex(arec_b)
+        ar_path = ar_ref["path"].replace(ar_ref["sha256"], ar_sha)
         aex_path = ar_ref["exec_path"].replace(ar_ref["exec_sha256"], aex_sha)
-        ar_ref.update({"sha256": canonical.sha256_hex(arec_b), "bytes_len": len(arec_b), "exec_path": aex_path, "exec_sha256": aex_sha, "exec_bytes_len": len(aex_raw), "shards_sha256": canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in arec["evidence_shards"]]))})
-        afiles = {**a_res.files, aa_entry["path"]: aa_raw, as_path: as_raw, arep["input"]["doc_receipt"]["exec_path"]: aex_raw, ar_path: arec_b}
+        ar_ref.update({"path": ar_path, "sha256": ar_sha, "bytes_len": len(arec_b), "exec_path": aex_path, "exec_sha256": aex_sha, "exec_bytes_len": len(aex_raw), "shards_sha256": canonical.sha256_hex(canonical.canonical_bytes([s["sha256"] for s in arec["evidence_shards"]]))})
+        afiles = {**a_res.files, aa_path: aa_raw, as_path: as_raw, aex_path: aex_raw, ar_path: arec_b}
         ver_arch = review_checks.verify_document_receipt(arep, in_arch["artifact"], in_arch["scope"], file_reader=afiles.__getitem__, raw=raw_arch, root=root, trusted_exec_sha256=aex_sha, author_channel=author)
         self.assertFalse(ver_arch["ok"])
         self.assertEqual(ver_arch["code"], "E_REVIEW_RECORD_STALE")
@@ -5562,7 +5605,27 @@ class DocReviewRun(unittest.TestCase):
         self.assertEqual(aver3_bad["code"], "E_REVIEW_RECORD_STALE")
         self.assertNotIn("T01", aver3_bad["coverage"]["tasks"])
         self.assertNotIn("T02", aver3_bad["coverage"]["tasks"])
-        self.assertTrue(any(f["code"] == "E_FIELD_MISSING" and f["path"] == "/coverage/tasks" and "T01" in f["message"] for f in aver3_bad["findings"]), aver3_bad["findings"])
+        self.assertEqual(len(aver3_bad["findings"]), 1, aver3_bad["findings"])
+        binding_finding, = aver3_bad["findings"]
+        self.assertEqual(binding_finding["code"], "E_REVIEW_RECORD_STALE")
+        self.assertTrue(binding_finding["path"].endswith("/input/doc_receipt/independence/reviewers"), binding_finding)
+
+        reads = []
+
+        def read_evidence(path):
+            reads.append(path)
+            return ares3_bad.files[path]
+
+        with patch.object(review_checks, "seal_prior_bytes", side_effect=AssertionError("S4 3b 摘录重建不得签发凭据")):
+            rebuilt = review_checks.verify_document_receipt(
+                ares3_bad.report, ain3_bad["artifact"], ain3_bad["scope"],
+                file_reader=read_evidence, raw=araw3, require_execution=False,
+                upstream_excerpts=ain3_bad["upstream_excerpts"],
+                expected_pins=ain3_bad["pins"], expected_materials=ain3_bad["materials"],
+            )
+        self.assertEqual([path for path in reads if path.endswith(".raw")], [])
+        self.assertTrue(any(item["field"] == "tasks" and item["key"] == "T01" and item["status"] == "missing" for item in rebuilt["items"]), rebuilt)
+        self.assertTrue(any(f["code"] == "E_FIELD_MISSING" and f["path"] == "/coverage/tasks" and "T01" in f["message"] for f in rebuilt["findings"]), rebuilt["findings"])
         # 3c) 删掉 rev2 归档正文（仅缺受信原文，无矛盾字节）→ 落 delta_missing[prior_evidence_unverifiable] 且不派发 T01（P3 锁定缺键、finding 码与路径）
         (aroot / "drawings" / "archive" / "DRW-0001.rev2.md").unlink()
         ain3_miss = review_checks.document_receipt_inputs(aroot, "drawing", "drawings/DRW-0001.md", araw3, **self._prior_args(ares1, author))
@@ -5577,7 +5640,35 @@ class DocReviewRun(unittest.TestCase):
         self.assertEqual(aver3_m["code"], "E_REVIEW_RECORD_STALE")
         self.assertNotIn("T01", aver3_m["coverage"]["tasks"])
         self.assertNotIn("T02", aver3_m["coverage"]["tasks"])
-        self.assertTrue(any(f["code"] == "E_FIELD_MISSING" and f["path"] == "/coverage/tasks" and "T01" in f["message"] for f in aver3_m["findings"]), aver3_m["findings"])
+        self.assertTrue(any(f["code"] == "E_FIELD_MISSING" and f["path"] == "/coverage/tasks" and "T01" in f["message"] for f in ares3_m.findings), ares3_m.findings)
+        self.assertEqual(len(aver3_m["findings"]), 1, aver3_m["findings"])
+        miss_binding_finding, = aver3_m["findings"]
+        self.assertEqual(miss_binding_finding["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual(miss_binding_finding["path"], "/input/doc_receipt/independence/reviewers")
+
+        miss_reads = []
+
+        def read_miss_evidence(path):
+            miss_reads.append(path)
+            return ares3_m.files[path]
+
+        with patch.object(review_checks, "seal_prior_bytes", side_effect=AssertionError("S4 3c 摘录重建不得签发凭据")):
+            rebuilt_m = review_checks.verify_document_receipt(
+                ares3_m.report, ain3_miss["artifact"], ain3_miss["scope"],
+                file_reader=read_miss_evidence, raw=araw3, require_execution=False,
+                upstream_excerpts=ain3_miss["upstream_excerpts"],
+                expected_pins=ain3_miss["pins"], expected_materials=ain3_miss["materials"],
+                expected_inherited=ain3_miss["inherited"], expected_missing=ain3_miss["delta_missing"],
+            )
+        self.assertEqual([path for path in miss_reads if path.endswith(".raw")], [])
+        self.assertFalse(rebuilt_m["ok"])
+        self.assertEqual(rebuilt_m["code"], "E_FIELD_MISSING")
+        self.assertTrue(any(
+            item["field"] == "tasks" and item["key"] == "T01"
+            and item["status"] == "missing" and item["reason"] == "prior_evidence_unverifiable"
+            for item in rebuilt_m["items"]
+        ), rebuilt_m["items"])
+        self.assertTrue(any(f["code"] == "E_FIELD_MISSING" and f["path"] == "/coverage/tasks" and "T01" in f["message"] for f in rebuilt_m["findings"]), rebuilt_m["findings"])
 
     def test_delta_object_equivalence_is_budget_independent(self) -> None:
         """S4 端到端：改预算移出分片/改上游选行排名不改变继承结论；删冻结计划后换预算必拒 E_REVIEW_RECORD_STALE。"""
@@ -6194,15 +6285,27 @@ class DocReviewRun(unittest.TestCase):
             self.assertEqual(store_helpers, [], f"review_checks.{name} 仍调用读盘版注册 helper：{store_helpers}")
 
         # 3) 材料层：重放只有一个核验出口；.raw 只接受元数据核验后构造的凭据。
-        #    凭据类型与工厂随材料层下沉到 doc_materials/doc_snapshot，故跨模块断言「全仓只有一个构造点」。
-        construction_sites = [
-            f"{module}.{func.name}"
-            for module in ("doc_snapshot", "doc_materials", "review_checks", "doc_review")
-            for func in _iter_functions(_source_tree(module))
-            for node in ast.walk(func)
-            if isinstance(node, ast.Call) and str(_dotted(node.func)).split(".")[-1] == "SealedBytes"
-        ]
-        self.assertEqual(construction_sites, ["doc_snapshot.seal_prior_bytes"], f"受信 .raw 凭据必须只有一个构造点：{construction_sites}")
+        #    扫全仓生产 Python，连模块级调用也计入；签发随单一核算函数迁移。
+        construction_sites = []
+        for path in sorted(_SRC_CODIST.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call) or _dotted(node.func).split(".")[-1] != "SealedBytes":
+                    continue
+                owner = parents.get(node)
+                while owner is not None and not isinstance(owner, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    owner = parents.get(owner)
+                construction_sites.append((path.relative_to(_SRC_CODIST).as_posix(), getattr(owner, "name", None)))
+        self.assertEqual(construction_sites, [("doc_receipt_binding.py", "seal_prior_bytes")], f"受信 .raw 凭据必须只有一个构造点：{construction_sites}")
+        snapshot_tree = _source_tree("doc_snapshot")
+        self.assertEqual([
+            _dotted(node) for node in ast.walk(snapshot_tree)
+            if isinstance(node, (ast.Name, ast.Attribute)) and _dotted(node).split(".")[-1] in {"SealedBytes", "seal_prior_bytes", "_prior_seal"}
+        ] + [
+            node.name for node in ast.walk(snapshot_tree) if isinstance(node, (ast.alias, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and node.name.rsplit(".", 1)[-1] in {"SealedBytes", "seal_prior_bytes", "_prior_seal"}
+        ], [], "doc_snapshot 不得保留原文凭据类型引用、构造或转发工厂")
         for func in _iter_functions(checks):
             for node in ast.walk(func):
                 if isinstance(node, ast.Call) and str(_dotted(node.func)).split(".")[-1] in ("reader", "file_reader") and node.args:
@@ -6236,12 +6339,15 @@ class DocReviewRun(unittest.TestCase):
 
         self._register_drawing(root, 1, raw1)
         raw2 = self._write_doc(root, path, self._drawing_md(2, p1, a1, [t1, {**t2, "title": "b2"}]))
+        self._receipt_binding_matrix(root, path, raw1, raw2, inputs, result, groups, author)
         forged_exec = json.loads(result.files[ref["exec_path"]])
         forged_exec["upstream_materials"][0]["rev"] += 1
         exec_raw = canonical.canonical_bytes(forged_exec) + b"\n"
         exec_sha = canonical.sha256_hex(exec_raw)
         forged_report = json.loads(json.dumps(result.report))
-        forged_report["input"]["doc_receipt"].update(exec_sha256=exec_sha, exec_bytes_len=len(exec_raw))
+        ref = forged_report["input"]["doc_receipt"]
+        exec_path = ref["exec_path"].replace(ref["exec_sha256"], exec_sha)
+        ref.update(exec_path=exec_path, exec_sha256=exec_sha, exec_bytes_len=len(exec_raw))
         files = {key: data for key, data in result.files.items() if not key.endswith(".raw")}
         files[ref["exec_path"]] = exec_raw
         reads: list[str] = []
@@ -6329,6 +6435,319 @@ class DocReviewRun(unittest.TestCase):
         self.assertEqual(cycles, [], f"生产依赖环：{cycles}")
         for module in ("review_checks", "doc_snapshot", "doc_delta", "doc_facts"):
             self.assertNotIn("milestones", graph[module], f"{module} 仍依赖 milestones：{sorted(graph[module])}")
+
+    def _receipt_binding_matrix(self, root, path, raw, next_raw, inputs, result, groups, author):
+        """真实 baseline 包的副本，分别经过独立消费和历史前驱入口。"""
+        source = result.report["input"]["doc_receipt"]
+        canonical_raw = result.receipt["snapshot"]["path"]
+        same_author = {key: groups[0][key] for key in ("provider", "model")}
+        exec_path = "/input/doc_receipt/exec"
+        receipt_path = "/input/doc_receipt"
+        prior_path = "/input/prior"
+        cases = (
+            ("intact", "", ""),
+            ("serialized report", "", ""),
+            ("missing host digest", exec_path, f"{prior_path}/trusted_host"),
+            ("malformed host digest", exec_path, f"{prior_path}/trusted_host"),
+            ("wrong host digest", exec_path, f"{prior_path}/exec"),
+            ("same author", f"{receipt_path}/independence", f"{receipt_path}/independence"),
+            ("same author, missing snapshot", f"{receipt_path}/independence", f"{receipt_path}/independence"),
+            ("wrong snapshot address, same bytes", f"{receipt_path}/snapshot", f"{prior_path}/artifact"),
+            ("wrong receipt type", f"{receipt_path}/artifact", f"{prior_path}/artifact"),
+            ("empty material declarations", f"{exec_path}/upstream_materials", f"{exec_path}/upstream_materials"),
+            ("explicit material conflict", "/input/materials", None),
+        )
+
+        for label, standalone, historical in cases:
+            for entry, finding in (("standalone", standalone), ("historical", historical)):
+                if finding is None:
+                    continue
+                with self.subTest(entry=entry, contradiction=label):
+                    report = json.loads(result.report_bytes if label == "serialized report" else json.dumps(result.report))
+                    ref = report["input"]["doc_receipt"]
+                    receipt = json.loads(result.files[source["path"]])
+                    execution = json.loads(result.files[source["exec_path"]])
+                    files = dict(result.files)
+                    host_sha = canonical.sha256_hex(result.files[source["exec_path"]])
+                    actual_author, material_args = author, {}
+                    if label.startswith("same author"):
+                        actual_author = same_author
+                    if label == "same author, missing snapshot":
+                        del files[canonical_raw]
+                    if label == "wrong snapshot address, same bytes":
+                        alias = canonical_raw.replace("/snapshots/", "/other-snapshots/")
+                        files[alias] = files[canonical_raw]
+                        receipt["snapshot"]["path"] = alias
+                    if label == "wrong receipt type":
+                        receipt["type"] = "prd"
+                    if label == "empty material declarations":
+                        report["input"].update(pins=[], materials={path: inputs["artifact"]["sha256"]})
+                        receipt.update(pins=[], upstream_lines={})
+                        execution["upstream_materials"] = []
+                    if label == "explicit material conflict":
+                        conflicting = {**inputs["materials"], path: "f" * 64}
+                        material_args["expected_materials"] = conflicting
+
+                    for role, obj, key in (("receipts", receipt, ""), ("exec", execution, "exec_")):
+                        data = canonical.canonical_bytes(obj) + b"\n"
+                        digest = canonical.sha256_hex(data)
+                        address = f"{source[key + 'path'].rsplit('/', 2)[0]}/{role}/{digest}.json"
+                        ref.update({key + "path": address, key + "sha256": digest, key + "bytes_len": len(data)})
+                        files[address] = data
+                        if role == "exec":
+                            host_sha = digest
+                    anchor = {"missing host digest": None, "malformed host digest": "bad", "wrong host digest": "f" * 64}.get(label, host_sha)
+                    reads, seals, calls = [], [], []
+                    original = review_checks.seal_prior_bytes
+
+                    def read(address):
+                        reads.append(address)
+                        return files[address]
+
+                    def issue(*args, **kwargs):
+                        result = original(*args, **kwargs)
+                        if type(result).__name__ == "SealedBytes":
+                            seals.append(result.path)
+                        return result
+
+                    with patch.object(review_checks, "seal_prior_bytes", issue):
+                        if entry == "standalone":
+                            operation_args = {} if label == "empty material declarations" else {"root": root}
+                            host_args = {} if anchor is None else {"trusted_exec_sha256": anchor}
+                            outcome = review_checks.verify_document_receipt(
+                                report, inputs["artifact"], inputs["scope"], file_reader=read, raw=raw,
+                                author_channel=actual_author, **operation_args, **host_args, **material_args,
+                            )
+                        else:
+                            outcome = review_checks.document_receipt_inputs(
+                                root, "drawing", path, next_raw, prior_report=report, prior_file_reader=read,
+                                prior_trusted_exec_sha256=anchor, prior_author_channel=actual_author,
+                            )
+                            answer = self._clear_items_ans(self._drawing_rubric_payload(["AC-01", "AC-02"], ["T01", "T02"]))
+                            adapter, _, _ = self._doc_adapter(answer)
+
+                            def execute(group, request):
+                                calls.append(request)
+                                return adapter.execute(group, request)
+
+                            doc_review.run_document_review(
+                                outcome, next_raw, groups, self._probe_for(groups, 0), execute=execute,
+                                request=channel_adapter.ExecRequest, author_channel=author,
+                            )
+                    observed = (
+                        len(seals), reads.count(canonical_raw), sum(key.endswith(".raw") for key in reads),
+                        [item["path"] for item in outcome["findings"]], len(calls),
+                        outcome.get("prior_check", {}).get("missing_snapshot", False),
+                    )
+                    expected = (0, 0, 0, [finding], 0, False) if finding else (1, 1, 1, [], int(entry == "historical"), False)
+                    self.assertEqual(observed, expected, f"R44 {entry}: {label}: {outcome['findings'][:1]}")
+
+        reads = []
+
+        def read_excerpt_package(address):
+            reads.append(address)
+            return result.files[address]
+
+        with patch.object(review_checks, "seal_prior_bytes", side_effect=AssertionError("摘录重建不得签发凭据")):
+            rebuilt = review_checks.verify_document_receipt(
+                result.report, inputs["artifact"], inputs["scope"], raw=raw, file_reader=read_excerpt_package,
+                require_execution=False, upstream_excerpts=inputs["upstream_excerpts"],
+                expected_pins=inputs["pins"], expected_materials=inputs["materials"],
+            )
+        self.assertTrue(rebuilt["ok"], rebuilt["findings"])
+        self.assertEqual(rebuilt["coverage"], inputs["scope"])
+        self.assertEqual([address for address in reads if address.endswith(".raw")], [])
+
+    def test_prior_metadata_conflicts_outrank_missing_snapshot(self) -> None:
+        root = self._fresh_root("r44c_prior_metadata")
+        reqs, acs = self._sample_reqs_acs()
+        prd_pin = self._register_prd(root, 1, reqs, acs)
+        path = "arch/ARCH-0001.md"
+        raw = self._write_doc(root, path, self._arch_md(1, prd_pin, ["REQ-01", "REQ-02"]))
+        inputs = review_checks.document_receipt_inputs(root, "arch", path, raw)
+        self.assertEqual(inputs["axes"]["mode"], "baseline")
+        rubric, lines = self._arch_rubric_payload()
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        for row in lines.values():
+            row["focus"].sort()
+        adapter, _, _ = self._doc_adapter(self._clear_items_ans(rubric, extra_cov={"lines": lines}))
+        bundle = doc_review.run_document_review(
+            inputs, raw, groups, self._probe_for(groups, 0), execute=adapter.execute,
+            request=channel_adapter.ExecRequest, author_channel=author,
+        )
+        self.assertTrue(bundle.ok, bundle.findings)
+        self.assertTrue(bundle.receipt["upstream_lines"])
+        self._register_arch(root, 1, prd_pin, ["REQ-01", "REQ-02"])
+        next_raw = self._write_doc(root, path, self._arch_md(2, prd_pin, ["REQ-01"]))
+        original = review_checks.seal_prior_bytes
+        raw_path = bundle.receipt["snapshot"]["path"]
+        for field in (None, "upstream_lines", "shard_count", "shards_sha256"):
+            with self.subTest(field=field):
+                report = json.loads(bundle.report_bytes)
+                ref = report["input"]["doc_receipt"]
+                files = dict(bundle.files)
+                if field:
+                    del files[raw_path]
+                if field == "upstream_lines":
+                    altered = {**bundle.receipt, field: {}}
+                    data = canonical.canonical_bytes(altered) + b"\n"
+                    files[self._rebind_bundle_blob(ref, data)] = data
+                elif field == "shard_count":
+                    ref[field] += 1
+                elif field == "shards_sha256":
+                    ref[field] = "0" * 64
+                reads, seals, calls = [], [], []
+
+                def read(address):
+                    reads.append(address)
+                    return files[address]
+
+                def issue(*args, **kwargs):
+                    result = original(*args, **kwargs)
+                    if isinstance(result, review_checks.SealedBytes):
+                        seals.append(result.path)
+                    return result
+
+                def execute(group, request):
+                    calls.append(request)
+                    return adapter.execute(group, request)
+
+                with patch.object(review_checks, "seal_prior_bytes", issue):
+                    outcome = review_checks.document_receipt_inputs(
+                        root, "arch", path, next_raw, prior_report=report, prior_file_reader=read,
+                        prior_trusted_exec_sha256=self._exec_host(bundle, author)["trusted_exec_sha256"],
+                        prior_author_channel=author,
+                    )
+                    doc_review.run_document_review(
+                        outcome, next_raw, groups, self._probe_for(groups, 0), execute=execute,
+                        request=channel_adapter.ExecRequest, author_channel=author,
+                    )
+                paths = [f["path"] for f in outcome["prior_check"]["findings"]]
+                raw_reads = [address for address in reads if address.endswith(".raw")]
+                if field is None:
+                    self.assertTrue(outcome["prior_check"]["receipt_verified"], outcome["findings"])
+                    self.assertEqual((seals, raw_reads, len(calls), paths), ([raw_path], [raw_path], 1, []))
+                else:
+                    finding = "evidence_shards" if field == "shard_count" else field
+                    self.assertEqual(
+                        (len(seals), len(raw_reads), len(calls), paths, outcome["prior_check"]["missing_snapshot"]),
+                        (0, 0, 0, [f"/input/doc_receipt/{finding}"], False),
+                    )
+                    self.assertEqual(outcome["code"], "E_REVIEW_RECORD_STALE")
+
+    def _r44c_drawing_bundle(self, name, *, cross=False):
+        root = self._fresh_root(name)
+        reqs, acs = self._sample_reqs_acs()
+        prd_pin = self._register_prd(root, 1, reqs, acs)
+        arch_pin = self._register_arch(root, 1, prd_pin, ["REQ-01", "REQ-02"])
+        task = self._make_task("T01", prd_pin, ["REQ-01"], ["AC-01"], title="review")
+        drawing_id = "DRW-0001"
+        if cross:
+            upstream = self._write_doc(root, "drawings/DRW-0001.md", self._drawing_md(1, prd_pin, arch_pin, [task]))
+            self._register_drawing(root, 1, upstream)
+            task = {**task, "depends_on": ["DRW-0001/T01"]}
+            drawing_id = "DRW-0002"
+        path = f"drawings/{drawing_id}.md"
+        raw = self._write_doc(root, path, self._drawing_md(1, prd_pin, arch_pin, [task], drawing_id=drawing_id))
+        inputs = review_checks.document_receipt_inputs(root, "drawing", path, raw)
+        self.assertTrue(inputs["ok"], inputs["findings"])
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        rubric = self._drawing_rubric_payload(["AC-01"], ["T01"], evidence_ref=f"{drawing_id}/T01")
+        adapter, _, _ = self._doc_adapter(self._clear_items_ans(rubric))
+        bundle = doc_review.run_document_review(
+            inputs, raw, groups, self._probe_for(groups, 0), execute=adapter.execute,
+            request=channel_adapter.ExecRequest, author_channel=author,
+        )
+        self.assertTrue(bundle.ok, bundle.findings)
+        return root, raw, inputs, bundle, self._exec_host(bundle, author)
+
+    def test_replay_preserves_sealed_json_when_reader_reuses_bytearray(self) -> None:
+        root, raw, inputs, bundle, host = self._r44c_drawing_bundle("r44c_mutable_json")
+        ref = bundle.report["input"]["doc_receipt"]
+        buffers = {ref[key]: bytearray(bundle.files[ref[key]]) for key in ("path", "exec_path")}
+        issued = []
+        original = review_checks.seal_prior_bytes
+
+        def issue(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if isinstance(result, review_checks.SealedBytes):
+                issued.append(result)
+            return result
+
+        def read(address):
+            if address in buffers:
+                return buffers[address]
+            if address == bundle.receipt["snapshot"]["path"]:
+                self.assertEqual(len(issued), 1)
+                for buffer in buffers.values():
+                    buffer[:] = b"{}"
+            return bundle.files[address]
+
+        with patch.object(review_checks, "seal_prior_bytes", issue):
+            replay = review_checks.verify_document_receipt(
+                bundle.report, inputs["artifact"], inputs["scope"], root=root, raw=raw, file_reader=read, **host,
+            )
+        self.assertTrue(replay["ok"], replay["findings"])
+        self.assertEqual(list(buffers.values()), [b"{}", b"{}"])
+        for field, key in (("receipt", "path"), ("execution", "exec_path")):
+            sealed = getattr(issued[0], field)
+            self.assertIs(type(sealed), bytes)
+            self.assertEqual(sealed, bundle.files[ref[key]])
+
+    def test_replay_rejects_pin_order_changes(self) -> None:
+        root, raw, inputs, bundle, host = self._r44c_drawing_bundle("r44c_pin_order")
+        self.assertEqual(len(inputs["pins"]), 2)
+        for source in ("intact", "report", "receipt", "expected_pins"):
+            with self.subTest(source=source):
+                report = json.loads(bundle.report_bytes)
+                files, expected = dict(bundle.files), tuple(inputs["pins"])
+                if source == "report":
+                    report["input"]["pins"].reverse()
+                elif source == "receipt":
+                    receipt = {**bundle.receipt, "pins": list(reversed(bundle.receipt["pins"]))}
+                    data = canonical.canonical_bytes(receipt) + b"\n"
+                    files[self._rebind_bundle_blob(report["input"]["doc_receipt"], data)] = data
+                elif source == "expected_pins":
+                    expected = expected[::-1]
+                replay = review_checks.verify_document_receipt(
+                    report, inputs["artifact"], inputs["scope"], root=root, raw=raw,
+                    file_reader=files.__getitem__, expected_pins=expected, **host,
+                )
+                if source == "intact":
+                    self.assertTrue(replay["ok"], replay["findings"])
+                else:
+                    self.assertEqual(replay["code"], "E_REVIEW_RECORD_STALE")
+                    self.assertEqual([f["path"] for f in replay["findings"]], ["/input/pins"])
+
+    def test_replay_reports_unreadable_cross_drawing_registry(self) -> None:
+        root, raw, inputs, bundle, host = self._r44c_drawing_bundle("r44c_cross_registry", cross=True)
+        replay_args = dict(root=root, raw=raw, file_reader=bundle.files.__getitem__, **host)
+        intact = review_checks.verify_document_receipt(bundle.report, inputs["artifact"], inputs["scope"], **replay_args)
+        self.assertTrue(intact["ok"], intact["findings"])
+        self._write_doc(root, "drawings/REGISTRY.json", "{")
+        stale = review_checks.verify_document_receipt(bundle.report, inputs["artifact"], inputs["scope"], **replay_args)
+        self.assertEqual(stale["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual([f["path"] for f in stale["findings"]], ["/registry"])
+        self.assertIn("REGISTRY.json", stale["findings"][0]["message"])
+
+    def test_binding_rejection_does_not_claim_rebuilt_coverage(self) -> None:
+        root, raw, inputs, bundle, host = self._r44c_drawing_bundle("r44c_unchecked_coverage")
+        reads = []
+
+        def read(address):
+            reads.append(address)
+            return bundle.files[address]
+
+        report = bundle.report
+        pair = doc_review.scope_pairs(inputs["scope"])[0]
+        stale = review_checks.verify_document_receipt(
+            report, inputs["artifact"], inputs["scope"], root=root, raw=raw, file_reader=read,
+            expected_missing={pair: "missing_prior_report"}, author_channel=host["author_channel"],
+        )
+        ref = report["input"]["doc_receipt"]
+        self.assertEqual(reads, [ref["path"], ref["exec_path"]])
+        self.assertEqual(stale["code"], "E_REVIEW_RECORD_STALE")
+        self.assertEqual([f["path"] for f in stale["findings"]], ["/input/doc_receipt/exec"])
 
     def _install_provisional_arch(self, root: Path, rev: int, prd_pin: dict, comp_reqs: list[str], provisional: list[tuple[str, str]]) -> dict:
         """注册带快照的 ARCH 并追加两条 ``arch.module.provisional``（复现真实账本 1664/1665）。"""
@@ -6631,15 +7050,17 @@ class DocReviewRun(unittest.TestCase):
         exec_obj = json.loads(res.files[ref["exec_path"]].decode("utf-8"))
         exec_obj.pop("upstream_materials", None)
         exec_raw = canonical.canonical_bytes(exec_obj) + b"\n"
+        host_exec_sha256 = canonical.sha256_hex(exec_raw)
+        exec_path = ref["exec_path"].replace(ref["exec_sha256"], host_exec_sha256)
         files = dict(res.files)
-        files[ref["exec_path"]] = exec_raw
+        files[exec_path] = exec_raw
         rep = json.loads(json.dumps(res.report))
-        rep["input"]["doc_receipt"].update({"exec_sha256": canonical.sha256_hex(exec_raw), "exec_bytes_len": len(exec_raw)})
+        rep["input"]["doc_receipt"].update({"exec_path": exec_path, "exec_sha256": host_exec_sha256, "exec_bytes_len": len(exec_raw)})
         reads: list[str] = []
         def _reader(path: str) -> bytes:
             reads.append(path)
             return files[path]
-        out = review_checks.verify_document_receipt(rep, inputs["artifact"], inputs["scope"], file_reader=_reader, raw=raw, require_execution=True, root=root, trusted_exec_sha256=None, author_channel=author)
+        out = review_checks.verify_document_receipt(rep, inputs["artifact"], inputs["scope"], file_reader=_reader, raw=raw, require_execution=True, root=root, trusted_exec_sha256=host_exec_sha256, author_channel=author)
         self.assertFalse(out["ok"])
         self.assertTrue(any("upstream_materials" in str(item.get("path", "")) for item in out["findings"]), out["findings"])
         self.assertEqual([path for path in reads if "/snapshots/" in path or path.endswith(".raw")], [], "exec 材料清单缺项时不得先读 .raw")
@@ -6668,15 +7089,17 @@ class DocReviewRun(unittest.TestCase):
         """AC-235/c1：评审通道与作者通道相同时消费端必须拒绝，不得凭报告自报独立性放行。"""
         _root, groups, author, _at, raw, inputs, res = self._ac235_case()
         same_as_author = {"provider": groups[0]["provider"], "model": groups[0]["model"]}
+        exec_path = res.report["input"]["doc_receipt"]["exec_path"]
+        trusted_exec_sha256 = canonical.sha256_hex(res.files[exec_path])
         out = review_checks.verify_document_receipt(
             res.report, inputs["artifact"], inputs["scope"],
-            file_reader=res.files.__getitem__, raw=raw, author_channel=same_as_author,
+            file_reader=res.files.__getitem__, raw=raw, author_channel=same_as_author, trusted_exec_sha256=trusted_exec_sha256,
         )
         self.assertFalse(out["ok"], out.get("findings"))
         self.assertEqual(out["code"], "E_REVIEW_RECORD_STALE")
         ok = review_checks.verify_document_receipt(
             res.report, inputs["artifact"], inputs["scope"],
-            file_reader=res.files.__getitem__, raw=raw, author_channel=author,
+            file_reader=res.files.__getitem__, raw=raw, author_channel=author, trusted_exec_sha256=trusted_exec_sha256,
         )
         self.assertTrue(ok["ok"], ok["findings"])
 

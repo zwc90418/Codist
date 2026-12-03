@@ -5,23 +5,23 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Callable
 
 from . import review_channel, review_rubric, review_schema
 from .canonical import canonical_bytes, sha256_hex
-from .doc_delta import ART_KEYS, INHERIT_SHAS, is_hex64, is_int, scope_pairs, validated_inherited
+from .doc_delta import ART_KEYS, INHERIT_SHAS, is_hex64, is_int, scope_pairs, stale, validated_inherited
 from .doc_delta import assign_pending_buckets, shard_line_maps, shard_text
+from .doc_receipt_binding import DELTA_POLICY, EXEC_SCHEMA, PROMPT_FORMAT, READONLY_PROOFS, REAL_READONLY_CHANNELS, RECEIPT_SCHEMA, SHARD_METHOD, evidence_root, json_key_matches, snapshot_key
 
 def _art_ref(a: Mapping[str, Any]) -> dict[str, Any]:
     return {key: a[key] for key in ART_KEYS}
 
 DOC_TYPES = frozenset({"prd", "arch", "drawing", "milestones"})
-RECEIPT_SCHEMA, SHARD_SCHEMA, FAILURE_SCHEMA, EXEC_SCHEMA, FACTS_SCHEMA, PROMPT_FORMAT, SHARD_METHOD, DELTA_POLICY = "codist/doc-review-receipt@1", "codist/doc-review-shard@1", "codist/doc-review-failure@1", "codist/doc-review-exec@1", "codist/doc-review-facts@1", "canonical-json-v2", "utf8-prefix-v1", "s4-object-v1"
+SHARD_SCHEMA, FAILURE_SCHEMA, FACTS_SCHEMA = "codist/doc-review-shard@1", "codist/doc-review-failure@1", "codist/doc-review-facts@1"
 MAX_REPORT_BYTES = review_schema.MAX_REPORT_BYTES
 DEFAULT_PROMPT_BYTES, DEFAULT_SHARD_BYTES = 48 * 1024, 16 * 1024
 DEFAULT_ANSWER_BYTES, TRANSPORT_WRAPPER_RESERVE = review_channel.review_lenses.MAX_ANSWER_BYTES, 256
 ITEM_VERDICTS, SIMULATED_CHANNELS = frozenset({"clear", "finding"}), frozenset({"fake"})
-REAL_READONLY_CHANNELS, READONLY_PROOFS = frozenset({"codex", "agy", "custom-cli"}), frozenset({"argv", "declared"})
 _FINDING_STR_KEYS = ("severity", "status", "code", "path", "message", "summary", "id", "owner", "due", "artifact", "fix")
 
 @dataclass(frozen=True, slots=True)
@@ -234,7 +234,7 @@ def _execute_shards(
 def _assemble_bundle(ctx: Mapping[str, Any], *, ind_ok: bool, verdict: str, host_findings: Sequence[Mapping[str, str]]) -> tuple[Any, ...]:
     art, proofs, summary, ev_root = ctx["artifact"], ctx["shard_proofs"], ctx["summary"], ctx["ev_root"]
     last_proof = proofs[-1] if proofs else None
-    snap_path = f"{ev_root}/snapshots/{art['sha256']}.raw"
+    snap_path = snapshot_key(art)
     facts_bytes = _json_bytes({"schema": FACTS_SCHEMA, "artifact": _art_ref(art), "facts": ctx["facts"]})
     facts_sha = sha256_hex(facts_bytes); facts_path = f"{ev_root}/facts/{facts_sha}.json"
     content_shards = [{k: v for k, v in s.items() if k not in ("text", "lines")} for s in ctx["body_shards"]]
@@ -324,7 +324,7 @@ def run_document_review(
         body_shards, st = shard_text(text, max_bytes=max(16, max_prompt_bytes), _count_prefix=True), {"exits": [], "answer_blobs": {}, "unknown": [], "duplicate": [], "forged": [], "conflicts": [], "host_findings": [], "model_findings": [], "rubric": {}, "arch_lines": None, "verified": {}, "failed_reason": {p: fail_rsn for p in pending}, "shard_proofs": [], "transport_ok": False}
     else: body_shards, st = _execute_shards(artifact, mode, stage, pins, facts, up_excerpts, up_lines, text, pending, {k for _, k in pending}, groups, probe_result, execute, request, max_prompt_bytes, max_answer_bytes, planned_shards=planned_shards, scope_pairs_all=expected_pairs)
     host_findings.extend(st["host_findings"])
-    ev_root = f"reviews/evidence/{artifact['id']}.rev{artifact['rev']}.{artifact['sha256'][:12]}"
+    ev_root = evidence_root(artifact)
     item_records = [inherited[p] if p in inherited else {"field": p[0], "key": p[1], "status": "missing", "source": "inherited", "reason": missing_prior[p]} if p in missing_prior else st["verified"][p] if p in st["verified"] else {"field": p[0], "key": p[1], "status": "missing", "source": "current", "reason": st["failed_reason"].get(p, "omitted_from_answer")} for p in expected_pairs]
     shards, ev_manifest, shard_files, shard_probs = _build_evidence_shards(artifact, item_records, ev_root, max_shard_bytes=max_shard_bytes)
     host_findings.extend(shard_probs)
@@ -365,3 +365,36 @@ def run_document_review(
         report=report, report_bytes=(canonical + b"\n") if canonical else b"", receipt=receipt, shards=tuple(shards),
         files={**ans_files, **shard_files, **bfiles}, failure_path=fail_path, failure_report=fail_rep, failure_bytes=fail_bytes, findings=tuple(host_findings),
     )
+
+
+def read_checked_json(reader: Callable[[str], bytes], path: Any, sha: Any, size: Any, schema: str | None, role: str) -> tuple[dict[str, Any] | None, bytes | None, str]:
+    if not json_key_matches(path, role, sha) or not is_int(size) or size < 0:
+        return None, None, f"{role} 对象的逻辑路径、摘要或长度非法"
+    try:
+        data = reader(path)
+        raw = data if type(data) is bytes else memoryview(data).tobytes()
+        obj = json.loads(raw.decode("utf-8"))
+    except (AttributeError, OSError, KeyError, TypeError, UnicodeError, ValueError) as exc:
+        return None, None, f"读/解析 {path} 失败: {exc}"
+    return (obj, raw, "") if (sha256_hex(raw) == sha and len(raw) == size and isinstance(obj, dict) and (not schema or obj.get("schema") == schema)) else (None, None, f"{path} 哈希、长度或 schema 不匹配")
+
+
+def verify_shard_executions(report: Mapping[str, Any], manifest: tuple, expected_sha: Any, reader: Callable[[str], bytes], expected_buckets: Mapping[int, set[str]], expected_prompts: Mapping[int, set[str]], findings: list[dict[str, str]]) -> tuple[dict[int, str], dict[int, dict[str, dict[str, Any]]], list[dict[str, Any]], dict[str, Any], dict[str, Any] | None, list[str]]:
+    ans_shas, ans_items, raw_findings, merged_rubric, arch_lines, conflicts = {}, {}, [], {}, None, []
+    seen_ans_keys = set()
+    for idx, path, sha, size, prompt_sha in manifest:
+        if idx in expected_prompts and prompt_sha not in expected_prompts[idx]:
+            stale(findings, f"/input/doc_receipt/answers/{idx}", f"分片 {idx} 执行题面摘要与重建题面不匹配")
+            continue
+        a_obj, a_raw, a_err = read_checked_json(reader, path, sha, size, None, "answers")
+        dec, dec_err = decode_doc_answer(a_raw) if a_raw is not None else (None, a_err)
+        if a_obj is None or dec is None or dec.get("snapshot_sha256") != expected_sha: stale(findings, f"/input/doc_receipt/answers/{idx}", dec_err or a_err or f"分片 {idx} 答卷 snapshot_sha256 不匹配"); continue
+        if isinstance(dec.get("rubric"), dict): _merge_nested(merged_rubric, dec["rubric"], conflicts, "/rubric")
+        if report.get("type") == "arch" and isinstance(dec.get("coverage"), Mapping) and isinstance(dec["coverage"].get("lines"), dict): arch_lines = {} if arch_lines is None else arch_lines; _merge_nested(arch_lines, dec["coverage"]["lines"], conflicts, "/coverage/lines")
+        raw_findings.extend(dict(it) for it in (dec.get("findings") or ())); ans_shas[idx], per_shard, allowed_keys = sha, {}, expected_buckets.get(idx, set())
+        for it in dec["items"]:
+            k, v, r, ev = valid_item_key(it.get("key")), it.get("verdict"), it.get("reason"), it.get("evidence")
+            if not k or k not in allowed_keys or k in seen_ans_keys or not isinstance(v, str) or v not in ITEM_VERDICTS or not isinstance(r, str) or not r.strip() or not isinstance(ev, Mapping): stale(findings, f"/input/doc_receipt/answers/{idx}", f"分片 {idx} 原始答卷含非法、越界、未分配或重复键: {it.get('key')!r}"); continue
+            seen_ans_keys.add(k); per_shard[k] = {"verdict": v, "reason": r.strip(), "evidence": dict(ev)}
+        ans_items[idx] = per_shard
+    return ans_shas, ans_items, _dedup_dicts(raw_findings), merged_rubric, arch_lines, conflicts

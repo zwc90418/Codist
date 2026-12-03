@@ -60,60 +60,6 @@ def explicit_pin_problem(pin: Any) -> str | None:
     return None
 
 
-def same_exec_artifact(report_input: Mapping[str, Any], receipt: Mapping[str, Any], exec_obj: Mapping[str, Any], expected_artifact: Mapping[str, Any]) -> bool:
-    expected = {key: expected_artifact.get(key) for key in ART_KEYS}
-    path, rev, size = expected["path"], expected["rev"], expected["bytes_len"]
-    if not isinstance(path, str) or not path.strip() or not is_int(rev) or rev < 1 or not is_int(size) or size < 0 or not is_hex64(expected["sha256"]):
-        return False
-    report_artifact = report_input.get("artifact")
-    if not isinstance(report_artifact, Mapping):
-        return False
-    report_identity = {key: report_artifact.get(key) for key in ART_KEYS}
-    for declared in (report_identity, receipt.get("artifact"), exec_obj.get("artifact")):
-        if not isinstance(declared, Mapping) or declared != expected or not is_int(declared["rev"]) or not is_int(declared["bytes_len"]):
-            return False
-    return True
-
-
-def preflight_exec_materials(exec_obj: Mapping[str, Any], report_input: Mapping[str, Any], receipt: Mapping[str, Any], artifact: Mapping[str, Any], findings: list[dict[str, str]]) -> list[Mapping[str, Any]]:
-    """两个入口在签发 .raw 凭据前核对的材料元数据。"""
-    material_path = "/input/doc_receipt/exec/upstream_materials"
-    materials = exec_obj.get("upstream_materials")
-    if not isinstance(materials, list):
-        stale(findings, material_path, "宿主执行事实缺必填 upstream_materials：上游整件字节未绑定，不得重放/继承")
-        return []
-    pins, receipt_pins = report_input.get("pins"), receipt.get("pins")
-    if not isinstance(pins, list) or receipt_pins != pins or any(explicit_pin_problem(pin) is not None for pin in (*pins, *receipt_pins)):
-        stale(findings, "/input/pins", "收据或主报告 pins 形状非法或彼此不一致")
-        return []
-    pin_hashes = {(pin["kind"], pin["id"], pin["rev"]): pin["hash"] for pin in pins}
-    if len({(pin["kind"], pin["id"]) for pin in pins}) != len(pins):
-        stale(findings, "/input/pins", "pins 含重复上游身份")
-        return []
-    candidate_path = artifact["path"]
-    expected_materials = {candidate_path: artifact["sha256"]}
-    material_hashes = {}
-    identities = []
-    for pos, item in enumerate(materials):
-        if not isinstance(item, Mapping) or not isinstance(item.get("kind"), str) or not isinstance(item.get("id"), str) or not is_int(item.get("rev")) or item["rev"] < 1 or not isinstance(item.get("path"), str) or not item["path"].strip() or not is_hex64(item.get("sha256")) or not is_int(item.get("bytes_len")) or item["bytes_len"] < 0 or not is_hex64(item.get("content_hash")):
-            stale(findings, f"{material_path}/{pos}", "upstream_materials 条目形状非法")
-            return []
-        key, path = (item["kind"], item["id"], item["rev"]), item["path"]
-        if key in material_hashes or path in expected_materials:
-            stale(findings, f"{material_path}/{pos}", "upstream_materials 的身份或路径与其他材料重复")
-            return []
-        material_hashes[key] = item["content_hash"]
-        expected_materials[path] = item["sha256"]
-        identities.append((*key, path))
-    if identities != sorted(identities):
-        stale(findings, material_path, "upstream_materials 必须按 (kind,id,rev,path) 排序")
-    if material_hashes != pin_hashes:
-        stale(findings, material_path, "upstream_materials 的身份和内容哈希必须与 pins 一一对应")
-    if report_input.get("materials") != expected_materials:
-        stale(findings, "/input/materials", "主报告 input.materials 必须精确等于候选快照与 exec.upstream_materials 的路径→原文 SHA 映射")
-    return materials
-
-
 def validated_inherited(mode: str, art: Mapping[str, Any], expected_pairs: Sequence[tuple[str, str]], inputs: Mapping[str, Any]) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[tuple[str, str], str], list[tuple[str, str]], list[dict[str, str]]]:
     """三类分流（current / inherited / missing）互斥且覆盖完整 scope；纯内存判定。"""
     expected_set, pcheck = set(expected_pairs), inputs.get("prior_check")
@@ -388,3 +334,36 @@ def shard_line_maps(raw: bytes, content_shards: Sequence[Mapping[str, Any]]) -> 
 
 #: 公开别名：操作会话与编排层通过它使用已注册前版 pin 形状判定。
 valid_prd_pin = doc_facts._valid_prd_pin
+
+
+def shard_char_windows(raw: bytes, c_shards: Sequence[Mapping[str, Any]], shard_texts: Mapping[int, str], *, shards_trusted: bool) -> dict[int, tuple[tuple[int, int], ...]]:
+    """Map each content shard index to compatible raw-char ranges (unique when exec-trusted or single-shard)."""
+    char_cur, bounds = 0, {}
+    for cs in c_shards:
+        clen = len(shard_texts[cs["index"]])
+        bounds[cs["index"]] = (char_cur, char_cur + clen, cs["start_byte"], cs["end_byte"])
+        char_cur += clen
+    if shards_trusted or len(c_shards) <= 1:
+        return {idx: ((sc, ec),) for idx, (sc, ec, _, _) in bounds.items()}
+    crlf_ambig: dict[int, tuple[int, int]] = {}
+    boff = coff = 0
+    for line in raw.decode("utf-8").splitlines(keepends=True):
+        blen, clen = len(line.encode("utf-8")), len(line)
+        if line.endswith("\r\n") and clen > 2:
+            crlf_ambig[boff + blen - 2] = crlf_ambig[boff + blen - 1] = (coff + clen - 2, coff + clen - 1)
+        boff += blen
+        coff += clen
+    return {idx: tuple((a, b) for a in (crlf_ambig.get(sb, (sc,)) if sb > 0 else (sc,)) for b in (crlf_ambig.get(eb, (ec,)) if eb < len(raw) else (ec,)) if a <= b) for idx, (sc, ec, sb, eb) in bounds.items()}
+
+def replay_shard_plan(raw: bytes, c_shards: Sequence[Mapping[str, Any]], scope_items: Sequence[tuple[str, str]], *, shards_trusted: bool) -> tuple[dict[int, dict[int, str]], dict[int, str], dict[int, tuple[int, int, int, int]], dict[int, tuple[tuple[int, int], ...]], list[dict[str, Any]], list[list[tuple[str, str]]], dict[tuple[str, str], int]]:
+    """Rebuild shard line maps, compatible char windows, and deterministic item-to-shard buckets from verified shards."""
+    lmaps, texts = shard_line_maps(raw, c_shards)
+    win_map = shard_char_windows(raw, c_shards, texts, shards_trusted=shards_trusted)
+    char_cur, char_bounds = 0, {}
+    for cs in c_shards:
+        clen = len(texts[cs["index"]])
+        char_bounds[cs["index"]] = (char_cur, char_cur + clen, cs["start_byte"], cs["end_byte"])
+        char_cur += clen
+    replay_sh = [{"index": cs["index"], "total": cs["total"], "start_line": cs.get("start_line", 1), "end_line": cs.get("end_line", 1), "start_byte": cs["start_byte"], "end_byte": cs["end_byte"], "text": texts[cs["index"]], "lines": sorted(lmaps[cs["index"]].items())} for cs in c_shards]
+    all_bkts = assign_pending_buckets(replay_sh, scope_items, raw.decode("utf-8"))
+    return lmaps, texts, char_bounds, win_map, replay_sh, all_bkts, {p: sh["index"] for sh, bkt in zip(replay_sh, all_bkts) for p in bkt}
