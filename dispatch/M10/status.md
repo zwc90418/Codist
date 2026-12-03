@@ -3110,3 +3110,23 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 **已提交** `4c06d3d9`（WIP 未受理）。
 
 **复审已起**：`review-task-r49.md` → `astra-r49.md`（作业 `pwsh-2ede5967739a48ca`，`--timeout 3600`）。这轮**只用有界判据**：F1–F10 逐条打勾 + 收敛红线（闭集外字段只要篡改后不 `ok=True` 就不算 P1）+ 上一轮 8 条功能性反例复述 + 预算是否靠挤行达成。判 pass 需明确写出那四句结论。
+
+## 2026-12-03T18:25 astra-r49（有界判据）= fail **P0=0 / P1=4 / P2=0**，F 项 8/10，上轮 8 组反例全关
+
+**有界判据见效了**：F1–F10 中 8 条成立（F4、F8 失败），`astra-r47` 的 8 组功能性反例**逐条确认关闭**（无版本跨图选版、`bytearray` 双复制、`prior_source` 自引用、单片摘要/行区间、`index=9`/`bytes_len=0`/`covered_count=99`、答卷跨版与 `1→true` 四例、报告与收据矛盾三例、显式原文不可解析）。
+
+**剩下 4 条**
+
+| # | 事实 | 实测 |
+|---|---|---|
+| P1-1（F4） | 当前入口的 `HostBinding.prev_revs` 是 `()`，`prev_revs and srev not in prev_revs` 短路 → 声明一个未注册前版也能签发 | 签发 1 次 + 尝试读 `.raw` 1 次，最后报 `/snapshot` |
+| P1-2（F8） | 历史里程碑 `upstream_lines` 从权威 `[11]` 改成 `[1..11]`（严格递增、在文件内）仍签发 | 1 次签发 + 1 次读，返回 `missing_snapshot` 且 findings 空（**静默降级**） |
+| P1-3 | `brief` 的 `covered=0/4`、`independence.note`、`summary.inherited_count` 三处篡改 | 重放 **`ok=True`**、注册也 **`pass`** |
+| P1-4 | R49 把两组赋值合并成一行（省 3 个物理行） | diff 可直接对照确认 |
+
+**R50 已派**（`prompt-r50.md`，agy `gemini-4-neon-high`，作业 `pwsh-8c6a0a...`→`pwsh-8c6a0f4ae42448cf`）：
+P1-1 把已核版本集合传进当前入口并强制成员资格；P1-2 用“本版受信 scope + 上游快照”推导精确行集、删掉 `derive_lines=False` 捷径；
+P1-3 读后按已验证据复算 `brief` 计数 / 独立性声明与 note / `summary.inherited_count` 并精确比较，且**注册判定必须消费该结果**；
+P1-4 展开压行并以“删掉被取代的弱校验”抵账。
+
+**预算纪律升级**：本轮**净零或净减**，七个文件不许抬任何上限（`doc_receipt_binding` 399、`doc_delta` 399、`doc_materials` 398、`doc_snapshot` 393、`review_checks` 1810、`doc_review` 400、`doc_facts` 396）。全量范围里 25 行历史多语句（`doc_review` 6、`review_checks` 19，R44–R49 累积）记 **C3 债**，本轮不展开。
