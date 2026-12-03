@@ -3010,3 +3010,22 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 **已提交** `2ab9d3d6`（WIP 未受理）。
 
 **R45 已派**：`prompt-r45.md`（预算表已按当前实测更新），agy `gemini-4-neon-high`，作业 `pwsh-e16fa1927b584703`。五项目标：`_replay_upstream_lines`/`_verify_prior_node` 的二次求值、字典 reader 回灌残留、`document_receipt_inputs` 的收据兜底取 pins、`_check_prior_inputs` 的 `node is None and not findings` 缺件推断、`doc_delta` 的自报清单建字典。C-1…C-6 落 `run/r45/`。
+
+## 2026-12-03T16:50 R45（第 3 步）收敛：48/66/93 全绿；预算挣回 −30；已提交；终审已起
+
+**R45 结果**（agy `gemini-4-neon-high`，作业 `pwsh-e16fa1927b584703`，`report-r45.md` 18152 B）
+
+| 项 | 落地 |
+|---|---|
+| 二次求值 | `_replay_upstream_lines` / `_verify_prior_node` 收成一次，签发器给的清单即权威 |
+| 收据兜底取 pins | `document_receipt_inputs` 改由权威事实（同版机器块/注册/确认事件）派生一次 |
+| 缺件推断 | `_check_prior_inputs` 的 `node is None and not findings` 换成显式三态：未供前报 / 前置拒绝 / 真缺件 |
+| 自报清单建字典 | `doc_delta` 改由权威快照生成应有行后严格比较 |
+
+**行数（关键）**：`review_checks` **1814 → 1784（−30）**、`doc_materials` 375 → 391、`doc_facts` 391 → 396、其余 Δ0。`run/r45/00-before.out` 记了迁移前的求值次数（`scope_and_pins` 3 次、`upstream_excerpts` 3 次、`node_upstream` 5 次）。
+
+**我独立复跑**：`test_doc_review_run` **48 OK**（+1 新用例）、`test_m6_review` **66 OK**、五组回归 **93 OK**、`arch check` exit 0、`git diff --check` 0。
+
+**已提交** `21bca2a0`（WIP 未受理）。
+
+**终审已起**：`review-task-r45.md` → `astra-r45.md`，覆盖 `aae864a0..21bca2a0` 全量（作业 `pwsh-fedae97de8984c0e`，`--timeout 3600`）。五组：rev5 那句“不得各自决定哪些事实必须取得”是否真成立、R46 四条是否被 R45 重新打开、迁移是否等价（真缺件降级路径/合法输入误杀）、预算是否靠删除而非压行、断言有无跟着实现改。
