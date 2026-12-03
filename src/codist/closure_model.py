@@ -273,9 +273,7 @@ def _task_findings(
     task: Mapping[str, Any],
     results: Mapping[str, Any],
     findings: list[dict[str, Any]],
-    *, policy_id: str = closure_policy.CURRENT_POLICY_ID, basis: Mapping[str, Any] | None = None,
-    red_evidence: Mapping[str, Any] | None = None, consumed_red: set[tuple[str, str, str, str]] | None = None,
-    consumed_green: set[tuple[str, str]] | None = None,
+    *, policy_id: str = closure_policy.CURRENT_POLICY_ID, basis: Mapping[str, Any] | None = None, ctx: tuple[Any, ...] | None = None,
 ) -> None:
     closure_policy.resolve_policy(policy_id)
     drawing, task_id = task.get("drawing"), task.get("task")
@@ -289,6 +287,7 @@ def _task_findings(
     ids = [_text(item.get("id")) for item in evidence]
     for duplicate in sorted({value for value in ids if ids.count(value) > 1}):
         findings.append(_gap("L1", f"{label}/{duplicate}", f"证据 id 重复：{duplicate}"))
+    evaluated_reds: set[str] = set()
     for item in evidence:
         evidence_id = _text(item.get("id"))
         subject = f"{label}/{evidence_id}"
@@ -306,34 +305,31 @@ def _task_findings(
             findings.append(_gap("L1", subject, _text(result.get("actual_code"))))
         elif not _is_int(actual):
             findings.append(_gap("L1", subject, f"{subject} 未执行或执行失败（无退出码）"))
+        elif (policy_id == closure_policy.CURRENT_POLICY_ID and item.get("intent") == "red" and not _text(item.get("expect_code"))) or (expect != 0 and actual == 0):
+            evaluated_reds.add(evidence_id)
+            findings.append(gate_pairing.evaluate_red_flip(
+                policy_id, item, evidence, task=task, subject=subject, actual=actual, basis=basis, task_results=results, ctx=ctx))
         elif actual == expect:
             expected_code = _text(item.get("expect_code"))
             actual_code = _text(result.get("actual_code")) if isinstance(result, Mapping) else ""
             if expected_code and actual_code != expected_code:
-                findings.append(_gap(
-                    "L1", subject,
-                    f"{subject} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
-                    f"{expected_code!r}；REQ-75 要求码也相等"))
-        elif expect != 0 and actual == 0:
-            if policy_id == closure_policy.CURRENT_POLICY_ID:
-                findings.append(gate_pairing.pair_red_green(
-                    item, evidence, task=task, subject=subject, actual=actual, basis=basis,
-                    task_results=results, red_evidence=red_evidence, consumed_red=consumed_red,
-                    consumed_green=consumed_green, allow_legacy_unannotated=True))
-            else:
-                findings.append(closure_policy.evaluate_red_flip(
-                    policy_id, item, evidence, subject=subject, actual=actual, basis=basis, task_results=results,
-                    drawing_rev=task.get("drawing_rev"), drawing_hash=task.get("drawing_hash")))
+                findings.append(_gap("L1", subject, f"{subject} 的 stderr 首行码是 {actual_code!r}，声明 expect_code={expected_code!r}；REQ-75 要求码也相等"))
+            elif is_narrow_green(cmd, expect, expected_code) and (result.get("runner_passed") is False or (policy_id == closure_policy.CURRENT_POLICY_ID and result.get("runner_passed") is not True)):
+                findings.append(_gap("L1", subject, f"{subject} 的精确单例测试未产出有效 runner 通过摘要（拒绝 skip/空输出/多用例汇总假绿）"))
         else:
-            findings.append(_gap(
-                "L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
+            findings.append(_gap("L1", subject, f"{subject} 实际退出 {actual}，期望 {expect}"))
+    gate_pairing.check_pinned_red_refs(policy_id, task, basis, evaluated_reds, findings)
 
 
-def command_passed(result: Any, expect: Any, expect_code: Any) -> bool:
-    return (isinstance(result, Mapping) and not result.get("self_skipped")
-            and not result.get("isolation_violation") and _is_int(expect)
-            and _is_int(actual := result.get("actual_exit")) and actual == expect
-            and (expect_code is None or result.get("actual_code") == expect_code))
+def is_narrow_green(cmd: Any, expect: Any, expect_code: Any) -> bool:
+    return _is_int(expect) and expect == 0 and not _text(expect_code) and gate_pairing.narrow_assertion_key(cmd) is not None
+def command_passed(result: Any, expect: Any, expect_code: Any, *, cmd: Any = None, strict_narrow: bool = True) -> bool:
+    if not (isinstance(result, Mapping) and not result.get("self_skipped") and not result.get("isolation_violation")
+            and not result.get("timeout") and _is_int(expect) and _is_int(actual := result.get("actual_exit"))
+            and actual == expect and (not _text(expect_code) or result.get("actual_code") == _text(expect_code))):
+        return False
+    if not is_narrow_green(cmd, expect, expect_code): return True
+    return result.get("runner_passed") is True if strict_narrow else result.get("runner_passed") is not False
 
 
 def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
@@ -356,23 +352,20 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
         executed = setup_raw[index] if index < len(setup_raw) else None
         executed = executed if isinstance(executed, Mapping) else None
         actual = executed.get("actual_exit") if executed is not None else None
-        ok = _is_int(actual) and actual == 0
+        ok = command_passed(executed, 0, None, cmd=cmd)
         entries.append({
-            "kind": "setup", "scope": "ac", "ac": ac_id,
-            "id": f"{ac_id}/setup#{index + 1}", "cmd": cmd, "expect_exit": 0,
+            "kind": "setup", "scope": "ac", "ac": ac_id, "id": f"{ac_id}/setup#{index + 1}", "cmd": cmd, "expect_exit": 0,
             "actual_exit": actual, "executed": _is_int(actual), "ok": ok,
             "actual_code": executed.get("actual_code") if executed is not None else None,
             "output_sha256": executed.get("output_sha256") if executed is not None else None,
-            "raw_output_sha256": (executed or {}).get("raw_output_sha256"),
-            "timeout": bool((executed or {}).get("timeout")),
+            "raw_output_sha256": (executed or {}).get("raw_output_sha256"), "timeout": bool((executed or {}).get("timeout")),
         })
         if not ok:
             failed_setup = f"{ac_id}/setup#{index + 1}"
-            findings.append(_gap(
-                "L1", failed_setup,
-                f"{failed_setup} 实际退出 {actual!r}，期望 0；setup 失败，一条 case 都不执行，"
-                f"{ac_id} 不通过",
-            ))
+            reason = (f"{failed_setup} 的精确单例测试未产出有效 runner 通过摘要；setup 失败，一条 case 都不执行，{ac_id} 不通过"
+                      if _is_int(actual) and actual == 0 and not (executed or {}).get("isolation_violation")
+                      else f"{failed_setup} 实际退出 {actual!r}，期望 0；setup 失败，一条 case 都不执行，{ac_id} 不通过")
+            findings.append(_gap("L1", failed_setup, reason))
             break
 
     blocked = failed_setup is not None
@@ -388,38 +381,20 @@ def case_results(ac: Mapping[str, Any], result: Any) -> dict[str, Any]:
         ran = _is_int(actual)
         violation = bool(executed.get("isolation_violation"))
         expected_code = _text(case.get("expect_code"))
-        ok = not blocked and command_passed(executed, expect, expected_code or None)
+        ok = not blocked and command_passed(executed, expect, expected_code or None, cmd=cmd)
         entries.append({
-            "kind": "case", "scope": "ac", "ac": ac_id, "id": label, "cmd": cmd,
-            "expect_exit": expect, "expect_code": case.get("expect_code"),
-            "actual_exit": actual, "actual_code": executed.get("actual_code"),
-            "executed": (not blocked) and ran, "ok": ok,
-            "output_sha256": executed.get("output_sha256"),
-            "raw_output_sha256": executed.get("raw_output_sha256"), "timeout": bool(executed.get("timeout")),
+            "kind": "case", "scope": "ac", "ac": ac_id, "id": label, "cmd": cmd, "expect_exit": expect, "expect_code": case.get("expect_code"),
+            "actual_exit": actual, "actual_code": executed.get("actual_code"), "executed": (not blocked) and ran, "ok": ok,
+            "output_sha256": executed.get("output_sha256"), "raw_output_sha256": executed.get("raw_output_sha256"), "timeout": bool(executed.get("timeout")),
         })
-        if not case.get("expect_code"):
-            entries[-1]["code_undeclared"] = True
-        if blocked:
-            unexecuted.append(name)
-            continue
-        if not _is_int(expect):
-            findings.append(_gap(
-                "L1", label, f"{label} 的 expect_exit 不是整数，无法判定；{ac_id} 不通过"))
-        elif not _is_int(actual):
-            findings.append(_gap(
-                "L1", label,
-                f"case {name} 未执行或结果缺失（无退出码）；{ac_id} 不通过，不得默认算过"))
-        elif violation:
-            findings.append(_gap("L1", label, actual_code))
-        elif actual != expect:
-            findings.append(_gap(
-                "L1", label,
-                f"case {name} 实际退出 {actual}，期望 {expect}；{ac_id} 不通过"))
-        elif expected_code and actual_code != expected_code:
-            findings.append(_gap(
-                "L1", label,
-                f"case {name} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
-                f"{expected_code!r}；{ac_id} 不通过"))
+        if not case.get("expect_code"): entries[-1]["code_undeclared"] = True
+        if blocked: unexecuted.append(name); continue
+        if not _is_int(expect): findings.append(_gap("L1", label, f"{label} 的 expect_exit 不是整数，无法判定；{ac_id} 不通过"))
+        elif not _is_int(actual): findings.append(_gap("L1", label, f"case {name} 未执行或结果缺失（无退出码）；{ac_id} 不通过，不得默认算过"))
+        elif violation: findings.append(_gap("L1", label, actual_code))
+        elif actual != expect: findings.append(_gap("L1", label, f"case {name} 实际退出 {actual}，期望 {expect}；{ac_id} 不通过"))
+        elif expected_code and actual_code != expected_code: findings.append(_gap("L1", label, f"case {name} 的 stderr 首行码是 {actual_code!r}，声明 expect_code={expected_code!r}；{ac_id} 不通过"))
+        elif not ok: findings.append(_gap("L1", label, f"case {name} 的精确单例测试未产出有效 runner 通过摘要（拒绝 skip/空输出/缺字段假绿）；{ac_id} 不通过"))
 
     if blocked:
         findings.append(_gap(
@@ -710,10 +685,9 @@ def _ac_findings(
             expected_code = _text(ac.get("expect_code"))
             actual_code = _text(result.get("actual_code")) if isinstance(result, Mapping) else ""
             if expected_code and actual_code != expected_code:
-                findings.append(_gap(
-                    "L1", ac_id,
-                    f"{ac_id} 的 stderr 首行码是 {actual_code!r}，声明 expect_code="
-                    f"{expected_code!r}；REQ-75 要求码也相等"))
+                findings.append(_gap("L1", ac_id, f"{ac_id} 的 stderr 首行码是 {actual_code!r}，声明 expect_code={expected_code!r}；REQ-75 要求码也相等"))
+            elif is_narrow_green(cmd, expect, expected_code) and result.get("runner_passed") is not True:
+                findings.append(_gap("L1", ac_id, f"{ac_id} 的精确单例测试未产出有效 runner 通过摘要（拒绝 skip/空输出/多用例假绿）"))
     elif kind == "manual":
         if ac.get("manual_status") != "verified":
             findings.append(_gap(
@@ -745,15 +719,12 @@ def l1_closure(
     ac_results = results.get("acs") if isinstance(results, Mapping) else {}
     task_results = task_results if isinstance(task_results, Mapping) else {}
     ac_results = ac_results if isinstance(ac_results, Mapping) else {}
-    red_evidence = results.get("red_evidence") if isinstance(results, Mapping) and isinstance(results.get("red_evidence"), Mapping) else None
-    consumed_red, consumed_green = set(), set()
+    ctx = (results.get("red_evidence") if isinstance(results, Mapping) and isinstance(results.get("red_evidence"), Mapping) else None, set(), set(), gate_pairing.collect_red_exec_ids(_items(inputs.get("tasks")), task_results))
     for task in _items(inputs.get("tasks")):
         if isinstance(task, Mapping):
             key = f"{_text(task.get('drawing'))}/{_text(task.get('task'))}"
-            _task_findings(task, task_results, findings,
-                           policy_id=(task_policies or {}).get(key, policy_id),
-                           basis=(task_bases or {}).get(key), red_evidence=red_evidence,
-                           consumed_red=consumed_red, consumed_green=consumed_green)
+            _task_findings(task, task_results, findings, policy_id=(task_policies or {}).get(key, policy_id),
+                           basis=(task_bases or {}).get(key), ctx=ctx)
     for ac in _items(inputs.get("acs")):
         if isinstance(ac, Mapping):
             _ac_findings(ac, ac_results, findings)
@@ -793,6 +764,7 @@ def evidence_entries(
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
             for flag in ("self_skipped", "isolation_violation"):
                 if result.get(flag): entry[flag] = True
+            if "runner_passed" in result: entry["runner_passed"] = result.get("runner_passed")
             if key in flipped:
                 entry["red_control_flipped"] = True
                 entry["pair_id"] = flipped[key].get("pair_id")
@@ -830,6 +802,7 @@ def evidence_entries(
                 entry["isolation_reason"] = "会改写真账本/生成物；在仓库副本上复跑"
             for flag in ("self_skipped", "isolation_violation"):
                 if result.get(flag): entry[flag] = True
+            if "runner_passed" in result: entry["runner_passed"] = result.get("runner_passed")
             entries.append(entry)
         elif ac.get("kind") == "file":
             result = (ac_results or {}).get(ac_id) or {}
@@ -897,12 +870,12 @@ def summary_entries(entries: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]
 
 def finding_hash(item: Mapping[str, Any]) -> str:
     return sha256_hex(canonical_bytes({k: item.get(k) for k in ("level", "code", "subject", "detail")}))
-def _is_verified_entry(entry: Mapping[str, Any]) -> bool:
+def _is_verified_entry(entry: Mapping[str, Any], *, strict_narrow: bool = True) -> bool:
     kind = entry.get("kind")
     if kind in ("deferred", "evidence_waiver", "ratchet_exception", "gate_adjudication") or entry.get("self_skipped") or entry.get("isolation_violation"): return False
     if kind in ("setup", "case"): return entry.get("ok") is True and entry.get("executed") is True
     if kind in ("file", "manual"): return entry.get("actual") is True
-    return kind == "command" and command_passed(entry, entry.get("expect_exit"), entry.get("expect_code") or None)
+    return kind == "command" and command_passed(entry, entry.get("expect_exit"), entry.get("expect_code") or None, cmd=entry.get("cmd"), strict_narrow=strict_narrow)
 def r1_exceptions(tables: Mapping[str, Any]) -> list[dict[str, Any]]:
     rows = [{"kind": "ratchet_exception", "table": "arch/ratchet.json", "subject": k, "owner": r.get("owner"), "due": r.get("due")}
             for k, r in sorted((tables["ratchet"]["rows"] or {}).items()) if isinstance(r, Mapping) and "due" in r]
@@ -914,8 +887,10 @@ def format_three_columns(cols: Mapping[str, Any]) -> list[str]:
             + [f"- [性质豁免] {w.get('finding_code')} ({(w.get('finding') or {}).get('subject')}) review={w.get('review_id')} by={w.get('decision_by')} auth_seq={w.get('authorization_seq')} waiver_seq={w.get('waiver_seq')}" for w in cols.get("waived") or ()]
             + [f"- [R1 例外] {r.get('table')} {r.get('subject')} owner={r.get('owner')} due={r.get('due')}" for r in cols.get("ratchet_exceptions") or ()])
 def three_column_report(summary: Sequence[Mapping[str, Any]], waived: Sequence[Mapping[str, Any]],
-                        ratchet_exceptions: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    verified = [dict(entry) for entry in summary if _is_verified_entry(entry)]
+                        ratchet_exceptions: Sequence[Mapping[str, Any]], *,
+                        full_entries: Sequence[Mapping[str, Any]] | None = None) -> dict[str, Any]:
+    verified = ([dict(row) for raw, row in zip(full_entries, summary, strict=True) if _is_verified_entry(raw, strict_narrow=True)]
+                if full_entries is not None else [dict(entry) for entry in summary if _is_verified_entry(entry, strict_narrow=False)])
     w_list, r_list = [dict(item) for item in waived], [dict(item) for item in ratchet_exceptions]
     return {"verified": verified, "waived": w_list, "ratchet_exceptions": r_list,
             "counts": {"verified": len(verified), "waived": len(w_list), "ratchet_exceptions": len(r_list)}}

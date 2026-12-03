@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import errno, json, os, secrets, time, uuid
+import errno, hashlib, json, os, secrets, time, uuid
 from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from collections.abc import Iterator, Mapping, Sequence
@@ -26,13 +26,10 @@ _LOCK_RETRY_DELAYS = (0.05, 0.10, 0.20)
 _host_waiver: ContextVar[tuple[Path, str, waiver_receipt_model.HostRun] | None] = ContextVar("host_waiver", default=None)
 def _approve_provisional(root: Path, obj: dict, payload: dict, events: list[dict]) -> None:
     registration = effective_arch_registration(events, obj.get("id"))
-    try:
-        layers, module_layers = ratchet_inputs.provisional_arch_inputs(root, obj, registration)
-    except (OSError, ValueError, TypeError, KeyError) as exc:
-        raise PayloadSchemaError(f"{ARCH_MODULE_PROVISIONAL}: {exc}", code="E_LEDGER_SCHEMA") from exc
+    try: layers, module_layers = ratchet_inputs.provisional_arch_inputs(root, obj, registration)
+    except (OSError, ValueError, TypeError, KeyError) as exc: raise PayloadSchemaError(f"{ARCH_MODULE_PROVISIONAL}: {exc}", code="E_LEDGER_SCHEMA") from exc
     module_layers.update(provisional_module_layers(events, registration))
-    issues = provisional_layer_violations(payload["module"], payload["layer"], layers=layers, module_layers=module_layers)
-    if issues:
+    if issues := provisional_layer_violations(payload["module"], payload["layer"], layers=layers, module_layers=module_layers):
         raise PayloadSchemaError(f"{ARCH_MODULE_PROVISIONAL}: {'; '.join(issues)}", code="E_LEDGER_SCHEMA")
 
 def _approve_ratchet(root: Path, event: dict, events: list[dict]) -> None:
@@ -49,19 +46,16 @@ def _approve_ratchet(root: Path, event: dict, events: list[dict]) -> None:
         issue = f"single grant {payload['grant_seq']} already has an allocation"
     if issue is not None:
         raise PayloadSchemaError(f"{RATCHET_ALLOCATED}: {issue}", code="E_LEDGER_SCHEMA")
-    try:
-        limit = ratchet_inputs.effective_line_limit(root, events=events)
-    except (OSError, LedgerError, ValueError) as exc:
-        raise PayloadSchemaError(f"{RATCHET_ALLOCATED}: {exc}", code="E_LEDGER_SCHEMA") from exc
+    try: limit = ratchet_inputs.effective_line_limit(root, events=events)
+    except (OSError, LedgerError, ValueError) as exc: raise PayloadSchemaError(f"{RATCHET_ALLOCATED}: {exc}", code="E_LEDGER_SCHEMA") from exc
     if payload["limit"] != limit:
-        raise PayloadSchemaError(f"{RATCHET_ALLOCATED}: limit {payload['limit']} != configured arch.line_limit {limit}",
-                                 code="E_LEDGER_SCHEMA")
+        raise PayloadSchemaError(f"{RATCHET_ALLOCATED}: limit {payload['limit']} != configured arch.line_limit {limit}", code="E_LEDGER_SCHEMA")
 
 def _waiver_input_bytes(root: Path, path: str) -> bytes | None:
     try: target = ratchet_inputs.checked_path(root, path); return target.read_bytes() if target.is_file() else None
     except (OSError, ValueError): return None
 def _waiver_tree(root: Path, events: Sequence[Mapping[str, Any]] = (), *, waiver: bool = True, copy_to: Path | None = None) -> dict[str, str]:
-    base, extra, files, temps, fold = root.resolve(), waiver_snapshot.review_report_paths(events) if waiver else frozenset(), {}, set(), os.name == "nt"
+    base, extra, files, temps, fold = root.resolve(), waiver_snapshot.review_report_paths(events) if waiver else frozenset(), {}, {"docs/closure/replay-basis/"}, os.name == "nt"
     for val in (os.environ.get(v) for v in ("TEMP", "TMP", "TMPDIR")):
         try:
             if val and (tp := Path(val).resolve()).is_dir() and (rel := tp.relative_to(base).as_posix()) != ".": temps.add(rel + "/")
@@ -74,8 +68,13 @@ def _waiver_tree(root: Path, events: Sequence[Mapping[str, Any]] = (), *, waiver
         for n in sorted(names):
             child, rel = d / n, rel_d + n
             if child.is_symlink() or not child.is_file() or waiver_snapshot.is_excluded(rel, is_dir=False, extra_excluded=extra, skip_projections=waiver, temp_prefixes=tpref, fold_case=fold): continue
-            raw = child.read_bytes(); files[rel] = sha256_hex(raw)
-            if copy_to is not None: t = copy_to / rel; t.parent.mkdir(parents=True, exist_ok=True); t.write_bytes(raw)
+            h, dst = hashlib.sha256(), (copy_to / rel) if copy_to is not None else None
+            if dst is not None: dst.parent.mkdir(parents=True, exist_ok=True)
+            with child.open("rb") as src, (dst.open("wb") if dst is not None else nullcontext()) as out:
+                while chunk := src.read(65536):
+                    h.update(chunk)
+                    if out is not None: out.write(chunk)
+            files[rel] = h.hexdigest()
     return files
 def _approve_waiver(root: Path, event: dict, events: list[dict]) -> None:
     bound = _host_waiver.get(); _host_waiver.set(None)
@@ -88,12 +87,12 @@ def _approve_waiver(root: Path, event: dict, events: list[dict]) -> None:
     except OSError as exc: raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: 无法完整遍历工作树：{exc}", code="E_LEDGER_SCHEMA") from exc
     rev_path, final_at = evidence_waiver.review_report_path(events, event["payload"]), utc_now_ms()
     final_day = fm.date().isoformat() if (fm := evidence_waiver._iso_moment(final_at)) else ""
-    if (not isinstance(receipt, dict) or not bound[2].matches(live, smap) or any(src not in live for src in smap.values())
+    if (not isinstance(receipt, dict) or receipt.get("schema") != evidence_waiver.RERUN_SCHEMA or not bound[2].matches(live, smap) or any(src not in live for src in smap.values())
             or (bound[2].eval_day and bound[2].eval_day != final_day)
             or not waiver_snapshot.same_snapshot(waiver_snapshot.identity_digest(live, smap), receipt.get("snapshot_digest"))):
         raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: 提交输入已漂移或快照摘要与收据不符", code="E_LEDGER_SCHEMA")
     if issue := evidence_waiver.decide(events, event["payload"], at=event["at"], check_at=final_at, actor_id=event["actor"].get("id"), envelope_object=event["object"],
-                                       review_raw=_waiver_input_bytes(root, rev_path) if rev_path else None, rerun=receipt, waiver_seq=event["seq"], require_rerun=True, require_registered=False):
+                                       review_raw=_waiver_input_bytes(root, rev_path) if rev_path else None, rerun=receipt, waiver_seq=event["seq"], require_rerun=True, require_registered=False, allow_legacy_rerun=False):
         raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: {issue[1]}", code=issue[0])
 def utc_now_ms() -> str:
     instant = clock.utc_now()

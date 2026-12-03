@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import (
-    alignment, arch_impact, arch_model, arch_schema, checklist, clock, closure_model, closure_policy, debt_due,
+    alignment, arch_impact, arch_model, arch_schema, checklist, clock, closure_model, closure_policy, closure_red_receipt, debt_due,
     drawing_parse, drawing_prd, drawing_schema, evidence_waiver, gate_adjudication, gate_pairing, ledger_core, ledger_codes, ledger_shapes, ledger_store, ownership,
     plan_inputs, prd_consistency, ratchet_inputs, review_debt, run_debt, teaching, test_isolation,
-    waiver_manifest, waiver_receipt_model, waiver_snapshot, worker_receipt,
+    waiver_manifest, waiver_receipt_model, waiver_snapshot,
 )
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .drawing_codes import DRAWING_CODES
@@ -189,83 +189,24 @@ def _scope(plan: Mapping[str, Any], milestone: str) -> list[str]:
     return reqs
 
 
-def _l1_inputs(
-    root: Path, milestone: str, prd: Mapping[str, Any],
-    blocks: Sequence[Mapping[str, Any]], deferred: Mapping[str, Any],
-    req_ids: Sequence[str], *, today: date,
-) -> dict[str, Any]:
-    tasks: list[dict[str, Any]] = []
-    for block in blocks:
-        if block.get("milestone") != milestone:
-            continue
-        block_hash = drawing_schema.drawing_hash(block)
-        for task in block.get("tasks") or []:
-            if not isinstance(task, Mapping):
-                continue
-            steps: dict[str, tuple[Mapping[str, Any], Any]] = {}
-            duplicates: list[str] = []
-            for step in task.get("steps") or []:
-                run = step.get("run") if isinstance(step, Mapping) else None
-                if not isinstance(run, Mapping) or not isinstance(run.get("id"), str): continue
-                if run["id"] in steps: duplicates.append(run["id"])
-                steps[run["id"]] = (run, step.get("intent"))
-            done = task.get("done_when") if isinstance(task.get("done_when"), Mapping) else {}
-            evidence = [
-                {"id": eid, "cmd": run.get("cmd") if run else None, "expect_exit": run.get("expect_exit") if run else None,
-                 "expect_code": run.get("expect_code") if run else None, "intent": intent}
-                for eid in (done.get("evidence") or []) if isinstance(eid, str)
-                for run, intent in (steps.get(eid, (None, None)),)
-            ]
-            tasks.append({"drawing": block.get("drawing_id"), "drawing_rev": block.get("revision"),
-                          "drawing_hash": block_hash, "schema": block.get("schema"), "task": task.get("task_id"),
-                          "evidence": evidence, "duplicate_step_ids": sorted(set(duplicates))})
-    tasks.sort(key=lambda item: (str(item["drawing"]), str(item["task"])))
-    prd_acs = {item.get("ac_id"): item for item in prd.get("acceptance") or []
-               if isinstance(item, Mapping) and isinstance(item.get("ac_id"), str)}
-    deferred_acs = closure_model.deferred_index(deferred, "ac_deferred", "ac_id")
-    acs: list[dict[str, Any]] = []
+def _l1_inputs(root: Path, milestone: str, prd: Mapping[str, Any], blocks: Sequence[Mapping[str, Any]],
+               deferred: Mapping[str, Any], req_ids: Sequence[str], *, today: date) -> dict[str, Any]:
+    tasks = gate_pairing.project_l1_tasks(blocks, milestone, drawing_schema.drawing_hash)
+    prd_acs = {i.get("ac_id"): i for i in prd.get("acceptance") or () if isinstance(i, Mapping) and isinstance(i.get("ac_id"), str)}
+    deferred_acs, acs = closure_model.deferred_index(deferred, "ac_deferred", "ac_id"), []
     for ac_id in closure_model.milestone_acs(prd, req_ids)[1]:
-        verify = (node := prd_acs.get(ac_id) or {}).get("verify")
-        verify = verify if isinstance(verify, Mapping) else {}
+        verify = v if isinstance(v := (prd_acs.get(ac_id) or {}).get("verify"), Mapping) else {}
         entry = deferred_acs.get(ac_id)
         item: dict[str, Any] = {"ac_id": ac_id, "kind": verify.get("kind"), "deferred": entry is not None}
         if entry is not None: item.update({k: entry.get(k) for k in ("owner", "due_milestone", "destination")})
         elif item["kind"] == "command": item.update({k: verify.get(k) for k in ("cmd", "expect_exit", "expect_code")})
         elif item["kind"] == "cases":
-            setup, cases = verify.get("setup"), verify.get("cases")
-            item["setup"] = [s for s in setup if isinstance(s, str)] if isinstance(setup, list) else []
-            item["cases"] = [{k: c.get(k) for k in ("id", "cmd", "expect_exit", "expect_code")} for c in (cases if isinstance(cases, list) else []) if isinstance(c, Mapping)]
+            item["setup"] = [s for s in (verify.get("setup") or ()) if isinstance(s, str)] if isinstance(verify.get("setup"), list) else []
+            item["cases"] = [{k: c.get(k) for k in ("id", "cmd", "expect_exit", "expect_code")} for c in (verify.get("cases") if isinstance(verify.get("cases"), list) else ()) if isinstance(c, Mapping)]
         elif item["kind"] == "manual": item["manual_status"] = checklist.manual_status(root, ac_id, milestone, today=today)
         elif item["kind"] == "file": item.update({"path": verify.get("path"), "contains": verify.get("contains")})
         acs.append(item)
     return {"milestone": milestone, "tasks": tasks, "acs": acs}
-
-
-def _read_bounded(root: Path, rel: str, limit: int = 65536) -> bytes:
-    path = ratchet_inputs.checked_path(root, rel)
-    if not path.is_file() or path.stat().st_size > limit: raise ValueError(f"unsafe or oversized path: {rel}")
-    return path.read_bytes()
-
-
-def _collect_red_evidence(root: Path, inputs: Mapping[str, Any], events: Sequence[Mapping[str, Any]], bases: Mapping[str, Mapping[str, Any] | None]) -> dict[str, dict[str, Any]]:
-    out, reader = {}, lambda rel, limit=65536: _read_bounded(root, rel, limit)
-    for task in inputs.get("tasks") or ():
-        if not (reds := gate_pairing.red_items_of(task)): continue
-        target = f"{task.get('drawing')}/{task.get('task')}"; rels, req_did = gate_pairing.receipt_candidates(events, target, bases.get(target))
-        receipt = None
-        for rel in rels:
-            try: parsed = json.loads(_read_bounded(root, rel, 1048576))
-            except (OSError, ValueError): continue
-            if isinstance(parsed, Mapping): receipt = parsed; break
-        if receipt is None: continue
-        rsha, rdid = content_hash(receipt), gate_pairing.resolved_dispatch_id(receipt, req_did, bases.get(target), target)
-        for item in reds:
-            for rg in gate_pairing.receipt_gate_candidates(receipt, item):
-                try: verified, err = worker_receipt._verify_red_evidence(root, target, item, f"dispatch/{target}/code-bundle.json", rg, read=reader)
-                except (OSError, ValueError, KeyError, TypeError): continue
-                if verified is not None and err is None: out[f"{target}/{item['id']}"] = gate_pairing.red_evidence_record(task=task, item=item, dispatch_id=rdid, receipt_sha256=rsha, actual_exit=rg["exit_code"], output_sha256=verified[1], evidence_path=verified[0]); break
-    return out
-
 
 def _argv(cmd: Any) -> list[str] | None:
     if not isinstance(cmd, str) or not cmd.strip():
@@ -601,14 +542,15 @@ def _output_shas(stdout: bytes, stderr: bytes, root: Path) -> tuple[str, str]:
     return sha256_hex(stable.encode("utf-8")), sha256_hex(content.encode("utf-8"))
 
 
-def _command_receipt(out, err, root, actual_exit, isolated, *, guarded=False):
+def _command_receipt(out, err, root, actual_exit, isolated, *, guarded=False, cmd=None, exec_id=None):
     out.seek(0); err.seek(0)
     stdout, stderr = out.read(), err.read()
     stable, content = _output_shas(stdout, stderr, root)
     violation = actual_exit == test_isolation.DENIED_EXIT and (guarded or b"E_TEST_ISOLATION: fixed inputs" in stderr)
-    return {"actual_exit": actual_exit, "isolated": isolated, "timeout": actual_exit is None,
+    return {"actual_exit": actual_exit, "isolated": isolated, "timeout": actual_exit is None, "exec_id": exec_id,
             "output_sha256": stable, "content_sha256": content, "isolation_violation": violation,
             "assertions_compromised": evidence_waiver.output_compromised(stdout, stderr),
+            "runner_passed": gate_pairing.runner_output_passed(cmd, stdout, stderr),
             "actual_code": test_isolation.DENIED if violation else _stderr_code(stderr),
             "raw_output_sha256": sha256_hex(len(stdout).to_bytes(8, "big") + stdout + stderr)}
 
@@ -632,6 +574,8 @@ ws_dirs = (*((root / p).resolve() for p in _raw_ws if p.endswith('/')), scratch)
 ws_files = tuple((root / p).resolve() for p in _raw_ws if not p.endswith('/'))
 locked = tuple((root / p).resolve() for p in json.loads(os.environ.get('CODIST_WAIVER_LOCKED', '[]')))
 sys.path.insert(0, str(root / 'src'))
+if (root / 'tests').is_dir() and not (root / 'tests/__init__.py').exists():
+    import types; _t = types.ModuleType('tests'); _t.__path__ = [str(root / 'tests')]; sys.modules['tests'] = _t
 _WR = ('os.remove', 'os.unlink', 'os.rename', 'os.replace', 'os.truncate', 'os.rmdir', 'os.mkdir', 'os.link', 'os.symlink')
 def _in(p, bases): return any(p == b or p.is_relative_to(b) for b in bases)
 def _can_write(p): return _in(p, ws_dirs) or any(p == f for f in ws_files)
@@ -707,9 +651,10 @@ def _run_command(item: Mapping[str, Any], root: Path, state: dict[str, Any],
                 command = [sys.executable, *flags, "-c", _FIXED_PYTHON, *entry]
             done = subprocess.run(command, cwd=str(run_root), env=env, stdout=out, stderr=err,
                                   timeout=_evidence_timeout(argv), check=False)
-            result = _command_receipt(out, err, run_root, done.returncode, isolated, guarded=guarded)
+            state["exec_seq"] = state.get("exec_seq", 0) + 1
+            result = _command_receipt(out, err, run_root, done.returncode, isolated, guarded=guarded, cmd=cmd, exec_id=f"exec:{state['exec_seq']}")
         except subprocess.TimeoutExpired:
-            result = _command_receipt(out, err, run_root, None, isolated)
+            result = _command_receipt(out, err, run_root, None, isolated, cmd=cmd)
         except OSError as exc:
             result = {"actual_exit": None, "output_sha256": None, "content_sha256": None,
                       "isolated": isolated, "error": str(exc), "actual_code": None}
@@ -739,7 +684,7 @@ def _run_cases(ac: Mapping[str, Any], root: Path, state: dict[str, Any]) -> dict
         result = _run_command({"cmd": cmd}, root, state)
         if check is not None: check()
         setup_results.append({"cmd": cmd, **result})
-        if result.get("actual_exit") != 0: blocked = True; break
+        if not closure_model.command_passed(result, 0, None, cmd=cmd): blocked = True; break
     case_results: dict[str, dict[str, Any]] = {}
     if not blocked:
         for case in ac.get("cases") or []:
@@ -756,7 +701,7 @@ def _run_evidence(inputs: Mapping[str, Any], root: Path, *, source_root: Path | 
     try:
         for task in inputs["tasks"]:
             for item in task["evidence"]:
-                results["tasks"][f"{task['drawing']}/{task['task']}/{item['id']}"] = _run_command(item, root, state, cache)
+                results["tasks"][f"{task['drawing']}/{task['task']}/{item['id']}"] = _run_command(item, root, state, None if gate_pairing.needs_fresh_green_run(task, item) else cache)
                 if check_identity is not None: check_identity()
         for ac in inputs["acs"]:
             if ac["deferred"]: continue
@@ -880,14 +825,14 @@ def _ac_passed(ac_node: Mapping[str, Any], res: Mapping[str, Any] | None, *, roo
     if not isinstance(res, Mapping) or res.get("self_skipped"):
         return False
     if kind == "command":
-        return closure_model.command_passed(res, v.get("expect_exit"), v.get("expect_code"))
+        return closure_model.command_passed(res, v.get("expect_exit"), v.get("expect_code"), cmd=v.get("cmd"))
     if kind == "file":
         return res.get("actual") is True
     cmap, cases = res.get("cases"), v.get("cases")
     return (kind == "cases" and not res.get("setup_failed") and isinstance(cmap, Mapping)
             and isinstance(cases, list) and bool(cases) and all(
                 isinstance(case, Mapping) and isinstance(case_id := case.get("id"), str)
-                and closure_model.command_passed(cmap.get(case_id), case.get("expect_exit"), case.get("expect_code")) for case in cases))
+                and closure_model.command_passed(cmap.get(case_id), case.get("expect_exit"), case.get("expect_code"), cmd=case.get("cmd")) for case in cases))
 
 
 def _retire_predicate_gap(base: Path, subj: str, block: Mapping[str, Any], item: Mapping[str, Any], prd: Mapping[str, Any], traces: Mapping[str, Any], prev_cache: dict[tuple[Any, Any], Any], events: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
@@ -1161,12 +1106,14 @@ def _stage_git_view(root: Path, staged: Path) -> Path | None:
     except (OSError, subprocess.SubprocessError):
         _unprotect_git_view(dst); raise
     return dst
+def _closure_tree(root: Path, *, copy_to: Path | None = None) -> dict[str, str]:
+    return ledger_store._waiver_tree(root, waiver=False, copy_to=copy_to)
 def _collect(root: Path, milestone: str, *, today: date, strict: bool = True, now: str | None = None, check_at: str | None = None) -> dict[str, Any]:
     root, events = root.resolve(), _events(root.resolve())
     with tempfile.TemporaryDirectory(prefix="codist-close-input-") as directory:
         staged = Path(directory).resolve() / "tree"; staged.mkdir()
         try:  # staged 镜像源树 run/ 空目录（不复制内容、不进输入身份），否则"run/ 必须存在"的卫生判据在收口环境不可判。
-            before_files = ledger_store._waiver_tree(root, waiver=False, copy_to=staged)
+            before_files = _closure_tree(root, copy_to=staged)
             if not (run_dir := root / "run").is_symlink() and not run_dir.is_junction() and run_dir.is_dir(): (staged / "run").mkdir(parents=True, exist_ok=True)
         except OSError as exc: raise InputError("E_HEAD_MISMATCH", f"无法完整遍历收口工作树：{exc}") from exc
         for p in sorted((root / "ledger").rglob("*.jsonl")) + ([root / "ledger/HEAD.json"] if (root / "ledger/HEAD.json").is_file() else []):
@@ -1182,10 +1129,10 @@ def _collect(root: Path, milestone: str, *, today: date, strict: bool = True, no
             def check_id() -> None:
                 if mutated[0]: return
                 try:
-                    if waiver_snapshot.diff(before_files, ledger_store._waiver_tree(staged, waiver=False), ws, fold_case=fold): mutated[0] = True
+                    if waiver_snapshot.diff(before_files, _closure_tree(staged), ws, fold_case=fold): mutated[0] = True
                 except OSError: mutated[0] = True
             data = _collect_fixed(staged, root, events, milestone, today=today, strict=strict, now=now, check_at=check_at, check_identity=check_id)
-            try: drifted = bool(waiver_snapshot.diff(before_files, ledger_store._waiver_tree(staged, waiver=False), ws, fold_case=fold))
+            try: drifted = bool(waiver_snapshot.diff(before_files, _closure_tree(staged), ws, fold_case=fold))
             except OSError as exc: raise InputError("E_HEAD_MISMATCH", f"收口复扫工作树失败：{exc}") from exc
             if mutated[0] or drifted: raise InputError("E_HEAD_MISMATCH", "证据命令改写了已固定的收口输入")
         finally:
@@ -1201,8 +1148,8 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
     inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids, today=today)
     results = _run_evidence(inputs, root, source_root=original, check_identity=check_identity)
     task_bases = closure_policy.extract_task_bases(events)
-    results["red_evidence"] = _collect_red_evidence(original, inputs, events, task_bases)
-    l1_gaps = (unreachable_gaps := closure_model.unreachable_ac_gaps(unreachable)) + closure_model.l1_closure(inputs, results, task_bases=task_bases)
+    results["red_evidence"], red_timing_map = closure_red_receipt.collect_red_evidence(original, inputs, events, task_bases)
+    l1_gaps = (unreachable_gaps := closure_model.unreachable_ac_gaps(unreachable)) + closure_model.l1_closure(inputs, results, task_policies=gate_pairing.l1_task_policies(inputs, task_bases), task_bases=task_bases)
     l1_green = not any(item.get("gap") for item in l1_gaps)
     findings = l0 + l1_gaps + teaching.closure_gaps(root, milestone, now=now) + check_debt_tables(root, milestone, events=events, today=today)
     findings.extend(check_align_retires(root, milestone, prd, blocks, results["acs"], events=events, strict=strict,
@@ -1222,7 +1169,7 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
     self_skipped = sorted(k for group in ("tasks", "acs") for k, v in results[group].items() if isinstance(v, Mapping) and v.get("self_skipped"))
     entries = closure_model.evidence_entries(inputs, results, deferred, findings)
     base_summary = [portable(row) for row in closure_model.summary_entries(entries)]
-    columns = closure_model.three_column_report(base_summary, waived, closure_model.r1_exceptions(plan_inputs.load_debt_tables(root)))
+    columns = closure_model.three_column_report(base_summary, waived, closure_model.r1_exceptions(plan_inputs.load_debt_tables(root)), full_entries=entries)
     policy_columns = closure_policy.evaluate_two_columns(inputs, results, task_bases=task_bases, evaluate_l1=closure_model.l1_closure, extra_l1_findings=unreachable_gaps, normalize=portable)
     summary = [portable(row) for row in closure_model.decision_summary(base_summary, columns, adjudicated)]
     return {
@@ -1231,6 +1178,7 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
         "entries": entries, "summary": summary, "digest": closure_model.evidence_digest(summary, findings),
         "legacy_digest": closure_model.legacy_evidence_digest(entries),
         "ledger_head": (events[-1]["seq"], events[-1]["hash"]) if events else (0, ledger_core.ZERO_HASH),
+        "red_timing": [red_timing_map[s] for s in sorted({f["subject"] for f in findings if f.get("red_control_flipped")}) if s in red_timing_map],
         "reruns": reruns,
         "event": _closed_event(events, milestone), "previous": previous,
         "deferred": deferred,
@@ -1447,9 +1395,9 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str | Non
             with ledger.locked():
                 locked_events = ledger.verified_events()
                 head = (locked_events[-1]["seq"], locked_events[-1]["hash"]) if locked_events else (0, ledger_core.ZERO_HASH)
-                try: live_snap = waiver_snapshot.identity_digest(ledger_store._waiver_tree(root, waiver=False))
+                try: live_snap = waiver_snapshot.identity_digest(_closure_tree(root))
                 except OSError: return 2
-                if head != data["ledger_head"] or not waiver_snapshot.same_snapshot(live_snap, data["input_snapshot"]): continue
+                if head != data["ledger_head"] or not waiver_snapshot.same_snapshot(live_snap, data["input_snapshot"]) or not closure_red_receipt.verify_red_timing(root, data.get("red_timing") or ()): continue
                 committed_at = now or ledger_store.utc_now_ms()
                 commit_day = arch_impact.verdict_day(committed_at, None) if now is None else arch_impact.clock_arg(committed_at).date()
                 if commit_day != today or evidence_waiver._iso_moment(committed_at).date() != evidence_waiver._iso_moment(collected_at).date(): continue

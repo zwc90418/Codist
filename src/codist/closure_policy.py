@@ -14,11 +14,11 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from types import MappingProxyType
 from typing import Any
 
+from . import gate_pairing_core
 from .flow_model import FIELD_OUT_OF_RANGE
 
-LEGACY_POLICY_ID, CURRENT_POLICY_ID = "legacy@1", "gate-consistency@2"
-POLICY_IDS: frozenset[str] = frozenset({LEGACY_POLICY_ID, CURRENT_POLICY_ID})
-BASIS_KEYS: frozenset[str] = frozenset({"policy_id", "drawing_rev", "drawing_hash", "dispatch_id", "receipt_sha256", "red_refs"})
+LEGACY_POLICY_ID, CURRENT_POLICY_ID = gate_pairing_core.LEGACY_POLICY_ID, gate_pairing_core.CURRENT_POLICY_ID
+POLICY_IDS, BASIS_KEYS = gate_pairing_core.POLICY_IDS, gate_pairing_core.BASIS_KEYS
 E_LEDGER_SCHEMA, E_FIELD_OUT_OF_RANGE, E_MILESTONE_NOT_READY = "E_LEDGER_SCHEMA", FIELD_OUT_OF_RANGE, "E_MILESTONE_NOT_READY"
 TWO_COLUMNS_SCHEMA = "codist/policy-columns@1"
 
@@ -122,21 +122,16 @@ def extract_red_refs(task_block: Mapping[str, Any]) -> list[str]:
 
 def latest_validated_drawing(events: Iterable[Mapping[str, Any]], drawing_id: str) -> Mapping[str, Any] | None:
     """定位指定图纸的有效 ``drawing.validated``；若已激活版本缺验证事件则 fail-closed 返回 ``None``。"""
-    if not drawing_id:
-        return None
-    activated_rev: int | None = None
-    by_rev: dict[int, Mapping[str, Any]] = {}
+    if not drawing_id: return None
+    activated_rev, by_rev = None, {}
     for event in events:
-        if not isinstance(event, Mapping) or not isinstance(payload := event.get("payload"), Mapping):
-            continue
+        if not isinstance(event, Mapping) or not isinstance(payload := event.get("payload"), Mapping): continue
         etype = event.get("type")
         if etype == "drawing.activated" and isinstance(d := payload.get("drawing"), Mapping):
-            if d.get("id") == drawing_id and _is_int(d.get("rev")):
-                activated_rev = d["rev"]
+            if d.get("id") == drawing_id and _is_int(d.get("rev")): activated_rev = d["rev"]
         elif etype == "drawing.validated" and payload.get("drawing_id") == drawing_id and _is_int(rev := payload.get("revision")):
             by_rev[rev] = event
     return by_rev.get(activated_rev) if activated_rev is not None else (by_rev[max(by_rev)] if by_rev else None)
-
 
 def _verified_task_red_refs(
     drawing_block: Mapping[str, Any] | None, drawing_hash_fn: Callable[[Mapping[str, Any]], str] | None,
@@ -144,14 +139,11 @@ def _verified_task_red_refs(
 ) -> list[str]:
     if not isinstance(drawing_block, Mapping) or not callable(drawing_hash_fn):
         raise PolicyError(E_LEDGER_SCHEMA, f"缺少与已验证事件匹配的图纸正文：{drawing_id} rev{revision}")
-    if (drawing_block.get("drawing_id") != drawing_id or drawing_block.get("revision") != revision
-            or drawing_hash_fn(drawing_block) != expected_hash):
+    if drawing_block.get("drawing_id") != drawing_id or drawing_block.get("revision") != revision or drawing_hash_fn(drawing_block) != expected_hash:
         raise PolicyError(E_LEDGER_SCHEMA, f"图纸正文版本或哈希与已验证事件不匹配：{drawing_id} rev{revision}")
     task_block = next((t for t in (drawing_block.get("tasks") or ()) if isinstance(t, Mapping) and t.get("task_id") == task_id), None)
-    if task_block is None:
-        raise PolicyError(E_LEDGER_SCHEMA, f"图纸 {drawing_id} rev{revision} 中缺少任务 {task_id}")
+    if task_block is None: raise PolicyError(E_LEDGER_SCHEMA, f"图纸 {drawing_id} rev{revision} 中缺少任务 {task_id}")
     return extract_red_refs(task_block)
-
 
 def _has_drawing_lifecycle(events: Iterable[Mapping[str, Any]], drawing_id: str) -> bool:
     return bool(drawing_id) and any(
@@ -197,23 +189,15 @@ def resolve_acceptance_basis(
     return expected
 
 
-def _drawing_id(value: Any) -> str | None:
-    return value if type(value) is str and _DRW_ID.fullmatch(value) is not None else None
-
-
+def _drawing_id(value: Any) -> str | None: return value if type(value) is str and _DRW_ID.fullmatch(value) is not None else None
 def _split_task_coord(value: Any) -> tuple[str | None, str] | None:
     if type(value) is not str: return None
-    if (m := _QUAL_TASK.fullmatch(value)) is not None: return (m.group(1), m.group(2))
-    return (None, value) if _TASK_ID.fullmatch(value) is not None else None
-
-
+    return (m.group(1), m.group(2)) if (m := _QUAL_TASK.fullmatch(value)) is not None else ((None, value) if _TASK_ID.fullmatch(value) is not None else None)
 def _accepted_task_key(event: Mapping[str, Any]) -> str | None:
     """规范化 ``task.accepted`` 坐标并核对 object 与 payload 归属；冲突、畸形或无归属一律返回 ``None``。"""
     payload = event.get("payload")
-    if not isinstance(payload, Mapping) or (p_coord := _split_task_coord(payload.get("task_id"))) is None:
-        return None
-    owners = [p_coord[0]] if p_coord[0] is not None else []
-    task_id = p_coord[1]
+    if not isinstance(payload, Mapping) or (p_coord := _split_task_coord(payload.get("task_id"))) is None: return None
+    owners, task_id = ([p_coord[0]] if p_coord[0] is not None else []), p_coord[1]
     if "drawing_id" in payload:
         if (drw := _drawing_id(payload.get("drawing_id"))) is None: return None
         owners.append(drw)
@@ -222,8 +206,7 @@ def _accepted_task_key(event: Mapping[str, Any]) -> str | None:
         if not isinstance(obj, Mapping): return None
         revs = [obj[k] for k in ("rev", "revision") if k in obj]
         if any(not _is_int(r) or r < 1 for r in revs) or len(set(revs)) > 1: return None
-        if revs and isinstance(payload.get("basis"), Mapping) and _is_int(b_rev := payload["basis"].get("drawing_rev")) and revs[0] != b_rev:
-            return None
+        if revs and isinstance(payload.get("basis"), Mapping) and _is_int(b_rev := payload["basis"].get("drawing_rev")) and revs[0] != b_rev: return None
         kind = obj.get("kind")
         if kind == "task":
             if (o_coord := _split_task_coord(obj.get("id"))) is None or o_coord[1] != task_id: return None
@@ -233,21 +216,17 @@ def _accepted_task_key(event: Mapping[str, Any]) -> str | None:
             owners.append(o_drw)
         else: return None
     return f"{owners[0]}/{task_id}" if len(set(owners)) == 1 else None
-
-
 def extract_task_bases(events: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any] | None]:
     """从已验证事件流提取各已受理任务的最新 ``task.accepted.basis``（坐标规范化并核对归属，畸形 basis 或冲突不入表；历史无 basis 记 ``None``）。"""
     bases: dict[str, dict[str, Any] | None] = {}
     for event in events:
-        if not isinstance(event, Mapping) or event.get("type") != "task.accepted" or (key := _accepted_task_key(event)) is None:
-            continue
+        if not isinstance(event, Mapping) or event.get("type") != "task.accepted" or (key := _accepted_task_key(event)) is None: continue
         payload = event["payload"]
         if "basis" in payload:
             raw_basis = payload["basis"]
             if not isinstance(raw_basis, Mapping) or acceptance_basis_violations(dict(raw_basis)): continue
             bases[key] = dict(raw_basis)
-        else:
-            bases[key] = None
+        else: bases[key] = None
     return bases
 
 
@@ -279,10 +258,10 @@ def _expect_code_gap(subject: str, actual: int, expected_code: str) -> dict[str,
     return _gap(subject, f"{subject} 声明了 expect_code={expected_code!r}，但实际退出 {actual}（无拒绝码）；声明码的负例不能用红转绿配对跳过码校验")
 
 
-def _eval_red_flip(
-    policy_id: str, item: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]], *,
+def _eval_legacy_red_flip(
+    item: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]], *,
     subject: str, actual: int, basis: Mapping[str, Any] | None = None,
-    task_results: Mapping[str, Any] | None = None, drawing_rev: Any = None, drawing_hash: Any = None,
+    task_results: Mapping[str, Any] | None = None, drawing_rev: Any = None, drawing_hash: Any = None, **_extra: Any,
 ) -> dict[str, Any]:
     expect = item.get("expect_exit")
     if expected_code := _text(item.get("expect_code")):
@@ -294,8 +273,8 @@ def _eval_red_flip(
         pair_key = f"{subject.rsplit('/', 1)[0]}/{pid}" if "/" in subject else pid
         if not _result_clean_zero(task_results.get(pair_key)):
             return _gap(subject, f"{subject} 的配对绿灯 {pid} 缺少干净的退出 0 执行记录，不能按红转绿放行")
-        return _flipped(subject, expect, actual, pid, policy_id, f"红转绿控制：修前 expect={expect}、修后实际 {actual}；配对绿灯 {pid}")
-    if policy_id == LEGACY_POLICY_ID and (hist_basis := _historical_basis_evidence(
+        return _flipped(subject, expect, actual, pid, LEGACY_POLICY_ID, f"红转绿控制：修前 expect={expect}、修后实际 {actual}；配对绿灯 {pid}")
+    if (hist_basis := _historical_basis_evidence(
         item, subject=subject, actual=actual, basis=basis, task_results=task_results,
         drawing_rev=drawing_rev, drawing_hash=drawing_hash,
     )) is not None:
@@ -309,11 +288,26 @@ def _eval_red_flip(
         }
     return _gap(subject, f"{subject} 实际退出 {actual}，期望 {expect}；且本任务没有同命令的绿灯配对")
 
+
+def _eval_current_red_flip(
+    item: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]], *,
+    subject: str, actual: int, basis: Mapping[str, Any] | None = None,
+    task_results: Mapping[str, Any] | None = None, drawing_rev: Any = None, drawing_hash: Any = None,
+    task: Mapping[str, Any] | None = None, red_evidence: Mapping[str, Any] | None = None,
+    consumed_red: set[tuple[str, ...]] | None = None, consumed_green: set[tuple[str, ...]] | None = None,
+    reserved_red_execs: Iterable[str] | None = None,
+) -> dict[str, Any]:
+    if task is None:
+        parts = subject.split("/") if isinstance(subject, str) else []
+        task = {"drawing": parts[0] if len(parts) >= 3 else "", "task": parts[1] if len(parts) >= 3 else "", "drawing_rev": drawing_rev, "drawing_hash": drawing_hash}
+    return gate_pairing_core.pair_red_green(
+        item, evidence, task=task, subject=subject, actual=actual, basis=basis, task_results=task_results,
+        red_evidence=red_evidence, consumed_red=consumed_red, consumed_green=consumed_green,
+        reserved_red_execs=tuple(reserved_red_execs) if reserved_red_execs is not None else None,
+    )
+
 RedFlipJudge = Callable[..., dict[str, Any]]
-POLICY_JUDGES: Mapping[str, RedFlipJudge] = MappingProxyType({
-    LEGACY_POLICY_ID: lambda item, ev, **kw: _eval_red_flip(LEGACY_POLICY_ID, item, ev, **kw),
-    CURRENT_POLICY_ID: lambda item, ev, **kw: _eval_red_flip(CURRENT_POLICY_ID, item, ev, **kw),
-})
+POLICY_JUDGES: Mapping[str, RedFlipJudge] = MappingProxyType({LEGACY_POLICY_ID: _eval_legacy_red_flip, CURRENT_POLICY_ID: _eval_current_red_flip})
 
 def resolve_policy(policy_id: Any) -> RedFlipJudge:
     """按 ``policy_id`` 取纯判定函数；未知策略按 fail-closed 抛 ``E_FIELD_OUT_OF_RANGE``。"""
@@ -324,10 +318,10 @@ def resolve_policy(policy_id: Any) -> RedFlipJudge:
 def evaluate_red_flip(
     policy_id: Any, item: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]], *,
     subject: str, actual: int, basis: Mapping[str, Any] | None = None,
-    task_results: Mapping[str, Any] | None = None, drawing_rev: Any = None, drawing_hash: Any = None,
+    task_results: Mapping[str, Any] | None = None, drawing_rev: Any = None, drawing_hash: Any = None, **extra: Any,
 ) -> dict[str, Any]:
-    """按指定 ``policy_id`` 判定红探针修后转绿。"""
-    return resolve_policy(policy_id)(item, evidence, subject=subject, actual=actual, basis=basis, task_results=task_results, drawing_rev=drawing_rev, drawing_hash=drawing_hash)
+    """按指定 ``policy_id`` 判定红探针修后转绿（当前策略与正式 L1 共用 ``gate_pairing_core`` 单一权威）。"""
+    return resolve_policy(policy_id)(item, evidence, subject=subject, actual=actual, basis=basis, task_results=task_results, drawing_rev=drawing_rev, drawing_hash=drawing_hash, **extra)
 
 def _task_gap_count(gaps: Sequence[Mapping[str, Any]], label: str) -> int:
     return sum(1 for item in gaps if (subj := _text(item.get("subject"))) == label or subj.startswith(f"{label}/"))

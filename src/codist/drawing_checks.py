@@ -14,10 +14,7 @@
 
 from __future__ import annotations
 
-import ast
-import json
-import os
-import re
+import ast, json, os, re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path, PurePosixPath
@@ -30,20 +27,9 @@ from .codes import is_known
 from .drawing_arch import DECL_TRIGGERS, check_architecture, check_wiring
 from .drawing_arch_pin import check_arch_pin, check_impact_gate
 from .drawing_artifact import check_artifacts
-from .drawing_graph import (
-    check_cross_dependency,
-    check_graph,
-    check_skipped_dependency,
-    check_traces,
-)
+from .drawing_graph import check_cross_dependency, check_graph, check_skipped_dependency, check_traces
 from .drawing_parse import parse_document
-from .drawing_selfproof import (
-    check_deliverable_trace,
-    check_entrypoint_relabels,
-    check_references,
-    check_selfproof,
-    command_key,
-)
+from .drawing_selfproof import check_deliverable_trace, check_entrypoint_relabels, check_references, check_selfproof, command_key
 from .drawing_schema import (
     INFRASTRUCTURE_KEYS,
     add,
@@ -85,6 +71,17 @@ __all__ = [
     "check_wiring_reachable",
     "run_checks",
 ]
+
+
+def _repo_fold_case(root: str | Path | None) -> bool:
+    if root is None: return os.name == "nt"
+    try:
+        base = Path(root).resolve()
+        cands = [p for p in base.iterdir() if any(c.isascii() and c.isalpha() for c in p.name)] if base.is_dir() else []
+        target = cands[0] if cands else base
+        alt = target.parent / target.name.swapcase()
+        return alt.name != target.name and alt.exists() and os.path.samefile(target, alt)
+    except OSError: return os.name == "nt"
 
 
 def run_checks(
@@ -155,7 +152,7 @@ def run_checks(
     check_ac_case_coverage(block, prd_block, findings, version=version, task_versions=t_versions)
     gate_pairing.check_authoring_negatives(
         block, findings, version=version, task_versions=t_versions,
-        ledger_events=ledger_events, registry_entries=registry_entries)
+        ledger_events=ledger_events, registry_entries=registry_entries, fold_case=_repo_fold_case(root))
     check_task_contracts(
         block,
         findings,

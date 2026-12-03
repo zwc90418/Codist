@@ -17,7 +17,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from codist import closure, closure_model, closure_policy, ledger_store, plan_inputs, submit
+from codist import closure, closure_model, closure_policy, code_bundle, ledger_store, plan_inputs, submit
 from codist.canonical import content_hash, sha256_hex
 from codist.drawing_schema import drawing_hash
 
@@ -55,15 +55,28 @@ def _seed_red_receipt(root: Path, target: str, gate_id: str, cmd: str, *, dispat
     impl_path = root / "src" / "demo_impl.py"
     impl_path.parent.mkdir(parents=True, exist_ok=True)
     impl_path.write_text("VALUE = 1\n", encoding="utf-8")
+    diff_rel = f"dispatch/{target}/task.diff"
+    diff_path = root / diff_rel
+    diff_path.parent.mkdir(parents=True, exist_ok=True)
+    diff_path.write_text("--- a/src/demo_impl.py\n+++ b/src/demo_impl.py\n@@ -1 +1 @@\n-VALUE = 0\n+VALUE = 1\n", encoding="utf-8")
     later = out_path.stat().st_mtime_ns + 10**12
     os.utime(impl_path, ns=(later, later))
-    _write_json(root / "dispatch" / target / "code-bundle.json", {"changed": ["src/demo_impl.py"]})
+    drw, tid = target.split("/", 1)
+    built = code_bundle.build_bundle(
+        root, drw, tid, ["src/demo_impl.py"], ["src/demo_impl.py"],
+        {"compile": True, "lint": True, "diff_path": diff_rel, "arch_check": {"exit": 0}, "tests": {"exit": 0}},
+        FIXED_AT,
+    )
+    bundle_path = root / "dispatch" / target / "code-bundle.json"
+    bundle_path.write_bytes(built.to_bytes())
+    bundle_sha = sha256_hex(bundle_path.read_bytes())
     (root / "dispatch" / target / "report.md").write_text(
         f"STATUS: done\n\n| {gate_id} | `run/{gate_id}-red.out` | `{expect_exit}` | `{red_sha}` |\n",
         encoding="utf-8",
     )
     receipt = {
         "dispatch_id": dispatch_id,
+        "artifact": {"kind": "code", "id": target, "rev": 1, "hash": bundle_sha},
         "gates": [{"cmd": cmd, "exit_code": expect_exit, "output_sha256": red_sha}],
     }
     _write_json(root / "dispatch" / target / "receipt.json", receipt)
@@ -81,6 +94,11 @@ class ReplayBasisRetired(unittest.TestCase):
     def test_historical_archive_file_remains_intact(self) -> None:
         archive = REPO_ROOT / "docs" / "closure" / "replay-basis" / "M9.json"
         self.assertTrue(archive.is_file(), "历史文档 docs/closure/replay-basis/M9.json 必须只读保留")
+        self.assertEqual(
+            sha256_hex(archive.read_bytes()),
+            "a343cbf135a2cb828a8a52627c84295ce5e2a8d5656216c15cd42d5eb8298a8c",
+            "历史归档 docs/closure/replay-basis/M9.json 字节必须原样不变",
+        )
         doc = json.loads(archive.read_text(encoding="utf-8"))
         self.assertEqual(doc.get("schema"), "codist/replay-basis@1")
         self.assertEqual(doc.get("milestone"), "M9")

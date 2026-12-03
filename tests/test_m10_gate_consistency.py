@@ -28,6 +28,7 @@ from codist import (
     closure,
     closure_model,
     closure_policy,
+    closure_red_receipt,
     code_bundle,
     drawing,
     drawing_checks,
@@ -36,11 +37,15 @@ from codist import (
     ledger_store,
     plan_inputs,
     review,
+    review_schema,
     submit,
+    worker_receipt,
 )
-from codist.canonical import content_hash, sha256_hex
+from unittest import mock
+from codist.canonical import content_hash, prd_hash, sha256_hex
 from codist.code_registry import KNOWN_REJECT_CODES
 from codist.drawing_schema import drawing_hash
+from tests import arch_support, change_support as cs
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.test_worker_contract import CODE_TASK, REUSE_CONFIG, _SubmissionFixture, _call
 
@@ -51,10 +56,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def _seed_red_receipt(
     root: Path, target: str, gate_id: str, cmd: str, *,
-    dispatch_id: str, expect_exit: int = 1, before_impl: bool = True,
-) -> tuple[str, str]:
-    """写入满足 ``worker_receipt._verify_red_evidence`` 的修前红收据，返回 ``(receipt_sha256, red_out_sha256)``。"""
-    red_bytes = f"FAIL: {target}/{gate_id}\nRan 1 test in 0.001s\nFAILED (failures=1)\n".encode("utf-8")
+    dispatch_id: str, rev: int = 1, expect_exit: int = 1, before_impl: bool = True,
+    run_id: str | None = None, gates: list[dict] | None = None,
+    red_bytes: bytes | None = None, terminal_state: str = "ready_to_accept",
+    report_lines: str | None = None, report_name: str | None = None, empty_changed: bool = False,
+) -> tuple[str, str, str | None, str | None]:
+    """写入满足红证核验、``codist/code-bundle@1``、``codist/review@2`` 与 ``worker_receipt.code_receipt`` 合同的修前红收据。"""
+    if red_bytes is None:
+        red_bytes = f"FAIL: {target}/{gate_id}\nRan 1 test in 0.001s\nFAILED (failures=1)\n".encode("utf-8")
     red_sha = sha256_hex(red_bytes)
     out_path = root / "dispatch" / target / "run" / f"{gate_id}-red.out"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -63,20 +72,76 @@ def _seed_red_receipt(
     impl_path = root / impl_rel
     impl_path.parent.mkdir(parents=True, exist_ok=True)
     impl_path.write_text("VALUE = 1\n", encoding="utf-8")
+    diff_rel = f"dispatch/{target}/task.diff"
+    diff_path = root / diff_rel
+    diff_path.parent.mkdir(parents=True, exist_ok=True)
+    diff_path.write_text("" if empty_changed else f"--- a/{impl_rel}\n+++ b/{impl_rel}\n@@ -1 +1 @@\n-VALUE = 0\n+VALUE = 1\n", encoding="utf-8")
     out_ns = out_path.stat().st_mtime_ns
     impl_ns = out_ns + 10**12 if before_impl else out_ns - 10**12
     os.utime(impl_path, ns=(impl_ns, impl_ns))
-    _write_json(root / "dispatch" / target / "code-bundle.json", {"changed": [impl_rel]})
+    os.utime(diff_path, ns=(impl_ns, impl_ns))
+    drw, tid = target.split("/", 1)
+    changed_list = [] if empty_changed else [impl_rel]
+    built = code_bundle.build_bundle(
+        root, drw, tid, changed_list, changed_list,
+        {"compile": True, "lint": True, "diff_path": diff_rel, "arch_check": {"exit": 0}, "tests": {"exit": 0}},
+        FIXED_AT,
+    )
+    bundle_path = root / "dispatch" / target / "code-bundle.json"
+    bundle_path.write_bytes(built.to_bytes())
+    os.utime(bundle_path, ns=(impl_ns, impl_ns))
+    code_bundle.verify_bundle(root, f"dispatch/{target}/code-bundle.json")
+    bundle_bytes = bundle_path.read_bytes()
+    bundle_sha = sha256_hex(bundle_bytes)
     (root / "dispatch" / target / "report.md").write_text(
-        f"STATUS: done\n\n| {gate_id} | `run/{gate_id}-red.out` | `{expect_exit}` | `{red_sha}` |\n",
+        report_lines if report_lines is not None else f"STATUS: done\n\n| {gate_id} | `run/{gate_id}-red.out` | `{expect_exit}` | `{red_sha}` |\n",
         encoding="utf-8",
     )
-    receipt = {
-        "dispatch_id": dispatch_id,
-        "gates": [{"cmd": cmd, "exit_code": expect_exit, "output_sha256": red_sha}],
+    rep_rel, rep_path = f"reviews/{report_name or dispatch_id}.json", root / f"reviews/{report_name or dispatch_id}.json"
+    rep_doc = {
+        "schema": "codist/review@2", "type": "code", "mode": "baseline", "stage": "已开工", "at": FIXED_AT,
+        "input": {"artifact": {"kind": "code", "id": target, "rev": rev, "label": f"{target}@{rev}", "sha256": bundle_sha, "bytes_len": len(bundle_bytes), "path": f"dispatch/{target}/code-bundle.json"}, "pins": [], "rubric": "code-rubric@1", "materials": built.materials()},
+        "rubric": {"version": "code-rubric@1", "lenses": {"dispatch_id": dispatch_id, "round": 2 if (report_name or "").endswith("-r2") else 1}},
+        "coverage": {"anchors": [], "req_refs": [], "ac_refs": [], "tasks": [target]}, "exits": [],
+        "reviewer": {"by": "fixture-reviewer", "role": "reviewer", "independence_declared": True}, "brief": "ok",
+        "conclusion": "pass", "findings": [],
     }
-    _write_json(root / "dispatch" / target / "receipt.json", receipt)
-    return content_hash(receipt), red_sha
+    assert review_schema.validate_report(rep_doc)[0] == []
+    _write_json(rep_path, rep_doc)
+    rep_sha = sha256_hex(rep_path.read_bytes())
+    gate_list = gates if gates is not None else [{"cmd": cmd, "exit_code": expect_exit, "output_sha256": red_sha}]
+    cfg = {"group_id": "fixture-group", "prompt_sha256": "a" * 64, "worker_md_sha256": None}
+    cd = content_hash(cfg)
+    req_ev = {"type": "dispatch.requested", "at": FIXED_AT, "payload": {"dispatch_id": dispatch_id, "stage": "code", "worker_type": "code", "artifact_kind": "code", "config_digest": cd, "target": target}}
+    st_ev = {"type": "dispatch.started", "at": FIXED_AT, "payload": {"dispatch_id": dispatch_id, "group_id": "fixture-group", "prompt_sha256": "a" * 64, "config_digest": cd}}
+    raw_rec = worker_receipt.code_receipt(rep_doc, rep_sha, gate_list, [], requested=req_ev, started=st_ev, ended_at=FIXED_AT)
+    receipt = json.loads(raw_rec)
+    (root / "dispatch" / target / "receipt.json").write_bytes(raw_rec)
+    env_rel, env_sha = None, None
+    if run_id is not None:
+        wrec_path = root / "run" / "workers" / run_id / "receipt.json"
+        wrec_path.parent.mkdir(parents=True, exist_ok=True)
+        wrec_path.write_bytes(raw_rec)
+        wrec_raw_sha = sha256_hex(raw_rec)
+        env_rel = f"run/inbox/{run_id}.done.json"
+        env_path = root / env_rel
+        _write_json(env_path, {
+            "run_id": run_id, "dispatch_id": dispatch_id, "terminal_state": terminal_state, "duration_s": 1.5,
+            "receipt_path": f"run/workers/{run_id}/receipt.json", "report_path": rep_rel,
+            "suggested_action": "supervisor_verify_result",
+            "evidence": {"receipt": wrec_raw_sha, "report": rep_sha},
+        })
+        env_sha = sha256_hex(env_path.read_bytes())
+    return content_hash(receipt), red_sha, env_rel, env_sha
+
+
+def _append_dispatch_binding(
+    ledger: ledger_store.Ledger, sup: dict, target: str, dispatch_id: str, run_id: str,
+    env_rel: str, env_sha: str, *, at: str = FIXED_AT, kind: str = "worker",
+) -> None:
+    ledger.append("dispatch.requested", sup, {"kind": "dispatch", "id": dispatch_id}, {"dispatch_id": dispatch_id, "kind": kind, "target": target, "runner": {"channel": "fake", "run_id": run_id}, "timeout_s": 60, "prompt": {"path": f"dispatch/{target}/prompt.md", "sha256": "a" * 64}, "fingerprint": "b" * 64}, at=at)
+    ledger.append("dispatch.started", sup, {"kind": "dispatch", "id": dispatch_id}, {"dispatch_id": dispatch_id, "prompt_sha256": "a" * 64, "runner": {"channel": "fake", "run_id": run_id}}, at=at)
+    ledger.append("dispatch.ended", sup, {"kind": "dispatch", "id": dispatch_id}, {"dispatch_id": dispatch_id, "outcome": "returned", "exit_code": 0, "error_class": None, "excerpt": {"envelope_path": env_rel, "envelope_sha256": env_sha}, "tier": 1, "blocked_code": None}, at=at)
 
 
 def _write_json(path: Path, value: object) -> None:
@@ -191,12 +256,19 @@ def _build_two_column_root(base: Path) -> tuple[Path, dict]:
     })
     ledger = ledger_store.Ledger(root)
     sup = {"role": "supervisor", "id": "fixture-sup"}
+    val_actor = {"role": "validator", "id": "codist.drawing"}
     dhash = drawing_hash(block)
-    _seed_red_receipt(
+    ledger.append("drawing.validated", val_actor, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {
+        "drawing_id": "DRW-0001", "revision": 1, "drawing_hash": dhash, "json_hash": dhash,
+        "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02", "T03"], "milestone": "M1",
+    }, at=FIXED_AT)
+    _, _, t1_env_rel, t1_env_sha = _seed_red_receipt(
         root, "DRW-0001/T01", "C-01",
-        "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", dispatch_id="D-T01",
+        "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", dispatch_id="D-T01", run_id="RUN-T01",
     )
-    t2_rsha, _ = _seed_red_receipt(
+    assert t1_env_rel and t1_env_sha
+    _append_dispatch_binding(ledger, sup, "DRW-0001/T01", "D-T01", "RUN-T01", t1_env_rel, t1_env_sha)
+    t2_rsha, _, _, _ = _seed_red_receipt(
         root, "DRW-0001/T02", "C-01",
         "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact", dispatch_id="D-T02",
     )
@@ -1008,19 +1080,20 @@ class GateConsistency(unittest.TestCase):
             "drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": dhash,
             "schema": "codist/drawing@7", "task": "T01", "duplicate_step_ids": [],
             "evidence": [
-                {"id": "C-01", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": "red"},
-                {"id": "C-02", "cmd": narrow_cmd, "expect_exit": 0, "expect_code": None, "intent": "green"},
+                {"id": "C-01", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": "red", "gate_index": 0},
+                {"id": "C-02", "cmd": narrow_cmd, "expect_exit": 0, "expect_code": None, "intent": "green", "gate_index": 1},
             ],
         }
+        binding_base = {"drawing_id": "DRW-0001", "drawing_rev": 1, "drawing_hash": dhash, "dispatch_id": "D-P1"}
         red_rec = gate_pairing.red_evidence_record(
-            task=task_base, item=task_base["evidence"][0], dispatch_id="D-P1",
+            binding=binding_base, task_label="DRW-0001/T01", item=task_base["evidence"][0],
             receipt_sha256=rsha, actual_exit=1, output_sha256=osha,
             evidence_path="dispatch/DRW-0001/T01/run/C-01-red.out", before_impl=True, verified=True,
         )
         ok_results = {
             "tasks": {
-                "DRW-0001/T01/C-01": {"actual_exit": 0, "output_sha256": "4" * 64, "actual_code": None},
-                "DRW-0001/T01/C-02": {"actual_exit": 0, "output_sha256": "5" * 64, "actual_code": None},
+                "DRW-0001/T01/C-01": {"actual_exit": 0, "output_sha256": "4" * 64, "actual_code": None, "runner_passed": True, "exec_id": "exec:1"},
+                "DRW-0001/T01/C-02": {"actual_exit": 0, "output_sha256": "5" * 64, "actual_code": None, "runner_passed": True, "exec_id": "exec:2"},
             },
             "red_evidence": {"DRW-0001/T01/C-01": red_rec},
             "acs": {},
@@ -1060,6 +1133,14 @@ class GateConsistency(unittest.TestCase):
             ("c_suite_wrapper", "{python} -c 'import unittest; unittest.main()'"),
             ("attached_c_suite_wrapper", "{python} -c'import unittest; unittest.main()'"),
             ("shell_chain", f"{narrow_cmd} && true"),
+            ("durations_swallows_filter", f"{narrow_cmd} --durations -k test_target"),
+            ("py_launcher_wide", "py -3 -m unittest tests.test_pair_mod"),
+            ("pytest_wide_file", "{python} -m pytest tests/test_pair_mod.py"),
+            ("pytest_glob_method", "{python} -m pytest tests/*.py::test_target"),
+            ("compileall_module", "{python} -m compileall tests/"),
+            ("inline_python_c", "{python} -c 'print(1)'"),
+            ("plain_script", "{python} scripts/demo.py"),
+            ("arbitrary_binary", "echo ok"),
         )
         for label, wide in wide_cmds:
             with self.subTest(wide_rejected=label):
@@ -1120,8 +1201,8 @@ class GateConsistency(unittest.TestCase):
         cross_f = closure_model.l1_closure(
             {"milestone": "M1", "tasks": [t1_only_red, t2_only_green], "acs": []},
             {"tasks": {
-                "DRW-0001/T01/C-01": {"actual_exit": 0, "output_sha256": "4" * 64},
-                "DRW-0001/T02/C-02": {"actual_exit": 0, "output_sha256": "5" * 64},
+                "DRW-0001/T01/C-01": {"actual_exit": 0, "output_sha256": "4" * 64, "runner_passed": True, "exec_id": "exec:1"},
+                "DRW-0001/T02/C-02": {"actual_exit": 0, "output_sha256": "5" * 64, "runner_passed": True, "exec_id": "exec:2"},
             }, "red_evidence": {"DRW-0001/T01/C-01": red_rec}, "acs": {}},
             task_bases={"DRW-0001/T01": basis},
         )
@@ -1137,6 +1218,9 @@ class GateConsistency(unittest.TestCase):
             ("green_isolation_violation", lambda t: None, lambda r: r["tasks"]["DRW-0001/T01/C-02"].__setitem__("isolation_violation", True)),
             ("green_compromised", lambda t: None, lambda r: r["tasks"]["DRW-0001/T01/C-02"].__setitem__("assertions_compromised", True)),
             ("green_missing_digest", lambda t: None, lambda r: r["tasks"]["DRW-0001/T01/C-02"].__setitem__("output_sha256", None)),
+            ("red_missing_digest", lambda t: None, lambda r: r["tasks"]["DRW-0001/T01/C-01"].__setitem__("output_sha256", None)),
+            ("green_runner_not_passed", lambda t: None, lambda r: r["tasks"]["DRW-0001/T01/C-02"].__setitem__("runner_passed", False)),
+            ("green_reuses_red_exec_id", lambda t: None, lambda r: r["tasks"]["DRW-0001/T01/C-02"].__setitem__("exec_id", "exec:1")),
         ):
             with self.subTest(role_or_green=label):
                 t_copy, r_copy = copy.deepcopy(task_base), copy.deepcopy(ok_results)
@@ -1148,11 +1232,11 @@ class GateConsistency(unittest.TestCase):
                 self.assertTrue(any(f.get("gap") and f.get("code") == "E_MILESTONE_NOT_READY" for f in bf), bf)
                 self.assertFalse(any(f.get("red_control_flipped") for f in bf), bf)
 
-        # 7) 反例：同一修前红证据不得被多次消费；同一绿步骤不得被多次消费
+        # 7) 反例：同一修前红证据（同路径或同 gate_index 不同路径）、同一绿步骤或同一绿执行收据 exec_id 均不得被多次消费（F05/F06）
         dup_red_task = copy.deepcopy(task_base)
         dup_red_task["evidence"].extend([
-            {"id": "C-03", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": "red"},
-            {"id": "C-04", "cmd": narrow_cmd, "expect_exit": 0, "expect_code": None, "intent": "green"},
+            {"id": "C-03", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": "red", "gate_index": 2},
+            {"id": "C-04", "cmd": narrow_cmd, "expect_exit": 0, "expect_code": None, "intent": "green", "gate_index": 3},
         ])
         dup_basis = closure_policy.build_acceptance_basis(
             drawing_rev=1, drawing_hash=dhash, dispatch_id="D-P1", receipt_sha256=rsha,
@@ -1160,15 +1244,15 @@ class GateConsistency(unittest.TestCase):
         )
         dup_res = {
             "tasks": {
-                "DRW-0001/T01/C-01": {"actual_exit": 0, "output_sha256": "4" * 64},
-                "DRW-0001/T01/C-02": {"actual_exit": 0, "output_sha256": "5" * 64},
-                "DRW-0001/T01/C-03": {"actual_exit": 0, "output_sha256": "4" * 64},
-                "DRW-0001/T01/C-04": {"actual_exit": 0, "output_sha256": "5" * 64},
+                "DRW-0001/T01/C-01": {"actual_exit": 0, "output_sha256": "4" * 64, "runner_passed": True, "exec_id": "exec:1"},
+                "DRW-0001/T01/C-02": {"actual_exit": 0, "output_sha256": "5" * 64, "runner_passed": True, "exec_id": "exec:2"},
+                "DRW-0001/T01/C-03": {"actual_exit": 0, "output_sha256": "4" * 64, "runner_passed": True, "exec_id": "exec:3"},
+                "DRW-0001/T01/C-04": {"actual_exit": 0, "output_sha256": "5" * 64, "runner_passed": True, "exec_id": "exec:4"},
             },
             "red_evidence": {
                 "DRW-0001/T01/C-01": red_rec,
-                # 指向同一份 evidence_path + output_sha256 + dispatch_id 的重复消费
-                "DRW-0001/T01/C-03": {**red_rec, "gate_id": "C-03"},
+                # 指向同一份 evidence_path + output_sha256 + dispatch_id 的重复消费（即使 gate_index 不同）
+                "DRW-0001/T01/C-03": {**red_rec, "gate_id": "C-03", "gate_index": 2},
             },
             "acs": {},
         }
@@ -1178,14 +1262,72 @@ class GateConsistency(unittest.TestCase):
         self.assertEqual([f["subject"] for f in dup_f if f.get("red_control_flipped")], ["DRW-0001/T01/C-01"])
         self.assertEqual([f["subject"] for f in dup_f if f.get("gap")], ["DRW-0001/T01/C-03"])
 
+        # F05 反例：两条不同输出路径试图复用同一条 receipt gate_index=0 → 拒
+        dup_gate_task = copy.deepcopy(dup_red_task)
+        dup_gate_task["evidence"][2]["gate_index"] = 0
+        dup_gate_res = {
+            **dup_res,
+            "red_evidence": {
+                "DRW-0001/T01/C-01": red_rec,
+                "DRW-0001/T01/C-03": {**red_rec, "gate_id": "C-03", "gate_index": 0,
+                                      "evidence_path": "dispatch/DRW-0001/T01/run/C-03-red.out", "output_sha256": "7" * 64},
+            },
+        }
+        dg_f = closure_model.l1_closure(
+            {"milestone": "M1", "tasks": [dup_gate_task], "acs": []}, dup_gate_res, task_bases={"DRW-0001/T01": dup_basis},
+        )
+        self.assertEqual([f["subject"] for f in dg_f if f.get("red_control_flipped")], ["DRW-0001/T01/C-01"])
+        self.assertEqual([f["subject"] for f in dg_f if f.get("gap")], ["DRW-0001/T01/C-03"])
+
+        # F06 反例：两份独立红证据配两个绿步 ID，但绿步共享同一 exec_id → 第二对拒
+        shared_exec_res = copy.deepcopy(dup_res)
+        shared_exec_res["red_evidence"]["DRW-0001/T01/C-03"] = {
+            **red_rec, "gate_id": "C-03", "gate_index": 2,
+            "evidence_path": "dispatch/DRW-0001/T01/run/C-03-red.out", "output_sha256": "7" * 64,
+        }
+        shared_exec_res["tasks"]["DRW-0001/T01/C-04"]["exec_id"] = "exec:2"
+        se_f = closure_model.l1_closure(
+            {"milestone": "M1", "tasks": [dup_red_task], "acs": []}, shared_exec_res, task_bases={"DRW-0001/T01": dup_basis},
+        )
+        self.assertEqual([f["subject"] for f in se_f if f.get("red_control_flipped")], ["DRW-0001/T01/C-01"])
+        self.assertEqual([f["subject"] for f in se_f if f.get("gap")], ["DRW-0001/T01/C-03"])
+
+        # F02 反例：@6 无 intent/无 basis/无红收据任务 → 历史栏(legacy@1)通过、当前栏(gate-consistency@2)报 E_MILESTONE_NOT_READY
+        v6_unann = {
+            "milestone": "M1",
+            "tasks": [{
+                "drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": dhash,
+                "schema": "codist/drawing@6", "task": "T01", "duplicate_step_ids": [],
+                "evidence": [
+                    {"id": "C-01", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": None, "gate_index": 0},
+                    {"id": "C-02", "cmd": narrow_cmd, "expect_exit": 0, "expect_code": None, "intent": None, "gate_index": 1},
+                ],
+            }], "acs": [],
+        }
+        v6_cols = closure_policy.evaluate_two_columns(
+            v6_unann, {"tasks": ok_results["tasks"], "acs": {}},
+            task_bases={"DRW-0001/T01": None}, evaluate_l1=closure_model.l1_closure,
+        )
+        self.assertTrue(v6_cols["historical"]["ok"])
+        self.assertFalse(v6_cols["current"]["ok"])
+        self.assertEqual(v6_cols["divergent_tasks"], ["DRW-0001/T01"])
+
+        # F09 反例：basis.red_refs 钉住 C-01 但 evidence 漏列红步（只留绿步 C-02）→ 当前栏报缺口
+        dropped_red_task = copy.deepcopy(task_base)
+        dropped_red_task["evidence"] = [dropped_red_task["evidence"][1]]
+        dr_f = closure_model.l1_closure(
+            {"milestone": "M1", "tasks": [dropped_red_task], "acs": []}, ok_results, task_bases={"DRW-0001/T01": basis},
+        )
+        self.assertTrue(any(f.get("gap") and f.get("subject") == "DRW-0001/T01/C-01" for f in dr_f), dr_f)
+
         # 两份独立红证据试图共用唯一绿步骤 C-02 → 第二步必须报缺口
         one_green_task = copy.deepcopy(task_base)
-        one_green_task["evidence"].append({"id": "C-03", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": "red"})
+        one_green_task["evidence"].append({"id": "C-03", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": "red", "gate_index": 2})
         one_green_res = {
             **dup_res,
             "red_evidence": {
                 "DRW-0001/T01/C-01": red_rec,
-                "DRW-0001/T01/C-03": {**red_rec, "gate_id": "C-03", "evidence_path": "dispatch/DRW-0001/T01/run/C-03-red.out", "output_sha256": "7" * 64},
+                "DRW-0001/T01/C-03": {**red_rec, "gate_id": "C-03", "gate_index": 2, "evidence_path": "dispatch/DRW-0001/T01/run/C-03-red.out", "output_sha256": "7" * 64},
             },
         }
         og_f = closure_model.l1_closure(
@@ -1194,46 +1336,451 @@ class GateConsistency(unittest.TestCase):
         self.assertEqual([f["subject"] for f in og_f if f.get("red_control_flipped")], ["DRW-0001/T01/C-01"])
         self.assertEqual([f["subject"] for f in og_f if f.get("gap")], ["DRW-0001/T01/C-03"])
 
-        # 8) 端到端接线：closure._l1_inputs 显式带上 intent，且 closure._collect_fixed 走真实 worker_receipt._verify_red_evidence
+        # 8) 端到端接线：intent/gate_index 投影、F03 旧收据新版本/无派发绑定、F04 换束、F06 真实绿步执行次数、F07 原生 pytest/unittest skip、F12 畸形收据
         with tempfile.TemporaryDirectory() as tmp:
             e2e_root, e2e_block = _build_two_column_root(Path(tmp))
             e2e_prd = json.loads((e2e_root / "prd" / "PRD-0001.md").read_text(encoding="utf-8").split("```codist-prd\n", 1)[1].split("\n```", 1)[0])
             l1_in = closure._l1_inputs(e2e_root, "M1", e2e_prd, [e2e_block], {}, ["REQ-01"], today=FIXED_DAY)
             t1_in = next(t for t in l1_in["tasks"] if t["task"] == "T01")
             self.assertEqual([ev["intent"] for ev in t1_in["evidence"]], ["red", "green"])
-            # 破坏 T02 红证据时间先后（晚于实现）→ 当前栏 T02 立刻报缺口
-            _seed_red_receipt(
-                e2e_root, "DRW-0001/T02", "C-01",
-                "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact",
-                dispatch_id="D-T02", before_impl=False,
+            self.assertEqual([ev["gate_index"] for ev in t1_in["evidence"]], [0, 1])
+
+            # F06 真实执行次数：同一任务两对同命令红绿步，两步绿必须分别真实运行（绕过命令缓存且 exec_id 不同）
+            two_pair_in = {"milestone": "M1", "tasks": [{
+                "drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": drawing_hash(e2e_block),
+                "schema": "codist/drawing@7", "task": "T01", "duplicate_step_ids": [],
+                "evidence": [
+                    {"id": "C-01", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", "expect_exit": 1, "expect_code": None, "intent": "red", "gate_index": 0},
+                    {"id": "C-02", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", "expect_exit": 0, "expect_code": None, "intent": "green", "gate_index": 1},
+                    {"id": "C-03", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", "expect_exit": 1, "expect_code": None, "intent": "red", "gate_index": 2},
+                    {"id": "C-04", "cmd": "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", "expect_exit": 0, "expect_code": None, "intent": "green", "gate_index": 3},
+                ],
+            }], "acs": []}
+            real_run = closure.subprocess.run
+            run_calls = 0
+            def _count_run(*args, **kwargs):
+                nonlocal run_calls
+                run_calls += 1
+                return real_run(*args, **kwargs)
+            with mock.patch.object(closure.subprocess, "run", side_effect=_count_run):
+                tp_res = closure._run_evidence(two_pair_in, e2e_root)
+            self.assertEqual(run_calls, 3)  # C-01 运行 1 次(C-03 命中红缓存)，C-02、C-04 各自独立执行 1 次
+            self.assertEqual(len({tp_res["tasks"][f"DRW-0001/T01/{cid}"]["exec_id"] for cid in ("C-01", "C-02", "C-04")}), 3)
+
+            # F07/R2-06/R2-16：纯标准库 unittest skip 探针（零 import pytest）+ 纯函数单例/多例/失败识别断言
+            (e2e_root / "tests" / "test_ut_skip_probe.py").write_text(
+                "import unittest\n"
+                "class SkipCase(unittest.TestCase):\n"
+                "    @unittest.skip('skipped')\n"
+                "    def test_ut_skip(self): self.assertTrue(True)\n"
+                "    def test_ut_ok(self): self.assertTrue(True)\n",
+                encoding="utf-8",
             )
-            bad_time_data = closure._collect_fixed(
-                e2e_root, e2e_root, ledger_store.Ledger(e2e_root).verified_events(), "M1",
+            skip_in = {"milestone": "M1", "tasks": [{
+                "drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": drawing_hash(e2e_block),
+                "schema": "codist/drawing@7", "task": "T01", "duplicate_step_ids": [],
+                "evidence": [
+                    {"id": "C-01", "cmd": "{python} -m unittest tests.test_ut_skip_probe.SkipCase.test_ut_skip", "expect_exit": 0, "expect_code": None, "intent": "green", "gate_index": 0},
+                    {"id": "C-02", "cmd": "{python} -m unittest tests.test_ut_skip_probe.SkipCase.test_ut_ok", "expect_exit": 0, "expect_code": None, "intent": "green", "gate_index": 1},
+                ],
+            }], "acs": []}
+            skip_res = closure._run_evidence(skip_in, e2e_root)
+            self.assertEqual(skip_res["tasks"]["DRW-0001/T01/C-01"]["actual_exit"], 0)
+            self.assertFalse(skip_res["tasks"]["DRW-0001/T01/C-01"]["runner_passed"])
+            self.assertTrue(skip_res["tasks"]["DRW-0001/T01/C-02"]["runner_passed"])
+            # R2-05/R2-06 纯函数：多用例摘要拒、参数化单节点正例过、加载/收集错误拒
+            pt_param = "{python} -m pytest -q tests/test_p.py::test_param[a]"
+            self.assertEqual(gate_pairing.narrow_assertion_key(pt_param), "pytest:tests/test_p.py::test_param[a]")
+            self.assertTrue(gate_pairing.runner_output_passed(pt_param, b".\n1 passed in 0.01s\n", b""))
+            self.assertFalse(gate_pairing.runner_output_passed(pt_param, b"..\n2 passed in 0.01s\n", b""))
+            self.assertFalse(gate_pairing.runner_output_passed(pt_param, b"s\n1 skipped in 0.01s\n", b""))
+            self.assertTrue(gate_pairing.runner_output_passed(narrow_cmd, b"", b".\nRan 1 test in 0.001s\n\nOK\n"))
+            self.assertFalse(gate_pairing.runner_output_passed(narrow_cmd, b"", b"..\nRan 2 tests in 0.001s\n\nOK\n"))
+            self.assertTrue(gate_pairing.runner_output_failed(pt_param, b"F\nE       assert 1 == 2\nFAILED tests/test_p.py::test_param[a] - assert 1 == 2\n1 failed in 0.02s\n"))
+            self.assertFalse(gate_pairing.runner_output_failed(pt_param, b"F\n1 failed in 0.02s\n"))
+            self.assertFalse(gate_pairing.runner_output_failed(pt_param, b"F\nE   ModuleNotFoundError: No module named 'x'\nFAILED tests/test_p.py::test_param[a] - ModuleNotFoundError\n1 failed in 0.02s\n"))
+            self.assertFalse(gate_pairing.runner_output_failed(pt_param, b"ERROR collecting tests/test_p.py\n1 error in 0.01s\n"))
+            self.assertFalse(gate_pairing.runner_output_failed(narrow_cmd, b"ERROR: x (unittest.loader._FailedTest.x)\nModuleNotFoundError\nRan 1 test in 0.000s\nFAILED (errors=1)\n"))
+
+            # R2-01 反例：显式 intent=red 复跑仍退出 1（actual == expect）、独立绿步退出 0、无 basis → 当前栏必须报缺口；带 expect_code 永久负例仍按码通过
+            still_red_task = {
+                "drawing": "DRW-0001", "drawing_rev": 1, "drawing_hash": dhash,
+                "schema": "codist/drawing@7", "task": "T01", "duplicate_step_ids": [],
+                "evidence": [
+                    {"id": "C-01", "cmd": narrow_cmd, "expect_exit": 1, "expect_code": None, "intent": "red", "gate_index": 0},
+                    {"id": "C-02", "cmd": narrow_cmd, "expect_exit": 0, "expect_code": None, "intent": "green", "gate_index": 1},
+                    {"id": "C-03", "cmd": "{python} -m codist.demo bad", "expect_exit": 2, "expect_code": "E_FIELD_OUT_OF_RANGE", "intent": "red", "gate_index": 2},
+                ],
+            }
+            sr_f = closure_model.l1_closure(
+                {"milestone": "M1", "tasks": [still_red_task], "acs": []},
+                {"tasks": {
+                    "DRW-0001/T01/C-01": {"actual_exit": 1, "output_sha256": osha, "exec_id": "exec:r1"},
+                    "DRW-0001/T01/C-02": {**ok_results["tasks"]["DRW-0001/T01/C-02"], "exec_id": "exec:g1"},
+                    "DRW-0001/T01/C-03": {"actual_exit": 2, "actual_code": "E_FIELD_OUT_OF_RANGE", "output_sha256": osha, "exec_id": "exec:p1"},
+                }, "acs": {}},
+                task_bases={},
+            )
+            self.assertEqual([f["subject"] for f in sr_f if f.get("gap")], ["DRW-0001/T01/C-01"])
+            self.assertEqual(sr_f[0]["code"], "E_MILESTONE_NOT_READY")
+
+            # R2-13 反例：两对之间红/绿 exec_id 交叉复用，在两种遍历顺序下均拒绝
+            cross_a = copy.deepcopy(dup_red_task)
+            cross_b = copy.deepcopy(dup_red_task)
+            cross_b["evidence"] = [dup_red_task["evidence"][2], dup_red_task["evidence"][3], dup_red_task["evidence"][0], dup_red_task["evidence"][1]]
+            cross_res = copy.deepcopy(dup_res)
+            cross_res["red_evidence"]["DRW-0001/T01/C-03"] = {
+                **red_rec, "gate_id": "C-03", "gate_index": 2,
+                "evidence_path": "dispatch/DRW-0001/T01/run/C-03-red.out", "output_sha256": "7" * 64,
+            }
+            cross_res["tasks"]["DRW-0001/T01/C-01"]["exec_id"] = "exec:r1"
+            cross_res["tasks"]["DRW-0001/T01/C-02"]["exec_id"] = "exec:r2"  # 与第二对红步 C-03 复用
+            cross_res["tasks"]["DRW-0001/T01/C-03"]["exec_id"] = "exec:r2"
+            cross_res["tasks"]["DRW-0001/T01/C-04"]["exec_id"] = "exec:g2"
+            for order_label, task_order in (("pair1_then_pair2", cross_a), ("pair2_then_pair1", cross_b)):
+                with self.subTest(cross_exec_order=order_label):
+                    cf = closure_model.l1_closure(
+                        {"milestone": "M1", "tasks": [task_order], "acs": []}, cross_res, task_bases={"DRW-0001/T01": dup_basis},
+                    )
+                    self.assertEqual(len([f for f in cf if f.get("gap")]), 1, cf)
+                    self.assertEqual(len([f for f in cf if f.get("red_control_flipped")]), 1, cf)
+                    self.assertFalse(any(f.get("green_exec_id") == "exec:r2" for f in cf), cf)
+
+            # R2-07 反例：同一派发两个不同 gate 位置分别引用 run/a.out 与 run/./a.out → 只能消费一次
+            with tempfile.TemporaryDirectory() as alias_tmp:
+                aroot, ablock = _build_two_column_root(Path(alias_tmp))
+                acmd = "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact"
+                ablock["tasks"][1]["steps"] = [
+                    _step(1, "C-01", acmd, 1, intent="red"),
+                    _step(2, "C-02", acmd, 0, intent="green"),
+                    _step(3, "C-03", acmd, 1, intent="red"),
+                    _step(4, "C-04", acmd, 0, intent="green"),
+                ]
+                ablock["tasks"][1]["done_when"]["evidence"] = ["C-01", "C-02", "C-03", "C-04"]
+                _write_fence(aroot / "drawings" / "DRW-0001.md", "codist-drawing", ablock)
+                ahash = drawing_hash(ablock)
+                _write_json(aroot / "drawings" / "REGISTRY.json", {
+                    "schema": "codist/drawing-registry@1",
+                    "entries": [{"drawing_id": "DRW-0001", "revision": 1, "path": "drawings/DRW-0001.md", "drawing_hash": ahash}],
+                })
+                red_b = b"FAIL: DRW-0001/T02/C-01\nRan 1 test in 0.001s\nFAILED (failures=1)\n"
+                red_s = sha256_hex(red_b)
+                arsha, _, _, _ = _seed_red_receipt(
+                    aroot, "DRW-0001/T02", "C-01", acmd, dispatch_id="D-ALIAS", red_bytes=red_b,
+                    gates=[
+                        {"cmd": acmd, "exit_code": 1, "output_sha256": red_s},
+                        {"cmd": acmd, "exit_code": 0, "output_sha256": red_s},
+                        {"cmd": acmd, "exit_code": 1, "output_sha256": red_s},
+                    ],
+                    report_lines=(
+                        "STATUS: done\n\n"
+                        f"| C-01 | `run/C-01-red.out` | `1` | `{red_s}` |\n"
+                        f"| C-03 | `run/./C-01-red.out` | `1` | `{red_s}` |\n"
+                    ),
+                )
+                al = ledger_store.Ledger(aroot)
+                abasis = closure_policy.build_acceptance_basis(
+                    drawing_rev=1, drawing_hash=ahash, dispatch_id="D-ALIAS", receipt_sha256=arsha,
+                    red_refs=["C-01", "C-03"], policy_id=closure_policy.CURRENT_POLICY_ID,
+                )
+                al.append("task.accepted", {"role": "supervisor", "id": "fixture-sup"}, {"kind": "task", "id": "DRW-0001/T02"},
+                          submit.accepted_task_payload("T02", drawing_id="DRW-0001", basis=abasis), at=FIXED_AT)
+                adata = closure._collect_fixed(aroot, aroot, al.verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                self.assertTrue(any(g["subject"] == "DRW-0001/T02/C-03" for g in adata["policy_columns"]["current"]["gaps"]), adata["policy_columns"]["current"]["gaps"])
+                # F05 反例：两个不同 gate 位置与不同路径通过硬链接指向同一物理文件 → 最多成功一对
+                hl_path = aroot / "dispatch" / "DRW-0001" / "T02" / "run" / "C-03-link.out"
+                os.link(aroot / "dispatch" / "DRW-0001" / "T02" / "run" / "C-01-red.out", hl_path)
+                (aroot / "dispatch" / "DRW-0001" / "T02" / "report.md").write_text(
+                    "STATUS: done\n\n"
+                    f"| C-01 | `run/C-01-red.out` | `1` | `{red_s}` |\n"
+                    f"| C-03 | `run/C-03-link.out` | `1` | `{red_s}` |\n",
+                    encoding="utf-8",
+                )
+                hdata = closure._collect_fixed(aroot, aroot, al.verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                self.assertTrue(any(g["subject"] == "DRW-0001/T02/C-03" for g in hdata["policy_columns"]["current"]["gaps"]), hdata["policy_columns"]["current"]["gaps"])
+            # F05 跨任务反例：两个不同任务、两份独立正式派发与收据，硬链接指向同一物理红输出 → 本批最多成功一对
+            with tempfile.TemporaryDirectory() as xhl_tmp:
+                xroot, xblock = _build_two_column_root(Path(xhl_tmp))
+                xsha = sha256_hex(b"FAIL: shared\nRan 1 test in 0.001s\nFAILED (failures=1)\n")
+                t1_out = xroot / "dispatch/DRW-0001/T01/run/C-01-red.out"
+                t2_out = xroot / "dispatch/DRW-0001/T02/run/C-01-red.out"
+                t1_out.write_bytes(b"FAIL: shared\nRan 1 test in 0.001s\nFAILED (failures=1)\n")
+                t2_out.unlink(); os.link(t1_out, t2_out)
+                t1_ns = t1_out.stat().st_mtime_ns
+                for tgt, did, rid, c_str in (
+                    ("DRW-0001/T01", "D-X1", "RUN-X1", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug"),
+                    ("DRW-0001/T02", "D-X2", "RUN-X2", "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact"),
+                ):
+                    _seed_red_receipt(xroot, tgt, "C-01", c_str, dispatch_id=did, run_id=rid, red_bytes=b"FAIL: shared\nRan 1 test in 0.001s\nFAILED (failures=1)\n")
+                t2_out.unlink(); os.link(t1_out, t2_out)
+                os.utime(xroot / "impl/mod_DRW-0001_T01.py", ns=(t1_ns + 10**12, t1_ns + 10**12))
+                os.utime(xroot / "impl/mod_DRW-0001_T02.py", ns=(t1_ns + 10**12, t1_ns + 10**12))
+                xl, xsup = ledger_store.Ledger(xroot), {"role": "supervisor", "id": "fixture-sup"}
+                for tgt, tid, did, rid in (("DRW-0001/T01", "T01", "D-X1", "RUN-X1"), ("DRW-0001/T02", "T02", "D-X2", "RUN-X2")):
+                    ep = xroot / f"run/inbox/{rid}.done.json"
+                    _append_dispatch_binding(xl, xsup, tgt, did, rid, f"run/inbox/{rid}.done.json", sha256_hex(ep.read_bytes()))
+                    xl.append("task.accepted", xsup, {"kind": "task", "id": tgt}, {"task_id": tid, "drawing_id": "DRW-0001"}, at=FIXED_AT)
+                xdata = closure._collect_fixed(xroot, xroot, xl.verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                xcurr = {r["task"]: r["ok"] for r in xdata["policy_columns"]["current"]["tasks"]}
+                self.assertEqual([xcurr["DRW-0001/T01"], xcurr["DRW-0001/T02"]].count(True), 1, xdata["policy_columns"]["current"]["gaps"])
+
+            # R2-05 反例：修前红输出为 unittest _FailedTest 加载错误（退出 1 且摘要匹配）→ 不可配对
+            with tempfile.TemporaryDirectory() as ld_tmp:
+                lroot, _ = _build_two_column_root(Path(ld_tmp))
+                load_err_bytes = (
+                    b"E\n======================================================================\n"
+                    b"ERROR: test_exact (unittest.loader._FailedTest.test_exact)\n"
+                    b"----------------------------------------------------------------------\n"
+                    b"ImportError: Failed to import test module: test_exact\nModuleNotFoundError: No module named 'x'\n"
+                    b"Ran 1 test in 0.000s\n\nFAILED (errors=1)\n"
+                )
+                lrsha, _, _, _ = _seed_red_receipt(
+                    lroot, "DRW-0001/T02", "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact",
+                    dispatch_id="D-LOADERR", red_bytes=load_err_bytes,
+                )
+                ll = ledger_store.Ledger(lroot)
+                lblock = json.loads((lroot / "drawings" / "DRW-0001.md").read_text(encoding="utf-8").split("```codist-drawing\n", 1)[1].split("\n```", 1)[0])
+                lbasis = closure_policy.build_acceptance_basis(
+                    drawing_rev=1, drawing_hash=drawing_hash(lblock), dispatch_id="D-LOADERR", receipt_sha256=lrsha,
+                    red_refs=["C-01"], policy_id=closure_policy.CURRENT_POLICY_ID,
+                )
+                ll.append("task.accepted", {"role": "supervisor", "id": "fixture-sup"}, {"kind": "task", "id": "DRW-0001/T02"},
+                          submit.accepted_task_payload("T02", drawing_id="DRW-0001", basis=lbasis), at=FIXED_AT)
+                ldata = closure._collect_fixed(lroot, lroot, ll.verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                self.assertFalse({r["task"]: r for r in ldata["policy_columns"]["current"]["tasks"]}["DRW-0001/T02"]["ok"])
+
+            # R2-03 反例：受理后派发、kind=review、propose_pending、缺字段信封均不得成为无基红证据
+            with tempfile.TemporaryDirectory() as bnd_tmp:
+                broot, _ = _build_two_column_root(Path(bnd_tmp))
+                bl = ledger_store.Ledger(broot)
+                sup_a = {"role": "supervisor", "id": "fixture-sup"}
+                # (a) 受理后新增另一派发不能覆盖受理前派发；把受理前派发改成 propose_pending 时不能借受理后 ready_to_accept 过关
+                _, _, post_env, post_sha = _seed_red_receipt(broot, "DRW-0001/T01", "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", dispatch_id="D-POST", run_id="RUN-POST", terminal_state="ready_to_accept")
+                assert post_env and post_sha
+                _append_dispatch_binding(bl, sup_a, "DRW-0001/T01", "D-POST", "RUN-POST", post_env, post_sha)
+                evs_post = bl.verified_events()
+                self.assertEqual(gate_pairing.receipt_binding(evs_post, "DRW-0001/T01", None)["dispatch_id"], "D-T01")
+                _, _, pend_env, pend_sha = _seed_red_receipt(broot, "DRW-0001/T01", "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", dispatch_id="D-PEND", run_id="RUN-PEND", terminal_state="propose_pending")
+                assert pend_env and pend_sha
+                self.assertIsNone(closure_red_receipt.parse_bound_envelope((broot / pend_env).read_bytes(), expected_sha=pend_sha, expected_run_id="RUN-PEND", expected_dispatch_id="D-PEND"))
+                partial_env = json.dumps({"run_id": "RUN-P", "dispatch_id": "D-P", "receipt_path": "run/workers/RUN-P/receipt.json", "evidence": {"receipt": "a" * 64}}).encode()
+                self.assertIsNone(closure_red_receipt.parse_bound_envelope(partial_env, expected_sha=sha256_hex(partial_env), expected_run_id="RUN-P", expected_dispatch_id="D-P"))
+                # (b2) F01：带 -r2 后缀的正式评审报告通过；换报告（错目标任务）被拒
+                with tempfile.TemporaryDirectory() as r2_tmp:
+                    r2_root, _ = _build_two_column_root(Path(r2_tmp))
+                    r2_l = ledger_store.Ledger(r2_root)
+                    _, _, r2_env, r2_sha = _seed_red_receipt(
+                        r2_root, "DRW-0001/T01", "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug",
+                        dispatch_id="D-T01-R2", run_id="RUN-T01-R2", report_name="D-T01-R2-r2",
+                    )
+                    assert r2_env and r2_sha
+                    _append_dispatch_binding(r2_l, sup_a, "DRW-0001/T01", "D-T01-R2", "RUN-T01-R2", r2_env, r2_sha)
+                    r2_l.append("task.accepted", sup_a, {"kind": "task", "id": "DRW-0001/T01"}, {"task_id": "T01", "drawing_id": "DRW-0001"}, at=FIXED_AT)
+                    r2_ok = closure._collect_fixed(r2_root, r2_root, r2_l.verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                    self.assertTrue({r["task"]: r for r in r2_ok["policy_columns"]["current"]["tasks"]}["DRW-0001/T01"]["ok"])
+                    # 换成属于其他任务的报告并同步更新摘要 → 必须被 _verify_code_report 拒绝
+                    swapped_rep = r2_root / "reviews" / "D-T01-R2-r2.json"
+                    rep_obj = json.loads(swapped_rep.read_text(encoding="utf-8"))
+                    rep_obj["input"]["artifact"]["id"] = "DRW-0001/T02"
+                    _write_json(swapped_rep, rep_obj)
+                    srep_sha = sha256_hex(swapped_rep.read_bytes())
+                    rec_f = r2_root / "run/workers/RUN-T01-R2/receipt.json"
+                    rec_o = json.loads(rec_f.read_text(encoding="utf-8")); rec_o["review"]["report_sha256"] = srep_sha; _write_json(rec_f, rec_o)
+                    env_f = r2_root / r2_env
+                    env_o = json.loads(env_f.read_text(encoding="utf-8")); env_o["evidence"] = {"receipt": sha256_hex(rec_f.read_bytes()), "report": srep_sha}; _write_json(env_f, env_o)
+                    sw_evs = [({**e, "payload": {**e["payload"], "excerpt": {"envelope_path": r2_env, "envelope_sha256": sha256_hex(env_f.read_bytes())}}}
+                               if e.get("type") == "dispatch.ended" and (e.get("payload") or {}).get("dispatch_id") == "D-T01-R2" else e) for e in r2_l.verified_events()]
+                    r2_sw = closure._collect_fixed(r2_root, r2_root, sw_evs, "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                    self.assertFalse({r["task"]: r for r in r2_sw["policy_columns"]["current"]["tasks"]}["DRW-0001/T01"]["ok"])
+                    # F01/R5-01/R5-02 反例：缺 review/pending/残缺/布尔 rev/缺 conclusion/材料 diff 错配/制品摘要不符/报告超 64KiB/多硬链接均拒
+                    for f01_kind in ("missing_review", "pending_review", "incomplete_review", "bool_rev", "missing_conclusion", "materials_diff_mismatch", "artifact_hash_mismatch", "oversize_report", "hardlink_report"):
+                        with self.subTest(f01_case=f01_kind), tempfile.TemporaryDirectory() as f1_tmp:
+                            f1_root, _ = _build_two_column_root(Path(f1_tmp)); f1_l = ledger_store.Ledger(f1_root)
+                            _, _, f1_env, _ = _seed_red_receipt(f1_root, "DRW-0001/T01", "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", dispatch_id="D-F01", run_id="RUN-F01")
+                            assert f1_env
+                            rep_p, rec_p, env_p = f1_root / "reviews/D-F01.json", f1_root / "run/workers/RUN-F01/receipt.json", f1_root / f1_env
+                            rep_o, rec_o, env_o = json.loads(rep_p.read_text(encoding="utf-8")), json.loads(rec_p.read_text(encoding="utf-8")), json.loads(env_p.read_text(encoding="utf-8"))
+                            if f01_kind == "missing_review": rec_o.pop("review", None)
+                            elif f01_kind == "pending_review": rec_o["review"] = "pending"
+                            elif f01_kind == "incomplete_review": rec_o["review"] = {"report_sha256": rec_o["review"]["report_sha256"]}
+                            elif f01_kind == "hardlink_report": os.link(rep_p, f1_root / "reviews/D-F01-link.json")
+                            else:
+                                if f01_kind == "oversize_report":
+                                    raw_r = rep_p.read_bytes(); rep_p.write_bytes(raw_r + b" " * (review_schema.MAX_REPORT_BYTES + 1 - len(raw_r)))
+                                else:
+                                    if f01_kind == "bool_rev": rep_o["input"]["artifact"]["rev"] = True
+                                    elif f01_kind == "missing_conclusion": rep_o.pop("conclusion", None)
+                                    elif f01_kind == "materials_diff_mismatch": rep_o["input"]["materials"]["diff"] = "8" * 64
+                                    else: rep_o["input"]["artifact"]["sha256"] = "9" * 64
+                                    _write_json(rep_p, rep_o)
+                                new_rs = sha256_hex(rep_p.read_bytes()); rec_o["review"]["report_sha256"], env_o["evidence"]["report"] = new_rs, new_rs
+                            _write_json(rec_p, rec_o); env_o["evidence"]["receipt"] = sha256_hex(rec_p.read_bytes()); _write_json(env_p, env_o)
+                            _append_dispatch_binding(f1_l, sup_a, "DRW-0001/T01", "D-F01", "RUN-F01", f1_env, sha256_hex(env_p.read_bytes()))
+                            f1_l.append("task.accepted", sup_a, {"kind": "task", "id": "DRW-0001/T01"}, {"task_id": "T01", "drawing_id": "DRW-0001"}, at=FIXED_AT)
+                            f1_d = closure._collect_fixed(f1_root, f1_root, f1_l.verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                            self.assertFalse({r["task"]: r for r in f1_d["policy_columns"]["current"]["tasks"]}["DRW-0001/T01"]["ok"])
+                # (c) kind=review 派发不得绑定
+                rev_only = [e for e in evs_post if e.get("type") not in ("dispatch.requested", "dispatch.started", "dispatch.ended")]
+                ins_at = next(i for i, e in enumerate(rev_only) if e.get("type") == "task.accepted")
+                rev_req = {"type": "dispatch.requested", "payload": {"dispatch_id": "D-REV", "kind": "review", "target": "DRW-0001/T01", "runner": {"run_id": "RUN-REV"}}}
+                rev_end = {"type": "dispatch.ended", "payload": {"dispatch_id": "D-REV", "outcome": "returned", "exit_code": 0, "excerpt": {"envelope_path": "run/inbox/RUN-REV.done.json", "envelope_sha256": "a" * 64}}}
+                self.assertIsNone(gate_pairing.receipt_binding([*rev_only[:ins_at], rev_req, rev_end, *rev_only[ins_at:]], "DRW-0001/T01", None))
+
+            # F04 反例：换掉 T02 的 code-bundle.json（破坏 receipt.artifact.hash）→ T02 当前栏拒
+            t2_bundle_path = e2e_root / "dispatch/DRW-0001/T02/code-bundle.json"; orig_t2_bundle = t2_bundle_path.read_bytes()
+            _write_json(t2_bundle_path, {"changed": ["impl/other_later_round.py"]})
+            swapped_data = closure._collect_fixed(e2e_root, e2e_root, ledger_store.Ledger(e2e_root).verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+            self.assertFalse({r["task"]: r for r in swapped_data["policy_columns"]["current"]["tasks"]}["DRW-0001/T02"]["ok"])
+            t2_bundle_path.write_bytes(orig_t2_bundle)
+
+            # F12 / R2-14 / F07 反例：摘要匹配的深嵌套 JSON 收据、数组 bundle、空对象 {} bundle、非法 changed 元素均不中断收口，T01 报缺口且 T02 仍通过
+            for m_label, mutator in (
+                ("deep_nested_receipt", lambda r: (r / "run/workers/RUN-T01/receipt.json").write_bytes((b"[" * 1200) + (b"]" * 1200))),
+                ("array_bundle", lambda r: (r / "dispatch/DRW-0001/T01/code-bundle.json").write_bytes(b"[1, 2, 3]")),
+                ("empty_dict_bundle", lambda r: (r / "dispatch/DRW-0001/T01/code-bundle.json").write_bytes(b"{}")),
+                ("near_valid_bundle", lambda r: _write_json(r / "dispatch/DRW-0001/T01/code-bundle.json", {"schema": "codist/code-bundle@1", "drawing_id": "DRW-0001", "task_id": "T01", "changed": [], "declared": [], "files": [], "code_facts": {}, "at": "x"})),
+                ("dot_slash_diff_path", lambda r: _write_json(r / "dispatch/DRW-0001/T01/code-bundle.json", {**(b := json.loads((r / "dispatch/DRW-0001/T01/code-bundle.json").read_text(encoding="utf-8"))), "code_facts": {**b["code_facts"], "diff_path": "./" + b["code_facts"]["diff_path"]}})),
+                ("bad_changed_elem", lambda r: _write_json(r / "dispatch/DRW-0001/T01/code-bundle.json", {"schema": "codist/code-bundle@1", "drawing_id": "DRW-0001", "task_id": "T01", "changed": [123, "../escape.py"], "declared": [], "files": [], "code_facts": {}, "at": FIXED_AT})),
+            ):
+                with self.subTest(malformed_red_input=m_label), tempfile.TemporaryDirectory() as mtmp:
+                    mroot, _ = _build_two_column_root(Path(mtmp))
+                    mutator(mroot)
+                    env_p = mroot / "run/inbox/RUN-T01.done.json"
+                    env_d = json.loads(env_p.read_text(encoding="utf-8"))
+                    if m_label == "deep_nested_receipt":
+                        env_d["evidence"]["receipt"] = sha256_hex((mroot / "run/workers/RUN-T01/receipt.json").read_bytes())
+                    else:
+                        bbytes = (mroot / "dispatch/DRW-0001/T01/code-bundle.json").read_bytes(); bsha_m = sha256_hex(bbytes)
+                        rep_p, rec_p = mroot / "reviews/D-T01.json", mroot / "run/workers/RUN-T01/receipt.json"
+                        rep_d, rec_d = json.loads(rep_p.read_text(encoding="utf-8")), json.loads(rec_p.read_text(encoding="utf-8"))
+                        rep_d["input"]["artifact"]["sha256"], rep_d["input"]["artifact"]["bytes_len"] = bsha_m, len(bbytes); _write_json(rep_p, rep_d)
+                        rsha_m = sha256_hex(rep_p.read_bytes())
+                        rec_d["artifact"]["hash"], rec_d["review"]["report_sha256"] = bsha_m, rsha_m; _write_json(rec_p, rec_d)
+                        env_d["evidence"] = {"receipt": sha256_hex(rec_p.read_bytes()), "report": rsha_m}
+                    _write_json(env_p, env_d)
+                    mevs = [({**e, "payload": {**e["payload"], "excerpt": {"envelope_path": "run/inbox/RUN-T01.done.json", "envelope_sha256": sha256_hex(env_p.read_bytes())}}}
+                             if e.get("type") == "dispatch.ended" and (e.get("payload") or {}).get("dispatch_id") == "D-T01" else e) for e in ledger_store.Ledger(mroot).verified_events()]
+                    mdata = closure._collect_fixed(mroot, mroot, mevs, "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                    m_curr = {r["task"]: r for r in mdata["policy_columns"]["current"]["tasks"]}
+                    self.assertFalse(m_curr["DRW-0001/T01"]["ok"])
+                    self.assertTrue(m_curr["DRW-0001/T02"]["ok"])
+            # F07 正例（正式空 changed）+ R4-02 反例（空 diff bytes_len 0→1）+ F07 前导空格路径反例（'impl/ sp.py' 不得误读 'impl/sp.py' mtime）
+            with tempfile.TemporaryDirectory() as ec_tmp:
+                ec_root, _ = _build_two_column_root(Path(ec_tmp)); ec_l = ledger_store.Ledger(ec_root); esup = {"role": "supervisor", "id": "fixture-sup"}
+                _, _, ec_env, ec_sha = _seed_red_receipt(ec_root, "DRW-0001/T01", "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", dispatch_id="D-EC", run_id="RUN-EC", empty_changed=True)
+                assert ec_env and ec_sha
+                _append_dispatch_binding(ec_l, esup, "DRW-0001/T01", "D-EC", "RUN-EC", ec_env, ec_sha)
+                ec_l.append("task.accepted", esup, {"kind": "task", "id": "DRW-0001/T01"}, {"task_id": "T01", "drawing_id": "DRW-0001"}, at=FIXED_AT)
+                ec_data = closure._collect_fixed(ec_root, ec_root, ec_l.verified_events(), "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                self.assertTrue({r["task"]: r for r in ec_data["policy_columns"]["current"]["tasks"]}["DRW-0001/T01"]["ok"])
+                # R4-02：空 diff 仅改 bytes_len 0→1 并同步外层摘要 → 必须拒
+                bp = ec_root / "dispatch/DRW-0001/T01/code-bundle.json"; bd = json.loads(bp.read_text(encoding="utf-8"))
+                bd["files"][0]["bytes_len"] = 1; _write_json(bp, bd); bb = bp.read_bytes(); bs = sha256_hex(bb)
+                rp, rcp, ep = ec_root / "reviews/D-EC.json", ec_root / "run/workers/RUN-EC/receipt.json", ec_root / ec_env
+                rd, rcd, ed = json.loads(rp.read_text(encoding="utf-8")), json.loads(rcp.read_text(encoding="utf-8")), json.loads(ep.read_text(encoding="utf-8"))
+                rd["input"]["artifact"]["sha256"], rd["input"]["artifact"]["bytes_len"] = bs, len(bb); _write_json(rp, rd); rs = sha256_hex(rp.read_bytes())
+                rcd["artifact"]["hash"], rcd["review"]["report_sha256"] = bs, rs; _write_json(rcp, rcd)
+                ed["evidence"] = {"receipt": sha256_hex(rcp.read_bytes()), "report": rs}; _write_json(ep, ed)
+                r42_evs = [({**e, "payload": {**e["payload"], "excerpt": {"envelope_path": ec_env, "envelope_sha256": sha256_hex(ep.read_bytes())}}} if e.get("type") == "dispatch.ended" and (e.get("payload") or {}).get("dispatch_id") == "D-EC" else e) for e in ec_l.verified_events()]
+                r42_d = closure._collect_fixed(ec_root, ec_root, r42_evs, "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+                self.assertFalse({r["task"]: r for r in r42_d["policy_columns"]["current"]["tasks"]}["DRW-0001/T01"]["ok"])
+                # F07 前导空格路径：' sp.py'（晚于红输出）与 'sp.py'（早于红输出）共存，采集保留首空格且锁内通过；仅翻转 ' sp.py' mtime 后锁内拒
+                out_f = ec_root / "dispatch/DRW-0001/T01/run/C-01-red.out"; out_ns = out_f.stat().st_mtime_ns
+                sp_real, sp_plain = ec_root / " sp.py", ec_root / "sp.py"
+                sp_real.write_text("A=1\n", encoding="utf-8"); sp_plain.write_text("B=2\n", encoding="utf-8")
+                os.utime(sp_real, ns=(out_ns + 10**12, out_ns + 10**12)); os.utime(sp_plain, ns=(out_ns - 10**12, out_ns - 10**12))
+                sp_built = code_bundle.build_bundle(ec_root, "DRW-0001", "T01", [" sp.py"], [" sp.py"], {"compile": True, "lint": True, "diff_path": "dispatch/DRW-0001/T01/task.diff", "arch_check": {"exit": 0}, "tests": {"exit": 0}}, FIXED_AT)
+                sp_mtimes, sp_min = closure_red_receipt._bundle_impl_mtimes(ec_root, "DRW-0001/T01", sp_built.to_bytes(), "dispatch/DRW-0001/T01/code-bundle.json")
+                self.assertEqual(sp_mtimes[0][0], " sp.py"); self.assertGreater(sp_min, out_ns)
+                sp_row = [{"out_rel": "dispatch/DRW-0001/T01/run/C-01-red.out", "out_mtime_ns": out_ns, "file_id": closure_red_receipt._file_identity(out_f.stat()), "impl_mtimes": sp_mtimes}]
+                self.assertTrue(closure_red_receipt.verify_red_timing(ec_root, sp_row))
+                os.utime(sp_real, ns=(out_ns - 10**12, out_ns - 10**12))
+                self.assertFalse(closure_red_receipt.verify_red_timing(ec_root, sp_row))
+            self.assertIsNone(gate_pairing.bound_receipt_gate({"gates": 1, "artifact": {"kind": "code", "id": "DRW-0001/T01", "rev": 1, "hash": "a" * 64}}, binding={"dispatch_id": "D-1", "drawing_rev": 1}, target="DRW-0001/T01", item={"id": "C-01", "cmd": narrow_cmd, "expect_exit": 1, "gate_index": 0}))
+
+            # F03 反例(a)：无 basis 且无 dispatch.requested/ended，仅靠任务目录收据自报 dispatch_id → 当前栏拒
+            self.assertIsNone(gate_pairing.receipt_binding([], "DRW-0001/T01", None))
+            unbound_data = closure._collect_fixed(
+                e2e_root, e2e_root,
+                [e for e in ledger_store.Ledger(e2e_root).verified_events() if not str(e.get("type", "")).startswith("dispatch.")],
+                "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT,
+            )
+            self.assertFalse({r["task"]: r for r in unbound_data["policy_columns"]["current"]["tasks"]}["DRW-0001/T01"]["ok"])
+
+            # F03 / R2-04 成对用例：升版到 rev2 后，rev1 旧派发被拒；rev2 新派发（code artifact rev=1）通过
+            rev2_block = copy.deepcopy(e2e_block)
+            rev2_block["revision"] = 2
+            _write_fence(e2e_root / "drawings" / "DRW-0001.md", "codist-drawing", rev2_block)
+            r2_hash = drawing_hash(rev2_block)
+            _write_json(e2e_root / "drawings" / "REGISTRY.json", {
+                "schema": "codist/drawing-registry@1",
+                "entries": [{"drawing_id": "DRW-0001", "revision": 2, "path": "drawings/DRW-0001.md", "drawing_hash": r2_hash}],
+            })
+            el = ledger_store.Ledger(e2e_root)
+            el.append("drawing.validated", {"role": "validator", "id": "codist.drawing"},
+                {"kind": "drawing", "id": "DRW-0001", "rev": 2}, {
+                    "drawing_id": "DRW-0001", "revision": 2, "drawing_hash": r2_hash, "json_hash": r2_hash,
+                    "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02", "T03"], "milestone": "M1",
+                }, at=FIXED_AT)
+            old_rec_new_rev = closure._collect_fixed(
+                e2e_root, e2e_root, el.verified_events(), "M1",
                 today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT,
             )
-            curr_by = {row["task"]: row for row in bad_time_data["policy_columns"]["current"]["tasks"]}
-            self.assertFalse(curr_by["DRW-0001/T02"]["ok"])
+            r2_curr = {r["task"]: r for r in old_rec_new_rev["policy_columns"]["current"]["tasks"]}
+            self.assertFalse(r2_curr["DRW-0001/T01"]["ok"])
+            self.assertFalse(r2_curr["DRW-0001/T02"]["ok"])
+            # 同一 rev2 图：T02 用 rev2 新派发（code artifact rev 固定为 1）受理 → 当前栏通过；T01 仍挂 rev1 旧派发 → 仍拒
+            t2_r2_sha, _, _, _ = _seed_red_receipt(
+                e2e_root, "DRW-0001/T02", "C-01", "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact",
+                dispatch_id="D-T02-R2", rev=1,
+            )
+            t2_r2_basis = closure_policy.build_acceptance_basis(
+                drawing_rev=2, drawing_hash=r2_hash, dispatch_id="D-T02-R2", receipt_sha256=t2_r2_sha,
+                red_refs=["C-01"], policy_id=closure_policy.CURRENT_POLICY_ID,
+            )
+            el.append("task.accepted", {"role": "supervisor", "id": "fixture-sup"}, {"kind": "task", "id": "DRW-0001/T02", "rev": 2},
+                      submit.accepted_task_payload("T02", drawing_id="DRW-0001", basis=t2_r2_basis), at=FIXED_AT)
+            new_rec_new_rev = closure._collect_fixed(
+                e2e_root, e2e_root, el.verified_events(), "M1",
+                today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT,
+            )
+            r2_after = {r["task"]: r for r in new_rec_new_rev["policy_columns"]["current"]["tasks"]}
+            self.assertTrue(r2_after["DRW-0001/T02"]["ok"], new_rec_new_rev["policy_columns"]["current"]["gaps"])
+            self.assertFalse(r2_after["DRW-0001/T01"]["ok"])
+
+            # 破坏 T02 红证据时间先后（晚于实现）→ 当前栏 T02 立刻报缺口
+            with tempfile.TemporaryDirectory() as tmp2:
+                bt_root, _ = _build_two_column_root(Path(tmp2))
+                _seed_red_receipt(
+                    bt_root, "DRW-0001/T02", "C-01",
+                    "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact",
+                    dispatch_id="D-T02", before_impl=False,
+                )
+                bad_time_data = closure._collect_fixed(
+                    bt_root, bt_root, ledger_store.Ledger(bt_root).verified_events(), "M1",
+                    today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT,
+                )
+                self.assertFalse({r["task"]: r for r in bad_time_data["policy_columns"]["current"]["tasks"]}["DRW-0001/T02"]["ok"])
 
     def test_negative_blocks_at_authoring(self) -> None:
         """AC-221/c4：@7 新候选在 drawing check --stage list/full 阻断两类坏负例（E_STEP_INTENT），不追溯打红已注册图与 @6 老图。"""
         narrow_probe = "{python} -m unittest tests.test_demo.DemoCase.test_bug"
         narrow_neg = "{python} -m unittest tests.test_demo.DemoCase.test_rejects_bad"
-        prd = {
-            "schema": "codist/prd@2", "prd_id": "PRD-0001", "revision": 1, "title": "A4 夹具 PRD",
-            "requirements": [{"req_id": "REQ-01", "acceptance": ["AC-01"]}],
-            "acceptance": [{"ac_id": "AC-01", "verify": {"kind": "manual", "steps": ["人工核对"]}}],
-        }
-        prd_ref = {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}
+        with tempfile.TemporaryDirectory() as probe_tmp:
+            probe_root = Path(probe_tmp)
+            prd = cs.seed_project(probe_root)
+            fixture_arch_hash = arch_support.install(probe_root)
+        prd_ref = {"id": prd["prd_id"], "rev": prd["revision"], "hash": prd_hash(prd)}
 
-        def make_v7_block() -> dict:
-            return {
+        def make_v7_block(*, signed: bool = True) -> dict:
+            blk = {
                 "schema": "codist/drawing@7", "drawing_id": "DRW-9100", "revision": 1,
-                "title": "A4 编写期负例阻断夹具", "milestone": "M10B", "prd": copy.deepcopy(prd_ref),
+                "title": "A4 编写期负例阻断夹具", "milestone": cs.MILESTONE, "prd": copy.deepcopy(prd_ref),
                 "scope": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]}, "entry": "T01",
                 "architecture": {
-                    "arch": {"arch_id": "ARCH-0001", "revision": 1, "hash": "0" * 64},
+                    "arch": {"arch_id": arch_support.TEST_ARCH_BLOCK["arch_id"], "revision": arch_support.TEST_ARCH_BLOCK["revision"], "hash": fixture_arch_hash},
                     "layers": [{"id": "domain", "may_depend_on": [], "must_not_depend_on": []}],
-                    "modules": [{"id": "demo", "layer": "domain", "path_prefix": "src/codist/demo.py",
+                    "modules": [{"id": "demo.domain", "layer": "domain", "path_prefix": "src/codist/demo.py",
                                  "responsibility": "run", "change_reason": "fixture"}],
                     "forbidden_edges": [], "ceilings": {"file_lines": 400, "type_members": 15, "method_lines": 60},
                     "entrypoints": [
@@ -1248,22 +1795,30 @@ class GateConsistency(unittest.TestCase):
                             "resolution_by": [], "e2e": {"cmd": narrow_neg, "expect_exit": 0},
                         },
                     ],
-                    "wiring": [{
-                        "id": "W-01", "from": "entrypoint:EP-01", "to": "demo#run",
-                        "e2e": {"cmd": narrow_probe, "expect_exit": 0},
-                        "negative": {"cmd": narrow_neg, "expect_exit": 0, "error_code": "E_STEP_INTENT"},
-                        "negative_case": "单测断言坏负例在编写期报 E_STEP_INTENT。",
-                    }],
+                    "wiring": [
+                        {
+                            "id": "W-01", "from": "entrypoint:EP-01", "to": "demo.domain#run",
+                            "e2e": {"cmd": narrow_probe, "expect_exit": 0},
+                            "negative": {"cmd": narrow_neg, "expect_exit": 0, "error_code": "E_STEP_INTENT"},
+                            "negative_case": "单测断言坏负例在编写期报 E_STEP_INTENT（shared-by-design）。",
+                        },
+                        {
+                            "id": "W-02", "from": "entrypoint:EP-02", "to": "demo.domain#reject",
+                            "e2e": {"cmd": narrow_neg, "expect_exit": 0},
+                            "negative": {"cmd": narrow_neg, "expect_exit": 0, "error_code": "E_FIELD_OUT_OF_RANGE"},
+                            "negative_case": "永久负例断言拒绝码 E_FIELD_OUT_OF_RANGE（shared-by-design）。",
+                        },
+                    ],
                 },
                 "tasks": [{
                     "task_id": "T01", "title": "合法红绿配对 + 永久负例", "kind": "build",
-                    "depends_on": [], "prerequisite": ["prd_registered(PRD-0001,1)"],
+                    "depends_on": [], "prerequisite": [f"prd_registered({prd['prd_id']},{prd['revision']})"],
                     "steps": [
                         {"n": 1, "intent": "red", "do": "先运行红探针复现缺陷",
-                         "expect": "EP-01 demo#run test_bug 修前失败报 AssertionError",
+                         "expect": "EP-01 demo.domain#run test_bug 修前失败报 AssertionError",
                          "run": {"id": "C-01", "cmd": narrow_probe, "expect_exit": 1}},
                         {"n": 2, "intent": "green", "do": "修完复跑同窄断言",
-                         "expect": "EP-01 demo#run test_bug 修后退出 0",
+                         "expect": "EP-01 demo.domain#run test_bug 修后退出 0",
                          "run": {"id": "C-02", "cmd": narrow_probe, "expect_exit": 0}},
                         {"n": 3, "intent": "red", "do": "验证带 expect_code 的永久负例",
                          "expect": "EP-02 test_rejects_bad 永久返回 E_FIELD_OUT_OF_RANGE assert",
@@ -1275,30 +1830,56 @@ class GateConsistency(unittest.TestCase):
                     "expected": [{"id": "X-01", "kind": "machine", "run": "C-02", "assert": "通过"}],
                     "must_not": ["不写外部状态"],
                     "traces": {"prd": copy.deepcopy(prd_ref), "req_refs": ["REQ-01"], "ac_refs": ["AC-01"]},
-                    "touches": [], "declarations": {"authority_of": ["demo#run"]},
+                    "touches": [], "declarations": {
+                        "authority_of": ["demo.domain#run", "demo.domain#reject"],
+                        "created": ["src/codist/demo.py", "tests/test_demo.py"],
+                        "writes": ["src/codist/demo.py", "tests/test_demo.py"],
+                    },
                 }],
                 "forbidden": [".git/**"],
             }
+            if signed:
+                blk["confirmation"] = {"by": "operator", "at": FIXED_AT, "drawing_hash": drawing_hash(blk)}
+            return blk
+
+        def run_validate(block: dict, *, stage: str = "list", events=None, entries=None, use_seeded_ledger: bool = False) -> list[dict[str, str]]:
+            with tempfile.TemporaryDirectory() as tmp:
+                troot = Path(tmp)
+                cs.seed_project(troot, prd=prd)
+                (troot / "tests").mkdir()
+                (troot / "tests" / "test_demo.py").write_text(
+                    "import unittest\nclass DemoCase(unittest.TestCase):\n"
+                    "    def test_bug(self): pass\n    def test_rejects_bad(self): pass\n",
+                    encoding="utf-8",
+                )
+                eff_events = ledger_store.Ledger(troot).verified_events() if use_seeded_ledger else events
+                return drawing.validate_machine(
+                    block, stage=stage, prd_block=prd, ledger_events=eff_events,
+                    registry_entries=entries, root=troot, strict=False, today=FIXED_DAY,
+                )
 
         def intent_findings(block: dict, *, stage: str = "list", events=None, entries=None) -> list[dict[str, str]]:
-            with tempfile.TemporaryDirectory() as tmp:
-                findings = drawing.validate_machine(
-                    block, stage=stage, prd_block=prd, ledger_events=events,
-                    registry_entries=entries, root=tmp, strict=False, today=FIXED_DAY,
-                )
-            return [f for f in findings if f.get("code") == "E_STEP_INTENT"]
+            return [f for f in run_validate(block, stage=stage, events=events, entries=entries) if f.get("code") == "E_STEP_INTENT"]
 
-        # 1) 合法同断言红绿配对 + 永久负例（expect_code）+ 窄 unittest/CLI wiring 负例 → 放行（零 E_STEP_INTENT）
+        # 1) F10 正例：完整可校验且已签名候选在 list/full 均零阻断 finding（不仅过滤 E_STEP_INTENT）
         good = make_v7_block()
         for stage in ("list", "full"):
-            self.assertEqual(intent_findings(good, stage=stage), [], stage)
-        good_cli_neg = make_v7_block()
+            all_findings = run_validate(good, stage=stage, use_seeded_ledger=True)
+            blocking = [f for f in all_findings if f.get("severity") == "block"]
+            self.assertEqual(blocking, [], (stage, blocking))
+            self.assertFalse(drawing.is_blocking(all_findings))
+        good_cli_neg = make_v7_block(signed=False)
         good_cli_neg["architecture"]["wiring"][0]["negative"] = {
             "cmd": "{python} -m codist.drawing check bad.md", "expect_exit": 2, "error_code": "E_STEP_INTENT",
         }
-        self.assertEqual(intent_findings(good_cli_neg, stage="list"), [])
+        good_cli_neg["confirmation"] = {"by": "operator", "at": FIXED_AT, "drawing_hash": drawing_hash(good_cli_neg)}
+        for stage in ("list", "full"):
+            all_findings = run_validate(good_cli_neg, stage=stage, use_seeded_ledger=True)
+            blocking = [f for f in all_findings if f.get("severity") == "block"]
+            self.assertEqual(blocking, [], (stage, blocking))
+            self.assertFalse(drawing.is_blocking(all_findings))
 
-        # 2) 类①：孤立 intent=red、宽套件红探针、仅靠宽套件冒充绿步、绿步未入 done_when.evidence、两红共用一绿、跨任务配对 → 全部 E_STEP_INTENT
+        # 2) 类①：孤立 red、宽套件、F01 未知命令(compileall)、绿/红任一漏入 done_when.evidence(F09)、两红共用一绿、跨任务 → 全部 E_STEP_INTENT
         orphan = make_v7_block()
         orphan["tasks"][0]["steps"] = [orphan["tasks"][0]["steps"][0]]
         orphan["tasks"][0]["done_when"]["evidence"] = ["C-01"]
@@ -1307,11 +1888,18 @@ class GateConsistency(unittest.TestCase):
         wide_red["tasks"][0]["steps"][0]["run"]["cmd"] = "{python} -m unittest tests.test_demo"
         wide_red["tasks"][0]["steps"][1]["run"]["cmd"] = "{python} -m unittest tests.test_demo"
 
+        compileall_red = make_v7_block()
+        compileall_red["tasks"][0]["steps"][0]["run"]["cmd"] = "{python} -m compileall tests/"
+        compileall_red["tasks"][0]["steps"][1]["run"]["cmd"] = "{python} -m compileall tests/"
+
         wide_green_only = make_v7_block()
         wide_green_only["tasks"][0]["steps"][1]["run"]["cmd"] = "{python} -m unittest tests.test_demo"
 
         green_not_in_done = make_v7_block()
         green_not_in_done["tasks"][0]["done_when"]["evidence"] = ["C-01"]
+
+        red_not_in_done = make_v7_block()
+        red_not_in_done["tasks"][0]["done_when"]["evidence"] = ["C-02", "C-03"]
 
         two_reds_one_green = make_v7_block()
         two_reds_one_green["tasks"][0]["steps"].append({
@@ -1333,8 +1921,10 @@ class GateConsistency(unittest.TestCase):
         for label, bad_block in (
             ("orphan_red", orphan),
             ("wide_red_cmd", wide_red),
+            ("compileall_unknown_red", compileall_red),
             ("wide_green_only", wide_green_only),
             ("green_not_in_done_when", green_not_in_done),
+            ("red_not_in_done_when", red_not_in_done),
             ("two_reds_share_one_green", two_reds_one_green),
             ("cross_task_green", cross_task),
         ):
@@ -1344,8 +1934,9 @@ class GateConsistency(unittest.TestCase):
                     self.assertTrue(hits, f"{label} ({stage}) 必须被 E_STEP_INTENT 阻断")
                     self.assertTrue(any("/tasks/" in h["path"] for h in hits), hits)
 
-        # 3) 类②（W-08 型号）：wiring[].negative 指向修前红探针（unittest expect_exit!=0）或宽套件/模块/类/discover/过滤器 → 全部 E_STEP_INTENT
+        # 3) 类②（W-08 + F08）：wiring[].negative 复用精确红探针(含 expect_exit=0)、unittest expect_exit!=0、宽套件/串联 → 全部 E_STEP_INTENT
         w08_cases = (
+            ("exact_red_probe_reused_exit0", {"cmd": narrow_probe, "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
             ("unittest_nonzero_red_probe", {"cmd": narrow_neg, "expect_exit": 1, "error_code": "E_STEP_INTENT"}),
             ("wide_module_exit0", {"cmd": "{python} -m unittest tests.test_demo", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
             ("wide_class_exit0", {"cmd": "{python} -m unittest tests.test_demo.DemoCase", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
@@ -1354,6 +1945,10 @@ class GateConsistency(unittest.TestCase):
             ("multi_target_suite", {"cmd": f"{narrow_neg} {narrow_probe}", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
             ("attached_m_wide", {"cmd": "{python} -munittest tests.test_demo", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
             ("attached_c_suite", {"cmd": "{python} -c'import unittest; unittest.main()'", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
+            ("shell_chain_suite", {"cmd": "{python} -m unittest tests.test_demo && true", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
+            ("py_launcher_wide", {"cmd": "py -3 -m unittest tests.test_demo", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
+            ("unknown_flag_wide", {"cmd": "{python} --bogus -m unittest tests.test_demo", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
+            ("unittest_dunder_main_discover", {"cmd": "{python} -m unittest.__main__ discover", "expect_exit": 0, "error_code": "E_STEP_INTENT"}),
         )
         for label, bad_neg in w08_cases:
             for stage in ("list", "full"):
@@ -1362,6 +1957,53 @@ class GateConsistency(unittest.TestCase):
                     wb["architecture"]["wiring"][0]["negative"] = bad_neg
                     hits = intent_findings(wb, stage=stage)
                     self.assertTrue(any("/architecture/wiring/0/negative" in h["path"] for h in hits), hits)
+        # R2-08 / F06：./tests/... 别名在 list/full 必拒；大小写口径由边界显式区分（不敏感合并文件部分、敏感保留文件区分，两者均保留节点大小写）
+        pt_dot_block = make_v7_block()
+        pt_dot_block["tasks"][0]["steps"][0]["run"]["cmd"] = "{python} -m pytest tests/test_demo.py::test_bug"
+        pt_dot_block["tasks"][0]["steps"][1]["run"]["cmd"] = "{python} -m pytest tests/test_demo.py::test_bug"
+        pt_dot_block["architecture"]["wiring"][0]["negative"] = {"cmd": "{python} -m pytest ./tests/test_demo.py::test_bug", "expect_exit": 0, "error_code": "E_STEP_INTENT"}
+        for stage in ("list", "full"):
+            with self.subTest(w08_negative="pytest_dot_slash_alias_reused", stage=stage):
+                hits = intent_findings(pt_dot_block, stage=stage)
+                self.assertTrue(any("/architecture/wiring/0/negative/cmd" in h["path"] for h in hits), hits)
+        pt_case_block = copy.deepcopy(pt_dot_block)
+        pt_case_block["architecture"]["wiring"][0]["negative"] = {"cmd": "{python} -m pytest tests/TEST_DEMO.py::test_bug", "expect_exit": 0, "error_code": "E_STEP_INTENT"}
+        pt_node_block = copy.deepcopy(pt_dot_block)
+        pt_node_block["architecture"]["wiring"][0]["negative"] = {"cmd": "{python} -m pytest tests/test_demo.py::test_BUG", "expect_exit": 0, "error_code": "E_STEP_INTENT"}
+        for fold, expect_hit in ((True, True), (False, False)):
+            f_case, f_node = [], []
+            gate_pairing.check_authoring_negatives(pt_case_block, f_case, version=7, fold_case=fold)
+            gate_pairing.check_authoring_negatives(pt_node_block, f_node, version=7, fold_case=fold)
+            self.assertEqual(any(h.get("path") == "/architecture/wiring/0/negative/cmd" for h in f_case), expect_hit)
+            self.assertFalse(any(h.get("path") == "/architecture/wiring/0/negative/cmd" for h in f_node))
+        with tempfile.TemporaryDirectory() as f6_tmp:
+            f6_root = Path(f6_tmp)
+            cs.seed_project(f6_root, prd=prd); (f6_root / "tests").mkdir()
+            (f6_root / "tests/test_demo.py").write_text("def test_bug(): pass\n", encoding="utf-8")
+            alt_f = f6_root / "tests/TEST_DEMO.py"
+            tmp_fold = alt_f.exists() and os.path.samefile(f6_root / "tests/test_demo.py", alt_f)
+            for stage in ("list", "full"):
+                with self.subTest(w08_negative="pytest_case_alias_boundary", stage=stage, fold=tmp_fold):
+                    hits = [f for f in drawing.validate_machine(pt_case_block, stage=stage, prd_block=prd, root=f6_root, strict=False, today=FIXED_DAY) if f.get("code") == "E_STEP_INTENT"]
+                    self.assertEqual(any(h.get("path") == "/architecture/wiring/0/negative/cmd" for h in hits), tmp_fold, hits)
+        # R2-15 / N02 反例：红/绿步 run.id 为数组等非字符串时返回精确路径与 E_STEP_NO_RUN，不抛 TypeError
+        for bad_id_label, step_idx in (("malformed_red_run_id", 0), ("malformed_green_run_id", 1)):
+            bad_id_block = make_v7_block(signed=False)
+            bad_id_block["tasks"][0]["steps"][step_idx]["run"]["id"] = ["C-BAD"]
+            for stage in ("list", "full"):
+                with self.subTest(malformed_id=bad_id_label, stage=stage):
+                    res_findings = run_validate(bad_id_block, stage=stage)
+                    self.assertTrue(any(f.get("code") == "E_STEP_NO_RUN" and f.get("path") == f"/tasks/0/steps/{step_idx}/run" for f in res_findings), res_findings)
+        # 非测试运行器的 CLI 红探针也不得被 wiring[].negative 复用为永久负例
+        cli_probe_block = make_v7_block()
+        cli_probe = "{python} -m codist.demo check"
+        cli_probe_block["tasks"][0]["steps"][0]["run"]["cmd"] = cli_probe
+        cli_probe_block["tasks"][0]["steps"][1]["run"]["cmd"] = cli_probe
+        cli_probe_block["architecture"]["wiring"][0]["negative"] = {"cmd": cli_probe, "expect_exit": 2, "error_code": "E_STEP_INTENT"}
+        for stage in ("list", "full"):
+            with self.subTest(w08_negative="cli_red_probe_reused", stage=stage):
+                hits = intent_findings(cli_probe_block, stage=stage)
+                self.assertTrue(any("/architecture/wiring/0/negative/cmd" in h["path"] for h in hits), hits)
 
         # 4) 经真实 drawing_checks.run_checks 验证：历史 @6 老图只读兼容；已注册 @7 revision 不追溯打红；同图改内容或升版新候选立刻阻断
         v6_block = copy.deepcopy(orphan)
@@ -1396,22 +2038,13 @@ class GateConsistency(unittest.TestCase):
         self.assertTrue(intent_findings(tampered, stage="full", events=reg_events, entries=reg_entries))
 
     def test_replay_basis_retired(self) -> None:
-        """AC-221/c5：删除 replay-basis 代码过渡件、保留历史文件，收口依托受理 basis 与两栏判定仍判得出且不被过渡文件绕过。"""
+        """AC-221/c5（R2-09）：删除 replay-basis 代码过渡件；在隔离根验证归档存在/损坏/缺失时判定完全一致，不依赖工作树 __file__ 归档。"""
         # 1) 过渡符号已从 plan_inputs 移除
         for symbol in ("REPLAY_BASIS_SCHEMA", "REPLAY_BASIS_DIR", "REPLAY_PAIR_SUFFIX",
                        "read_replay_basis", "_basis_str", "apply_replay_basis"):
             self.assertFalse(hasattr(plan_inputs, symbol), symbol)
 
-        # 2) 历史归档文件 docs/closure/replay-basis/M9.json 原样保留且字节可读
-        archive = REPO_ROOT / "docs" / "closure" / "replay-basis" / "M9.json"
-        self.assertTrue(archive.is_file())
-        before_sha = sha256_hex(archive.read_bytes())
-        archive_doc = json.loads(archive.read_text(encoding="utf-8"))
-        self.assertEqual(archive_doc.get("schema"), "codist/replay-basis@1")
-        self.assertEqual(archive_doc.get("milestone"), "M9")
-
-        # 3) 隔离根中写入伪造 replay-basis/M1.json，验证收口不读它、不注入 .basis、不放行无依据失配任务，
-        #    同时依托 T01 受理 basis 与两栏判定仍确定性判出 T01/T02 通过与 T03 两栏差异
+        # 2) 隔离根分别测归档存在、损坏、缺失：正式 _collect 零读取 replay-basis/ 且三种状态下快照与两栏结论一致
         with tempfile.TemporaryDirectory() as tmp:
             root, block = _build_two_column_root(Path(tmp))
             # 追加无 basis 失配任务 T04，并在隔离根写入试图替 T04 兜底、替 T03 伪造 superseded 的 replay-basis/M1.json
@@ -1445,7 +2078,17 @@ class GateConsistency(unittest.TestCase):
             shutil.rmtree(ledger_dir)
             ledger = ledger_store.Ledger(root)
             sup = {"role": "supervisor", "id": "fixture-sup"}
-            t2_rsha, _ = _seed_red_receipt(
+            ledger.append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {
+                "drawing_id": "DRW-0001", "revision": 1, "drawing_hash": dhash, "json_hash": dhash,
+                "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02", "T03", "T04"], "milestone": "M1",
+            }, at=FIXED_AT)
+            _, _, t1_env_rel, t1_env_sha = _seed_red_receipt(
+                root, "DRW-0001/T01", "C-01",
+                "{python} -m unittest tests.test_demo_mod.DemoCase.test_bug", dispatch_id="D-T01", run_id="RUN-T01",
+            )
+            assert t1_env_rel and t1_env_sha
+            _append_dispatch_binding(ledger, sup, "DRW-0001/T01", "D-T01", "RUN-T01", t1_env_rel, t1_env_sha)
+            t2_rsha, _, _, _ = _seed_red_receipt(
                 root, "DRW-0001/T02", "C-01",
                 "{python} -m unittest tests.test_demo_mod.DemoCase.test_exact", dispatch_id="D-T02",
             )
@@ -1466,10 +2109,25 @@ class GateConsistency(unittest.TestCase):
             ledger.append("task.accepted", sup, {"kind": "task", "id": "DRW-0001/T04"},
                           {"task_id": "T04", "drawing_id": "DRW-0001"}, at=FIXED_AT)
 
-            data = closure._collect_fixed(
-                root, root, ledger.verified_events(), "M1",
-                today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT,
-            )
+            # F11/R2-09 回归：走正式 closure._collect，断言归档存在/损坏/缺失三种状态下零读取且快照/结论一致
+            replay_file = root / "docs" / "closure" / "replay-basis" / "M1.json"
+            orig_archive_sha = sha256_hex(replay_file.read_bytes())
+            orig_open = Path.open
+            def _guard_open(p: Path, *args, **kwargs):
+                if "replay-basis" in p.as_posix(): raise AssertionError(f"正式 _collect 不得打开 replay-basis/: {p}")
+                return orig_open(p, *args, **kwargs)
+            with mock.patch.object(Path, "open", autospec=True, side_effect=_guard_open):
+                data = closure._collect(root, "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+            self.assertEqual(sha256_hex(replay_file.read_bytes()), orig_archive_sha)
+            snap_with_archive = data["input_snapshot"]
+            replay_file.write_bytes(b"\x00corrupt-unreadable-replay-basis")
+            data_corrupt = closure._collect(root, "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+            self.assertEqual(data_corrupt["input_snapshot"], snap_with_archive)
+            self.assertEqual(data_corrupt["gaps"], data["gaps"])
+            shutil.rmtree(root / "docs" / "closure" / "replay-basis")
+            data_missing = closure._collect(root, "M1", today=FIXED_DAY, strict=False, now=None, check_at=FIXED_AT)
+            self.assertEqual(data_missing["input_snapshot"], snap_with_archive)
+            self.assertEqual(data_missing["gaps"], data["gaps"])
             self.assertFalse(any(str(e.get("id", "")).endswith(".basis") for e in data["entries"]))
             hist_by = {row["task"]: row for row in data["policy_columns"]["historical"]["tasks"]}
             curr_by = {row["task"]: row for row in data["policy_columns"]["current"]["tasks"]}
@@ -1483,8 +2141,6 @@ class GateConsistency(unittest.TestCase):
                 g.get("code") == "E_MILESTONE_NOT_READY" and g.get("subject") == "DRW-0001/T04/C-01"
                 for g in data["gaps"]
             ))
-        # 真实仓库历史归档文件字节不变
-        self.assertEqual(sha256_hex(archive.read_bytes()), before_sha)
 
 
 if __name__ == "__main__":

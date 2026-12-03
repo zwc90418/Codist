@@ -2772,3 +2772,11 @@ un/supervisor/last-run.err 留有旧的 budget BOM/UnboundLocalError: pay 崩溃
 ext 派 T04，不修 supervisor 状态、不启用宿主 Goal。
 - **T04 续跑已派**：dispatch/DRW-0059/T04/prompt-repair.md（带“当前树是未受理 WIP、先复述、状态文件已存在、review_checks 红属 0056/T02 不在写集”的续跑说明），agy gemini-4-neon-high / high / accept-edits，回执 dispatch/DRW-0059/T04/agy-r1.md，后台作业 pwsh-8402f759aa9f434e。
 - 接下来按回执验收：6 条 	est_supervisor_bundle_state + 	est_supervisor_bundle/wake 回归、三个文件行数、rch check（只允许既有 1 红）、写集与 must_not；然后 0058/T02、0056/T02、0060/T01 按 next 顺序。
+
+## 2026-12-03T04:17 DRW-0059/T04 受理（R3 pass）；0058/T02 续跑派工
+
+- T04 独立评审链：r1 fail（12 P1，12 修 + 4 边界）→ r2 fail（7 P1，全部写集内）→ r3 **pass（P0=0/P1=0/P2=1/P3=0）**。唯一 P2 是 F16：	ests/test_supervisor_bundle.py 未登记在 rev2 declarations.writes，留待下一次图纸修订补登，不阻断。
+- 督导复跑：	ests.test_supervisor_bundle_state 6/6、	ests.test_supervisor_bundle 3/3、行数 399/399/400（supervisor_wake.py 净增 0）、git diff --check=0；rch check 仅既知 eview_checks.py 1817→1893 红（0056/T02 WIP）。	ests.test_supervisor_wake 仍 25 fail/2 error，HEAD 上同样红，非本轮新增。
+- 已提交 f21bea9（代码+测试+证据），账本 	ask.completed seq 1650 / 	ask.accepted seq 1651（review=stra:dispatch/DRW-0059/T04/astra-r3.md）。F03/F06/F09 按 T04 must_not/done_when.fail 明确排除，已在 dispatch/DRW-0059/T04/report.md 披露。
+- codist.next 在 T04 受理后指向 DRW-0059/T01（T01 是 0059 的 entry，尚未受理；T02/T03 也未开工）。按操作员给的优先序，先处理已激活的三条在飞线：**0058/T02、0056/T02、0060/T01**；0059 的 T01/T02/T03 留到这三条之后。
+- 0058/T02 已续跑派工：dispatch/DRW-0058/T02/prompt-resume.md（说明 HEAD 含 93d35d70 的 0058/0056 未受理 WIP、0056 的 eview_checks.py 红不在写集），agy gemini-4-neon-high / high / accept-edits，作业 pwsh-52f38ad08e81432e，回执 gy-r1.md。评审提示 eview-task-r1.md 已补。

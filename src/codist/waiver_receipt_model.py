@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from . import waiver_snapshot
+from . import gate_pairing_core, waiver_snapshot
 from .canonical import canonical_bytes, sha256_hex
 from .evidence_waiver import RERUN_SCHEMA, _AUTH_RE, _HEX64, _counts_p0_p1, _unique_dict, find_review_event, latest_registrations, parse_review_original
 
@@ -141,15 +141,15 @@ def build_rerun_receipt(
     payload: Mapping[str, Any], *, block: Mapping[str, Any] | None, events: Sequence[Mapping[str, Any]], commands: Sequence[Mapping[str, Any]],
     cmd_results: Mapping[str, Mapping[str, Any]], before_manifest: Mapping[str, Any], after_snapshot_digest: str, assertions_sha256: str,
     finding_verified: bool, review_raw: bytes | None, p2_debt_raw: bytes | None = None, ledger_ok: bool = True, identity_mutated: bool = False,
-    file_checks: Sequence[Mapping[str, Any]] = (), file_results: Mapping[str, bool] | None = None, successors: Mapping[str, Any], inputs_complete: bool,
+    file_checks: Sequence[Mapping[str, Any]] = (), file_results: Mapping[str, bool] | None = None, successors: Mapping[str, Any], inputs_complete: bool, schema: str = RERUN_SCHEMA,
 ) -> dict[str, Any]:
     green_ok, neg_ok, intact, cmd_rows = inputs_complete and not identity_mutated, True, True, []
     for item in commands:
         res = cmd_results.get(item["id"]) or {}
         exp_exit, exp_code, act_exit, act_code = item.get("expect_exit"), item.get("expect_code"), res.get("actual_exit"), res.get("actual_code")
-        iso_viol = bool(res.get("isolation_violation"))
+        iso_viol, narrow_green = bool(res.get("isolation_violation")), (type(exp_exit) is int and exp_exit == 0 and not exp_code and item.get("intent") != "red" and gate_pairing_core.narrow_assertion_key(item.get("cmd")) is not None)
         passed = (not res.get("self_skipped") and not iso_viol and not res.get("timeout")
-                  and type(exp_exit) is int and type(act_exit) is int and act_exit == exp_exit and (not exp_code or act_code == exp_code))
+                  and type(exp_exit) is int and type(act_exit) is int and act_exit == exp_exit and (not exp_code or act_code == exp_code) and (not narrow_green or res.get("runner_passed") is True))
         if res.get("self_skipped") or res.get("assertions_compromised"): intact = False
         if item.get("intent") == "red" or exp_exit != 0 or bool(exp_code): neg_ok = neg_ok and passed
         else: green_ok = green_ok and passed
@@ -176,7 +176,7 @@ def build_rerun_receipt(
     before_sha = str(before_manifest.get("snapshot_digest") or "")
     integrity = bool(ledger_ok) and not identity_mutated and waiver_snapshot.same_snapshot(before_sha, after_snapshot_digest)
     return {
-        "schema": RERUN_SCHEMA, "artifact": payload.get("artifact"), "finding_hash": payload.get("finding_hash"),
+        "schema": schema, "artifact": payload.get("artifact"), "finding_hash": payload.get("finding_hash"),
         "finding_code": payload.get("finding_code"), "review_id": payload.get("review_id"), "review_digest": payload.get("review_digest"),
         "snapshot_digest": before_sha, "after_snapshot_digest": after_snapshot_digest,
         "assertions_sha256": assertions_sha256, "finding_verified": bool(finding_verified),

@@ -85,7 +85,8 @@ def _step(number: int, step_id: str, command: str, expect: int) -> dict:
             "run": {"id": step_id, "cmd": command, "expect_exit": expect}}
 
 
-def drawing_block() -> dict:
+def drawing_block(*, red_control: bool = False) -> dict:
+    t02_steps = [_step(1, "C-01", "{python} -c exit(0)", 1), _step(2, "C-02", "{python} -c exit(0)", 0)] if red_control else [_step(1, "C-01", "{python} -c exit(0)", 0)]
     return {
         "schema": "codist/drawing@2",
         "drawing_id": "DRW-0001",
@@ -106,18 +107,14 @@ def drawing_block() -> dict:
                 "task_id": "T01", "title": "绿灯任务",
                 "steps": [_step(1, "C-01", "{python} -c pass", 0)],
                 "done_when": {"evidence": ["C-01"], "fail": ["命令退出 0 但没有断言"]},
-                "traces": {"req_refs": ["REQ-01"],
-                           "ac_refs": ["AC-01", "AC-03", "AC-04"]},
+                "traces": {"req_refs": ["REQ-01"], "ac_refs": ["AC-01", "AC-03", "AC-04"]},
                 "declarations": {},
             },
             {
-                "task_id": "T02", "title": "红转绿控制",
-                "steps": [
-                    _step(1, "C-01", "{python} -c exit(0)", 1),
-                    _step(2, "C-02", "{python} -c exit(0)", 0),
-                ],
-                "done_when": {"evidence": ["C-01", "C-02"],
-                              "fail": ["红控制没有配对绿灯"]},
+                "task_id": "T02", "title": "红转绿控制" if red_control else "普通绿灯任务",
+                "steps": t02_steps,
+                "done_when": {"evidence": ["C-01", "C-02"] if red_control else ["C-01"],
+                              "fail": ["红控制没有配对绿灯"] if red_control else ["绿步必须退出 0"]},
                 "traces": {"req_refs": ["REQ-02"], "ac_refs": []},
                 "declarations": {},
             },
@@ -165,13 +162,13 @@ def read_drawing(root: Path) -> dict:
     return block
 
 
-def build_root(parent: str | Path) -> Path:
+def build_root(parent: str | Path, *, red_control: bool = False) -> Path:
     root = Path(parent) / "repo"
     for name in ("prd", "drawings", "docs", "dispatch/M1"):
         (root / name).mkdir(parents=True, exist_ok=True)
     _write_json(root / "docs" / "plan.milestones.json", PLAN)
     write_prd(root, copy.deepcopy(PRD))
-    write_drawing(root, drawing_block())
+    write_drawing(root, drawing_block(red_control=red_control))
     (root / "dispatch" / "M1" / "manual.jsonl").write_text(
         "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in MANUAL),
         encoding="utf-8")
@@ -228,7 +225,6 @@ class MilestoneCloseTest(Fixture):
         code, out, err = self.check()
         self.assertEqual(code, 0, out + err)
         self.assertIn("未收口", out)
-        self.assertIn("红转绿控制", out, "红转绿控制必须留痕，不能静默跳过")
         self.assertEqual(events(self.root), [], "check 只判不写")
 
     def test_reverse_scope_is_not_a_gap(self) -> None:
@@ -264,10 +260,41 @@ class MilestoneCloseTest(Fixture):
         self.assertEqual(document["document_evidence"], CLOSURE["evidence"])
         kinds = {entry["kind"] for entry in document["evidence"]}
         self.assertTrue({"command", "file", "manual", "deferred"} <= kinds)
-        flipped = [entry for entry in document["evidence"] if entry.get("red_control_flipped")]
-        self.assertEqual([entry["id"] for entry in flipped], ["C-01"])
-        self.assertEqual(flipped[0]["pair_id"], "C-02")
-        self.assertEqual((flipped[0]["expect"], flipped[0]["actual"]), (1, 0))
+
+    def test_accepted_legacy_red_control_flips_and_records_pair_id(self) -> None:
+        """已受理无 basis 的历史 @2 红转绿保留 legacy@1 留痕、pair_id 与 expect/actual 合同。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build_root(tmp, red_control=True)
+            ledger_store.Ledger(root).append(
+                "task.accepted", {"role": "supervisor", "id": "fixture-sup"},
+                {"kind": "task", "id": "DRW-0001/T02"}, {"task_id": "T02", "drawing_id": "DRW-0001"},
+                at="2026-01-01T00:00:00+08:00",
+            )
+            code, out, err = run(root, "check", "--milestone", "M1")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn("红转绿控制", out, "红转绿控制必须留痕，不能静默跳过")
+            c_code, c_out, c_err = run(root, "confirm", "--milestone", "M1")
+            self.assertEqual(c_code, 0, c_out + c_err)
+            document = projection(root)
+            flipped = [entry for entry in document["evidence"] if entry.get("red_control_flipped")]
+            self.assertEqual([entry["id"] for entry in flipped], ["C-01"])
+            self.assertEqual(flipped[0]["pair_id"], "C-02")
+            self.assertEqual((flipped[0]["expect"], flipped[0]["actual"]), (1, 0))
+
+    def test_unaccepted_legacy_red_control_is_rejected(self) -> None:
+        """R2-02：从未受理的 @2 红转绿不得借用 legacy@1 放行，confirm 必须退 2 且零追加。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build_root(tmp, red_control=True)
+            code, out, err = run(root, "check", "--milestone", "M1", "--json")
+            self.assertEqual(code, 2, out + err)
+            payload = json.loads(out)
+            hist_by = {r["task"]: r for r in payload["policy_columns"]["historical"]["tasks"]}
+            self.assertEqual(hist_by["DRW-0001/T02"]["status"], "unaccepted")
+            self.assertFalse(payload["policy_columns"]["current"]["ok"])
+            self.assertTrue(any(g["subject"] == "DRW-0001/T02/C-01" for g in payload["gaps"]))
+            c_code, _c_out, _c_err = run(root, "confirm", "--milestone", "M1")
+            self.assertEqual(c_code, 2)
+            self.assertEqual(events(root), [])
 
     def test_repeat_confirm_is_idempotent(self) -> None:
         self.assertEqual(self.confirm()[0], 0)

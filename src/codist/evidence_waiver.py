@@ -11,7 +11,8 @@ from . import flow_model, waiver_snapshot
 from .canonical import canonical_bytes, sha256_hex
 
 EVIDENCE_WAIVED, GRANT_RECORDED, GRANT_REVOKED, REVIEW_RECEIVED = "evidence.waived", "grant.recorded", "grant.revoked", "review.received"
-WAIVER_SCOPE_KIND, RERUN_SCHEMA = "evidence_waiver@1", "codist/waiver-rerun@3"
+WAIVER_SCOPE_KIND, RERUN_SCHEMA_LEGACY, RERUN_SCHEMA = "evidence_waiver@1", "codist/waiver-rerun@3", "codist/waiver-rerun@4"
+RERUN_SCHEMAS = frozenset({RERUN_SCHEMA_LEGACY, RERUN_SCHEMA})
 WAIVER_CONCLUSIONS, WAIVER_STAGES = frozenset({"discipline_only"}), frozenset({"nature_review", "waiver"})
 WAIVER_OBJECT_KINDS = frozenset({"ac", "drawing", "task", "prd", "arch", "milestone"})
 WAIVABLE_DISCIPLINE_CODES = frozenset({"E_RUN_DEBT_EXPIRED", "E_TEACHING_MISSING", "E_REVIEW_DEBT_UNCONSUMED"})
@@ -161,6 +162,7 @@ def decide(
     expected_finding_code: str | None = None, expected_finding_hash: str | None = None,
     review_raw: bytes | None = None, rerun: Mapping[str, Any] | None = None,
     waiver_seq: int | None = None, require_rerun: bool = True, require_registered: bool = True,
+    allow_legacy_rerun: bool = True,
 ) -> tuple[str, str] | None:
     """AC-211 性质豁免唯一验真入口：通过返回 None，拒绝返回 (code, detail)。"""
     if problems := payload_violations(payload): return "E_LEDGER_SCHEMA", "；".join(problems)
@@ -221,7 +223,8 @@ def decide(
         if gat is None or gexp is None or not (gat <= t_at < gexp): return "E_LEDGER_SCHEMA", "授权在生效或提交核验时刻未生效或已过期"
 
     if require_rerun or rerun is not None:
-        if not isinstance(rerun, Mapping) or rerun.get("schema") != RERUN_SCHEMA: return "E_LEDGER_SCHEMA", "缺宿主当前树复跑收据"
+        allowed = RERUN_SCHEMAS if allow_legacy_rerun else (RERUN_SCHEMA,)
+        if not isinstance(rerun, Mapping) or type(rerun.get("schema")) is not str or rerun["schema"] not in allowed: return "E_LEDGER_SCHEMA", "缺宿主当前树复跑收据"
         if any(rerun.get(k) != payload[k] for k in ("artifact", "finding_hash", "finding_code", "review_id", "review_digest")):
             return "E_LEDGER_SCHEMA", "宿主复跑收据绑定与豁免不符"
         for key, expected, label in WAIVER_HARD_CHECKS:
@@ -233,7 +236,10 @@ def decide(
             return "E_LEDGER_SCHEMA", "不可豁免硬清单命中：原证不可读或造假"
         if not waiver_snapshot.same_snapshot(rerun.get("snapshot_digest"), rerun.get("after_snapshot_digest")):
             return "E_LEDGER_SCHEMA", "不可豁免硬清单命中：账本/签名/权限完整性故障"
-        if sha256_hex(canonical_bytes(dict(rerun))) != payload["rerun_digest"]: return "E_LEDGER_SCHEMA", "宿主复跑摘要已漂移"
+        if sha256_hex(canonical_bytes(dict(rerun))) != payload["rerun_digest"]:
+            legacy_ok = (allow_legacy_rerun and waiver_seq is not None and rerun.get("schema") == RERUN_SCHEMA
+                         and sha256_hex(canonical_bytes({**rerun, "schema": RERUN_SCHEMA_LEGACY})) == payload["rerun_digest"])
+            if not legacy_ok: return "E_LEDGER_SCHEMA", "宿主复跑摘要已漂移"
     return None
 
 def derive_debt_binding(table: str | None, row: Mapping[str, Any], events: Sequence[Mapping[str, Any]]) -> tuple[dict[str, Any], str]:
