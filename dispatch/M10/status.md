@@ -3130,3 +3130,22 @@ P1-3 读后按已验证据复算 `brief` 计数 / 独立性声明与 note / `sum
 P1-4 展开压行并以“删掉被取代的弱校验”抵账。
 
 **预算纪律升级**：本轮**净零或净减**，七个文件不许抬任何上限（`doc_receipt_binding` 399、`doc_delta` 399、`doc_materials` 398、`doc_snapshot` 393、`review_checks` 1810、`doc_review` 400、`doc_facts` 396）。全量范围里 25 行历史多语句（`doc_review` 6、`review_checks` 19，R44–R49 累积）记 **C3 债**，本轮不展开。
+
+## 2026-12-03T18:55 R50 收敛（66/66/93 全绿，预算净减）→ 已提交 → 复审已起
+
+**R50 结果**（agy `gemini-4-neon-high`，作业 `pwsh-8c6a0f4ae42448cf`，`report-r50.md` 14122 B）
+
+| 条 | 落地 |
+|---|---|
+| P1-1（F4） | 已核版本集合传进当前入口 `HostBinding`，有 `prior_source` 即强制成员资格，签发前拒 |
+| P1-2（F8） | 历史 `upstream_lines` 用「本版受信 scope + 上游快照」推导精确行集，删 `derive_lines=False` 捷径，不静默降级 |
+| P1-3 | 读后复算 `brief` 计数 / 独立性声明与 note / `summary.inherited_count`，精确比较，注册判定消费该结果 |
+| P1-4 | 展开两处压行，以删除被取代的弱校验抵账 |
+
+**我独立复跑**：`test_doc_review_run` **66 OK**（62 + 4 新用例）、`test_m6_review` **66 OK**、五组回归 **93 OK**、`arch check` exit 0、`git diff --check` 0。
+
+**预算净减（首次全部回头）**：`doc_receipt_binding` 399→**394**、`review_checks` 1810→**1807**、其余持平（399/398/393/400/396）。
+
+**已提交** `a2c3e157`（WIP 未受理）。
+
+**复审已起**：`review-task-r50.md` → `astra-r50.md`（作业 `pwsh-20ae2208752f4100`，`--timeout 3600`）。同一份有界判据，三问：上轮 4 条是否关（自造反例）、F1–F10 打勾（特别复核 F6/F9/F10 没被回退）、预算是否净减且未靠压行、前几轮安全断言有没有被悄悄放宽。判 pass 仍需给出四句明确结论。
