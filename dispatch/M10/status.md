@@ -3097,3 +3097,16 @@ P2-1：签发失败时仍生成“重建收据缺应审项”，调用方的预�
 **R49 已派**：`prompt-r49.md`，agy `gemini-4-neon-high`，作业 `pwsh-538f0421d1b54c52`。把 R47 #2–#10 九条按调查的 PATCH_PLAN 落地（#1 不动），逐条先红后绿（`run/r49/10`–`18`），C-1…C-6 落 `run/r49/01`–`06`；预算按调查算过：`doc_receipt_binding` 395→~390、`review_checks` 1811→~1800、`doc_delta` 369→~397、`doc_materials` 391→~399、`doc_snapshot` 370→~392。
 
 **下一次复审改用有界判据**（不再用 `review-task-r47.md` Q4 那种开放式措辞），并要求评审逐条对照 F1–F10 打勾。
+
+## 2026-12-03T18:15 R49 收敛（62/66/93 全绿）→ 已提交 → 有界判据复审已起
+
+**R49 结果**（agy `gemini-4-neon-high`，作业 `pwsh-538f0421d1b54c52`，`report-r49.md` 16443 B）
+九条按调查 PATCH_PLAN 落地，逐条先红后绿（`run/r49/10`–`18` 共 9 条红证据）。
+
+**我独立复跑**：`test_doc_review_run` **62 OK**（53 + 9 新用例）、`test_m6_review` **66 OK**、五组回归 **93 OK**、`arch check` exit 0、`git diff --check` 0。
+
+**预算（已贴顶，必须记）**：`doc_receipt_binding` **399/400**、`doc_delta` **399/400**、`doc_materials` 398、`doc_snapshot` 393、`review_checks` 1810/1817、`doc_review` 400/400、`doc_facts` 396。下一轮若还要改这些文件，**必须先搬出**。
+
+**已提交** `4c06d3d9`（WIP 未受理）。
+
+**复审已起**：`review-task-r49.md` → `astra-r49.md`（作业 `pwsh-2ede5967739a48ca`，`--timeout 3600`）。这轮**只用有界判据**：F1–F10 逐条打勾 + 收敛红线（闭集外字段只要篡改后不 `ok=True` 就不算 P1）+ 上一轮 8 条功能性反例复述 + 预算是否靠挤行达成。判 pass 需明确写出那四句结论。
