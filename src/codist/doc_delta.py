@@ -59,6 +59,12 @@ def explicit_pin_problem(pin: Any) -> str | None:
         return "必需 pin 的 hash 必须是 64 位小写十六进制"
     return None
 
+def index_pins(pins: Any) -> dict[tuple[str, str], Mapping[str, Any]] | None:
+    if not isinstance(pins, (list, tuple)) or any(explicit_pin_problem(pin) for pin in pins):
+        return None
+    indexed = {(pin["kind"], pin["id"]): pin for pin in pins}
+    return indexed if len(indexed) == len(pins) else None
+
 
 def validated_inherited(mode: str, art: Mapping[str, Any], expected_pairs: Sequence[tuple[str, str]], inputs: Mapping[str, Any]) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[tuple[str, str], str], list[tuple[str, str]], list[dict[str, str]]]:
     """三类分流（current / inherited / missing）互斥且覆盖完整 scope；纯内存判定。"""
@@ -355,12 +361,36 @@ def shard_char_windows(raw: bytes, c_shards: Sequence[Mapping[str, Any]], shard_
         coff += clen
     return {idx: tuple((a, b) for a in (crlf_ambig.get(sb, (sc,)) if sb > 0 else (sc,)) for b in (crlf_ambig.get(eb, (ec,)) if eb < len(raw) else (ec,)) if a <= b) for idx, (sc, ec, sb, eb) in bounds.items()}
 
+def check_content_shards(shards: Any, size: Any, raw: bytes | None, digest: str | None = None) -> tuple[str, str] | None:
+    base = "/input/doc_receipt/content_shards"
+    if not isinstance(shards, list) or not is_int(size) or size < 0 or (size and not shards) or (raw is not None and len(raw) != size):
+        return base, "缺少正文分片清单或快照长度不匹配"
+    cursor, last_line = 0, 1
+    for index, shard in enumerate(shards, 1):
+        if not isinstance(shard, Mapping):
+            return base, f"正文分片 {index} 结构非法"
+        start, end, sline, eline = shard.get("start_byte"), shard.get("end_byte"), shard.get("start_line"), shard.get("end_line")
+        if (not all(is_int(shard.get(k)) for k in ("index", "total", "start_byte", "end_byte"))
+                or shard["index"] != index or shard["total"] != len(shards) or start != cursor or end < cursor or not is_hex64(shard.get("sha256"))):
+            return base, f"正文分片 {index} 不连续、类型非法或 SHA-256 非法"
+        if not is_int(sline) or not is_int(eline) or sline < last_line or eline < sline:
+            return f"{base}/{index - 1}/start_line", f"正文分片 {index} 声明行区间非法"
+        if len(shards) == 1 and start == 0 and end == size and digest is not None and shard["sha256"] != digest:
+            return f"{base}/0/sha256", "单片整件正文分片 SHA-256 与制品不一致"
+        if raw is not None and sha256_hex(raw[start:end]) != shard["sha256"]:
+            return base, f"正文分片 {index} 字节与 SHA-256 不匹配"
+        cursor, last_line = end, eline
+    return None if cursor == size else (base, f"正文分片总字节 {cursor} != {size}")
+
 def replay_shard_plan(raw: bytes, c_shards: Sequence[Mapping[str, Any]], scope_items: Sequence[tuple[str, str]], *, shards_trusted: bool) -> tuple[dict[int, dict[int, str]], dict[int, str], dict[int, tuple[int, int, int, int]], dict[int, tuple[tuple[int, int], ...]], list[dict[str, Any]], list[list[tuple[str, str]]], dict[tuple[str, str], int]]:
     """Rebuild shard line maps, compatible char windows, and deterministic item-to-shard buckets from verified shards."""
     lmaps, texts = shard_line_maps(raw, c_shards)
     win_map = shard_char_windows(raw, c_shards, texts, shards_trusted=shards_trusted)
     char_cur, char_bounds = 0, {}
     for cs in c_shards:
+        actual = sorted(lmaps[cs["index"]])
+        if cs.get("start_line") != actual[0] or cs.get("end_line") != actual[-1]:
+            raise ValueError(f"正文分片 {cs['index']} 声明行区间与原文实际行号不符")
         clen = len(texts[cs["index"]])
         char_bounds[cs["index"]] = (char_cur, char_cur + clen, cs["start_byte"], cs["end_byte"])
         char_cur += clen

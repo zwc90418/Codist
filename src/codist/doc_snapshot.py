@@ -368,3 +368,26 @@ def receipt_machine(kind, path, raw):
     except (UnicodeError, KeyError, TypeError, ValueError):
         return None
     return block if not problems else None
+
+
+def coverage_documents(operation: Any) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]]]:
+    """``reqdiscuss/*/coverage.json`` 的锚点判定（目录枚举由会话负责）。"""
+    documents: dict[str, dict[str, Any]] = {}
+    problems: list[dict[str, str]] = []
+    for path in operation.coverage_paths():
+        rel = path.relative_to(operation.root).as_posix()
+        result = operation.read_once(rel)
+        if result.status == "io_error":
+            problems.append(doc_facts.facts_problem(rel, f"锚点判定文件读取失败（{result.detail}）：覆盖判定不可核，候选集缺项"))
+            continue
+        data: Any = None
+        if result.raw is not None:
+            try:
+                data = json.loads(result.raw.decode("utf-8"))
+            except (UnicodeError, ValueError):
+                data = None
+        if not isinstance(data, dict):
+            problems.append(doc_facts.facts_problem(rel, "锚点判定文件读不了：覆盖判定不可核，候选集缺项"))
+            continue
+        documents[rel] = data
+    return documents, problems

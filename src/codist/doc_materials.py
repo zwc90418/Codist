@@ -371,6 +371,13 @@ def upstream_material_excerpts(session: Any, pins: Sequence[Mapping[str, Any]], 
         excerpts[snap.path] = picked or [(index, line[:160]) for index, line in enumerate(lines[:6], 1)]
     return materials, excerpts, snapshots
 
+def expected_upstream_excerpts(
+    pins: Sequence[Mapping[str, Any]], scope: Mapping[str, Any], block: Mapping[str, Any],
+    snapshots: Mapping[str, VerifiedSnapshot],
+) -> dict[str, list[tuple[int, str]]]:
+    checked = {(snap.kind, snap.artifact_id, snap.rev): snap for snap in snapshots.values()}
+    return upstream_material_excerpts(None, pins, scope, block, checked=checked)[1]
+
 def upstream_material_rows(snapshots: Mapping[str, VerifiedSnapshot]) -> list[dict[str, Any]]:
     """由已验上游快照生成规范排序的 upstream_materials 清单（生产与校验共用）。"""
     ordered = sorted(snapshots.values(), key=lambda snap: (snap.kind, snap.artifact_id, snap.rev, snap.path))
