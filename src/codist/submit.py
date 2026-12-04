@@ -11,6 +11,7 @@ from typing import Any, Iterable, Mapping
 from . import closure_policy, code_bundle, drawing_parse, drawing_schema, review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
 from . import review_lenses, review_report
 from .canonical import content_hash, sha256_hex
+from .cross_dispatch_prior import verify_prior_continuity
 from .ledger_core import MAX_PAYLOAD_BYTES, REVIEW_WAIVED, CapabilityError, LedgerError
 from .ledger_store import Ledger, _waiver_input_bytes, utc_now_ms
 
@@ -137,7 +138,7 @@ def _artifact(root: Path, submission: dict[str, Any]) -> tuple[str, str, int]:
 
 def _report(
     root: Path, submission: dict[str, Any], kind: str, artifact: tuple[str, str, int],
-    *, dispatch: str | None = None,
+    *, dispatch: str | None = None, events: Iterable[dict[str, Any]] = (),
 ) -> tuple[dict[str, Any], str, str]:
     if submission.get("report_path") is None:
         raise SubmitError("E_SUBMIT_NO_REVIEW", f"{kind} requires report_path")
@@ -170,8 +171,8 @@ def _report(
         raise SubmitError("E_SUBMIT_NO_REVIEW", f"{kind} requires a {review_schema.SCHEMA} report")
     if report.get("type") != kind:
         raise SubmitError("E_WORKER_KIND_MISMATCH", f"expected review type {kind}, got {report.get('type')!r}")
-    problems = (review_report.check_document(root, report, location=relative, raw=raw, expected=artifact,
-                                             blast=True, dispatch=dispatch) if kind == "code"
+    problems = (verify_prior_continuity(root, report, location=relative, raw=raw, expected=artifact,
+                                        dispatch_id=dispatch, events=events) if kind == "code"
                 else review_schema.validate_report(report)[0])
     if problems:
         issue = problems[0]
@@ -710,7 +711,7 @@ def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str
         raise SubmitError("E_STAGE_SKIP", "code acceptance requires a supervisor review request")
     task = "/".join(artifact[0].split("/")[1:-1])
     if submission.get("report_path") is not None: _receipt(submission, events, axes, artifact[1], code_task=task)
-    report, report_digest, _ = _report(Path(root), submission, "code", artifact, dispatch=request["payload"]["dispatch_id"])
+    report, report_digest, _ = _report(Path(root), submission, "code", artifact, dispatch=request["payload"]["dispatch_id"], events=events)
     _release_basis(report)
     _check_receipt_report(submission["receipt"], report_digest)
     doc = drawing_parse.parse_document_bytes(raw) if (raw := _waiver_input_bytes(Path(root), f"drawings/{task.split('/', 1)[0]}.md")) is not None else (None, [])

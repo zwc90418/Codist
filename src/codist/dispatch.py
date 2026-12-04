@@ -25,8 +25,8 @@ from typing import Any, Callable, Mapping, Sequence
 
 from . import activation, channel_probe, flow_model, ledger_core, ledger_store, worker_runtime
 from .canonical import content_hash
+from .cross_dispatch_prior import select_cross_dispatch_prior as select_cross_dispatch_prior
 from .worker_runtime import DispatchError, check_axes, require_initiator, require_stage, single_artifact
-
 SCHEMA = "codist/dispatch-spec@1"
 REQUESTED = ledger_core.DISPATCH_REQUESTED
 STARTED = ledger_core.DISPATCH_STARTED
