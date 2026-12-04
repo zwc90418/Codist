@@ -3249,3 +3249,30 @@ worker 未改任何代码/测试/Git，交 `blocked-r1.md`（10433 B）。事实
 
 工具修好后：`drawing amend --of 5 --reason repair --task-id T03 --apply` 执行 rev6（候选与占位已备），
 再 `drawing.activated` rev6 → T03 重派。
+
+## 2026-12-03T21:50 B7 修复轮返回：通道修通，rev6 撞 REQ-39 预算（等操作员，禁区③）
+
+**B7 已修并复验（督导亲自复跑，不采信 worker 自述）**
+
+| 项 | 结果 |
+|---|---|
+| scope 闭集 | `GRANT_SCOPE_FIELDS` 增 `repair_amend@1 = {drawing_id, revision}`，另加图纸 id 形状 / 正整数版本两条校验 |
+| 授权可用性 | 沙箱副本 `grant record` → `grant.recorded`，`_repair_grant_matches` 返回 True |
+| 单测 | `tests.test_m10_grant` 22 项 **OK**（1 正例 + 1 反例：非图纸 id / 版本 0 / 布尔版本 / 未知键） |
+| 真实账本 | 1689 事件按新形状全量复验 **0 shape failure**；真实账本零写入 |
+| 行数 | `ledger_shapes` 605→604（顺手合并重复的 `_requires/_optional`），`grant.py` 255 不变 |
+| 回归 | `test_m10_repair` 3 OK；`test_m10_dispatch_wiring` 49 failures，**但 HEAD 基线同样 49、逐项一致**（见 B14） |
+
+**rev6 仍过不去，卡点在禁区③**：`used=4 / budget=3`，`drawing_rituals.py:112` 必拒。
+`amend_budget` 只能由 `operator.override` 提（`OPERATOR_EXCLUSIVE_ACTIONS`），
+而“调整 REQ-39 amend 预算”正是四条禁区之一——**不代决，等操作员**。
+
+- **A（推荐）**：签一条 `operator.override`（`scope: {drawing_id: "DRW-0056", amend_budget: 5}`）→ 续用 DRW-0056 出 rev6（写集 += 3 个测试文件）→ T03 收尾。代价：一次 override、预算 3→5，并顺势追认 rev5 那一次超预算。
+- **B**：DRW-0056 冻结在 rev5，另开一张新图承接“退役旧路径的测试对齐”剩余部分。代价：新图 + 一轮评审，比 A 慢；好处是每张图各自 3 次预算、REQ-39 数字干净。
+
+备好的东西原地不动，选 A 后一条命令即可继续：`dispatch/DRW-0056/DRW-0056.rev6.candidate.md`（写集补
+`tests/test_m6_review.py`、`test_review_channel.py`、`test_review_model.py`）、`reviews/DRW-0056.rev6.placeholder.json`、
+`confirmation.drawing_hash=7dd67bfc…`。
+
+另记 **B14 债**：`tests/test_m10_dispatch_wiring` 49 子用例在 HEAD 就是红的（夹具直写 bundle、不过 publish 记录，
+撞上未受理 WIP `93d35d70` 引入的 fail-closed 判据），不进本轮范围，owner 与到期已登记。

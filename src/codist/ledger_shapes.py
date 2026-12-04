@@ -32,6 +32,8 @@ from . import evidence_waiver, flow_model, gate_adjudication
 #: 一个键允许的类型。``tuple`` 表示「任一」（只对生产者确实写 ``None`` 的键使用）。
 FieldType = type | tuple[type, ...]
 
+_requires = dict[str, FieldType]
+_optional = _requires
 _NONE = type(None)
 RATCHET_ALLOCATED = "ratchet.allocated"
 ARCH_MODULE_PROVISIONAL = "arch.module.provisional"
@@ -56,14 +58,6 @@ class Shape:
 
     required: Mapping[str, FieldType]
     optional: Mapping[str, FieldType] = field(default_factory=dict)
-
-
-def _requires(**fields: FieldType) -> dict[str, FieldType]:
-    return dict(fields)
-
-
-def _optional(**fields: FieldType) -> dict[str, FieldType]:
-    return dict(fields)
 
 
 #: 事件闭集（``ledger_core.EVENT_TYPES``）的 payload 形状表。键序即文档顺序，便于人读。
@@ -395,6 +389,7 @@ GRANT_SCOPE_FIELDS = {
     "fastlane@1": Shape(_requires(milestone=str, req_ids=list)),
     RATCHET_HEADROOM: Shape(_requires(), _optional(milestone=str, single_grant=dict)),
     "historical_close@1": Shape(_requires(drawing_ids=list)),
+    "repair_amend@1": Shape(_requires(drawing_id=str, revision=int)),
     evidence_waiver.WAIVER_SCOPE_KIND: Shape(
         _requires(artifact=str, finding_hash=str),
         _optional(stage=str, review_id=str, review_digest=str, rerun_digest=str),
@@ -454,6 +449,10 @@ def _grant_scope_violations(scope: dict, *, for_write: bool) -> list[str]:
         problems.append("scope.req_ids 必须包含 1 至 3 个互异的 REQ id")
     if "drawing_ids" in scope and not _unique_nonempty(scope["drawing_ids"], r"DRW-[0-9]+"):
         problems.append("scope.drawing_ids 必须包含非空、互异的图纸 id")
+    if "drawing_id" in scope and not re.fullmatch(r"DRW-[0-9]+", scope["drawing_id"]):
+        problems.append("scope.drawing_id 必须是图纸 id")
+    if "revision" in scope and scope["revision"] < 1:
+        problems.append("scope.revision 必须是正整数")
     if "artifact" in scope and not scope["artifact"].strip():
         problems.append("scope.artifact 必须是非空制品引用")
     if "finding_hash" in scope and not re.fullmatch(r"[0-9a-fA-F]{64}", scope["finding_hash"]):

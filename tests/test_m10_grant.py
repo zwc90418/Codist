@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from codist import arch_ratchet, clock, ledger_core
+from codist import arch_ratchet, clock, ledger_core, supervisor_authority
 from codist.grant import GrantCli, GrantError, main
 from codist.ledger_store import Ledger
 
@@ -173,6 +173,42 @@ class Grant(unittest.TestCase):
             with self.subTest(filters=extra):
                 rows = self.service.list(**(filters | extra))["grants"]
                 self.assertEqual([row["grant_id"] for row in rows], [str(event["seq"]) for event in expected])
+
+    def test_record_repair_amend_grant_matches_authority(self):
+        scope = {"kind": "repair_amend@1", "drawing_id": "DRW-0056", "revision": 6}
+        code, recorded, stderr = self._cli(
+            "record", "--actor-id", ACTOR["id"], "--capability-ref", CAPABILITY,
+            "--reason", "repair_amend: fixture", "--object-kind", "drawing",
+            "--object-id", "DRW-0056", "--revision", "6", "--expires-at", EXPIRY,
+            "--scope", json.dumps(scope),
+        )
+        self.assertEqual((code, stderr), (0, ""))
+        self.assertEqual(recorded["type"], "grant.recorded")
+        self.assertEqual(recorded["payload"]["scope"], scope)
+        self.assertTrue(supervisor_authority._repair_grant_matches(
+            self.ledger.verified_events(), CAPABILITY, drawing_id="DRW-0056",
+            base_rev=5, cand_rev=6, moment=self.moment,
+        ))
+
+    def test_record_repair_amend_grant_rejects_invalid_scope(self):
+        scope = {"kind": "repair_amend@1", "drawing_id": "DRW-0056", "revision": 6}
+        for changes, detail in (
+            ({"drawing_id": "PRD-0056"}, "scope.drawing_id"),
+            ({"revision": 0}, "scope.revision"),
+            ({"revision": True}, "scope.revision"),
+            ({"extra": 1}, "extra"),
+        ):
+            with self.subTest(changes=changes):
+                code, recorded, stderr = self._cli(
+                    "record", "--actor-id", ACTOR["id"], "--capability-ref", CAPABILITY,
+                    "--reason", "repair_amend: fixture", "--object-kind", "drawing",
+                    "--object-id", "DRW-0056", "--revision", "6", "--expires-at", EXPIRY,
+                    "--scope", json.dumps(scope | changes),
+                )
+                self.assertEqual((code, recorded), (1, None))
+                self.assertIn("E_SEGMENT_TAMPERED", stderr)
+                self.assertIn(detail, stderr)
+        self.assertFalse(self.ledger.path.exists())
 
     def test_expiry_listed_and_allocation_invalid(self):
         expiring = self._record(expires_at=NOW.isoformat())
