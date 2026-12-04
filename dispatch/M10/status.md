@@ -3656,3 +3656,24 @@ drawing/milestones 的迁移明确留给 r4。反例 E1–E7 + 变异 ≥5 条�
 `ledger_store` 对四类事件裸 append 一律拒（`E_CAPABILITY /registration`），链尾变化报 `E_HEAD_MISMATCH`。
 新模块 170 行；`ledger_store` 422、`arch_register` 474、`prd` 792、`drawing` 1651、`supervisor_queue` 391。
 
+## 2026-12-04T09:35 r3b 通过复核：82E 清零、3 条新回归消除、既有红与 HEAD 逐条一致 → r4 收尾已派
+
+**我复跑（不看自述）**
+
+| 套件 | 结果 | 与 HEAD 基线比 |
+|---|---|---|
+| supervisor 八套 | **26F + 2E**（131 项） | **名字集合完全一致**（16 个 unique，`Compare-Object` 为空）→ 既有红，非本轮 |
+| `test_alignment_flow + test_arch_ratchet_anchor + test_m10_waiver` | 4F（60 项） | 只剩 HEAD 那 3 条 alignment + 1 条 waiver；**ratchet_anchor 从 14F 变全绿**（夹具迁移治好的，且断言未被删） |
+| `test_deferred_resume + test_ledger_codes + test_m10_runtime + test_registration_transaction` | **39 OK** | 含 2 条“故意测裸 append 被拒”的反例 |
+
+r3b 自报“断言与源码改动为零”，与我的复跑一致（`src/` 未变、65/206 两套仍绿）。
+
+**当前中间态必须尽快结束**：`drawing.validated` / `milestones.confirmed` 的真实生产写仍被账本拒绝
+（`E_CAPABILITY /registration`），图纸与里程碑只剩只读可用。这是 r3 有意留的 r4 范围，但不能久留——
+M10B 收口前必须迁完，否则“能收口”只是因为收口不用这两条写路径，属于侥幸。
+
+**r4 已派**（`prompt-r4.md`，作业 `pwsh-2dcdb2cdad8c452d`）：图纸五条写路径（register/`check_file` 默认分支/
+amend 三种/`_commit`/`_amend_commit`/`amend --apply`）+ 里程碑 confirm 与计划代签 + **B20 裁决不能替代收据** +
+归档字节；反例 G1–G11（含 `amend --apply` 生效后持有效收据的**正例**，防误杀），变异 ≥5 条；
+supervisor 八套必须以我存的 HEAD 名字集合为准，**不得新增**。
+
