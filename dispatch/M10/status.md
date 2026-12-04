@@ -3401,3 +3401,27 @@ R2（`carbon-r2.md`）判 **fail，P0=0 / P1=3 / P2=0**；上轮 P1-3、P1-5、P
 四条反例 E1–E4 各自要有“临时放宽则变红”的变异。
 
 **收敛规则已写进题面**：这是第 2 次修这个位置，若 r4 仍不收敛，**不再补第三轮补丁，改派独立调查 worker 找根因**。
+
+## 2026-12-04T05:35 r4 交回：统一解析器落地，我复跑全绿，R3 复审已起
+
+| 项 | 我复跑（`run/t03-r4/supervisor/`） |
+|---|---|
+| `test_doc_review_run` | **78 OK**（74 → 78，E1–E4 四条新用例） |
+| `test_m6_review + test_m8_review_formal_guard` | **69 OK** |
+| 五套回归 | **93 OK** |
+| `arch check` / `drawing check --stage full` / `git diff --check` | 0 / pass / 0 |
+| 行数 | `review_checks.py` **1804**、`review.py` 2089、`review_inputs.py` 371、`doc_review.py` 386（原 400，−14） |
+| 禁写集 | `protected-paths.out`：账本 3 文件 SHA 未变、`git status` 禁写集为空 |
+
+**统一解析器**（`review_inputs.resolve_document_policy`，`review_inputs.py:107`）返回
+`applies / required / require_native / need_exec / trusted_exec / author`，docstring 写明不变量
+「**生效与否只看对象时点；绑定来源只看生效与否**」；`_check_doc_receipt_gate`、`document_policy_findings`、
+`_verify_prior_node`、`prior_document_loader`、`review_record_gate` 全部改为只调用它。
+为过层级检查，`EffectivePolicy`/时间比较搬进 `review_inputs`，`doc_review` 保留导入接口（第二真值未出现）。
+
+**证据可信度高**：r4 报告给出了“**修复前**先在 r3 代码上跑新用例，E1 两子例/E2/E3 均按预期失败、E4 通过”的
+`run/t03-r4/before.out`，再做 4 条生产变异全部命中（`mutations.out`：`e1/e2/e3/e4` 各 `expected_red=True`）。
+
+**R3 复审已起**（作业 `pwsh-994c0a3f74ba4b71`）：**J1** 三条 P1 按上轮路径重放；**J2** 统一解析器是否名副其实
+（是否只剩一层包装、旧分支是否仍在、docstring 不变量是否落地）；**J3** +1060 行有无新 fail-open（吞 stale、
+生效前新口子、放宽既有断言）；**J4** 反误杀 + 预算 + 禁写集。
