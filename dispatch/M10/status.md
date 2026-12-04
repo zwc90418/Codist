@@ -3470,3 +3470,28 @@ R3（`carbon-r3.md`）判 **fail，P0=0 / P1=1 / P2=0**。J1（上轮三条）�
 并核变异日志是改生产代码；**K2 重点看这次改动引出的两类风险**——生效前对象与无生效事件场景是否被误拒、
 `applies` 为真但账本无绑定时是否 stale、`doc_review_effective@1` 是按 kind 还是全局生效（确认是既有设计）；
 K3 回归 E1/E2/E4 与 code 段；K4 无新漏 + 预算 + 禁写集。
+
+## 2026-12-04T06:35 R4 复审 pass（P0/P1/P2=0）→ T03 已提交并受理；b9 已开
+
+R4（`carbon-r4.md`）判 **pass**，P0=0 / P1=0 / P2=0，K1–K4 全 ✓：
+四种时点（省略 / `"bad"` / 无时区 / 带时区）均只返回 `E_REVIEW_RECORD_STALE /input/doc_receipt/exec`；
+`applies` 改动**未引入误杀**（无生效事件时四种时点均 `applies=False`，缺 `receipt_hash` 的历史收据仍通过；
+12:00 对象遇 13:00 生效点：正确绑定通过、错误绑定仍 stale；生效后缺绑定也 stale）；
+`doc_review_effective@1` 仍是四类文档统一生效、`code` 不适用（既有设计）；宿主绑定逐对象匹配（PRD 绑定不能用于 ARCH）。
+
+**T03 闭环**
+
+| 项 | 值 |
+|---|---|
+| 提交 | `8a08c699`（12 文件，+1090/−187） |
+| `task.completed` | seq **1704**（`commit=8a08c699`） |
+| `task.accepted` | seq **1705**（`review_id=carbon:dispatch/DRW-0056/T03/carbon-r4.md`） |
+| 我的复跑 | 82 / 69 / 93 OK；arch 0；drawing pass；diff-check 0；行数 1804 / 2089 / 377 / 386 |
+
+**`next` 已转 close**：「DRW-0056 的任务已全部受理，缺 `milestone.closed`」。
+但我**先不收口 M10B**：`toolfix-b9` 那三条（尤其 `arch register --no-placeholder` 旁路）直接决定
+M10B 那条「生效点后不接受占位」是不是真成立——旁路还在时收口等于把纸面承诺当成交付。
+
+**b9 已开**（作业 `pwsh-c287cc3c71224b9a`）：题面补了一条硬约束——生效点判定必须**复用** T03 刚落下的
+`review_inputs`（`_document_overrides` / `resolve_document_policy` / `EffectivePolicy`），不许另写第二套时间比较。
+b9 过了再开 b8，最后跑 `milestones check` + `closure check` 收口 M10B。

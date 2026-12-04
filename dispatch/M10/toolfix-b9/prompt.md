@@ -11,8 +11,13 @@ cd F:\codist
 $env:TEMP='F:\codist\.tmp'; $env:TMP='F:\codist\.tmp'
 $env:PYTHONPATH='F:\codist\src'
 ```
-`{python}` = `E:\python\python.exe -X utf8`。工作区可能有别的轮次的未提交改动（`src/codist/review*`、`tests/*`）——
-**只改本班 §1–§3 点到的文件，不要 commit/stash/checkout，不要动别人的改动。**
+`{python}` = `E:\python\python.exe -X utf8`。工作区**现在是干净的**（T03 已提交 `8a08c699` 并受理）。
+**只改本班 §1–§3 点到的文件，不要 commit/stash/checkout。**
+
+**按这里复用的既有实现**（别再造第二套）：T03 刚落的 `src/codist/review_inputs.py` 里已有
+`_document_overrides` / `resolve_document_policy` / `EffectivePolicy` 的生效点解析（不变量：
+「生效与否只看对象时点；绑定来源只看生效与否；时点不可判定即 stale」）。本班的「生效点」判定必须**复用**它们，
+不要另写一份时间比较；若需要新入口，就把它做成同一模块里的一个函数并给 docstring。
 
 ## 1. P0：`arch register --no-placeholder` 可以整条跳过收据门
 
