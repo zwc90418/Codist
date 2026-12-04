@@ -2776,10 +2776,13 @@ ext 派 T04，不修 supervisor 状态、不启用宿主 Goal。
 ## 2026-12-03T04:17 DRW-0059/T04 受理（R3 pass）；0058/T02 续跑派工
 
 - T04 独立评审链：r1 fail（12 P1，12 修 + 4 边界）→ r2 fail（7 P1，全部写集内）→ r3 **pass（P0=0/P1=0/P2=1/P3=0）**。唯一 P2 是 F16：	ests/test_supervisor_bundle.py 未登记在 rev2 declarations.writes，留待下一次图纸修订补登，不阻断。
-- 督导复跑：	ests.test_supervisor_bundle_state 6/6、	ests.test_supervisor_bundle 3/3、行数 399/399/400（supervisor_wake.py 净增 0）、git diff --check=0；rch check 仅既知 eview_checks.py 1817→1893 红（0056/T02 WIP）。	ests.test_supervisor_wake 仍 25 fail/2 error，HEAD 上同样红，非本轮新增。
+- 督导复跑：	ests.test_supervisor_bundle_state 6/6、	ests.test_supervisor_bundle 3/3、行数 399/399/400（supervisor_wake.py 净增 0）、git diff --check=0；rch check 仅既知 
+eview_checks.py 1817→1893 红（0056/T02 WIP）。	ests.test_supervisor_wake 仍 25 fail/2 error，HEAD 上同样红，非本轮新增。
 - 已提交 f21bea9（代码+测试+证据），账本 	ask.completed seq 1650 / 	ask.accepted seq 1651（review=stra:dispatch/DRW-0059/T04/astra-r3.md）。F03/F06/F09 按 T04 must_not/done_when.fail 明确排除，已在 dispatch/DRW-0059/T04/report.md 披露。
 - codist.next 在 T04 受理后指向 DRW-0059/T01（T01 是 0059 的 entry，尚未受理；T02/T03 也未开工）。按操作员给的优先序，先处理已激活的三条在飞线：**0058/T02、0056/T02、0060/T01**；0059 的 T01/T02/T03 留到这三条之后。
-- 0058/T02 已续跑派工：dispatch/DRW-0058/T02/prompt-resume.md（说明 HEAD 含 93d35d70 的 0058/0056 未受理 WIP、0056 的 eview_checks.py 红不在写集），agy gemini-4-neon-high / high / accept-edits，作业 pwsh-52f38ad08e81432e，回执 gy-r1.md。评审提示 eview-task-r1.md 已补。
+- 0058/T02 已续跑派工：dispatch/DRW-0058/T02/prompt-resume.md（说明 HEAD 含 93d35d70 的 0058/0056 未受理 WIP、0056 的 
+eview_checks.py 红不在写集），agy gemini-4-neon-high / high / accept-edits，作业 pwsh-52f38ad08e81432e，回执 gy-r1.md。评审提示 
+eview-task-r1.md 已补。
 
 ## 2026-12-02T23:37 0056/T02 评审收敛尝试（R15→R17）
 
@@ -3536,3 +3539,25 @@ L1/L3/L4 失败，但四条 finding 指向**同一件事**——「取一次时�
 （自己取时、按夹具开关判门、同一时点 append，删掉 `at is None` 对“是否核收据”的控制）；
 图纸三条写路径锁内取一次 `moment` 同时用于校验与提交；代签只过一次收据门；每条反例附“临时放宽则变红”变异。
 预算：`drawing.py ≤1676`、`supervisor.py ≤400`、`arch_register ≤489`、`review_record_gate ≤400`（全程净增 ≤0）。
+
+## 2026-12-04T07:30 b9-r2 交回：锁内单一入口落地，我复跑 104/244 OK，R2 复审已起
+
+| 项 | 我复跑（`run/toolfix-b9-r2/supervisor/`） |
+|---|---|
+| `test_document_registration_cutover + arch_register + prd_register_review_gate + drawing_arch_pin + drawing_amend + drawing_lifecycle + prd_registration` | **104 OK** |
+| `doc_review_run + m6_review + review_channel + review_model + review_run_path + milestones + milestones_confirm + m8guard` | **244 OK**（T03 遗产无回退） |
+| `arch check` / `drawing check --stage full` / `git diff --check` | 0 / pass / 0 |
+| 行数 | `drawing.py` **1651**（1676→1651）、`arch_register` 483、`prd` 804、`supervisor` 400、`review_record_gate` 395、`review_inputs` 382、`supervisor_queue` 388（全在额度内） |
+
+**b9-r2 的自报“补充探测发现既有失败”，我做了基线对照，确认与本轮无关**：
+用 `git archive HEAD src` 灌出 HEAD 基线，对 `test_m10_waiver + test_alignment_flow + test_arch_ratchet_anchor`
+在 HEAD 与当前代码上各跑一遍 → **同为 `Ran 60` / `FAILED (failures=14, errors=1)`，逐条同名**。
+已记 **B18**（三套长期红且从未进门禁），owner 与到期都写进缺陷表与 TODO；`toolfix-b10` 定性，不混进本轮。
+
+**覆盖的变化面**：除 r1 的 p0/p1-1/p1-2 外，r2 还动了 `drawing_checks.py`、`drawing_rituals.py`、`supervisor_queue.py`
+（分别用于“图纸注册最终门统一”“amend 锁内时点”“代签授权按注册时点复核”），已在交付清单里逐条说明。
+
+**b9 R2 复审已起**（作业 `pwsh-d6999ed8d38e4934`）：M1 共用入口无收据不可入账且无第三条旁路、
+M2 图纸三条写路径锁内单一时点（三条反例）、M3 代签只过一次收据门（正反例）、M4 无新回归 + 交付清单 + 预算 + 禁写集，
+并要求抽查 2 条变异确认改的是生产代码。
+
