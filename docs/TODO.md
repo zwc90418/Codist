@@ -1176,3 +1176,11 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 | `IMPACT-AFTER-ARCH-REGISTER`（B15） | `arch register` 不自动写 `arch/impacts/<prd>__<arch>.json`，下一对即判 major+hold，图纸 amend 被 `E_IMPACT_HOLD` 挡 | `toolfix-b8`：`arch register` 成功后校验影响面记录存在（缺则非零 + 给 fix），或 `doctor --preflight supervisor` 增一条检查 | supervisor | 2026-12-10 |
 | `GATE-SUITE-GAP-B18`（B18） | `test_m10_waiver`(1)、`test_alignment_flow`(3)、`test_arch_ratchet_anchor`(14F/1E) 三套在 HEAD 即红（已用 `git archive HEAD src` 对照，与当前代码逐条同名） | `toolfix-b10` 逐条定性并修；把这几套加进施工轮验收模板 | supervisor | 2026-12-12 |
 | `GATE-SUITE-GAP`（B14） | `tests/test_m10_dispatch_wiring` 49 子用例在 HEAD 预存红（夹具直写 bundle 不过 publish），长期没进任何门禁 | `toolfix-b8` 修夹具；并把该套件加进施工轮验收模板（`docs/DISPATCH-TEMPLATE.md`） | supervisor | 2026-12-10 |
+
+### 2026-12-04 新记（b9 收口轮：全仓基线）
+
+| 项 | 事实 | 处置 | owner | due |
+|---|---|---|---|---|
+| `FULL-SUITE-BASELINE`（defect B25 / backlog R） | 302 个非 e2e 测试模块里，**HEAD 全树就红 54 个**；施工轮验收只跑约 27 个模块，红的面比门禁覆盖的面大一个数量级。b9 因此藏了 8 个回归（已修）。清单：`run/toolfix-b9-r8/base-status.txt`、`existing-red.txt` | ① 验收模板加「全仓 + HEAD 全树基线逐模块比对，只认基线绿→当前红为回归」；② 46 条既有红逐条定性（夹具过时/判据真缺陷/环境依赖），并入 `toolfix-b10` | supervisor | 2026-12-31 |
+| `ISOLATED-ROOT-RECURSION`（defect B25 之一） | `closure._isolated_root` 的 `copytree` 只忽略 `.git`/`__pycache__`/`.lock`；仓内 `.tmp`、`run` 一旦出现仓副本，收口隔离本身递归爆栈（实测 `RecursionError`，且留下 1.2 GB 副本） | b9-r11 已修：ignore 增 `.tmp`、`run`，并加回归（副本里两目录必须缺席） | supervisor | 已修 |
+| `GATE-INPUT-ORDER`（b9-r11 B） | `milestones confirm` 里业务拒绝曾抢在 `LedgerBusy` 之前返回，把可重试的 4 号出口变成 2 | b9-r11 已修，并补顺序断言 | supervisor | 已修 |

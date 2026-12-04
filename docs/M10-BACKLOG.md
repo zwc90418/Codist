@@ -308,3 +308,27 @@ py -X utf8 -m codist.review run --type prd --artifact prd/PRD-0001.md --report r
 - **根治代价**：需要信任边界——独立进程 + 一次性密钥（父进程验证子进程签名），或让写边界自己触发复跑（长命令占账本锁，与既有结论冲突）。
 - **操作员决定（2026-12-02T01:00）**：选 A（快照复跑）修输入身份族；本条**单列记债**，不阻塞 T13。
 - **Owner**：supervisor。**到期**：2026-12-15。**复验**：M10A 收口前在 `docs/closure/debt-dispositions/M10A.json` 写 disposition，或在后续里程碑实现进程密钥后关闭。
+
+## R. 2026-12-04：302 个测试模块里 **54 个在 HEAD 即红**，而门禁只跑约 27 个
+
+**实测（b9 收口轮）**：把 `git archive HEAD` 抽成整树基线，逐个模块跑 `python -m unittest tests.<name>`（`stdin` 接空文件、每模块 240s 超时），
+302 个非 e2e 模块里有 **54 个非零退出**；同一轮在改动后的树上也是 54 个，逐模块比对后：
+
+| 分类 | 数量 | 说明 |
+|---|---|---|
+| 基线绿 → 当前红（真回归） | 8 | 全部由 b9 引入，已定位 5 类根因并在 r11 修复 |
+| 基线红 → 当前绿（顺带修好） | 11 | `arch_register`、`check_registry`、`drawing_registry_rebuild`、`ledger_view`、`m10_adjudication` 等 |
+| 两边都红（真既有红） | 46 | 见 `run/toolfix-b9-r8/base-status.txt` 与 `cur-status.txt` |
+
+**为什么会这样**：施工轮验收模板只跑「四组 + supervisor 八套」约 27 个模块，而 `docs/TODO.md` 里 B14/B18 早已记过
+「三套长期红、从未进门禁」。这次是同一问题的**全量版本**：红的面比门禁覆盖的面大一个数量级。
+
+**证据**：`run/toolfix-b9-r8/base-status.txt`（基线，54 行非零）、`run/toolfix-b9-r8/cur-status.txt`（当前树）、
+逐模块比对见 `dispatch/M10/status.md` 2026-12-04T05:10 条。
+
+**处置**：
+1. 施工轮与收口的验收模板加一条硬要求：**全仓跑 + 与 HEAD 全树基线逐模块比对**，只认「基线绿→当前红」为回归；
+2. 46 个既有红逐条定性（夹具过时 / 判据真缺陷 / 环境依赖），进 `toolfix-b10`；
+3. `closure._isolated_root` 的 `copytree` 必须忽略 `.tmp` 与 `run`（已并入 b9-r11）——否则仓内一有临时副本，收口隔离根本身递归爆栈。
+
+**Owner**：supervisor。**到期**：2026-12-31（46 条定性完成）；模板改造随 b9 提交。

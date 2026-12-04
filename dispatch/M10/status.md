@@ -3698,3 +3698,67 @@ G5 正例（生效后先造正式收据、再 `amend --apply` 成功、归档与
 B20/B19、两处回退（`verdict_day` 与 CRLF 字节）、**75 个测试文件有没有靠削断言换绿**（抽查 ≥5 个）。
 通过后一次性提交 b9，再开 b8。
 
+
+## 2026-12-04T10:20 b9 收尾评审 fail（P0=2/P1=4/P2=1）；七条我已逐条读码复核为真，r5 已派
+
+评审 `carbon-final.md`（36 行）判 M1/M3/M6 不过。我没有直接采信，按引用位置逐条读码：
+
+| # | 评审结论 | 我读码确认 | 性质 |
+|---|---|---|---|
+| P0-1 | `_append_with_permit` 可脱离收据签发 | 成立：模块级函数，`tests/registration_support.py:8` 直接调用即证明该链**不需要** `verify_receipt` | 这是 M1 判据原文，必须改结构 |
+| P0-2 | 收据只锁 `(kind,id,rev,digest)`，payload 自身字段没核 | 成立：`registration_transaction.py:168` 只比主摘要，`supervisor_queue.py:124` 又直接拿 `payload["drawing_id"]` 建索引 | 一致性洞，约 8 行可闭 |
+| P1-1 | drawing 的 `legacy_required` 由调用方给 | 成立：对 milestones 自己算（:131）、对 drawing 信入参（:149），不对称 | 把计算搬进事务 |
+| P1-2 | 代签漏认 `grant.recorded#N` 撤销 | 成立：`grant.py:21` 有 `_OLD_SEQ`，`supervisor_queue.py:230` 的两套解析已分叉 | 收敛到一个函数 |
+| P1-3 | 授权过期后不能精确重放 | 成立：`drawing_rituals.py:141` 先要 grant，`:230` 才认完整落地 | 重放不写东西，不该要能力 |
+| P1-4 | 归档与受评原文的派生靠回调自证 | 成立：`drawing.py:367` 收回调整份字节，与 `source` 只经一个不含正文的摘要关联 | 加围栏外字节比对 |
+| P2-1 | 注册表重建测试缩小覆盖 | 成立：现在只注册一张 rev1 | 恢复两图一版例 |
+
+**判断**：这七条不是「越修越多」的新设计，而是同一条 M1/M3 判据前几轮没查到底的残余；因此不触发再调查，
+按「最小根治」派 r5（`prompt-r5.md`）。repair 预算足够（REQ-39 已由 operator.override 提到 6）。
+
+r5 的关键设计（我已写死，防 worker 换方向）：
+- 铸币口收进 `_Transaction.append`，模块级函数删除；测试夹具改为**伪造历史字节**（镜像 `Ledger.append` 字段 +
+  `envelope_hash` + `prepare_append_payload` + 既有 head 写法），不再借生产能力；并加「`_registration_permit.set(` 只许出现在
+  一个文件」的源级测试——这是 Python 里能强制的真实边界，不夸大。
+- payload 身份字段的名单从 `ledger_core._validate_*_payload` 取，避免第二份字面量。
+- `supervisor_queue.py`(399) 与 `drawing.py`(1655) 净增 ≤0（后者 ≤+20），新逻辑进有余额的模块。
+
+r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit。
+
+
+## 2026-12-04T04:10 b9-r5..r8：收尾评审七条 + 全仓跑出的五个回归，全部修完
+
+`carbon-final.md` 判 fail（P0=2/P1=4/P2=1），我逐条读码复核为真后派 r5；r5 之后我跑了**全仓 306 个模块**并与
+`git archive HEAD` 抽出的全树基线逐条比对失败名，又抓出**五个只有跑全仓才看得见的回归**，r6/r7/r8 修完。
+
+| 轮 | 内容 | 结果 |
+|---|---|---|
+| r5 | P0-1 铸币口收进事务；P0-2 绑 payload 身份字段；P1-1 事务自算 legacy 门；P1-2 撤销解析收敛；P1-3 完整重放短路；P1-4 签后归档派生校验；P2-1 重建测试恢复两图 | 七条全改，各带变异证据 |
+| r6 | 空账本容忍（`arch_*` 33 例）；`today` 注入恢复；夹具校验顺序；码表归位；`--now` 校验 | 四项绿，时钟方向错 |
+| r7 | 让 `--now` 同时管判门与入账 | 62 例绿，但撞 r4 的 G7（要求锁内时点） |
+| r8 | 判门取 `max(--now, 锁内)`、入账恒用锁内；`--now` 只许往后不许回拨 | 63/53/32 = **148 例全绿**，r4 与两份审计测试字节未改 |
+
+**我在 r6–r8 上犯的错**（记下来，别再犯）：
+1. 收尾评审只跑四组套件 = 自欺。真正的回归面是全仓，而全仓里有既有红，**必须建 HEAD 基线比对**才知道谁是谁。
+2. r7 我先入为主认定「锁内时点」是唯一正解，直到 r8 才找到能同时满足两套契约的形态：`max(claimed, locked)`。
+3. 我把 `test_cli_exit` 的正常运行误判成死锁——unittest 的点不 flush，文件一直 0 字节；该看进程 CPU，不该看文件大小。
+4. `test_contract_e2e` 会 `copytree` 整个仓（含 `.tmp`）；被 kill 的 e2e 留下 726 MB 副本，越跑越慢。已清。
+
+**收口路径（新发现）**：M10B **还有三个任务没受理**（`DRW-0058/T03`、`DRW-0059/T02`、`DRW-0059/T03`），
+`codist.next` 只按当前图报「该收口」是图级推进，不是里程碑完成。另外 `docs/teaching/M10B.json` 不存在，
+`closure check` 会直接 `E_TEACHING_MISSING`。
+
+
+## 2026-12-04T05:10 r9–r11：复审两条 P1 + 全仓比对 8 个回归
+
+| 轮 | 触发 | 修了什么 |
+|---|---|---|
+| r9 | `carbon-r5r8` 的 P1(N5)/P2(N3,N4) | 注册按锁内日判 RUN-DEBT 到期；`.lock` 只认普通非符号链接文件；`--now ""` 与缺参分开 |
+| r10 | 我发现 r9 顺手删了既有断言 | 补回 `check_file` 的 now/today 一致性校验（只校验用途不变），恢复 `test_machine_checks_reconcile_now_and_today` 的 `check_file` 子用例 |
+| r11 | 全仓 302 模块 × HEAD 全树基线比对：**8 个回归** | A `amend_file` 的 now/today 冲突（scope_change_log、task_freeze）；B `milestones confirm` 吞了 LedgerBusy（ledger_busy）；C 夹具丢了「同版本冲突注册」拒绝（m10_provisional）；D r5 夹具迁移漏两模块（slice_digest、supervisor_authority）；E 码表快照跟随常量（gate_decoupling）；F `closure._isolated_root` 复制 `.tmp`/`run` 导致递归（t12fix_self_closure） |
+
+**全仓基线（重要数字）**：302 个非 e2e 模块里，HEAD 本身就有 **54 个红**。所以「施工轮只跑四组套件」永远发现不了回归——
+门禁覆盖的面（约 27 模块）比红的面小得多。这条要写进债表与派工模板。
+
+**我这轮的判断失误**：r9 修 P1-N5 时删掉一条既有断言，我先是没看出来，是复审之后自己 diff 才发现。**改测试前必须先 `git show HEAD:<file>` 对一遍**。
+
