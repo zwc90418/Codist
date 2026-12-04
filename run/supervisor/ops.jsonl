@@ -1668,3 +1668,7 @@
 {"at":"2026-11-29T17:58:40.878+00:00","data":{"tick":302},"event":"supervisor.tick","level":"debug"}
 {"at":"2026-11-29T17:58:41.339+00:00","data":{"heartbeat_writes":101,"reason":"signal","ticks":302},"event":"supervisor.stopped","level":"info"}
 {"at":"2026-11-29T17:58:40.878+00:00","data":{"trigger":"propose_pending"},"event":"supervisor.wake.pushed","level":"info"}
+{"at":"2026-12-04T12:18:15.124+00:00","data":{"heartbeat_s":5,"pid":9400,"tick_s":2},"event":"supervisor.started","level":"info"}
+{"at":"2026-12-04T12:18:15.124+00:00","data":{"epoch":1,"project_id":"codist-64bc8b2594fe6949","recovered":false,"session_id":"bootstrap:9400:d206a625","supervisor_pid":9400},"event":"supervisor.lease.bootstrapped","level":"info"}
+{"at":"2026-12-04T12:18:15.186+00:00","data":{"tick":1},"event":"supervisor.heartbeat","level":"info"}
+{"at":"2026-12-04T12:18:15.186+00:00","data":{"tick":1},"event":"supervisor.tick","level":"debug"}

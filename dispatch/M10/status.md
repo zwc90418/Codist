@@ -3799,3 +3799,11 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - `drawing check DRW-0058 --stage full=pass` 后执行关图：`drawing.closed DRW-0058 rev2 seq=1711`，basis=`accepted_task`，scope=T01–T04。
 - `codist.next` 现指向：激活 `DRW-0059/T02`。下一步先尝试官方督导进程；若无法启动，按降级纪律手工派工并留痕。
 
+## 2026-12-04T08:43-05:00 督导空转事故：基线扫描进入递归 `.tmp` 副本
+
+- 官方督导 `supervisor_watch.py` 启动 PID 9400；07:18 写入 tick 1 心跳后再无 tick。08:40 检查时 PID 仍存活，累计 CPU 约 4752 秒（接近 82 分钟单核满载），工作集约 381 MB。
+- `py-spy dump --locals` 定位：`supervisor_bundle._scan_worktree → _inspect_file → Path.lstat`，当前路径为 `.tmp/codist-t10-clean-819x35rh/repo/.tmp/codist-t10-clean-819x35rh/...`，深 200 层、已扫 55,662 文件；`capture_baseline(task="DRW-0059/T02")` 尚未返回。
+- 通道记录只有 07:27:14 一次 codex `gpt-6.2-sol` 真探针成功（`run/channel-probes.jsonl:257`）；没有 worker/reviewer 实跑。账本尾为 `task.activated DRW-0059/T02 seq=1712`，**没有** `dispatch.requested/started`，因此没有产生施工额度消耗。
+- 已取消受管任务 `pwsh-eb81edb802594839` 并确认 PID 9400/19288 退出；随后按精确路径清理 `.tmp/codist-t10-clean-819x35rh` 与 `.tmp/codist-t10-clean-vzhcpyue` 两个 Git 忽略临时副本。
+- 缺陷记入 `dispatch/M10/defect-log.md` B26：`supervisor_bundle.EXCLUDED_TOP_DIRS` 需补 `.tmp` 并加回归。**修复前不盲目重启官方督导，避免再次空转**；T02 仍处于 activated、未派工状态。
+
