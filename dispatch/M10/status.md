@@ -3445,3 +3445,28 @@ R3（`carbon-r3.md`）判 **fail，P0=0 / P1=1 / P2=0**。J1（上轮三条）�
 
 **收敛计数与红线**：这是同一函数区域的第 3 轮修。若 r5 仍 fail，**下一轮不是补丁，而是派独立调查 worker 找根因**
 （按 2026-12-02 定的收敛规则），不再自行追加修补。
+
+## 2026-12-04T06:20 r5 交回：`applies = ledger_required` 落地，我复跑全绿，R4 复审已起
+
+改动只有一处但方向对：`review_inputs.py:121` 由 `applies = ledger_required and is_offset_time(object_at)`
+改成 `applies = ledger_required`；`applies` 为真且时点不可解析时 `trusted_exec/author` **置空**
+（`if is_offset_time: 取账本绑定 / else: None`），并把第三句不变量写进 docstring：
+「时点不可判定时按‘已生效但无法证明’处理：一律 stale，绝不采信调用方绑定。」
+
+| 项 | 我复跑（`run/t03-r5/supervisor/`） |
+|---|---|
+| `test_doc_review_run` | **82 OK**（78 → 82，F1–F4 四条新例） |
+| `test_m6_review + test_m8_review_formal_guard` | **69 OK** |
+| 五套回归 | **93 OK** |
+| `arch check` / `drawing check --stage full` / `git diff --check` | 0 / pass / 0 |
+| 行数 | `review_checks` 1804、`review.py` 2089、`review_inputs` 377、`doc_review` 386（全部在额度内） |
+| 禁写集 | `git status` 为空 |
+
+**变异证据是真的**（我逐条看了日志）：`f1..f4` 每个日志都印出被改的生产代码行
+（例：`- applies = ledger_required` / `+ applies = ledger_required and object_at is not None`）与目标用例 FAIL，
+`c4.out` 四条 `expected_red=True`；`counterexamples.out` 四条新例 4 tests OK；`regression-positive.out` 正例通过。
+
+**R4 复审已起**（作业 `pwsh-0ef9f45f1b5847eb`）：K1 四种时点（省略/`"bad"`/无时区/正常）全部 stale，
+并核变异日志是改生产代码；**K2 重点看这次改动引出的两类风险**——生效前对象与无生效事件场景是否被误拒、
+`applies` 为真但账本无绑定时是否 stale、`doc_review_effective@1` 是按 kind 还是全局生效（确认是既有设计）；
+K3 回归 E1/E2/E4 与 code 段；K4 无新漏 + 预算 + 禁写集。
