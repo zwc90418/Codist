@@ -3336,3 +3336,28 @@ worker（codex sol，作业 `pwsh-a307949e83274bc3`）交回 **11 个文件、+5
 --model gemini-4-carbon --effort high --timeout 2400 --retries 2 --fallback-model gpt-6.2-astra`
 （作业 `pwsh-e83fb5b081df4b21`）。判据闭集 **G1–G6**：退役闭环 / 失败落点 / 共享消费门 / **八条迁移未放宽** /
 禁写集与预算 / 生效点不可伪造，另含反误杀。**判 pass 才提交与受理**；fail 则按 finding 修一轮，不 argue 两次。
+
+## 2026-12-04T04:20 T03 外审 fail（P0=1/P1=7/P2=2）：拆成 T03-r3 与 toolfix-b9 两轮
+
+外审 `dispatch/DRW-0056/T03/carbon-r1.md`（agy `gemini-4-carbon`，exit 0）判 **fail**，每条都给了 `file:line` 与最小修法。
+我逐条核过，**没有一条是误报**。
+
+**最关键的两条**
+
+1. **P0：`arch register --no-placeholder` 可整条跳过收据门。** 我读了代码确认：`arch.py:163` →
+   `require_review_record=not args.no_placeholder`；`arch_register.py:404` → `review_snapshot=raw if require_review_record else None`
+   → 共享门跳过，其余校验过即 append `arch.registered`。这个旁路自 `19925913`（2026-11-18）就在，**不是本轮引入**。
+2. **P1-7：第 3/4/5/6(drawing 段)/8 五条迁移被提前截断。** 它们把仓库候选传给临时 `--root`，先撞 `/artifact` 的
+   `E_CAPABILITY` —— 于是**即使执行面错误接受 fake/空答卷，这五条照样绿**。“迁移未放宽”字面达标、实质没验。
+
+**拆分决策（我定，不属禁区）**：P0 与 P1-1/P1-2 属**既有注册端缺陷**（`prd.py` 2026-11-06、`drawing_arch_pin.py` 2026-11-16
+就有），不由 T03 引入，混进 T03 会把它的验收面扩到 prd/arch 注册族。因此：
+
+| 轮次 | 内容 | 状态 |
+|---|---|---|
+| **T03-r3**（`prompt-r3.md`，作业 `pwsh-f759d6b75d06413a`） | P1-3 重建失败被吞、P1-4 前版漏 `require_native`、P1-5 scope `rev` 类型不严（`rev:true` 能匹配 `rev:1`）、P1-6 复读异常丢首败、**P1-7 五条迁移改在自洽夹具内断言预期拒因**、P2-1 多分片误记、P2-2 补回注释 | 已派（codex sol） |
+| **toolfix-b9**（`dispatch/M10/toolfix-b9/prompt.md`） | P0 旁路（生效点后无条件核收据；`--no-placeholder` 只保留给生效前夹具且 doctor 报警）+ P1-1 文档生效策略独立于 `codist/arch@3` + P1-2 判门与入账同一受信时点 | 题面就绪，T03-r3 交回后即开 |
+| **toolfix-b8**（`dispatch/M10/toolfix-b8/prompt.md`） | B17 允许写集 bug + B16 amend 顺序 + B15 影响面记录 + B14 长期红套件 | 题面就绪，排在 b9 之后 |
+
+三个轮次都要各自独立评审；`review.py` 的 P2-2（删注释）与 P1-7（假绿）说明**“用例变绿”不等于“判据成立”**，
+后续评审任务书一律加一条：关键反例必须有“临时放宽则变红”的实证。
