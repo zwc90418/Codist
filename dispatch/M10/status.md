@@ -3787,7 +3787,15 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
    四个 planned 转正为 existing（脚本 `.tmp/make-arch-rev73.py` 只处理了第一个，需扩到四个；`closure.py:744`
    用 `allow_planned_on_disk=False`，不转正就是 `E_ARCH_MODULE_UNMAPPED` 阻断）
 6. `docs/teaching/M10B.json`（缺失，`closure check` 会报 `E_TEACHING_MISSING`）+ CHANGELOG/TODO 的 M10B 段落
-7. `closure check --milestone M10B` → 绿后自动写 `milestone.closed`；再写交接文档
+7. `closure check --milestone M10B` → 绿后由 `closure confirm --milestone M10B` 写 `milestone.closed`；再写交接文档
 
 **当前账本尾**：1709。**工作区**：干净（`run/`、`.tmp/` 被忽略）。**既有红**：46 条，清单 `run/toolfix-b9-r8/existing-red.txt`。
+
+## 2026-12-04T07:17 新督导接班；review 优先级调整；DRW-0058 收口
+
+- 操作员正式指令接班并继续推进；规则块已由 `codist.doctor --rules --confirmed` 注入 [AGENTS.md](../../AGENTS.md)，`rules check=OK`。
+- review 优先级按操作员要求改为 codex `gpt-6.2-astra/high` 优先、agy `gemini-4-carbon/high` 次之；worker 派工优先级不变。提交 `25ee27b1`。
+- 前任确认无活动租约，`supervisor.handover` 暂不能合法写入；`capability.denied seq=1710` 已作为官方拒绝审计提交 `09f23159`。
+- `drawing check DRW-0058 --stage full=pass` 后执行关图：`drawing.closed DRW-0058 rev2 seq=1711`，basis=`accepted_task`，scope=T01–T04。
+- `codist.next` 现指向：激活 `DRW-0059/T02`。下一步先尝试官方督导进程；若无法启动，按降级纪律手工派工并留痕。
 
