@@ -3197,3 +3197,19 @@ P1-2 把成功复核结果绑定到**实际复核过的主报告摘要**，不�
 **ARCH rev71 已注册**（seq 1688，`arch_hash=681cedb6…`）：`doc_receipt_binding` planned→existing，只改 revision/模块状态/confirmation。做法：`dispatch/M10/make-arch-rev71.py` 生成候选 → 候选 `arch check` exit 0 → 占位 `reviews/ARCH-0001.rev71.placeholder.json` 的 hash 用 `review_placeholder.artifact_hash` 算（与 rev70 的 `c5d1cf63…` 同口径，已验算一致）→ `arch register` → 快照与候选逐字节相同才正本化 → `arch rebuild`（69 版、0 孤儿）。正本 `arch check` exit 0，`W_ARCH_PLANNED_MATERIALIZED` 消失；`drawing check --stage full` 仍 pass（内容哈希判定 stale，不因版本号变红）。
 
 **T03 已激活并派工**：`task.activated` seq=1689；合同 `dispatch/DRW-0056/T03/prompt.md`，agy `gemini-4-neon-high`，作业 `pwsh-5d988013560f4cfb`。写集只有三个文件（`review.py` 净增 ≤0、`review_checks.py` ≤1817 且相对 1805 净增 ≤0、测试无硬顶）；要做的是入口分流、失败落点、共享消费门“不信自报”、退役只探针路径且不留回退开关；验收落 `run/t03/`。
+
+## 2026-12-03T19:45 T03 第一轮 blocked：图纸写集与既有用例互斥（判据冲突，非实现问题）
+
+worker 未改任何代码/测试/Git，交 `blocked-r1.md`（10433 B）。事实成立，我逐条核过：
+
+**冲突**：T03 要求「退役旧只探针路径、不留回退开关、只探针/生产 fake 必须 fail 且不写正式报告」（图纸 §T03、§回填与退役计划、`must_not`，以及 REQ-207/209、AC-233/c2、AC-235/c1,c3），但 **C-2/C-3 里有 7 个既有用例**直接断言相反行为：
+
+| 套件 | 用例 | 旧断言 |
+|---|---|---|
+| C-2 | `test_m6_review.py:145/199`（`test_c2`/`test_c3`） | 43/47 字节无机器块桩 + 只探针 → `code == 0` 且写正式 `reviews/*.json` |
+| C-3 | `test_review_channel.py:299/336/547/646` | 186 字节无机器块桩 + `kind:"fixture"` 只探针 → `code == 0`、正式 `RV-*.json`；`:646` 还断言 `drawing` **不得**调用 `channel_adapter.execute`（`len(adapter.calls) == 1`） |
+| C-3 | `test_review_model.py:232` | 直接调 `review._run_report(..., {"probe": "fixture"})` 断言成功 |
+
+**根因**：图纸 T03 的 `declarations.writes` 只有三个文件（`review.py`/`review_checks.py`/`test_doc_review_run.py`），而编码旧行为的用例在 `test_m6_review.py`/`test_review_channel.py`/`test_review_model.py`。**图纸自身不自洽**：T03 的交付要求必然改动这些文件。
+
+**处置**：按判据冲突上呈操作员（涉及 amend 预算，属禁区 ③，督导不得自行决定）。`blocked-r1.md` 与 `console-r1.log` 留在 `dispatch/DRW-0056/T03/`；T03 保持未受理、不写 Git。
