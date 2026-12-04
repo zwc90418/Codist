@@ -3518,3 +3518,21 @@ b9 过了再开 b8，最后跑 `milestones check` + `closure check` 收口 M10B�
 **b9 外审已起**（作业 `pwsh-738e76b383c9428f`）：L1 P0 旁路是否真关（生效后拒绝、开关不可绕过、判定在锁内）、
 L2 PRD/图纸不再依赖 `arch@3` + 反误杀、L3 判门与入账同一时点（并裁定 `drawing.py` 该不该算未闭合）、
 L4 是否复用 `review_inputs` 单一实现 + 新码在 `codes.py`/`emitted-codes.json` 同步 + 预算与禁写集。
+
+## 2026-12-04T07:10 b9 外审 fail（P0=1/P1=2/P2=1）→ b9-r2：把“锁内单一时点”做成唯一入口
+
+外审 `carbon-r1.md`：**L2 过**（无 `codist/arch@3` 时 PRD/图纸照样走收据门、`code` 不受影响），
+L1/L3/L4 失败，但四条 finding 指向**同一件事**——「取一次时点、判一次门、用同一时点入账」还不是唯一入口，
+所以每个写路径都能自己挑时点：
+
+| # | 事实 | 我的定性 |
+|---|---|---|
+| **P0** | `arch_register.py:393/410/470`：`_commit_registration` 只在 `at is None` 时才核收据。持锁调用方显式传生效后的 `at`，**无收据也能写快照 + append `arch.registered`**；该函数被 `supervisor.py:151`（代签）复用 | 共享函数留了 L1③ 明确要排除的旁路 |
+| P1-1 | `drawing.py:383/492/826/839/880`：register 把调用方 `--now` 传进锁内校验、append 时省略 `at` 由账本另取当前时间；amend 同病 → **`--now` 取生效前、入账在生效后**即可绕过 | 同一根因的图纸侧 |
+| P1-2 | `supervisor.py:150` 代签漏 `review_at` → 生效后**有效收据被误拒** | 同一根因的误杀面 |
+| P2 | `tests/test_document_registration_cutover.py`（8 用例）**未跟踪、没进交付清单** | 我的交付清单口径漏项；提交时必须纳入 |
+
+**b9-r2 已派**（`prompt-r2.md`，作业 `pwsh-c37ae5fa9a484782`）：两处调用共用一个**锁内注册入口**
+（自己取时、按夹具开关判门、同一时点 append，删掉 `at is None` 对“是否核收据”的控制）；
+图纸三条写路径锁内取一次 `moment` 同时用于校验与提交；代签只过一次收据门；每条反例附“临时放宽则变红”变异。
+预算：`drawing.py ≤1676`、`supervisor.py ≤400`、`arch_register ≤489`、`review_record_gate ≤400`（全程净增 ≤0）。
