@@ -129,3 +129,17 @@
 | 码表 | `docs/DRAWING-CODES.md` |
 | 待办与缺口 | `docs/TODO.md`、`docs/M10-BACKLOG.md` |
 | 交接与状态 | `docs/HANDOFF_TWO_MACHINES.md`、`dispatch/<里程碑>/status.md` |
+
+<!-- codist-rules:begin -->
+codist-rules-version: 2
+codist-rules-digest: 18225de0d93870418856886a875f46a8d88b8b92c20b4788cbbbc7bd670c08f8
+
+# codist 施工规则（工具注入，勿手改本块）
+
+- 开工第一步跑 `{python} -m codist.next`：阶段、唯一动作与要加载的 skill 由它判，不凭记忆。
+- 一次只加载一片 skill（五片 skill + 一片路由见 `skills/`）；加载两片以上视为阶段判断错误。
+- 账本、注册表与进度报告只由工具写：不手改 `ledger/`、`REGISTRY.json`、`docs/PROGRESS.md`。
+- 每个阶段先过门禁再进下一阶段；卡住就停下来问人，不绕过门禁、不改校验器求绿。
+- 长程目标只由 codist.supervisor 持有：不启用宿主 Goal / `/goal` / 自循环；入队或派工后结束 Turn，不 sleep 硬扛。
+- 本块的版本与 digest 要与 `{python} -m codist.rules check` 一致；报 STALE 就停下重新注入。
+<!-- codist-rules:end -->
