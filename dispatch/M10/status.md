@@ -3380,3 +3380,24 @@ worker（codex sol，作业 `pwsh-a307949e83274bc3`）交回 **11 个文件、+5
 **R2 复审已起**（作业 `pwsh-15231b1936c6449d`）：判据闭集 **H1–H5**——四条 P1 重放关闭、P1-7 五条断言预期拒因且
 变异可证（要求抽查 2 条确认改的是生产代码）、两条 P2、反误杀、无新 fail-open + 预算 + 禁写集。
 P0（注册端旁路）明确标注“已知、归 toolfix-b9”，不计入本轮判据。
+
+## 2026-12-04T05:10 R2 复审 fail（P1=3，同一根因的三个面）→ r4 按统一解析器口径重派
+
+R2（`carbon-r2.md`）判 **fail，P0=0 / P1=3 / P2=0**；上轮 P1-3、P1-5、P1-6、P1-7、P2-1、P2-2 **已关闭**（它逐条复核过，
+包括 11 份变异日志抽查）。剩三条：
+
+| # | 事实 | 我的定性 |
+|---|---|---|
+| P1-4 残留 | 显式 `prior_report` 绕过前版策略（`review_checks.py:1750`/`:1592`）：loader 0 次调用、原文被读、`receipt_verified=True`，rev2 继承前版 REQ/AC | 同一策略解析器没被显式路径复用 |
+| H4 误拒 | 12:00 对象的历史收据（缺 `receipt_hash`）+ 13:00 生效事件 → 仍 stale。`require_native=bool(ledger_exec)` 把新策略套到旧对象 | 策略应按**对象时点**算 |
+| H5 fail-open | 完整原生收据 + **错误**的 `trusted_exec_sha256` → stale；只加一条**未来**生效事件（对象时点不变）→ 变 `pass`。`:1004` 一旦 `at` 为真就把绑定换成账本值（None），`need_exec` 变 False | **最严重**：未来事件能清掉调用方显式摘要 |
+
+三条是**同一个根因**：策略（要不要收据/原生/exec）与绑定来源（账本 or 调用方）混在一个 `at` 变量上。
+我在 `review_checks.py:998-1034` 自己读过，确认机制如复审所述。
+
+**r4 已派**（`prompt-r4.md`，作业 `pwsh-ae5cece5d4ee4ceb`）：要求收成**一个解析器**
+（输入 `events/artifact/object_at/caller_trusted_exec/caller_author`，输出 `applies / policy / trusted_exec / author`），
+不变量写成一句 docstring：**生效与否只看对象时点；绑定来源只看生效与否**；显式与自动前版路径必须共用它；
+四条反例 E1–E4 各自要有“临时放宽则变红”的变异。
+
+**收敛规则已写进题面**：这是第 2 次修这个位置，若 r4 仍不收敛，**不再补第三轮补丁，改派独立调查 worker 找根因**。
