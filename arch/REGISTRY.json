@@ -1578,6 +1578,29 @@
         "path": "arch/ARCH-0001.rev71.md",
         "sha256": "5470626db83f8dcb090677d6e2c34838b3e21ddf33b81f73cfd024c8f180b1d4"
       }
+    },
+    {
+      "arch_hash": "0fe609715d4f98ed0e95d90361b2f4cb194e40d4893840f6121335d87358a849",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-04T08:40:00-05:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-03T22:05-05:00:m10b-a-amend-budget-5",
+        "reason": "b9 独立调查定性：注册事件可脱离候选收据核验被追加；新增 registration_transaction（service, planned）承载「取时点+判门+append」的单一持锁事务。只加模块条目，不动 layers/层间边/ADR/技术选型/PRD pin。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 72,
+      "rollback_of": null,
+      "seq": 1706,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev72.md",
+        "sha256": "c45194291d6c75662c5a5a205c895fdab4aa72455ac635a22a22037588cd74da"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

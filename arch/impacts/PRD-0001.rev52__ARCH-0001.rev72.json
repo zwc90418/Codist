@@ -1,0 +1,59 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10"
+    ],
+    "modules": [
+      "registration_transaction"
+    ]
+  },
+  "at": "2026-12-04T08:45:00-05:00",
+  "capability_ref": "operator@2026-12-03T22:05-05:00:m10b-a-amend-budget-5",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "681cedb6265026995414c5e0f0ee7fee1ee0e811a89bdc72c96282d424b2b49d",
+        "revision": 71
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "0fe609715d4f98ed0e95d90361b2f4cb194e40d4893840f6121335d87358a849",
+        "revision": 72
+      },
+      "modules": {
+        "added": [
+          "registration_transaction"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "3e0af01e7889ce19c2b6c53bd2ed96dceddabf13225c6993e9fb1ab3619e9ae8",
+    "summary": "ARCH rev72：新增 registration_transaction（service, planned）承载注册事务，承接 b9 根治形态",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 72,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "rev71→rev72 只新增一个 planned 模块条目（并列入 M10 target_state）；无删除、无 relayered、不动 layers/层间边/ADR/技术选型/PRD pin；受影响面仅 M10 段与新模块本身",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}
