@@ -1555,6 +1555,29 @@
         "path": "arch/ARCH-0001.rev70.md",
         "sha256": "2eb415034b659774bdfa05ecfc19ea6d2f25e8dc15be315781d716196e9bef43"
       }
+    },
+    {
+      "arch_hash": "681cedb6265026995414c5e0f0ee7fee1ee0e811a89bdc72c96282d424b2b49d",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-03T19:45:00-05:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-03T23:56+08:00:m10b-succession#arch-rev71",
+        "reason": "DRW-0056/T02 受理后把 doc_receipt_binding（签发读取凭据的单一核算）由 planned 转 existing；该模块已在 rev70 预登记并在 T02 收尾落地，astra-r51 评审 pass。不动 layers/层间边/ADR/技术选型/PRD pin/棘轮基线。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 71,
+      "rollback_of": null,
+      "seq": 1688,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev71.md",
+        "sha256": "5470626db83f8dcb090677d6e2c34838b3e21ddf33b81f73cfd024c8f180b1d4"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"
