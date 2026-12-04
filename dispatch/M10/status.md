@@ -3213,3 +3213,19 @@ worker 未改任何代码/测试/Git，交 `blocked-r1.md`（10433 B）。事实
 **根因**：图纸 T03 的 `declarations.writes` 只有三个文件（`review.py`/`review_checks.py`/`test_doc_review_run.py`），而编码旧行为的用例在 `test_m6_review.py`/`test_review_channel.py`/`test_review_model.py`。**图纸自身不自洽**：T03 的交付要求必然改动这些文件。
 
 **处置**：按判据冲突上呈操作员（涉及 amend 预算，属禁区 ③，督导不得自行决定）。`blocked-r1.md` 与 `console-r1.log` 留在 `dispatch/DRW-0056/T03/`；T03 保持未受理、不写 Git。
+
+## 2026-12-03T20:55 操作员选 A（开 rev6 amend）→ 撞上 B7：`repair_amend` 不在 grant scope 闭集，amend 无法执行
+
+- rev6 候选已生成：`dispatch/DRW-0056/DRW-0056.rev6.candidate.md`（revision 6，T03 `declarations.writes` 补入
+  `tests/test_m6_review.py`、`tests/test_review_channel.py`、`tests/test_review_model.py`，
+  并在 `modified[]` 写明“这 7 个用例断言的是已被 AC-233/c2、AC-235/c1,c3 取代的旧只探针行为”）；
+  `confirmation.drawing_hash` 已重算为 `7dd67bfc…`（先按 `review_placeholder.artifact_hash` 口径验算过）；
+  占位 `reviews/DRW-0056.rev6.placeholder.json` 已落。候选 `drawing check` 只剩占位/评审一条。
+- `codist.drawing amend … --apply` → **exit 2 `E_CAPABILITY`：apply requires a current repair-amend grant**。
+- 想按历史先例补一条授权：`codist.grant record --scope '{"kind":"repair_amend@1",…}'` → **`E_SEGMENT_TAMPERED`：
+  scope.kind 必须是 ['evidence_waiver@1','fastlane@1','gate_adjudication@1','historical_close@1','ratchet_headroom@1'] 之一**。
+  即 **B7 复发且是硬墙**：历史 1663/1669/1677 三条 repair_amend 授权是旧 schema 记的，当前 schema 记不出来；
+  `_repair_grant_matches` 的另一条路 `grant.issued` 事件在 CLI 里没有入口。
+- 结论：**在 A 这条路上，必须先修工具**（把 `repair_amend@1` 加进 grant scope 闭集并补用例），否则 rev6 永远注册不了。
+  已上呈操作员选 A1（先修工具再 amend）/ B（不动工具与图纸，用 adhoc 写派工迁移 7 个用例）。
+- 本轮未写任何图纸/账本/代码；rev6 候选与占位留在 `dispatch/`、`reviews/`，未注册。
