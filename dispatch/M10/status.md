@@ -3149,3 +3149,21 @@ P1-4 展开压行并以“删掉被取代的弱校验”抵账。
 **已提交** `a2c3e157`（WIP 未受理）。
 
 **复审已起**：`review-task-r50.md` → `astra-r50.md`（作业 `pwsh-20ae2208752f4100`，`--timeout 3600`）。同一份有界判据，三问：上轮 4 条是否关（自造反例）、F1–F10 打勾（特别复核 F6/F9/F10 没被回退）、预算是否净减且未靠压行、前几轮安全断言有没有被悄悄放宽。判 pass 仍需给出四句明确结论。
+
+## 2026-12-03T19:05 astra-r50 = fail（P0=0 / P1=2 / P2=0），**F1–F10 全 10/10**，上轮 4 条关 3 条 → 派 R51
+
+**大进展**：`F1`–`F10` **全部打勾**（F4 的 `HostBinding.prev_revs` 实测 `(1,)`；F8 的 `[11]→[1..11]` 现在直接 `rejected`、`derive_lines` 已删、历史走 `expected_upstream_excerpts` 复用生产摘录；F6/F9/F10 无回退）。预算七文件**合计净减 8 行**（394/399/398/393/1807/400/396），R50 改动行 AST 多语句 **0**、删除注释/文档串 **0**。
+
+**剩 2 条 P1，都在注册门（不是签发器）**
+
+| # | 事实 | 实测 |
+|---|---|---|
+| P1-1 | 默认注册入口在**引用的收据不可读**时只比 `brief` 前缀就返回 → 篡改 `independence.note` / `summary.inherited_count` 且让收据读不到，两例 `registration.verdict="pass"`、findings 空 | **fail-open** |
+| P1-2 | 先对干净报告取得 `ok=True`，再改主报告计数与 `brief`（证据不动），把**原先真实的成功结果**传给 `gates` → `pass`；注册门用**改过的主报告计数**复算 `brief` | **fail-open** |
+
+**R51 已派**（`prompt-r51.md`，agy `gemini-4-neon-high`，作业 `pwsh-b92e548d63f542ed`）：
+P1-1 改成“报告声明了 `doc_receipt` 而收据/exec 不可读 → 阻断 finding”，**删掉 `brief` 前缀兜底**（腾行）；
+P1-2 把成功复核结果绑定到**实际复核过的主报告摘要**，不一致即阻断，且 `brief`/计数复算一律取已验收据或重建行；
+另加一条正例（收据可读且一致时注册仍必须 pass），防止把 fail-closed 修成“一律拒”。
+
+**写集边界**：`review_record_gate.py` **不在** T02 写集，修法只能落在 `review_checks`；若确实必须改它，worker 必须停手报 `blocked-r51.md` 而不是自己扩写集。
