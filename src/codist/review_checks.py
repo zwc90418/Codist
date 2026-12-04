@@ -996,8 +996,14 @@ def _check_derived_receipt(report: Mapping[str, Any], receipt: Mapping[str, Any]
     if report.get("brief") != _expected_doc_brief(report, artifact, covered, total, shard_count, brief_note):
         _stale(findings, "/brief", "主报告 brief 与重建覆盖数、分片数、结论或独立性说明不一致")
 
+def _report_sha256(report: Any) -> str:
+    try:
+        return sha256_hex(canonical_bytes(dict(report))) if isinstance(report, Mapping) else ""
+    except (TypeError, ValueError):
+        return ""
+
 def _check_doc_receipt_gate(root_path: Path, report: Any, artifact: Any, findings: list[dict[str, str]], *, doc_receipt_check: Any = None, file_reader: Any = None, trusted_exec_sha256: str | None = None, author_channel: Any = None, policy: Any = None, now: str | None = None) -> None:
-    """注册门消费文档收据复核结果：支持显式复核结果、内存读取器或盘上证据包，并始终复核 brief。"""
+    """注册门消费文档收据复核结果：支持显式复核结果、内存读取器或盘上证据包，收据或 exec 不可读一律 fail-closed。"""
     rep_in = report.get("input") if isinstance(report, Mapping) else None
     ref = rep_in.get("doc_receipt") if isinstance(rep_in, Mapping) else None
     required = doc_review.requires_doc_receipt(policy, kind=str(artifact.get("kind") or ""), object_at=now)
@@ -1007,33 +1013,17 @@ def _check_doc_receipt_gate(root_path: Path, report: Any, artifact: Any, finding
         return
     ver = doc_receipt_check
     if ver is None:
-        ref_path = ref.get("path")
-        if not doc_review.json_key_matches(ref_path, "receipts", ref.get("sha256")):
-            findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt", "收据逻辑路径或摘要非法"))
-            return
         need_exec = bool(required or trusted_exec_sha256 is not None or author_channel is not None)
-        cached: dict[str, bytes] = {}
-        if file_reader is None and not need_exec:
-            try:
-                cached[ref_path] = (root_path / ref_path).read_bytes()
-            except (FileNotFoundError, KeyError):
-                counts = (ref.get("covered_count"), ref.get("missing_count"), ref.get("shard_count"))
-                prefix = _expected_doc_brief(report, artifact, counts[0], counts[0] + counts[1], counts[2], "独立性已声明（") if all(is_int(v) for v in counts) else None
-                if report.get("conclusion") in review_schema.PASSING_CONCLUSIONS and (prefix is None or not isinstance(report.get("brief"), str) or not report["brief"].startswith(prefix)):
-                    findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/brief", "主报告 brief 与 doc_receipt 覆盖数、分片数、结论或独立性说明不一致"))
-                return
-            except OSError as exc:
-                findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt", f"读取收据失败: {exc}"))
-                return
-        reader = file_reader if callable(file_reader) else (lambda p: cached[p] if p in cached else (root_path / p).read_bytes())
+        reader = file_reader if callable(file_reader) else (lambda p: (root_path / p).read_bytes())
         rel = _claimed_path(artifact)
-        art_raw = None
-        if rel:
-            try:
-                art_raw = (root_path / rel).read_bytes()
-            except OSError:
-                art_raw = None
+        try:
+            art_raw = (root_path / rel).read_bytes() if rel else None
+        except OSError:
+            art_raw = None
         ver = verify_document_receipt(report, artifact, artifact.get("scope") if isinstance(artifact.get("scope"), Mapping) else {}, file_reader=reader, raw=art_raw, require_execution=need_exec, root=root_path, trusted_exec_sha256=trusted_exec_sha256, author_channel=author_channel)
+        if ver.get("ok") is True and not need_exec and (ex_res := doc_review.read_checked_json(reader, ref.get("exec_path"), ref.get("exec_sha256"), ref.get("exec_bytes_len"), doc_review.EXEC_SCHEMA, "exec"))[0] is None:
+            findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt", ex_res[2]))
+            return
     if not isinstance(ver, Mapping) or ver.get("ok") is not True:
         items = ver.get("findings") if isinstance(ver, Mapping) else None
         mapped = [_gate_finding(str(it["code"]) if it.get("code") in review_debt.GATE_CODES else "E_REVIEW_RECORD_STALE", str(it.get("path") or "/input/doc_receipt"), str(it.get("message") or "文档收据复核未通过")) for it in (items if isinstance(items, Sequence) else ()) if isinstance(it, Mapping)]
@@ -1041,11 +1031,18 @@ def _check_doc_receipt_gate(root_path: Path, report: Any, artifact: Any, finding
         return
     rec = ver.get("receipt")
     rec_raw = (canonical_bytes(rec) + b"\n") if isinstance(rec, Mapping) else b""
+    cur_rep_sha = _report_sha256(report)
     if sha256_hex(rec_raw) != ref.get("sha256") or len(rec_raw) != ref.get("bytes_len"):
         findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt", "收据复核结果与报告绑定的 doc_receipt 不匹配"))
+    elif not doc_review.is_hex64(ver.get("report_sha256")) or not cur_rep_sha or ver.get("report_sha256") != cur_rep_sha:
+        findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt", "复核结果与当前报告不一致"))
     elif doc_receipt_check is not None:
-        inh_cnt = sum(1 for it in (ver.get("items") or ()) if isinstance(it, Mapping) and it.get("status") == "covered" and it.get("source") == "inherited")
-        _check_derived_receipt(report, rec, artifact, ref.get("covered_count"), (ref.get("covered_count") or 0) + (ref.get("missing_count") or 0), ref.get("shard_count"), inh_cnt, False, findings)
+        ver_items = [it for it in ver["items"] if isinstance(it, Mapping)] if isinstance(ver.get("items"), list) else []
+        cov_items = [it for it in ver_items if it.get("status") == "covered"]
+        e_shards = rec.get("evidence_shards")
+        if rej := check_evidence_shards(e_shards, ref, artifact, rec.get("summary")):
+            findings.append(_gate_finding("E_REVIEW_RECORD_STALE", rej.path, rej.message))
+        _check_derived_receipt(report, rec, artifact, len(cov_items), len(ver_items), len(e_shards) if isinstance(e_shards, list) else -1, sum(1 for it in cov_items if it.get("source") == "inherited"), False, findings)
 
 def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str] | None = None, findings: Any = None, conclusion: str | None = None, artifact: Any = None, required_pins: Any = None, pin_only: bool = False, owner: str = "supervisor", due: str = "", now: str | None = None, doc_receipt_check: Any = None, file_reader: Any = None, trusted_exec_sha256: str | None = None, author_channel: Any = None, policy: Any = None) -> dict[str, Any]:
     """唯一门判定：读同一张 P0–P3 表，产出注册 / 派工 / 收口三处结论（纯读）。"""
@@ -1459,14 +1456,15 @@ def verify_document_receipt(report: Any, expected_artifact: Mapping[str, Any], e
 
 def _replay_failure(finding):
     return {"ok": False, "code": finding["code"], "findings": [finding], "coverage": {f: [] for f in review_schema.COVERAGE_FIELDS},
-            "items": [], "receipt": None, "shard_sha_by_pair": {}, "evidence_by_pair": {}, "evidence_vis_by_pair": {}}
+            "items": [], "receipt": None, "report_sha256": "", "shard_sha_by_pair": {}, "evidence_by_pair": {}, "evidence_vis_by_pair": {}}
 
 
 def _replay_document_receipt(report, receipt, expected_artifact, expected_scope, file_reader, raw, store, *, bound=None, materials=None, cur_block=None,
                              upstream_excerpts=None, expected_pins=None, expected_materials=None, expected_facts=None,
                              expected_inherited=None, expected_missing=None, disallow_current=None, verify_inherited_src=None):
     findings, empty = [], {f: [] for f in review_schema.COVERAGE_FIELDS}
-    done = lambda cov, its, rec, smap, emap={}, vmap={}: {"ok": not findings, "code": findings[0]["code"] if findings else "", "findings": findings, "coverage": cov, "items": its, "receipt": rec, "shard_sha_by_pair": smap, "evidence_by_pair": emap, "evidence_vis_by_pair": vmap}
+    rep_sha = sha256_hex(bound.report) if bound is not None else _report_sha256(report)
+    done = lambda cov, its, rec, smap, emap={}, vmap={}: {"ok": not findings, "code": findings[0]["code"] if findings else "", "findings": findings, "coverage": cov, "items": its, "receipt": rec, "report_sha256": rep_sha if not findings else "", "shard_sha_by_pair": smap, "evidence_by_pair": emap, "evidence_vis_by_pair": vmap}
     ref, rec_art = report["input"]["doc_receipt"], receipt.get("artifact")
     require_execution = bound is not None
     ex_psrc = json.loads(bound.execution).get("prior_source") if require_execution else None

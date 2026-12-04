@@ -26,8 +26,8 @@ from codist import (
     arch_schema, canonical, channel_adapter, declarations, doc_delta, doc_facts,
     doc_materials, doc_review,
     drawing_registry, milestones, review_channel, review_checks,
-    review_lenses, review_model, review_rubric, review_schema,
-    review_transport,
+    review_lenses, review_model, review_placeholder, review_record_gate,
+    review_rubric, review_schema, review_transport,
 )
 from codist.ledger_store import Ledger
 from tests.review_fakes import baseline_answer
@@ -2510,7 +2510,11 @@ class DocReviewRun(unittest.TestCase):
         adp1, _, _ = self._doc_adapter(self._clear_items_ans(self._milestones_baseline_rubric("REQ-01")))
         ms1_res = doc_review.run_document_review(in_ms1, raw_ms1, groups, self._probe_for(groups, 0), execute=adp1.execute, request=channel_adapter.ExecRequest, author_channel=author, at="2026-12-01T11:00:00+08:00")
         self.assertTrue(ms1_res.ok, ms1_res.findings)
-        # 用正式产出的 MILESTONES rev1 评审报告过真实确认门（非手写事件）
+        # 用正式产出的 MILESTONES rev1 评审报告及证据包过真实确认门（非手写事件）
+        for rel_p, blob in ms1_res.files.items():
+            dst = root / rel_p
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(blob)
         self._write_doc(root, "reviews/MILESTONES.rev1.review.json", ms1_res.report_bytes.decode("utf-8"))
         out_buf = io.StringIO()
         with contextlib.redirect_stdout(out_buf):
@@ -3280,8 +3284,16 @@ class DocReviewRun(unittest.TestCase):
         self.assertEqual(lm_in3_new["inherited"], {})
 
         # 4 代里程碑：确认 rev2、rev3（覆盖同一 plan.milestones.json），rev4 引用 rev1 并提供 rev2/rev3 证据包 → M1(REQ-01) 仍可合法继承（P2-2）
+        # R51 P1-1 fail-closed 下，delta 含 inherited 项需宿主已验 doc_receipt_check 才放行（T03 接 CLI 透传；裸 confirm 应拒绝）
+        orig_gates = review_checks.gates
+        for rel_p, blob in ms2_res.files.items():
+            dst = root / rel_p
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(blob)
         self._write_doc(root, "reviews/MILESTONES.rev2.review.json", ms2_res.report_bytes.decode("utf-8"))
         with contextlib.redirect_stdout(io.StringIO()):
+            self.assertNotEqual(milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at]), 0)
+        with patch.object(review_checks, "gates", lambda *a, **kw: orig_gates(*a, doc_receipt_check=ms2_ver, **kw)), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at]), 0)
         ms3_list = [ms1_list[0], {**ms1_list[1], "to_state": "m2_done_v3"}]
         raw_ms3 = self._write_doc(root, "docs/MILESTONES.draft.md", self._milestones_md(prd_pin, arch_pin, [], ms_list=ms3_list))
@@ -3290,8 +3302,14 @@ class DocReviewRun(unittest.TestCase):
         adp3, _, _ = self._doc_adapter(self._clear_items_ans({"milestone": {"delta": {"to_state": "m2_done_v3", "drawing_advice": [{"drawing": "DRW-0001", "task": "T01", "action": "keep", "reason": "M2 v3"}]}}}))
         ms3_res = doc_review.run_document_review(in_ms3, raw_ms3, groups, self._probe_for(groups, 0), execute=adp3.execute, request=channel_adapter.ExecRequest, author_channel=author, at=at)
         self.assertTrue(ms3_res.ok, ms3_res.findings)
+        ms3_ver = review_checks.verify_document_receipt(ms3_res.report, in_ms3["artifact"], in_ms3["scope"], file_reader=ms3_res.files.__getitem__, raw=raw_ms3, root=root, trusted_exec_sha256=ms3_res.report["input"]["doc_receipt"]["exec_sha256"], author_channel=author, expected_inherited=in_ms3["inherited"], expected_missing=in_ms3["delta_missing"])
+        self.assertTrue(ms3_ver["ok"], ms3_ver["findings"])
+        for rel_p, blob in ms3_res.files.items():
+            dst = root / rel_p
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(blob)
         self._write_doc(root, "reviews/MILESTONES.rev3.review.json", ms3_res.report_bytes.decode("utf-8"))
-        with contextlib.redirect_stdout(io.StringIO()):
+        with patch.object(review_checks, "gates", lambda *a, **kw: orig_gates(*a, doc_receipt_check=ms3_ver, **kw)), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at]), 0)
         ms4_list = [ms1_list[0], {**ms1_list[1], "to_state": "m2_done_v4"}]
         raw_ms4 = self._write_doc(root, "docs/MILESTONES.draft.md", self._milestones_md(prd_pin, arch_pin, [], ms_list=ms4_list))
@@ -8514,11 +8532,11 @@ class DocReviewRun(unittest.TestCase):
         # 3) 正常对照在注册门 doc_receipt_check / file_reader / 落盘证据三种入口均 pass
         self.assertEqual(review_checks.gates(root, report=bundle.report, artifact=gate_art, required_pins=[], now=at, doc_receipt_check=clean_ver)["registration"]["verdict"], "pass")
         self.assertEqual(review_checks.gates(root, report=bundle.report, artifact=gate_art, required_pins=[], now=at, file_reader=bundle.files.__getitem__, trusted_exec_sha256=orig_exec_sha, author_channel=author)["registration"]["verdict"], "pass")
-        # 4) brief 篡改即便盘上无证据目录、未传额外参数，注册门也直接拒绝
+        # 4) 盘上无证据目录、未传额外参数时，默认注册门按 R51 P1-1 fail-closed 拒绝于 /input/doc_receipt
         rep_b, _, _ = self._r49_rebind(bundle, mutate_report=lambda rep: rep.update(brief=rep["brief"].replace("covered=4/4", "covered=0/4")), drop_raw=False)
         reg_bare = review_checks.gates(root, report=rep_b, artifact=gate_art, required_pins=[], now=at)["registration"]
         self.assertEqual(reg_bare["verdict"], "fail")
-        self.assertIn("/brief", [f["path"] for f in reg_bare["findings"]])
+        self.assertIn("/input/doc_receipt", [f["path"] for f in reg_bare["findings"]])
 
     def test_r50_p14_check_evidence_shards_unpacked_assignments(self) -> None:
         """R50 P1-4：doc_receipt_binding.check_evidence_shards 中不得把多项赋值合并为元组解包赋值。"""
@@ -8530,6 +8548,129 @@ class DocReviewRun(unittest.TestCase):
             if isinstance(node, ast.Assign) and any(isinstance(t, (ast.Tuple, ast.List)) for t in node.targets)
         ]
         self.assertEqual(packed, [], f"check_evidence_shards 含合并元组赋值行: {packed}")
+
+    def _r51_clean_prd_bundle(self, tag: str):
+        """构造真实 4/4、inherited_count=0 的 PRD 对照包供 R51 注册门正反例复用。"""
+        root = self._fresh_root(tag)
+        reqs, acs = self._sample_reqs_acs()
+        prd_path = "prd/PRD-0001.md"
+        raw_prd = self._write_doc(root, prd_path, self._prd_md(1, reqs, acs))
+        inputs = review_checks.document_receipt_inputs(root, "prd", prd_path, raw_prd)
+        self.assertTrue(inputs["ok"], inputs["findings"])
+        groups, author = self._groups()[:1], {"provider": "worker-vendor", "model": "worker-model"}
+        at = "2026-12-01T12:00:00+08:00"
+        adp, _, _ = self._doc_adapter(self._clear_items_ans(self._prd_baseline_rubric("REQ-01")))
+        bundle = doc_review.run_document_review(
+            inputs, raw_prd, groups, self._probe_for(groups, 0),
+            execute=adp.execute, request=channel_adapter.ExecRequest, author_channel=author, at=at,
+        )
+        self.assertTrue(bundle.ok, bundle.findings)
+        self.assertIn("covered=4/4", bundle.report["brief"])
+        self.assertEqual(bundle.receipt["summary"]["inherited_count"], 0)
+        gate_art = {**inputs["artifact"], "scope": inputs["scope"]}
+        return root, prd_path, raw_prd, inputs, bundle, gate_art, author, at
+
+    def test_r51_p11_default_gate_fail_closed_when_receipt_or_exec_unreadable(self) -> None:
+        """R51 P1-1：报告声明 doc_receipt 但收据或 exec 不可读时，默认注册入口必须 fail-closed 落 /input/doc_receipt。"""
+        root, prd_path, raw_prd, inputs, bundle, gate_art, _author, at = self._r51_clean_prd_bundle("r51_p11_missing_receipt")
+        orig_exec_sha = bundle.report["input"]["doc_receipt"]["exec_sha256"]
+        tamper_cases = (
+            ("independence_note_same", lambda r: r["independence"].update(note="作者与评审相同")),
+            ("summary_inherited_count_1", lambda r: r["summary"].update(inherited_count=1)),
+            ("clean_report_missing_receipt", None),
+        )
+        for label, m_rec in tamper_cases:
+            with self.subTest(case=label):
+                rep, files, exec_sha = self._r49_rebind(bundle, mutate_receipt=m_rec, drop_raw=False) if m_rec else (json.loads(bundle.report_bytes), dict(bundle.files), orig_exec_sha)
+                self.assertEqual(exec_sha, orig_exec_sha)
+                miss_root = self._fresh_root(f"r51_p11_{label}")
+                self._write_doc(miss_root, prd_path, raw_prd.decode("utf-8"))
+                # 只读得到制品，故意不落所引用的收据文件
+                reg = review_checks.gates(miss_root, report=rep, artifact=gate_art, required_pins=[], now=at)["registration"]
+                self.assertEqual(reg["verdict"], "fail", f"{label} 收据不可读时默认注册门不应放行")
+                self.assertTrue(any(f["path"] == "/input/doc_receipt" and f["severity"] == "block" for f in reg["findings"]), reg["findings"])
+                rep_path = review_placeholder.review_path(miss_root, "PRD-0001", 1)
+                rep_path.parent.mkdir(parents=True, exist_ok=True)
+                rep_path.write_bytes(canonical.canonical_bytes(rep) + b"\n")
+                gate_findings = review_record_gate.gate(
+                    miss_root, kind="prd", artifact_id="PRD-0001", revision=1,
+                    path=miss_root / prd_path, pins=[], scope=inputs["scope"], now=at,
+                )
+                self.assertTrue(any(f["path"] == "/input/doc_receipt" and f["severity"] == "block" for f in gate_findings), gate_findings)
+        # 收据与分片可读但 exec 不可读 → 同样 fail-closed 落 /input/doc_receipt
+        exec_miss_root = self._fresh_root("r51_p11_missing_exec")
+        self._write_doc(exec_miss_root, prd_path, raw_prd.decode("utf-8"))
+        exec_path = bundle.report["input"]["doc_receipt"]["exec_path"]
+        for rel_p, blob in bundle.files.items():
+            if rel_p == exec_path:
+                continue
+            dst = exec_miss_root / rel_p
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(blob)
+        reg_ex = review_checks.gates(exec_miss_root, report=bundle.report, artifact=gate_art, required_pins=[], now=at)["registration"]
+        self.assertEqual(reg_ex["verdict"], "fail", "exec 不可读时默认注册门不应放行")
+        self.assertTrue(any(f["path"] == "/input/doc_receipt" and f["severity"] == "block" for f in reg_ex["findings"]), reg_ex["findings"])
+
+    def test_r51_p12_explicit_doc_receipt_check_bound_to_report_digest_and_verified_counts(self) -> None:
+        """R51 P1-2：显式 doc_receipt_check 绑定已复核主报告摘要；改过主报告计数与 brief 时不得复用旧成功结果。"""
+        root, _prd_path, raw_prd, inputs, bundle, gate_art, author, at = self._r51_clean_prd_bundle("r51_p12_reuse_check")
+        orig_exec_sha = bundle.report["input"]["doc_receipt"]["exec_sha256"]
+        clean_ver = review_checks.verify_document_receipt(
+            bundle.report, inputs["artifact"], inputs["scope"], file_reader=bundle.files.__getitem__, raw=raw_prd,
+            root=root, trusted_exec_sha256=orig_exec_sha, author_channel=author,
+        )
+        self.assertTrue(clean_ver["ok"], clean_ver["findings"])
+        mut_rep = json.loads(bundle.report_bytes)
+        mut_rep["input"]["doc_receipt"]["covered_count"] = 0
+        mut_rep["input"]["doc_receipt"]["missing_count"] = 4
+        mut_rep["brief"] = mut_rep["brief"].replace("covered=4/4", "covered=0/4")
+        # 1) 重新复核在 /input/doc_receipt/covered_count 拒绝
+        re_ver = review_checks.verify_document_receipt(
+            mut_rep, inputs["artifact"], inputs["scope"], file_reader=bundle.files.__getitem__, raw=raw_prd,
+            root=root, trusted_exec_sha256=orig_exec_sha, author_channel=author,
+        )
+        self.assertFalse(re_ver["ok"])
+        self.assertIn("/input/doc_receipt/covered_count", [f["path"] for f in re_ver["findings"]], re_ver["findings"])
+        # 2) 把原先真实的成功结果传给 gates → 必须因主报告摘要不一致而拒于 /input/doc_receipt
+        with self.subTest(step="reuse_old_clean_ver"):
+            reg = review_checks.gates(root, report=mut_rep, artifact=gate_art, required_pins=[], now=at, doc_receipt_check=clean_ver)["registration"]
+            self.assertEqual(reg["verdict"], "fail", "改过主报告后复用旧成功复核结果不得放行")
+            self.assertTrue(
+                any(f["path"] == "/input/doc_receipt" and f["severity"] == "block" and "复核结果与当前报告不一致" in f["message"] for f in reg["findings"]),
+                reg["findings"],
+            )
+        # 3) 成功复核结果必须携带已复核主报告 canonical bytes 的 sha256
+        with self.subTest(step="report_sha256_bound"):
+            self.assertEqual(clean_ver.get("report_sha256"), canonical.sha256_hex(canonical.canonical_bytes(bundle.report)))
+        # 4) 即使伪造匹配新主报告摘要的 doc_receipt_check，计数与 brief 复算仍取已验收据/重建行而非主报告自报
+        with self.subTest(step="forged_report_sha_still_uses_verified_counts"):
+            forged_ver = {**clean_ver, "report_sha256": canonical.sha256_hex(canonical.canonical_bytes(mut_rep))}
+            reg_forged = review_checks.gates(root, report=mut_rep, artifact=gate_art, required_pins=[], now=at, doc_receipt_check=forged_ver)["registration"]
+            self.assertEqual(reg_forged["verdict"], "fail", "伪造报告摘要的 doc_receipt_check 仍不得用主报告自报计数复算 brief")
+            forged_paths = [f["path"] for f in reg_forged["findings"]]
+            self.assertIn("/brief", forged_paths, reg_forged["findings"])
+            self.assertIn("/input/doc_receipt/covered_count", forged_paths, reg_forged["findings"])
+
+    def test_r51_positive_default_gate_passes_when_receipt_and_exec_readable_and_consistent(self) -> None:
+        """R51 正向用例：报告声明 doc_receipt 且盘上收据/exec/分片完整一致时，默认注册入口仍放行 pass。"""
+        _root, prd_path, raw_prd, inputs, bundle, gate_art, _author, at = self._r51_clean_prd_bundle("r51_pos_disk")
+        disk_root = self._fresh_root("r51_pos_disk_ok")
+        self._write_doc(disk_root, prd_path, raw_prd.decode("utf-8"))
+        for rel_p, blob in bundle.files.items():
+            dst = disk_root / rel_p
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(blob)
+        reg = review_checks.gates(disk_root, report=bundle.report, artifact=gate_art, required_pins=[], now=at)["registration"]
+        self.assertEqual(reg["verdict"], "pass", reg["findings"])
+        self.assertEqual(reg["findings"], [])
+        rep_path = review_placeholder.review_path(disk_root, "PRD-0001", 1)
+        rep_path.parent.mkdir(parents=True, exist_ok=True)
+        rep_path.write_bytes(bundle.report_bytes)
+        gate_findings = review_record_gate.gate(
+            disk_root, kind="prd", artifact_id="PRD-0001", revision=1,
+            path=disk_root / prd_path, pins=[], scope=inputs["scope"], now=at,
+        )
+        self.assertEqual(gate_findings, [])
 
 
 if __name__ == "__main__":  # pragma: no cover
