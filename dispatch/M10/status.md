@@ -3677,3 +3677,24 @@ amend 三种/`_commit`/`_amend_commit`/`amend --apply`）+ 里程碑 confirm 与
 归档字节；反例 G1–G11（含 `amend --apply` 生效后持有效收据的**正例**，防误杀），变异 ≥5 条；
 supervisor 八套必须以我存的 HEAD 名字集合为准，**不得新增**。
 
+## 2026-12-04T09:50 b9-r4 交回：五条写路径全部迁完，我复跑全绿，收尾评审已起
+
+| 项 | 我复跑（`run/toolfix-b9-r4/supervisor/`） |
+|---|---|
+| cutover + arch_register + PRD 三套 | **65 OK** |
+| doc/m6/channel/model/m8 | **206 OK** |
+| 图纸七套（amend/lifecycle/e2e/rebuild/archive/reopen/arch_pin） | **110 OK** |
+| 里程碑四套 | **50 OK** |
+| supervisor 八套 | 26F+2E，**名字集合与 HEAD 基线逐条一致** |
+| `arch check` / `drawing check --stage full` / `git diff --check` | 0 / pass / 0 |
+| 生产裸 append | **0**（四类注册事件只剩 `tx.append`；`prd.py:484` 也是 `tx.append`，我先误判再由读码更正） |
+| 行数 | `drawing.py` 1655/1676、`drawing_rituals` 280、`drawing_arch_pin` 712/713、`milestones` 875、`supervisor` 400/400、`supervisor_queue` 399/400、`registration_transaction` 189/400 |
+
+**中间态已结束**：图纸与里程碑的真实生产写重新可用（r3 期间是被账本拒绝的）。
+G5 正例（生效后先造正式收据、再 `amend --apply` 成功、归档与正本逐字节一致、重放保留原事件）是真回归。
+
+**收尾评审已起**（`review-task-final.md`，作业 `pwsh-79c3fef5568c4c5b`）：r1–r4 整体一次审，判据 M1–M6——
+许可不可伪造（含 `locked=True`/换 Ledger/旧 head 绕过）、**夹具入口没进生产**、五条写路径同锁内时点 + apply 误拒已修、
+B20/B19、两处回退（`verdict_day` 与 CRLF 字节）、**75 个测试文件有没有靠削断言换绿**（抽查 ≥5 个）。
+通过后一次性提交 b9，再开 b8。
+
