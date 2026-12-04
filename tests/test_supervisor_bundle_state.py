@@ -124,6 +124,25 @@ def _write_verified_report(root: Path, published: supervisor_bundle.PublishedBun
 
 
 class BundleState(unittest.TestCase):
+    def test_host_key_read_holds_state_lock(self) -> None:
+        st = bundle_state.HostBundleState(Path(self.enterContext(TemporaryDirectory())),
+                                           base=Path(self.enterContext(TemporaryDirectory())))
+        original_read = bundle_state.read_pinned_file
+        lock_held = []
+
+        def read(*args, **kwargs):
+            if args[4] == "host.key":
+                acquired = bundle_state._STATE_LOCK.acquire(blocking=False)
+                lock_held.append(not acquired)
+                if acquired:
+                    bundle_state._STATE_LOCK.release()
+            return original_read(*args, **kwargs)
+
+        with patch.object(bundle_state, "read_pinned_file", side_effect=read):
+            with st.lock_key_for_child():
+                self.assertEqual(len(st.host_key()), 32)
+        self.assertEqual(lock_held, [True])
+
     def setUp(self) -> None:
         super().setUp()
         self.state_tmp = Path(self.enterContext(TemporaryDirectory(prefix="codist-t04-state-"))).resolve()

@@ -12,11 +12,12 @@ import sys
 import threading
 import time
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from codist import (
@@ -788,6 +789,804 @@ class BundleProducer(unittest.TestCase):
         self.assertEqual(rc_m, 2)
         self.assertIn("E_FIELD_MISSING", out_m)
         self.assertEqual(late_calls, [])
+
+    def test_b32_module_gate_imports_from_readonly_snapshot(self) -> None:
+        gate = {**GATE, "cmd": "{python} -m b32_snapshot_gate"}
+        for layout in ("src", ""):
+            with self.subTest(layout=layout), TemporaryDirectory() as td:
+                fixture = Path(td).resolve()
+                root, external, outputs = (fixture / name for name in ("workspace", "external", "output"))
+                module = root / layout / "b32_snapshot_gate.py"
+                module.parent.mkdir(parents=True)
+                module.write_text(
+                    "from pathlib import Path\n"
+                    "assert Path(__file__).resolve().is_relative_to(Path.cwd())\n"
+                    "print(Path(__file__).resolve().as_posix())\n",
+                    encoding="utf-8",
+                )
+                external.mkdir()
+                (external / module.name).write_text("print('external module ran')\n", encoding="utf-8")
+                outputs.mkdir()
+                current = supervisor_bundle._scan_worktree(root, TASK, git_mode=False)
+                with (
+                    patch.dict(os.environ, {"PYTHONPATH": str(external)}),
+                    supervisor_bundle._materialize_snapshot(root, TASK, {}, b"", current, full=True, readonly=True) as snap,
+                ):
+                    rc, output = supervisor_bundle._run_gate_isolated(snap, gate, 10, gate_out_dir=outputs)
+                    self.assertEqual(rc, 0, output)
+                    self.assertEqual(output.strip(), (snap / layout / module.name).as_posix())
+
+    def _b32_bundle(self, *, gate=GATE):
+        fx = self._setup_wake_repo(gate=gate, valid_arch=True)
+        fx.put("src/thing.py", "VALUE = 0\n")
+        fx.put("src/untouched_declared.py", "VALUE = 0\n")
+        fx.put("src/unbound.py", "VALUE = 0\n")
+        before = supervisor_bundle.capture_baseline(fx.root, task=TASK)
+        self.addCleanup(before.snap_tmp.cleanup)
+        fx.put("src/thing.py", "VALUE = 3\n")
+        fx.put("src/undeclared.py", "VALUE = 3\n")
+        declared = supervisor_bundle.resolve_declared_paths(fx.root, TASK, events=fx.ledger.verified_events())
+        pub = supervisor_bundle.publish_bundle(
+            fx.root, task=TASK, baseline=before, declared=declared, at=BOUND_AT,
+            code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}},
+        )
+        st = supervisor_bundle._make_state(fx.root)
+        st.record_published_bundle(TASK, "D-cumulative", "run-cumulative", pub.binding.sha256)
+        return fx, pub, st
+
+    def _b32_authorize(self, root, pub, *, did, rid):
+        supervisor_bundle.authorize_cumulative_bundle(
+            root, task=TASK, bundle_sha256=pub.binding.sha256, dispatch_id=did, run_id=rid,
+        )
+
+    def _b32_record(self, st, did, rid, *, task=TASK):
+        return st.state_dir() / supervisor_bundle._state_name("ca", task, did, rid)
+
+    def test_b32_managed_zero_delta_review_and_worker_receipt(self) -> None:
+        gate = {**GATE, "cmd": '{python} -c "import os, stat; assert not os.getenv(\'CODIST_GATE_OUT_DIR\') or not os.stat(\'src/thing.py\').st_mode & stat.S_IWRITE"'}
+        fx, pub, st = self._b32_bundle(gate=gate)
+        root, now = fx.root, BOUND_DT + timedelta(hours=1)
+        head = supervisor_bundle.stage_cumulative_bundle(root, task=TASK, bundle_sha256=pub.binding.sha256)
+        self.assertEqual(head, fx.ledger.verified_events()[-1]["hash"])
+        self.assertEqual(supervisor_bundle.stage_cumulative_bundle(root, task=TASK, bundle_sha256=pub.binding.sha256), head)
+        stage_name = supervisor_bundle._state_name("cs", TASK, head)
+        host_pub = st.state_dir() / supervisor_bundle._state_name("pub", TASK, pub.binding.sha256)
+        host_pub_bytes = host_pub.read_bytes()
+        adapter = FakeAdapter(_answer_covering_undeclared("src/undeclared.py"))
+        captured = {}
+        live_gates = self.enterContext(patch.object(supervisor_bundle, "_collect_default_facts",
+                                                   wraps=supervisor_bundle._collect_default_facts))
+
+        def run_review(argv, cwd):
+            with patch.object(channel_adapter, "execute", side_effect=adapter.execute):
+                return _in_process_review_runner(argv, cwd)
+
+        runner = Mock(side_effect=run_review)
+
+        def run_worker(_group, request):
+            did = next(line.removeprefix("Dispatch ID: ") for line in request.prompt.splitlines() if line.startswith("Dispatch ID: "))
+            rid = request.request_id or request.log_dir.name
+            self.assertTrue(self._b32_record(st, did, rid).is_file())
+            self.assertFalse((st.state_dir() / stage_name).exists())
+            self.assertEqual(st.load_persisted_baseline(TASK, did, rid)["cumulative_bundle_sha256"], pub.binding.sha256)
+            env = os.environ | {"PYTHONPATH": str(Path(supervisor_bundle.__file__).resolve().parents[1]),
+                                "CODIST_BUNDLE_STATE_DIR": str(st.state_dir().parent)}
+            if os.name == "nt":
+                probe = """
+import ctypes
+import errno
+from pathlib import Path
+import sys
+from codist import code_bundle, supervisor_bundle, supervisor_bundle_state
+root, task, digest, did, rid, pub = sys.argv[1:]
+st = supervisor_bundle._make_state(Path(root))
+handle = supervisor_bundle_state._win_open_handle(st.state_dir(create=False) / "host.key", 0x80000000, 7, 0x00200000)
+winerror = ctypes.get_last_error()
+assert handle is None and winerror == 32, (handle, winerror)
+print(f"host.key CreateFileW: winerr={winerror}")
+operations = {
+    "host.key read": lambda: st.host_key(),
+    "external authorization": lambda: supervisor_bundle.authorize_cumulative_bundle(
+        root, task=task, bundle_sha256=digest, dispatch_id=did, run_id=rid),
+    "pub-* write-open": lambda: Path(pub).open("r+b").close(),
+}
+for label, operation in operations.items():
+    try:
+        operation()
+    except PermissionError as exc:
+        assert exc.errno == errno.EACCES, exc
+        print(f"{label}: PermissionError")
+    except code_bundle.BundleError as exc:
+        assert exc.code == code_bundle.STALE and exc.path == "/host-state/host.key", exc
+        assert isinstance(exc.__cause__, PermissionError), exc
+        print(f"{label}: {exc.code}")
+    else:
+        raise AssertionError(f"{label} unexpectedly succeeded")
+"""
+                denied = subprocess.run(
+                    [sys.executable, "-X", "utf8", "-c", probe, str(root), TASK, pub.binding.sha256, did, rid, str(host_pub)],
+                    cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=10,
+                )
+                self.assertEqual(denied.returncode, 0, denied.stderr)
+                self.assertEqual(len(denied.stdout.splitlines()), 4, denied.stdout)
+                print(denied.stdout, end="", flush=True)
+            req = root / "dispatch" / TASK / "review-request-1.json"
+            local_req = root / "run" / "workers" / rid / req.name
+            req_bytes = _write_json(local_req, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
+            relay = """
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+source, target, task, did, rid, report = sys.argv[1:]
+raw = Path(source).read_bytes()
+doc = json.loads(raw)
+assert (doc["task"], doc["dispatch_id"], doc["run_id"], doc["round"]) == (task, did, rid, 1)
+tmp = Path(source).with_suffix(".relay.tmp")
+tmp.write_bytes(raw)
+os.replace(tmp, target)
+if os.name == "nt":
+    deadline = time.monotonic() + 10
+    while not Path(report).is_file() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    subprocess.run(["icacls", report, "/inheritance:e"], check=True, capture_output=True)
+"""
+            report = root / "reviews" / f"{did}.json"
+            subprocess.run([sys.executable, "-X", "utf8", "-c", relay, str(local_req), str(req), TASK, did, rid, str(report)],
+                           cwd=root, timeout=15, check=True)
+            self.assertEqual(req.read_bytes(), req_bytes)
+            req_sha = sha256_hex(req_bytes)
+            receipt = self._wait_receipt(req.with_name("review-result-1.json"), did=did, rid=rid, rd=1, req_sha=req_sha)
+            captured.update(did=did, rid=rid, req=req, receipt=receipt)
+            return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+
+        loop = supervisor_loop.SupervisorLoop(root, agents_config.resolve(root).supervisor, now_fn=lambda: now, install_signals=False)
+        self.enterContext(loop.lock)
+        with (
+            patch.object(review_channel.HostReview, "_DEFAULT_RUNNER", staticmethod(runner)),
+            patch.object(channel_adapter, "execute", side_effect=run_worker),
+            supervisor_wake.WakeService(
+                root, loop, fx.ledger,
+                start=lambda run, at, pool: supervisor_wake.start_dispatch(root, fx.ledger, run, at, pool, lambda: now, worker.execute_prepared),
+                prepare=worker.prepare, collect_facts=next_route.collect_facts, gate_receipts=worker.gate_receipts,
+            ) as wake,
+        ):
+            events = fx.ledger.verified_events()
+            outcome = wake.tick(now, events, drawing_active=supervisor_queue.drawing_facts(events).active)
+            self.assertEqual(outcome["action"], "dispatch", outcome)
+            wake.active.future.result(timeout=15)
+
+        did, rid, req, bridge = (captured[key] for key in ("did", "rid", "req", "receipt"))
+        self.assertTrue(bridge["ok"], bridge)
+        self.assertEqual(bridge["status"], "completed")
+        runner.assert_called_once()
+        live_gates.assert_called_once()
+        self.assertNotEqual(live_gates.call_args.args[0], root)
+        self.assertIsNotNone(live_gates.call_args.kwargs["gate_out_dir"])
+        self.assertEqual(len(adapter.calls), 1)
+        self.assertEqual((root / pub.binding.path).read_bytes(), pub.bundle_bytes)
+        self.assertEqual(code_bundle.verify_bundle(root, pub.binding.path)[1], pub.binding)
+        self.assertEqual((root / pub.diff_path).read_bytes(), pub.diff_bytes)
+        worker_receipt = json.loads((root / "run" / "workers" / rid / "receipt.json").read_bytes())
+        self.assertEqual(worker_receipt["schema"], "codist/worker-receipt@1")
+        self.assertEqual(worker_receipt["artifact"]["hash"], pub.binding.sha256)
+        self.assertEqual(st.load_round_completion(TASK, did, rid, 1)["report_sha256"], bridge["report_sha256"])
+        self.assertEqual(next(ev for ev in fx.ledger.verified_events() if ev["type"] == "dispatch.requested")["prev_hash"], head)
+        self.assertEqual(host_pub.read_bytes(), host_pub_bytes)
+        persisted = supervisor_bundle.BundleProducer.recover(root, task=TASK, dispatch_id=did, run_id=rid, state=st)
+        later = now + timedelta(hours=1)
+        admitted = supervisor_bundle.admit_review_request(root, req, task=TASK, dispatch_id=did, run_id=rid, max_rounds=3, at=later, check_disk_round=False)
+        self.assertEqual(persisted.produce(admitted), pub)
+        cold = review_channel.HostReview(root, task=TASK, dispatch_id=did, run_id=rid, now=lambda: later, runner=runner, auto_start=False)
+        replay = cold._process_request(req, from_poll=False)
+        self.assertTrue(replay["ok"], replay)
+        self.assertEqual(replay["report_sha256"], bridge["report_sha256"])
+        runner.assert_called_once()
+        self.assertEqual(live_gates.call_count, 3)
+
+        for rd in (2, 3):
+            later_req = req.with_name(f"review-request-{rd}.json")
+            raw = _write_json(later_req, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": rd})
+            review_call = Mock()
+            with self.assertRaisesRegex(code_bundle.BundleError, "/round: cumulative bundle authorization only admits round 1"):
+                persisted.handle_request(later_req, at=later, invoke_review=review_call)
+            self.assertIsNone(st.load_admission(TASK, did, rid, sha256_hex(raw)))
+            self.assertIsNone(st.load_round_claim(TASK, did, rid, rd))
+            review_call.assert_not_called()
+
+        persisted.gates = ({**gate, "id": "C-drift"},)
+        with self.assertRaisesRegex(code_bundle.BundleError, "cumulative gate inputs"):
+            persisted.produce(admitted)
+        record = self._b32_record(st, did, rid)
+        raw = record.read_bytes()
+        record.unlink()
+        self.assertEqual(cold._process_request(req, from_poll=False)["code"], code_bundle.STALE)
+        _write_json(record, {**json.loads(raw), "gate_inputs_digest": "0" * 64})
+        self.assertEqual(cold._process_request(req, from_poll=False)["code"], code_bundle.STALE)
+        runner.assert_called_once()
+
+    def _b32_producer(self, fx, pub, *, marked, task=TASK, did="D-b32", rid="run-b32", declared=None, gates=(GATE,)):
+        baseline = supervisor_bundle.capture_baseline(fx.root, task=task)
+        self.addCleanup(baseline.snap_tmp.cleanup)
+        producer = supervisor_bundle.BundleProducer(fx.root, task=task, dispatch_id=did, run_id=rid, baseline=baseline,
+                                                    declared=pub.bundle.declared if declared is None else declared, gates=gates,
+                                                    cumulative_bundle_sha256=pub.binding.sha256 if marked else None)
+        req = fx.root / "dispatch" / task / "review-request-1.json"
+        _write_json(req, {"task": task, "dispatch_id": did, "run_id": rid, "round": 1})
+        admitted = supervisor_bundle.admit_review_request(fx.root, req, task=task, dispatch_id=did, run_id=rid, max_rounds=3,
+                                                           at=BOUND_AT, check_disk_round=False)
+        return producer, admitted
+
+    def _b32_register(self, st, producer):
+        self.assertTrue(st.register_managed_dispatch(
+            producer.task, producer.dispatch_id, producer.run_id,
+            baseline_doc=supervisor_bundle._persist_baseline_doc(
+                st, producer.baseline, producer.declared, producer.gates, producer.cumulative_bundle_sha256),
+        ))
+
+    def _assert_b32_pre_scan_rejection(self, producer, req, st, pub, error):
+        root, did, rid = producer.root, producer.dispatch_id, producer.run_id
+        review_call = Mock(side_effect=lambda published, admitted: _write_verified_report(root, published, admitted.dispatch_id))
+        with patch.object(supervisor_bundle, "_scan_worktree", wraps=supervisor_bundle._scan_worktree) as scan:
+            with self.assertRaisesRegex(code_bundle.BundleError, error):
+                producer.handle_request(req.path, at=BOUND_AT, invoke_review=review_call)
+            scan.assert_not_called()
+        self.assertIsNone(st.load_admission(TASK, did, rid, req.request_sha256))
+        self.assertIsNone(st.load_round_claim(TASK, did, rid, 1))
+        review_call.assert_not_called()
+        self.assertEqual((root / pub.binding.path).read_bytes(), pub.bundle_bytes)
+        self.assertEqual((root / pub.diff_path).read_bytes(), pub.diff_bytes)
+
+    def test_b32_direct_authorization_requires_matching_persisted_marker(self) -> None:
+        marker_error = "^E_REVIEW_RECORD_STALE: /host-state: cumulative digest does not match baseline marker$"
+        digest_error = "^E_FIELD_OUT_OF_RANGE: /bundle_sha256: expected 64 lowercase hex characters$"
+        for marked, digest, error in (
+            (False, None, digest_error),
+            (False, "invalid", digest_error),
+            (False, "published", marker_error),
+            (True, "0" * 64, marker_error),
+        ):
+            with self.subTest(marked=marked, digest=digest):
+                fx, pub, st = self._b32_bundle()
+                prod, _ = self._b32_producer(fx, pub, marked=marked)
+                self._b32_register(st, prod)
+                did, rid = prod.dispatch_id, prod.run_id
+                baseline_file = st.state_dir() / supervisor_bundle._state_name("bl", TASK, did, rid)
+                baseline_bytes = baseline_file.read_bytes()
+                with (
+                    patch.object(supervisor_bundle, "_scan_worktree", wraps=supervisor_bundle._scan_worktree) as scan,
+                    patch.object(supervisor_bundle.BundleProducer, "recover", wraps=supervisor_bundle.BundleProducer.recover) as recover,
+                ):
+                    with self.assertRaisesRegex(code_bundle.BundleError, error):
+                        supervisor_bundle.authorize_cumulative_bundle(
+                            fx.root, task=TASK, bundle_sha256=pub.binding.sha256 if digest == "published" else digest,
+                            dispatch_id=did, run_id=rid, state=st,
+                        )
+                    scan.assert_not_called()
+                    if error == digest_error:
+                        recover.assert_not_called()
+                self.assertFalse(self._b32_record(st, did, rid).exists())
+                self.assertEqual(baseline_file.read_bytes(), baseline_bytes)
+
+    def test_b32_ordinary_dispatch_without_authorization(self) -> None:
+        for registration in ("unregistered", "no baseline", "registered", "orphan baseline"):
+            with self.subTest(registration=registration):
+                self._assert_b32_ordinary_dispatch_without_authorization(registration)
+
+    def _assert_b32_ordinary_dispatch_without_authorization(self, registration):
+        fx, pub, st = self._b32_bundle()
+        root = fx.root
+        prod, admitted = self._b32_producer(fx, pub, marked=False)
+        did, rid = prod.dispatch_id, prod.run_id
+        _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        commit_path = st.state_dir() / supervisor_bundle._state_name("mreg", TASK, did, rid)
+        baseline_path = st.state_dir() / supervisor_bundle._state_name("bl", TASK, did, rid)
+        if registration == "no baseline":
+            self.assertTrue(st.register_managed_dispatch(TASK, did, rid, baseline_doc=None))
+        elif registration in ("registered", "orphan baseline"):
+            self._b32_register(st, prod)
+            if registration == "orphan baseline":
+                commit_path.unlink()
+        self.assertEqual(commit_path.is_file(), registration in ("no baseline", "registered"))
+        self.assertEqual(baseline_path.is_file(), registration in ("registered", "orphan baseline"))
+        review_call = Mock(side_effect=lambda published, req: _write_verified_report(root, published, req.dispatch_id))
+        with self.assertRaisesRegex(code_bundle.BundleError, "^E_FIELD_OUT_OF_RANGE: /changed: no real workspace changes since round baseline$"):
+            prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)
+        review_call.assert_not_called()
+        self.assertIsNone(st.load_admission(TASK, did, rid, admitted.request_sha256))
+        self.assertFalse(st.round_claimed(TASK, did, rid, 1))
+
+        fx.put("src/delta_ok.py", "VALUE = 9\n")
+        published, _ = prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)
+        self.assertEqual(published.bundle.changed, ("src/delta_ok.py",))
+        self.assertEqual((root / published.binding.path).read_bytes(), published.bundle_bytes)
+        self.assertEqual((root / published.diff_path).read_bytes(), published.diff_bytes)
+        self.assertIsNotNone(st.load_admission(TASK, did, rid, admitted.request_sha256))
+        self.assertEqual(st.load_round_claim(TASK, did, rid, 1)["bundle_sha256"], published.binding.sha256)
+        self.assertEqual(st.load_round_completion(TASK, did, rid, 1)["outcome"], "completed")
+        self.assertFalse(self._b32_record(st, did, rid).exists())
+        review_call.assert_called_once()
+
+    def test_b32_no_authorization_and_cross_identity(self) -> None:
+        fx, pub, st = self._b32_bundle()
+        root = fx.root
+        prod, admitted = self._b32_producer(fx, pub, marked=True)
+        did, rid = prod.dispatch_id, prod.run_id
+        _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        review_call = Mock(side_effect=lambda published, req: _write_verified_report(root, published, req.dispatch_id))
+        no_changes = "^E_FIELD_OUT_OF_RANGE: /changed: no real workspace changes since round baseline$"
+
+        def authorize():
+            self._b32_authorize(root, pub, did=did, rid=rid)
+
+        with self.assertRaisesRegex(code_bundle.BundleError, "missing persisted baseline"):
+            authorize()
+        self._b32_register(st, prod)
+        authorize()
+        auth = self._b32_record(st, did, rid)
+        original = auth.read_bytes()
+        authorize()
+        self.assertEqual(auth.read_bytes(), original)
+        fx.put("src/unbound.py", "VALUE = 1\n")
+        with self.assertRaisesRegex(code_bundle.BundleError, "conflicting cumulative record"):
+            authorize()
+        fx.put("src/unbound.py", "VALUE = 0\n")
+
+        request_bytes = admitted.path.read_bytes()
+        for other_did, other_rid in (("D-other", rid), (did, "run-other")):
+            with self.subTest(did=other_did, rid=other_rid):
+                other, other_adm = self._b32_producer(fx, pub, marked=False, did=other_did, rid=other_rid)
+                with self.assertRaisesRegex(code_bundle.BundleError, no_changes):
+                    other.produce(other_adm)
+                other_auth = self._b32_record(st, other_did, other_rid)
+                other_auth.write_bytes(original)
+                with self.assertRaisesRegex(code_bundle.BundleError, "cumulative authorization does not match dispatch identity"):
+                    other.produce(other_adm)
+                other_auth.unlink()
+                self.assertIsNone(st.load_admission(TASK, other_did, other_rid, other_adm.request_sha256))
+
+        other_task = "DRW-0001/T02"
+        other, other_adm = self._b32_producer(fx, pub, marked=False, task=other_task, did=did, rid=rid)
+        with self.assertRaisesRegex(code_bundle.BundleError, no_changes):
+            other.produce(other_adm)
+        (root / code_bundle.task_path(other_task)).write_bytes(pub.bundle_bytes)
+        st.record_published_bundle(other_task, "D-cumulative", "run-cumulative", pub.binding.sha256)
+        self._b32_record(st, did, rid, task=other_task).write_bytes(original)
+        with self.assertRaisesRegex(code_bundle.BundleError, "cumulative authorization does not match"):
+            other.produce(other_adm)
+        (root / code_bundle.task_path(other_task)).unlink()
+        other_adm.path.unlink()
+        review_call.assert_not_called()
+
+        admitted.path.write_bytes(request_bytes)
+        self.assertEqual(prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)[0], pub)
+        review_call.assert_called_once()
+        self.assertEqual(st.load_round_completion(TASK, did, rid, 1)["outcome"], "completed")
+
+        actor = {"role": "supervisor", "id": "codist.supervisor"}
+        later = BOUND_DT + timedelta(hours=1)
+        fx.ledger.append("dispatch.ended", actor, {"kind": "dispatch", "id": did}, {
+            "dispatch_id": did, "outcome": "returned", "exit_code": 0, "error_class": None,
+            "tier": None, "blocked_code": None, "excerpt": {"terminal_state": "ready_to_accept"},
+        }, at=later.isoformat())
+        fx.ledger.append("task.activated", actor, {"kind": "task", "id": TASK}, {"drawing_id": TASK.split("/")[0], "task_id": TASK.split("/")[1]}, at=later.isoformat())
+        did_b, rid_b = "D-b32-b", "run-b32-b"
+        _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=did_b, run_id=rid_b, at=later.isoformat())
+        prod_b, req_b = self._b32_producer(fx, pub, marked=True, did=did_b, rid=rid_b)
+        self._b32_register(st, prod_b)
+        review_b = Mock(side_effect=review_call.side_effect)
+        auth_b = self._b32_record(st, did_b, rid_b)
+
+        missing_auth = "^E_REVIEW_RECORD_STALE: /host-state: cumulative baseline marker requires dispatch authorization$"
+        with self.assertRaisesRegex(code_bundle.BundleError, missing_auth):
+            prod_b.handle_request(req_b.path, at=later, invoke_review=review_b)
+        auth_b.write_bytes(original)
+        with self.assertRaisesRegex(code_bundle.BundleError, "cumulative authorization does not match dispatch identity"):
+            prod_b.handle_request(req_b.path, at=later, invoke_review=review_b)
+        auth_b.unlink()
+        auth.unlink()
+        with self.assertRaisesRegex(code_bundle.BundleError, missing_auth):
+            prod_b.handle_request(req_b.path, at=later, invoke_review=review_b)
+        self.assertIsNone(st.load_admission(TASK, did_b, rid_b, req_b.request_sha256))
+        review_b.assert_not_called()
+
+        self._b32_authorize(root, pub, did=did_b, rid=rid_b)
+        self.assertEqual(prod_b.handle_request(req_b.path, at=later, invoke_review=review_b)[0], pub)
+        review_b.assert_called_once()
+
+    def test_b32_unknown_round_outcome_refuses_reinvoke(self) -> None:
+        fx, pub, st = self._b32_bundle()
+        prod, admitted = self._b32_producer(fx, pub, marked=True)
+        did, rid = prod.dispatch_id, prod.run_id
+        _activate_ledger_dispatch(fx.root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        self._b32_register(st, prod)
+        self._b32_authorize(fx.root, pub, did=did, rid=rid)
+        review_call = Mock(return_value=None)
+        self.assertIsNone(prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)[1])
+        with self.assertRaisesRegex(code_bundle.BundleError, "unknown outcome; refusing auto-reinvoke"):
+            prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)
+        _write_json(admitted.path, json.loads(admitted.path.read_bytes()) | {"type": "code"})
+        with self.assertRaisesRegex(code_bundle.BundleError, "first-binding admission or request"):
+            prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)
+        review_call.assert_called_once()
+
+    def test_b32_drift_and_forged_green(self) -> None:
+        fx, pub, st = self._b32_bundle(gate=FAIL_GATE)
+        root, did, rid = fx.root, "D-b32", "run-b32"
+        _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        prod, adm = self._b32_producer(fx, pub, marked=True, gates=(FAIL_GATE,))
+        self._b32_register(st, prod)
+        self._b32_authorize(root, pub, did=did, rid=rid)
+        review_call = Mock()
+        for relative, message in (("src/thing.py", "authorization does not match"), ("src/unbound.py", "authorization does not match"),
+                                  (pub.diff_path, "reviewed bytes changed"), (pub.binding.path, "unaccounted for by host")):
+            with self.subTest(relative=relative):
+                target = root / relative
+                raw = target.read_bytes()
+                target.write_bytes(raw + b"\n")
+                try:
+                    with self.assertRaisesRegex(code_bundle.BundleError, message):
+                        prod.handle_request(adm.path, at=BOUND_AT, invoke_review=review_call)
+                    self.assertEqual(target.read_bytes(), raw + b"\n")
+                finally:
+                    target.write_bytes(raw)
+
+        prod, adm = self._b32_producer(fx, pub, marked=True, declared=("src/thing.py",))
+        with self.assertRaisesRegex(code_bundle.BundleError, "authorization does not match"):
+            prod.handle_request(adm.path, at=BOUND_AT, invoke_review=review_call)
+        prod, adm = self._b32_producer(fx, pub, marked=True, gates=(FAIL_GATE,))
+        declared, pin = supervisor_bundle._cumulative_scope(root, TASK)
+        with patch.object(supervisor_bundle, "_cumulative_scope", return_value=(declared, {**pin, "revision": 999})):
+            with self.assertRaisesRegex(code_bundle.BundleError, "drawing pin"):
+                prod.handle_request(adm.path, at=BOUND_AT, invoke_review=review_call)
+
+        with self.assertRaisesRegex(code_bundle.BundleError, "live gate facts differ"):
+            prod.handle_request(adm.path, at=BOUND_AT, invoke_review=review_call)
+        self.assertIsNone(st.load_admission(TASK, did, rid, adm.request_sha256))
+        review_call.assert_not_called()
+
+    def test_b32_first_admission_rejects_green_gate_input_drift(self) -> None:
+        for drift in ("agents.json", "gates"):
+            with self.subTest(drift=drift):
+                fx, pub, st = self._b32_bundle()
+                root = fx.root
+                prod, adm = self._b32_producer(fx, pub, marked=True)
+                did, rid = prod.dispatch_id, prod.run_id
+                _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+                self._b32_register(st, prod)
+                self._b32_authorize(root, pub, did=did, rid=rid)
+                if drift == "agents.json":
+                    config = root / ".codist" / "agents.json"
+                    config.write_bytes(config.read_bytes() + b"\n")
+                else:
+                    prod.gates = ({**GATE, "cmd": '{python} -c "print(43)"'},)
+                self.assertEqual(process_tree.run_registered_gate(root, prod.gates[0], 10)[0], 0)
+                self.assertIsNone(st.load_admission(TASK, did, rid, adm.request_sha256))
+                review_call = Mock()
+                with self.assertRaisesRegex(code_bundle.BundleError, "cumulative gate inputs"):
+                    prod.handle_request(adm.path, at=BOUND_AT, invoke_review=review_call)
+                self.assertIsNone(st.load_admission(TASK, did, rid, adm.request_sha256))
+                review_call.assert_not_called()
+
+    def test_b32_authorized_live_producer_rejects_delta(self) -> None:
+        fx, pub, st = self._b32_bundle()
+        prod, admitted = self._b32_producer(fx, pub, marked=True)
+        did, rid = prod.dispatch_id, prod.run_id
+        _activate_ledger_dispatch(fx.root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        self._b32_register(st, prod)
+        self._b32_authorize(fx.root, pub, did=did, rid=rid)
+        review_call = Mock()
+        bundle_file, diff_file = fx.root / pub.binding.path, fx.root / pub.diff_path
+        scan = supervisor_bundle._scan_worktree
+
+        def mode_drift(*args, **kwargs):
+            current = scan(*args, **kwargs)
+            current["src/unbound.py"] = current["src/unbound.py"]._replace(git_mode="100755")
+            return current
+
+        for drift in ("add", "modify", "delete", "mode", "delete bundle", "replace bundle", "delete bundle and add"):
+            with self.subTest(drift=drift):
+                changed = fx.root / ("src/new.py" if drift in ("add", "delete bundle and add") else "src/unbound.py")
+                original = changed.read_bytes() if changed.exists() else None
+                mode = changed.stat().st_mode if changed.exists() else None
+                scan_probe = nullcontext()
+                if drift == "delete":
+                    changed.unlink()
+                elif drift == "mode":
+                    if supervisor_bundle._POSIX_EXEC:
+                        changed.chmod(mode | 0o100)
+                    else:
+                        scan_probe = patch.object(supervisor_bundle, "_scan_worktree", side_effect=mode_drift)
+                elif drift in ("delete bundle", "delete bundle and add"):
+                    bundle_file.unlink()
+                    if drift == "delete bundle and add":
+                        changed.write_bytes(b"VALUE = 9\n")
+                elif drift == "replace bundle":
+                    bundle_file.write_bytes(b"{}")
+                else:
+                    changed.write_bytes(b"VALUE = 9\n")
+                try:
+                    with scan_probe, self.assertRaisesRegex(code_bundle.BundleError, code_bundle.STALE):
+                        prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)
+                    self.assertEqual(diff_file.read_bytes(), pub.diff_bytes)
+                    if drift in ("delete bundle", "delete bundle and add"):
+                        self.assertFalse(bundle_file.exists())
+                    else:
+                        self.assertEqual(bundle_file.read_bytes(), b"{}" if drift == "replace bundle" else pub.bundle_bytes)
+                    self.assertIsNone(st.load_admission(TASK, did, rid, admitted.request_sha256))
+                    self.assertIsNone(st.load_round_claim(TASK, did, rid, 1))
+                finally:
+                    if original is None:
+                        changed.unlink(missing_ok=True)
+                    else:
+                        changed.write_bytes(original)
+                        if drift == "mode":
+                            changed.chmod(mode)
+                    bundle_file.write_bytes(pub.bundle_bytes)
+        review_call.assert_not_called()
+
+        collect = supervisor_bundle._collect_default_facts
+
+        def drift_during_gate(*args, **kwargs):
+            facts = collect(*args, **kwargs)
+            diff_file.write_bytes(pub.diff_bytes + b"\n")
+            return facts
+
+        with patch.object(supervisor_bundle, "_collect_default_facts", side_effect=drift_during_gate):
+            with self.assertRaisesRegex(code_bundle.BundleError, code_bundle.STALE):
+                prod.handle_request(admitted.path, at=BOUND_AT, invoke_review=review_call)
+        self.assertEqual(diff_file.read_bytes(), pub.diff_bytes + b"\n")
+        self.assertEqual(bundle_file.read_bytes(), pub.bundle_bytes)
+        self.assertIsNone(st.load_admission(TASK, did, rid, admitted.request_sha256))
+        self.assertIsNone(st.load_round_claim(TASK, did, rid, 1))
+        review_call.assert_not_called()
+
+    def test_b32_authorization_requires_matching_in_memory_marker(self) -> None:
+        fx, pub, st = self._b32_bundle()
+        prod, req = self._b32_producer(fx, pub, marked=True)
+        did, rid = prod.dispatch_id, prod.run_id
+        _activate_ledger_dispatch(fx.root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        self._b32_register(st, prod)
+        self._b32_authorize(fx.root, pub, did=did, rid=rid)
+        for marker in ("0" * 64, None):
+            with self.subTest(marker=marker):
+                other = supervisor_bundle.BundleProducer(
+                    fx.root, task=TASK, dispatch_id=did, run_id=rid, baseline=prod.baseline,
+                    declared=prod.declared, gates=prod.gates, state=st, cumulative_bundle_sha256=marker,
+                )
+                review_call = Mock()
+                with self.assertRaisesRegex(code_bundle.BundleError, "^E_REVIEW_RECORD_STALE: /host-state: cumulative authorization does not match baseline marker$"):
+                    other.handle_request(req.path, at=BOUND_AT, invoke_review=review_call)
+                self.assertIsNone(st.load_admission(TASK, did, rid, req.request_sha256))
+                self.assertFalse(st.round_claimed(TASK, did, rid, 1))
+                review_call.assert_not_called()
+
+    def test_b32_authorization_requires_matching_persisted_marker(self) -> None:
+        marker_error = "^E_REVIEW_RECORD_STALE: /host-state: cumulative authorization does not match baseline marker$"
+        identity_error = "^E_REVIEW_RECORD_STALE: /host-state: persisted baseline identity mismatch$"
+        for drift, error in (("unmarked", marker_error), ("different", marker_error), ("deleted", marker_error),
+                             ("wrong identity", identity_error), ("missing mreg", marker_error)):
+            with self.subTest(drift=drift):
+                fx, pub, st = self._b32_bundle()
+                prod, req = self._b32_producer(fx, pub, marked=True)
+                did, rid = prod.dispatch_id, prod.run_id
+                _activate_ledger_dispatch(fx.root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+                self._b32_register(st, prod)
+                self._b32_authorize(fx.root, pub, did=did, rid=rid)
+                base_name = supervisor_bundle._state_name("bl", TASK, did, rid)
+                if drift == "missing mreg":
+                    (st.state_dir() / supervisor_bundle._state_name("mreg", TASK, did, rid)).unlink()
+                    self.assertTrue((st.state_dir() / base_name).is_file())
+                elif drift == "deleted":
+                    (st.state_dir() / base_name).unlink()
+                else:
+                    body = st.load_persisted_baseline(TASK, did, rid)
+                    body.pop("repo_id")
+                    if drift == "unmarked":
+                        body.pop("cumulative_bundle_sha256")
+                    elif drift == "different":
+                        body["cumulative_bundle_sha256"] = "0" * 64
+                    else:
+                        body["run_id"] = "other-run"
+                    self.assertTrue(st._write_signed(base_name, body, exclusive=False))
+                self._assert_b32_pre_scan_rejection(prod, req, st, pub, error)
+
+    def test_b32_missing_authorization_cannot_fall_back_on_live_or_recovered_baseline(self) -> None:
+        error = "^E_REVIEW_RECORD_STALE: /host-state: cumulative baseline marker requires dispatch authorization$"
+        for persisted_marker in ("matching", "different", "null"):
+            with self.subTest(persisted_marker=persisted_marker):
+                fx, pub, st = self._b32_bundle()
+                prod, req = self._b32_producer(fx, pub, marked=True)
+                did, rid = prod.dispatch_id, prod.run_id
+                _activate_ledger_dispatch(fx.root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+                self._b32_register(st, prod)
+                self._b32_authorize(fx.root, pub, did=did, rid=rid)
+                self._b32_record(st, did, rid).unlink()
+                fx.put("src/new.py", "VALUE = 9\n")
+                other = supervisor_bundle.BundleProducer(
+                    fx.root, task=TASK, dispatch_id=did, run_id=rid, baseline=prod.baseline,
+                    declared=prod.declared, gates=prod.gates, state=st, cumulative_bundle_sha256=None,
+                )
+                if persisted_marker == "matching":
+                    recovered = supervisor_bundle.BundleProducer.recover(fx.root, task=TASK, dispatch_id=did, run_id=rid, state=st)
+                    self.assertEqual(recovered.cumulative_bundle_sha256, pub.binding.sha256)
+                    self._assert_b32_pre_scan_rejection(prod, req, st, pub, error)
+                    self._assert_b32_pre_scan_rejection(recovered, req, st, pub, error)
+                else:
+                    base_name = supervisor_bundle._state_name("bl", TASK, did, rid)
+                    body = st.load_persisted_baseline(TASK, did, rid)
+                    body.pop("repo_id")
+                    body["cumulative_bundle_sha256"] = "0" * 64 if persisted_marker == "different" else None
+                    self.assertTrue(st._write_signed(base_name, body, exclusive=False))
+                with self.subTest(source="unmarked"):
+                    self._assert_b32_pre_scan_rejection(other, req, st, pub, error)
+
+    def _b32_orphan_baseline(self):
+        fx, pub, st = self._b32_bundle()
+        prod, req = self._b32_producer(fx, pub, marked=True)
+        did, rid = prod.dispatch_id, prod.run_id
+        _activate_ledger_dispatch(fx.root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        self._b32_register(st, prod)
+        self._b32_authorize(fx.root, pub, did=did, rid=rid)
+        self._b32_record(st, did, rid).unlink()
+        (st.state_dir() / supervisor_bundle._state_name("mreg", TASK, did, rid)).unlink()
+        baseline_path = st.state_dir() / supervisor_bundle._state_name("bl", TASK, did, rid)
+        self.assertTrue(baseline_path.is_file())
+        self.assertIsNone(supervisor_bundle.BundleProducer.recover(fx.root, task=TASK, dispatch_id=did, run_id=rid, state=st))
+        other = supervisor_bundle.BundleProducer(
+            fx.root, task=TASK, dispatch_id=did, run_id=rid, baseline=prod.baseline,
+            declared=prod.declared, gates=prod.gates, state=st,
+        )
+        fx.put("src/new.py", "VALUE = 9\n")
+        return other, req, st, pub, baseline_path
+
+    def test_b32_orphan_baseline_with_marker_rejects_missing_authorization(self) -> None:
+        error = "^E_REVIEW_RECORD_STALE: /host-state: cumulative baseline marker requires dispatch authorization$"
+        for marker in ("matching", "0" * 64, None, "invalid"):
+            with self.subTest(marker=marker):
+                prod, req, st, pub, baseline_path = self._b32_orphan_baseline()
+                if marker != "matching":
+                    body = json.loads(baseline_path.read_bytes())
+                    body.pop("mac")
+                    body["cumulative_bundle_sha256"] = marker
+                    self.assertTrue(st._write_signed(baseline_path.name, body, exclusive=False))
+                self._assert_b32_pre_scan_rejection(prod, req, st, pub, error)
+
+    def test_b32_orphan_baseline_rejects_foreign_identity(self) -> None:
+        error = "^E_REVIEW_RECORD_STALE: /host-state: persisted baseline identity mismatch$"
+        for marked in (False, True):
+            with self.subTest(marked=marked):
+                prod, req, st, pub, baseline_path = self._b32_orphan_baseline()
+                other_did, other_rid = "D-other", "run-other"
+                doc = supervisor_bundle._persist_baseline_doc(
+                    st, prod.baseline, prod.declared, prod.gates, pub.binding.sha256 if marked else None,
+                )
+                self.assertTrue(st.register_managed_dispatch(TASK, other_did, other_rid, baseline_doc=doc))
+                other_path = st.state_dir() / supervisor_bundle._state_name("bl", TASK, other_did, other_rid)
+                baseline_path.write_bytes(other_path.read_bytes())
+                self._assert_b32_pre_scan_rejection(prod, req, st, pub, error)
+
+    def test_b32_orphan_baseline_rejects_corrupt_or_unverifiable_records(self) -> None:
+        for corruption, detail in (
+            ("truncated", "corrupt host state record bl-"),
+            ("no mac", "unsigned host state record bl-"),
+            ("forged mac", "host state record authentication failed: bl-"),
+            ("wrong schema", "host state record authentication failed: bl-"),
+            ("no key", "host trust key missing or rolled back$"),
+        ):
+            with self.subTest(corruption=corruption):
+                prod, req, st, pub, baseline_path = self._b32_orphan_baseline()
+                error = f"^E_REVIEW_RECORD_STALE: /host-state: {detail}"
+                raw = baseline_path.read_bytes()
+                if corruption == "truncated":
+                    baseline_path.write_bytes(raw[:len(raw) // 2])
+                elif corruption == "no key":
+                    key_path = st.state_dir() / "host.key"
+                    key_path.unlink()
+                    # Exercise the snapshot guard itself, before request admission can reject the missing key.
+                    with patch.object(supervisor_bundle, "_scan_worktree", wraps=supervisor_bundle._scan_worktree) as scan:
+                        with self.assertRaisesRegex(code_bundle.BundleError, error):
+                            prod._snapshot(st, 1)
+                        scan.assert_not_called()
+                    self.assertFalse(key_path.exists())
+                else:
+                    record = json.loads(raw)
+                    record.pop("mac")
+                    if corruption == "wrong schema":
+                        record["schema"] = supervisor_bundle._state.MANAGED_SCHEMA
+                        self.assertTrue(st._write_signed(baseline_path.name, record, exclusive=False))
+                    else:
+                        if corruption == "forged mac":
+                            record["mac"] = "0" * 64
+                        _write_json(baseline_path, record)
+                self._assert_b32_pre_scan_rejection(prod, req, st, pub, error)
+
+    def test_b32_stage_rejects_prep_drift_and_cross_head_replay(self) -> None:
+        fx, pub, st = self._b32_bundle()
+        root = fx.root
+        stage = supervisor_bundle.stage_cumulative_bundle
+        args = {"task": TASK, "bundle_sha256": pub.binding.sha256, "state": st}
+        for override in ({"task": "DRW-0001/T02"}, {"task": "../T01"}, {"bundle_sha256": "invalid"}):
+            with self.assertRaises(code_bundle.BundleError):
+                stage(root, **(args | override))
+        head = stage(root, **args)
+        ticket = st.state_dir() / supervisor_bundle._state_name("cs", TASK, head)
+        ticket_bytes = ticket.read_bytes()
+        execute = Mock()
+        run = SimpleNamespace(route={"worker_type": "code", "target": TASK}, dispatch_id="D-prep", run_id="run-prep", gates=(GATE,))
+        wrap = supervisor_bundle.wrap_execute
+        baseline_events = fx.ledger.verified_events()
+        for relative in ("src/unbound.py", ".codist/agents.json", pub.binding.path, pub.diff_path):
+            with self.subTest(relative=relative):
+                path = root / relative
+                data = path.read_bytes()
+                path.write_bytes(data + b"\n")
+                try:
+                    with self.assertRaisesRegex(code_bundle.BundleError, code_bundle.STALE):
+                        wrap(root, run, execute, store=fx.ledger, state=st)
+                    self.assertEqual(fx.ledger.verified_events(), baseline_events)
+                    self.assertEqual(ticket.read_bytes(), ticket_bytes)
+                finally:
+                    path.write_bytes(data)
+        run.gates = ({**GATE, "id": "C-other"},)
+        with self.assertRaisesRegex(code_bundle.BundleError, "staged cumulative head, identity or materials drifted"):
+            wrap(root, run, execute, store=fx.ledger, state=st)
+        self.assertEqual(fx.ledger.verified_events(), baseline_events)
+        run.gates = (GATE,)
+        fx.put("src/unbound.py", "VALUE = 99\n")
+        with self.assertRaisesRegex(code_bundle.BundleError, "conflicting cumulative record"):
+            stage(root, **args)
+        fx.put("src/unbound.py", "VALUE = 0\n")
+
+        wrapped = wrap(root, run, execute, store=fx.ledger, state=st)
+        actor = {"role": "supervisor", "id": "codist.supervisor"}
+        fx.ledger.append("task.activated", actor, {"kind": "task", "id": TASK},
+                         {"drawing_id": "DRW-0001", "task_id": "T01"}, at=BOUND_AT)
+        new_head = fx.ledger.verified_events()[-1]["hash"]
+        self.assertNotEqual(new_head, head)
+        replay_name = supervisor_bundle._state_name("cs", TASK, new_head)
+        (st.state_dir() / replay_name).write_bytes(ticket_bytes)
+        other = SimpleNamespace(route=run.route, dispatch_id="D-other-prep", run_id="run-other-prep", gates=run.gates)
+        with self.assertRaisesRegex(code_bundle.BundleError, "staged cumulative head"):
+            wrap(root, other, execute, store=fx.ledger, state=st)
+        _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=run.dispatch_id, run_id=run.run_id)
+        with self.assertRaisesRegex(code_bundle.BundleError, "does not match expected head"):
+            wrapped(run, lambda: BOUND_DT)
+        with self.assertRaisesRegex(code_bundle.BundleError, "no in-flight dispatch"):
+            stage(root, **args)
+        self.assertEqual(ticket.read_bytes(), ticket_bytes)
+        self.assertFalse(self._b32_record(st, run.dispatch_id, run.run_id).exists())
+        execute.assert_not_called()
+
+    def test_b32_rejects_persisted_baseline_identity_and_digest_drift(self) -> None:
+        fx, pub, st = self._b32_bundle()
+        root = fx.root
+        prod, adm = self._b32_producer(fx, pub, marked=True)
+        did, rid = prod.dispatch_id, prod.run_id
+        _activate_ledger_dispatch(root, fx.ledger, task=TASK, dispatch_id=did, run_id=rid)
+        self._b32_register(st, prod)
+        base_name = supervisor_bundle._state_name("bl", TASK, did, rid)
+        persisted = st.state_dir() / base_name
+        original = persisted.read_bytes()
+        doc = json.loads(original)
+        body = {key: value for key, value in doc.items() if key not in ("mac", "repo_id")}
+        st._write_signed(base_name, {**body, "run_id": "other-run"}, exclusive=False)
+        with self.assertRaisesRegex(code_bundle.BundleError, "persisted baseline identity mismatch"):
+            self._b32_authorize(root, pub, did=did, rid=rid)
+
+        st._write_signed(base_name, {**body, "files": {}}, exclusive=False)
+        self._b32_authorize(root, pub, did=did, rid=rid)
+        persisted.write_bytes(original)
+        review_call = Mock()
+        with patch.object(prod, "baseline", prod.baseline._replace(root=st.state_dir())):
+            with self.assertRaisesRegex(code_bundle.BundleError, "/root: baseline root mismatch"):
+                prod.handle_request(adm.path, at=BOUND_AT, invoke_review=review_call)
+        with self.assertRaisesRegex(code_bundle.BundleError, "cumulative authorization does not match.*baseline"):
+            prod.handle_request(adm.path, at=BOUND_AT, invoke_review=review_call)
+        self.assertIsNone(st.load_admission(TASK, did, rid, adm.request_sha256))
+        review_call.assert_not_called()
 
     def test_same_request_replays_identical_bytes(self) -> None:
         """AC-229/c2: cross-instance +2d replay determinism (R2-08), git timeout (R2-09), streaming diff (R2-10), 3 mode-change cases (R2-11)."""

@@ -249,15 +249,14 @@ class HostBundleState:
                 if not st_dir.is_dir() or supervisor_loop._is_link(st_dir.lstat()): raise _err(code_bundle.STALE, "/host-state", "host state dir lost while locked")
                 return hold[0]
             known_fp = _KNOWN_KEY_FPS.get(st_dir)
-        key_path = st_dir / "host.key"
-        if not os.path.lexists(key_path):
-            if known_fp is not None or not allow_create: raise _err(code_bundle.STALE, "/host-state", "host trust key missing or rolled back")
-            with pin_dir(st_dir, ()) as (sd, lease, chain): write_pinned_file(sd, lease, chain, "/host-state", "host.key", secrets.token_bytes(32), exclusive=True)
-        with pin_dir(st_dir, ()) as (sd, lease, chain): key = read_pinned_file(sd, lease, chain, "/host-state", "host.key", limit=64, single_link=False)
-        if len(key) != 32: raise _err(code_bundle.STALE, "/host-state", "invalid host trust key")
-        fp = sha256_hex(key)
-        with _STATE_LOCK:
-            if (prev := _KNOWN_KEY_FPS.get(st_dir)) is not None and prev != fp: raise _err(code_bundle.STALE, "/host-state", "host trust key replaced or rolled back")
+            key_path = st_dir / "host.key"
+            if not os.path.lexists(key_path):
+                if known_fp is not None or not allow_create: raise _err(code_bundle.STALE, "/host-state", "host trust key missing or rolled back")
+                with pin_dir(st_dir, ()) as (sd, lease, chain): write_pinned_file(sd, lease, chain, "/host-state", "host.key", secrets.token_bytes(32), exclusive=True)
+            with pin_dir(st_dir, ()) as (sd, lease, chain): key = read_pinned_file(sd, lease, chain, "/host-state", "host.key", limit=64, single_link=False)
+            if len(key) != 32: raise _err(code_bundle.STALE, "/host-state", "invalid host trust key")
+            fp = sha256_hex(key)
+            if known_fp is not None and known_fp != fp: raise _err(code_bundle.STALE, "/host-state", "host trust key replaced or rolled back")
             _KNOWN_KEY_FPS[st_dir] = fp
         return key
     @contextmanager
