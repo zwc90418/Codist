@@ -3187,3 +3187,13 @@ P1-2 把成功复核结果绑定到**实际复核过的主报告摘要**，不�
 **收口复审已起**：`review-task-r51.md` → `astra-r51.md`（作业 `pwsh-95c033c51e534dc8`）。三问：两条 fail-open 是否关（同路径复现 + 确认兜底已删）、**反误杀**（合法包仍 pass、未声明收据的合法路径不误拒）、F1–F10 是否仍 10/10、预算与回归。
 
 判 pass 的四句：上轮 2 条关闭、F1–F10 全 10/10、两种正例通过无误杀、预算净减未见压行 → 之后我复跑受理 T02。
+
+## 2026-12-03T19:40 T02 受理 → ARCH rev71 转正 → T03 派工
+
+**T02 受理**（`astra-r51` = **pass**，P0/P1/P2 = 0/0/0，F1–F10 全 10/10，两种正例通过、无误杀、预算净减）。我独立复跑：`test_doc_review_run` **69 OK**、`test_m6_review` 66 OK、五组回归 93 OK、`arch check` exit 0、`drawing check --stage full` pass、`git diff --check` 0。账本 `task.completed` seq=1685（commit `f1684a96`）、`task.accepted` seq=1686（review=`astra:dispatch/DRW-0056/T02/astra-r51.md`）；受理记录 `dispatch/DRW-0056/T02/acceptance-r51.md`。
+
+**事故修补 B13**：rev5 只有 `drawing.validated`(1684)、**从未 activated** —— 是 B6 半态（正本化了却没激活）留下的洞，导致 `next`/契约视图停在 rev4、rev5 的交付物 D-11 不被认。已补 `drawing.activated` rev5 = **seq 1687**，`next` 立刻指向“激活候选 T03”。
+
+**ARCH rev71 已注册**（seq 1688，`arch_hash=681cedb6…`）：`doc_receipt_binding` planned→existing，只改 revision/模块状态/confirmation。做法：`dispatch/M10/make-arch-rev71.py` 生成候选 → 候选 `arch check` exit 0 → 占位 `reviews/ARCH-0001.rev71.placeholder.json` 的 hash 用 `review_placeholder.artifact_hash` 算（与 rev70 的 `c5d1cf63…` 同口径，已验算一致）→ `arch register` → 快照与候选逐字节相同才正本化 → `arch rebuild`（69 版、0 孤儿）。正本 `arch check` exit 0，`W_ARCH_PLANNED_MATERIALIZED` 消失；`drawing check --stage full` 仍 pass（内容哈希判定 stale，不因版本号变红）。
+
+**T03 已激活并派工**：`task.activated` seq=1689；合同 `dispatch/DRW-0056/T03/prompt.md`，agy `gemini-4-neon-high`，作业 `pwsh-5d988013560f4cfb`。写集只有三个文件（`review.py` 净增 ≤0、`review_checks.py` ≤1817 且相对 1805 净增 ≤0、测试无硬顶）；要做的是入口分流、失败落点、共享消费门“不信自报”、退役只探针路径且不留回退开关；验收落 `run/t03/`。
