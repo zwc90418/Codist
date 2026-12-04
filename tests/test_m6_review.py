@@ -141,7 +141,7 @@ class ReviewEntry(unittest.TestCase):
         expected = hashlib.sha256((ROOT / DRAWING_ARTIFACT).read_bytes()).hexdigest()
         self.assertEqual(review.artifact_digest(DRAWING_ARTIFACT), expected)
 
-        # 相对 --root 只拼接一次：DRW-0019 EP-03 的 `--root tests/...` 形状必须能写报告。
+        # 相对 --root 只拼接一次：DRW-0019 EP-03 的 `--root tests/...` 形状须在候选缺机器块时拒绝发布。
         fake = types.SimpleNamespace(
             probe=lambda **kwargs: {"ok": True, "code": "", "message": "",
                                     "payload": {"channel": "fake"}},
@@ -151,16 +151,16 @@ class ReviewEntry(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=str(ROOT)) as temporary:
             root = Path(temporary)
             relative_root = os.path.relpath(root, Path.cwd())
+            draft = root / "DRW-9901.md"
+            draft.write_bytes((ROOT / DRAWING_ARTIFACT).read_bytes())
             with mock.patch.object(review.importlib, "import_module", return_value=fake):
                 code, out, err = _call([
-                    "run", "--type", "drawing", "--artifact", DRAWING_ARTIFACT,
+                    "run", "--type", "drawing", "--artifact", draft.relative_to(Path.cwd()).as_posix(),
                     "--root", relative_root,
                 ])
-            self.assertEqual(code, 0, err)
-            reports = list((root / "reviews").glob("*.json"))
-            self.assertEqual(len(reports), 1, out)
-            self.assertEqual(json.loads(reports[0].read_bytes())["schema"], review_schema.SCHEMA)
-            self.assertEqual(out.split()[-1], f"report={reports[0].name}")
+            self.assertNotEqual(code, 0, err)
+            self.assertEqual(list((root / "reviews").glob("*.json")), [], out)
+            self.assertIn("E_BLOCK_MISSING", err)
 
     def test_c3(self) -> None:
         """c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。"""
@@ -210,7 +210,7 @@ class ReviewEntry(unittest.TestCase):
             swapped = {"done": False}
 
             def swapping_rename(src, dst):
-                if not swapped["done"] and Path(dst).parent == reviews and Path(dst).suffix == ".json":
+                if not swapped["done"] and Path(dst).parent == reviews / "attempts" and Path(dst).suffix == ".json":
                     reviews.rename(swapped_root / "reviews-old")
                     reviews.mkdir()
                     swapped["done"] = True

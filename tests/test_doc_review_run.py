@@ -20,12 +20,12 @@ import tokenize
 import unittest
 from pathlib import Path
 from types import MappingProxyType, SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from codist import (
     arch_schema, canonical, channel_adapter, declarations, doc_delta, doc_facts,
     doc_materials, doc_review,
-    drawing_registry, milestones, review_channel, review_checks,
+    drawing_registry, milestones, review, review_channel, review_checks, review_inputs,
     review_lenses, review_model, review_placeholder, review_record_gate,
     review_rubric, review_schema, review_transport,
 )
@@ -244,6 +244,464 @@ class DocReviewRun(unittest.TestCase):
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
 
+    _REVIEW_AT = "2026-12-01T12:00:00+08:00"
+    _GATE_AT = "2026-12-01T12:05:00+08:00"
+    _AUTHOR = {"provider": "worker-vendor", "model": "worker-model"}
+
+    def _host_event(self, root, scope, at):
+        Ledger(root).append(
+            "operator.override", {"role": "supervisor", "id": "fixture-supervisor"},
+            {"kind": "review", "id": "document-review"},
+            {"scope": scope, "reason": "offline document review fixture", "capability_ref": "PRD-0001#REQ-209"}, at=at,
+        )
+
+    def _bind_doc(self, root, artifact, *, author=None, digest=None, at=None):
+        scope = {"kind": review_inputs.DOC_HOST_SCOPE, "artifact": artifact,
+                 **(author if author is not None else self._AUTHOR)}
+        if digest is not None:
+            scope["exec_sha256"] = digest
+        self._host_event(root, scope, at or self._REVIEW_AT)
+
+    def _cli_prd(self, name, *, author=None):
+        root = self._fresh_root(name)
+        reqs, acs = self._sample_reqs_acs()
+        path = "prd/PRD-0001.md"
+        raw = self._write_doc(root, path, self._prd_md(1, reqs, acs))
+        inputs = review_checks.document_receipt_inputs(root, "prd", path, raw)
+        self.assertTrue(inputs["ok"], inputs["findings"])
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, "2026-12-01T11:00:00+08:00")
+        if author != {}:
+            self._bind_doc(root, inputs["artifact"], author=author)
+        return root, path, inputs
+
+    def _cli_candidate(self, root, path, inputs, make_answer, *, plan=(0,), groups=None):
+        kind, artifact = inputs["artifact"]["kind"], inputs["artifact"]
+        target = f"reviews/{artifact['id']}.rev{artifact['rev']}.review.json"
+        groups = self._groups()[:len(plan)] if groups is None else groups
+        config = {kind: [{k: v for k, v in group.items() if k != "project"} for group in groups]}
+        self._write_doc(root, ".codist/agents.json", json.dumps({"review": config}))
+        home = root / "empty-home"
+        home.mkdir(exist_ok=True)
+        bin_dir = root / "runner-bin"
+        bin_dir.mkdir(exist_ok=True)
+        for name in ("codex", "agy"):
+            stub = bin_dir / (name + (".exe" if os.name == "nt" else ""))
+            stub.touch()
+            stub.chmod(0o755)
+        prompts, requests = [], []
+
+        def runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
+            prompt = prompt_file.read_text(encoding="utf-8")
+            request_hash = _extract_request_hash(prompt_file)
+            self.assertEqual(cwd, root)
+            self.assertIn("--sandbox", argv)
+            if argv[0] == "codex":
+                self.assertIn("--ephemeral", argv)
+                self.assertEqual(argv[argv.index("--sandbox") + 1], "read-only")
+            else:
+                self.assertEqual(argv[argv.index("--mode") + 1], "plan")
+            diagnostic = "ASSIGNED_KEYS:" not in prompt
+            if not diagnostic:
+                operation = plan[len(prompts)]
+                prompts.append(prompt)
+                requests.append(request_hash)
+                if operation == "launch":
+                    raise FileNotFoundError("offline launch failure")
+                if operation == "timeout":
+                    raise subprocess.TimeoutExpired(argv, timeout)
+            else:
+                operation = 0
+            answer = {"probe": True} if diagnostic or operation == "probe" else make_answer(prompt)
+            if operation in ("empty", "unbound"):
+                answer = None if operation == "empty" else answer
+            request_hash = "f" * 64 if operation == "unbound" else request_hash
+            stderr.write_bytes(b"")
+            if argv[0] == "codex":
+                records = [{"type": "turn.completed"}]
+                if answer is not None:
+                    envelope = json.dumps({"request_hash": request_hash, "result": answer}, ensure_ascii=False)
+                    records.insert(0, {"type": "item.completed", "item": {"type": "agent_message", "text": envelope}})
+            else:
+                records = [{"event": "result", "result": {"status": "SUCCESS",
+                            "response": json.dumps(answer, ensure_ascii=False) if answer is not None else "",
+                            "structured_output": {"request_hash": request_hash, "state": "succeeded"}}}]
+            stdout.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in records), encoding="utf-8")
+            return channel_adapter.ProcessResult(operation if type(operation) is int else 0)
+
+        output, error = io.StringIO(), io.StringIO()
+        old = Path.cwd()
+        try:
+            os.chdir(root)
+            with (
+                patch.dict(os.environ, {"CODIST_HOME": str(home), "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}),
+                patch.object(channel_adapter._default, "_runner", runner),
+                contextlib.redirect_stdout(output),
+                contextlib.redirect_stderr(error),
+            ):
+                code = review.main(["run", "--type", kind, "--artifact", path, "--root", str(root),
+                                    "--report", target, "--at", self._REVIEW_AT, "--json"])
+        finally:
+            os.chdir(old)
+        return code, output.getvalue(), error.getvalue(), root / target, prompts, requests
+
+    def _cli_gate(self, root, inputs, *, now=None):
+        artifact = inputs["artifact"]
+        return review_record_gate.gate(root, kind=artifact["kind"], artifact_id=artifact["id"],
+                                       revision=artifact["rev"], path=root / artifact["path"],
+                                       pins=inputs["pins"], scope=inputs["scope"], now=now or self._GATE_AT)
+
+    def _cli_receipts(self, root, formal):
+        report = json.loads(formal.read_bytes())
+        ref = report["input"]["doc_receipt"]
+        execution = (root / ref["exec_path"]).read_bytes()
+        self.assertEqual(canonical.sha256_hex(execution), ref["exec_sha256"])
+        return report, ref, json.loads(execution)
+
+    def _cli_failures(self, root):
+        return [json.loads(path.read_bytes()) for path in sorted((root / "reviews/attempts").glob("*.fail.json"))]
+
+    def test_r3_registration_stops_on_authoritative_rebuild_failure(self):
+        root, path, inputs = self._cli_prd("rebuild-stale")
+        code, _, err, formal, _, _ = self._cli_candidate(
+            root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()))
+        self.assertEqual(code, 0, err)
+        report, ref, _ = self._cli_receipts(root, formal)
+        self._bind_doc(root, inputs["artifact"], digest=ref["exec_sha256"])
+        self.assertEqual(self._cli_gate(root, inputs), [])
+        failure = review_schema.finding("E_REVIEW_RECORD_STALE", "/input/prior", "权威重建失败")
+        with (
+            patch.object(review_checks, "document_receipt_inputs", return_value={
+                "ok": False, "code": failure["code"], "findings": [failure],
+            }) as rebuild,
+            patch.object(review_checks, "verify_document_receipt", wraps=review_checks.verify_document_receipt) as replay,
+            patch.object(review_checks, "seal_prior_bytes", wraps=review_checks.seal_prior_bytes) as seal,
+        ):
+            gates = review_checks.gates(
+                root, report=report, artifact={**inputs["artifact"], "scope": inputs["scope"]},
+                required_pins=inputs["pins"], now=self._GATE_AT,
+            )
+        registration = gates["registration"]
+        self.assertNotEqual(registration["verdict"], "pass", registration)
+        self.assertIn((failure["code"], failure["path"], failure["message"]),
+                      [(f["code"], f["path"], f["message"]) for f in registration["findings"]])
+        rebuild.assert_called_once()
+        replay.assert_not_called()
+        seal.assert_not_called()
+
+    def test_r3_prior_native_policy_precedes_read_capability(self):
+        for variant in ("native", "missing-receipt-hash", "custom-declared", "pre-cutover"):
+            with self.subTest(variant=variant):
+                root, inputs, report, files, digest, reqs, acs = self._policy_prd_evidence(
+                    variant, "missing-receipt-hash" if variant == "pre-cutover" else variant,
+                )
+                path = inputs["artifact"]["path"]
+                cutover = "13:00" if variant == "pre-cutover" else "09:00"
+                self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, f"2026-12-01T{cutover}:00+08:00")
+                for relative, data in files.items():
+                    self._write_doc(root, relative, data.decode("utf-8"))
+                self._write_doc(root, "reviews/PRD-0001.rev1.review.json", canonical.canonical_bytes(report).decode("utf-8"))
+                self._bind_doc(root, inputs["artifact"], digest=digest)
+                self._register_prd(root, 1, reqs, acs, at=self._GATE_AT)
+                changed = [reqs[0], {**reqs[1], "statement": "新版需求"}]
+                raw2 = self._write_doc(root, path, self._prd_md(2, changed, acs))
+                loader = review_inputs.prior_document_loader(root)
+                explicit = {}
+                if variant == "pre-cutover":
+                    auto = review_checks.document_receipt_inputs(root, "prd", path, raw2, prior_loader=loader)
+                    self.assertFalse(auto["prior_check"]["supplied"])
+                    explicit = {"prior_report": report, "prior_file_reader": files.__getitem__,
+                                "prior_trusted_exec_sha256": digest, "prior_author_channel": self._AUTHOR}
+                issued = []
+                original_seal = review_checks.seal_prior_bytes
+
+                def observe_seal(**kwargs):
+                    sealed = original_seal(**kwargs)
+                    if isinstance(sealed, review_checks.SealedBytes):
+                        issued.append(sealed.path)
+                    return sealed
+
+                with patch.object(review_checks, "seal_prior_bytes", side_effect=observe_seal):
+                    delta = review_checks.document_receipt_inputs(
+                        root, "prd", path, raw2, prior_loader=loader, **explicit,
+                    )
+                if variant in ("native", "pre-cutover"):
+                    self.assertTrue(delta["prior_check"]["receipt_verified"], delta["findings"])
+                    self.assertIn(("req_refs", "REQ-01"), delta["inherited"])
+                    self.assertTrue(issued)
+                else:
+                    self.assertFalse(delta["prior_check"]["receipt_verified"], delta["findings"])
+                    self.assertEqual(delta["inherited"], {})
+                    self.assertEqual([(f["code"], f["path"]) for f in delta["prior_check"]["findings"]],
+                                     [("E_REVIEW_RECORD_STALE", "/input/doc_receipt/exits/0")])
+                    self.assertIn("原生新会话", delta["prior_check"]["findings"][0]["message"])
+                    self.assertEqual(issued, [])
+
+    def _policy_prd_evidence(self, name, variant="native"):
+        root = self._fresh_root(name)
+        reqs, acs = self._sample_reqs_acs()
+        path = "prd/PRD-0001.md"
+        raw = self._write_doc(root, path, self._prd_md(1, reqs, acs))
+        inputs = review_checks.document_receipt_inputs(root, "prd", path, raw)
+        groups = self._groups()[:1]
+        adapter, _, _ = self._doc_adapter(self._clear_items_ans(self._prd_baseline_rubric()))
+        bundle = doc_review.run_document_review(
+            inputs, raw, groups, self._probe_for(groups), execute=adapter.execute,
+            request=channel_adapter.ExecRequest, author_channel=self._AUTHOR, at=self._REVIEW_AT,
+        )
+        self.assertTrue(bundle.ok, bundle.findings)
+
+        def edit(proof):
+            if variant == "custom-declared":
+                proof.update(channel="custom-cli", read_only="declared")
+
+        def edit_exits(rows):
+            if variant == "missing-receipt-hash":
+                rows[0].pop("receipt_hash")
+            edit(rows[0])
+
+        def edit_receipt(receipt):
+            edit_exits(receipt["exits"])
+            edit(receipt["independence"]["reviewers"][0])
+            edit(receipt["independence"]["reviewer"])
+
+        def edit_execution(execution):
+            edit_exits(execution["exits"])
+            edit(execution["reviewers"][0])
+
+        report, files, digest = self._r49_rebind(
+            bundle, mutate_receipt=edit_receipt, mutate_exec=edit_execution,
+            mutate_report=lambda report: edit(report["reviewer"]["channel"]), drop_raw=False,
+        )
+        return root, inputs, report, files, digest, reqs, acs
+
+    def test_r4_e1_explicit_and_discovered_prior_enforce_same_cutover(self):
+        for variant in ("missing-receipt-hash", "custom-declared"):
+            with self.subTest(variant=variant):
+                root, inputs, report, files, digest, reqs, acs = self._policy_prd_evidence(variant, variant)
+                artifact = inputs["artifact"]
+                self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, "2026-12-01T12:01:00+08:00")
+                self._bind_doc(root, artifact, digest=digest, at="2026-12-01T12:02:00+08:00")
+                self._register_prd(root, 1, reqs, acs, at="2026-12-01T12:03:00+08:00")
+                for relative, data in files.items():
+                    self._write_doc(root, relative, data.decode("utf-8"))
+                self._write_doc(root, "reviews/PRD-0001.rev1.review.json", canonical.canonical_bytes(report).decode("utf-8"))
+                path = artifact["path"]
+                raw = self._write_doc(root, path, self._prd_md(2, [reqs[0], {**reqs[1], "statement": "新版需求"}], acs))
+                explicit = {"prior_report": report, "prior_trusted_exec_sha256": digest, "prior_author_channel": self._AUTHOR}
+                outcomes = []
+                for kwargs in ({}, explicit, {**explicit, "prior_file_reader": files.__getitem__}):
+                    with (
+                        patch.object(review_checks, "read_prior_bytes", wraps=review_checks.read_prior_bytes) as read,
+                    ):
+                        loader = Mock(wraps=review_inputs.prior_document_loader(root))
+                        result = review_checks.document_receipt_inputs(root, "prd", path, raw, prior_loader=loader, **kwargs)
+                    prior = result["prior_check"]
+                    self.assertFalse(prior["receipt_verified"], "前报不得签发读取凭据")
+                    self.assertEqual(result["inherited"], {})
+                    self.assertEqual([(f["code"], f["path"]) for f in prior["findings"]],
+                                     [("E_REVIEW_RECORD_STALE", "/input/doc_receipt/exits/0")])
+                    read.assert_not_called()
+                    outcomes.append((prior, loader.call_count))
+                self.assertEqual(outcomes, [(outcomes[0][0], 1)] * 3)
+
+    def _r4_registration(self, root, inputs, report, files, digest, *, at=None, author=None):
+        return review_checks.gates(
+            root, report=report, artifact={**inputs["artifact"], "scope": inputs["scope"]},
+            required_pins=inputs["pins"], now=at or self._REVIEW_AT, file_reader=files.__getitem__,
+            trusted_exec_sha256=digest, author_channel=self._AUTHOR if author is None else author,
+        )["registration"]
+
+    def test_r4_e2_historical_receipt_keeps_legacy_exit_shape(self):
+        root, inputs, report, files, digest, _, _ = self._policy_prd_evidence("historical", "missing-receipt-hash")
+        self._bind_doc(root, inputs["artifact"], digest=digest, at="2026-12-01T11:00:00+08:00")
+        self.assertEqual(self._r4_registration(root, inputs, report, files, digest)["verdict"], "pass")
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, "2026-12-01T13:00:00+08:00")
+        result = self._r4_registration(root, inputs, report, files, digest)
+        self.assertEqual(result["verdict"], "pass", result["findings"])
+
+    def test_r4_e3_future_policy_cannot_clear_wrong_explicit_exec(self):
+        root, inputs, report, files, digest, _, _ = self._policy_prd_evidence("future")
+        self.assertNotEqual(digest, "f" * 64)
+        baseline = self._r4_registration(root, inputs, report, files, "f" * 64)
+        self.assertEqual([(f["code"], f["path"]) for f in baseline["findings"]],
+                         [("E_REVIEW_RECORD_STALE", "/input/doc_receipt/exec")])
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, "2026-12-01T13:00:00+08:00")
+        result = self._r4_registration(root, inputs, report, files, "f" * 64)
+        self.assertEqual(result, baseline)
+
+    def test_r4_e4_active_policy_uses_bound_native_receipt(self):
+        root, inputs, report, files, digest, _, _ = self._policy_prd_evidence("active")
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, "2026-12-01T13:00:00+08:00")
+        self._bind_doc(root, inputs["artifact"], digest=digest, at="2026-12-01T13:30:00+08:00")
+        result = self._r4_registration(root, inputs, report, files, "f" * 64, at="2026-12-01T14:00:00+08:00",
+                                       author=report["reviewer"]["channel"])
+        self.assertEqual(result["verdict"], "pass", result["findings"])
+        self.assertEqual(result["findings"], [])
+
+    def _assert_r5_registration_stale(self, name, **gate_time):
+        root, inputs, report, files, digest, _, _ = self._policy_prd_evidence(name)
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, "2026-11-14T10:00:00+08:00")
+        result = review_checks.gates(
+            root, report=report, artifact={**inputs["artifact"], "scope": inputs["scope"]},
+            required_pins=inputs["pins"], file_reader=files.__getitem__,
+            trusted_exec_sha256=digest, author_channel=self._AUTHOR, **gate_time,
+        )["registration"]
+        self.assertEqual(result["verdict"], "fail", "生效后仅有调用方绑定的收据必须拒绝")
+        self.assertEqual([(f["code"], f["path"]) for f in result["findings"]],
+                         [("E_REVIEW_RECORD_STALE", "/input/doc_receipt/exec")])
+
+    def test_r5_f1_omitted_object_time_requires_ledger_binding(self):
+        self._assert_r5_registration_stale("omitted-time")
+
+    def test_r5_f2_invalid_object_time_requires_ledger_binding(self):
+        self._assert_r5_registration_stale("invalid-time", now="bad")
+
+    def test_r5_f3_naive_object_time_requires_ledger_binding(self):
+        self._assert_r5_registration_stale("naive-time", now="2026-11-14T12:00:00")
+
+    def test_r5_f4_future_object_time_requires_ledger_binding(self):
+        self._assert_r5_registration_stale("future-time", now="2030-01-01T00:00:00+08:00")
+
+    def test_r3_versioned_host_scope_checks_both_shapes(self):
+        root = self._fresh_root("scope-shape")
+        artifact = {"kind": "prd", "id": "PRD-0001", "rev": 1, "sha256": "a" * 64}
+        digest = "b" * 64
+
+        def resolve(project=root, candidate=artifact, at=self._GATE_AT):
+            result = review_inputs.resolve_document_policy(
+                Ledger(project).verified_events(), candidate, at, claimed_exec=digest,
+            )
+            return result.applies, result.author, result.trusted_exec
+
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE, "at": self._REVIEW_AT}, self._REVIEW_AT)
+        self.assertEqual(resolve(), (False, None, None))
+        invalid = [{**artifact, "rev": value} for value in (True, "1", 0)]
+        invalid.extend({k: v for k, v in artifact.items() if k != missing} for missing in artifact)
+        for malformed in invalid:
+            with self.subTest(artifact=malformed):
+                bad_root = self._fresh_root("bad-binding")
+                self._host_event(bad_root, {"kind": review_inputs.DOC_POLICY_SCOPE}, self._REVIEW_AT)
+                self._bind_doc(bad_root, malformed, digest=digest)
+                self.assertEqual(resolve(bad_root), (True, None, None))
+        self._bind_doc(root, artifact, digest="bad")
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, self._GATE_AT)
+        self.assertEqual(resolve(), (True, None, None))
+        self._bind_doc(root, artifact, digest=digest, at=self._GATE_AT)
+        self.assertEqual(resolve(candidate={**artifact, "rev": True}), (True, None, None))
+        self.assertEqual(resolve(), (True, self._AUTHOR, digest))
+
+    def test_r3_fallback_records_first_failure_when_candidate_disappears(self):
+        root, path, inputs = self._cli_prd("fallback-unreadable")
+        answer = self._clear_items_ans(self._prd_baseline_rubric())
+        answers = []
+
+        def remove_after_second_answer(prompt):
+            answers.append(answer(prompt))
+            if len(answers) == 2:
+                (root / path).unlink()
+            return answers[-1]
+
+        code, output, err, formal, _, requests = self._cli_candidate(
+            root, path, inputs, remove_after_second_answer, plan=(7, 0),
+        )
+        self.assertNotEqual(code, 0, err)
+        self.assertFalse(formal.exists())
+        self.assertEqual(len(requests), 2)
+        attempts = [row for row in self._cli_failures(root) if row["attempt"] is not None]
+        self.assertEqual(len(attempts), 1, "首败报告必须落盘")
+        failed, = attempts
+        self.assertEqual((failed["attempt"]["exit_code"], failed["attempt"]["request_hash"]), (7, requests[0]))
+        overall, = [row for row in self._cli_failures(root) if row["attempt"] is None]
+        finding, = json.loads(output)
+        self.assertEqual((finding["code"], finding["path"]), ("E_REVIEW_RECORD_STALE", "/artifact"))
+        self.assertEqual(overall["findings"], [finding])
+
+    def test_r3_shard_failure_does_not_label_successful_attempt_failed(self):
+        root, path, _ = self._cli_prd("shard-failure")
+        reqs, acs = self._sample_reqs_acs()
+        raw = self._write_doc(root, path, self._prd_md(1, reqs, acs, extra_prose="SHARD BODY\n" * 200))
+        budget = 4600
+        inputs = review_checks.document_receipt_inputs(root, "prd", path, raw, max_prompt_bytes=budget)
+        answer = self._clear_items_ans(self._prd_baseline_rubric())
+        groups = self._groups()[:1]
+        adapter, _, _ = self._doc_adapter(lambda prompt: {} if "shard=2/" in prompt else answer(prompt))
+        result = doc_review.run_document_review(
+            inputs, raw, groups, self._probe_for(groups), execute=adapter.execute, request=channel_adapter.ExecRequest,
+            author_channel=self._AUTHOR, at=self._REVIEW_AT, max_prompt_bytes=budget,
+        )
+        exits = result.receipt["exits"]
+        self.assertEqual([(row["shard_index"], row["ok"]) for row in exits], [(1, True), (2, False)])
+        failures = [json.loads(data) for data in review_inputs.document_failures(
+            result, {}, list(result.findings), schema=doc_review.FAILURE_SCHEMA,
+        ).values()]
+        self.assertEqual([row["attempt"] for row in failures], [exits[1], None])
+        self.assertEqual([(f["path"], f["message"]) for f in failures[0]["findings"]],
+                         [("/shards/2", exits[1]["reason"])])
+        self.assertEqual(failures[1]["findings"], list(result.findings))
+
+    def _exercise_cli_document_types(self):
+        root = self._fresh_root("formal-four-types")
+        reqs, acs = self._sample_reqs_acs()
+        prd_pin = self._register_prd(root, 1, reqs, acs)
+        arch_pin = self._register_arch(root, 1, prd_pin, ["REQ-01", "REQ-02"])
+        self._write_doc(root, "prd/PRD-0001.md", self._prd_md(1, reqs, acs))
+        self._write_doc(root, "arch/ARCH-0001.md", self._arch_md(1, prd_pin, ["REQ-01", "REQ-02"]))
+        impact = {"schema": "codist/arch-impact@1", "prd": self._pin_ref(prd_pin),
+                  "arch": self._pin_ref(arch_pin), "level": "none", "reason": "fixture"}
+        self._write_doc(root, "reviews/PRD-0001.rev1__ARCH-0001.rev1.impact.json", json.dumps(impact))
+        task = self._make_task("T01", prd_pin, ["REQ-01"], ["AC-01", "AC-02"], title="cover M1")
+        ms_path = "docs/MILESTONES.draft.md"
+        prd_path = "prd/PRD-0002.md"
+        ms_rows = [
+            {"id": "M1", "title": "base", "after": [], "from_state": "init", "to_state": "one", "req_refs": ["REQ-01"]},
+            {"id": "M2", "title": "next", "after": ["M1"], "from_state": "one", "to_state": "two", "req_refs": ["REQ-02"]},
+        ]
+        arch_rubric, lines = self._arch_rubric_payload()
+        for row in lines.values():
+            row["focus"].sort()
+        self._host_event(root, {"kind": review_inputs.DOC_POLICY_SCOPE}, "2026-12-01T11:00:00+08:00")
+
+        def check(kind, path, content, answer, marker, *, bind_at=None):
+            raw = self._write_doc(root, path, content)
+            inputs = review_checks.document_receipt_inputs(root, kind, path, raw)
+            self.assertTrue(inputs["ok"], inputs["findings"])
+            self._bind_doc(root, inputs["artifact"], at=bind_at)
+            code, output, err, formal, prompts, requests = self._cli_candidate(root, path, inputs, answer)
+            self.assertEqual(code, 0, (err, output))
+            self.assertTrue(any(marker in prompt and review_rubric.RUBRIC in prompt for prompt in prompts))
+            report, ref, execution = self._cli_receipts(root, formal)
+            self.assertTrue(report["reviewer"]["independence_declared"])
+            self.assertEqual([row["exit_code"] for row in execution["exits"]], [0])
+            self.assertEqual(execution["exits"][0]["request_hash"], requests[0])
+            self.assertEqual(json.loads(output)["exec_sha256"], ref["exec_sha256"])
+            self._bind_doc(root, inputs["artifact"], digest=ref["exec_sha256"], at=bind_at)
+            self.assertEqual(self._cli_gate(root, inputs), [])
+            return report, ref
+
+        check("prd", prd_path, self._prd_md(1, reqs, acs).replace("PRD-0001", "PRD-0002"),
+              self._clear_items_ans(self._prd_baseline_rubric()), "PRD-0002")
+        check("arch", "arch/ARCH-0002.md", self._arch_md(1, prd_pin, ["REQ-01", "REQ-02"]).replace("ARCH-0001", "ARCH-0002"),
+              self._clear_items_ans(arch_rubric, extra_cov={"lines": lines}), "ARCH-MARKER-REV1")
+        check("drawing", "drawings/DRW-0001.md", self._drawing_md(1, prd_pin, arch_pin, [task]),
+              self._clear_items_ans(self._drawing_rubric_payload(["AC-01", "AC-02"], ["T01"])), "DRW-MARKER-DRW-0001-REV1")
+        check("milestones", ms_path, self._milestones_md(prd_pin, arch_pin, [], ms_list=ms_rows),
+              self._clear_items_ans(self._milestones_baseline_rubric()), "MS-MARKER-001")
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = milestones.main(["confirm", ms_path, "--root", str(root), "--now", self._REVIEW_AT])
+        self.assertEqual(code, 0, output.getvalue())
+        m2_task = self._make_task("T01", prd_pin, ["REQ-02"], ["AC-02"], title="cover M2")
+        m2_path = "drawings/DRW-0002.md"
+        m2_drawing = self._drawing_md(1, prd_pin, arch_pin, [m2_task], drawing_id="DRW-0002")
+        m2_raw = self._write_doc(root, m2_path, m2_drawing.replace('"milestone": "M1"', '"milestone": "M2"'))
+        self._register_drawing(root, 1, m2_raw, drawing_id="DRW-0002")
+        ms_rows[1]["to_state"] = "two-updated"
+        advice = [{"drawing": "DRW-0002", "task": "T01", "action": "keep", "reason": "T01 covers REQ-02 and AC-02"}]
+        delta = {"milestone": {"delta": {"to_state": "two-updated", "drawing_advice": advice}}}
+        report, ref = check("milestones", ms_path, self._milestones_md(prd_pin, arch_pin, [], ms_list=ms_rows),
+                            self._clear_items_ans(delta), "MS-MARKER-001")
+        self.assertEqual((report["input"]["artifact"]["rev"], report["mode"]), (2, "delta"))
+        self.assertEqual(json.loads((root / ref["path"]).read_bytes())["summary"]["inherited_count"], 1)
+
     def _groups(self) -> list[dict]:
         return [
             {
@@ -286,6 +744,7 @@ class DocReviewRun(unittest.TestCase):
 
     def test_four_document_types_execute_then_register(self) -> None:
         """C-01（传输前置，端到端由 T03 验证）：四类文档中性题面与既有 code 包装器共用只读传输与候选字节预算。"""
+        self._exercise_cli_document_types()
         # 边界核对：公开入口不能通过未声明 plan 绕过只读校验；review_transport 不导入 channel_adapter/review_channel
         with self.assertRaises(TypeError):
             review_channel.readonly_transport(self._groups()[:1], self._probe_for(self._groups()[:1], 0), "p", _decode_doc_json, None, None, plan=[])  # type: ignore[call-arg]
@@ -526,6 +985,20 @@ class DocReviewRun(unittest.TestCase):
 
     def test_probe_only_or_empty_answer_fails(self) -> None:
         """C-02（传输前置，端到端由 T03 验证）：仅探针与模拟 fake 不产生真实退出码；退出 0 无答卷拒绝 E_FIELD_MISSING。"""
+        for operation in ("probe", "empty"):
+            with self.subTest(cli=operation):
+                root, path, inputs = self._cli_prd(operation)
+                code, _, err, formal, _, _ = self._cli_candidate(
+                    root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()),
+                    plan=(operation,), groups=self._groups()[1:2])
+                self.assertNotEqual(code, 0)
+                self.assertIn("E_FIELD_MISSING", err)
+                self.assertFalse(formal.exists())
+                failed, overall = self._cli_failures(root)
+                self.assertEqual(failed["verdict"], "fail")
+                self.assertEqual(failed["attempt"]["exit_code"], 0)
+                self.assertIsNone(overall["attempt"])
+                self.assertIn("E_REVIEW_RECORD_STALE", {f["code"] for f in self._cli_gate(root, inputs)})
         groups = self._groups()
 
         # 1) 仅探针：probe 成功不触发 execute，也不产生执行尝试或答卷证据
@@ -735,6 +1208,19 @@ class DocReviewRun(unittest.TestCase):
 
     def test_fallback_records_actual_exits(self) -> None:
         """C-03（传输前置，端到端由 T03 验证）：第一组退出 7，第二组退出 0 且解码成功，依序保留退出码与实际 reviewer。"""
+        root, path, inputs = self._cli_prd("cli-fallback")
+        code, output, err, formal, _, requests = self._cli_candidate(
+            root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()), plan=(7, 0))
+        self.assertEqual(code, 0, (output, err))
+        report, ref, execution = self._cli_receipts(root, formal)
+        self.assertEqual([row["exit_code"] for row in execution["exits"]], [7, 0])
+        self.assertEqual([row["request_hash"] for row in execution["exits"]], requests)
+        self.assertEqual(report["reviewer"]["channel"]["channel"], "agy")
+        self.assertEqual(report["exits"], [])
+        failed, = self._cli_failures(root)
+        self.assertEqual(failed["attempt"], execution["exits"][0])
+        self._bind_doc(root, inputs["artifact"], digest=ref["exec_sha256"])
+        self.assertEqual(self._cli_gate(root, inputs), [])
         groups = self._groups()[:2]
         probe_result = self._probe_for(groups, 0)
         expected_doc = {"doc_type": "arch", "items": [{"id": "ARCH-1", "verdict": "ok"}]}
@@ -791,6 +1277,19 @@ class DocReviewRun(unittest.TestCase):
 
     def test_fallback_exhaustion_fails_without_fake_exit(self) -> None:
         """C-04（传输前置，端到端由 T03 验证）：启动失败、非零退出、超时直至耗尽，无退出码记 null 且不补 0。"""
+        root, path, inputs = self._cli_prd("cli-exhaustion")
+        code, _, err, formal, _, requests = self._cli_candidate(
+            root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()), plan=("launch", "timeout"))
+        self.assertNotEqual(code, 0, err)
+        self.assertFalse(formal.exists())
+        *failed, overall = self._cli_failures(root)
+        self.assertEqual(len(failed), 2)
+        self.assertIsNone(overall["attempt"])
+        self.assertTrue(all(item["verdict"] == "fail" for item in failed))
+        self.assertEqual([item["attempt"]["exit_code"] for item in failed], [None, None])
+        self.assertEqual([item["attempt"]["request_hash"] for item in failed], requests)
+        self.assertEqual([item["attempt"]["error"] for item in failed], ["process_launch_failed", "process_timeout"])
+        self.assertTrue(all(item["attempt"]["reason"] for item in failed))
         groups = self._groups()
         probe_result = self._probe_for(groups, 0)
 
@@ -1030,7 +1529,7 @@ class DocReviewRun(unittest.TestCase):
         }
         return f"# MILESTONES\n\nMS-MARKER-001\n```codist-milestones\n{json.dumps(block, ensure_ascii=False, indent=2)}\n```\n"
 
-    def _register_prd(self, root: Path, rev: int, reqs: list[dict], acs: list[dict]) -> dict:
+    def _register_prd(self, root: Path, rev: int, reqs: list[dict], acs: list[dict], *, at: str | None = None) -> dict:
         block = {"schema": "codist/prd@2", "prd_id": "PRD-0001", "revision": rev, "requirements": reqs, "acceptance": acs, "glossary": [], "out_of_scope": []}
         digest = canonical.prd_hash(block)
         snap = {"schema": "codist/prd-snapshot@1", "prd_id": "PRD-0001", "revision": rev, "prd_hash": digest, "machine": block}
@@ -1039,7 +1538,7 @@ class DocReviewRun(unittest.TestCase):
         entries = json.loads(reg_path.read_text(encoding="utf-8"))["entries"] if reg_path.exists() else []
         entries = [e for e in entries if e["revision"] != rev] + [{"prd_id": "PRD-0001", "revision": rev, "prd_hash": digest}]
         self._write_doc(root, "prd/REGISTRY.json", json.dumps({"schema": "codist/prd-registry@1", "entries": entries}, ensure_ascii=False, indent=2) + "\n")
-        ts = f"2026-12-01T10:0{rev}:00+08:00"
+        ts = at or f"2026-12-01T10:0{rev}:00+08:00"
         Ledger(root).append("prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": rev}, {"prd_id": "PRD-0001", "revision": rev, "prd_hash": digest, "digest": digest, "title": f"PRD rev{rev}", "req_count": len(reqs), "ac_count": len(acs), "confirmed_by": "operator", "confirmed_at": ts}, at=ts)
         return {"kind": "prd", "id": "PRD-0001", "rev": rev, "hash": digest}
 
@@ -7120,6 +7619,30 @@ class DocReviewRun(unittest.TestCase):
 
     def test_nonindependent_reviewer_rejected(self) -> None:
         """AC-235/c1：评审通道与作者通道相同时消费端必须拒绝，不得凭报告自报独立性放行。"""
+        first = self._groups()[0]
+        cases = [
+            ("same", {"provider": first["provider"], "model": first["model"]}, first, 0),
+            ("unknown", {}, first, 0),
+            ("write", None, {**first, "read_only": False}, 0),
+            ("self-report", None, first, "unbound"),
+            ("fake", None, {**first, "channel": "fake"}, 0),
+        ]
+        for name, author, group, operation in cases:
+            with self.subTest(cli=name):
+                root, path, inputs = self._cli_prd(name, author=author)
+                code, _, err, formal, prompts, _ = self._cli_candidate(
+                    root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()),
+                    groups=[group], plan=(operation,))
+                self.assertNotEqual(code, 0, err)
+                self.assertFalse(formal.exists())
+                if name in {"write", "fake"}:
+                    self.assertFalse(prompts)
+                failures = self._cli_failures(root)
+                failed = failures[-1]
+                self.assertIsNone(failed["attempt"])
+                self.assertIs(failed["reviewer"]["independence_declared"], False)
+                self.assertEqual(failed["verdict"], "fail")
+                self.assertIn("E_REVIEW_RECORD_STALE", {f["code"] for f in self._cli_gate(root, inputs)})
         _root, groups, author, _at, raw, inputs, res = self._ac235_case()
         same_as_author = {"provider": groups[0]["provider"], "model": groups[0]["model"]}
         exec_path = res.report["input"]["doc_receipt"]["exec_path"]
@@ -7138,6 +7661,30 @@ class DocReviewRun(unittest.TestCase):
 
     def test_tampered_receipt_rejected(self) -> None:
         """AC-235/c2：改执行收据的退出码后，消费端独立重算哈希并拒绝，不信任报告自报。"""
+        root, path, inputs = self._cli_prd("cli-tamper")
+        code, output, err, formal, _, _ = self._cli_candidate(root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()))
+        self.assertEqual(code, 0, (output, err))
+        report, ref, _ = self._cli_receipts(root, formal)
+        self.assertIn("E_REVIEW_RECORD_STALE", {f["code"] for f in self._cli_gate(root, inputs)},
+                      "report digest is not an independent host pin")
+        self._bind_doc(root, inputs["artifact"], digest=ref["exec_sha256"])
+        self.assertEqual(self._cli_gate(root, inputs), [])
+        receipt = json.loads((root / ref["path"]).read_bytes())
+        mutated = {**report, "reviewer": {**report["reviewer"], "independence_declared": False}}
+        for target, bad in (
+            (formal, canonical.canonical_bytes(mutated)),
+            (root / ref["exec_path"], None),
+            (root / receipt["answer_files"][0]["path"], b"{}"),
+            (root / path, (root / path).read_bytes() + b"\nchanged\n"),
+        ):
+            with self.subTest(target=target.name):
+                original = target.read_bytes()
+                if bad is None:
+                    target.unlink()
+                else:
+                    target.write_bytes(bad)
+                self.assertIn("E_REVIEW_RECORD_STALE", {f["code"] for f in self._cli_gate(root, inputs)})
+                target.write_bytes(original)
         _root, _groups, author, _at, raw, inputs, res = self._ac235_case()
         rec = json.loads(json.dumps(res.receipt))
         rec["exits"][0]["exit_code"] = 1
@@ -7154,6 +7701,21 @@ class DocReviewRun(unittest.TestCase):
 
     def test_effective_point_and_probe_not_execution(self) -> None:
         """AC-235/c3：生效点只认宿主受信的 EffectivePolicy；只探针/无执行收据不得当作执行证据。"""
+        root, path, inputs = self._cli_prd("cli-cutover")
+        code, output, err, formal, _, _ = self._cli_candidate(root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()))
+        self.assertEqual(code, 0, (output, err))
+        historical = json.loads(formal.read_bytes())
+        del historical["input"]["doc_receipt"]
+        historical["at"] = "2026-12-01T10:59:59+08:00"
+        historical_bytes = canonical.canonical_bytes(historical) + b"\n"
+        formal.write_bytes(historical_bytes)
+        self.assertEqual(self._cli_gate(root, inputs, now=historical["at"]), [])
+        self.assertIn("E_REVIEW_RECORD_STALE", {f["code"] for f in self._cli_gate(root, inputs)})
+        code, _, err, _, _, _ = self._cli_candidate(
+            root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()), plan=("probe",))
+        self.assertNotEqual(code, 0, err)
+        self.assertEqual(formal.read_bytes(), historical_bytes)
+        self.assertEqual(self._cli_failures(root)[0]["verdict"], "fail")
         _root, _groups, author, at, raw, inputs, res = self._ac235_case()
         self.assertFalse(doc_review.requires_doc_receipt(None, kind="prd", object_at=at))
         with self.assertRaises(TypeError):
@@ -7172,6 +7734,23 @@ class DocReviewRun(unittest.TestCase):
 
     def test_failed_attempt_does_not_touch_formal_report_path(self) -> None:
         """AC-235/c4：入口输入失败只落 reviews/attempts/，正式报告路径不出现、不覆盖。"""
+        for prior in (None, b'{"registered": true}\\n'):
+            with self.subTest(formal_exists=prior is not None):
+                root, path, inputs = self._cli_prd("cli-isolated-failure")
+                formal = root / "reviews/PRD-0001.rev1.review.json"
+                if prior:
+                    formal.parent.mkdir()
+                    formal.write_bytes(prior)
+                code, _, err, _, _, requests = self._cli_candidate(
+                    root, path, inputs, self._clear_items_ans(self._prd_baseline_rubric()), plan=("launch", "probe"))
+                self.assertNotEqual(code, 0, err)
+                self.assertEqual(formal.read_bytes() if formal.exists() else None, prior)
+                *failed, overall = self._cli_failures(root)
+                self.assertEqual(len(failed), 2)
+                self.assertIsNone(overall["attempt"])
+                self.assertTrue(all(item["verdict"] == "fail" for item in failed))
+                self.assertEqual([item["attempt"]["request_hash"] for item in failed], requests)
+                self.assertEqual([item["attempt"]["error"] for item in failed], ["process_launch_failed", "decode_failed"])
         _root, groups, author, at, raw, inputs, res = self._ac235_case()
         formal = f"reviews/{inputs['artifact']['id']}.rev{inputs['artifact']['rev']}.review.json"
         bad = {

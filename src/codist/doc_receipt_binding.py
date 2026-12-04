@@ -55,6 +55,7 @@ class HostBinding:
     raw: bytes | None
     history_mode: str | None = None
     prev_revs: tuple[int, ...] = ()
+    require_native: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,7 +169,7 @@ def check_evidence_shards(shards: Any, ref: Mapping[str, Any], artifact: Mapping
     return None
 
 
-def _answer_manifest(report, receipt, author, ev_root: str) -> tuple[tuple[int, str, str, int, str], ...] | Rejected:
+def _answer_manifest(report, receipt, author, ev_root: str, *, require_native=False) -> tuple[tuple[int, str, str, int, str], ...] | Rejected:
     exits, shards = receipt.get("exits"), receipt["content_shards"]
     independence = receipt.get("independence")
     reviewers = independence.get("reviewers") if isinstance(independence, Mapping) else None
@@ -189,6 +190,8 @@ def _answer_manifest(report, receipt, author, ev_root: str) -> tuple[tuple[int, 
                 return Rejected(path, f"分片 {idx} 失败尝试却标 terminal=succeeded")
             continue
         channel, proof = row.get("channel"), row.get("read_only")
+        if require_native and (channel not in ("codex", "agy") or not is_hex64(row.get("receipt_hash"))):
+            return Rejected(path, "成功尝试缺少原生新会话的请求绑定终态凭据")
         if (row.get("terminal") != "succeeded" or row.get("exit_code") != 0 or idx in wins
                 or not isinstance(channel, str) or channel not in REAL_READONLY_CHANNELS
                 or not isinstance(proof, str) or proof not in READONLY_PROOFS
@@ -365,7 +368,7 @@ def seal_prior_bytes(
         return Rejected("/input/doc_receipt/facts_file", "历史机器事实文件地址或长度非法")
     if shard_err := check_content_shards(rec.get("content_shards"), size, host.raw, digest):
         return Rejected(shard_err[0], shard_err[1])
-    manifest = _answer_manifest(report, rec, host.author, ev_root)
+    manifest = _answer_manifest(report, rec, host.author, ev_root, require_native=host.require_native)
     if isinstance(manifest, Rejected):
         return manifest
     if not is_int(ref.get("attempt_count")) or ref["attempt_count"] != len(ex["exits"]):

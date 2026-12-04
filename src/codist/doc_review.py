@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Callable
 
 from . import review_channel, review_rubric, review_schema
@@ -12,11 +11,11 @@ from .canonical import canonical_bytes, sha256_hex
 from .doc_delta import ART_KEYS, INHERIT_SHAS, is_hex64, is_int, scope_pairs, stale, validated_inherited
 from .doc_delta import assign_pending_buckets, shard_line_maps, shard_text
 from .doc_receipt_binding import DELTA_POLICY, EXEC_SCHEMA, PROMPT_FORMAT, READONLY_PROOFS, REAL_READONLY_CHANNELS, RECEIPT_SCHEMA, SHARD_METHOD, evidence_root, json_key_matches, snapshot_key
+from .review_inputs import DOC_TYPES, EffectivePolicy as EffectivePolicy, requires_doc_receipt as requires_doc_receipt
 
 def _art_ref(a: Mapping[str, Any]) -> dict[str, Any]:
     return {key: a[key] for key in ART_KEYS}
 
-DOC_TYPES = frozenset({"prd", "arch", "drawing", "milestones"})
 SHARD_SCHEMA, FAILURE_SCHEMA, FACTS_SCHEMA = "codist/doc-review-shard@1", "codist/doc-review-failure@1", "codist/doc-review-facts@1"
 MAX_REPORT_BYTES = review_schema.MAX_REPORT_BYTES
 DEFAULT_PROMPT_BYTES, DEFAULT_SHARD_BYTES = 48 * 1024, 16 * 1024
@@ -25,22 +24,9 @@ ITEM_VERDICTS, SIMULATED_CHANNELS = frozenset({"clear", "finding"}), frozenset({
 _FINDING_STR_KEYS = ("severity", "status", "code", "path", "message", "summary", "id", "owner", "due", "artifact", "fix")
 
 @dataclass(frozen=True, slots=True)
-class EffectivePolicy:
-    effective_at: str; kinds: frozenset[str] = DOC_TYPES; trusted_source: str = ""
-@dataclass(frozen=True, slots=True)
 class DocReviewResult:
     ok: bool; verdict: str; code: str; report: dict[str, Any]; report_bytes: bytes; receipt: dict[str, Any]
     shards: tuple[dict[str, Any], ...]; files: dict[str, bytes]; failure_path: str; failure_report: dict[str, Any] | None; failure_bytes: bytes; findings: tuple[dict[str, str], ...]
-
-def requires_doc_receipt(policy: EffectivePolicy | None, *, kind: str, object_at: str | None = None) -> bool:
-    """Switchover seam for T03: accepts only host-trusted EffectivePolicy, never report flags."""
-    if policy is None: return False
-    if not isinstance(policy, EffectivePolicy): raise TypeError("policy must be an EffectivePolicy from trusted host state")
-    if not review_schema.is_offset_time(policy.effective_at): raise ValueError("policy.effective_at must be an offset-aware ISO-8601 timestamp")
-    if kind not in policy.kinds: return False
-    if not object_at or not review_schema.is_offset_time(object_at): return True
-    p_dt = datetime.fromisoformat(policy.effective_at.replace("Z", "+00:00"))
-    return datetime.fromisoformat(object_at.replace("Z", "+00:00")) >= p_dt
 
 def _json_bytes(obj: Any) -> bytes: return canonical_bytes(obj) + b"\n"
 def _js(obj: Any, *, sort_keys: bool = True) -> str: return json.dumps(obj, ensure_ascii=False, sort_keys=sort_keys)

@@ -21,10 +21,8 @@ class FormalGuard(fixtures._TempFixture):
         }
 
     def _run_prd(self, root):
-        return fixtures._call([
-            "run", "--type", "prd", "--root", str(root),
-            "--artifact", fixtures.PRD_ARTIFACT, "--json",
-        ])
+        candidate = fixtures._document_candidate(root, "prd")
+        return fixtures._call_document(root, "prd", candidate)
 
     def test_direct_probe_accepts_same_legacy_config_that_formal_run_rejects(self):
         root = self.copy_fixture("reuse-config")
@@ -63,18 +61,18 @@ class FormalGuard(fixtures._TempFixture):
         for legacy, expected_model in ((True, "fake-1"), (False, "agents-prd")):
             with self.subTest(legacy=legacy):
                 root = self.copy_fixture("reuse-config")
-                self.isolated_agents(root, {"prd": [fixtures._agent_group("agents-prd")]})
+                self.isolated_agents(root, {"prd": [fixtures._agent_group(expected_model)]})
                 if not legacy:
                     (root / review_channel.CONFIG_NAME).unlink()
                 self.assertEqual(review_channel.legacy_config_present(root), legacy)
                 with mock.patch.object(review_channel, "TRANSPORT", return_value={"ok": True}) as transport:
-                    exit_code, output, error = self._run_prd(root)
-                self.assertEqual(exit_code, 0, (output, error))
+                    refusal = self._run_prd(root)
                 transport.assert_called_once()
-                report, = fixtures._reports(root)
-                channel = fixtures._report_channel(report)
-                self.assertEqual(channel["probe"]["actual_group"]["model"], expected_model)
-                self.assertEqual(channel["reuse"], {"type": "prd"})
+                self.assertFalse(fixtures._reports(root))
+                report, = fixtures._document_failures(root)
+                candidate = root / "prd" / Path(fixtures.PRD_ARTIFACT).name
+                self.assert_fake_document_refused(refusal, report, root, candidate, "prd")
+                self.assertEqual(fixtures._report_channel(report)["probe"]["actual_group"]["model"], expected_model)
 
     def test_non_code_reuse_reads_no_config_or_declaration(self):
         root = self.copy_fixture("reuse-config")

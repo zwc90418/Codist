@@ -360,7 +360,7 @@ def write_confirmation(
         # 注册门无条件判：即使没有报告，表里的未清 P0/P1 与形状问题也必须挡住签署。
         # 没有 ``reviews/`` 的纯 T05 直签夹具根按 legacy 兼容（没有可核评审事实可比），
         # 但只要该根是 review-aware（存在 reviews/ 目录），缺报告就是“缺项”，拒绝。
-        review_aware = (gate_root / "reviews").is_dir()
+        review_aware = (gate_root / "reviews").is_dir() or bool(review_checks.document_policy_findings(gate_root, "prd", at))
         if review_value is not None:
             verdict = review_checks.gates(
                 gate_root, report=review_value, artifact=artifact,

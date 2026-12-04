@@ -28,7 +28,7 @@ from pathlib import Path
 from unittest import mock
 
 from codist.code_registry import KNOWN_REJECT_CODES
-from codist import agents_config, channel_adapter, channel_probe, review, review_channel, review_schema
+from codist import agents_config, arch_schema, arch_snapshot, channel_adapter, channel_probe, review, review_channel, review_schema
 from codist.ledger_store import Ledger
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.support import ROOT
@@ -48,6 +48,12 @@ def _call(argv: list[str]) -> tuple[int, str, str]:
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         code = review.main(argv)
     return code, out.getvalue(), err.getvalue()
+
+
+def _call_document(root, kind, candidate, *, at=SEED_AT):
+    with contextlib.chdir(root):
+        return _call(["run", "--type", kind, "--artifact", candidate.relative_to(root).as_posix(),
+                      "--root", str(root), "--at", at, "--json"])
 
 
 def _artifact_arg() -> str:
@@ -72,6 +78,43 @@ def _probe(root: Path, type_value: str = "drawing") -> dict:
         known_codes=KNOWN_REJECT_CODES,
         root=str(root), type=type_value, artifact=ARTIFACT, artifact_hash=ARTIFACT_HASH,
     )
+
+
+def _document_candidate(root: Path, kind: str) -> Path:
+    if kind == "prd":
+        candidate = root / "prd" / Path(PRD_ARTIFACT).name
+        candidate.parent.mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / PRD_ARTIFACT, candidate)
+        return candidate
+    # Use registered upstream snapshots without copying their ledger into channel tests.
+    source = ROOT / "tests/fixtures/audit/grant-channel"
+    shutil.copytree(source / "prd", root / "prd")
+    arch_path = Path("arch/ARCH-0001.rev1.md")
+    (root / arch_path).parent.mkdir(exist_ok=True)
+    shutil.copyfile(source / arch_path, root / arch_path)
+    arch, findings = arch_schema.parse((root / arch_path).read_text(encoding="utf-8"))
+    assert arch is not None and not findings, findings
+    prd, digest = arch["prd"], arch_schema.content_digest(arch)
+    _write_json(root / arch_snapshot.REGISTRY, {
+        "schema": arch_snapshot.REGISTRY_SCHEMA,
+        "archs": [{"arch_id": arch["arch_id"], "revision": arch["revision"], "arch_hash": digest, "prd": prd}],
+    })
+    candidate = root / "drawings/DRW-9902.md"
+    candidate.parent.mkdir()
+    scope = {"req_refs": ["REQ-01"], "ac_refs": ["AC-01"]}
+    block = {
+        "schema": "codist/drawing@7", "drawing_id": "DRW-9902", "revision": 1,
+        "title": "通道夹具", "milestone": "M1", "entry": "T01", "prd": prd, "scope": scope,
+        "tasks": [{"task_id": "T01", "depends_on": [], "traces": {"prd": prd, **scope}}],
+        "architecture": {"arch": {"arch_id": arch["arch_id"], "revision": arch["revision"], "hash": digest},
+                         "entrypoints": [], "wiring": []},
+    }
+    candidate.write_text(f"# DRW-9902\n\n```codist-drawing\n{json.dumps(block, indent=2)}\n```\n", encoding="utf-8")
+    return candidate
+
+
+def _document_failures(root: Path) -> set[Path]:
+    return set((root / "reviews/attempts").glob("*.fail.json"))
 
 
 def _reuse(root: Path, type_value: str = "drawing") -> dict:
@@ -135,6 +178,21 @@ def _reset_ledger(root: Path) -> None:
 
 
 class _TempFixture(unittest.TestCase):
+    def assert_fake_document_refused(self, result, failure, root, candidate, kind, *, at=SEED_AT):
+        code, output, error = result
+        self.assertEqual(code, 2, (output, error))
+        self.assertIn("E_FIELD_MISSING: /shards/1:", error)
+        findings = json.loads(output)
+        self.assertEqual((findings[0]["code"], findings[0]["path"]), ("E_FIELD_MISSING", "/shards/1"))
+        self.assertIn("readonly_policy_unverified", findings[0]["message"])
+        record = json.loads(failure.read_bytes())
+        self.assertEqual((record["type"], record["verdict"], record["at"]), (kind, "fail", at))
+        self.assertEqual(record["artifact"]["path"], candidate.relative_to(root).as_posix())
+        self.assertEqual(record["artifact"]["sha256"], hashlib.sha256(candidate.read_bytes()).hexdigest())
+        self.assertIsNone(record["attempt"])
+        self.assertIs(record["reviewer"]["independence_declared"], False)
+        self.assertEqual(record["findings"], findings)
+
     def isolated_agents(self, root: Path, groups: dict | list) -> Path:
         self.enterContext(mock.patch.dict(os.environ, {"CODIST_HOME": str(root / "isolated-home")}))
         config = agents_config.project_path(root)
@@ -286,6 +344,7 @@ class Channel(_TempFixture):
         config = json.loads((root / review_channel.CONFIG_NAME).read_text(encoding="utf-8"))
         config["channels"][1]["probe"]["ok"] = True
         _write_json(root / review_channel.CONFIG_NAME, config)
+        self.isolated_agents(root, {"drawing": [_agent_group("fake-1"), _agent_group("fake-2", 2)]})
 
         result = _probe(root)
         self.assertTrue(result["ok"], result)
@@ -296,14 +355,12 @@ class Channel(_TempFixture):
         self.assertEqual(payload["prompt_sha256"], hashlib.sha256(PROMPT.read_bytes()).hexdigest())
 
         before_reports = set(_reports(root))
-        code, _out, err = _call([
-            "run", "--type", "drawing", "--artifact", _artifact_arg(),
-            "--root", str(root),
-        ])
-        self.assertEqual(code, 0, err)
-        reports = sorted(set(_reports(root)) - before_reports)
-        self.assertEqual(len(reports), 1, reports)
-        channel = _report_channel(reports[0])
+        candidate = _document_candidate(root, "drawing")
+        refusal = _call_document(root, "drawing", candidate)
+        self.assertEqual(set(_reports(root)), before_reports)
+        failed, = _document_failures(root)
+        self.assert_fake_document_refused(refusal, failed, root, candidate, "drawing")
+        channel = _report_channel(failed)
         self.assertEqual(channel["probe"]["actual_group"]["name"], "c2")
         self.assertEqual(
             channel["probe"]["prompt_sha256"],
@@ -311,7 +368,6 @@ class Channel(_TempFixture):
         )
         for field in ("config_sha256", "probe_sha256"):
             self.assertEqual(channel["probe"][field], payload[field])
-        self.assertEqual(channel["reuse"], {"type": "drawing"})
 
     def test_c4_probe_before_request(self) -> None:
         """AC-28/c4：探针成功之前不发起评审（失败时没有报告、没有 review.requested）。"""
@@ -334,14 +390,14 @@ class Channel(_TempFixture):
         self.assertEqual(len(first["payload"]["attempts"]), 1)
 
         ok_root = self.copy_fixture("ok")
+        self.isolated_agents(ok_root, {"drawing": [_agent_group("fake-1"), _agent_group("fake-2", 2)]})
         before_reports = set(_reports(ok_root))
-        code, _out, err = _call([
-            "run", "--type", "drawing", "--artifact", _artifact_arg(),
-            "--root", str(ok_root),
-        ])
-        self.assertEqual(code, 0, err)
-        new_reports = sorted(set(_reports(ok_root)) - before_reports)
-        self.assertEqual(len(new_reports), 1, new_reports)
+        candidate = _document_candidate(ok_root, "drawing")
+        refusal = _call_document(ok_root, "drawing", candidate)
+        self.assertEqual(set(_reports(ok_root)), before_reports)
+        failed, = _document_failures(ok_root)
+        self.assert_fake_document_refused(refusal, failed, ok_root, candidate, "drawing")
+        self.assertEqual(_report_channel(failed)["probe"]["actual_group"]["name"], "c1")
         self.assertEqual(
             [event["type"] for event in Ledger(ok_root).verified_events()],
             ["note.recorded"],
@@ -551,8 +607,9 @@ class Reuse(_TempFixture):
                 config = root / review_channel.CONFIG_NAME
                 if not legacy:
                     config.unlink()
-                self.isolated_agents(root, {"prd": [_agent_group("agents-prd")]})
+                self.isolated_agents(root, {"prd": [_agent_group("fake-1" if legacy else "agents-prd")]})
                 reuse = root / review_channel.REUSE_NAME
+                candidate = _document_candidate(root, "prd")
                 declaration = json.loads(reuse.read_bytes())
                 declaration["declarations"]["prd"] = {"config_sha256": "0" * 64, "probe_sha256": "1" * 64}
                 for drift in (False, True):
@@ -567,26 +624,19 @@ class Reuse(_TempFixture):
                         self.assertTrue(neutral["ok"], neutral)
                         self.assertEqual(neutral["payload"], {"type": "prd"})
                         before = set(_reports(root))
+                        previous_failures = _document_failures(root)
                         artifact = (ROOT / PRD_ARTIFACT).read_bytes()
+                        at = "2026-11-14T10:01:00+08:00" if drift else SEED_AT
                         with mock.patch.object(review_channel, "TRANSPORT", return_value={"ok": True}) as transport:
-                            exit_code, _out, err = _call([
-                                "run", "--type", "prd", "--artifact", PRD_ARTIFACT, "--root", str(root),
-                                "--at", "2026-11-14T10:01:00+08:00" if drift else SEED_AT,
-                            ])
-                        self.assertEqual(exit_code, 0, err)
+                            refusal = _call_document(root, "prd", candidate, at=at)
                         transport.assert_called_once()
-                        report_path, = set(_reports(root)) - before
-                        report = json.loads(report_path.read_bytes())
-                        self.assertEqual((report["schema"], report["type"]), (review_schema.SCHEMA, "prd"))
-                        self.assertIs(report["reviewer"]["independence_declared"], False)
-                        self.assertEqual(report["input"]["artifact"]["path"], PRD_ARTIFACT)
-                        self.assertEqual(report["input"]["artifact"]["sha256"], hashlib.sha256(artifact).hexdigest())
+                        self.assertEqual(set(_reports(root)), before)
+                        self.assertEqual(candidate.read_bytes(), artifact)
                         self.assertEqual((ROOT / PRD_ARTIFACT).read_bytes(), artifact)
-                        channel = report["rubric"]["run_channel"]
-                        self.assertEqual(channel["reuse"], neutral["payload"])
-                        self.assertEqual(channel["probe"]["actual_group"]["model"], "fake-1" if legacy else "agents-prd")
-                        self.assertEqual(report["input"]["materials"]["channel"],
-                                         hashlib.sha256(review_schema.canonical_bytes(channel)).hexdigest())
+                        failed, = _document_failures(root) - previous_failures
+                        self.assert_fake_document_refused(refusal, failed, root, candidate, "prd", at=at)
+                        self.assertEqual(_report_channel(failed)["probe"]["actual_group"]["model"],
+                                         "fake-1" if legacy else "agents-prd")
 
     def test_c3_code_review_reuses_config(self) -> None:
         """AC-28/c3：代码评审复用制品评审的同一份配置与探针摘要；漂移即拒。"""
@@ -655,10 +705,22 @@ class Reuse(_TempFixture):
         adapter = FakeAdapter(baseline_answer())
         for type_value in ("code", "drawing"):
             before = set(_reports(root))
+            if type_value == "drawing":
+                candidate = _document_candidate(root, "drawing")
+                config = agents_config.project_path(root)
+                code_groups = json.loads(config.read_bytes())["review"]
+                _write_json(config, {"review": {"code": code_groups, "drawing": code_groups}})
+                with mock.patch.object(channel_adapter, "_default", adapter):
+                    refusal = _call_document(root, "drawing", candidate)
+                self.assertEqual(set(_reports(root)), before)
+                failed, = _document_failures(root)
+                self.assert_fake_document_refused(refusal, failed, root, candidate, "drawing")
+                reports[type_value] = (failed, _report_channel(failed))
+                continue
             with mock.patch.object(channel_adapter, "_default", adapter):
                 code, _out, err = _call([
                     "run", "--type", type_value, "--artifact",
-                    _code_artifact_arg(root) if type_value == "code" else _artifact_arg(),
+                    _code_artifact_arg(root),
                     "--root", str(root),
                 ])
             self.assertEqual(code, 0, err)
@@ -679,7 +741,6 @@ class Reuse(_TempFixture):
                 self.assertEqual(left[key], right[key])
         self.assertIs(code_report["reuse"]["shared"], True)
         self.assertIs(code_report["reuse"]["dedicated_config"], False)
-        self.assertEqual(drawing_report["reuse"], {"type": "drawing"})
         self.assertEqual(len(adapter.calls), 1)
         (root / "arch" / "discipline.json").unlink()
         with mock.patch.object(channel_adapter, "_default", adapter):

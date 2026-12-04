@@ -40,7 +40,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import review_checks, review_placeholder, review_schema
+from . import agents_config, channel_adapter, doc_review, review_channel, review_checks, review_inputs, review_lenses, review_model, review_placeholder, review_schema
 
 #: ``path`` 未给时，各 kind 的默认工作稿（仍要求落在项目根内、读得到字节）。
 _DEFAULT_PATH = {
@@ -49,6 +49,48 @@ _DEFAULT_PATH = {
     "drawing": "drawings/{id}.md",
     "milestones": "docs/MILESTONES.draft.md",
 }
+
+def document_run(args, root, raw, channel, path_for):
+    """Build and execute a candidate review. The CLI owns all publication."""
+    if review_channel.legacy_config_present(root):
+        legacy, _, error = review_channel._read_json(root / review_channel.CONFIG_NAME)
+        if error:
+            return {}, [review_schema.finding(error[0], "/channel/reuse", error[1])], {}, {}
+        if problems := review_channel.config_findings(legacy):
+            refusal = review_channel._findings_refusal(problems)
+            return {}, [review_schema.finding(refusal["code"], "/channel/reuse", refusal["message"])], {}, {}
+    path = Path(args.artifact).absolute()
+    relative = path.relative_to(root).as_posix() if path.is_relative_to(root) else ""
+    if not relative or path_for(root, relative).resolve() != path:
+        inputs = {"ok": False, "findings": [review_schema.finding("E_CAPABILITY", "/artifact", "文档候选须位于项目根内")]}
+    else:
+        loader = review_inputs.prior_document_loader(root)
+        inputs = review_checks.document_receipt_inputs(root, args.type, relative, raw,
+                                                      prior_loader=loader)
+    at = args.at or review_schema.AT_UNSPECIFIED
+    if inputs["ok"] and not review_schema.is_offset_time(at):
+        inputs = {**inputs, "ok": False, "findings": [review_schema.finding("E_FIELD_MISSING", "/at", "文档评审需要带时区的 --at")]}
+    resolved = review_inputs.resolve_document_policy(review_model._events(root), inputs.get("artifact") or {}, args.at)
+    config = agents_config.resolve(root, include_legacy=False)
+    groups = config.review[args.type]
+    if inputs["ok"] and not review_channel.legacy_config_present(root) and channel["probe"].get("config_sha256") != config.config_digest:
+        inputs = {**inputs, "ok": False, "findings": [review_schema.finding("E_REVIEW_RECORD_STALE", "/channel", "探针后通道配置发生变化")]}
+    try:
+        result = doc_review.run_document_review(inputs, raw, groups, channel["probe"],
+                                               execute=review_inputs.execute_document, request=channel_adapter.ExecRequest,
+                                               author_channel=resolved.author, at=at)
+    except review_lenses.LensError as exc:
+        result = doc_review._early_input_failure([review_schema.finding("E_FIELD_MISSING", exc.path, exc.detail)], at)
+    problems = list(result.findings)
+    if not problems and (not result.ok or not result.report["reviewer"]["independence_declared"]):
+        problems = [review_schema.finding(result.code or "E_REVIEW_RECORD_STALE", "/reviewer", result.report["brief"])]
+    if not problems:
+        try:
+            if path_for(root, relative).read_bytes() != raw:
+                problems = [review_schema.finding("E_REVIEW_RECORD_STALE", "/artifact", "评审执行期间候选字节发生变化")]
+        except (OSError, review_lenses.LensError) as exc:
+            problems = [review_schema.finding("E_REVIEW_RECORD_STALE", "/artifact", f"评审执行后候选不可复读：{exc}")]
+    return result.report, problems, result.files, review_inputs.document_failures(result, channel, problems, schema=doc_review.FAILURE_SCHEMA)
 
 
 class GateInputsUnreadable(Exception):
@@ -165,6 +207,8 @@ def gate(
     if not (
         isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA
     ):
+        if problems := review_checks.document_policy_findings(root, kind, now):
+            return problems
         return _legacy(
             root, kind=kind, artifact_id=artifact_id, revision=revision,
             digest=digest, legacy_fix=legacy_fix,

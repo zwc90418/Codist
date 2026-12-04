@@ -11,15 +11,13 @@
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
 
-from codist import doctor, review, review_model
+from codist import doctor, review_model
 from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
 
@@ -229,19 +227,14 @@ class TargetRevisionFromDeclaration(unittest.TestCase):
         self.assertEqual(machine["revision_source"], "declared")
         self.assertEqual(machine["mode"], "baseline")
 
-        # 报告 input.artifact.rev 必须写这次实际定位到的 1；_run_report 是唯一写入口。
-        args = argparse.Namespace(
-            root=str(root), type="drawing", artifact=artifact, at=None,
-        )
-        previous = Path.cwd()
-        os.chdir(root)
-        try:
-            document, _problems, _raw = review._run_report(
-                args, review.artifact_digest(artifact), {"probe": "fixture"},
-            )
-        finally:
-            os.chdir(previous)
-        self.assertEqual(document["input"]["artifact"]["rev"], 1)
+        from codist import drawing_parse
+        block, problems = drawing_parse.parse_document((root / artifact).read_text(encoding="utf-8"))
+        self.assertFalse(problems)
+        candidate = review_model.candidate_axes(root, "drawing", artifact, block=block)
+        # 已注册且字节未变的 rev1 仍是首版，没有更早的版本可作 delta 前驱，故保持 baseline。
+        self.assertEqual(candidate["revision"], 1)
+        self.assertEqual(candidate["revision_source"], "declared")
+        self.assertEqual(candidate["mode"], "baseline")
 
 
 class DeclarationPerKind(unittest.TestCase):
