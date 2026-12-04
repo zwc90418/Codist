@@ -16,6 +16,7 @@ from codist.drawing_schema import drawing_hash
 from codist.grant import GrantCli
 from codist.ledger_store import Ledger
 from tests import change_support as cs
+from tests.registration_support import fixture_append
 
 T0 = datetime.fromisoformat("2026-12-01T10:00:00+08:00")
 EXPIRY = (T0 + timedelta(days=7)).isoformat()
@@ -129,7 +130,7 @@ class Waiver(unittest.TestCase):
         phash = prd_hash(prd_block)
         (self.root / "prd").mkdir(parents=True, exist_ok=True)
         (self.root / "prd/PRD-0001.md").write_text("# PRD-0001\n\n```codist-prd\n" + json.dumps(prd_block, ensure_ascii=False, indent=2) + "\n```\n", encoding="utf-8")
-        self.ledger.append("prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": 1},
+        fixture_append(self.ledger, "prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": 1},
             {"prd_id": "PRD-0001", "revision": 1, "prd_hash": phash, "digest": prd_block["confirmation"]["digest"],
              "title": prd_block["title"], "req_count": 1, "ac_count": 1, "confirmed_by": "operator", "confirmed_at": T0.isoformat()}, at=self._tick())
         return prd_block, phash
@@ -138,7 +139,7 @@ class Waiver(unittest.TestCase):
         block = _finalize_block(block)
         if write_md: self._write_drawing_md(block)
         dhash, art_bytes = drawing_hash(block), canonical_bytes(block)
-        self.ledger.append("drawing.validated", VALIDATOR, {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
+        fixture_append(self.ledger, "drawing.validated", VALIDATOR, {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
             {"drawing_id": block["drawing_id"], "revision": block["revision"], "drawing_hash": dhash, "json_hash": sha256_hex(art_bytes),
              "prd": block["prd"], "task_ids": [t["task_id"] for t in block["tasks"]], "milestone": block["milestone"]}, at=self._tick())
         if accept_task:

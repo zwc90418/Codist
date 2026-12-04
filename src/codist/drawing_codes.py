@@ -1,13 +1,7 @@
 """图纸校验码闭集与 finding 构造。
 
-码表见 ``docs/DRAWING-CODES.md`` §8；闭集的意义与 ``codes.py`` 相同：
-校验器不许临时发明分类，新增码必须先改契约文档（R4、R6）。
-
-``E_`` 是 block 码，``W_`` 是 warning 码（只提醒，不单独改变拒绝/放行口径；
-CLI 只对 block findings 退 2，只有 warning 时退 0）。每个码都必须带可执行的
-``fix``——点名加哪个字段、删哪条边、改成什么形状。
-``tests/test_drawing_codes_have_fix.py`` 按 block / warning 两张表强制每个码都有
-fix 且都在契约文档里。
+新增码必须同步 ``docs/DRAWING-CODES.md`` 并带可执行的 ``fix``（R4、R6）。
+``E_`` 是阻断码，CLI 退出 2；只有 ``W_`` 告警时退出 0。
 """
 
 from __future__ import annotations
@@ -575,6 +569,7 @@ DRAWING_CODES: dict[str, Code] = {
         "转正为 existing 前禁止 arch register 与收口",
         severity="warn",
     ),
+    "W_ARCH_PRE_EFFECTIVE_FIXTURE": Code("仅在生效前的离线夹具使用 --no-placeholder", severity="warn"),
 }
 
 # 码表九组（存量 8.1–8.9 与 DRW-0002 的 8.10–8.15）；顺序即文档顺序。
@@ -657,7 +652,7 @@ _GROUPED_CODES: tuple[tuple[str, tuple[str, ...]], ...] = (
       "E_AC_CASE_UNPROVEN", "E_STEP_CASE_UNKNOWN")),
     ("8.23 M7B 搭便车解耦（REQ-156/157）",
      ("E_DEBT_DUE_BINDS_REV", "E_LEGACY_TASK_MODIFIED",
-      "W_ARCH_PLANNED_MATERIALIZED", "E_IMPACT_CONE_MISMATCH",
+      "W_ARCH_PLANNED_MATERIALIZED", "W_ARCH_PRE_EFFECTIVE_FIXTURE", "E_IMPACT_CONE_MISMATCH",
       "E_IMPACT_CONE_UNANSWERED", "E_ALIGNMENT_REQUIRED",
       "E_ALIGN_RETIRE_REQUIRED")),
 )
@@ -704,8 +699,6 @@ for _code in (
     "E_ARCH_LAYER_UNKNOWN",
 ):
     CODE_OWNERS[_code] = "A5"
-
-# OTHER_CODES 已迁至 codes.py（domain）；本模块在顶部再导出以保持既有导入面不变。
 
 
 def terminal_rows() -> dict[str, dict[str, str]]:

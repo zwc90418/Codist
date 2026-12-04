@@ -32,6 +32,7 @@ from codist import (
     supervisor_queue,
     supervisor_wake,
 )
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 NOW = datetime(2026, 11, 28, 14, 0, 0, tzinfo=SHANGHAI)
@@ -109,7 +110,7 @@ def _write_and_register_drawing(
     }
     if reason is not None:
         payload["reason"] = reason
-    store.append(
+    fixture_append(store,
         "drawing.validated",
         VALIDATOR_ACTOR,
         {"kind": "drawing", "id": drawing_id, "rev": revision},

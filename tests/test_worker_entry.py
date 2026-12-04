@@ -18,7 +18,9 @@ from codist.canonical import content_hash, prd_hash
 from codist.codes import WORKER_CODES
 from codist.drawing_arch_pin import arch_hash
 from codist.drawing_schema import drawing_hash
+from codist.ledger_core import REGISTRATION_EVENTS
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 AT = "2026-01-01T00:00:00Z"
 NOW = datetime.fromisoformat("2026-01-02T00:00:00Z")
@@ -70,8 +72,11 @@ class WorkerEntry(unittest.TestCase):
         return self.put(relative, f"Draft prose\n```{fence}\n{json.dumps(block)}\n```\n")
 
     def add(self, event, payload, object_kind, object_id, *, role="supervisor", rev=1):
-        return self.ledger.append(event, {"role": role, "id": "offline"},
-                                  {"kind": object_kind, "id": object_id, "rev": rev}, payload, at=AT)
+        actor = {"role": role, "id": "offline"}
+        obj = {"kind": object_kind, "id": object_id, "rev": rev}
+        if event in REGISTRATION_EVENTS:
+            return fixture_append(self.ledger, event, actor, obj, payload, at=AT)
+        return self.ledger.append(event, actor, obj, payload, at=AT)
 
     def register_prd(self):
         self.document(PRD_DOC, "codist-prd", self.prd)

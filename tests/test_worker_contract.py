@@ -32,7 +32,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from codist import channel_adapter, code_bundle, doctor, review, review_schema
+from codist.ledger_core import REGISTRATION_EVENTS
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
+from tests.registration_support import fixture_append
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "review"
@@ -869,7 +871,7 @@ def _register_activation_fixture(store, drawing_id, revision, at):
     registered = store.find_event("drawing.validated", **identity)
     if registered is not None:
         return registered
-    return store.append(
+    return fixture_append(store,
         "drawing.validated", {"role": "validator", "id": "T03-fixture"},
         {"kind": "drawing", "id": drawing_id},
         {**identity, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
@@ -3442,7 +3444,7 @@ class DryRun(unittest.TestCase):
 
         block, findings = parse_document_bytes(self.drawing.read_bytes())
         self.assertEqual(findings, [])
-        return self.store.append(
+        return fixture_append(self.store,
             "drawing.validated",
             {"role": "validator", "id": "dry-run-fixture"},
             {"kind": "drawing", "id": "DRW-9910"},
@@ -4305,8 +4307,11 @@ class L1BudgetContract(unittest.TestCase):
         store = Ledger(root)
 
         def add(ev_type: str, payload: dict, obj_kind: str, obj_id: str, *, role: str = "supervisor", rev: int = 1):
-            return store.append(ev_type, {"role": role, "id": "offline"},
-                                {"kind": obj_kind, "id": obj_id, "rev": rev}, payload, at=self.AT)
+            actor = {"role": role, "id": "offline"}
+            obj = {"kind": obj_kind, "id": obj_id, "rev": rev}
+            if ev_type in REGISTRATION_EVENTS:
+                return fixture_append(store, ev_type, actor, obj, payload, at=self.AT)
+            return store.append(ev_type, actor, obj, payload, at=self.AT)
 
         p_hash = prd_hash(prd)
         p_rev = prd["revision"]

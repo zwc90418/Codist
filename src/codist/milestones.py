@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import arch_impact, arch_snapshot, doc_facts, review_model
+from . import arch_impact, arch_snapshot, doc_facts, registration_transaction, review_model, supervisor_queue
 from .arch_schema import CONFIRM_BY
 from .canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from .ledger_store import Ledger, LedgerBusy, LedgerError
@@ -572,6 +572,7 @@ def _review_gate(
     path: str | Path | None = None,
     snapshot: bytes | str | None = None,
     now: str | None = None,
+    tx: registration_transaction._Transaction | None = None,
 ) -> list[dict[str, str]]:
     """REQ-100：本次 plan 必须有占位或评审记录（绑在计划内容上，不绑草案措辞）。
 
@@ -587,8 +588,7 @@ def _review_gate(
     from . import review_record_gate
 
     raw = snapshot.encode("utf-8") if isinstance(snapshot, str) else snapshot
-    return review_record_gate.gate(
-        root,
+    inputs = dict(
         kind="milestones",
         artifact_id=review_model.MILESTONES_ID,
         revision=revision,
@@ -597,10 +597,12 @@ def _review_gate(
         snapshot=raw,
         pins=_upstream_pins(block),
         scope=_review_scope(block),
-        now=now,
         legacy_fix="补占位 reviews/MILESTONES.rev<n>.placeholder.json 或本版本的"
                    "评审记录（见 docs/DRAWING-CODES.md §8.19）",
     )
+    if tx is not None:
+        return tx.verify_receipt(**inputs)
+    return review_record_gate.gate(root, **inputs, now=now)
 
 
 def _upstream_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
@@ -723,19 +725,20 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("file", nargs="?", default="docs/MILESTONES.draft.md")
     parser.add_argument("--root", default=".")
     parser.add_argument("--prd", default="", help="显式指定 PRD 路径（AC-29 的命令形态）")
-    parser.add_argument("--now", default="", help="影响面授权过期判定用的注入时钟")
+    parser.add_argument("--now", default=None, help="影响面授权判定用的带时区时点，早于锁内时点时按锁内时点判定")
     parser.add_argument("--json", action="store_true")
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, delegation: tuple[int, dict] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
     root = Path(args.root)
-    prd_block, requirements, prd_findings = _prd_context(root, args.prd)
+    if args.command != "confirm":
+        prd_block, requirements, prd_findings = _prd_context(root, args.prd)
 
     if args.command == "propose":
         if prd_findings:
@@ -751,11 +754,8 @@ def main(argv: list[str] | None = None) -> int:
     if not path.exists():
         print(f"E_INPUT: 找不到提案文件：{path}", file=sys.stderr)
         return 3
-    raw = path.read_bytes()
-    text = raw.decode("utf-8")
-    block, parse_findings = parse_document(text)
-    registering = args.command == "confirm"
     if args.command == "check":
+        block, parse_findings = parse_document(path.read_bytes().decode("utf-8"))
         # ``check`` 只读，但**必须读账本**：上游 pin 的权威在账本里（REQ-114 / AC-138 c5），
         # 账本读不到时按不可证拒，不回退到 Markdown 工作稿（fail-closed）。
         findings = parse_findings or check(
@@ -785,27 +785,39 @@ def main(argv: list[str] | None = None) -> int:
     try:
         ledger = Ledger(root)
         # 先拿锁再判：锁被占用时退 4（不是先判内容再抢锁），读账本失败退 2。
-        with ledger.locked():
+        with registration_transaction.begin(root, ledger) as tx:
             # 影响面门读的是**验证过**的事件（只验 seq 的读取面会让篡改抹掉生效点）。
-            events = ledger.verified_events()
+            events = tx.events
+            prd_block, requirements, prd_findings = _prd_context(root, args.prd)
+            revision = next_rev(events)
+            raw = path.read_bytes()
+            block, parse_findings = parse_document(raw.decode("utf-8"))
             # 先过读取面；账本读取与追加的拒绝都必须发生在写产物之前。
             findings = parse_findings or check(
                 block or {}, prd_block, requirements, registering=True
             ) + prd_findings
+            if not findings and delegation is not None:
+                findings = supervisor_queue.plan_confirmation_findings(*delegation, revision, events, tx.moment)
             if not findings:
                 # 上游 pin（REQ-114）：确认从账本读 pin，并与 ARCH 登记、工作稿三方核对。
                 findings = upstream_pin_findings(block or {}, prd_block, events)
             if not findings and isinstance(block, dict) and block.get("schema") == SCHEMA:
                 # 确认门（REQ-91 / REQ-100）：ARCH 已注册/已签字/hash 最新/无 hold，
                 # 且本次 plan 有占位或评审记录。
+                now_arg = args.now
+                gate_now = now_arg
+                if now_arg is not None:
+                    try:
+                        claimed = arch_impact.clock_arg(now_arg)
+                    except ValueError:
+                        pass  # 影响面门使用原始输入报告时钟错误。
+                    else:
+                        gate_now = max(claimed, tx.moment).isoformat()
                 findings, gate = arch_gate_report(
-                    block, root, events, now=args.now or None
+                    block, root, events, now=gate_now
                 )
-                if not findings:
-                    findings = _review_gate(
-                        root, block, next_rev(events),
-                        path=path, snapshot=raw, now=args.now or None,
-                    )
+            if not findings:
+                findings = _review_gate(root, block, revision, path=path, snapshot=raw, tx=tx)
             if findings:
                 if args.json:
                     print(json.dumps(findings, ensure_ascii=False, indent=2))
@@ -834,12 +846,12 @@ def main(argv: list[str] | None = None) -> int:
                     "mode": plan["scale_hint"].get("mode"),
                     "derived_count": plan["scale_hint"].get("derived_count"),
                 }
-            event = ledger.append(
+            event = tx.append(
                 "milestones.confirmed",
                 {"role": "validator", "id": "codist.milestones"},
-                {"kind": "milestone", "id": "PLAN", "rev": next_rev(events)},
+                {"kind": "milestone", "id": "PLAN", "rev": revision},
                 payload,
-                locked=True,
+                cause_seq=delegation[1]["seq"] if delegation is not None else None,
             )
             target = root / PLAN_PATH
             target.parent.mkdir(parents=True, exist_ok=True)

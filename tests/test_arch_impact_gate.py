@@ -11,6 +11,7 @@ from codist import arch_impact
 from codist.ledger_store import Ledger
 
 from tests import design_chain_support as support
+from tests.registration_support import fixture_append
 
 
 def codes(findings):
@@ -186,7 +187,7 @@ class UpgradedDrawingTest(unittest.TestCase):
         from codist.drawing_arch_pin import check_impact_gate
 
         block = self.block(revision=1)
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "drawing.validated", {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": "DRW-0001", "rev": 1},
             {

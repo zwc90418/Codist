@@ -104,16 +104,16 @@ def run_checks(
     now: str | None = None,
     today: date | None = None,
     parent_snapshot: Mapping[str, Any] | None = None,
+    require_review_record: bool = False,
+    receipt=None,
+    run_debt_day: date | None = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
     ``@3`` 起再跑严判层（REQ-62 交付物追溯、REQ-69 自证一致性）；``@2`` 及更早
     只读兼容（C-1）。``@4`` 再加引用校验（``referenced_drawings`` 是被引用图的
-    可读产物，``registry_entries`` 是 ``drawings/REGISTRY.json`` 的条目；后者为
-    ``None`` 时跳过“已注册”核对，表驱动测试用）。
-
-    ``as_if_version`` 只改版本门。``ledger_events`` 提供 REQ-74 的已校验事件，
-    ``None`` 表示没有可核验事件。
+    可读产物；``registry_entries=None`` 供测试跳过“已注册”核对）。
+    ``as_if_version`` 只改版本门；``ledger_events=None`` 表示无 REQ-74 已校验事件。
 
     ``@7`` 起再加六条静态规则（REQ-117…123）：步骤红绿意图、交付物生产索引、
     创建覆盖、技术选型子集、接线可达、触发器闭集。六条都只在 ``@7`` 生效，
@@ -123,7 +123,7 @@ def run_checks(
     ``W_WIRING_NEGATIVE_REUSED``）、每条 AC 的每个 case 必须被本任务某步点名
     （``E_AC_CASE_UNPROVEN`` / ``E_STEP_CASE_UNKNOWN``）。
     """
-    today = verdict_day(now, today)
+    today = run_debt_day if run_debt_day is not None else verdict_day(now, today)
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
     )
@@ -167,7 +167,7 @@ def run_checks(
     # REQ-98 / REQ-100：影响面 hold、评审占位、复验债务（只在生效点之后判）。
     check_impact_gate(
         block, findings, root=root, events=ledger_events, as_if_version=version,
-        now=now,
+        now=now, require_review_record=require_review_record, receipt=receipt,
     )
     if version is not None and version >= 3:
         trace_findings: list[dict[str, str]] = []

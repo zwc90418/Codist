@@ -48,6 +48,7 @@ from codist.drawing_schema import drawing_hash
 from tests import arch_support, change_support as cs
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.test_worker_contract import CODE_TASK, REUSE_CONFIG, _SubmissionFixture, _call
+from tests.registration_support import fixture_append
 
 FIXED_AT = "2026-12-01T12:00:00+08:00"
 FIXED_DAY = date(2026, 12, 1)
@@ -258,7 +259,7 @@ def _build_two_column_root(base: Path) -> tuple[Path, dict]:
     sup = {"role": "supervisor", "id": "fixture-sup"}
     val_actor = {"role": "validator", "id": "codist.drawing"}
     dhash = drawing_hash(block)
-    ledger.append("drawing.validated", val_actor, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {
+    fixture_append(ledger, "drawing.validated", val_actor, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {
         "drawing_id": "DRW-0001", "revision": 1, "drawing_hash": dhash, "json_hash": dhash,
         "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02", "T03"], "milestone": "M1",
     }, at=FIXED_AT)
@@ -365,7 +366,7 @@ class _CodeAcceptFixture(_SubmissionFixture):
         self.drawing_hash = drawing_hash(self.drawing_block)
         if self._register_drawing:
             _write_fence(self.root / "drawings" / f"{self.drawing_id}.md", "codist-drawing", self.drawing_block)
-            self.store.append(
+            fixture_append(self.store,
                 "drawing.validated", {"role": "validator", "id": "codist.drawing"},
                 {"kind": "drawing", "id": self.drawing_id, "rev": 1},
                 {"drawing_id": self.drawing_id, "revision": 1, "drawing_hash": self.drawing_hash,
@@ -1717,7 +1718,7 @@ class GateConsistency(unittest.TestCase):
                 "entries": [{"drawing_id": "DRW-0001", "revision": 2, "path": "drawings/DRW-0001.md", "drawing_hash": r2_hash}],
             })
             el = ledger_store.Ledger(e2e_root)
-            el.append("drawing.validated", {"role": "validator", "id": "codist.drawing"},
+            fixture_append(el, "drawing.validated", {"role": "validator", "id": "codist.drawing"},
                 {"kind": "drawing", "id": "DRW-0001", "rev": 2}, {
                     "drawing_id": "DRW-0001", "revision": 2, "drawing_hash": r2_hash, "json_hash": r2_hash,
                     "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02", "T03"], "milestone": "M1",
@@ -2078,7 +2079,7 @@ class GateConsistency(unittest.TestCase):
             shutil.rmtree(ledger_dir)
             ledger = ledger_store.Ledger(root)
             sup = {"role": "supervisor", "id": "fixture-sup"}
-            ledger.append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {
+            fixture_append(ledger, "drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {
                 "drawing_id": "DRW-0001", "revision": 1, "drawing_hash": dhash, "json_hash": dhash,
                 "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02", "T03", "T04"], "milestone": "M1",
             }, at=FIXED_AT)

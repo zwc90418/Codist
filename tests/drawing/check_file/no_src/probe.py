@@ -34,6 +34,7 @@ from codist import drawing, prd, prd_registry
 from codist.canonical import content_hash, prd_hash
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 ROOT = Path(__file__).resolve().parents[4]
 FIXTURE = ROOT / "tests" / "fixtures" / "audit" / "no-src"
@@ -102,7 +103,8 @@ def _register_prd(root: Path, prd_block: dict) -> str:
         "digest": content_digest,
         "at": FIXED_AT,
     })
-    Ledger(root).append(
+    fixture_append(
+        Ledger(root),
         "prd.registered",
         {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": PRD_ID, "rev": prd_block["revision"]},

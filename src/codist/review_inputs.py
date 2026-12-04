@@ -130,6 +130,11 @@ def resolve_document_policy(
     return DocumentReceiptPolicy(applies, required, required, need_exec, trusted_exec, author)
 
 
+def document_review_effective(events, *, kind: str, at: str | None) -> bool:
+    """Apply the ledger document policy to the candidate registration time."""
+    return resolve_document_policy(events, {"kind": kind}, at).required
+
+
 def _prior_registration_at(events, artifact):
     """Use the previous object's verified registration time for the cutover."""
     if not _host_artifact_shape(artifact):

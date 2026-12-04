@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from codist import closure, closure_debt as debt, drawing_schema, ledger_core, ledger_store, prd_registry
 from codist.canonical import prd_digest, prd_hash
+from tests.registration_support import fixture_append
 from tests.support import SAMPLE_MANUAL_POLICY, sample_block, sample_markdown
 
 REPO_ROOT, CLOSE, BEFORE = Path(__file__).resolve().parents[1], date(2026, 12, 2), date(2026, 11, 30)
@@ -92,7 +93,10 @@ class DebtClearance(unittest.TestCase):
                         "commit-tree", tree, "-m", message)
 
     def event(self, kind, role, obj, payload, **kwargs):
-        return self.ledger.append(kind, {"role": role, "id": f"offline-{role}"}, obj, payload, at=STAMP, **kwargs)
+        actor = {"role": role, "id": f"offline-{role}"}
+        if kind in ledger_core.REGISTRATION_EVENTS:
+            return fixture_append(self.ledger, kind, actor, obj, payload, at=STAMP, **kwargs)
+        return self.ledger.append(kind, actor, obj, payload, at=STAMP, **kwargs)
 
     def record_arch(self):
         self.event("arch.registered", "validator", {"kind": "arch", "id": "ARCH-0001", "rev": 12},

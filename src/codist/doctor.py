@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .dsh_bridge import _credential_state_text
-from . import arch_snapshot, host_selfcheck, worker_config, worker_runtime
+from . import arch_snapshot, host_selfcheck, review_record_gate, worker_config, worker_runtime
 from . import agents_config, arch_ratchet, channel_adapter, channel_probe, clock, drawing_archive, ledger_view, next as next_tool, next_model, ratchet_inputs
 from .drawing_schema import DRAWING_ID_PATTERN
 
@@ -71,8 +71,7 @@ def _effective_line_limit(ratchet, relative):
 
 
 def _temp_check(root):
-    path = channel_adapter.external_temp(root, reject_internal=True)
-    return f"{path}; writable directory outside {root}"
+    return f"{channel_adapter.external_temp(root, reject_internal=True)}; writable directory outside {root}"
 
 
 def _git_marker(path):
@@ -348,6 +347,7 @@ def preflight(root, mode, *, now=None) -> dict:
     record("wake-packet", wake, "From the project root, process the wake and archive it: Move-Item -LiteralPath 'run/supervisor/wake_packet.json' -Destination ('run/supervisor/wake_packet.handled-' + (Get-Date -Format yyyyMMddTHHmmss) + '.json')")
     record("drawing-pin", lambda: _drawing_check(root, active_drawing()[0], visible), "Ask the supervisor to verify the drawing registrations and active pin in the ledger")
     record("future-event", future, "Synchronize the system clock; wait until the listed events are within tolerance or escalate invalid timestamps to the supervisor")
+    record("arch-fixture-option", lambda: review_record_gate.check_arch_fixture_commands(root, visible, moment.isoformat()), "Check repository command sources and Git availability")
     record("write-set-margin", write_set, "Reduce over-limit files or ask the supervisor for a ratchet baseline update with a complete approval")
     return {"mode": mode, "ok": all(check["ok"] for check in checks), "line_limit": limit, "checks": checks}
 

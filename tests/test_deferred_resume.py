@@ -12,6 +12,7 @@ from codist import ledger_view, plan_model
 from codist.drawing_schema import drawing_hash
 from codist.ledger_core import PayloadSchemaError
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 
 AT = "2026-01-01T00:00:00Z"
@@ -47,7 +48,8 @@ class DeferredResume(unittest.TestCase):
         }
         if include_milestone:
             registration["milestone"] = milestone
-        self.append("drawing.validated", registration, obj=obj, role="validator")
+        fixture_append(self.store, "drawing.validated", {"role": "validator", "id": "offline"},
+                       obj, registration, at=AT)
         archive = self.root / "drawings" / "archive"
         archive.mkdir(parents=True, exist_ok=True)
         fence = chr(96) * 3

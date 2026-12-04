@@ -34,6 +34,7 @@ from codist.ledger_store import Ledger
 from tests import arch_support
 from tests.drawing_support import drawing_markdown, minimal_drawing
 from tests.support import ROOT, codes_of, sample_block, sample_markdown
+from tests.registration_support import fixture_append
 
 
 REAL_ARCH = arch_support.load_arch(ROOT / "arch" / "ARCH-0001.md")
@@ -219,7 +220,7 @@ class PinGateTest(_PinRoot):
         arch_support.install(self.root, REAL_ARCH)
         # 账本封套现在直接拒这种事件（ledger_core.validate_payload）……
         with self.assertRaises(LedgerError):
-            Ledger(self.root).append(
+            fixture_append(Ledger(self.root),
                 "arch.registered",
                 {"role": "validator", "id": "codist.arch"},
                 {"kind": "arch", "id": REAL_ARCH["arch_id"], "rev": REAL_REVISION},

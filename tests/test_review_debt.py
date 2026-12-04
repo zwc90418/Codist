@@ -16,6 +16,7 @@ from tests.support import (
     EXPECTED_DEBT_TOTAL,
     ROOT,
 )
+from tests.registration_support import fixture_append
 
 
 def codes(findings):
@@ -129,7 +130,7 @@ class DebtShapeTest(unittest.TestCase):
         """图纸升版后，旧 revision 的债务条目仍然成立（只看当前正文会误判成未知）。"""
         from codist.ledger_store import Ledger
 
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "drawing.validated", {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": "DRW-0001", "rev": 1},
             {
@@ -139,7 +140,7 @@ class DebtShapeTest(unittest.TestCase):
                 "task_ids": [],
             },
         )
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "arch.registered", {"role": "validator", "id": "codist.arch"},
             {"kind": "arch", "id": "ARCH-0001", "rev": 1},
             {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": "f" * 64},

@@ -24,6 +24,7 @@ from codist.bootstrap import init_skeleton
 from codist.canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 AT_BASE = "2026-01-01T00:00:0{sec}Z"
 NOW = datetime.fromisoformat("2026-01-02T00:00:00Z")
@@ -65,10 +66,10 @@ class LedgerQuery(unittest.TestCase):
 
     def _add(self, event_type: str, payload: dict, *, obj: dict, role: str = "supervisor",
              at: str | None = None, cause_seq: int | None = None) -> dict:
-        return self.store.append(
-            event_type, {"role": role, "id": "offline"}, obj, payload,
-            at=at or self._next_at(), cause_seq=cause_seq,
-        )
+        actor, at = {"role": role, "id": "offline"}, at or self._next_at()
+        if event_type in ledger_core.REGISTRATION_EVENTS:
+            return fixture_append(self.store, event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
+        return self.store.append(event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
 
     def _write_archive(self, relative: str, body: str) -> str:
         path = self.root / relative
@@ -643,10 +644,10 @@ class LedgerQuery(unittest.TestCase):
 
         def add(event_type: str, payload: dict, *, obj: dict, role: str = "supervisor",
                 at: str | None = None, cause_seq: int | None = None) -> dict:
-            return store.append(
-                event_type, {"role": role, "id": "offline"}, obj, payload,
-                at=at or next_at(), cause_seq=cause_seq,
-            )
+            actor, at = {"role": role, "id": "offline"}, at or next_at()
+            if event_type in ledger_core.REGISTRATION_EVENTS:
+                return fixture_append(store, event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
+            return store.append(event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
 
         fence = chr(96) * 3
         # 1. PRD + registry

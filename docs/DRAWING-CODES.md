@@ -72,6 +72,7 @@
 | `E_ARCH_MODULE_UNKNOWN` | 8.5 架构 | 把 architecture.modules[].id 改成 ARCH 里存在的模块 id，或先在 ARCH 里登记该模块 | A5 |
 | `E_ARCH_LAYER_UNKNOWN` | 8.5 架构 | 把 layers[].id / modules[].layer 改成 ARCH 六层闭集 domain/service/io/cli/adapter/agent 里的层 | A5 |
 | `E_ARCH_MODE` | 8.5 架构 | 声明 standard 或 minimal | C4 |
+| `E_ARCH_BLOCK_JSON` | 8.5 架构 | 将 ARCH 文件保存为 UTF-8，修正机器块为合法 JSON 对象 | C4 |
 | `E_ARCH_MINIMAL_LIMIT` | 8.5 架构 | minimal 最多三个组件、单部署、无并发；否则选 standard | C4 |
 | `E_ARCH_MINIMAL_WAIVER` | 8.5 架构 | 填写 minimal 豁免与非空理由 | C4 |
 | `E_ARCH_BOUNDARY_MISSING` | 8.5 架构 | 为组件补一条边界反例 | C4 |
@@ -389,6 +390,7 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_PLACEHOLDER_SHAPE` | 8.19 设计链（M4.2） | 按 placeholder@1 重写占位：artifact{kind,id,rev,hash}、reason、target_milestone、固定模板 prompt、created_by、at | M4.2（A2） |
 | `E_PLACEHOLDER_CREATOR` | 8.19 设计链（M4.2） | created_by 只能是 "operator" 或 "supervisor" | M4.2（A2） |
 | `E_REVIEW_RECORD_STALE` | 8.19 设计链（M4.2） | 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位 | M4.2（A2） |
+| `E_REVIEW_RECORD_MISSING` | 评审报告 | 生效后不支持关闭收据门；移除 --no-placeholder，补齐本版文档评审收据后重试 | T04 |
 | `E_REVIEW_DEBT_SHAPE` | 8.19 设计链（M4.2） | 按 codist/review-debt@1 修：items[] 每条带 artifact/status/owner/due/target_milestone/reason | M4.2（A2） |
 | `E_REVIEW_DEBT_UNKNOWN` | 8.19 设计链（M4.2） | 债务条目指向的制品不存在：改成真实已注册的 (kind,id,rev) | M4.2（A2） |
 | `E_REVIEW_DEBT_COVERAGE` | 8.19 设计链（M4.2） | 清账前不许删条目：每张已注册图、至少一条 PRD 与 ARCH 都要在债务清单里 | M4.2（A2） |
@@ -514,6 +516,7 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
 | `E_DEBT_DUE_BINDS_REV` | 8.23 M7B 搭便车解耦（REQ-156/157） | 三张 ARCH 侧例外表（layers-allowlist / clock-allowlist / ratchet 行内 due）不得再写整数 arch_rev：改用双锚 M<N>[A-Z]?@YYYY-MM-DD（如 M8@2026-12-31 或 M7B@2026-12-31） | DRW-0022/T01 |
 | `E_LEGACY_TASK_MODIFIED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 声明了 legacy_schema 的历史任务在去掉该字段后必须与父快照同名任务逐字节一致；已改动的任务请删掉 legacy_schema 并按 codist/drawing@7 补齐字段，或恢复原样 | DRW-0022/T01 |
 | `W_ARCH_PLANNED_MATERIALIZED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口 | DRW-0022/T01 |
+| `W_ARCH_PRE_EFFECTIVE_FIXTURE` | 8.23 M7B 搭便车解耦（REQ-156/157） | 仅在生效前的离线夹具使用 --no-placeholder | DRW-0022/T01 |
 | `E_IMPACT_CONE_MISMATCH` | 8.23 M7B 搭便车解耦（REQ-156/157） | 按 impact@2 的 cone.inputs[] 重算 cone.sha256；清单里每个 pin 必须有对应注册事件，篡改或漏钉都重写记录，不要手改哈希 | DRW-0022/T01 |
 | `E_IMPACT_CONE_UNANSWERED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 把 second_order 里每个契约破坏逐项写进 three_defenses.contract_break 并补可复核证据路径；答不全即拒 | DRW-0022/T01 |
 | `E_ALIGNMENT_REQUIRED` | 8.23 M7B 搭便车解耦（REQ-156/157） | 先落对齐记录：kind:align 的修订/新图必须认领被改 REQ，并写 retires[] 与新增 AC 的验证 | DRW-0022/T01 |

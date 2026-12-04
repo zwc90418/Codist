@@ -20,6 +20,7 @@ from codist.drawing_graph import check_graph
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
 from tests import change_support
+from tests.registration_support import fixture_append
 
 PRD = {"requirements": [{"req_id": "REQ-1", "statement": "甲", "acceptance": ["AC-1"]},
                         {"req_id": "REQ-2", "statement": "乙", "acceptance": ["AC-2"]}]}
@@ -237,7 +238,7 @@ class ScaffoldTest(unittest.TestCase):
             }
             change_support.write_json(plan_path, plan)
             ledger = Ledger(root)
-            ledger.append(
+            fixture_append(ledger,
                 "milestones.confirmed",
                 {"role": "validator", "id": "codist.milestones"},
                 {"kind": "milestone", "id": "PLAN", "rev": 1},

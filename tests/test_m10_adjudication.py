@@ -26,6 +26,7 @@ from codist.grant import GrantCli
 from codist.ledger_store import Ledger
 from tests import change_support as cs
 from tests.support import sample_block, sample_markdown
+from tests.registration_support import fixture_append
 
 T0 = datetime.fromisoformat("2026-12-01T10:00:00+08:00")
 EXPIRY = (T0 + timedelta(days=7)).isoformat()
@@ -159,6 +160,7 @@ class Adjudication(unittest.TestCase):
             task["prerequisite"] = [f"prd_registered({cs.PRD_ID},{prd_block['revision']})", "milestone_confirmed(M1)"]
         cs.resign(block)
         md_path = cs.write_candidate(self.root, block)
+        self._write_file("tests/__init__.py", "")
         self._write_file("tests/test_demo.py", "import unittest\nclass Demo(unittest.TestCase):\n    def test_ok(self): self.assertTrue(True)\n")
         self._write_file("codist/__init__.py", "")
         self._write_file("codist/demo.py", "if __name__ == '__main__': raise SystemExit(0)\n")
@@ -181,7 +183,7 @@ class Adjudication(unittest.TestCase):
 
     def _seed_debt_cli_tables(self, review_key: str, debt_row: dict[str, Any], adj_seq: int, proof_ref: dict[str, str]) -> None:
         """在同一 root 补齐 closure_debt.main 所需的全套冻结原表与单笔处置索引（复用同一账本与裁决事件）。"""
-        self.ledger.append("arch.registered", {"role": "validator", "id": "codist.arch"},
+        fixture_append(self.ledger, "arch.registered", {"role": "validator", "id": "codist.arch"},
                            {"kind": "arch", "id": "ARCH-0001", "rev": 12},
                            {"arch_id": "ARCH-0001", "revision": 12, "arch_hash": "1" * 64}, at=self._tick())
         prd0 = sample_block()

@@ -26,6 +26,7 @@ from codist import (  # noqa: E402
     review_checks,
     slice_digest,
 )
+from tests.registration_support import fixture_append
 
 
 def _sample_glossary_entry(term: str, definition: str) -> dict[str, Any]:
@@ -258,7 +259,7 @@ def _write_drawing_registry(root: Path, entries: list[dict[str, Any]]) -> None:
 
 
 def _append_event(ledger: ledger_store.Ledger, ev_type: str, obj: dict[str, Any], payload: dict[str, Any]) -> None:
-    ledger.append(ev_type, {"role": "validator", "id": "test"}, obj, payload)
+    fixture_append(ledger, ev_type, {"role": "validator", "id": "test"}, obj, payload)
 
 
 def _seed_prd_and_arch_repo(

@@ -71,6 +71,7 @@ from tests.test_arch_models_declared import case as arch_case
 from tests.test_arch_register import arch_events, write_arch
 from tests.test_arch_v4_gates import cli as arch_cli, put
 from tests.test_milestone_close import build_root as build_closure_root
+from tests.registration_support import fixture_append
 
 #: M7B T1 迁移前的冻结校验摘要与计数（P2-3：删任何一个旧码必红）。
 T1_NEW_CODES = frozenset({
@@ -127,6 +128,13 @@ M9_SUPERVISOR_CODES = frozenset({
 M9_PRE_DOCUMENTED_CODES = frozenset({"E_DEPENDS_CYCLE"})
 M10_TEST_ISOLATION_CODES = frozenset({"E_TEST_ISOLATION"})
 M10_CONFIG_CODES = frozenset({"E_CONFIG"})
+B9_OTHER_ADDITIONS = frozenset({"E_ARCH_BLOCK_JSON", "E_REVIEW_RECORD_MISSING"})
+B9_NEW_CODES = B9_OTHER_ADDITIONS | {"W_ARCH_PRE_EFFECTIVE_FIXTURE"}
+REVIEW_RECORD_MISSING_ROW = {
+    "group": "评审报告",
+    "owner": "T04",
+    "fix": "生效后不支持关闭收据门；移除 --no-placeholder，补齐本版文档评审收据后重试",
+}
 
 
 def _codes(rows: list[dict[str, str]]) -> set[str]:
@@ -171,7 +179,7 @@ def _register_arch_snapshot(root: Path, block: dict) -> Path:
     }
     if (confirmation := arch_schema.confirmation_of(block)) is not None:
         payload["confirmation"] = confirmation
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "arch.registered",
         {"role": "validator", "id": "codist.arch"},
         {"kind": "arch", "id": arch_id, "rev": revision},
@@ -240,7 +248,7 @@ def _seed_legacy_drawing(
         amend_support.write_block(root, block, name=f"archive/{drawing_id}.rev1.md")
     drawing_registry.write_artifact(root, block)
     artifact = drawing_registry.artifact_bytes(block)
-    event = Ledger(root).append(
+    event = fixture_append(Ledger(root),
         "drawing.validated",
         {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": block["drawing_id"], "rev": 1},
@@ -785,7 +793,7 @@ class LegacyAndPlanned(unittest.TestCase):
             from codist.canonical import prd_digest, prd_hash
             p_hash = prd_hash(prd_block)
             p_digest = prd_digest(prd_block["requirements"], prd_block["acceptance"])
-            Ledger(root).append(
+            fixture_append(Ledger(root),
                 "prd.registered",
                 {"role": "validator", "id": "codist.prd"},
                 {"kind": "prd", "id": prd_block["prd_id"], "rev": prd_block["revision"]},
@@ -876,11 +884,12 @@ class LegacyAndPlanned(unittest.TestCase):
         # 4) P2-3：固定迁移前集合排序摘要；仅扣除逐条登记的增量，删任何旧码必红（W-11 / W-31）。
         self.assertIs(drawing_codes.OTHER_CODES, codes.OTHER_CODES)
         added_codes = (T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS
-                       | M9_SUPERVISOR_CODES | M10_TEST_ISOLATION_CODES | M10_CONFIG_CODES)
+                       | M9_SUPERVISOR_CODES | M10_TEST_ISOLATION_CODES | M10_CONFIG_CODES | B9_NEW_CODES)
         self.assertTrue(added_codes <= code_registry.KNOWN_REJECT_CODES)
         self.assertTrue(M8_REPORT_CODES <= codes.OTHER_CODES.keys())
         other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES - M9_SUPERVISOR_CODES
-                              - M9_PRE_DOCUMENTED_CODES - M10_TEST_ISOLATION_CODES - M10_CONFIG_CODES)
+                              - M9_PRE_DOCUMENTED_CODES - M10_TEST_ISOLATION_CODES - M10_CONFIG_CODES
+                              - B9_OTHER_ADDITIONS)
         self.assertEqual(len(other_sorted), PRE_T1_OTHER_COUNT)
         self.assertEqual(
             hashlib.sha256(json.dumps(other_sorted).encode("utf-8")).hexdigest(),
@@ -895,6 +904,11 @@ class LegacyAndPlanned(unittest.TestCase):
         )
         self.assertTrue(set(codes.OTHER_CODES) <= code_registry.KNOWN_REJECT_CODES)
         self.assertTrue(set(drawing_codes.DRAWING_CODES) <= code_registry.KNOWN_REJECT_CODES)
+        self.assertEqual(drawing_codes.terminal_rows()["E_REVIEW_RECORD_MISSING"], {
+            "group": "评审报告",
+            "owner": "T04",
+            "fix": "生效后不支持关闭收据门；移除 --no-placeholder，补齐本版文档评审收据后重试",
+        })
         probe_block = {
             "schema": "codist/drawing@7",
             "architecture": {
@@ -929,7 +943,7 @@ class LegacyAndPlanned(unittest.TestCase):
             prd_block = plan_inputs.load_prd(root)
             from codist.canonical import prd_digest, prd_hash
             p_hash = prd_hash(prd_block)
-            Ledger(root).append(
+            fixture_append(Ledger(root),
                 "prd.registered",
                 {"role": "validator", "id": "codist.prd"},
                 {"kind": "prd", "id": prd_block["prd_id"], "rev": prd_block["revision"]},

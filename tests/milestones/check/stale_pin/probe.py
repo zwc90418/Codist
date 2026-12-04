@@ -35,6 +35,7 @@ from codist.canonical import content_hash, prd_hash
 from codist.ledger_store import Ledger
 
 from tests import design_chain_support as support
+from tests.registration_support import fixture_append
 
 ROOT = Path(__file__).resolve().parents[4]
 FIXTURES = ROOT / "tests" / "fixtures" / "audit"
@@ -136,7 +137,8 @@ class StalePinProbe(unittest.TestCase):
         })
         shutil.rmtree(root / "ledger")
         ledger = Ledger(root)
-        ledger.append(
+        fixture_append(
+            ledger,
             "prd.registered",
             {"role": "validator", "id": "codist.prd"},
             {"kind": "prd", "id": "PRD-0001", "rev": 2},

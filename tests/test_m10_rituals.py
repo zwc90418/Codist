@@ -18,6 +18,7 @@ from codist import activation, channel_adapter, clock, drawing, drawing_rituals,
 from codist import plan_inputs, plan_render, process_tree, rebind, supervisor, supervisor_budget, supervisor_loop
 from codist.drawing_parse import parse_document_bytes
 from tests import change_support as fixture
+from tests.registration_support import fixture_append
 
 
 class Rituals(unittest.TestCase):
@@ -116,7 +117,7 @@ class Rituals(unittest.TestCase):
         now = datetime(2026, 11, 19, tzinfo=timezone.utc)
         actor = {"id": "supervisor", "role": "supervisor"}
         for rev in (1, 2, 3):
-            self.store.append(
+            fixture_append(self.store,
                 "drawing.validated", {"role": "validator", "id": "fixture"},
                 {"kind": "drawing", "id": "DRW-9002", "rev": rev},
                 {"drawing_id": "DRW-9002", "revision": rev, "drawing_hash": "a" * 64,

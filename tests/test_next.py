@@ -14,6 +14,7 @@ from pathlib import Path
 
 from codist import next as next_cli
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -188,7 +189,7 @@ class NextCliTest(unittest.TestCase):
                 self.assertEqual(parse_calls, [], "collect_facts must not parse oversized drawing")
 
                 # F-06: CLI stderr reports E_FIELD_OUT_OF_RANGE once without duplicating the error code prefix.
-                Ledger(root).append(
+                fixture_append(Ledger(root),
                     "drawing.validated",
                     {"role": "validator", "id": "codist.validator"},
                     {"kind": "drawing", "id": "DRW-0001", "rev": 1},

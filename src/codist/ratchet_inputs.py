@@ -45,17 +45,17 @@ class VerifiedLedgerReader:
         self.dir = Path(root) / "ledger"
         self.path = self.dir / _segment_name()
         self.head_path = self.dir / "HEAD.json"
+        self.lock_path = self.dir / ".lock"
         self._initializing = False
 
     def _segments(self) -> list[str]:
         if not self.dir.exists():
             return []
         if not self.path.is_file():
-            # register 的外层事务先拿锁，再决定是否写第一条事件。
-            # 仅当前持锁实例的新账本初始化允许没有任何段或 HEAD。
-            if self._initializing and not self.head_path.exists() and not (self.dir / "archive").exists():
-                return []
-            raise _refusal(_segment_name(), 1, "当前段缺失")
+            for path in self.dir.iterdir():
+                if path.name != self.lock_path.name or path.is_symlink() or not path.is_file():
+                    raise _refusal(_segment_name(), 1, "当前段缺失")
+            return []
         if self.path.is_symlink():
             raise _refusal(_segment_name(), 1, "段不能是符号链接")
         archive = self.dir / "archive"

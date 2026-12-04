@@ -41,6 +41,7 @@ from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
 
 from tests import design_chain_support as support
+from tests.registration_support import fixture_append
 
 REPORT_AT = "2026-11-16T08:00:00+08:00"
 
@@ -704,7 +705,7 @@ class ArchRegisterGateTest(unittest.TestCase):
 
     def test_t1e_conflicting_registration_events_are_refused(self) -> None:
         """P1（自评审 r3）：同一 rev 的冲突注册事件不得按最后一条静默取胜。"""
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "arch.registered",
             {"role": "validator", "id": "codist.arch"},
             {"kind": "arch", "id": "ARCH-0001", "rev": 1},
@@ -992,7 +993,7 @@ class MilestonesReviewGateTest(unittest.TestCase):
         review_checks._check_pins(self.root, [pin], findings, require_events=True, pin_only=True)
         self.assertEqual(findings, [])
 
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "milestones.confirmed", confirmed["actor"], {**confirmed["object"], "rev": 2}, payload,
         )
         review_checks._check_pins(

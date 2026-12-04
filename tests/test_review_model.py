@@ -22,6 +22,7 @@ from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
 
 from tests.support import ROOT
+from tests.registration_support import fixture_append
 
 _HEX = "a" * 64
 
@@ -115,7 +116,7 @@ class TargetRevisionFromDeclaration(unittest.TestCase):
                 "drawing_id": "DRW-0001", "revision": 1, "drawing_hash": _HEX,
             }],
         })
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "drawing.validated",
             {"role": "validator", "id": "tests"},
             {"kind": "drawing", "id": "DRW-0001", "rev": 1},
@@ -204,7 +205,7 @@ class TargetRevisionFromDeclaration(unittest.TestCase):
                 "drawing_id": "DRW-0001", "revision": 1, "drawing_hash": digest,
             }],
         })
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "drawing.validated",
             {"role": "validator", "id": "tests"},
             {"kind": "drawing", "id": "DRW-0001", "rev": 1},

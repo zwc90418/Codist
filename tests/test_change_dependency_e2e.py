@@ -14,10 +14,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
-from codist import drawing
+from codist import clock, drawing
 from codist.ledger_store import Ledger
 
 from tests import change_support as support
@@ -149,7 +150,9 @@ class IntegrationChainTest(unittest.TestCase):
                 if task["task_id"] == "T02":
                     task["depends_on"] = ["T01", "DRW-9005/T01"]
             path = support.write_candidate(root, support.resign(candidate))
-            findings = drawing.amend_file(path, reason="repair", of=1, root=root, today=date(2026, 11, 19))
+            instant = datetime(2026, 11, 19, 12, tzinfo=timezone.utc)
+            with patch.object(clock, "utc_now", return_value=instant):
+                findings = drawing.amend_file(path, reason="repair", of=1, root=root, today=instant.astimezone().date())
             self.assertEqual(findings, [])
             self.assertTrue((root / "drawings" / "DRW-9002.rev2.json").is_file())
             # 4. 冻结拒绝：rev3 删掉已受理的 T01（T02 改成无依赖的入口）。

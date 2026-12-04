@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from codist.milestones import main, next_rev, parse_document, validate
+from tests.registration_support import fixture_append
 
 REQS = ["REQ-01", "REQ-02", "REQ-03"]
 
@@ -121,7 +122,7 @@ def install_arch(root: Path, prd_digest: str) -> dict:
     (root / "arch").mkdir(parents=True, exist_ok=True)
     (root / "arch" / "ARCH-0001.md").write_text(text, encoding="utf-8", newline="\n")
     snapshot = write_snapshot(root, "ARCH-0001", 1, text)
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "arch.registered",
         {"role": "validator", "id": "codist.arch"},
         {"kind": "arch", "id": "ARCH-0001", "rev": 1},
@@ -249,7 +250,7 @@ class CommandTest(unittest.TestCase):
         )
         (self.root / "docs" / "MILESTONES.draft.md").write_text(proposal(block()), encoding="utf-8")
         # REQ-114：上游 pin 只认账本里已注册的那一版，所以夹具根必须真有一份注册事件。
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "prd.registered",
             {"role": "validator", "id": "codist.prd"},
             {"kind": "prd", "id": "PRD-0001", "rev": 1},

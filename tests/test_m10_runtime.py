@@ -23,6 +23,7 @@ from codist.canonical import canonical_bytes, content_hash, sha256_hex
 from tests import test_milestone_close as closure_fixture
 from tests import test_next_stage as next_fixture
 from tests import test_supervisor_queue as queue_fixture
+from tests.registration_support import fixture_append
 
 
 class RuntimeDefects(unittest.TestCase):
@@ -319,8 +320,10 @@ class Probe(unittest.TestCase):
                 "milestones": [{"id": "M9"}], "requirement_milestone": {"REQ-001": "M9"}}
         (queue.root / "docs").mkdir()
         (queue.root / "docs/plan.milestones.json").write_text(json.dumps(plan), encoding="utf-8")
-        queue.append("milestones.confirmed", "milestone", "M9", {"prd_id": queue_fixture.PRD["id"],
-                     "prd_rev": 1, "milestone_count": 1, "requirement_count": 1, "plan_digest": content_hash(plan)})
+        fixture_append(queue.store, "milestones.confirmed", queue_fixture.VALIDATOR,
+                       {"kind": "milestone", "id": "M9", "rev": 1}, {"prd_id": queue_fixture.PRD["id"],
+                        "prd_rev": 1, "milestone_count": 1, "requirement_count": 1,
+                        "plan_digest": content_hash(plan)}, at=queue_fixture.AT)
         before = queue.store.verified_events()
         self.assertEqual(queue.tick()["action"], "close")
         exhausted = json.loads((queue.root / supervisor_wake.WAKE_PATH).read_bytes())

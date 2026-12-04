@@ -11,11 +11,12 @@ from pathlib import Path
 from threading import Barrier, Event
 from unittest.mock import patch
 
-from codist import arch_impact, arch_ratchet, arch_register, arch_schema, arch_snapshot, ratchet_inputs
+from codist import arch_impact, arch_ratchet, arch_register, arch_schema, arch_snapshot, ratchet_inputs, registration_transaction, review_placeholder
 from codist.canonical import canonical_bytes, sha256_hex
 from codist.ledger_store import Ledger
 from tests.design_chain_support import write_impact
 from tests.test_arch_register import SAMPLE, write_arch, write_prd_registry
+from tests.registration_support import fixture_append
 
 NOW = datetime.fromisoformat("2026-11-20T12:00:00+08:00")
 EXPIRY = "2026-11-21T00:00:00+08:00"
@@ -82,7 +83,13 @@ def grant(root: Path, revision: int, pin: dict, parent: dict | None, changes: li
 
 
 def register(root: Path, path: Path) -> dict:
-    return arch_register.register_file(path, root, require_review_record=False)
+    block, findings = arch_schema.parse(path.read_bytes().decode("utf-8"))
+    assert block is not None and not findings, findings
+    review_placeholder.write_placeholder(root, review_placeholder.make_placeholder(
+        "arch", block["arch_id"], block["revision"], arch_schema.content_digest(block),
+        reason="离线棘轮夹具", target_milestone="M10", created_by="supervisor", at=NOW.isoformat(),
+    ))
+    return arch_register.register_file(path, root)
 
 
 class ArchRatchetAnchorTest(unittest.TestCase):
@@ -306,7 +313,7 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             ledger = Ledger(root)
             legacy = ledger.verified_events()[-1]["payload"]
             snapshot = arch_snapshot.write_snapshot(root, "ARCH-0001", 23, text)
-            ledger.append("arch.registered", {"role": "validator", "id": "fixture"},
+            fixture_append(ledger, "arch.registered", {"role": "validator", "id": "fixture"},
                           {"kind": "arch", "id": "ARCH-0001", "rev": 23},
                           dict(legacy, revision=23, snapshot=snapshot, arch_hash=arch_schema.content_digest(block)))
             self.assert_refused(root, path, "E_ARCH_RATCHET", revision=23)
@@ -375,21 +382,13 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             child = pin_baseline(root, 24, {SOURCE: allowance(401)})
             recorded = grant(root, 24, child, parent, [{"path": SOURCE, "from": None, "to": 401}])
             path = candidate(root, 24, marker(child))
-            load_text = arch_register.load_text
-
-            def revoke_after_preflight(*args, **kwargs):
-                block, findings = load_text(*args, **kwargs)
-                self.assertIsNotNone(block)
-                self.assertEqual(findings, [])
-                ledger.append("grant.revoked", {"role": "supervisor", "id": "fixture"},
-                              {"kind": "arch", "id": "ARCH-0001", "rev": 24},
-                              {"grant_id": f"grant.recorded#{recorded['seq']}", "reason": "fixture",
-                               "capability_ref": "operator@fixture:revoke"})
-                return block, findings
-
+            self.assertEqual(arch_register.check_report(path, root)["findings"], [])
             before = ledger.verified_events()
-            with patch.object(arch_register, "load_text", side_effect=revoke_after_preflight):
-                result = register(root, path)
+            ledger.append("grant.revoked", {"role": "supervisor", "id": "fixture"},
+                          {"kind": "arch", "id": "ARCH-0001", "rev": 24},
+                          {"grant_id": f"grant.recorded#{recorded['seq']}", "reason": "fixture",
+                           "capability_ref": "operator@fixture:revoke"})
+            result = register(root, path)
             self.assertFalse(result["ok"], result)
             self.assertEqual([item["code"] for item in result["findings"]], ["E_ARCH_RATCHET_GROWTH"])
             self.assertEqual(result["warnings"], [])
@@ -408,17 +407,10 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             grant(root, 24, child, parent, [{"path": SOURCE, "from": None, "to": 402}])
             path = candidate(root, 24, marker(child))
             before = Ledger(root).verified_events()
-            load_text = arch_register.load_text
-
-            def expire_after_preflight(*args, **kwargs):
-                block, findings = load_text(*args, **kwargs)
-                self.assertIsNotNone(block)
-                self.assertEqual([item["code"] for item in findings], ["W_ARCH_RATCHET_APPROVED"])
-                clock.return_value = datetime.fromisoformat(EXPIRY)
-                return block, findings
-
-            with (patch.object(arch_ratchet.clock, "utc_now", return_value=NOW) as clock,
-                  patch.object(arch_register, "load_text", side_effect=expire_after_preflight)):
+            report = arch_register.check_report(path, root)
+            self.assertEqual(report["findings"], [])
+            self.assertEqual([item["code"] for item in report["warnings"]], ["W_ARCH_RATCHET_APPROVED"])
+            with patch.object(arch_ratchet.clock, "utc_now", return_value=datetime.fromisoformat(EXPIRY)):
                 result = register(root, path)
             self.assertFalse(result["ok"], result)
             self.assertEqual([item["code"] for item in result["findings"]], ["E_ARCH_RATCHET_GROWTH"])
@@ -481,21 +473,18 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             child = pin_baseline(root, 25, {SOURCE: allowance(401)})
             grant_event = grant(root, 25, child, parent, [{"path": SOURCE, "from": None, "to": 401}])
             stale = candidate(root, 25, marker(child))
-            stale_text = stale.read_bytes().decode()
             preflight_passed = Event()
             resume = Event()
-            load_text = arch_register.load_text
+            begin = registration_transaction.begin
 
-            def pause_after_preflight(text, *args, **kwargs):
-                block, findings = load_text(text, *args, **kwargs)
-                if text == stale_text:
-                    self.assertIsNotNone(block)
-                    self.assertEqual(findings, [])
+            def pause_before_lock(*args, **kwargs):
+                if not preflight_passed.is_set():
+                    self.assertEqual(arch_register.check_report(stale, root)["findings"], [])
                     preflight_passed.set()
                     self.assertTrue(resume.wait(timeout=10))
-                return block, findings
+                return begin(*args, **kwargs)
 
-            with patch.object(arch_register, "load_text", side_effect=pause_after_preflight), ThreadPoolExecutor(1) as pool:
+            with patch.object(registration_transaction, "begin", side_effect=pause_before_lock), ThreadPoolExecutor(1) as pool:
                 pending = pool.submit(register, root, stale)
                 try:
                     self.assertTrue(preflight_passed.wait(timeout=10))
@@ -540,14 +529,13 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             paths = [candidate(root, 24, marker(child) + f"\nDraft {index}", name=f"draft-{index}.md")
                      for index in range(2)]
             barrier = Barrier(2)
-            load_text = arch_register.load_text
+            begin = registration_transaction.begin
 
-            def preflight(*args, **kwargs):
-                result = load_text(*args, **kwargs)
+            def contend_for_lock(*args, **kwargs):
                 barrier.wait(timeout=10)
-                return result
+                return begin(*args, **kwargs)
 
-            with patch.object(arch_register, "load_text", side_effect=preflight), ThreadPoolExecutor(2) as pool:
+            with patch.object(registration_transaction, "begin", side_effect=contend_for_lock), ThreadPoolExecutor(2) as pool:
                 results = list(pool.map(lambda path: register(root, path), paths))
             self.assertEqual(sum(result["ok"] for result in results), 1, results)
             events = [event for event in Ledger(root).verified_events()

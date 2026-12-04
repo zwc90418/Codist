@@ -22,6 +22,7 @@ from codist import (  # noqa: E402
     review_checks,
     slice_digest,
 )
+from tests.registration_support import fixture_append
 
 GOLDEN_PATH = ROOT / "tests" / "fixtures" / "slice-digest" / "history-golden.json"
 
@@ -221,7 +222,7 @@ class SliceDigestBackfill(unittest.TestCase):
             (troot / "arch" / "ARCH-0001.md").write_text(raw25, encoding="utf-8")
             ledger = ledger_store.Ledger(troot)
             for rev, digest in ((24, h24), (25, h25)):
-                ledger.append(
+                fixture_append(ledger,
                     "arch.registered",
                     {"role": "validator", "id": "test"},
                     {"kind": "arch", "id": "ARCH-0001", "rev": rev},

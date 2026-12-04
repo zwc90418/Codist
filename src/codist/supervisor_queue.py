@@ -19,9 +19,10 @@ from .canonical import content_hash
 from .codes import OTHER_CODES
 from .declarations import drawing_hash
 from .deferred_resume import DrawingContext
-from .drawing_codes import is_blocking
-from .drawing_parse import FENCE_CLOSE, FENCE_OPEN, parse_document
-from .drawing_schema import check_structure, dependency_ref
+from .drawing_parse import split_machine_body
+from .drawing_schema import dependency_ref
+from .ledger_core import revocation_refs
+from .review_schema import finding
 
 SCHEMA = "codist/supervisor-queue@1"
 QUEUE_PATH = Path("run/supervisor/queue.json")
@@ -142,8 +143,10 @@ def dependencies(block: dict, owner: str) -> frozenset[str]:
                      if (ref := dependency_ref(item)) and ref[0] not in (None, owner))
 
 
-def signed_arch(text: str, block: dict, grant: dict, now: datetime) -> str:
+def signed_arch(text: str, block: dict, grant: dict, now: datetime, events: Sequence[dict]) -> str | None:
     payload = grant["payload"]
+    if stage_grant("arch", payload["object"], events, now) != grant:
+        return None
     signed = {**block, "confirmation": {"by": "supervisor", "at": now.isoformat(),
               "capability_ref": payload["authorization"], "reason": payload["reason"]}}
     body = json.dumps(signed, ensure_ascii=False, indent=2, sort_keys=True)
@@ -152,23 +155,38 @@ def signed_arch(text: str, block: dict, grant: dict, now: datetime) -> str:
     return text[:start] + body + text[end:]
 
 
-def signed_drawing(text: str, block: dict, grant: dict, now: datetime) -> str:
+def signed_drawing(raw: bytes, block: dict, grant: dict, now: datetime) -> bytes:
     signed = {**block, "confirmation": {"by": "supervisor", "at": now.isoformat(),
               "capability_ref": grant["payload"]["authorization"], "drawing_hash": drawing_hash(block)}}
-    lines = text.splitlines(keepends=True)
-    start = next(index for index, line in enumerate(lines) if line.strip() == FENCE_OPEN)
-    end = next(index for index in range(start + 1, len(lines)) if lines[index].strip() == FENCE_CLOSE)
-    return "".join(lines[:start + 1]) + json.dumps(signed, ensure_ascii=False, indent=2) + "\n" + "".join(lines[end:])
+    prefix, suffix = split_machine_body(raw)
+    body = json.dumps(signed, ensure_ascii=False, indent=2).encode("utf-8")
+    return prefix + body + b"\n" + suffix
 
 
-def candidate_block(text: str, owner: str, revision: int) -> tuple[dict | None, list[dict[str, str]]]:
-    block, findings = parse_document(text)
-    if findings:
-        return None, findings
-    if (block.get("drawing_id"), block.get("revision")) != (owner, revision):
-        raise QueueError(INVALID, "candidate drawing identity changed")
-    check_structure(block, "list", findings)
-    return None if is_blocking(findings) else block, findings
+def register_drawing_candidate(root: Path, identity: dict, grant: dict, at: datetime,
+                               register: Callable[..., list[dict[str, str]]]) -> list[dict[str, str]]:
+    owner, revision = identity["id"], identity["revision"]
+    if not DRAWING_ID.fullmatch(owner):
+        raise QueueError(INVALID, "invalid candidate drawing ID")
+    def sign(raw, block, moment, events):
+        if (block.get("drawing_id"), block.get("revision")) == (owner, revision) and stage_grant("drawing", identity, events, moment) == grant:
+            return signed_drawing(raw, block, grant, moment), grant["seq"]
+
+    return register(root / "drawings" / f"{owner}.md", root=root, require_review_record=True, sign=sign)
+
+
+def plan_confirmation_findings(expected, grant, revision, events, moment):
+    identity = {"kind": "milestone", "id": "PLAN", "revision": expected}
+    if not grant or type(expected) is not int or stage_grant("milestones", identity, events, moment) != grant:
+        return [finding("E_CAPABILITY", "/confirmation/capability_ref", "锁内计划代签授权不成立")]
+    if expected != revision:
+        return [{"code": "E_HEAD_MISMATCH", "severity": "block", "path": "/revision",
+                 "message": "锁内计划版本与原授权不一致"}]
+    return []
+
+
+def drawing_registration_time(event: dict | None, at: datetime) -> datetime:
+    return max(at, datetime.fromisoformat(event["at"])) if event else at
 
 
 def confirmation_target(stage: str, facts: dict, state: QueueState, plan_rev: int) -> tuple[str, dict] | None:
@@ -191,19 +209,26 @@ def stage_grant(stage: str, identity: Mapping[str, object], events: Sequence[dic
     kind = {"arch": "arch", "milestones": "milestone", "drawing": "drawing"}.get(stage)
     if kind is None or identity.get("kind") != kind or not identity.get("id"):
         return None
-    revoked = {(event.get("cause_seq"), event["payload"]["capability_ref"])
-               for event in events if event["type"] == "grant.revoked"}
+    revocations = [event for event in events if event["type"] == "grant.revoked"
+                   and datetime.fromisoformat(event["at"]) <= now]
     for event in reversed(events):
         if event["type"] != "grant.recorded":
             continue
         payload = event["payload"]
-        if any(seq == event["seq"] or ref == payload["authorization"] for seq, ref in revoked):
+        if any(_revokes_grant(revocation, event) for revocation in revocations):
             continue
         ref_parts = payload["authorization"].rsplit(":", 1)
         if (payload["object"] == identity and len(ref_parts) == 2 and ref_parts[1] == STAGE_CONFIRMATION
                 and datetime.fromisoformat(event["at"]) <= now < datetime.fromisoformat(payload["expires_at"])):
             return event
     return None
+
+
+def _revokes_grant(revocation, grant):
+    sequences, refs = revocation_refs(revocation)
+    return revocation["seq"] > grant["seq"] and (
+        str(grant["seq"]) in sequences or grant["payload"]["authorization"] in refs
+    )
 
 
 def exhaustion(plan: dict, events: Sequence[dict], closed: Mapping[str, DrawingPin],

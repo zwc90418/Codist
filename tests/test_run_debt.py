@@ -273,28 +273,29 @@ class CliAdvisoryTest(unittest.TestCase):
                     self.assertEqual("E_RUN_DEBT_EXPIRED" in out.getvalue(), expired)
                     self.assertEqual("advisory: RUN-DEBT DRW-0005 rev5 T01/C-01:" in out.getvalue(), not expired)
 
-    def test_check_file_collects_advisory_without_finding(self) -> None:
+    def test_read_only_check_file_uses_injected_day_for_debt_advisory(self) -> None:
         advisories: list[str] = []
-        findings = drawing.check_file(self.path, stage="list", root=self.root,
+        findings = drawing.check_file(self.path, stage="list", root=self.root, register=False,
                                       advisories=advisories, today=date(2026, 12, 31))
         self.assertEqual(len(advisories), 1)
         self.assertNotIn(NEW_CODE, codes(findings))
+        self.assertNotIn("E_RUN_DEBT_EXPIRED", codes(findings))
 
-    def test_public_checks_reconcile_now_and_today(self) -> None:
+    def test_machine_checks_reconcile_now_and_today(self) -> None:
         now = "2026-11-19T16:30:00Z"
         today = datetime.fromisoformat(now).astimezone().date()
         prd_block, block = signed_sample(), debt_block()
         for check, args, kwargs in (
-            (drawing.check_file, (self.path,), {"stage": "list"}),
+            (drawing.check_file, (self.root / "absent.md",), {"stage": "list"}),
             (drawing.validate_machine, (block,), {"prd_block": prd_block}),
             (run_checks, (block, prd_block, []), {"known_codes": KNOWN_REJECT_CODES}),
         ):
             with self.subTest(check=check.__name__):
-                conflict_args = (self.root / "absent.md",) if check is drawing.check_file else args
                 with self.assertRaisesRegex(ValueError, "today 与 now 的本地日历日不一致"):
-                    check(*conflict_args, **kwargs, root=self.root, now=now, today=today + timedelta(days=1))
+                    check(*args, **kwargs, root=self.root, now=now, today=today + timedelta(days=1))
+                matching_args = (self.path,) if check is drawing.check_file else args
                 advisories = []
-                check(*args, **kwargs, root=self.root, now=now, today=today, advisories=advisories)
+                check(*matching_args, **kwargs, root=self.root, now=now, today=today, advisories=advisories)
                 self.assertEqual(len(advisories), 1)
 
 

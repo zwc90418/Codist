@@ -26,6 +26,7 @@ from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
 
 from tests.support import drop_closed_milestone
+from tests.registration_support import fixture_append
 
 ROOT = Path(__file__).resolve().parents[1]
 DRAWING = "drawings/DRW-0001.md"
@@ -138,7 +139,7 @@ class RevisionRewrittenPathTest(unittest.TestCase):
     def test_ledger_only_conflict_is_reported(self) -> None:
         ledger = Ledger(self.root)
         block = self.conflicting
-        ledger.append(
+        fixture_append(ledger,
             "drawing.validated",
             {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
@@ -170,7 +171,7 @@ class RevisionRewrittenPathTest(unittest.TestCase):
         """两侧都指向同一个 hash 时不得报 E_REVISION_REWRITTEN（证明上两条不是常量）。"""
         ledger = Ledger(self.root)
         block = self.conflicting
-        ledger.append(
+        fixture_append(ledger,
             "drawing.validated",
             {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},

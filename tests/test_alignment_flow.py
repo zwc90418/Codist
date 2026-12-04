@@ -23,13 +23,13 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
 from codist import (
-    alignment, arch_impact, closure, declarations, dispatch, drawing,
+    alignment, arch_impact, clock, closure, declarations, dispatch, drawing,
     drawing_prd, drawing_registry, impact_cone, impact_cone_inputs,
     prd_registry,
 )
@@ -42,9 +42,11 @@ from tests import change_support as c_support
 from tests import design_chain_support as support
 from tests import drawing_support as drw_support
 from tests.support import write_review_record
+from tests.registration_support import fixture_append
 
 FIXED_DAY = date(2026, 11, 22)
 NOW = "2026-11-22T12:00:00+08:00"
+AMEND_MOMENT = datetime.combine(FIXED_DAY, time(12)).astimezone()
 
 
 def _codes(findings: list[dict[str, str]]) -> list[str]:
@@ -76,7 +78,7 @@ def _register_prd(root: Path, block: dict[str, Any]) -> str:
     })
     support.write_prd_block(root, block)
     write_review_record(root, block)
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "prd.registered", {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
         {
@@ -127,7 +129,7 @@ def _register_drawing(root: Path, block: dict[str, Any], *, reason: str | None =
     }
     if reason is not None:
         payload["reason"] = reason
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "drawing.validated", {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": signed["drawing_id"], "rev": signed["revision"]},
         payload,
@@ -533,7 +535,10 @@ class AlignmentFlow(unittest.TestCase):
             )
 
         # 2) complete 记录：精准放行锥外目标，冻结待对齐目标；独立门（缺签名/未注册 ARCH）仍拒
-        with tempfile.TemporaryDirectory() as tmp:
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(clock, "utc_now", return_value=AMEND_MOMENT),
+        ):
             root = Path(tmp)
             new_cmd = "{python} -m unittest tests.test_alpha_v2.AlphaV2.test_new"
             env = _seed_two_pair_repo(root, unclaimed_change=False, new_ac_cmd=new_cmd)
@@ -581,7 +586,10 @@ class AlignmentFlow(unittest.TestCase):
 
     def test_c2(self) -> None:
         """c2：记录后新 drawing_id 认领被改 REQ 可注册、依赖待对齐图被拒；既有图新版本改锥内条款被拒、只加锥外新 REQ 放行。"""
-        with tempfile.TemporaryDirectory() as tmp:
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(clock, "utc_now", return_value=AMEND_MOMENT),
+        ):
             root = Path(tmp)
             cmd_g = "{python} -m unittest tests.test_gamma.Gamma.test_ok"
             env = _seed_two_pair_repo(root, unclaimed_change=False, add_req3=True, new_ac_cmd=cmd_g)
@@ -777,7 +785,10 @@ class AlignmentFlow(unittest.TestCase):
             support.write_placeholder(root, kind="drawing", artifact_id="DRW-0001", revision=2, digest=drawing_hash(cand))
             p_cand = _write_candidate(root, cand)
             out, err = io.StringIO(), io.StringIO()
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            with (
+                contextlib.redirect_stdout(out),
+                contextlib.redirect_stderr(err),
+            ):
                 rc = drawing.main(["amend", str(p_cand), "--reason", "align", "--of", "1", "--root", str(root)])
             self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
 
@@ -1298,7 +1309,10 @@ class AlignmentRegressionR2Test(unittest.TestCase):
                 new_scope={"req_refs": ["REQ-01", "REQ-03"], "ac_refs": ["AC-01", "AC-03"]},
             )
             support.write_placeholder(root, kind="drawing", artifact_id="DRW-0003", revision=2, digest=drawing_hash(d3_v2_ok))
-            f_ok = drawing.amend_file(_write_candidate(root, d3_v2_ok), reason="scope", of=1, root=root, today=FIXED_DAY)
+            with (
+                mock.patch.object(clock, "utc_now", return_value=AMEND_MOMENT),
+            ):
+                f_ok = drawing.amend_file(_write_candidate(root, d3_v2_ok), reason="scope", of=1, root=root, today=FIXED_DAY)
             self.assertEqual([i for i in f_ok if i["severity"] == "block"], [], f_ok)
 
             # 反例：若 rev2 改动了涉及 REQ-01 的历史任务 T01，仍必须报 E_ALIGNMENT_REQUIRED

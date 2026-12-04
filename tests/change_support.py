@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +29,7 @@ from codist.ledger_store import Ledger
 from tests import arch_support
 from tests.drawing_support import compliant_drawing, next_wiring_id, upgrade_to_v7
 from tests.support import write_review_record
+from tests.registration_support import fixture_append
 
 PRD_ID = "PRD-9001"
 MILESTONE = "M9"
@@ -189,7 +189,7 @@ def seed_project(root: Path, *, prd: dict | None = None) -> dict:
     (root / "docs" / "notes.md").parent.mkdir(parents=True, exist_ok=True)
     (root / "docs" / "notes.md").write_text("fixture\n", encoding="utf-8", newline="\n")
     arch_support.install(root)
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "prd.registered",
         {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": PRD_ID, "rev": prd["revision"]},
@@ -251,7 +251,7 @@ def resign(block: dict) -> dict:
 def register(root: Path, block: dict) -> dict:
     """真注册一个 revision；有 finding 直接炸掉，避免夹具悄悄带病。"""
     path = write_candidate(root, block)
-    findings = drawing.check_file(path, root=root, today=date(2026, 11, 19))
+    findings = drawing.check_file(path, root=root)
     assert findings == [], [f"{item['code']} {item['path']} {item['message']}" for item in findings]
     return block
 

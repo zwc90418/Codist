@@ -18,6 +18,7 @@ from codist import findings, flow_model, ledger_core, ledger_query, ledger_shape
 from codist.canonical import canonical_bytes
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 
 AT = "2026-01-01T00:00:00Z"
@@ -68,8 +69,11 @@ class LedgerView(unittest.TestCase):
         self.add("drawing.activated", {"drawing": {"id": drawing_id, "rev": revision}}, obj=obj)
 
     def add(self, event_type, payload, *, obj=None, role="supervisor", at=AT, cause_seq=None):
-        return self.store.append(event_type, {"role": role, "id": "offline"},
-                                 obj or {"kind": "task", "id": TARGET}, payload, at=at, cause_seq=cause_seq)
+        actor = {"role": role, "id": "offline"}
+        obj = obj or {"kind": "task", "id": TARGET}
+        if event_type in ledger_core.REGISTRATION_EVENTS:
+            return fixture_append(self.store, event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
+        return self.store.append(event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
 
     def view(self, tier, **kwargs):
         return ledger_view.build_tier(self.root, tier, **({"now": NOW} | kwargs))
@@ -172,7 +176,7 @@ class LedgerView(unittest.TestCase):
     def test_rebuilds_l1_l2_byte_for_byte(self):
         self.dispatch("round-1")
         self.dispatch("round-2", target="drw-0001/T01")
-        self.add("task.blocked", TASK | {"code": "GATE_WAIT", "suggested_action": "fix", "default_if_ignored": "wait"})
+        self.add("task.blocked", TASK | {"code": "BLOCK_AUTH_REQUIRED", "suggested_action": "fix", "default_if_ignored": "wait"})
         self.add("operator.override", {"scope": {"drawing_id": "DRW-0001", "revision": 1},
                                        "reason": "approved", "capability_ref": "offline"})
         self.grant("live-grant")
@@ -199,7 +203,7 @@ class LedgerView(unittest.TestCase):
         self.assertEqual(l1["active_drawing"], {"id": "DRW-0001", "rev": 1})
         self.assertEqual(l1["pins"], {"prd": self.drawing["prd"], "arch": self.drawing["architecture"]["arch"]})
         self.assertEqual(l1["current_task"], {"id": "T01", "goal": "实现账本只读投影", "state": "blocked", "attempt": 2})
-        self.assertEqual(l1["blocked_codes"], ["GATE_WAIT"])
+        self.assertEqual(l1["blocked_codes"], ["BLOCK_AUTH_REQUIRED"])
         self.assertEqual(l1["forbidden"], ["**/REGISTRY.json", "ledger/**"])
         self.assertEqual(set(l2), {"overrides", "grants", "waivers", "deferred", "notes", "last_failure"})
         self.assertEqual(l2["overrides"][0]["reason"], "approved")
@@ -622,7 +626,7 @@ class LedgerView(unittest.TestCase):
             fence = chr(96) * 3
             dpath.write_text(f"{fence}codist-drawing\n{json.dumps(unact)}\n{fence}\n", encoding="utf-8")
             dhash = drawing_hash(unact)
-            store.append("drawing.validated", {"role": "validator", "id": "offline"},
+            fixture_append(store, "drawing.validated", {"role": "validator", "id": "offline"},
                          {"kind": "drawing", "id": "DRW-0002", "rev": 1},
                          {"drawing_id": "DRW-0002", "revision": 1, "prd": unact["prd"], "drawing_hash": dhash,
                           "json_hash": "c" * 64, "task_ids": ["T01", "T02", "T03"], "milestone": "M8A"}, at=AT)

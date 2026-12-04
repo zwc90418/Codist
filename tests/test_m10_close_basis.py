@@ -15,6 +15,7 @@ from codist import clock, closure, drawing, grant, ledger, ledger_shapes
 from codist.canonical import sha256_hex
 from codist.ledger_core import LedgerError
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 AT = "2026-11-30T10:00:00+08:00"
 BEFORE = "2026-11-30T09:00:00+08:00"
@@ -54,7 +55,7 @@ class CloseBasis(unittest.TestCase):
 
     def register(self, store, item):
         drawing_id, revision = item["drawing_id"], item["revision"]
-        return store.append("drawing.validated", VALIDATOR, {"kind": "drawing", "id": drawing_id, "rev": revision},
+        return fixture_append(store, "drawing.validated", VALIDATOR, {"kind": "drawing", "id": drawing_id, "rev": revision},
                             {"drawing_id": drawing_id, "revision": revision, "milestone": item["milestone"],
                              "drawing_hash": drawing.drawing_hash(item), "json_hash": "0" * 64,
                              "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64},

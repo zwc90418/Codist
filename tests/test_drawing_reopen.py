@@ -21,12 +21,13 @@ from codist import drawing, drawing_checks
 from codist.canonical import sha256_hex
 from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 BLOCK = {"drawing_id": "DRW-0004", "revision": 2}
 
 
 def register(root: Path, block: dict) -> None:
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "drawing.validated",
         {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},

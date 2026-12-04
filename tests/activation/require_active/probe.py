@@ -5,6 +5,7 @@ from pathlib import Path
 from codist import activation, ledger_core
 from codist.canonical import canonical_bytes
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 
 class MalformedActivation(unittest.TestCase):
@@ -26,7 +27,8 @@ class MalformedActivation(unittest.TestCase):
                 self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA")
                 self.assertFalse(store.dir.exists())
 
-        registered = store.append(
+        registered = fixture_append(
+            store,
             "drawing.validated", {"role": "validator", "id": "fixture"}, obj,
             {"drawing_id": drawing_id, "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
              "prd": {"id": "PRD-fixture", "rev": 1, "hash": "c" * 64}, "task_ids": ["T03"]},

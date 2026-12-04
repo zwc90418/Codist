@@ -17,6 +17,7 @@ from codist.ledger_core import CapabilityError, LedgerError, PayloadSchemaError,
 from codist.ledger_store import Ledger, uuid7
 from codist.ratchet_inputs import VerifiedLedgerReader
 from tests.test_arch_register import SAMPLE
+from tests.registration_support import fixture_append
 
 
 AT = datetime.fromisoformat("2026-11-30T00:00:00+00:00")
@@ -38,7 +39,7 @@ class Provisional(unittest.TestCase):
         if text is None:
             text = "# ARCH\n\n```codist-arch\n" + json.dumps(block) + "\n```\n"
         snapshot = arch_snapshot.write_snapshot(self.root, obj["id"], obj["rev"], text)
-        registered = self.ledger.append("arch.registered", {"role": "validator", "id": "fixture"}, obj, {
+        registered = fixture_append(self.ledger, "arch.registered", {"role": "validator", "id": "fixture"}, obj, {
             "arch_id": obj["id"], "revision": obj["rev"],
             "arch_hash": arch_schema.content_digest(block), "schema": arch_schema.SNAPSHOT_EVENT_SCHEMA,
             "snapshot": snapshot,
@@ -217,7 +218,7 @@ class Provisional(unittest.TestCase):
         obj = registered["object"]
         first = self._append(PAYLOAD, obj=obj)
         self.assertTrue(self.ledger.rotate())
-        repeat = self.ledger.append("arch.registered", registered["actor"], obj, registered["payload"])
+        repeat = fixture_append(self.ledger, "arch.registered", registered["actor"], obj, registered["payload"])
         self.assertEqual(self.ledger.verified_events(), [registered, first, repeat])
         before = self.ledger.path.read_bytes(), self.ledger.head_path.read_bytes()
         for layer in ("domain", "io"):
@@ -234,7 +235,7 @@ class Provisional(unittest.TestCase):
     def test_replayed_old_registration_cannot_downgrade_effective_revision(self) -> None:
         old = self._register_repository_revision(53)
         current = self._register_repository_revision(56)
-        repeat = self.ledger.append("arch.registered", old["actor"], old["object"], old["payload"])
+        repeat = fixture_append(self.ledger, "arch.registered", old["actor"], old["object"], old["payload"])
         self.assertEqual(self.ledger.verified_events(), [old, current, repeat])
         changed = PAYLOAD | {"module": "arch_headroom", "layer": "io"}
         for registration, detail in ((old, "current registered ARCH revision 56"),
@@ -253,7 +254,7 @@ class Provisional(unittest.TestCase):
         current = self._register_arch(SAMPLE | {"revision": 2})
         changed = old["payload"] | {"arch_hash": "0" * 64}
         with self.assertRaisesRegex(PayloadSchemaError, "conflicting ARCH-0001 rev1 registrations") as caught:
-            self.ledger.append("arch.registered", old["actor"], old["object"], changed)
+            fixture_append(self.ledger, "arch.registered", old["actor"], old["object"], changed)
         self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA")
         self.assertEqual(self.ledger.verified_events(), [old, current])
         self._inject_after(current, object=old["object"], payload=changed)

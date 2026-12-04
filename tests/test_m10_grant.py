@@ -12,9 +12,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from codist import arch_ratchet, clock, ledger_core, supervisor_authority
+from codist import arch_ratchet, clock, ledger_core, supervisor_authority, supervisor_queue
 from codist.grant import GrantCli, GrantError, main
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 NOW = datetime.fromisoformat("2026-11-30T00:07:00+08:00")
 EXPIRY = (NOW + timedelta(days=1)).isoformat()
@@ -75,7 +76,7 @@ class Grant(unittest.TestCase):
         parent, child = {source: {"lines": 401}}, {source: {"lines": 402}}
         changes = [{"path": source, "from": 401, "to": 402}]
         parent_rev = revision - 1
-        parent_event = self.ledger.append(
+        parent_event = fixture_append(self.ledger,
             "arch.registered", {"role": "validator", "id": "fixture"},
             {"kind": "arch", "id": arch_ratchet.ARCH_ID, "rev": parent_rev},
             {"arch_id": arch_ratchet.ARCH_ID, "revision": parent_rev, "arch_hash": "c" * 64}, at=NOW.isoformat(),
@@ -331,6 +332,16 @@ class Grant(unittest.TestCase):
         with self.assertRaises(arch_ratchet.RatchetError) as caught:
             arch_ratchet._authorize(self.ledger.verified_events(), *args)
         self.assertEqual([item["code"] for item in caught.exception.findings], ["E_ARCH_RATCHET_GROWTH"])
+
+    def test_legacy_exact_revocation_blocks_stage_grant(self):
+        identity = {"kind": "drawing", "id": "DRW-0048", "revision": 2}
+        grant, _ = self.ledger.record_grant(
+            {"object": identity, "authorization": "operator@fixture:design confirmation",
+             "reason": "fixture confirmation", "expires_at": EXPIRY}, actor=ACTOR, at=NOW.isoformat(),
+        )
+        self.assertEqual(supervisor_queue.stage_grant("drawing", identity, self.ledger.verified_events(), NOW), grant)
+        self._old_revoke(grant, grant_id=f"grant.recorded#{grant['seq']}")
+        self.assertIsNone(supervisor_queue.stage_grant("drawing", identity, self.ledger.verified_events(), NOW))
 
     def test_registration_ignores_unrelated_malformed_decimal_revoke(self):
         target, args = self._ratchet_registration(52)

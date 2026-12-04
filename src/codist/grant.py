@@ -13,12 +13,11 @@ from pathlib import Path
 from typing import Any
 
 from . import clock, ledger_shapes
-from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerError, allowed_roles
+from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerError, allowed_roles, revocation_refs
 from .ledger_store import Ledger
 
 GRANT_REVOKED = "grant.revoked"
 _GRANT_ID = re.compile(r"[1-9][0-9]*")
-_OLD_SEQ = re.compile(r"grant\.recorded#([1-9][0-9]*)")
 _STATUSES = ("active", "expired", "revoked")
 
 
@@ -47,17 +46,6 @@ def _revoke_fix(target: str) -> str:
             '--capability-ref "<operator-ref>" --reason "<reason>"')
 
 
-def _legacy_targets(event: dict, authorizations: dict[str, list[str]]) -> list[str]:
-    payload = event["payload"]
-    refs = (payload["grant_id"], payload["capability_ref"])
-    for ref in refs:
-        if match := _OLD_SEQ.fullmatch(ref):
-            return [match[1]]
-    if event["cause_seq"] is not None:
-        return [str(event["cause_seq"])]
-    return sorted({target for ref in refs for target in authorizations.get(ref, ())}, key=int)
-
-
 def _revoke_target(
     event: dict, moment: datetime, recorded: dict[str, dict], authorizations: dict[str, list[str]],
 ) -> tuple[str | None, list[str] | None]:
@@ -68,8 +56,9 @@ def _revoke_target(
     if decimal:
         if not PRD_AUTHORIZATION.fullmatch(payload["capability_ref"]):
             raise GrantError("E_GRANT_HISTORY", f"invalid revocation capability at seq {event['seq']}")
-    refs = [target] if decimal else _legacy_targets(event, authorizations)
-    candidates = [candidate for candidate in refs
+    sequences, refs = revocation_refs(event)
+    targets = sequences | {target for ref in refs for target in authorizations.get(ref, ())}
+    candidates = [candidate for candidate in sorted(targets, key=int)
                   if (record := recorded.get(candidate)) is not None
                   and record["seq"] < event["seq"] and _recorded_at(record) <= moment]
     if len(candidates) == 1:
@@ -132,12 +121,6 @@ class GrantCli:
         self.ledger = Ledger(root)
         self.now = clock.utc_now if now is None else now
 
-    def _moment(self) -> datetime:
-        moment = self.now()
-        if moment.utcoffset() is None:
-            raise GrantError("E_GRANT_TIME", "clock must include a UTC offset")
-        return moment
-
     def record(self, *, actor: dict[str, str], capability_ref: str | None = None,
                object_kind: str, object_id: str, revision: int, reason: str, expires_at: str,
                scope: dict) -> dict:
@@ -147,6 +130,13 @@ class GrantCli:
                    "authorization": authorization, "scope": scope}
         return self.ledger.append(GRANT_RECORDED, actor, _envelope_object(identity), payload,
                                   at=self._moment().isoformat())
+
+    def _moment(self) -> datetime:
+        # Keep the injected clock read at the location tracked by the ARCH clock gate.
+        moment = self.now()
+        if moment.utcoffset() is None:
+            raise GrantError("E_GRANT_TIME", "clock must include a UTC offset")
+        return moment
 
     def list(self, *, kind: str | None = None, status: str | None = None,
              object_kind: str | None = None, object_id: str | None = None, revision: int | None = None) -> dict:

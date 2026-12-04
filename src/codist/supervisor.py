@@ -1,7 +1,7 @@
 """python -m codist.supervisor：机器督导 CLI 入口。"""
 from __future__ import annotations
-import argparse, hashlib, hmac, io, json, os, secrets, sys, threading, time; from collections.abc import Callable, Iterator, Mapping, Sequence; from contextlib import contextmanager, nullcontext, redirect_stderr, redirect_stdout, suppress; from dataclasses import asdict, replace; from datetime import datetime; from pathlib import Path; from tempfile import TemporaryDirectory; from typing import Any
-from . import activation, agents_config, arch_register, arch_schema, clock, code_bundle, drawing, drawing_arch_pin, drawing_rituals, drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route, next_model, plan_inputs, review_schema, submit, supervisor_adhoc, supervisor_authority, supervisor_brief, supervisor_budget, supervisor_converge, supervisor_handover, supervisor_judge, supervisor_lease, supervisor_loop, supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker; from .canonical import canonical_bytes; from .drawing_codes import is_blocking
+import argparse, hashlib, hmac, io, json, os, secrets, sys, threading, time; from collections.abc import Callable, Iterator, Mapping, Sequence; from contextlib import contextmanager, nullcontext, redirect_stderr, redirect_stdout, suppress; from dataclasses import asdict, replace; from datetime import datetime; from pathlib import Path; from typing import Any
+from . import activation, agents_config, arch_register, arch_schema, clock, code_bundle, drawing, drawing_rituals, drawing_registry, drawing_schema, ledger_core, ledger_store, milestones, next as next_route, next_model, plan_inputs, review_schema, submit, supervisor_adhoc, supervisor_authority, supervisor_brief, supervisor_budget, supervisor_converge, supervisor_handover, supervisor_judge, supervisor_lease, supervisor_loop, supervisor_preview, supervisor_queue as queue_model, supervisor_reconcile, supervisor_wake, worker; from .canonical import canonical_bytes; from .drawing_codes import is_blocking
 COMMANDS = ("check-config", "dry-run", "adjudicate", "run", "logs", "queue", "wait", "intervene", "preview", "handover", "pause", "adhoc"); IMPLEMENTED, USAGE, _CONTROLS_LOCK, _ACTIVE_CONTROLS = COMMANDS, "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ...", threading.Lock(), {}; _SUPERVISOR, _HANDOVER_OBJ, _WAKE_CFG, _ORIG_WRITE_WAKE = {"id": "supervisor", "role": "supervisor"}, {"kind": "system", "id": "supervisor"}, supervisor_budget.SupervisorConfig(agents_config.supervisor_config.DEFAULT_TASK_BUDGET_S, 10, agents_config.supervisor_config.DEFAULT_ON_BREAKER, agents_config.supervisor_config.DEFAULT_STALL_TIMEOUT_S, agents_config.supervisor_config.DEFAULT_TICK_S, agents_config.supervisor_config.DEFAULT_HEARTBEAT_S), supervisor_budget.SupervisorBudget.write_wake
 def _write_wake_safe(root: Path, packet: Mapping[str, Any], *, replace_wake: tuple[str, str] | None = None, raise_on_busy: bool = False) -> str | None:
     try: supervisor_budget.SupervisorBudget(root, _WAKE_CFG, now_fn=clock.utc_now).write_wake(packet, replace_wake=replace_wake); return supervisor_wake.WAKE_PATH.as_posix()
@@ -143,27 +143,27 @@ class _QueueRuntime:
         if (grant := queue_model.stage_grant(stage, identity, self.events, at)) is None: return {"stage": stage, "blocker": "BLOCK_CONFIRM_REQUIRED"}
         blocked = {"stage": stage, "grant_seq": grant["seq"], "blocker": "BLOCK_CONFIRM_REQUIRED"}
         if stage == "arch":
-            with self.store.locked():
-                if queue_model.stage_grant(stage, identity, supervisor_adhoc._events_up_to(self.store.verified_events(), at), at) != grant or not arch_schema.ID.fullmatch(identity["id"]): return blocked
-                source = self.root / "arch" / f"{identity['id']}.md"; raw = source.read_bytes(); text = raw.decode("utf-8"); block, findings = arch_schema.parse(text)
+            with arch_register.registration_transaction.begin(self.root, self.store) as tx:
+                if not arch_schema.ID.fullmatch(identity["id"]):
+                    return blocked
+                source = self.root / "arch" / f"{identity['id']}.md"; block, findings = arch_schema.parse(source.read_bytes().decode("utf-8"))
                 if not block or findings or (block.get("arch_id"), block.get("revision")) != (identity["id"], identity["revision"]): return {**blocked, "findings": findings}
-                signed = queue_model.signed_arch(text, block, grant, at); validated, findings = arch_register.load_text(signed, self.root, path=source, review_snapshot=raw)
-                if validated is None or is_blocking(findings) or not (report := arch_register._commit_registration(self.root, validated, signed, arch_register._split_findings(findings), self.store))["ok"]: return {**blocked, "findings": findings if validated is None or is_blocking(findings) else report["findings"]}
+                report = arch_register._commit_registration(self.root, source, tx, sign=lambda draft, moment: queue_model.signed_arch(draft, block, grant, moment, supervisor_adhoc._events_up_to(tx.events, moment)))
+                if not report["ok"]:
+                    return {**blocked, "findings": report["findings"]}
+                at = max(at, datetime.fromisoformat(report["event_at"]))
         elif stage == "milestones":
-            if not (self.root / "docs/MILESTONES.draft.md").is_file(): return blocked
             with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
-                if milestones.main(["confirm", "--root", str(self.root), "--now", at.isoformat(), "--json"]): return {**blocked, "detail": output.getvalue() or errors.getvalue()}
+                if milestones.main(["confirm", "--root", str(self.root), "--json"], delegation=(identity["revision"], grant)): return {**blocked, "detail": output.getvalue() or errors.getvalue()}
+            at = max(at, datetime.fromisoformat(json.loads(output.getvalue())["event"]["at"]))
         else:
             if not all(facts["pins"].values()): return blocked
-            if pending is None and facts["drawing"] is None and is_blocking(findings := self.register_candidate(identity, grant, at)): return {**blocked, "findings": findings}
-            if pending is None and facts["drawing"] is None: self.facts(at)
+            if pending is None and facts["drawing"] is None and is_blocking(findings := queue_model.register_drawing_candidate(self.root, identity, grant, at, drawing.check_file)): return {**blocked, "findings": findings}
+            if pending is None and facts["drawing"] is None:
+                self.facts(at := queue_model.drawing_registration_time(self.store.find_event("drawing.validated", drawing_id=identity["id"], revision=identity["revision"]), at))
             if (pin := pending or self.registered.get((identity["id"], identity["revision"]))) is None or (reg := next_route._read_drawing(self.root, asdict(pin)))["drift"] or reg["milestone"] != facts["milestone"] or not next_route._drawing_pin_ok(reg, facts["prd"], facts["arch"]): return blocked
             (self.tick(expected=pending) if pending is not None else (queue_model.check_order((pin,), self.closed, self.dependencies), self.activate(pin, at)))
         self.facts(at); return {"stage": next_model.select_stage(next_route.collect_facts(self.root, events=self.events)), "from_stage": stage, "grant_seq": grant["seq"]}
-    def register_candidate(self, identity: dict, grant: dict, at: datetime) -> list[dict[str, str]]:
-        owner, revision = identity["id"], identity["revision"]; (None if queue_model.DRAWING_ID.fullmatch(owner) else (_ for _ in ()).throw(queue_model.QueueError(queue_model.INVALID, "invalid candidate drawing ID"))); text = (self.root / "drawings" / f"{owner}.md").read_text(encoding="utf-8"); block, findings = queue_model.candidate_block(text, owner, revision)
-        if block is None or is_blocking(findings := drawing_arch_pin._review_findings(block, self.root, owner, revision, now=at.isoformat())): return findings
-        with TemporaryDirectory(dir=self.queue.path.parent) as temp: signed = Path(temp) / f"{owner}.md"; signed.write_text(queue_model.signed_drawing(text, block, grant, at), encoding="utf-8"); return drawing.check_file(signed, root=self.root, now=at.isoformat())
 class _BriefHook:
     def __init__(self, root: Path) -> None: self.writer, self.seen_trips, self.recorded_trips, self.last_block, self.emitted = supervisor_brief.BriefWriter(root), None, set(), None, set()
     def _block_code(self, data: dict, events: list[dict]) -> str | None:

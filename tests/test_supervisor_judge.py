@@ -14,6 +14,7 @@ from types import ModuleType
 from unittest.mock import patch
 
 from codist import drawing_schema, ledger_core, ledger_store, next as next_route, supervisor
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 NOW = datetime(2026, 11, 28, 10, 0, 0, tzinfo=SHANGHAI)
@@ -80,7 +81,7 @@ def _seed_active_task_ledger(
     drw_hash = _write_registered_drawing(root, task_ids=task_ids) if with_drawing_file else "a" * 64
     prd_hash = "b" * 64
     arch_hash = "c" * 64
-    store.append(
+    fixture_append(store,
         "prd.registered", VALIDATOR_ACTOR, {"kind": "prd", "id": "PRD-0001"},
         {
             "prd_id": "PRD-0001", "revision": 1, "prd_hash": prd_hash, "digest": prd_hash,
@@ -89,17 +90,17 @@ def _seed_active_task_ledger(
         },
         at=at.isoformat(),
     )
-    store.append(
+    fixture_append(store,
         "arch.registered", VALIDATOR_ACTOR, {"kind": "arch", "id": "ARCH-0001"},
         {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": arch_hash},
         at=(at + timedelta(seconds=1)).isoformat(),
     )
-    store.append(
+    fixture_append(store,
         "milestones.confirmed", VALIDATOR_ACTOR, {"kind": "milestone", "id": "PLAN"},
         {"prd_id": "PRD-0001", "prd_rev": 1, "milestone_count": 1, "requirement_count": 1},
         at=(at + timedelta(seconds=2)).isoformat(),
     )
-    store.append(
+    fixture_append(store,
         "drawing.validated", VALIDATOR_ACTOR, {"kind": "drawing", "id": "DRW-0029"},
         {
             "drawing_id": "DRW-0029", "revision": 1, "drawing_hash": drw_hash, "json_hash": drw_hash,

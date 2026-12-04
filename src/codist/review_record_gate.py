@@ -37,10 +37,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import agents_config, channel_adapter, doc_review, review_channel, review_checks, review_inputs, review_lenses, review_model, review_placeholder, review_schema
+from . import agents_config, arch_schema, channel_adapter, doc_review, review_channel, review_checks, review_inputs, review_lenses, review_model, review_placeholder, review_schema
+from .drawing_codes import OTHER_CODES, drawing_finding
+from .ledger_store import empty_skeleton
 
 #: ``path`` 未给时，各 kind 的默认工作稿（仍要求落在项目根内、读得到字节）。
 _DEFAULT_PATH = {
@@ -132,7 +136,7 @@ def _artifact(
 
     ``snapshot`` 是调用方在注册入口**首次读入**的字节：提交的机器块与门核的字节
     必须是同一份，不在门里再读一次盘。没有快照的直接调用才读 ``path``。它也可以是
-    零参函数（图纸入口拿不到实际路径，用它在 ``@2`` 路径读并核对注册路径字节）。
+    零参函数（只有机器块的只读检查用它在 ``@2`` 路径读并核对注册路径字节）。
     """
     target = _target_path(root, kind, artifact_id, path)
     if target is None:
@@ -207,8 +211,9 @@ def gate(
     if not (
         isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA
     ):
-        if problems := review_checks.document_policy_findings(root, kind, now):
-            return problems
+        if not empty_skeleton(root):
+            if problems := review_checks.document_policy_findings(root, kind, now):
+                return problems
         return _legacy(
             root, kind=kind, artifact_id=artifact_id, revision=revision,
             digest=digest, legacy_fix=legacy_fix,
@@ -277,3 +282,114 @@ def _legacy(
 
 
 __all__ = ["GateInputsUnreadable", "gate"]
+
+
+def dedupe_findings(findings: list[dict[str, str]]) -> list[dict[str, str]]:
+    """同一个 (code, path, message) 只留一条：多个检查器会覆盖同一事实。"""
+    seen: set[tuple[str, str, str]] = set()
+    result: list[dict[str, str]] = []
+    for item in findings:
+        key = (item.get("code", ""), item.get("path", ""), item.get("message", ""))
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(item)
+    return result
+
+
+def prd_review_scope(block: dict[str, Any]) -> dict[str, list[str]]:
+    """本次注册 PRD 的独立范围：自己的 REQ / AC 集合（不由报告 coverage 自证）。"""
+    requirements = [
+        item.get("req_id") for item in block.get("requirements") or []
+        if isinstance(item, dict) and isinstance(item.get("req_id"), str)
+    ]
+    acceptance = [
+        item.get("ac_id") for item in block.get("acceptance") or []
+        if isinstance(item, dict) and isinstance(item.get("ac_id"), str)
+    ]
+    return {
+        "anchors": [],
+        "req_refs": requirements,
+        "ac_refs": acceptance,
+        "tasks": [],
+    }
+
+
+def arch_fixture_findings(effective: bool) -> list[dict[str, str]]:
+    """Expose every use of the ARCH fixture flag as a warning or a refusal."""
+    if not effective:
+        return [drawing_finding("W_ARCH_PRE_EFFECTIVE_FIXTURE", "/review", "生效前夹具通道")]
+    code = "E_REVIEW_RECORD_MISSING"
+    return [{**arch_schema.finding(code, "/review", "文档评审已生效，ARCH 注册必须核验收据"), "fix": OTHER_CODES[code]["fix"]}]
+
+
+def arch_draft_bytes(raw: bytes, block: dict[str, Any]) -> bytes:
+    """Bind the captured draft to the ARCH content being registered."""
+    try:
+        draft, findings = arch_schema.parse(raw.decode("utf-8"))
+        if draft is not None and not findings and arch_schema.content_digest(draft) == arch_schema.content_digest(block):
+            return raw
+    except ValueError as exc:
+        raise GateInputsUnreadable([review_schema.finding("E_REVIEW_RECORD_STALE", "/artifact/path", str(exc))]) from exc
+    raise GateInputsUnreadable([review_schema.finding(
+        "E_REVIEW_RECORD_STALE", "/artifact/path", "被评 ARCH 草稿与已签待注册的机器块不一致",
+    )])
+
+
+def drawing_review_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
+    """本图声明的必需上游 pin：顶层 ``prd`` + ``architecture.arch``。"""
+    from .drawing_schema import arch_of, is_dict
+
+    pins: list[dict[str, Any]] = []
+    prd = block.get("prd")
+    if is_dict(prd):
+        pins.append({
+            "kind": "prd", "id": prd.get("id"),
+            "rev": prd.get("rev"), "hash": prd.get("hash"),
+        })
+    arch = arch_of(block).get("arch")
+    if is_dict(arch):
+        pins.append({
+            "kind": "arch",
+            "id": arch.get("arch_id", arch.get("id")),
+            "rev": arch.get("revision", arch.get("rev")),
+            "hash": arch.get("hash"),
+        })
+    return pins
+
+
+_ARCH_FIXTURE_COMMAND = re.compile(
+    r"""(?:\bcodist\.arch\b|\barch\.py\b|\barch\.main\(|^[ \t]*arch\b)[\s'",`\\[(]+register\b"""
+    r"""(?:[^\r\n;|]|\n(?<=[\\`]\n)|\n(?=[ \t]*['"]))*?"""
+    r"""(?<![\w\[-])--no-placeholder(?![\w-])""", re.MULTILINE
+)
+_COMMAND_FILE_SUFFIXES = {".py", ".sh", ".ps1", ".bat", ".cmd", ".md", ".rst", ".txt", ".yaml", ".yml", ".toml", ".json"}
+
+
+def check_arch_fixture_commands(root: Path, events, at: str) -> str:
+    """Warn about repository commands still using the pre-cutover ARCH fixture option."""
+    if not review_inputs.document_review_effective(events, kind="arch", at=at):
+        return "文档评审尚未生效"
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+             ".", ":(exclude)tests", ":(exclude)ledger", ":(exclude)run"],
+            cwd=root, capture_output=True, timeout=10,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise OSError("git ls-files 枚举仓库命令超时") from exc
+    if result.returncode:
+        raise OSError("git ls-files 无法枚举待检查的仓库命令")
+    offenders = []
+    for relative in sorted(set(result.stdout.decode("utf-8").split("\0"))):
+        if Path(relative).suffix.lower() not in _COMMAND_FILE_SUFFIXES:
+            continue
+        path = review_inputs._safe_repo_file(root, relative)
+        if path is None:
+            continue
+        source = path.read_text(encoding="utf-8", errors="replace")
+        offenders.extend(f"{relative}:{source.count(chr(10), 0, match.start()) + 1}"
+                         for match in _ARCH_FIXTURE_COMMAND.finditer(source))
+    if offenders:
+        return f"WARN {'、'.join(offenders)}；fix: {OTHER_CODES['E_REVIEW_RECORD_MISSING']['fix']}"
+    return "未发现生效期内的 ARCH 夹具命令"

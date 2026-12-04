@@ -1,6 +1,6 @@
 """``drawing registry rebuild``：从账本事件 + 产物字节修复索引，不静默删/覆盖。
 
-测试用「真实 drawings/ 的产物 + 拷贝的完整账本」搭一个临时小世界：
+测试使用临时项目与走过真实注册入口的图纸：
 
 - 删条目 → 默认 rebuild 恢复，两次重建字节相同；
 - 改条目值 → ``E_REGISTRY_DRIFT``，默认不写盘；
@@ -17,7 +17,6 @@ import copy
 import io
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +29,9 @@ from codist import drawing
 from codist.drawing_registry import REGISTRY_PATH, load_registry, registry_bytes
 from codist.ledger_store import Ledger
 
+from tests import change_support
 from tests.support import ROOT
+from tests.registration_support import fixture_append
 
 #: 持锁子进程：拿到写者锁后写一个标记文件，再睡到父进程终止它。
 LOCK_CHILD = """
@@ -58,32 +59,23 @@ class RegistryRebuildTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self._copy_world()
+        prd = change_support.seed_project(self.root)
+        first = change_support.register(self.root, change_support.base_block(prd))
+        other = change_support.register(self.root, change_support.foreign_block(prd, "DRW-9998"))
+        candidate = change_support.write_candidate(self.root, change_support.repair_candidate(first))
+        self.assertEqual(drawing.amend_file(candidate, root=self.root, reason="repair", of=1), [])
         self.registry_path = self.root / REGISTRY_PATH
         self.original = self.registry_path.read_bytes()
         self.entries = load_registry(self.root)
-        self.assertTrue(self.entries, "真实 registry 必须非空才能做小世界")
-        self.target = self.entries[0]
+        self.assertTrue(self.entries, "图纸注册应写出索引")
+        self.assertEqual([(entry["drawing_id"], entry["revision"]) for entry in self.entries],
+                         [(first["drawing_id"], 1), (other["drawing_id"], 1), (first["drawing_id"], 2)])
+        self.target = self.entries[1]
         self.target_file = (
             self.root / "drawings"
             / f"{self.target['drawing_id']}.rev{self.target['revision']}.json"
         )
         self.assertTrue(self.target_file.is_file())
-
-    def _copy_world(self) -> None:
-        """拷贝真实账本 + 全部图纸产物 + registry；不碰真实仓库。"""
-        from codist.ledger_store import Ledger
-
-        source = Ledger(ROOT)
-        (self.root / "ledger").mkdir()
-        # 用 Ledger 的路径属性定位当前段，避免在测试源码里写段文件名的字面量：
-        # tests/test_plan_segments 把“直接读当前段”的代码列成显式 allowlist。
-        shutil.copy2(source.path, self.root / "ledger" / source.path.name)
-        shutil.copy2(source.head_path, self.root / "ledger" / source.head_path.name)
-        (self.root / "drawings").mkdir()
-        for drawing_file in (ROOT / "drawings").glob("*.rev*.json"):
-            shutil.copy2(drawing_file, self.root / "drawings" / drawing_file.name)
-        shutil.copy2(ROOT / REGISTRY_PATH, self.root / REGISTRY_PATH)
 
     def _write_entries(self, entries: list[dict]) -> None:
         self.registry_path.write_bytes(registry_bytes(entries))
@@ -141,6 +133,7 @@ class RegistryRebuildTest(unittest.TestCase):
             != (self.target["drawing_id"], self.target["revision"])
         ]
         self._write_entries(missing)
+        self.assertEqual(load_registry(self.root), [self.entries[0], self.entries[2]])
 
         code, stdout, _ = self._rebuild("--check")
         self.assertEqual(code, 3)
@@ -153,11 +146,12 @@ class RegistryRebuildTest(unittest.TestCase):
         code, _, stderr = self._rebuild()
         self.assertEqual(code, 0, stderr)
         self.assertEqual(self.registry_path.read_bytes(), self.original)
+        self.assertEqual(load_registry(self.root), self.entries)
         code, stdout, _ = self._rebuild("--check")
         self.assertEqual(code, 0, stdout)
 
     def test_two_rebuilds_are_byte_identical(self) -> None:
-        self._write_entries(self.entries[1:])
+        self._write_entries([self.entries[0], self.entries[2]])
         self.assertEqual(self._rebuild()[0], 0)
         first = self.registry_path.read_bytes()
         self.assertEqual(self._rebuild()[0], 0)
@@ -265,7 +259,7 @@ class RegistryRebuildTest(unittest.TestCase):
         source = next(item for item in events if item["type"] == "drawing.validated")
         payload = copy.deepcopy(source["payload"])
         payload["prd"]["hash"] = "f" * 64
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "drawing.validated",
             {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": payload["drawing_id"], "rev": payload["revision"]},

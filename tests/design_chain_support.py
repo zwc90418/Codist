@@ -16,6 +16,7 @@ from codist.arch_snapshot import write_snapshot
 from codist.canonical import content_hash, prd_hash
 from codist.ledger_store import Ledger
 from tests.support import ROOT
+from tests.registration_support import fixture_append
 
 FIXED_AT = "2026-11-05T00:00:00+08:00"
 PROMPT = review_placeholder.PROMPT_TEMPLATE
@@ -131,7 +132,7 @@ def append_arch(
     }
     if snapshot:
         payload["snapshot"] = write_snapshot(root, block["arch_id"], block["revision"], text)
-    event = Ledger(root).append(
+    event = fixture_append(Ledger(root),
         "arch.registered",
         {"role": "validator", "id": "codist.arch"},
         {"kind": "arch", "id": block["arch_id"], "rev": block["revision"]},
@@ -148,7 +149,7 @@ def append_legacy_arch(root: str | Path, block: dict[str, Any]) -> dict[str, Any
         "arch_hash": content_digest(block),
         "prd": block.get("prd"),
     }
-    event = Ledger(root).append(
+    event = fixture_append(Ledger(root),
         "arch.registered",
         {"role": "validator", "id": "codist.arch"},
         {"kind": "arch", "id": block["arch_id"], "rev": block["revision"]},
@@ -158,7 +159,7 @@ def append_legacy_arch(root: str | Path, block: dict[str, Any]) -> dict[str, Any
 
 
 def append_prd(root: str | Path, revision: int = 19, digest: str = "a" * 64) -> dict[str, Any]:
-    return Ledger(root).append(
+    return fixture_append(Ledger(root),
         "prd.registered",
         {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": "PRD-0001", "rev": revision},
@@ -462,7 +463,7 @@ def write_prd_history(
                 f"{root} 里 PRD rev{revision} 已注册为 {existing[revision]}，与夹具的 {digest} 冲突"
             )
             continue
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "prd.registered",
             {"role": "validator", "id": "codist.prd"},
             {"kind": "prd", "id": "PRD-0001", "rev": revision},

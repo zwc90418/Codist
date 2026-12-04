@@ -11,7 +11,9 @@
 
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from codist import closure
 from codist.ledger_store import Ledger
@@ -115,6 +117,23 @@ class FixtureConfirmIsolationTest(unittest.TestCase):
         # 同根 confirm 在 ``_run_command`` 里更早被判成自指跳过，不会走到隔离。
         self.assertFalse(closure._needs_isolation(
             _argv("{python} -m codist.closure confirm --milestone M6"), ROOT))
+
+    def test_isolated_root_skips_nested_copies_and_runtime_outputs(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        retained = root / "docs" / "input.md"
+        nested = root / ".tmp" / "nested" / "repo" / "docs" / "input.md"
+        runtime = root / "run" / "x"
+        for path in (retained, nested, runtime):
+            path.parent.mkdir(parents=True)
+            path.write_text("fixture", encoding="utf-8")
+
+        state = {}
+        copied = closure._isolated_root(root, state)
+        self.addCleanup(state["temporary"].cleanup)
+        self.assertEqual((copied / retained.relative_to(root)).read_text(encoding="utf-8"), "fixture")
+        for directory in (".tmp", "run"):
+            with self.subTest(directory=directory):
+                self.assertFalse((copied / directory).exists())
 
     def test_fixture_confirm_execution_writes_copy_not_real_fixture(self) -> None:
         fixture = ROOT / FIXTURE_ROOT

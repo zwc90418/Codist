@@ -218,7 +218,7 @@ class PrdRegisterReviewGateTest(unittest.TestCase):
         for signed, expires, at, expected in (
             ("15:59", "16:00", "16:30", 2),
             ("16:01", "16:15", None, 2),
-            ("15:59", "16:00", "15:30", 0),
+            ("15:59", "16:00", "15:30", 2),
         ):
             block = signed_sample(at=f"{day}T{signed}:00Z")
             path = self.repo.write_prd(block)
@@ -232,9 +232,9 @@ class PrdRegisterReviewGateTest(unittest.TestCase):
                 argv.extend(["--now", f"{day}T{at}:00Z"])
             out = StringIO()
             with (self.subTest(at=at), redirect_stdout(out),
-                  mock.patch.object(prd, "clock", utc_now=mock.Mock(return_value=instant)) as decision_clock):
+                  mock.patch.object(prd.registration_transaction, "clock", utc_now=mock.Mock(return_value=instant)) as decision_clock):
                 self.assertEqual(prd.main(argv), expected)
-                self.assertEqual(decision_clock.utc_now.call_count, int(at is None))
+                self.assertEqual(decision_clock.utc_now.call_count, 1)
                 self.assertEqual(len(self.repo.registered_events()), int(expected == 0))
                 self.assertEqual("E_MILESTONE_NOT_READY" in out.getvalue(), expected == 2)
 

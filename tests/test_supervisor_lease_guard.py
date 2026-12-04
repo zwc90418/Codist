@@ -23,6 +23,7 @@ from codist import (
     supervisor_queue,
 )
 from codist.declarations import drawing_hash
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 NOW = datetime(2026, 11, 28, 5, 40, 0, tzinfo=SHANGHAI)
@@ -57,7 +58,7 @@ def _seed_project(root: Path) -> ledger_store.Ledger:
         root,
         {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": AT},
     )
-    store.append(
+    fixture_append(store,
         "drawing.validated",
         VALIDATOR,
         {"kind": "drawing", "id": "DRW-0001", "rev": 1},

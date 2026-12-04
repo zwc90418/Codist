@@ -10,14 +10,15 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
+from contextvars import ContextVar
 from datetime import datetime
 from enum import StrEnum
 from typing import Any, Iterable
 
 from . import closure_policy, deferred_resume, flow_model, ledger_shapes, plan_model
 from .canonical import canonical_bytes, sha256_hex
-from .ledger_codes import spec
+from .ledger_codes import CapabilityError as CapabilityError, LedgerError as LedgerError, validate_append_at as validate_append_at
 
 ZERO_HASH = "0" * 64
 DRAWING_ACTIVATED = "drawing.activated"
@@ -28,7 +29,30 @@ DRAWING_ACTIVATION_ID = re.compile(r"DRW-[0-9]+")
 DISPATCH_REQUESTED, DISPATCH_STARTED = "dispatch.requested", "dispatch.started"
 DISPATCH_ENDED, DISPATCH_DEFERRED, DISPATCH_RECONCILED = "dispatch.ended", "dispatch.deferred", "dispatch.reconciled"
 DISPATCH_EVENT_TYPES = frozenset({DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED, DISPATCH_DEFERRED, DISPATCH_RECONCILED})
+REGISTRATION_EVENTS = frozenset({"arch.registered", "prd.registered", "drawing.validated", "milestones.confirmed"})
+ARCH_ID, ARCH_REVISION, ARCH_HASH = "arch_id", "revision", "arch_hash"
+PRD_ID, PRD_REVISION, PRD_HASH = "prd_id", "revision", "prd_hash"
+DRAWING_ID, DRAWING_REVISION, DRAWING_HASH = "drawing_id", "revision", "drawing_hash"
+DRAWING_JSON_HASH, DRAWING_TASK_IDS = "json_hash", "task_ids"
+PLAN_PRD_ID, PLAN_PRD_REVISION, PLAN_DIGEST = PRD_ID, "prd_rev", "plan_digest"
+_OLD_SEQ = re.compile(r"grant\.recorded#([1-9][0-9]*)")
+_registration_permit: ContextVar[Callable[..., bool] | None] = ContextVar("registration_permit", default=None)
 MAX_SEGMENT_BYTES, MAX_SEGMENT_EVENTS, HIGH_WATER_PERCENT, MAX_PAYLOAD_BYTES = 8 * 1024 * 1024, 20000, 90, 4 * 1024
+
+
+def revocation_refs(event: dict) -> tuple[set[str], set[str]]:
+    """Resolve exact grant sequence references before legacy authorization references."""
+    payload = event["payload"]
+    target = payload["grant_id"]
+    if target.isascii() and target.isdecimal():
+        return {target}, set()
+    refs = (target, payload["capability_ref"])
+    for ref in refs:
+        if match := _OLD_SEQ.fullmatch(ref):
+            return {match[1]}, set()
+    if event.get("cause_seq") is not None:
+        return {str(event["cause_seq"])}, set()
+    return set(), set(refs)
 
 
 def should_rotate(byte_count: int, event_count: int) -> bool:
@@ -169,24 +193,6 @@ if set(_CAPABILITIES) != EVENT_TYPES:
         "能力表与事件闭集不一致："
         f"缺 {sorted(EVENT_TYPES - set(_CAPABILITIES))}，多 {sorted(set(_CAPABILITIES) - EVENT_TYPES)}"
     )
-
-
-class LedgerError(RuntimeError):
-    """带闭集拒绝码的账本错误；保留旧异常类型与单参数调用。"""
-
-    def __init__(self, detail: str, *, code: str = "E_SEGMENT_TAMPERED") -> None:
-        if code not in {"E_LEDGER_SCHEMA", flow_model.FIELD_OUT_OF_RANGE}:
-            spec(code)
-        self.code = code
-        self.detail = detail
-        super().__init__(detail)
-
-
-class CapabilityError(LedgerError):
-    """发起者无权产生该类事件。"""
-
-    def __init__(self, detail: str) -> None:
-        super().__init__(detail, code="E_CAPABILITY")
 
 
 class DispatchLifecycleError(LedgerError):
@@ -485,17 +491,7 @@ def _validate_payload_deep(event_type: str, payload: dict[str, Any]) -> None:
 
 
 #: ``prd.registered`` 的必填面（历史事件）与新格式可选键（REQ-109 / ``@2``）。
-PRD_PAYLOAD_REQUIRED = frozenset({
-    "prd_id",
-    "revision",
-    "prd_hash",
-    "digest",
-    "title",
-    "req_count",
-    "ac_count",
-    "confirmed_by",
-    "confirmed_at",
-})
+PRD_PAYLOAD_REQUIRED = frozenset(ledger_shapes.SHAPES["prd.registered"].required)
 PRD_PAYLOAD_OPTIONAL = frozenset({"schema", "validator", "authorization"})
 PRD_SCHEMA_V2 = "codist/prd@2"
 
@@ -515,11 +511,11 @@ def _validate_prd_registered_payload(payload: dict[str, Any]) -> None:
     required = PRD_PAYLOAD_REQUIRED
     if not required <= set(payload) or set(payload) - required - PRD_PAYLOAD_OPTIONAL:
         raise LedgerError("prd.registered payload 字段不匹配")
-    if not isinstance(payload["prd_id"], str) or not payload["prd_id"]:
+    if not isinstance(payload[PRD_ID], str) or not payload[PRD_ID]:
         raise LedgerError("prd.registered.prd_id 必须是非空字符串")
-    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+    if not _is_int(payload[PRD_REVISION]) or payload[PRD_REVISION] < 1:
         raise LedgerError("prd.registered.revision 必须是 ≥1 的整数")
-    if not _is_hex64(payload["prd_hash"]) or not _is_hex64(payload["digest"]):
+    if not _is_hex64(payload[PRD_HASH]) or not _is_hex64(payload["digest"]):
         raise LedgerError("prd.registered 的哈希必须是 64 位十六进制")
     if not isinstance(payload["title"], str):
         raise LedgerError("prd.registered.title 必须是字符串")
@@ -799,15 +795,15 @@ def _validate_drawing_payload(payload: dict[str, Any]) -> None:
     （账本封装 hash 覆盖它，旧事件没有就 fail-closed，不拿未核验的 registry 猜）。
     旧事件没有它们，字节与幂等键都不变；未知键仍然拒绝。
     """
-    required = {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"}
+    required = {DRAWING_ID, DRAWING_REVISION, DRAWING_HASH, DRAWING_JSON_HASH, "prd", DRAWING_TASK_IDS}
     optional = {"reason", "scope_change", "milestone"}
     if not required <= set(payload) or set(payload) - required - optional:
         raise LedgerError("drawing.validated payload 字段不匹配")
-    if not isinstance(payload["drawing_id"], str) or not payload["drawing_id"]:
+    if not isinstance(payload[DRAWING_ID], str) or not payload[DRAWING_ID]:
         raise LedgerError("drawing.validated.drawing_id 必须是非空字符串")
-    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+    if not _is_int(payload[DRAWING_REVISION]) or payload[DRAWING_REVISION] < 1:
         raise LedgerError("drawing.validated.revision 必须是 ≥1 的整数")
-    if not _is_hex64(payload["drawing_hash"]) or not _is_hex64(payload["json_hash"]):
+    if not _is_hex64(payload[DRAWING_HASH]) or not _is_hex64(payload[DRAWING_JSON_HASH]):
         raise LedgerError("drawing.validated 的哈希必须是 64 位十六进制")
     prd = payload["prd"]
     if not isinstance(prd, dict) or set(prd) != {"id", "rev", "hash"}:
@@ -818,7 +814,7 @@ def _validate_drawing_payload(payload: dict[str, Any]) -> None:
         raise LedgerError("drawing.validated.prd.rev 必须是 ≥1 的整数")
     if not _is_hex64(prd["hash"]):
         raise LedgerError("drawing.validated.prd.hash 必须是 64 位十六进制")
-    task_ids = payload["task_ids"]
+    task_ids = payload[DRAWING_TASK_IDS]
     if not isinstance(task_ids, list) or any(not isinstance(item, str) for item in task_ids):
         raise LedgerError("drawing.validated.task_ids 必须是字符串数组")
     if "reason" in payload:
@@ -855,7 +851,7 @@ def _validate_scope_change(value: Any) -> None:
 
 
 #: ``arch.registered`` 的必填子集（旧事件只有这些）。
-ARCH_PAYLOAD_REQUIRED = frozenset({"arch_id", "revision", "arch_hash"})
+ARCH_PAYLOAD_REQUIRED = frozenset({ARCH_ID, ARCH_REVISION, ARCH_HASH})
 #: ``@3`` 起新增的可选键：``schema`` / ``snapshot{path,sha256}`` / ``confirmation`` / ``rollback_of``。
 ARCH_PAYLOAD_OPTIONAL = frozenset(
     {"schema", "prd", "component_count", "module_count", "snapshot", "confirmation",
@@ -870,11 +866,11 @@ def _validate_arch_payload(payload: dict[str, Any]) -> None:
         ARCH_PAYLOAD_REQUIRED | ARCH_PAYLOAD_OPTIONAL
     ):
         raise LedgerError("arch.registered payload 字段不匹配")
-    if not isinstance(payload["arch_id"], str) or not payload["arch_id"]:
+    if not isinstance(payload[ARCH_ID], str) or not payload[ARCH_ID]:
         raise LedgerError("arch.registered.arch_id 必须是非空字符串")
-    if not _is_int(payload["revision"]) or payload["revision"] < 1:
+    if not _is_int(payload[ARCH_REVISION]) or payload[ARCH_REVISION] < 1:
         raise LedgerError("arch.registered.revision 必须是 ≥1 的整数")
-    if not _is_hex64(payload["arch_hash"]):
+    if not _is_hex64(payload[ARCH_HASH]):
         raise LedgerError("arch.registered.arch_hash 必须是 64 位十六进制")
     if "schema" in payload and payload["schema"] != "codist/arch@3":
         raise LedgerError("arch.registered.schema 只能是 codist/arch@3")
@@ -909,7 +905,7 @@ def _validate_arch_payload(payload: dict[str, Any]) -> None:
 
 
 #: ``milestones.confirmed`` 的必填子集（旧事件只有这些）。
-PLAN_PAYLOAD_REQUIRED = frozenset({"prd_id", "prd_rev", "milestone_count", "requirement_count"})
+PLAN_PAYLOAD_REQUIRED = frozenset({PLAN_PRD_ID, PLAN_PRD_REVISION, "milestone_count", "requirement_count"})
 #: ``plan-milestones@2`` 起新增的可选键：ARCH 引用块与规模提示摘要。
 #: 可选键的**唯一来源**是 :mod:`codist.ledger_shapes` 的同一行；这里只把深校验
 #: 额外需要的两个键名并进来，避免第二张表与顶层表漂移（T12 的 ``plan_digest``
@@ -925,9 +921,9 @@ def _validate_plan_payload(payload: dict[str, Any]) -> None:
         PLAN_PAYLOAD_REQUIRED | PLAN_PAYLOAD_OPTIONAL
     ):
         raise LedgerError("milestones.confirmed payload 字段不匹配")
-    if not isinstance(payload["prd_id"], str) or not payload["prd_id"]:
+    if not isinstance(payload[PLAN_PRD_ID], str) or not payload[PLAN_PRD_ID]:
         raise LedgerError("milestones.confirmed.prd_id 必须是非空字符串")
-    if not _is_int(payload["prd_rev"]) or payload["prd_rev"] < 1:
+    if not _is_int(payload[PLAN_PRD_REVISION]) or payload[PLAN_PRD_REVISION] < 1:
         raise LedgerError("milestones.confirmed.prd_rev 必须是 ≥1 的整数")
     for key in ("milestone_count", "requirement_count"):
         if not _is_int(payload[key]) or payload[key] < 0:
@@ -950,7 +946,7 @@ def _validate_plan_payload(payload: dict[str, Any]) -> None:
             raise LedgerError("milestones.confirmed.scale_hint.mode 只能是 percent / target_count / na")
         if not _is_int(hint["derived_count"]) or hint["derived_count"] < 1:
             raise LedgerError("milestones.confirmed.scale_hint.derived_count 必须是正整数")
-    if "plan_digest" in payload and not _is_hex64(payload["plan_digest"]):
+    if PLAN_DIGEST in payload and not _is_hex64(payload[PLAN_DIGEST]):
         raise LedgerError("milestones.confirmed.plan_digest 必须是 64 位十六进制")
 
 

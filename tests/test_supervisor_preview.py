@@ -47,6 +47,7 @@ from codist.canonical import sha256_hex
 from codist.drawing_schema import drawing_hash
 from tests import test_worker_entry as worker_fixtures
 from tests.support import assert_no_live_dsh
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 FIXED_NOW = datetime(2026, 11, 26, 10, 0, 0, tzinfo=SHANGHAI)
@@ -4235,7 +4236,7 @@ class Preview(unittest.TestCase):
         dh_f2 = drawing_hash(rev2_strict)
         drawing_registry.append_registry(fut_fx.root, {"drawing_id": DRAWING_ID, "revision": 2, "drawing_hash": dh_f2, "prd_hash": fut_fx.prd_pin["hash"], "at": worker_fixtures.AT})
         future_at = (self.now + timedelta(hours=1)).isoformat()
-        fut_fx.ledger.append("drawing.validated", {"role": "validator", "id": "offline"}, {"kind": "drawing", "id": DRAWING_ID, "rev": 2},
+        fixture_append(fut_fx.ledger, "drawing.validated", {"role": "validator", "id": "offline"}, {"kind": "drawing", "id": DRAWING_ID, "rev": 2},
                              {"drawing_id": DRAWING_ID, "revision": 2, "prd": fut_fx.prd_pin, "drawing_hash": dh_f2, "json_hash": sha256_hex(art_f2.read_bytes()), "milestone": "M8", "task_ids": ["T01", "T02"]}, at=future_at)
         fut_fx.ledger.append("drawing.activated", {"role": "supervisor", "id": "offline"}, {"kind": "drawing", "id": DRAWING_ID},
                              {"drawing": {"id": DRAWING_ID, "rev": 2}}, at=future_at)

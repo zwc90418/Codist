@@ -15,6 +15,7 @@ from pathlib import Path
 from codist import drawing
 from codist.declarations import drawing_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 BLOCK = {"drawing_id": "DRW-9001", "revision": 1}
 
@@ -25,7 +26,7 @@ def prepare(root: Path, block: dict | None = None) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     body = json.dumps(block, ensure_ascii=False, indent=2)
     path.write_text(f"# fixture\n\n```codist-drawing\n{body}\n```\n", encoding="utf-8")
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "drawing.validated",
         {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},

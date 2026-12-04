@@ -5,14 +5,16 @@ import os
 import re
 import stat
 from contextlib import contextmanager
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
-from . import clock, deferred_resume, flow_model, supervisor_authority, supervisor_loop
+from . import clock, deferred_resume, drawing_arch_pin, flow_model, registration_transaction, review_inputs, review_record_gate, supervisor_authority, supervisor_loop, supervisor_queue
+from .canonical import canonical_bytes, sha256_hex
 from .drawing_codes import is_blocking
-from .drawing_parse import parse_document_bytes
+from .drawing_parse import parse_document_bytes, split_machine_body
 from .drawing_registry import REGISTRY_PATH, artifact_bytes, load_registry
 from .drawing_schema import drawing_hash
 from .ledger_store import CURRENT_SEGMENT, Ledger
@@ -22,6 +24,13 @@ from .ledger_store import CURRENT_SEGMENT, Ledger
 class ApplyRequest:
     capability_ref: str | None
     task_id: str | None
+
+
+@dataclass(frozen=True)
+class SignedSource:
+    reviewed: bytes
+    archived: bytes
+    grant_seq: int
 
 
 class RitualError(ValueError):
@@ -63,7 +72,71 @@ def replace_bytes(path: Path, content: bytes) -> None:
             temp.unlink(missing_ok=True)
 
 
-def _preflight(root, candidate, request, reason, base, ledger):
+def candidate_receipt(root, path, source, events, at, *, tx=None):
+    def verify(block, legacy_required):
+        inputs = dict(kind="drawing", artifact_id=block["drawing_id"], revision=block["revision"],
+                      digest=drawing_hash(block), path=path, snapshot=source,
+                      pins=review_record_gate.drawing_review_pins(block), scope=drawing_arch_pin._review_scope(block))
+        if tx is not None:
+            confirmation = block.get("confirmation") or {}
+            if confirmation.get("by") == "supervisor":
+                identity = {"kind": "drawing", "id": block["drawing_id"], "revision": block["revision"]}
+                grant = supervisor_queue.stage_grant("drawing", identity, events, tx.moment)
+                if grant is None or grant["payload"]["authorization"] != confirmation.get("capability_ref"):
+                    return confirmation_refusal()
+            return tx.verify_receipt(**inputs, legacy_required=legacy_required)
+        if legacy_required or review_inputs.document_review_effective(events, kind="drawing", at=at):
+            return review_record_gate.gate(root, **inputs, now=at)
+        return []
+    return verify
+
+
+def confirmation_refusal():
+    return [{"code": "E_CAPABILITY", "severity": "block", "path": "/confirmation/capability_ref",
+             "message": "锁内代签授权不成立"}]
+
+
+def verify_signed_source(source, block, tx, events, sign):
+    identity = {"kind": "drawing", "id": block.get("drawing_id"), "revision": block.get("revision")}
+    grant = supervisor_queue.stage_grant("drawing", identity, events, tx.moment)
+    if grant is None:
+        return None, None
+    signed = sign(source, deepcopy(block), tx.moment, deepcopy(events))
+    if signed is None:
+        return None, None
+    archived, grant_seq = signed
+    if not isinstance(archived, bytes) or type(grant_seq) is not int or grant_seq != grant["seq"]:
+        return None, None
+    candidate, findings = parse_document_bytes(archived)
+    if candidate is None or findings or split_machine_body(archived) != split_machine_body(source):
+        return None, None
+    unsigned = {key: value for key, value in candidate.items() if key != "confirmation"}
+    confirmation = candidate.get("confirmation")
+    if (canonical_bytes(unsigned) != canonical_bytes({key: value for key, value in block.items() if key != "confirmation"})
+            or not isinstance(confirmation, dict) or confirmation.get("by") != "supervisor"
+            or confirmation.get("drawing_hash") != drawing_hash(block)
+            or confirmation.get("capability_ref") != grant["payload"]["authorization"]):
+        return None, None
+    return candidate, SignedSource(source, archived, grant_seq)
+
+
+def append_registration(tx, payload, *, apply_source=None, signed_from: SignedSource | None = None):
+    actor = {"role": "validator", "id": "codist.drawing"}
+    if apply_source is not None:
+        actor["apply_source_sha256"] = sha256_hex(apply_source)
+    if signed_from is not None:
+        actor["reviewed_source_sha256"] = sha256_hex(signed_from.reviewed)
+        actor["signed_archive_sha256"] = sha256_hex(signed_from.archived)
+    return tx.append(
+        "drawing.validated",
+        actor,
+        {"kind": "drawing", "id": payload["drawing_id"], "rev": payload["revision"]},
+        payload,
+        cause_seq=signed_from.grant_seq if signed_from is not None else None,
+    )
+
+
+def _preflight(root, candidate, request, reason, base, ledger, moment, *, events=None):
     source = safe_path(root, candidate).read_bytes()
     block, findings = parse_document_bytes(source)
     if block is None or findings:
@@ -89,13 +162,8 @@ def _preflight(root, candidate, request, reason, base, ledger):
     ledger_path = root / "ledger" / "archive"
     if ledger_path.exists():
         safe_path(root, ledger_path / "sentinel")
-    events = ledger.verified_events()
-    moment = clock.utc_now()
+    events = ledger.verified_events() if events is None else events
     visible = supervisor_authority._ordered_events(events, now=moment)
-    if reason != "repair" or not supervisor_authority._repair_grant_matches(
-        visible, request.capability_ref, drawing_id=owner, base_rev=base, cand_rev=revision, moment=moment,
-    ):
-        raise RitualError("E_CAPABILITY", "apply requires a current repair-amend grant for this drawing and revision")
     context = deferred_resume.DrawingContext()
     for event in visible:
         context.record(event)
@@ -120,6 +188,8 @@ def _preflight(root, candidate, request, reason, base, ledger):
         raise RitualError("E_SCOPE_FROZEN", "canonical drawing does not match the registered base or this exact candidate")
     if archive.exists() and archive.read_bytes() != source:
         raise RitualError("E_SCOPE_FROZEN", "candidate differs from the archived revision")
+    if recorded and (bound := latest["actor"].get("apply_source_sha256")) and sha256_hex(source) != bound:
+        raise RitualError("E_SCOPE_FROZEN", "candidate differs from the registered apply bytes")
     materialized = artifact.exists()
     if materialized and artifact.read_bytes() != artifact_bytes(block):
         raise RitualError("E_SCOPE_FROZEN", "registered artifact differs from the candidate")
@@ -151,44 +221,55 @@ def _preflight(root, candidate, request, reason, base, ledger):
         entry.get("drawing_id") == owner and entry.get("revision") == revision and entry.get("drawing_hash") == digest
         for entry in load_registry(root)
     )
-    return [], (source, block, events, canonical, registered, activation, drawing_activation, task_obj, group)
+    replay = registered and activation and drawing_activation and raw == source
+    if reason != "repair" or (not replay and not supervisor_authority._repair_grant_matches(
+        visible, request.capability_ref, drawing_id=owner, base_rev=base, cand_rev=revision, moment=moment,
+    )):
+        raise RitualError("E_CAPABILITY", "apply requires a current repair-amend grant for this drawing and revision")
+    return [], (source, block, events, canonical, replay, activation, drawing_activation, task_obj, group)
 
 
 def amend_apply(path, *, root, request, reason, of, validate, commit, archive, dropped=None):
     """Recheck the write plan under the ledger lock before advancing any durable state."""
     root, path = Path(root).resolve(strict=True), Path(path).absolute()
     ledger = Ledger(root, retry_busy=True)
-    def prepare():
-        findings, facts = _preflight(root, path, request, reason, of, ledger)
-        if facts is None:
-            return findings, None, None, []
-        findings, record, drops = validate(facts[1], facts[2])
+    def prepare(moment, tx=None):
+        findings, facts = _preflight(root, path, request, reason, of, ledger, moment,
+                                    events=tx.events if tx is not None else None)
+        if facts is None or facts[4]:
+            return findings, facts, None, []
+        receipt = candidate_receipt(root, path, facts[0], facts[2], moment.isoformat(), tx=tx)
+        findings, record, drops = validate(
+            facts[1], facts[2], moment.isoformat(), receipt, moment.date() if tx is not None else None,
+        )
         return findings, facts, record, drops
     try:
-        findings, facts, _, _ = prepare()
+        findings, facts, _, _ = prepare(clock.utc_now())
         if facts is None or is_blocking(findings):
             return findings
         expected = facts[0]
-        with ledger.locked():
-            findings, facts, record, drops = prepare()
+        with registration_transaction.begin(root, ledger) as tx:
+            moment = tx.moment
+            findings, facts, record, drops = prepare(moment, tx)
             if facts is None or is_blocking(findings):
                 return findings
             if facts[0] != expected:
                 raise RitualError("E_SCOPE_FROZEN", "candidate changed while taking the ledger lock")
-            source, block, _, canonical, registered, activation, drawing_activation, task_obj, group = facts
-            if registered and activation and drawing_activation and canonical.read_bytes() == source:
+            source, block, events, canonical, replay, activation, drawing_activation, task_obj, group = facts
+            if replay:
                 return findings
-            commit(block, ledger, record)
+            at = moment.isoformat()
+            commit(block, record, tx, source)
             archive(root, group["id"], group["rev"], source)
             replace_bytes(canonical, source)
             actor = {"role": "supervisor", "id": "codist.supervisor"}
             if not activation:
                 ledger.append("task.activated", actor, task_obj,
                               {"drawing_id": group["id"], "task_id": request.task_id, "capability_ref": request.capability_ref},
-                              locked=True, at=clock.utc_now().isoformat())
+                              locked=True, at=at)
             if not drawing_activation:
                 ledger.append("drawing.activated", actor, {"kind": "drawing", "id": group["id"]},
-                              {"drawing": group}, locked=True, at=clock.utc_now().isoformat())
+                              {"drawing": group}, locked=True, at=at)
         if dropped is not None:
             dropped.extend(drops)
         return findings

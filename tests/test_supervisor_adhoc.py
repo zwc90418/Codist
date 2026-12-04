@@ -30,6 +30,7 @@ from codist import (
     supervisor_reconcile,
 )
 from codist.declarations import drawing_hash
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 NOW = datetime(2026, 11, 28, 8, 0, 0, tzinfo=SHANGHAI)
@@ -119,7 +120,7 @@ def _seed_drawing(root: Path, store: ledger_store.Ledger, drawing_id: str = "DRW
         root,
         {"drawing_id": drawing_id, "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": AT},
     )
-    store.append(
+    fixture_append(store,
         "drawing.validated",
         VALIDATOR,
         {"kind": "drawing", "id": drawing_id, "rev": 1},
@@ -753,7 +754,7 @@ class Adhoc(unittest.TestCase):
         drw1_r2_hash = drawing_hash(drw1_r2)
         (self.root / "drawings" / "DRW-0001.md").write_text(f"```codist-drawing\n{json.dumps(drw1_r2)}\n```\n", encoding="utf-8")
         drawing_registry.append_registry(self.root, {"drawing_id": "DRW-0001", "revision": 2, "drawing_hash": drw1_r2_hash, "prd_hash": PRD["hash"], "at": (NOW + timedelta(seconds=73, milliseconds=800)).isoformat()})
-        self.store.append("drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0001", "rev": 2}, {"drawing_id": "DRW-0001", "revision": 2, "drawing_hash": drw1_r2_hash, "json_hash": "e" * 64, "prd": PRD, "task_ids": ["T02"], "milestone": "M9"}, at=(NOW + timedelta(seconds=73, milliseconds=800)).isoformat())
+        fixture_append(self.store, "drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0001", "rev": 2}, {"drawing_id": "DRW-0001", "revision": 2, "drawing_hash": drw1_r2_hash, "json_hash": "e" * 64, "prd": PRD, "task_ids": ["T02"], "milestone": "M9"}, at=(NOW + timedelta(seconds=73, milliseconds=800)).isoformat())
         activation.activate(self.root, "DRW-0001", 2, actor=SUPERVISOR_ACTOR, at=(NOW + timedelta(seconds=73, milliseconds=810)).isoformat(), ledger=self.store)
         dispatcher.pause_drain(caller, drain=True, now=NOW + timedelta(seconds=73, milliseconds=820))
         with self.assertRaises(adhoc_mod.AdhocError) as rev_stale_err:
@@ -795,7 +796,7 @@ class Adhoc(unittest.TestCase):
             self.root,
             {"drawing_id": drawing_id, "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": at},
         )
-        self.store.append(
+        fixture_append(self.store,
             "drawing.validated",
             VALIDATOR,
             {"kind": "drawing", "id": drawing_id, "rev": 1},
@@ -824,13 +825,13 @@ class Adhoc(unittest.TestCase):
 
     def _seed_dispatch_stage(self) -> None:
         arch_hash = "b" * 64
-        self.store.append(
+        fixture_append(self.store,
             "prd.registered", VALIDATOR, {"kind": "prd", "id": PRD["id"], "rev": PRD["rev"]},
             {"prd_id": PRD["id"], "revision": PRD["rev"], "prd_hash": PRD["hash"], "digest": PRD["hash"],
              "title": "fixture", "req_count": 1, "ac_count": 1, "confirmed_by": "operator", "confirmed_at": AT},
             at=AT,
         )
-        self.store.append(
+        fixture_append(self.store,
             "arch.registered", VALIDATOR, {"kind": "arch", "id": "ARCH-0001", "rev": 1},
             {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": arch_hash, "prd": PRD},
             at=AT,
@@ -844,7 +845,7 @@ class Adhoc(unittest.TestCase):
         (self.root / "docs").mkdir(parents=True, exist_ok=True)
         (self.root / "docs" / "plan.milestones.json").write_text(json.dumps(plan_doc, sort_keys=True) + "\n", encoding="utf-8")
         from codist.canonical import content_hash as _ch
-        self.store.append(
+        fixture_append(self.store,
             "milestones.confirmed", VALIDATOR, {"kind": "milestone", "id": "PLAN", "rev": 1},
             {"prd_id": PRD["id"], "prd_rev": PRD["rev"], "milestone_count": 1, "requirement_count": 1,
              "plan_digest": _ch(plan_doc), "arch": {"id": "ARCH-0001", "rev": 1, "hash": arch_hash}},
@@ -2028,7 +2029,7 @@ class Adhoc(unittest.TestCase):
         drw9_r2_json.write_bytes(drw9_r2_json_bytes)
         drw9_r2_json_sha = sha256(drw9_r2_json_bytes).hexdigest()
         drawing_registry.append_registry(self.root, {"drawing_id": "DRW-0009", "revision": 2, "drawing_hash": drw9_r2_hash, "prd_hash": PRD["hash"], "at": (t_p04 + timedelta(seconds=10)).isoformat()})
-        self.store.append("drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0009", "rev": 2}, {"drawing_id": "DRW-0009", "revision": 2, "drawing_hash": drw9_r2_hash, "json_hash": drw9_r2_json_sha, "prd": PRD, "task_ids": ["T01"], "milestone": "M9"}, at=(t_p04 + timedelta(seconds=10)).isoformat())
+        fixture_append(self.store, "drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0009", "rev": 2}, {"drawing_id": "DRW-0009", "revision": 2, "drawing_hash": drw9_r2_hash, "json_hash": drw9_r2_json_sha, "prd": PRD, "task_ids": ["T01"], "milestone": "M9"}, at=(t_p04 + timedelta(seconds=10)).isoformat())
         activation.activate(self.root, "DRW-0009", 2, actor=SUPERVISOR_ACTOR, at=(t_p04 + timedelta(seconds=10)).isoformat(), ledger=self.store)
         # F-03 pre-dispatch rejection
         with self.assertRaises(adhoc_mod.AdhocError) as f03_pre:
@@ -2297,12 +2298,12 @@ class Adhoc(unittest.TestCase):
             f01_lstore = adhoc_mod.supervisor_lease.LeaseStore(f01_root, codist_home=f01_home)
             f01_coord = adhoc_mod.AdhocDrainCoordinator(f01_root, lease_store=f01_lstore, ledger=f01_store)
             f01_base_t = datetime(2026, 11, 25, 12, 0, 0, tzinfo=timezone(timedelta(hours=8)))
-            f01_store.append("drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": "b" * 64, "json_hash": "d" * 64, "prd": PRD, "milestone": "M9", "task_ids": ["T01"]}, at=f01_base_t.isoformat())
+            fixture_append(f01_store, "drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": "b" * 64, "json_hash": "d" * 64, "prd": PRD, "milestone": "M9", "task_ids": ["T01"]}, at=f01_base_t.isoformat())
             f01_pin = supervisor_queue.DrawingPin("DRW-0001", 1, "b" * 64)
             supervisor_queue.SupervisorQueue(f01_root, now_fn=lambda: f01_base_t).add(lambda: f01_pin, lambda: supervisor_queue.drawing_facts(f01_store.verified_events()), lambda _p: frozenset(), by="operator")
             f01_base_seq = f01_store.verified_events()[-1]["seq"]
             adhoc_mod._write_state_atomic(f01_root, adhoc_mod.AdhocState(status="idle", resume_pending=True, resume_base_seq=f01_base_seq, resume_expected_drawing={"id": "DRW-0001", "rev": 1}, updated_at=f01_base_t.isoformat()), f01_lstore)
-            f01_store.append("arch.registered", VALIDATOR, {"kind": "arch", "id": "ARCH-0001", "rev": 1}, {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": "c" * 64, "prd": PRD}, at=(f01_base_t + timedelta(seconds=1)).isoformat())
+            fixture_append(f01_store, "arch.registered", VALIDATOR, {"kind": "arch", "id": "ARCH-0001", "rev": 1}, {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": "c" * 64, "prd": PRD}, at=(f01_base_t + timedelta(seconds=1)).isoformat())
             self.assertFalse(f01_coord._already_advanced(f01_store.verified_events(), f01_coord.read_state()), "F-01: arch.registered after confirm must not trigger _already_advanced when DRW-0001 is pinned")
             f01_q_calls: list[bool] = []
             def _f01_activate_head():

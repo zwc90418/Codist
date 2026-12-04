@@ -34,6 +34,7 @@ from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
 
 from tests.support import write_review_record
+from tests.registration_support import fixture_append
 
 PRD_ID = "PRD-9001"
 REVISION = 3
@@ -130,7 +131,7 @@ class FirstPictureRoot:
 
     def write_event(self, machine: dict, digest: str) -> None:
         """落一条 ``prd.registered``：让“已注册 PRD 版本”是可核事实。"""
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "prd.registered",
             {"role": "validator", "id": "codist.prd"},
             {"kind": "prd", "id": PRD_ID, "rev": REVISION},

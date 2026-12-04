@@ -42,6 +42,7 @@ from codist.canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from codist.drawing_schema import drawing_hash
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.test_worker_contract import REUSE_CONFIG
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 NOW = datetime(2026, 11, 28, 12, 0, 0, tzinfo=SHANGHAI)
@@ -2380,8 +2381,11 @@ def _seed_adjudication_workspace(
     prd_digest = prd_hash(prd_block)
     (root / "prd").mkdir(parents=True, exist_ok=True)
     (root / "prd" / "PRD-0001.md").write_text(f"{fence}codist-prd\n{json.dumps(prd_block)}\n{fence}\n", encoding="utf-8")
-    add(
+    fixture_append(
+        store,
         "prd.registered",
+        {"role": "validator", "id": "codist.validator"},
+        {"kind": "prd", "id": "PRD-0001", "rev": 40},
         {
             "schema": "codist/prd@2",
             "prd_id": "PRD-0001",
@@ -2396,8 +2400,7 @@ def _seed_adjudication_workspace(
             "validator": "codist.prd",
             "authorization": "operator@2026-11-28:fixture-prd",
         },
-        obj={"kind": "prd", "id": "PRD-0001", "rev": 40},
-        role="validator",
+        at=next_at(),
     )
 
     arch_block = {
@@ -2414,16 +2417,18 @@ def _seed_adjudication_workspace(
     arch_md = f"{fence}codist-arch\n{json.dumps(arch_block)}\n{fence}\n"
     (root / "arch" / "ARCH-0001.md").write_text(arch_md, encoding="utf-8")
     (root / "arch" / "ARCH-0001.rev42.md").write_text(arch_md, encoding="utf-8")
-    add(
+    fixture_append(
+        store,
         "arch.registered",
+        {"role": "validator", "id": "codist.validator"},
+        {"kind": "arch", "id": "ARCH-0001", "rev": 42},
         {
             "arch_id": "ARCH-0001",
             "revision": 42,
             "arch_hash": a_digest,
             "snapshot": {"path": "arch/ARCH-0001.rev42.md", "sha256": sha256_hex(arch_md.encode("utf-8"))},
         },
-        obj={"kind": "arch", "id": "ARCH-0001", "rev": 42},
-        role="validator",
+        at=next_at(),
     )
 
     plan = {
@@ -2435,8 +2440,11 @@ def _seed_adjudication_workspace(
     }
     (root / "docs").mkdir(parents=True, exist_ok=True)
     (root / "docs" / "plan.milestones.json").write_text(json.dumps(plan), encoding="utf-8")
-    add(
+    fixture_append(
+        store,
         "milestones.confirmed",
+        {"role": "validator", "id": "codist.validator"},
+        {"kind": "milestone", "id": "PLAN", "rev": 1},
         {
             "prd_id": "PRD-0001",
             "prd_rev": 40,
@@ -2445,8 +2453,7 @@ def _seed_adjudication_workspace(
             "arch": plan["arch"],
             "plan_digest": content_hash(plan),
         },
-        obj={"kind": "milestone", "id": "PLAN", "rev": 1},
-        role="validator",
+        at=next_at(),
     )
     add(
         "milestone.closed",
@@ -2510,8 +2517,11 @@ def _seed_adjudication_workspace(
         encoding="utf-8",
     )
     drw_obj = {"kind": "drawing", "id": "DRW-0029", "rev": 1}
-    add(
+    fixture_append(
+        store,
         "drawing.validated",
+        {"role": "validator", "id": "codist.validator"},
+        drw_obj,
         {
             "drawing_id": "DRW-0029",
             "revision": 1,
@@ -2521,8 +2531,7 @@ def _seed_adjudication_workspace(
             "task_ids": ["T01", "T02"],
             "milestone": "M9",
         },
-        obj=drw_obj,
-        role="validator",
+        at=next_at(),
     )
     add("drawing.activated", {"drawing": {"id": "DRW-0029", "rev": 1}}, obj=drw_obj)
     add("task.activated", {"task_id": "T01", "drawing_id": "DRW-0029"}, obj={"kind": "task", "id": "DRW-0029/T01"})
@@ -3287,7 +3296,7 @@ class LedgerView(unittest.TestCase):
                         arch_f11 = _base_arch()
                         add_adr_f11 = _clone_arch(arch_f11)
                         add_adr_f11["adrs"].append({"id": "ADR-003", "gap": "g", "options": "o", "decision": "d", "owner": "supervisor", "revisit": "r"})
-                        store_f11.append("arch.registered", VALIDATOR_ACTOR, {"kind": "arch", "id": "ARCH-0001", "rev": 42}, {"arch_id": "ARCH-0001", "revision": 42, "arch_hash": arch_digest(arch_f11), "snapshot": {"path": "arch/ARCH-0001.rev42.md", "sha256": "a" * 64}}, at=(NOW - timedelta(minutes=20)).isoformat())
+                        fixture_append(store_f11, "arch.registered", VALIDATOR_ACTOR, {"kind": "arch", "id": "ARCH-0001", "rev": 42}, {"arch_id": "ARCH-0001", "revision": 42, "arch_hash": arch_digest(arch_f11), "snapshot": {"path": "arch/ARCH-0001.rev42.md", "sha256": "a" * 64}}, at=(NOW - timedelta(minutes=20)).isoformat())
                         for idx in range(7):
                             store_f11.append("note.recorded", WORKER_ACTOR, {"kind": "system", "id": "supervisor"}, {"note_id": f"N-{idx}", "kind": "debt", "text": f"pad {idx}", "affects_current": False}, at=(NOW - timedelta(minutes=19 - idx)).isoformat())
                         self.assertEqual(store_f11.last()["seq"], 8)

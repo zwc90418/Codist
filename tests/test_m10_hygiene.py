@@ -19,6 +19,7 @@ from codist.ledger_store import Ledger
 from codist.plan_inputs import derive
 from codist.plan_render import render, render_closed_milestone
 from tests.support import EXPECTED_DEBT_OUTSTANDING, EXPECTED_DEBT_TOTAL, ROOT
+from tests.registration_support import fixture_append
 
 PRD_FIXTURE = {
     "schema": "codist/prd@2",
@@ -306,7 +307,7 @@ def _seed_progress_repo(root: Path) -> Ledger:
         newline="\n",
     )
     ledger = Ledger(root)
-    ledger.append(
+    fixture_append(ledger,
         "prd.registered",
         {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": "PRD-9901", "rev": 1},
@@ -324,7 +325,7 @@ def _seed_progress_repo(root: Path) -> Ledger:
         at="2026-11-29T08:00:01+08:00",
     )
     for idx, drw in enumerate((DRW_M1, DRW_M2), start=2):
-        ledger.append(
+        fixture_append(ledger,
             "drawing.validated",
             {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": drw["drawing_id"], "rev": 1},

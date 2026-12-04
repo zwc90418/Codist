@@ -33,6 +33,7 @@ from codist.ledger_store import Ledger
 from tests.drawing_support import compliant_drawing, stub_checker_functions, upgrade_to_v7
 from tests.support import ROOT, codes_of, drop_closed_milestone
 from tests import arch_support
+from tests.registration_support import fixture_append
 
 # 门禁用例的沙箱：这些模块用桩顶上，避免真实检查器在最小图纸上产生额外 findings。
 # 它不是“缺项集合”的事实源——缺项由下面的 DELIVERED / EXPECTED_MISSING 派生。
@@ -134,7 +135,7 @@ def add_event(root: Path, block: dict, *, hash_value: str | None = None) -> None
         "prd": block["prd"],
         "task_ids": sorted(task["task_id"] for task in block["tasks"]),
     }
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "drawing.validated",
         {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
@@ -246,7 +247,7 @@ class CheckRegistryTest(unittest.TestCase):
             path = write_block(root, block)
             with stub_checker_functions(others_than(target)), hidden_checker(target):
                 code, output = run_main(
-                    ["check", str(path), "--root", str(root), "--require-checks"]
+                    ["register", str(path), "--root", str(root), "--require-checks"]
                 )
         self.assertEqual(code, 2, output)
         self.assertIn("E_CHECK_MISSING", output)

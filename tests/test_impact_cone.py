@@ -34,6 +34,7 @@ from codist.prd_parse import parse_document as parse_prd
 from tests import design_chain_support as support
 from tests import drawing_support as drawing_support
 from tests.support import ROOT
+from tests.registration_support import fixture_append
 
 
 def _run_cli(argv: list[str]) -> tuple[int, str, str]:
@@ -67,7 +68,7 @@ def _register_prd(root: Path, block: dict[str, Any]) -> str:
         "prd_hash": h, "digest": d, "at": support.FIXED_AT,
     })
     support.write_prd_block(root, block)
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "prd.registered", {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
         {
@@ -99,7 +100,7 @@ def _register_drawing(root: Path, block: dict[str, Any], *, archive: bool = True
         "drawing_id": block["drawing_id"], "revision": block["revision"],
         "drawing_hash": dhash, "prd_hash": block["prd"]["hash"], "at": support.FIXED_AT,
     })
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "drawing.validated", {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
         {
@@ -299,7 +300,7 @@ class ImpactCone(unittest.TestCase):
             snap25 = root / "arch" / "ARCH-0001.rev25.md"
             snap25.parent.mkdir(parents=True, exist_ok=True)
             snap25.write_text(text25, encoding="utf-8", newline="\n")
-            Ledger(root).append(
+            fixture_append(Ledger(root),
                 "arch.registered", {"role": "validator", "id": "codist.arch"},
                 {"kind": "arch", "id": "ARCH-0001", "rev": 25},
                 {
@@ -319,7 +320,7 @@ class ImpactCone(unittest.TestCase):
                 src_md = ROOT / "drawings" / f"{did}.md"
                 if src_md.is_file():
                     shutil.copyfile(src_md, root / "drawings" / f"{did}.md")
-                Ledger(root).append(
+                fixture_append(Ledger(root),
                     "drawing.validated", {"role": "validator", "id": "codist.drawing"},
                     {"kind": "drawing", "id": did, "rev": rev},
                     {
@@ -337,7 +338,7 @@ class ImpactCone(unittest.TestCase):
             assert blk26 is not None
             snap26 = root / "arch" / "ARCH-0001.rev26.md"
             snap26.write_text(text26, encoding="utf-8", newline="\n")
-            Ledger(root).append(
+            fixture_append(Ledger(root),
                 "arch.registered", {"role": "validator", "id": "codist.arch"},
                 {"kind": "arch", "id": "ARCH-0001", "rev": 26},
                 {

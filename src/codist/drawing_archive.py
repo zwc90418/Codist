@@ -6,7 +6,26 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
+from .canonical import sha256_hex
+
 ARCHIVE_DIR = Path("drawings") / "archive"
+
+
+def signed_archive_matches(events, drawing_id, revision, reviewed_sha, archive_sha) -> bool:
+    """Accept a signed derivative only when registration bound both byte sequences."""
+    identity = {"kind": "drawing", "id": drawing_id, "rev": revision}
+    return any(
+        event["type"] == "drawing.validated" and event["object"] == identity
+        and event["actor"].get("reviewed_source_sha256") == reviewed_sha
+        and event["actor"].get("signed_archive_sha256") == archive_sha
+        for event in events
+    )
+
+
+def archive_matches(events, drawing_id, revision, reviewed, archived) -> bool:
+    if reviewed is None or reviewed == archived:
+        return True
+    return signed_archive_matches(events(), drawing_id, revision, sha256_hex(reviewed), sha256_hex(archived))
 
 
 def archive_snapshot(

@@ -8,7 +8,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from . import doc_delta, doc_facts, drawing_parse, drawing_registry, review_schema
+from . import doc_delta, doc_facts, drawing_archive, drawing_parse, drawing_registry, review_schema
 from .canonical import sha256_hex
 
 #: 各 kind 的机器块围栏（正文索引只认这些）。
@@ -339,7 +339,9 @@ def load_drawing(session: Any, artifact_id: str, revision: int, binding: Mapping
     archive_block, archive_text, archive_raw, archive_ok, archive_err = _candidate(archive_rel)
     if current_err or archive_err:
         return _stale(f"图纸 {artifact_id} rev{revision} 读取失败（{current_err or archive_err}）：I/O 故障不得降级为缺件")
-    if archive_raw is not None and (not archive_ok or (current_ok and current_raw != archive_raw)):
+    if archive_raw is not None and (not archive_ok or not drawing_archive.archive_matches(
+        session.events, artifact_id, revision, current_raw if current_ok else None, archive_raw
+    )):
         return _stale(f"归档 {archive_rel} 与已注册 {artifact_id} rev{revision} 身份、哈希或正本字节矛盾")
     if not (current_ok or archive_ok):
         return None, []

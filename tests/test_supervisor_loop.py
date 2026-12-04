@@ -12,6 +12,7 @@ from unittest.mock import patch
 from codist import drawing_schema, ledger_core, ledger_shapes, ledger_store, ledger_view, supervisor, supervisor_config, supervisor_lease, supervisor_loop, supervisor_reconcile, worker_notifier, worker_runtime
 from codist.canonical import canonical_bytes, sha256_hex
 from tests.support import DSH_ENV_KEYS, assert_no_live_dsh, scrub_dsh_env
+from tests.registration_support import fixture_append
 
 ROOT_SRC = Path(__file__).resolve().parents[1] / "src"
 SHANGHAI = timezone(timedelta(hours=8))
@@ -1209,7 +1210,7 @@ class Reconcile(unittest.TestCase):
         drw_path.parent.mkdir(parents=True, exist_ok=True)
         fence = "`" * 3
         drw_path.write_text(f"{fence}codist-drawing\n{json.dumps(drawing)}\n{fence}\n", encoding="utf-8")
-        store.append(
+        fixture_append(store,
             "prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": 40},
             {
                 "prd_id": "PRD-0001", "revision": 40, "prd_hash": "a" * 64, "digest": "c" * 64,
@@ -1218,7 +1219,7 @@ class Reconcile(unittest.TestCase):
             },
             at="2026-11-25T08:00:00+08:00",
         )
-        store.append(
+        fixture_append(store,
             "drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0025", "rev": 1},
             {
                 "drawing_id": "DRW-0025", "revision": 1, "prd": drawing["prd"],

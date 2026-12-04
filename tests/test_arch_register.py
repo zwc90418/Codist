@@ -11,7 +11,7 @@ from pathlib import Path
 
 from codist import arch, arch_register, arch_schema
 from codist.canonical import prd_hash
-from codist.ledger_store import Ledger, LedgerError
+from codist.ledger_store import Ledger, LedgerError, empty_skeleton
 from tests import design_chain_support as support
 from tests.design_chain_support import arch_block, clock_modules, write_clock_sources
 
@@ -72,7 +72,8 @@ def write_arch(root: Path, block: dict) -> Path:
 
 
 def arch_events(root: Path) -> list[dict]:
-    from codist.ledger_store import Ledger
+    if empty_skeleton(root):
+        return []
     return [e for e in Ledger(root).verified_events() if e["type"] == "arch.registered"]
 
 class RegisterTest(unittest.TestCase):
@@ -247,7 +248,7 @@ class RegisterTest(unittest.TestCase):
             ledger.append(
                 "task.blocked", {"role": "supervisor", "id": "operator"},
                 {"kind": "task", "id": "DRW-9999/T01", "rev": 1},
-                {"task_id": "DRW-9999/T01", "reason": "夹具事件", "code": "E_SAMPLE",
+                {"task_id": "DRW-9999/T01", "reason": "夹具事件", "code": "BLOCK_CONFIRM_REQUIRED",
                  "default_if_ignored": "stop", "suggested_action": "无视"},
             )
             # 当前段只经 ``Ledger.path`` 公开面拿到：本文件不写死段文件名

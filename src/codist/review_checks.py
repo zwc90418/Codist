@@ -9,7 +9,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from . import arch_schema, doc_delta, doc_facts, doc_materials, doc_snapshot, doc_review, drawing_parse, drawing_registry, review_debt, review_inputs, review_model, review_rubric, review_schema, review_store, slice_digest
+from . import arch_schema, doc_delta, doc_facts, doc_materials, doc_snapshot, doc_review, drawing_archive, drawing_parse, drawing_registry, review_debt, review_inputs, review_model, review_rubric, review_schema, review_store, slice_digest
 from .canonical import canonical_bytes, sha256_hex
 from .doc_delta import ART_KEYS, INHERIT_SHAS, explicit_pin_problem, is_hex64, is_int, pins_status, prove_hops, scope_pairs, validated_inherited
 from .doc_receipt_binding import CheckedJSON, HostBinding, MaterialEvidence, Rejected, SealedBytes, check_evidence_shards, check_upstream_lines, resolve_cross_drawing_pins, seal_prior_bytes
@@ -1180,6 +1180,8 @@ def _check_claimed_binding(
     if not relative:
         findings.append(_gate_finding("E_FIELD_MISSING", "/input/artifact/path", "拿不到被签对象的仓库相对路径：字节哈希无从复核"))
     else:
+        if artifact.get("kind") == "drawing" and declared.get("path") != relative:
+            findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/input/artifact/path", "报告绑定的图纸路径与本次候选路径不一致"))
         try:
             data = (root / relative).read_bytes()
         except OSError as exc:
@@ -1381,9 +1383,16 @@ def _history_materials(operation, kind, aid, rev, artifact, raw, *, prev_rev=Non
             source_sha = sha256_hex(raw)
         if kind == "drawing":
             archive = operation.read_once(f"drawings/archive/{aid}.rev{rev}.md")
-            if archive.status == "io_error" or (archive.raw is not None and sha256_hex(archive.raw) != artifact.get("sha256")):
+            archive_sha = sha256_hex(archive.raw) if archive.raw is not None else None
+            reviewed_sha = artifact.get("sha256")
+            signed = (
+                isinstance(reviewed_sha, str) and archive_sha is not None
+                and (raw is None or reviewed_sha == sha256_hex(raw))
+                and drawing_archive.signed_archive_matches(operation.events(), aid, rev, reviewed_sha, archive_sha)
+            )
+            if archive.status == "io_error" or (archive_sha is not None and archive_sha != artifact.get("sha256") and not signed):
                 _stale(problems, "/input/prior/artifact", f"归档原文与前报不符或不可读: {archive.detail}")
-            elif archive.raw is not None and raw is None:
+            elif archive.raw is not None and raw is None and not signed:
                 block = doc_snapshot.receipt_machine(kind, artifact.get("path"), archive.raw)
                 _verify_prior_identity(operation, kind, artifact, rev, block, problems)
                 source_sha = sha256_hex(archive.raw) if block is not None else None

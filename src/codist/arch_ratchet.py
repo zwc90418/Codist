@@ -301,9 +301,9 @@ def check_repository(root: Path, current_rev: int, *, text: str | None = None,
 
 
 def check_registration(root: Path, block: dict[str, Any], text: str,
-                       events: list[dict[str, Any]]) -> list[dict[str, str]]:
+                       events: list[dict[str, Any]], *, now: datetime | None = None) -> list[dict[str, str]]:
     return check_repository(root, block["revision"], text=text, events=events, arch_id=block["arch_id"],
-                            rollback="rollback_of" in block)
+                            rollback="rollback_of" in block, now=now)
 
 
 def rebuild(root: Path, events: list[dict[str, Any]], *, dry_run: bool) -> dict[str, Any]:

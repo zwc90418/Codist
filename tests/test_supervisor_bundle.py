@@ -44,6 +44,7 @@ from tests.design_chain_support import clock_modules, write_clock_sources
 from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
 from tests.test_arch_register import SAMPLE as ARCH_SAMPLE
 from tests.test_worker_contract import REUSE_CONFIG, _SubmissionFixture, _call
+from tests.registration_support import fixture_append
 
 TASK = worker_fixtures.TARGET  # DRW-0001/T01
 BOUND_AT = "2026-12-01T10:00:00+08:00"
@@ -85,7 +86,7 @@ def _activate_ledger_dispatch(root: Path, ledger: ledger_store.Ledger | None, *,
             drw_hash = drawing_schema.drawing_hash(drw_block)
         else:
             drw_hash = "d" * 64
-        ld.append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": drw}, {"drawing_id": drw, "revision": 1, "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}, "drawing_hash": drw_hash, "json_hash": "c" * 64, "milestone": "M8", "task_ids": [tid]}, at=at)
+        fixture_append(ld, "drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": drw}, {"drawing_id": drw, "revision": 1, "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}, "drawing_hash": drw_hash, "json_hash": "c" * 64, "milestone": "M8", "task_ids": [tid]}, at=at)
         ld.append("drawing.activated", actor, {"kind": "drawing", "id": drw}, {"drawing": {"id": drw, "rev": 1}}, at=at)
         ld.append("task.activated", actor, {"kind": "task", "id": task}, {"drawing_id": drw, "task_id": tid}, at=at)
     prompt_rel = f"run/workers/{run_id}/prompt.txt"

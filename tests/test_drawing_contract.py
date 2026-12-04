@@ -8,13 +8,14 @@ import json
 import re
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from unittest import mock
 
-from codist import drawing, prd
+from codist import clock, drawing, prd
 from codist.canonical import sha256_hex
-from codist.drawing_registry import artifact_bytes
+from codist.drawing_registry import artifact_bytes, write_registry
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger, LedgerBusy, LedgerError
 from codist.ledger_core import verify_events
@@ -29,6 +30,8 @@ from tests.drawing_support import (
 )
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample
 from tests import arch_support
+from tests.registration_support import fixture_append
+from tests.test_run_debt import item as run_debt_item, write_debt
 
 
 def fake_checkers():
@@ -123,7 +126,9 @@ class ContractValidationTest(unittest.TestCase):
                 ["prd.registered", "arch.registered", "drawing.validated"],
             )
             event = events[-1]
-            self.assertEqual(event["actor"], {"role": "validator", "id": "codist.drawing"})
+            self.assertEqual(event["actor"], {
+                "role": "validator", "id": "codist.drawing", "document_review_policy": "pre-effective",
+            })
             self.assertEqual(event["object"], {"kind": "drawing", "id": "DRW-0001", "rev": 1})
             payload = event["payload"]
             self.assertEqual(
@@ -411,6 +416,40 @@ class CliTest(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertTrue(json.loads(out))
 
+    def test_register_uses_locked_day_for_run_debt(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        caller_at = datetime(2026, 11, 18, 12).astimezone()
+        today = caller_at.date()
+        with mock.patch.object(clock, "utc_now", return_value=datetime.fromisoformat("2026-11-18T12:00:00+00:00")):
+            path = prepare_root(root)
+        write_registry(root, [])
+        block = at3_signed()
+        run = block["tasks"][0]["steps"][0]["run"]
+        write_debt(root, [run_debt_item(drawing=block["drawing_id"], rev=block["revision"],
+                                       run=run["id"], cmd=run["cmd"])], due="2026-11-19")
+
+        def snapshot() -> dict[Path, bytes]:
+            return {p.relative_to(root): p.read_bytes() for p in root.rglob("*")
+                    if p.is_file() and p.name != ".lock"}
+
+        before = snapshot()
+        event_count = len(Ledger(root).verified_events())
+        check_with_today = partial(drawing.check_file, today=today)
+        locked_at = datetime.fromisoformat("2026-11-20T12:00:00+00:00")
+        with (fake_checkers(), mock.patch.object(clock, "utc_now", return_value=locked_at),
+              mock.patch.object(drawing, "check_file", side_effect=check_with_today)):
+            args = [str(path), "--root", str(root), "--json", "--now", caller_at.isoformat()]
+            code, out, err = self._run(["check", *args])
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(json.loads(out), [])
+            code, out, err = self._run(["register", *args])
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(("E_RUN_DEBT_EXPIRED", "block"),
+                      [(f["code"], f["severity"]) for f in json.loads(out)])
+        self.assertEqual(len(Ledger(root).verified_events()), event_count)
+        self.assertEqual(snapshot(), before)
+
     def test_missing_file_returns_3(self) -> None:
         code, _, err = self._run(["check", "no-such-drawing.md"])
         self.assertEqual(code, 3)
@@ -439,7 +478,7 @@ class LedgerPayloadTest(unittest.TestCase):
         }
 
     def _append(self, root: Path, payload: dict) -> None:
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "drawing.validated",
             {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": "DRW-0001", "rev": 1},

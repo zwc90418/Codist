@@ -475,7 +475,7 @@ def _isolated_root(root: Path, state: dict[str, Any]) -> Path:
         temporary = tempfile.TemporaryDirectory(prefix="codist-closure-")
         destination = Path(temporary.name) / "root"
         shutil.copytree(root, destination, ignore=shutil.ignore_patterns(
-            ".git", "__pycache__", ".lock"))
+            ".git", "__pycache__", ".lock", ".tmp", "run"))
         state["temporary"], state["root"] = temporary, destination
     return state["root"]
 

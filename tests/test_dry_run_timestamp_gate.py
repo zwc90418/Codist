@@ -10,6 +10,7 @@ from codist.drawing_parse import parse_document
 from codist.drawing_relations import check_relations
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 ROOT, FIXTURES, REG_AT = Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[1] / "tests" / "fixtures", "2026-11-05T00:00:00.000Z"
 BAD_TIMESTAMPS = (
@@ -189,7 +190,7 @@ class DryRunTimestampGate(unittest.TestCase):
             self.assertEqual(cap_err.exception.code, "E_CAPABILITY")
             payload = {"drawing_id": "DRW-9910", "revision": 1, "drawing_hash": drawing_hash(reg_block), "json_hash": "b" * 64,
                        "prd": {"id": "PRD-fixture", "rev": 1, "hash": "c" * 64}, "task_ids": ["T01", "T02"]}
-            Ledger(root).append("drawing.validated", {"role": "validator", "id": "dry-run-fixture"}, {"kind": "drawing", "id": "DRW-9910"}, payload, at=REG_AT)
+            fixture_append(Ledger(root), "drawing.validated", {"role": "validator", "id": "dry-run-fixture"}, {"kind": "drawing", "id": "DRW-9910"}, payload, at=REG_AT)
             with self.assertRaises(dry_run.DryRunError) as late_err:
                 dry_run.run(root, make_spec("D-late"), at="2026-11-05T00:00:01Z", runner=runner)
             self.assertEqual(late_err.exception.code, "E_DRY_RUN_LATE")

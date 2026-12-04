@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
                              help="同时判评审占位（注册门会判，单独 check 默认不判）")
         else:
             cmd.add_argument("--no-placeholder", action="store_true",
-                             help="跳过评审占位门（只给离线夹具用；CLI 默认必须判）")
+                             help="仅供生效前的离线夹具；文档评审生效后拒绝此选项")
     for name in ("headroom", "rebuild"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--root", default=".")

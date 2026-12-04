@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from codist import clock, ledger_store
+from tests.registration_support import fixture_append
 
 
 class Repair(unittest.TestCase):
@@ -19,7 +20,7 @@ class Repair(unittest.TestCase):
         self.now = datetime(2026, 11, 19, tzinfo=timezone.utc)
 
     def seed_registered_drawing(self):
-        return self.store.append(
+        return fixture_append(self.store,
             "drawing.validated", {"role": "validator", "id": "fixture"},
             {"kind": "drawing", "id": "DRW-9002", "rev": 1},
             {"drawing_id": "DRW-9002", "revision": 1, "drawing_hash": "a" * 64,

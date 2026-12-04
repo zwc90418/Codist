@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 from codist import drawing_registry, ledger_store, supervisor, supervisor_budget, supervisor_config, supervisor_queue
 from codist.declarations import drawing_hash
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 NOW = datetime(2026, 11, 28, 4, 30, 0, tzinfo=SHANGHAI)
@@ -59,7 +60,7 @@ def _seed_project(root: Path) -> ledger_store.Ledger:
             root,
             {"drawing_id": owner, "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": AT},
         )
-        store.append(
+        fixture_append(store,
             "drawing.validated",
             VALIDATOR,
             {"kind": "drawing", "id": owner, "rev": 1},

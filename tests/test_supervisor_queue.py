@@ -23,6 +23,7 @@ from tests import test_drawing_contract as drawing_fixture
 from tests import test_drawing_relations as relations_fixture
 from tests import test_milestones as plan_fixture
 from tests.support import write_review_record
+from tests.registration_support import fixture_append
 
 NOW = datetime(2026, 11, 25, tzinfo=timezone.utc)
 AT = NOW.isoformat()
@@ -75,11 +76,12 @@ class QueueFixture(unittest.TestCase):
         drawing_registry.append_registry(self.root, {"drawing_id": owner, "revision": 1, "drawing_hash": digest,
                                                       "prd_hash": prd["hash"], "at": AT})
         if validated:
-            self.append("drawing.validated", "drawing", owner, {"drawing_id": owner, "revision": 1,
-                        "drawing_hash": digest, "json_hash": "d" * 64, "prd": prd, "task_ids": ["T01"], "milestone": milestone})
+            fixture_append(self.store, "drawing.validated", VALIDATOR, {"kind": "drawing", "id": owner, "rev": 1},
+                           {"drawing_id": owner, "revision": 1, "drawing_hash": digest, "json_hash": "d" * 64,
+                            "prd": prd, "task_ids": ["T01"], "milestone": milestone}, at=AT)
 
     def seed_prd(self, prd):
-        return self.store.append("prd.registered", VALIDATOR, {"kind": "prd", "id": prd["id"], "rev": prd["rev"]},
+        return fixture_append(self.store, "prd.registered", VALIDATOR, {"kind": "prd", "id": prd["id"], "rev": prd["rev"]},
                                  {"prd_id": prd["id"], "revision": prd["rev"], "prd_hash": prd["hash"],
                                   "digest": prd["hash"], "title": "fixture", "req_count": 1, "ac_count": 1,
                                   "confirmed_by": "operator", "confirmed_at": AT}, at=AT)
@@ -394,8 +396,9 @@ class QueueExhausted(QueueFixture):
         plan = {"schema": "codist/milestone-plan@1", "prd": PRD, "milestones": [{"id": milestone}],
                 "requirement_milestone": {"REQ-001": milestone, "REQ-002": milestone}}
         plan_path.write_text(json.dumps(plan), encoding="utf-8")
-        self.append("milestones.confirmed", "milestone", milestone, {"prd_id": PRD["id"], "prd_rev": PRD["rev"],
-                    "milestone_count": 1, "requirement_count": 2, "plan_digest": content_hash(plan)})
+        fixture_append(self.store, "milestones.confirmed", VALIDATOR, {"kind": "milestone", "id": milestone, "rev": 1},
+                       {"prd_id": PRD["id"], "prd_rev": PRD["rev"], "milestone_count": 1, "requirement_count": 2,
+                        "plan_digest": content_hash(plan)}, at=AT)
         wake = self.root / "run/supervisor/wake_packet.json"
         before = self.store.verified_events()
         outcome = self.tick()

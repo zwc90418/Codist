@@ -13,6 +13,7 @@ from pathlib import Path
 from codist import arch_schema
 from codist.canonical import content_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 TEST_ARCH_ID = "ARCH-9001"
 TEST_ARCH_REVISION = 1
@@ -95,7 +96,7 @@ def install(root: str | Path, block: dict | None = None) -> str:
         "arch.registered", arch_id=arch_id, revision=revision, arch_hash=digest
     )
     if existing is None:
-        ledger.append(
+        fixture_append(ledger,
             "arch.registered",
             {"role": "validator", "id": "codist.arch"},
             {"kind": "arch", "id": arch_id, "rev": revision},

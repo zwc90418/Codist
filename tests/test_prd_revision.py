@@ -39,6 +39,7 @@ from codist.prd_revision import (
 )
 
 from tests.support import ROOT, write_review_record
+from tests.registration_support import fixture_append
 
 FIXTURES = ROOT / "tests" / "fixtures" / "prd-revision"
 
@@ -279,7 +280,7 @@ def _append_validated(
     prd: dict,
 ) -> None:
     """写一条账本认可的 ``drawing.validated``（F1 的「已确认版本」事实来源）。"""
-    Ledger(root).append(
+    fixture_append(Ledger(root),
         "drawing.validated",
         {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": drawing_id, "rev": revision},

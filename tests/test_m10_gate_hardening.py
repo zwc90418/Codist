@@ -11,6 +11,7 @@ from unittest.mock import patch
 from codist import closure, closure_model, closure_policy, closure_red_receipt, code_bundle, gate_pairing, ledger_store, review_schema, submit, waiver_receipt_model, worker_receipt
 from codist.canonical import canonical_bytes, content_hash, sha256_hex
 from codist.drawing_schema import drawing_hash
+from tests.registration_support import fixture_append
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXED_AT = "2026-12-02T12:00:00+08:00"
@@ -260,7 +261,7 @@ class Hardening(unittest.TestCase):
             o1, e1, s1 = _seed_formal_red(hroot, "T01", c_a, same_b, did="D-H1", rid="RUN-H1")
             o2, e2, s2 = _seed_formal_red(hroot, "T02", c_b, same_b, did="D-H2", rid="RUN-H2", mtime_ns=o1.stat().st_mtime_ns)
             hl_l = ledger_store.Ledger(hroot)
-            hl_l.append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": hdhash, "json_hash": hdhash, "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02"], "milestone": "M1"}, at=FIXED_AT)
+            fixture_append(hl_l, "drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": hdhash, "json_hash": hdhash, "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02"], "milestone": "M1"}, at=FIXED_AT)
             _bind_ledger(hl_l, "T01", "D-H1", "RUN-H1", e1, s1); _bind_ledger(hl_l, "T02", "D-H2", "RUN-H2", e2, s2)
             before_n, real_locked, swapped = len(hl_l.events()), ledger_store.Ledger.locked, [False]
             @contextmanager
@@ -287,7 +288,7 @@ class Hardening(unittest.TestCase):
                     self.assertEqual(len(rbytes), 16 * 1024 * 1024 + extra_byte)
                     _, nenv, nsha = _seed_formal_red(nroot, "T01", ncmd, rbytes, did=f"D-N1-{extra_byte}", rid=f"RUN-N1-{extra_byte}")
                     nl = ledger_store.Ledger(nroot)
-                    nl.append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": ndhash, "json_hash": ndhash, "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02"], "milestone": "M1"}, at=FIXED_AT)
+                    fixture_append(nl, "drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": ndhash, "json_hash": ndhash, "prd": {"id": "PRD-0001", "rev": 1, "hash": "0" * 64}, "task_ids": ["T01", "T02"], "milestone": "M1"}, at=FIXED_AT)
                     _bind_ledger(nl, "T01", f"D-N1-{extra_byte}", f"RUN-N1-{extra_byte}", nenv, nsha)
                     nl.append("task.accepted", {"role": "supervisor", "id": "sup"}, {"kind": "task", "id": "DRW-0001/T02", "rev": 1}, {"task_id": "T02", "drawing_id": "DRW-0001"}, at=FIXED_AT)
                     orig_rbs, hit_out = closure_red_receipt._read_bounded_with_stat, []

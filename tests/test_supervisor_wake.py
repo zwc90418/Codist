@@ -22,6 +22,7 @@ from tests.support import DSH_ENV_KEYS, ROOT, assert_no_live_dsh, scrub_dsh_env
 from tests.test_worker_contract import REUSE_CONFIG
 from tests import test_worker_entry as worker_fixtures
 from tests.test_worker_entry import NOW, TARGET
+from tests.registration_support import fixture_append
 
 GATE = {"id": "C-01", "cmd": '{python} -c "from pathlib import Path; print(42); raise SystemExit(7 if Path(\'gate-fail\').exists() else 0)"', "expect_exit": 0}
 SAME_CMD = '{python} -c "from pathlib import Path; print(42); raise SystemExit(0 if Path(\'example.py\').exists() else 1)"'
@@ -798,7 +799,7 @@ class ReplaceWakeIdentity(unittest.TestCase):
             drw_id, tid = TARGET.split("/")
             sup_actor = {"role": "supervisor", "id": "codist.supervisor"}
             val_actor = {"role": "validator", "id": "codist.validator"}
-            store.append("drawing.validated", val_actor, {"kind": "drawing", "id": drw_id, "rev": 1},
+            fixture_append(store, "drawing.validated", val_actor, {"kind": "drawing", "id": drw_id, "rev": 1},
                          {"drawing_id": drw_id, "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
                           "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64}, "milestone": "M9", "task_ids": [tid]},
                          at=(t0 - timedelta(minutes=10)).isoformat())
@@ -958,7 +959,7 @@ class ReplaceWakeIdentity(unittest.TestCase):
             drw_id, tid = TARGET.split("/")
             sup_actor = {"role": "supervisor", "id": "codist.supervisor"}
             val_actor = {"role": "validator", "id": "codist.validator"}
-            store.append("drawing.validated", val_actor, {"kind": "drawing", "id": drw_id, "rev": 1},
+            fixture_append(store, "drawing.validated", val_actor, {"kind": "drawing", "id": drw_id, "rev": 1},
                          {"drawing_id": drw_id, "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
                           "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64}, "milestone": "M9", "task_ids": [tid]},
                          at=(t0 - timedelta(minutes=10)).isoformat())

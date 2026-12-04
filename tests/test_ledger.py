@@ -9,6 +9,7 @@ from pathlib import Path
 
 from codist.ledger_core import ZERO_HASH, CapabilityError, LedgerError, envelope_hash, verify_events
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 
 def validator() -> dict[str, str]:
@@ -32,10 +33,20 @@ def pr_payload(**overrides: object) -> dict:
 
 
 class AppendTest(unittest.TestCase):
+    def test_lock_directory_with_residue_is_not_an_empty_ledger(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Ledger(tmp)
+            ledger.lock_path.mkdir(parents=True)
+            (ledger.lock_path / "residue").write_bytes(b"unverified data")
+
+            with self.assertRaises(LedgerError) as caught:
+                ledger.verified_events()
+            self.assertEqual(caught.exception.code, "E_SEGMENT_TAMPERED")
+
     def test_first_event_chain_and_head(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
-            event = ledger.append(
+            event = fixture_append(ledger,
                 "prd.registered",
                 validator(),
                 {"kind": "prd", "id": "PRD-0001", "rev": 1},
@@ -62,7 +73,7 @@ class AppendTest(unittest.TestCase):
     def test_capability_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(CapabilityError):
-                Ledger(tmp).append(
+                fixture_append(Ledger(tmp),
                     "prd.registered",
                     {"role": "worker", "id": "wk-1"},
                     {"kind": "prd", "id": "PRD-0001"},
@@ -100,7 +111,7 @@ class AppendTest(unittest.TestCase):
     def test_find_event(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(tmp)
-            ledger.append(
+            fixture_append(ledger,
                 "prd.registered",
                 validator(),
                 {"kind": "prd", "id": "PRD-0001", "rev": 1},
@@ -122,7 +133,7 @@ class AppendTest(unittest.TestCase):
             payload = pr_payload()
             del payload["digest"]
             with self.assertRaises(LedgerError):
-                Ledger(tmp).append(
+                fixture_append(Ledger(tmp),
                     "prd.registered",
                     validator(),
                     {"kind": "prd", "id": "PRD-0001", "rev": 1},

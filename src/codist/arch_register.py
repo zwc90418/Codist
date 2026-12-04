@@ -17,13 +17,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import date
-from functools import cache
+from datetime import date, datetime
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
 from . import arch_clock, arch_drivers, arch_evidence, arch_impact, arch_layers, arch_model
-from . import arch_ratchet, arch_review, arch_schema, arch_snapshot, clock, debt_due, plan_inputs
+from . import arch_ratchet, arch_review, arch_schema, arch_snapshot, clock, debt_due, plan_inputs, registration_transaction, review_record_gate
 from .canonical import canonical_bytes, prd_hash
 from .drawing_codes import is_blocking
 from .ledger_store import Ledger, LedgerError
@@ -33,19 +33,6 @@ from .prd_parse import parse_document as parse_prd
 from .review_placeholder import require_record
 
 type PrdInput = tuple[dict[str, Any] | None, dict[str, str] | None]
-
-
-def _dedupe(findings: list[dict[str, str]]) -> list[dict[str, str]]:
-    """同一个 (code, path, message) 只留一条：多个检查器会覆盖同一事实。"""
-    seen: set[tuple[str, str, str]] = set()
-    result: list[dict[str, str]] = []
-    for item in findings:
-        key = (item.get("code", ""), item.get("path", ""), item.get("message", ""))
-        if key in seen:
-            continue
-        seen.add(key)
-        result.append(item)
-    return result
 
 
 def load(
@@ -58,7 +45,7 @@ def load(
 def load_text(
     text: str, root: str | Path = ".", *, require_confirmation: bool = True,
     path: str | Path | None = None, review_snapshot: bytes | None = None,
-    allow_planned_on_disk: bool = False,
+    allow_planned_on_disk: bool = False, events: list[dict] | None = None,
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     """校验已读入的正文。有 path 时做语义检查，有 review_snapshot 时过评审门。"""
     block, findings = arch_schema.parse(text)
@@ -67,7 +54,8 @@ def load_text(
     if block.get("schema") != arch_schema.SCHEMA:
         return block, arch_schema.validate(block)
     try:
-        events = Ledger(root).verified_events()
+        if events is None:
+            events = Ledger(root).verified_events()
     except (OSError, RuntimeError, ValueError) as exc:
         return block, [arch_schema.finding(
             "E_ARCH_REQ_UNREADABLE",
@@ -75,7 +63,8 @@ def load_text(
             f"账本不可读/不可验证（{exc}）：判不了该版本是否已注册，"
             "也就判不了组件需求是否被覆盖；先修 ledger 再接续 arch check/register",
         )]
-    registered = _is_registered(block, events)
+    existing = _registered_event(block, events)
+    registered = existing is not None and existing["payload"]["arch_hash"] == arch_schema.content_digest(block)
     read_prd = cache(lambda: _prd_block(root, block))
     prd_block, prd_problem = (None, None) if registered else read_prd()
     findings = arch_schema.validate(
@@ -85,27 +74,17 @@ def load_text(
     if path is not None and not is_blocking(findings):
         findings.extend(check_block(block, root, text=text, events=events, allow_planned_on_disk=allow_planned_on_disk))
         if review_snapshot is not None:
-            findings.extend(_placeholder_findings(block, root, path=path, snapshot=review_snapshot, read_prd=read_prd))
+            findings.extend(_placeholder_findings(block, root, path=path, read_prd=read_prd,
+                                                  snapshot=lambda: review_record_gate.arch_draft_bytes(review_snapshot, block)))
     return block, findings
 
 
-def _is_registered(block: dict[str, Any], events: list[dict[str, Any]]) -> bool:
-    """``(arch_id, revision, arch_hash)`` 是否已有一条 ``arch.registered``。"""
+def _registered_event(block: dict[str, Any], events: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """从已验证事件取该版本首次注册的事实。"""
     arch_id, revision = block.get("arch_id"), block.get("revision")
-    digest = arch_schema.content_digest(block)
-    for event in events:
-        if not isinstance(event, dict) or event.get("type") != "arch.registered":
-            continue
-        payload = event.get("payload")
-        if not isinstance(payload, dict):
-            continue
-        if (
-            payload.get("arch_id") == arch_id
-            and payload.get("revision") == revision
-            and payload.get("arch_hash") == digest
-        ):
-            return True
-    return False
+    return next((event for event in events if event["type"] == "arch.registered"
+                 and event["payload"]["arch_id"] == arch_id
+                 and event["payload"]["revision"] == revision), None)
 
 
 def _prd_block(root: str | Path, block: dict[str, Any]) -> PrdInput:
@@ -210,15 +189,16 @@ def check_block(
     block: dict[str, Any], root: str | Path = ".", *, text: str | None = None,
     events: list[dict[str, Any]] | None = None, allow_planned_on_disk: bool = False,
     today: date | None = None,
+    now: datetime | None = None,
 ) -> list[dict[str, str]]:
     """结构通过后共享的语义检查与告警，不含评审占位。"""
     findings = arch_model.check(block) + arch_layers.check(block) + arch_evidence.check(block, root)
     if block.get("schema") == arch_schema.SCHEMA:
-        closed, day = debt_due.closed_milestones(events), today or clock.utc_now().astimezone().date()
+        closed, day = debt_due.closed_milestones(events), today or arch_impact.verdict_day(now or clock.utc_now(), None)
         findings.extend(arch_drivers.check(block))
         findings.extend(arch_model.check_completeness(block, root, allow_planned_on_disk=allow_planned_on_disk))
         findings.extend(arch_ratchet.check_repository(Path(root), block["revision"], text=text, events=events,
-                                                      arch_id=block["arch_id"], rollback="rollback_of" in block))
+                                                      arch_id=block["arch_id"], rollback="rollback_of" in block, now=now))
         ratchet_table = plan_inputs.load_debt_tables(root)["ratchet"]
         if ratchet_table["error"]:
             findings.append(arch_schema.finding("E_ARCH_RATCHET", "/ratchet", ratchet_table["error"]))
@@ -240,7 +220,7 @@ def check_block(
         if block.get("violations"):
             findings.append(arch_schema.finding("E_ARCH_RATCHET_NEW", "/violations", "rev19 无机器违反项；V1–V12 只在 gaps 登记"))
     findings.extend(arch_drivers.budget_warnings(block))
-    return _dedupe(findings)
+    return review_record_gate.dedupe_findings(findings)
 
 
 def check_file(path: str | Path, root: str | Path = ".", *, require_review_record: bool = False, allow_planned_on_disk: bool = False) -> list[dict[str, str]]:
@@ -265,15 +245,15 @@ def _placeholder_findings(
     root: str | Path,
     *,
     path: str | Path | None = None,
-    snapshot: bytes | str | None = None,
+    snapshot: bytes | str | Callable[[], bytes] | None = None,
     read_prd: Callable[[], PrdInput] | None = None,
+    now: str | None = None,
+    tx: registration_transaction._Transaction | None = None, arch_fixture: bool = False,
 ) -> list[dict[str, str]]:
     """复用已核验的 PRD，以及纯重钉证明和 @2 评审范围所需的上一版。"""
     arch_id, revision = block.get("arch_id"), block.get("revision")
     if not isinstance(arch_id, str) or not isinstance(revision, int):
         return []
-    from . import review_record_gate
-
     read_previous = cache(lambda: _previous_registered_block(root, arch_id, revision))
     read_pinned = read_prd or cache(lambda: _prd_block(root, block))
     scope: dict[str, list[str]] = {}
@@ -285,8 +265,8 @@ def _placeholder_findings(
         return scope
 
     raw = snapshot.encode("utf-8") if isinstance(snapshot, str) else snapshot
-    findings = review_record_gate.gate(
-        root,
+    verify = partial(review_record_gate.gate, root, now=now) if tx is None else partial(tx.verify_receipt, arch_fixture=arch_fixture)
+    findings = verify(
         kind="arch",
         artifact_id=arch_id,
         revision=revision,
@@ -337,7 +317,6 @@ def _review_scope(
         if any(canonical_bytes(block.get(face)) != canonical_bytes(previous.get(face))
                for face in ("layers", "modules")):
             if prd_problem is not None:
-                from . import review_record_gate
                 raise review_record_gate.GateInputsUnreadable([prd_problem])
             requirements = (prd_block or {}).get("requirements")
             if isinstance(requirements, list) and any(
@@ -355,8 +334,6 @@ def _pin_only_proof(
     *, read_previous: Callable[[], dict[str, Any] | None] | None = None,
 ) -> bool:
     """上游 pin 变化，且除修订、确认与 PRD pin 外机器块逐字节相同。"""
-    from . import review_record_gate
-
     try:
         previous = read_previous() if read_previous else _previous_registered_block(root, arch_id, revision)
         if previous is None or _upstream_pins(block) == _upstream_pins(previous):
@@ -373,7 +350,7 @@ def _previous_registered_block(
     root: str | Path, arch_id: str, revision: int,
 ) -> dict[str, Any] | None:
     """账本选上一版，交叉核对投影与快照哈希。首次注册返回 None，复核失败交 @2 门诊断。"""
-    from . import review_checks, review_record_gate, review_store
+    from . import review_checks, review_store
 
     try:
         facts = review_checks._event_registrations(root, "arch", arch_id)
@@ -399,56 +376,65 @@ def _previous_registered_block(
 def register_file(
     path: str | Path, root: str | Path = ".", *, require_review_record: bool = True
 ) -> dict[str, Any]:
-    raw = Path(path).read_bytes()
-    text = raw.decode("utf-8")
-    block, findings = load_text(text, root, path=path, review_snapshot=raw if require_review_record else None, allow_planned_on_disk=False)
+    try:
+        with registration_transaction.begin(root, Ledger(root)) as tx:
+            return _commit_registration(Path(root), path, tx, require_review_record=require_review_record)
+    except (LedgerError, OSError) as exc:
+        return {"ok": False, "warnings": [], "findings": [arch_schema.finding("E_ARCH_RATCHET", "/ledger", str(exc))]}
+
+
+def _commit_registration(root: Path, path: str | Path | None, tx: registration_transaction._Transaction, *,
+                         require_review_record: bool = True,
+                         sign: Callable[[str, datetime], str | None] | None = None) -> dict[str, Any]:
+    """在注册事务中捕获候选、签字、核收据和提交。
+
+    已注册版本从原快照和事件恢复。新版先核受评原稿，再写签后快照及对应事件。
+    """
+    try:
+        path = tx.candidate_path(path)
+    except review_record_gate.GateInputsUnreadable as exc:
+        return {"ok": False, **_split_findings(exc.findings)}
+    try:
+        raw = path.read_bytes()
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return {"ok": False, **_split_findings([arch_schema.finding("E_ARCH_BLOCK_JSON", "/", f"候选文件不是 UTF-8（{exc}）")])}
+    if sign is not None and (text := sign(text, tx.moment)) is None:
+        return {"ok": False, **_split_findings([])}
+    events = tx.events
+    block, findings = load_text(text, root, events=events)
+    if block is not None and not is_blocking(findings):
+        findings.extend(check_block(block, root, text=text, events=events, now=tx.moment))
     report = _split_findings(findings)
     if block is None or is_blocking(findings):
         return {"ok": False, **report}
-    try:
-        ledger = Ledger(root)
-        with ledger.locked():
-            return _commit_registration(Path(root), block, text, report, ledger)
-    except (LedgerError, OSError) as exc:
-        return {"ok": False, **report, "findings": [arch_schema.finding("E_ARCH_RATCHET", "/ledger", str(exc))]}
-
-
-def _commit_registration(root: Path, block: dict[str, Any], text: str,
-                         report: dict[str, Any], ledger: Ledger) -> dict[str, Any]:
     arch_id, revision = block["arch_id"], block["revision"]
     digest = arch_schema.content_digest(block)
-    events = ledger.verified_events()
-    same_revision = [
-        event for event in events
-        if event.get("type") == "arch.registered"
-        and isinstance(event.get("payload"), dict)
-        and event["payload"].get("arch_id") == arch_id
-        and event["payload"].get("revision") == revision
-    ]
-    other_hashes = sorted({
-        event["payload"].get("arch_hash") for event in same_revision
-        if event["payload"].get("arch_hash") != digest
-    })
-    if other_hashes:
+    existing = _registered_event(block, events)
+    if existing is not None and existing["payload"]["arch_hash"] != digest:
         return {"ok": False, **report, "findings": [{
             "code": "E_ARCH_REVISION_REWRITTEN",
             "severity": "block",
             "path": "/revision",
             "message": f"{arch_id} rev{revision} 已注册且内容 hash 不同"
-                       f"（账本 {other_hashes}，本次 {digest}）：同版本不许改写；"
+                       f"（账本 {existing['payload']['arch_hash']}，本次 {digest}）：同版本不许改写；"
                        "要改内容就升 revision，要回退就写新 revision + rollback_of",
         }]}
-    ratchet = arch_ratchet.check_registration(root, block, text, events)
+    ratchet = arch_ratchet.check_registration(root, block, text, events, now=tx.moment)
     if is_blocking(ratchet):
         return {"ok": False, **report, "findings": ratchet, "warnings": []}
-    existing = next(iter(same_revision), None)
     if existing is not None:
         problems = arch_snapshot.verify_payload(root, existing["payload"])
         if problems:
             return {"ok": False, **report, "findings": problems, "already": True}
         return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
                 "snapshot": existing["payload"].get("snapshot"), "event_seq": existing["seq"],
-                "already": True, **report}
+                "already": True, "event_at": existing["at"], **report}
+    findings.extend(_placeholder_findings(block, root, path=path, snapshot=raw, tx=tx,
+                                          arch_fixture=not require_review_record))
+    report = _split_findings(findings)
+    if is_blocking(findings):
+        return {"ok": False, **report}
     problems = arch_impact.check_rollback_record(root, block, events) if "rollback_of" in block else []
     if problems:
         return {"ok": False, **report, "findings": problems}
@@ -468,15 +454,14 @@ def _commit_registration(root: Path, block: dict[str, Any], text: str,
         payload["confirmation"] = confirmation
     if "rollback_of" in block:
         payload["rollback_of"] = block["rollback_of"]
-    event = ledger.append(
+    event = tx.append(
         "arch.registered",
         {"role": "validator", "id": "codist.arch"},
         {"kind": "arch", "id": arch_id, "rev": revision},
         payload,
-        locked=True,
     )
     return {"ok": True, "arch_id": arch_id, "revision": revision, "arch_hash": digest,
-            "snapshot": snapshot, "event_seq": event["seq"], "already": False,
+            "snapshot": snapshot, "event_seq": event["seq"], "already": False, "event_at": event["at"],
             **report}
 
 

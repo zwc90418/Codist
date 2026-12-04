@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from codist import activation, clock, dispatch, ledger_store
+from tests.registration_support import fixture_append
 
 SHANGHAI = timezone(timedelta(hours=8))
 SUPERVISOR = {"role": "supervisor", "id": "codist.supervisor"}
@@ -26,7 +27,7 @@ class Tolerance(unittest.TestCase):
         self.enterContext(patch.object(clock, "now_ms", return_value=self.now_ms))
 
     def _register(self, drawing_id: str = "DRW-9008", revision: int = 1) -> dict:
-        return self.store.append(
+        return fixture_append(self.store,
             "drawing.validated",
             {"role": "validator", "id": "fixture"},
             {"kind": "drawing", "id": drawing_id, "rev": revision},

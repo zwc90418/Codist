@@ -6,7 +6,7 @@ import errno, hashlib, json, os, secrets, time, uuid
 from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from collections.abc import Iterator, Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -14,9 +14,9 @@ from . import clock, deferred_resume, evidence_waiver, flow_model, ratchet_input
 from ._ledger_recover import _recover
 from .canonical import canonical_bytes, sha256_hex
 from .ledger_core import (
-    ARCH_MODULE_PROVISIONAL, DISPATCH_EVENT_TYPES, EVENT_TYPES, EVIDENCE_WAIVED, GRANT_RECORDED, OBJECT_KINDS, RATCHET_ALLOCATED, REVIEW_WAIVED, ZERO_HASH,
+    ARCH_MODULE_PROVISIONAL, DISPATCH_EVENT_TYPES, EVENT_TYPES, EVIDENCE_WAIVED, GRANT_RECORDED, OBJECT_KINDS, RATCHET_ALLOCATED, REGISTRATION_EVENTS, REVIEW_WAIVED, ZERO_HASH,
     CapabilityError, LedgerBusy, LedgerError, PayloadSchemaError, allowed_roles, effective_arch_registration, envelope_hash, first_ratchet_allocation,
-    prepare_append_payload, provisional_layer_violations, provisional_module_layers, ratchet_approval_error, should_rotate, validate_payload,
+    _registration_permit, prepare_append_payload, provisional_layer_violations, provisional_module_layers, ratchet_approval_error, should_rotate, validate_append_at, validate_payload,
 )
 from .ledger_shapes import RATCHET_MEASURED_FROM
 from .ratchet_inputs import HEAD_SCHEMA as HEAD_SCHEMA, VerifiedLedgerReader, _refusal, _safe_segment, _segment_name
@@ -120,7 +120,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
 class Ledger(VerifiedLedgerReader):
     def __init__(self, root: str | Path = ".", *, retry_busy: bool = False) -> None:
         super().__init__(root)
-        self.lock_path, self._lock_retry_delays = self.dir / ".lock", _LOCK_RETRY_DELAYS if retry_busy else ()
+        self._lock_retry_delays = _LOCK_RETRY_DELAYS if retry_busy else ()
 
     def _require_current(self) -> None:
         if not self.dir.is_dir() or not self.path.is_file(): raise _refusal(CURRENT_SEGMENT, 1, "账本或当前段不存在", "E_LEDGER_MISSING")
@@ -246,12 +246,7 @@ class Ledger(VerifiedLedgerReader):
         self, event_type: str, actor: dict[str, str], obj: dict[str, Any], payload: dict[str, Any],
         *, cause_seq: int | None = None, locked: bool = False, at: str | None = None,
     ) -> dict[str, Any]:
-        if at is not None:
-            try:
-                if datetime.fromisoformat(at).utcoffset() is None:
-                    raise ValueError
-            except (TypeError, ValueError) as exc:
-                raise LedgerError("at must be ISO-8601 with a time zone offset", code=flow_model.FIELD_OUT_OF_RANGE) from exc
+        validate_append_at(at)
         if event_type not in EVENT_TYPES:
             self._record_denial(event_type, actor, obj, "unregistered event type")
             raise CapabilityError(f"未登记的事件类型：{event_type}")
@@ -261,6 +256,11 @@ class Ledger(VerifiedLedgerReader):
         if role not in allowed_roles(event_type):
             self._record_denial(event_type, actor, obj, "role not allowed")
             raise CapabilityError(f"{role} 无权产生 {event_type}")
+        if event_type in REGISTRATION_EVENTS and not (
+            (permit := _registration_permit.get()) and permit(self, event_type, actor, obj, payload, cause_seq, locked, at)
+        ):
+            self._record_denial(event_type, actor, obj, "registration permit missing or invalid")
+            raise CapabilityError("注册事件需要本次事务的收据核验许可", path="/registration")
         lifecycle = deferred_resume.is_lifecycle(event_type, payload)
         if not lifecycle or event_type != "task.skipped" or flow_model.RESUME_AFTER not in payload:
             validate_payload(event_type, payload, object_kind=obj["kind"])

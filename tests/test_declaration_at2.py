@@ -23,6 +23,7 @@ from codist.drawing_registry import append_registry, artifact_bytes
 from codist.ledger_store import Ledger
 
 from tests.support import ROOT, codes_of
+from tests.registration_support import fixture_append
 
 REAL_FILES = (
     "drawings/DRW-0002.md",
@@ -139,7 +140,7 @@ def prepare_isolated_root(root: Path, block: dict) -> Path:
         "prd": block["prd"],
         "task_ids": sorted(task["task_id"] for task in block["tasks"]),
     }
-    event = ledger.append(
+    event = fixture_append(ledger,
         "drawing.validated",
         {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},

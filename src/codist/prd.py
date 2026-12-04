@@ -42,7 +42,7 @@ from typing import Any, Iterable, Sequence
 from .canonical import prd_digest, prd_hash
 from .codes import CODES, finding
 from .ledger_store import Ledger, LedgerBusy, LedgerError
-from . import arch_impact, clock, prd_contract_baseline
+from . import arch_impact, clock, prd_contract_baseline, registration_transaction, review_record_gate
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document as parse_document
@@ -313,26 +313,17 @@ def _ensure_event(
     ledger: Ledger,
     block: dict[str, Any],
     content_hash: str,
-    digest: str,
-    *,
-    locked: bool = False,
-) -> tuple[dict[str, Any], bool]:
+) -> dict[str, Any]:
+    """Read the committed event required to rebuild a registration projection."""
     existing = ledger.find_event(
         "prd.registered",
         prd_id=block["prd_id"],
         revision=block["revision"],
         prd_hash=content_hash,
     )
-    if existing is not None:
-        return existing, False
-    event = ledger.append(
-        "prd.registered",
-        {"role": "validator", "id": "codist.prd"},
-        {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
-        _registered_payload(block, content_hash, digest),
-        locked=locked,
-    )
-    return event, True
+    if existing is None:
+        raise registration_transaction._denied()
+    return existing
 
 
 def _revision_conflict(
@@ -348,16 +339,13 @@ def _revision_conflict(
     return same is None
 
 
-def _commit_registration(
+def _project_registration(
     root: str | Path,
-    ledger: Ledger,
+    event: dict[str, Any],
     block: dict[str, Any],
     content_hash: str,
     digest: str,
-) -> tuple[dict[str, Any], Path, bool]:
-    event, created = _ensure_event(
-        ledger, block, content_hash, digest, locked=True
-    )
+) -> Path:
     artifact = write_artifact(root, block, content_hash, digest)
     append_registry(
         root,
@@ -369,7 +357,7 @@ def _commit_registration(
             "at": event["at"],
         },
     )
-    return event, artifact, created
+    return artifact
 
 
 def _coverage_open(findings: list[dict[str, str]]) -> dict[str, str]:
@@ -392,21 +380,15 @@ def _review_gate(
     snapshot: bytes | None = None,
     *,
     now: datetime | None = None,
+    ledger: Ledger | None = None,
+    tx: registration_transaction._Transaction | None = None,
 ) -> list[dict[str, str]]:
     """生效点之后，交共享评审门校验锁内首次读入的快照（REQ-100/131）。"""
-    from . import review_record_gate
-
-    try:
-        events = Ledger(root).verified_events()
-    except (LedgerError, OSError):
-        return []  # 空账本 = 没有生效点，规则还没开始生效
-    if arch_impact.adoption_seq(events) is None:
-        return []
+    at = now.isoformat() if now is not None else None
     prd_id, revision = block.get("prd_id"), block.get("revision")
     if not isinstance(prd_id, str) or not isinstance(revision, int):
         return []
-    return review_record_gate.gate(
-        root,
+    inputs = dict(
         kind="prd",
         artifact_id=prd_id,
         revision=revision,
@@ -414,27 +396,13 @@ def _review_gate(
         path=path,
         snapshot=snapshot,
         pins=[],
-        scope=_review_scope(block),
-        now=now.isoformat() if now is not None else None,
+        scope=review_record_gate.prd_review_scope(block),
     )
-
-
-def _review_scope(block: dict[str, Any]) -> dict[str, list[str]]:
-    """本次注册 PRD 的独立范围：自己的 REQ / AC 集合（不由报告 coverage 自证）。"""
-    requirements = [
-        item.get("req_id") for item in block.get("requirements") or []
-        if isinstance(item, dict) and isinstance(item.get("req_id"), str)
-    ]
-    acceptance = [
-        item.get("ac_id") for item in block.get("acceptance") or []
-        if isinstance(item, dict) and isinstance(item.get("ac_id"), str)
-    ]
-    return {
-        "anchors": [],
-        "req_refs": requirements,
-        "ac_refs": acceptance,
-        "tasks": [],
-    }
+    if tx is not None:
+        return tx.verify_receipt(**inputs)
+    if not registration_transaction.prd_review_required((ledger or Ledger(root)).verified_events(), at):
+        return []
+    return review_record_gate.gate(root, **inputs, now=at)
 
 
 def register_file(
@@ -443,11 +411,16 @@ def register_file(
 ) -> dict[str, Any]:
     """全量校验（与 ``check`` 共用 :func:`_verdict`，含契约债基线）通过后注册。
 
-    整段事务持写者锁。单传 ``today`` 可判契约债，限时评审豁免需要 ``now``。
+    整段事务持写者锁。``today`` 可判契约债，历史 ``now`` 参数仅为调用兼容。
     """
-    today = arch_impact.verdict_day(now, today)
     ledger = Ledger(root)
-    with ledger.locked():
+    with registration_transaction.begin(root, ledger) as tx:
+        if today is None:
+            today = arch_impact.verdict_day(tx.moment, None)
+        try:
+            path = tx.candidate_path(path)
+        except review_record_gate.GateInputsUnreadable as exc:
+            return {"ok": False, "findings": exc.findings}
         text, block, parse_findings = read_source(path)
         if block is None or parse_findings:
             return {"ok": False, "findings": parse_findings}
@@ -503,14 +476,16 @@ def register_file(
             review = _review_gate(
                 root, block, content_hash, path,
                 text.encode("utf-8") if isinstance(text, str) else None,
-                now=now,
+                tx=tx,
             )
             if review:
                 return {"ok": False, "findings": review}
 
-        event, artifact, created = _commit_registration(
-            root, ledger, block, content_hash, digest
-        )
+            tx.append("prd.registered", {"role": "validator", "id": "codist.prd"},
+                      {"kind": "prd", "id": prd_id, "rev": revision},
+                      _registered_payload(block, content_hash, digest))
+        event = _ensure_event(ledger, block, content_hash)
+        artifact = _project_registration(root, event, block, content_hash, digest)
         return {
             "ok": True,
             "prd_id": prd_id,
@@ -519,7 +494,7 @@ def register_file(
             "digest": digest,
             "artifact": _display_path(artifact, root),
             "event_seq": event["seq"],
-            "already": not created,
+            "already": replay is not None,
             # 注册不因 warning 拒绝（REQ-52/53），但注册路径也不许静默：
             # 判定里的 warn（需求引用、无命令可达、已冻结契约债）原样交回，由 CLI 打印。
             "warnings": warnings,
@@ -677,7 +652,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     register.add_argument("file", help="PRD 路径，如 prd/PRD-0001.md")
     for command in (check, register):
         command.add_argument("--root", default=".", help="项目根目录（registry 相对它定位）")
-        command.add_argument("--now", type=arch_impact.clock_arg, help="判定时钟（带时区 ISO-8601），日期口径为本地日历日")
+    check.add_argument("--now", type=arch_impact.clock_arg, help="判定时钟（带时区 ISO-8601），日期口径为本地日历日")
+    register.add_argument("--now", type=arch_impact.clock_arg, help=argparse.SUPPRESS)
     confirm_parser = subcommands.add_parser(
         "confirm", help="重算 content digest 并写 confirmation（不改正文）"
     )
@@ -765,7 +741,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             return 0
 
-        result = register_file(args.file, root=args.root, now=args.now or clock.utc_now())
+        result = register_file(args.file, root=args.root)
     except ConfirmationMismatch as exc:
         print(f"E_CONFIRMATION_MISMATCH: {exc}", file=sys.stderr)
         return 2

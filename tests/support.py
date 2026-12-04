@@ -13,6 +13,7 @@ from typing import TypeVar
 from codist import prd
 from codist.canonical import prd_digest, prd_hash
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 ROOT = Path(__file__).resolve().parents[1]
 PRD_DOC = ROOT / "docs" / "PRD.draft.md"
@@ -352,7 +353,7 @@ def ensure_current_prd_event(root: Path) -> None:
     ) is not None:
         return
     confirmation = block["confirmation"]
-    ledger.append(
+    fixture_append(ledger,
         "prd.registered",
         {"role": "validator", "id": "codist.prd"},
         {"kind": "prd", "id": block["prd_id"], "rev": revision},

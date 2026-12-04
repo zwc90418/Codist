@@ -5,7 +5,6 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -13,9 +12,6 @@ from codist import drawing, drawing_archive
 from codist.drawing_archive import archive_snapshot
 
 from tests import change_support as support
-
-TODAY = date(2026, 11, 19)
-
 
 def _write_raw_drawing(root: Path, block: dict, *, prefix: str, newline: str = "\r\n") -> tuple[Path, bytes]:
     support.write_dry_run(root, block)
@@ -91,7 +87,7 @@ class DrawingArchiveRegistrationTest(unittest.TestCase):
             prd = support.seed_project(root)
             block = support.base_block(prd, revision=1)
             path, _ = _write_raw_drawing(root, block, prefix="list-only")
-            findings = drawing.check_file(path, stage="list", root=root, today=TODAY)
+            findings = drawing.check_file(path, stage="list", root=root, now="2026-11-19T12:00:00+00:00")
             self.assertEqual(findings, [])
             self.assertFalse((root / "drawings" / "archive").exists())
 
@@ -102,7 +98,7 @@ class DrawingArchiveRegistrationTest(unittest.TestCase):
             block = support.base_block(prd, revision=1)
             block.pop("confirmation", None)
             path, _ = _write_raw_drawing(root, block, prefix="unsigned")
-            findings = drawing.check_file(path, stage="full", root=root, today=TODAY)
+            findings = drawing.check_file(path, stage="full", root=root)
             self.assertTrue(findings)
             self.assertFalse((root / "drawings" / "archive").exists())
 
@@ -112,7 +108,7 @@ class DrawingArchiveRegistrationTest(unittest.TestCase):
             prd = support.seed_project(root)
             rev1 = support.base_block(prd, revision=1)
             path1, raw1 = _write_raw_drawing(root, rev1, prefix="rev1 正文保留", newline="\r\n")
-            self.assertEqual(drawing.check_file(path1, stage="full", root=root, today=TODAY), [])
+            self.assertEqual(drawing.check_file(path1, stage="full", root=root), [])
             arch1 = root / "drawings" / "archive" / f"{rev1['drawing_id']}.rev1.md"
             self.assertTrue(arch1.is_file())
             self.assertEqual(arch1.read_bytes(), raw1)
@@ -120,14 +116,14 @@ class DrawingArchiveRegistrationTest(unittest.TestCase):
             # Re-running full check with different prose outside machine block does not overwrite existing archive.
             path1_alt, raw1_alt = _write_raw_drawing(root, rev1, prefix="rev1 改写正文", newline="\n")
             self.assertNotEqual(raw1_alt, raw1)
-            self.assertEqual(drawing.check_file(path1_alt, stage="full", root=root, today=TODAY), [])
+            self.assertEqual(drawing.check_file(path1_alt, stage="full", root=root), [])
             self.assertEqual(arch1.read_bytes(), raw1)
 
             # Amend (repair) writes rev2 archive byte-for-byte while preserving rev1 archive.
             rev2 = support.resign(support.repair_candidate(rev1))
             path2, raw2 = _write_raw_drawing(root, rev2, prefix="rev2 amend 正文", newline="\r\n")
             self.assertEqual(
-                drawing.amend_file(path2, reason="repair", of=1, root=root, today=TODAY),
+                drawing.amend_file(path2, reason="repair", of=1, root=root),
                 [],
             )
             arch2 = root / "drawings" / "archive" / f"{rev2['drawing_id']}.rev2.md"
@@ -138,14 +134,14 @@ class DrawingArchiveRegistrationTest(unittest.TestCase):
             # Idempotent amend replay does not overwrite rev2 archive.
             path2_alt, _ = _write_raw_drawing(root, rev2, prefix="rev2 replay 正文", newline="\n")
             self.assertEqual(
-                drawing.amend_file(path2_alt, reason="repair", of=1, root=root, today=TODAY),
+                drawing.amend_file(path2_alt, reason="repair", of=1, root=root),
                 [],
             )
             self.assertEqual(arch2.read_bytes(), raw2)
 
             # Replaying check_file on an already-registered drawing without an archive file stays read-only.
             arch1.unlink()
-            self.assertEqual(drawing.check_file(path1, stage="full", root=root, today=TODAY), [])
+            self.assertEqual(drawing.check_file(path1, stage="full", root=root), [])
             self.assertFalse(arch1.exists())
 
 

@@ -18,13 +18,20 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
-from codist import milestones
+from codist import clock, milestones
 from codist.canonical import prd_hash
 from codist.ledger_store import Ledger
 
 from tests import design_chain_support as support
+from tests.registration_support import fixture_append
+
+
+CLAIMED_BEFORE_EXPIRY = "2026-11-08T21:00:00-05:00"
+LOCKED_AFTER_EXPIRY = "2026-11-10T02:00:00+00:00"
 
 
 def codes(findings: list[dict[str, str]]) -> list[str]:
@@ -165,7 +172,7 @@ class PinFindingsTest(PinBase):
         support.write_prd_block(root, prd)
         digest = prd_hash(prd)
         support.append_prd(root, 19, digest=digest)
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "arch.registered",
             {"role": "validator", "id": "codist.arch"},
             {"kind": "arch", "id": "ARCH-0001", "rev": 1},
@@ -292,6 +299,58 @@ class ConfirmCommandTest(PinBase):
             (self.root / "docs" / "plan.milestones.json").read_text(encoding="utf-8"))
         self.assertEqual(plan["prd"], {"id": "PRD-0001", "rev": 19, "hash": self.digest})
         self.assertEqual(self.events()[-1]["type"], "milestones.confirmed")
+
+    def test_confirm_refuses_to_backdate_an_expired_impact_grant(self) -> None:
+        support.write_plan_placeholder(self.root, self.plan)
+        milestone_ids = [item["id"] for item in self.plan["milestones"]]
+        support.write_impact(self.root, level="major", revision=2,
+                             affected={"milestones": milestone_ids})
+        support.write_grant(self.root, milestones=milestone_ids,
+                            expires_at="2026-11-09T18:00:00+00:00")
+        findings, gate = milestones.arch_gate_report(
+            self.plan, self.root, self.events(), now=CLAIMED_BEFORE_EXPIRY,
+        )
+        self.assertEqual(findings, [])
+        self.assertEqual(gate["kind"], "grant")
+
+        before = self._snapshot()
+        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(LOCKED_AFTER_EXPIRY)):
+            code, out, err = self.run_main([
+                "confirm", "--root", str(self.root), "--now", CLAIMED_BEFORE_EXPIRY,
+            ])
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("E_MS_ARCH_HOLD", out)
+        self.assertIn("到期", out)
+        self.assertEqual(self._snapshot(), before, "拒绝不得留下产物或事件")
+
+    def test_confirm_records_the_locked_clock(self) -> None:
+        support.write_plan_placeholder(self.root, self.plan)
+        claimed = "2026-11-11T02:00:00+00:00"
+        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(LOCKED_AFTER_EXPIRY)):
+            code, out, err = self.run_main([
+                "confirm", "--root", str(self.root), "--now", claimed,
+            ])
+        self.assertEqual(code, 0, out + err)
+        event = self.events()[-1]
+        self.assertEqual(event["type"], "milestones.confirmed")
+        self.assertEqual(event["at"], LOCKED_AFTER_EXPIRY)
+        self.assertNotEqual(event["at"], CLAIMED_BEFORE_EXPIRY)
+
+    def test_confirm_distinguishes_empty_clock_from_missing_clock(self) -> None:
+        support.write_plan_placeholder(self.root, self.plan)
+        milestone_ids = [item["id"] for item in self.plan["milestones"]]
+        support.write_impact(self.root, level="major", revision=2,
+                             affected={"milestones": milestone_ids})
+        support.write_grant(self.root, milestones=milestone_ids)
+        before = self._snapshot()
+        args = ["confirm", "--root", str(self.root)]
+        for options, diagnostic in (([], "未注入时钟"), (["--now", ""], "注入时钟 '' 不可判定")):
+            with self.subTest(options=options):
+                code, out, err = self.run_main([*args, *options])
+                self.assertEqual(code, 2, out + err)
+                self.assertIn("E_MS_ARCH_HOLD", out)
+                self.assertIn(diagnostic, out)
+                self.assertEqual(self._snapshot(), before)
 
     def test_confirm_refuses_when_the_ledger_pin_differs(self) -> None:
         support.write_plan_placeholder(self.root, self.plan)

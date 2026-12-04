@@ -145,9 +145,14 @@ REVIEW_JSONL_FORBIDDEN = "E_REVIEW_JSONL_FORBIDDEN"
 # 其他入口的终态码：不进 drawing_finding 的闭集，由 drawing_codes 再导出并统一登记进码表文档。
 OTHER_CODES: dict[str, dict[str, str]] = {
     **{code: {"group": "评审报告", "owner": "T04", "fix": spec.fix} for code, spec in REVIEW_BLOCK_CODES.items()},
+    "E_REVIEW_RECORD_MISSING": {
+        "group": "评审报告", "owner": "T04",
+        "fix": "生效后不支持关闭收据门；移除 --no-placeholder，补齐本版文档评审收据后重试",
+    },
     REVIEW_JSONL_FORBIDDEN: {"group": "评审报告", "owner": "T04", "fix": "归档并移出 reviews/ 下的 review.jsonl；仅保留 @2 JSON 报告作为放行依据"},
     **{code: {"group": "8.5 架构", "owner": "C4", "fix": fix}
         for code, fix in {
+            "E_ARCH_BLOCK_JSON": "将 ARCH 文件保存为 UTF-8，修正机器块为合法 JSON 对象",
             "E_ARCH_MODE": "声明 standard 或 minimal",
             "E_ARCH_MINIMAL_LIMIT": "minimal 最多三个组件、单部署、无并发；否则选 standard",
             "E_ARCH_MINIMAL_WAIVER": "填写 minimal 豁免与非空理由",

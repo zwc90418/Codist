@@ -28,6 +28,7 @@ from codist.declarations import drawing_hash as compute_drawing_hash
 from codist.ledger_store import Ledger
 
 from tests import design_chain_support as support
+from tests.registration_support import fixture_append
 
 ARCH = "ARCH-0001"
 PRD = "PRD-0001"
@@ -71,7 +72,7 @@ class RetroDebtTest(unittest.TestCase):
 
     def append_arch(self, block: dict, *, prd_rev: int, prd_hash: str = PRD_HASH) -> None:
         path = self.root / "arch" / f"{ARCH}.rev{block['revision']}.md"
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "arch.registered",
             {"role": "validator", "id": "codist.arch"},
             {"kind": "arch", "id": ARCH, "rev": block["revision"]},
@@ -93,7 +94,7 @@ class RetroDebtTest(unittest.TestCase):
         if revision in self._prd_events:
             return
         self._prd_events.add(revision)
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "prd.registered",
             {"role": "validator", "id": "codist.prd"},
             {"kind": "prd", "id": PRD, "rev": revision},
@@ -234,7 +235,7 @@ class RetroDebtTest(unittest.TestCase):
         path.write_text(
             json.dumps(snapshot, ensure_ascii=False), encoding="utf-8", newline="\n",
         )
-        Ledger(self.root).append(
+        fixture_append(Ledger(self.root),
             "drawing.validated",
             {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": DRAWING, "rev": revision},

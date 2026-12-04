@@ -113,7 +113,7 @@ def drawing_cli(root: Path, block: dict) -> tuple[int, str]:
     before = support.events(root)
     output = StringIO()
     with fake_checkers(), redirect_stdout(output):
-        result = drawing.main(["check", str(path), "--root", str(root),
+        result = drawing.main(["register", str(path), "--root", str(root),
                                "--now", support.FIXED_AT, "--json"])
     assert (root / "drawings/DRW-0001.rev1.json").is_file() == (result == 0)
     assert len(support.events(root)) == len(before) + (result == 0)
@@ -130,7 +130,7 @@ def observe(case: str) -> tuple[str | None, tuple[int, str], tuple[int, str]]:
 class ArchProgressionTest(unittest.TestCase):
     def assert_case(self, case: str) -> None:
         expected, milestone, drawing_result = observe(case)
-        for command, (status, raw) in (("milestones confirm", milestone), ("drawing check", drawing_result)):
+        for command, (status, raw) in (("milestones confirm", milestone), ("drawing register", drawing_result)):
             with self.subTest(command=command):
                 self.assertEqual(status, 2 if expected else 0, raw)
                 if expected:

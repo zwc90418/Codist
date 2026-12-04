@@ -14,9 +14,8 @@
    ``modules[].layer`` 必须落在 **ARCH 自己声明的层集合**（``@3``）或历史六层闭集里
    （``@2`` 只读兼容）。
 
-紧接着是三个「下游门」（只在生效点之后、且 ``@6`` 有 pin 时判）：
-影响面 hold（``E_IMPACT_HOLD``）、评审占位（``E_PLACEHOLDER_*`` / ``E_REVIEW_RECORD_STALE``）、
-已完工图纸的复验债务（``E_IMPACT_DEBT_MISSING``）。
+文档评审收据按文档生效点检查。影响面 hold（``E_IMPACT_HOLD``）和已完工图纸的
+复验债务（``E_IMPACT_DEBT_MISSING``）仍按 ARCH 生效点和 ``@6`` pin 检查。
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import arch_impact, arch_snapshot, drawing_readers, slice_digest
+from . import arch_impact, arch_snapshot, drawing_readers, review_inputs, slice_digest
 from .arch_model import LAYERS as LEGACY_LAYERS
 from .arch_schema import content_digest, parse as parse_arch, progression_mode_findings
 from .declarations import schema_version
@@ -462,18 +461,22 @@ def _registered_exactly(block: dict[str, Any], events: Iterable[dict[str, Any]] 
     已注册的图在 ``check`` 重跑时不再过「注册门」：占位门与 hold 门只在**新注册/升版**
     时判，否则给旧图补一条占位才能复跑，等于用追溯判红惩罚历史。
     """
-    drawing_id = block.get("drawing_id")
-    revision = block.get("revision")
-    current = drawing_hash(block)
-    return any(
-        is_dict(event)
+    return matching_registration(events, block.get("drawing_id"), block.get("revision"), drawing_hash(block)) is not None
+
+
+def matching_registration(
+    events: Iterable[dict[str, Any]] | None, drawing_id: object, revision: object, digest: str,
+) -> dict[str, Any] | None:
+    """Return the original validated event for an exact content replay."""
+    return next((
+        event for event in events or ()
+        if is_dict(event)
         and event.get("type") == "drawing.validated"
         and is_dict(event.get("payload"))
         and event["payload"].get("drawing_id") == drawing_id
         and event["payload"].get("revision") == revision
-        and event["payload"].get("drawing_hash") == current
-        for event in events or ()
-    )
+        and event["payload"].get("drawing_hash") == digest
+    ), None)
 
 
 def check_impact_gate(
@@ -484,12 +487,26 @@ def check_impact_gate(
     events: Iterable[dict[str, Any]] | None = None,
     as_if_version: int | None = None,
     now: str | None = None,
+    require_review_record: bool = False,
+    receipt=None,
 ) -> None:
-    """注册/升版时的下游门：只对 ``@6`` 有 pin 的图、且只在生效点之后判。"""
+    """按各自生效点检查新注册图纸的文档收据和 ARCH 影响面。"""
+    if events is None:
+        return
+    events = tuple(events)
+    if _registered_exactly(block, events):
+        return  # 已注册内容的重放不是新注册，不过注册门
+    effective = review_inputs.document_review_effective(events, kind="drawing", at=now)
+    if receipt is None and (effective or require_review_record):
+        _add_review_findings(block, findings, root, now=now)
     version = (
         as_if_version if as_if_version is not None else schema_version(block.get("schema"))
     )
-    if version is None or version < 6 or events is None:
+    if receipt is not None:
+        legacy_required = (version is not None and version >= 6 and arch_pin_of(block) is not None
+                           and arch_impact.adoption_seq(events) is not None)
+        findings.extend(receipt(block, require_review_record or legacy_required))
+    if version is None or version < 6:
         return
     pin = arch_pin_of(block)
     if pin is None:
@@ -499,8 +516,6 @@ def check_impact_gate(
         return
     if arch_impact.adoption_seq(events) is None:
         return  # 生效点之前：legacy，不追溯判红
-    if _registered_exactly(block, events):
-        return  # 已注册内容的重放不是新注册，不过注册门
     # 阻塞点判的是**当前对**（最新 PRD × 最新 ARCH），不是本图 pin 的那一版：
     # 否则"升版时沿用旧 pin"会让 hold 去查一个早已被新记录取代的旧对。
     current_prd = arch_impact.latest_prd_rev(events)
@@ -508,7 +523,6 @@ def check_impact_gate(
     prd_rev = current_prd if current_prd is not None else _drawing_prd_rev(block)
     hold_arch_rev = current_arch if current_arch is not None else arch_rev
     drawing_id = block.get("drawing_id")
-    revision = block.get("revision")
     closed = _drawing_closed(block, events)
     for item in arch_impact.check_hold(
         root,
@@ -533,13 +547,18 @@ def check_impact_gate(
                 item.get("path") or "/architecture/arch",
                 item["message"],
             )
-    if is_str(drawing_id) and is_int(revision):
-        for item in _review_findings(
-            block, root, drawing_id, revision, now=now,
-        ):
-            add(findings, item["code"], item["path"], item["message"])
+    if receipt is None and not (effective or require_review_record):
+        # 切点前仍执行已采用 ARCH 的项目原有的 REQ-100 占位检查。
+        _add_review_findings(block, findings, root, now=now)
     _check_reverify_debt(block, findings, root, events, arch_id=arch_id,
                          arch_rev=hold_arch_rev)
+
+
+def _add_review_findings(block, findings, root, *, now):
+    drawing_id, revision = block.get("drawing_id"), block.get("revision")
+    if is_str(drawing_id) and is_int(revision):
+        for item in _review_findings(block, root, drawing_id, revision, now=now):
+            add(findings, item["code"], item["path"], item["message"])
 
 
 def _review_findings(
@@ -556,8 +575,8 @@ def _review_findings(
     ``scope`` 是任务 ``traces`` 的 REQ/AC 并集与任务 id 列表。两者都从**本次要注册
     的机器块**算，不读尚未写出的已注册快照（否则新图纸注册前就拿不到必需 pin）。
 
-    图纸入口（``drawing.check_file``）不把实际路径传进来，本门按注册路径
-    ``drawings/<id>.md`` 取字节；``snapshot`` 传零参函数，**只在 ``@2`` 路径**读该文件
+    只读机器块接口没有实际候选路径，本门按 ``drawings/<id>.md`` 取字节；
+    ``snapshot`` 传零参函数，**只在 ``@2`` 路径**读该文件
     并要求它的机器块与本次提交的块内容相同（``drawing_hash``）。否则“评审 A、提交
     B”会绕过字节绑定；读不到/不一致一律 fail-closed，legacy 路径不读盘。
     """
@@ -574,7 +593,7 @@ def _review_findings(
         snapshot=lambda: _reviewed_drawing_bytes(
             block, path, drawing_id, revision,
         ),
-        pins=_review_pins(block),
+        pins=review_record_gate.drawing_review_pins(block),
         scope=_review_scope(block),
         now=now,
     )
@@ -634,26 +653,6 @@ def _reviewed_drawing_bytes(
             "不一致：被评字节与要注册的内容不是同一份，结论作废",
         )
     return raw
-
-
-def _review_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
-    """本图声明的必需上游 pin：顶层 ``prd`` + ``architecture.arch``。"""
-    pins: list[dict[str, Any]] = []
-    prd = block.get("prd")
-    if is_dict(prd):
-        pins.append({
-            "kind": "prd", "id": prd.get("id"),
-            "rev": prd.get("rev"), "hash": prd.get("hash"),
-        })
-    arch = arch_pin_of(block)
-    if is_dict(arch):
-        pins.append({
-            "kind": "arch",
-            "id": arch.get("arch_id", arch.get("id")),
-            "rev": arch.get("revision", arch.get("rev")),
-            "hash": arch.get("hash"),
-        })
-    return pins
 
 
 def _review_scope(block: dict[str, Any]) -> dict[str, list[str]]:

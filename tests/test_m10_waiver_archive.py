@@ -13,6 +13,7 @@ from codist.canonical import canonical_bytes, content_hash, prd_digest, prd_hash
 from codist.drawing_schema import drawing_hash
 from codist.grant import GrantCli
 from codist.ledger_store import Ledger
+from tests.registration_support import fixture_append
 
 T0 = datetime.fromisoformat("2026-12-01T10:00:00+08:00")
 EXPIRY = (T0 + timedelta(days=7)).isoformat()
@@ -77,7 +78,7 @@ class WaiverArchive(unittest.TestCase):
         phash = prd_hash(prd_block)
         (root / "prd").mkdir(parents=True)
         (root / "prd" / "PRD-0001.md").write_text("# PRD-0001\n\n```codist-prd\n" + json.dumps(prd_block, ensure_ascii=False, indent=2) + "\n```\n", encoding="utf-8")
-        ledger.append("prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": 1},
+        fixture_append(ledger, "prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": 1},
             {"prd_id": "PRD-0001", "revision": 1, "prd_hash": phash, "digest": prd_block["confirmation"]["digest"],
              "title": prd_block["title"], "req_count": 1, "ac_count": 1, "confirmed_by": "operator", "confirmed_at": T0.isoformat()}, at=tick())
         block = {
@@ -114,7 +115,7 @@ class WaiverArchive(unittest.TestCase):
         _write_json(root / "docs" / "closure" / "M1.json", {"schema": "codist/closure@1", "milestone": "M1", "ac_deferred": [], "deferred": []})
         if with_archive:
             _write_json(root / "docs" / "closure" / "replay-basis" / "M9.json", {"schema": "codist/replay-basis@1", "milestone": "M9", "entries": [{"kind": "red_reverified", "drawing": "DRW-0001"}]})
-        ledger.append("drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0091", "rev": 1},
+        fixture_append(ledger, "drawing.validated", VALIDATOR, {"kind": "drawing", "id": "DRW-0091", "rev": 1},
             {"drawing_id": "DRW-0091", "revision": 1, "drawing_hash": dhash, "json_hash": sha256_hex(canonical_bytes(block)),
              "prd": block["prd"], "task_ids": ["T01"], "milestone": "M1"}, at=tick())
         ledger.append("task.accepted", SUPERVISOR, {"kind": "task", "id": "T01", "rev": 1}, {"task_id": "T01", "drawing_id": "DRW-0091"}, at=tick())

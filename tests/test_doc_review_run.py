@@ -31,6 +31,7 @@ from codist import (
 )
 from codist.ledger_store import Ledger
 from tests.review_fakes import baseline_answer
+from tests.registration_support import fixture_append
 
 
 def _extract_request_hash(prompt_file: Path) -> str:
@@ -1539,7 +1540,7 @@ class DocReviewRun(unittest.TestCase):
         entries = [e for e in entries if e["revision"] != rev] + [{"prd_id": "PRD-0001", "revision": rev, "prd_hash": digest}]
         self._write_doc(root, "prd/REGISTRY.json", json.dumps({"schema": "codist/prd-registry@1", "entries": entries}, ensure_ascii=False, indent=2) + "\n")
         ts = at or f"2026-12-01T10:0{rev}:00+08:00"
-        Ledger(root).append("prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": rev}, {"prd_id": "PRD-0001", "revision": rev, "prd_hash": digest, "digest": digest, "title": f"PRD rev{rev}", "req_count": len(reqs), "ac_count": len(acs), "confirmed_by": "operator", "confirmed_at": ts}, at=ts)
+        fixture_append(Ledger(root), "prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": rev}, {"prd_id": "PRD-0001", "revision": rev, "prd_hash": digest, "digest": digest, "title": f"PRD rev{rev}", "req_count": len(reqs), "ac_count": len(acs), "confirmed_by": "operator", "confirmed_at": ts}, at=ts)
         return {"kind": "prd", "id": "PRD-0001", "rev": rev, "hash": digest}
 
     def _register_arch(self, root: Path, rev: int, prd_pin: dict, comp_reqs: list[str]) -> dict:
@@ -1553,7 +1554,7 @@ class DocReviewRun(unittest.TestCase):
         entries = [e for e in entries if e["revision"] != rev] + [{"arch_id": "ARCH-0001", "revision": rev, "arch_hash": digest, "prd": self._pin_ref(prd_pin)}]
         self._write_doc(root, "arch/REGISTRY.json", json.dumps({"schema": "codist/arch-registry@1", "archs": entries}, ensure_ascii=False, indent=2) + "\n")
         ts = f"2026-12-01T10:1{rev}:00+08:00"
-        Ledger(root).append("arch.registered", {"role": "validator", "id": "codist.arch"}, {"kind": "arch", "id": "ARCH-0001", "rev": rev}, {"arch_id": "ARCH-0001", "revision": rev, "arch_hash": digest, "prd": self._pin_ref(prd_pin), "confirmation": {"by": "operator", "at": ts}}, at=ts)
+        fixture_append(Ledger(root), "arch.registered", {"role": "validator", "id": "codist.arch"}, {"kind": "arch", "id": "ARCH-0001", "rev": rev}, {"arch_id": "ARCH-0001", "revision": rev, "arch_hash": digest, "prd": self._pin_ref(prd_pin), "confirmation": {"by": "operator", "at": ts}}, at=ts)
         return {"kind": "arch", "id": "ARCH-0001", "rev": rev, "hash": digest}
 
     def _register_drawing(self, root: Path, rev: int, raw_md: bytes, *, drawing_id: str = "DRW-0001") -> dict:
@@ -1570,7 +1571,7 @@ class DocReviewRun(unittest.TestCase):
         entries = json.loads(reg_path.read_text(encoding="utf-8"))["entries"] if reg_path.exists() else []
         entries = [e for e in entries if not (e["drawing_id"] == drawing_id and e["revision"] == rev)] + [{"drawing_id": drawing_id, "revision": rev, "drawing_hash": digest}]
         self._write_doc(root, "drawings/REGISTRY.json", json.dumps({"schema": "codist/drawing-registry@1", "entries": entries}, ensure_ascii=False, indent=2) + "\n")
-        Ledger(root).append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": drawing_id, "rev": rev}, {"drawing_id": drawing_id, "revision": rev, "drawing_hash": digest, "json_hash": canonical.sha256_hex(snap_raw), "prd": self._pin_ref(block["prd"]), "task_ids": [t["task_id"] for t in block["tasks"]], "milestone": block["milestone"]}, at=f"2026-12-01T10:2{rev}:00+08:00")
+        fixture_append(Ledger(root), "drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": drawing_id, "rev": rev}, {"drawing_id": drawing_id, "revision": rev, "drawing_hash": digest, "json_hash": canonical.sha256_hex(snap_raw), "prd": self._pin_ref(block["prd"]), "task_ids": [t["task_id"] for t in block["tasks"]], "milestone": block["milestone"]}, at=f"2026-12-01T10:2{rev}:00+08:00")
         return {"kind": "drawing", "id": drawing_id, "rev": rev, "hash": digest}
 
     def _parse_prompt_meta(self, prompt_text: str) -> tuple[str, str, list[str], dict[int, str]]:
@@ -1736,7 +1737,7 @@ class DocReviewRun(unittest.TestCase):
         arch_pin = self._register_arch(root, 1, prd_pin, ["REQ-01"])
         plan_doc = {"schema": "codist/plan@2", "prd": {k: prd_pin[k] for k in ("id", "rev", "hash")}, "arch": {k: arch_pin[k] for k in ("id", "rev", "hash")}, "milestones": [{"id": "M1", "title": "base", "after": [], "from_state": "init", "to_state": "done", "req_refs": ["REQ-01"]}], "requirement_milestone": {"REQ-01": "M1"}}
         self._write_doc(root, "docs/plan.milestones.json", json.dumps(plan_doc, ensure_ascii=False, indent=2) + "\n")
-        Ledger(root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "milestone_count": 1, "requirement_count": 1}, at="2026-12-01T11:00:00+08:00")
+        fixture_append(Ledger(root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "milestone_count": 1, "requirement_count": 1}, at="2026-12-01T11:00:00+08:00")
         events = Ledger(root).verified_events()
         raw_ms = self._write_doc(root, "docs/MILESTONES.draft.md", self._milestones_md(prd_pin, arch_pin, ["REQ-01"]))
         ms_inputs = review_checks.document_receipt_inputs(root, "milestones", "docs/MILESTONES.draft.md", raw_ms)
@@ -3016,8 +3017,7 @@ class DocReviewRun(unittest.TestCase):
             dst.write_bytes(blob)
         self._write_doc(root, "reviews/MILESTONES.rev1.review.json", ms1_res.report_bytes.decode("utf-8"))
         out_buf = io.StringIO()
-        with contextlib.redirect_stdout(out_buf):
-            code = milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at])
+        code = milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at])
         self.assertEqual(code, 0, out_buf.getvalue())
 
         # 把正式确认产物 plan.milestones.json 放到草案 .json 路径，或把合法草案字节放到 docs/plan.milestones.json 路径 → 均拒 E_REVIEW_RECORD_STALE（R6/R7 P2-1）
@@ -3140,7 +3140,7 @@ class DocReviewRun(unittest.TestCase):
         self._register_drawing(cand_root, 1, self._write_doc(cand_root, "drawings/DRW-9999.md", self._drawing_md(1, p_pin1, a_pin1, [self._make_task("T01", p_pin1, ["REQ-01"], ["AC-01"], title="c1")], drawing_id="DRW-9999")), drawing_id="DRW-9999")
         base_plan = {"schema": milestones.PLAN_SCHEMA, "prd": self._pin_ref(p_pin1), "arch": self._pin_ref(a_pin1), "milestones": [{"id": "M1", "scope": "base", "after": [], "from_state": "init", "to_state": "m1_done"}, {"id": "M2", "scope": "second", "after": ["M1"], "from_state": "m1_done", "to_state": "m2_done"}], "requirement_milestone": {"REQ-01": "M1", "REQ-02": "M2"}}
         self._write_doc(cand_root, "docs/plan.milestones.json", json.dumps(base_plan, ensure_ascii=False, indent=2) + "\n")
-        Ledger(cand_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a_pin1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(base_plan))}, at=at)
+        fixture_append(Ledger(cand_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a_pin1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(base_plan))}, at=at)
         reqs_p2 = reqs_p1 + [{"req_id": "REQ-03", "statement": "新需求三", "origin": "user", "source_refs": ["codist/demo#03"], "acceptance": ["AC-03"]}]
         acs_p2 = acs_p1 + [{"ac_id": "AC-03", "criterion": "新验收三", "verify": {"kind": "command", "cmd": "{python} -m unittest", "expect_exit": 0}}]
         p_pin2 = self._register_prd(cand_root, 2, reqs_p2, acs_p2)
@@ -3166,7 +3166,7 @@ class DocReviewRun(unittest.TestCase):
         # 注意：故意不注册覆盖 M1(REQ-01) 的图纸，证明纯删除 M3 不会把无关 M1 的既有缺口算进本次 provable
         plan_with_m3 = {"schema": milestones.PLAN_SCHEMA, "prd": self._pin_ref(dp2), "arch": self._pin_ref(da1), "milestones": [{"id": "M1", "scope": "base", "after": [], "from_state": "init", "to_state": "m1_done"}, {"id": "M2", "scope": "second", "after": ["M1"], "from_state": "m1_done", "to_state": "m2_done"}, {"id": "M3", "scope": "third", "after": ["M2"], "from_state": "m2_done", "to_state": "m3_done"}], "requirement_milestone": {"REQ-01": "M1", "REQ-02": "M2", "REQ-03": "M3"}}
         self._write_doc(del_root, "docs/plan.milestones.json", json.dumps(plan_with_m3, ensure_ascii=False, indent=2) + "\n")
-        Ledger(del_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(da1), "milestone_count": 3, "requirement_count": 3, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_with_m3))}, at=at)
+        fixture_append(Ledger(del_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(da1), "milestone_count": 3, "requirement_count": 3, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_with_m3))}, at=at)
         dp3 = self._register_prd(del_root, 2, reqs_p1, acs_p1)
         raw_del_m3 = self._write_doc(del_root, "docs/MILESTONES.draft.md", self._milestones_md(dp3, da1, [], ms_list=[ms1_list[0], ms1_list[1]]))
         in_del = review_checks.document_receipt_inputs(del_root, "milestones", "docs/MILESTONES.draft.md", raw_del_m3)
@@ -3262,7 +3262,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(dr_res1_raw.ok, dr_res1_raw.findings)
         dr_plan1 = milestones.plan_document(dr_in1["block"])
         self._write_doc(dupr_root, "docs/plan.milestones.json", json.dumps(dr_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(dupr_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(dr_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(dr_plan1))}, at=at)
+        fixture_append(Ledger(dupr_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(dr_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(dr_plan1))}, at=at)
         dr_raw2 = self._write_doc(dupr_root, "docs/MILESTONES.draft.md", self._milestones_md(dr_p1, dr_a1, [], ms_list=[ms1_list[0], {**ms1_list[1], "to_state": "m2_v2"}]))
         dr_in2_with = review_checks.document_receipt_inputs(dupr_root, "milestones", "docs/MILESTONES.draft.md", dr_raw2, **self._prior_args(dr_res1, author))
         dr_in2_none = review_checks.document_receipt_inputs(dupr_root, "milestones", "docs/MILESTONES.draft.md", dr_raw2, prior_report=None)
@@ -3279,7 +3279,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(dr_res2.ok, dr_res2.findings)
         dr_plan2 = milestones.plan_document(dr_in2_none["block"])
         self._write_doc(dupr_root, "docs/plan.milestones.json", json.dumps(dr_plan2, ensure_ascii=False, indent=2) + "\n")
-        Ledger(dupr_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(dr_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(dr_plan2))}, at="2026-12-01T11:10:00+08:00")
+        fixture_append(Ledger(dupr_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(dr_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(dr_plan2))}, at="2026-12-01T11:10:00+08:00")
         dr_raw3 = self._write_doc(dupr_root, "docs/MILESTONES.draft.md", self._milestones_md(dr_p1, dr_a1, [], ms_list=[{**ms1_list[0], "req_refs": ["REQ-01", "REQ-01"]}, {**ms1_list[1], "to_state": "m2_v3"}]))
         dr_in3_raw = review_checks.document_receipt_inputs(dupr_root, "milestones", "docs/MILESTONES.draft.md", dr_raw3, **self._prior_args(dr_res1_raw, author))
         self.assertNotIn(("req_refs", "REQ-01"), dr_in3_raw["inherited"])
@@ -3303,10 +3303,10 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(cf_res1.ok, cf_res1.findings)
         cf_plan1 = milestones.plan_document(cf_b1)
         self._write_doc(cf_root, "docs/plan.milestones.json", json.dumps(cf_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(cf_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(cf_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(cf_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(cf_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(cf_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(cf_plan1))}, at="2026-12-01T11:05:00+08:00")
         cf_plan2 = milestones.plan_document({**cf_b1, "milestones": [{"title": "scope", "id": "M1", "after": [], "from_state": "init", "to_state": "m1_done", "req_refs": ["REQ-01"]}, {**ms1_list[1], "to_state": "m2_cf2"}]})
         self._write_doc(cf_root, "docs/plan.milestones.json", json.dumps(cf_plan2, ensure_ascii=False, indent=2) + "\n")
-        Ledger(cf_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(cf_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(cf_plan2))}, at="2026-12-01T11:10:00+08:00")
+        fixture_append(Ledger(cf_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(cf_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(cf_plan2))}, at="2026-12-01T11:10:00+08:00")
         cf_raw3 = self._write_doc(cf_root, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{json.dumps({**cf_b1, 'milestones': [cf_b1['milestones'][0], {**ms1_list[1], 'to_state': 'm2_cf3'}]}, ensure_ascii=False, separators=(',', ':'))}\n```\n")
         cf_in3 = review_checks.document_receipt_inputs(cf_root, "milestones", "docs/MILESTONES.draft.md", cf_raw3, **self._prior_args(cf_res1, author))
         self.assertNotIn(("req_refs", "REQ-01"), cf_in3["inherited"])
@@ -3330,10 +3330,10 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(esc_res1_plain.ok, esc_res1_plain.findings)
         esc_plan1 = milestones.plan_document(esc_b1)
         self._write_doc(esc_root, "docs/plan.milestones.json", json.dumps(esc_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(esc_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(esc_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(esc_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(esc_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(esc_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(esc_plan1))}, at="2026-12-01T11:05:00+08:00")
         esc_plan2 = milestones.plan_document({**esc_b1, "milestones": [esc_b1["milestones"][0], {**ms1_list[1], "to_state": "m2_esc2"}]})
         self._write_doc(esc_root, "docs/plan.milestones.json", json.dumps(esc_plan2, ensure_ascii=False, indent=2) + "\n")
-        Ledger(esc_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(esc_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(esc_plan2))}, at="2026-12-01T11:10:00+08:00")
+        fixture_append(Ledger(esc_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(esc_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(esc_plan2))}, at="2026-12-01T11:10:00+08:00")
         esc_j3 = json.dumps({**esc_b1, "milestones": [esc_b1["milestones"][0], {**ms1_list[1], "to_state": "m2_esc3"}]}, ensure_ascii=False, separators=(",", ":")).replace('"title":"A"', '"title":"\\u0041"')
         esc_raw3 = self._write_doc(esc_root, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{esc_j3}\n```\n")
         esc_in3 = review_checks.document_receipt_inputs(esc_root, "milestones", "docs/MILESTONES.draft.md", esc_raw3, **self._prior_args(esc_res1, author))
@@ -3355,7 +3355,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(pfx_res1.ok, pfx_res1.findings)
         pfx_plan1 = milestones.plan_document(pfx_b1)
         self._write_doc(pfx_root, "docs/plan.milestones.json", json.dumps(pfx_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(pfx_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(pfx_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(pfx_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(pfx_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(pfx_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(pfx_plan1))}, at="2026-12-01T11:05:00+08:00")
         pfx_j2 = json.dumps({**pfx_b1, "milestones": [pfx_b1["milestones"][0], {**ms1_list[1], "to_state": "m2_pfx2"}]}, ensure_ascii=False, separators=(",", ":")).replace('"title":"prefixABC"', '"title":"prefix\\u0041BC"')
         pfx_raw2 = self._write_doc(pfx_root, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{pfx_j2}\n```\n")
         pfx_in2 = review_checks.document_receipt_inputs(pfx_root, "milestones", "docs/MILESTONES.draft.md", pfx_raw2, **self._prior_args(pfx_res1, author))
@@ -3381,7 +3381,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(sw_res1.ok, sw_res1.findings)
         sw_plan1 = milestones.plan_document(sw_b1)
         self._write_doc(sw_root, "docs/plan.milestones.json", json.dumps(sw_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(sw_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(sw_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(sw_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(sw_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(sw_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(sw_plan1))}, at="2026-12-01T11:05:00+08:00")
         sw_j2 = json.dumps(sw_b1, ensure_ascii=False, separators=(",", ":")).replace('"from_state":"A"', '"from_state":"\\u0041"').replace('"after":["M1","M1"]', '"after":["M1","\\u004d1"]')
         sw_raw2 = self._write_doc(sw_root, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{sw_j2}\n```\n")
         sw_in2 = review_checks.document_receipt_inputs(sw_root, "milestones", "docs/MILESTONES.draft.md", sw_raw2, **self._prior_args(sw_res1, author))
@@ -3452,7 +3452,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(ml_res1_wide.ok, ml_res1_wide.findings)
         ml_plan1 = milestones.plan_document(ml_in1["block"])
         self._write_doc(ml_root, "docs/plan.milestones.json", json.dumps(ml_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(ml_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(ml_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(ml_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(ml_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(ml_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(ml_plan1))}, at="2026-12-01T11:05:00+08:00")
         # a) 互换 M1 的 title/from_state 字段名及 M2 的 after 元素位置（且 M2 仍保留 title="\u0041" 验证跨 milestone 不替代，引文邻行完全相同）
         ml_j2_swap = (
             ml_j1.replace('      "title":\n', '      "from_state":\n', 1)
@@ -3513,7 +3513,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(u28_res1.ok, u28_res1.findings)
         u28_plan1 = milestones.plan_document(u28_in1["block"])
         self._write_doc(u28_root, "docs/plan.milestones.json", json.dumps(u28_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(u28_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(u28_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(u28_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(u28_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(u28_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(u28_plan1))}, at="2026-12-01T11:05:00+08:00")
         u28_j2_swap = ml_j2_swap.replace('"to_state": "m2_done"', '"to_state": "m2\u2028done"', 1)
         u28_raw2_swap = self._write_doc(u28_root, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{u28_j2_swap}\n```\n")
         u28_in2_swap = review_checks.document_receipt_inputs(u28_root, "milestones", "docs/MILESTONES.draft.md", u28_raw2_swap, **self._prior_args(u28_res1, author))
@@ -3543,7 +3543,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(did_res1.ok, did_res1.findings)
         did_plan1 = milestones.plan_document(did_in1["block"])
         self._write_doc(did_root, "docs/plan.milestones.json", json.dumps(did_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(did_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(did_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(did_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(did_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(did_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(did_plan1))}, at="2026-12-01T11:05:00+08:00")
         did_j2_swap = ml_j2_swap.replace('      "id": "M2",\n', '      "id": "M2",\n      "id": "M2",\n', 1)
         did_raw2_swap = self._write_doc(did_root, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{did_j2_swap}\n```\n")
         did_in2_swap = review_checks.document_receipt_inputs(did_root, "milestones", "docs/MILESTONES.draft.md", did_raw2_swap, **self._prior_args(did_res1, author))
@@ -3623,7 +3623,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(sp2_res1.ok, sp2_res1.findings)
         sp2_plan1 = milestones.plan_document(sp2_in1["block"])
         self._write_doc(sp2_root, "docs/plan.milestones.json", json.dumps(sp2_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(sp2_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(sp2_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(sp2_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(sp2_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(sp2_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(sp2_plan1))}, at="2026-12-01T11:05:00+08:00")
         sp2_j2_split = (
             sp2_j1.replace('      "title":\n', '      "from_state":\n', 1)
             .replace('      "from_state": "A",\n', '', 1)
@@ -3657,7 +3657,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(xi_res1.ok, xi_res1.findings)
         xi_plan1 = milestones.plan_document(xi_in1["block"])
         self._write_doc(xi_root, "docs/plan.milestones.json", json.dumps(xi_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(xi_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(xi_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(xi_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(xi_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(xi_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(xi_plan1))}, at="2026-12-01T11:05:00+08:00")
         xi_raw2_neg = self._write_doc(xi_root, "docs/MILESTONES.draft.md", self._milestones_md(xi_p1, xi_a1, [], ms_list=[ms1_list[0], {**ms1_list[1], "title": "no longer enabled"}]))
         xi_in2_neg = review_checks.document_receipt_inputs(xi_root, "milestones", "docs/MILESTONES.draft.md", xi_raw2_neg, **self._prior_args(xi_res1, author))
         self.assertTrue(xi_in2_neg["ok"], xi_in2_neg["findings"])
@@ -3682,7 +3682,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(p2_res1.ok, p2_res1.findings)
         p2_plan1 = milestones.plan_document(p2_in1["block"])
         self._write_doc(p2_root, "docs/plan.milestones.json", json.dumps(p2_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(p2_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(p2_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(p2_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(p2_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(p2_a1), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(p2_plan1))}, at="2026-12-01T11:05:00+08:00")
         p2_raw2_pos = self._write_doc(p2_root, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{p2_j1.replace('m2_done', 'm2\u2028done', 1)}\n```\n")
         p2_in2_pos = review_checks.document_receipt_inputs(p2_root, "milestones", "docs/MILESTONES.draft.md", p2_raw2_pos, **self._prior_args(p2_res1, author))
         self.assertTrue(p2_in2_pos["ok"], p2_in2_pos["findings"])
@@ -3738,7 +3738,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(lm_res1.ok, lm_res1.findings)
         lm_plan1 = milestones.plan_document(lm_in1["block"])
         self._write_doc(leg_ms_root, "docs/plan.milestones.json", json.dumps(lm_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(leg_ms_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(lm_a1), "milestone_count": 2, "requirement_count": 3, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(lm_plan1))}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(leg_ms_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(lm_a1), "milestone_count": 2, "requirement_count": 3, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(lm_plan1))}, at="2026-12-01T11:05:00+08:00")
         lm_raw2 = self._write_doc(leg_ms_root, "docs/MILESTONES.draft.md", self._milestones_md(lm_p1, lm_a1, [], ms_list=[lm_m1, {**lm_m2, "to_state": "m2_leg2"}]))
         lm_in2 = review_checks.document_receipt_inputs(leg_ms_root, "milestones", "docs/MILESTONES.draft.md", lm_raw2, **self._prior_args(lm_res1, author))
         lm_adp2, _, _ = self._doc_adapter(self._clear_items_ans({"milestone": {"delta": {"to_state": "m2_leg2", "drawing_advice": [{"drawing": "DRW-0001", "task": "T01", "action": "keep", "reason": "ok"}]}}}))
@@ -3746,7 +3746,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(lm_res2.ok, lm_res2.findings)
         lm_plan2 = milestones.plan_document(lm_in2["block"])
         self._write_doc(leg_ms_root, "docs/plan.milestones.json", json.dumps(lm_plan2, ensure_ascii=False, indent=2) + "\n")
-        Ledger(leg_ms_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(lm_a1), "milestone_count": 2, "requirement_count": 3, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(lm_plan2))}, at="2026-12-01T11:15:00+08:00")
+        fixture_append(Ledger(leg_ms_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(lm_a1), "milestone_count": 2, "requirement_count": 3, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(lm_plan2))}, at="2026-12-01T11:15:00+08:00")
         # 固定历史 R11 摘要（sorted(["REQ-02","REQ-01","REQ-01"]) == ["REQ-01","REQ-01","REQ-02"]），异于新规范摘要与未排序原始摘要
         frozen_r11_ms_dig = "1ea69cda88e0c2d921a024ec9ab0b41af095dbfc6c68d5c3b4ac5549ce847a00"
         self.assertNotEqual(frozen_r11_ms_dig, lm_in1["item_digests"][("req_refs", "REQ-01")])
@@ -3792,7 +3792,7 @@ class DocReviewRun(unittest.TestCase):
         self._write_doc(root, "reviews/MILESTONES.rev2.review.json", ms2_res.report_bytes.decode("utf-8"))
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertNotEqual(milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at]), 0)
-        with patch.object(review_checks, "gates", lambda *a, **kw: orig_gates(*a, doc_receipt_check=ms2_ver, **kw)), contextlib.redirect_stdout(io.StringIO()):
+        with (patch.object(review_checks, "gates", lambda *a, **kw: orig_gates(*a, doc_receipt_check=ms2_ver, **kw))):
             self.assertEqual(milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at]), 0)
         ms3_list = [ms1_list[0], {**ms1_list[1], "to_state": "m2_done_v3"}]
         raw_ms3 = self._write_doc(root, "docs/MILESTONES.draft.md", self._milestones_md(prd_pin, arch_pin, [], ms_list=ms3_list))
@@ -3808,7 +3808,7 @@ class DocReviewRun(unittest.TestCase):
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_bytes(blob)
         self._write_doc(root, "reviews/MILESTONES.rev3.review.json", ms3_res.report_bytes.decode("utf-8"))
-        with patch.object(review_checks, "gates", lambda *a, **kw: orig_gates(*a, doc_receipt_check=ms3_ver, **kw)), contextlib.redirect_stdout(io.StringIO()):
+        with (patch.object(review_checks, "gates", lambda *a, **kw: orig_gates(*a, doc_receipt_check=ms3_ver, **kw))):
             self.assertEqual(milestones.main(["confirm", "docs/MILESTONES.draft.md", "--root", str(root), "--now", at]), 0)
         ms4_list = [ms1_list[0], {**ms1_list[1], "to_state": "m2_done_v4"}]
         raw_ms4 = self._write_doc(root, "docs/MILESTONES.draft.md", self._milestones_md(prd_pin, arch_pin, [], ms_list=ms4_list))
@@ -3865,7 +3865,7 @@ class DocReviewRun(unittest.TestCase):
         self._register_prd(bad_root, 1, reqs1, acs1)
         self._register_arch(bad_root, 1, prd_pin, ["REQ-01", "REQ-02"])
         self._write_doc(bad_root, "docs/plan.milestones.json", plan_json_raw.decode("utf-8"))
-        Ledger(bad_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": "0" * 64}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(bad_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": "0" * 64}, at="2026-12-01T11:05:00+08:00")
         in_bad_dig = review_checks.document_receipt_inputs(bad_root, "milestones", "docs/MILESTONES.draft.md", raw_ms2, **self._prior_args(ms1_res, author, raw=raw_ms1))
         self.assertFalse(in_bad_dig["ok"])
         self.assertEqual(in_bad_dig["code"], "E_REVIEW_RECORD_STALE")
@@ -3877,7 +3877,7 @@ class DocReviewRun(unittest.TestCase):
         self._write_doc(dup_root, "docs/plan.milestones.json", plan_json_raw.decode("utf-8"))
         ok_dig = canonical.sha256_hex(canonical.canonical_bytes(milestones.plan_document(in_ms1["block"])))
         for ts in ("2026-12-01T11:05:00+08:00", "2026-12-01T11:06:00+08:00"):
-            Ledger(dup_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig}, at=ts)
+            fixture_append(Ledger(dup_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig}, at=ts)
         in_dup = review_checks.document_receipt_inputs(dup_root, "milestones", "docs/MILESTONES.draft.md", raw_ms2, **self._prior_args(ms1_res, author, raw=raw_ms1))
         self.assertFalse(in_dup["ok"])
         self.assertEqual(in_dup["code"], "E_REVIEW_RECORD_STALE")
@@ -3887,12 +3887,12 @@ class DocReviewRun(unittest.TestCase):
         mid_dup_root = self._fresh_root("delta_ms_mid_dup")
         self._register_prd(mid_dup_root, 1, reqs1, acs1)
         self._register_arch(mid_dup_root, 1, prd_pin, ["REQ-01", "REQ-02"])
-        Ledger(mid_dup_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(mid_dup_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig}, at="2026-12-01T11:05:00+08:00")
         plan2_doc = milestones.plan_document(in_ms2["block"])
         self._write_doc(mid_dup_root, "docs/plan.milestones.json", json.dumps(plan2_doc, ensure_ascii=False, indent=2) + "\n")
         ok_dig2 = canonical.sha256_hex(canonical.canonical_bytes(plan2_doc))
         for ts in ("2026-12-01T11:15:00+08:00", "2026-12-01T11:16:00+08:00"):
-            Ledger(mid_dup_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig2}, at=ts)
+            fixture_append(Ledger(mid_dup_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig2}, at=ts)
         in_mid_dup = review_checks.document_receipt_inputs(mid_dup_root, "milestones", "docs/MILESTONES.draft.md", raw_ms3, **self._prior_args(ms1_res, author, raw=raw_ms1))
         self.assertFalse(in_mid_dup["ok"])
         self.assertEqual(in_mid_dup["code"], "E_REVIEW_RECORD_STALE")
@@ -3902,7 +3902,7 @@ class DocReviewRun(unittest.TestCase):
         # 四代里程碑磁盘已是 rev3、中间 rev2 无包且账本有两条重复确认 → 仍直接检出 E_REVIEW_RECORD_STALE，不吞成 prior_evidence_unverifiable（R8 P2-5）
         plan3_doc = milestones.plan_document(in_ms3["block"])
         self._write_doc(mid_dup_root, "docs/plan.milestones.json", json.dumps(plan3_doc, ensure_ascii=False, indent=2) + "\n")
-        Ledger(mid_dup_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 3}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan3_doc))}, at="2026-12-01T11:25:00+08:00")
+        fixture_append(Ledger(mid_dup_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 3}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan3_doc))}, at="2026-12-01T11:25:00+08:00")
         in_mid_dup4 = review_checks.document_receipt_inputs(mid_dup_root, "milestones", "docs/MILESTONES.draft.md", raw_ms4, **self._prior_args(ms1_res, author, raw=raw_ms1), prior_chain={3: self._chain_entry(ms3_res, author)})
         self.assertFalse(in_mid_dup4["ok"])
         self.assertEqual(in_mid_dup4["code"], "E_REVIEW_RECORD_STALE")
@@ -3912,14 +3912,14 @@ class DocReviewRun(unittest.TestCase):
         dup5_root = self._fresh_root("delta_ms_mid_dup5")
         self._register_prd(dup5_root, 1, reqs1, acs1)
         self._register_arch(dup5_root, 1, prd_pin, ["REQ-01", "REQ-02"])
-        Ledger(dup5_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig}, at="2026-12-01T11:05:00+08:00")
-        Ledger(dup5_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig2}, at="2026-12-01T11:10:00+08:00")
+        fixture_append(Ledger(dup5_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig}, at="2026-12-01T11:05:00+08:00")
+        fixture_append(Ledger(dup5_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 2}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig2}, at="2026-12-01T11:10:00+08:00")
         ok_dig3 = canonical.sha256_hex(canonical.canonical_bytes(plan3_doc))
         for ts in ("2026-12-01T11:15:00+08:00", "2026-12-01T11:16:00+08:00"):
-            Ledger(dup5_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 3}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig3}, at=ts)
+            fixture_append(Ledger(dup5_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 3}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": ok_dig3}, at=ts)
         plan4_doc = milestones.plan_document(in_ms4["block"])
         self._write_doc(dup5_root, "docs/plan.milestones.json", json.dumps(plan4_doc, ensure_ascii=False, indent=2) + "\n")
-        Ledger(dup5_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 4}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan4_doc))}, at="2026-12-01T11:25:00+08:00")
+        fixture_append(Ledger(dup5_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 4}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan4_doc))}, at="2026-12-01T11:25:00+08:00")
         ms5_list = [ms1_list[0], {**ms1_list[1], "to_state": "m2_done_v5"}]
         raw_ms5 = self._write_doc(dup5_root, "docs/MILESTONES.draft.md", self._milestones_md(prd_pin, arch_pin, [], ms_list=ms5_list))
         in_dup5 = review_checks.document_receipt_inputs(dup5_root, "milestones", "docs/MILESTONES.draft.md", raw_ms5, **self._prior_args(ms1_res, author, raw=raw_ms1))
@@ -3944,7 +3944,7 @@ class DocReviewRun(unittest.TestCase):
         def _confirm_ms(root: Path, block: dict, arch_pin: dict, rev: int, at: str) -> None:
             plan_doc = milestones.plan_document(block)
             self._write_doc(root, "docs/plan.milestones.json", json.dumps(plan_doc, ensure_ascii=False, indent=2) + "\n")
-            Ledger(root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": rev}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": len(block["milestones"]), "requirement_count": sum(len(m["req_refs"]) for m in block["milestones"]), "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at=at)
+            fixture_append(Ledger(root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": rev}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": len(block["milestones"]), "requirement_count": sum(len(m["req_refs"]) for m in block["milestones"]), "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at=at)
         def _cite_ms_token(tok: str, *, line_pred: Any = None):
             def _ans(pt: str) -> dict:
                 path, sha, keys, lines = self._parse_prompt_meta(pt)
@@ -4259,7 +4259,7 @@ class DocReviewRun(unittest.TestCase):
         def _confirm_ms(root: Path, block: dict, arch_pin: dict, rev: int, at: str) -> None:
             plan_doc = milestones.plan_document(block)
             self._write_doc(root, "docs/plan.milestones.json", json.dumps(plan_doc, ensure_ascii=False, indent=2) + "\n")
-            Ledger(root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": rev}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": len(block["milestones"]), "requirement_count": sum(len(m["req_refs"]) for m in block["milestones"]), "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at=at)
+            fixture_append(Ledger(root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": rev}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch_pin), "milestone_count": len(block["milestones"]), "requirement_count": sum(len(m["req_refs"]) for m in block["milestones"]), "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at=at)
         def _capture_run(in_obj: dict, raw_b: bytes, rub: dict, *, max_prompt_bytes: int = doc_review.DEFAULT_PROMPT_BYTES) -> tuple[doc_review.DocReviewResult, list[str]]:
             dispatched: list[str] = []
             def _ans(pt: str) -> dict:
@@ -4753,7 +4753,7 @@ class DocReviewRun(unittest.TestCase):
         (lroot / "drawings" / "DRW-0001.rev1.json").write_bytes(legacy_raw)
         self._write_doc(lroot, "drawings/archive/DRW-0001.rev1.md", lraw1.decode("utf-8"))
         self._write_doc(lroot, "drawings/REGISTRY.json", json.dumps({"schema": "codist/drawing-registry@1", "entries": [{"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": ldig1}]}, ensure_ascii=False, indent=2) + "\n")
-        Ledger(lroot).append("drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": ldig1, "json_hash": canonical.sha256_hex(legacy_raw), "prd": self._pin_ref(lp1), "task_ids": ["T01"], "milestone": "M1"}, at="2026-12-01T10:21:00+08:00")
+        fixture_append(Ledger(lroot), "drawing.validated", {"role": "validator", "id": "codist.drawing"}, {"kind": "drawing", "id": "DRW-0001", "rev": 1}, {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": ldig1, "json_hash": canonical.sha256_hex(legacy_raw), "prd": self._pin_ref(lp1), "task_ids": ["T01"], "milestone": "M1"}, at="2026-12-01T10:21:00+08:00")
         leg_cand = review_checks.document_receipt_inputs(lroot, "drawing", "drawings/DRW-0001.rev1.json", legacy_raw)
         self.assertFalse(leg_cand["ok"])
         self.assertEqual(leg_cand["code"], "E_REVIEW_RECORD_STALE")
@@ -4888,7 +4888,7 @@ class DocReviewRun(unittest.TestCase):
             es = [e for e in es if e["revision"] != rev] + [{"prd_id": "PRD-0001", "revision": rev, "prd_hash": dig}]
             self._write_doc(r_dir, "prd/REGISTRY.json", json.dumps({"schema": "codist/prd-registry@1", "entries": es}, ensure_ascii=False, indent=2) + "\n")
             ts = f"2026-12-01T10:0{rev}:00+08:00"
-            Ledger(r_dir).append("prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": rev}, {"prd_id": "PRD-0001", "revision": rev, "prd_hash": dig, "digest": dig, "title": f"PRD rev{rev}", "req_count": len(rs), "ac_count": len(acs), "confirmed_by": "operator", "confirmed_at": ts}, at=ts)
+            fixture_append(Ledger(r_dir), "prd.registered", {"role": "validator", "id": "codist.prd"}, {"kind": "prd", "id": "PRD-0001", "rev": rev}, {"prd_id": "PRD-0001", "revision": rev, "prd_hash": dig, "digest": dig, "title": f"PRD rev{rev}", "req_count": len(rs), "ac_count": len(acs), "confirmed_by": "operator", "confirmed_at": ts}, at=ts)
             return {"kind": "prd", "id": "PRD-0001", "rev": rev, "hash": dig}
         ep1 = _reg_prd_with_gloss(eroot, 1, ereqs1, eacs1, egloss1)
         ea1 = self._register_arch(eroot, 1, ep1, ["REQ-01", "REQ-02"])
@@ -5532,7 +5532,7 @@ class DocReviewRun(unittest.TestCase):
         # 0b) 已确认计划下含真实多键 impact 的 PRD delta 报告落包再回读（验证题面序列化按键排序确定性，P1-2）
         plan_doc = {"schema": milestones.PLAN_SCHEMA, "prd": self._pin_ref(prd1), "arch": self._pin_ref(arch1), "milestones": [{"id": "M1", "scope": "s", "after": [], "from_state": "init", "to_state": "done"}], "requirement_milestone": {"REQ-01": "M1", "REQ-02": "M1"}}
         self._write_doc(root, "docs/plan.milestones.json", json.dumps(plan_doc, ensure_ascii=False, indent=2) + "\n")
-        Ledger(root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch1), "milestone_count": 1, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at="2026-12-01T10:30:00+08:00")
+        fixture_append(Ledger(root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(arch1), "milestone_count": 1, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at="2026-12-01T10:30:00+08:00")
         raw2 = self._write_doc(root, "prd/PRD-0001.md", self._prd_md(2, [reqs1[0], {**reqs1[1], "statement": "v2"}], acs1, extra_prose="PROSE-RULE: 必须校验签名"))
         in2_imp = review_checks.document_receipt_inputs(root, "prd", "prd/PRD-0001.md", raw2, **self._prior_args(res1_obj, author, raw=raw1))
         self.assertTrue(in2_imp["ok"], in2_imp["findings"])
@@ -5943,7 +5943,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(res3_clean.ok, res3_clean.findings)
         pl3 = milestones.plan_document(in3_1["block"])
         self._write_doc(r3, "docs/plan.milestones.json", json.dumps(pl3, ensure_ascii=False, indent=2) + "\n")
-        Ledger(r3).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a3), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(pl3))}, at="2026-12-03T15:12:00+08:00")
+        fixture_append(Ledger(r3), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a3), "milestone_count": 2, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(pl3))}, at="2026-12-03T15:12:00+08:00")
         raw3_2_clean = self._write_doc(r3, "docs/MILESTONES.draft.md", f"# MS\n\n```codist-milestones\n{j3.replace('m2_done', 'm2_v2', 1)}\n```\n")
         in3_comma = review_checks.document_receipt_inputs(r3, "milestones", "docs/MILESTONES.draft.md", raw3_2_clean, **self._prior_args(res3_comma, author))
         self.assertEqual(in3_comma["delta_missing"][("req_refs", "REQ-01")], "prior_evidence_unverifiable")
@@ -6472,7 +6472,7 @@ class DocReviewRun(unittest.TestCase):
         self._register_drawing(types_root, 1, types_draw)
         plan_doc = {"schema": milestones.PLAN_SCHEMA, "prd": self._pin_ref(tp1), "arch": self._pin_ref(ta1), "milestones": [{"id": "M1", "scope": "s", "after": [], "from_state": "init", "to_state": "done"}], "requirement_milestone": {"REQ-01": "M1", "REQ-02": "M1"}}
         self._write_doc(types_root, "docs/plan.milestones.json", json.dumps(plan_doc, ensure_ascii=False, indent=2) + "\n")
-        Ledger(types_root).append("milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(ta1), "milestone_count": 1, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at="2026-12-03T11:00:00+08:00")
+        fixture_append(Ledger(types_root), "milestones.confirmed", {"role": "validator", "id": "codist.milestones"}, {"kind": "milestone", "id": "PLAN", "rev": 1}, {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(ta1), "milestone_count": 1, "requirement_count": 2, "plan_digest": canonical.sha256_hex(canonical.canonical_bytes(plan_doc))}, at="2026-12-03T11:00:00+08:00")
         type_watched = {
             "prd/PRD-0001.rev1.json": types_root / "prd" / "PRD-0001.rev1.json",
             "arch/ARCH-0001.rev1.md": types_root / "arch" / "ARCH-0001.rev1.md",
@@ -7295,7 +7295,7 @@ class DocReviewRun(unittest.TestCase):
         entries = [e for e in entries if e["revision"] != rev] + [{"arch_id": "ARCH-0001", "revision": rev, "arch_hash": digest, "prd": self._pin_ref(prd_pin)}]
         self._write_doc(root, "arch/REGISTRY.json", json.dumps({"schema": "codist/arch-registry@1", "archs": entries}, ensure_ascii=False, indent=2) + "\n")
         ledger = Ledger(root)
-        ledger.append("arch.registered", {"role": "validator", "id": "codist.arch"}, {"kind": "arch", "id": "ARCH-0001", "rev": rev}, {"arch_id": "ARCH-0001", "revision": rev, "arch_hash": digest, "prd": self._pin_ref(prd_pin), "schema": arch_schema.SNAPSHOT_EVENT_SCHEMA, "snapshot": snapshot}, at=f"2026-12-01T10:1{rev}:00+08:00")
+        fixture_append(ledger, "arch.registered", {"role": "validator", "id": "codist.arch"}, {"kind": "arch", "id": "ARCH-0001", "rev": rev}, {"arch_id": "ARCH-0001", "revision": rev, "arch_hash": digest, "prd": self._pin_ref(prd_pin), "schema": arch_schema.SNAPSHOT_EVENT_SCHEMA, "snapshot": snapshot}, at=f"2026-12-01T10:1{rev}:00+08:00")
         for module, layer in provisional:
             ledger.append("arch.module.provisional", {"role": "supervisor", "id": "codist.supervisor"}, {"kind": "arch", "id": "ARCH-0001", "rev": rev}, {"module": module, "layer": layer, "reason": "r33 fixture"}, at=f"2026-12-01T10:2{rev}:00+08:00")
         return {"kind": "arch", "id": "ARCH-0001", "rev": rev, "hash": digest}
@@ -8034,7 +8034,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(ms_res1.ok, ms_res1.findings)
         ms_plan1 = doc_facts.plan_projection(ms_in1["block"])
         self._write_doc(ms_root, "docs/plan.milestones.json", json.dumps(ms_plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(ms_root).append(
+        fixture_append(Ledger(ms_root),
             "milestones.confirmed", {"role": "validator", "id": "codist.milestones"},
             {"kind": "milestone", "id": "PLAN", "rev": 1},
             {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(ms_a1), "milestone_count": 2, "requirement_count": 2,
@@ -8790,7 +8790,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(res1.ok, res1.findings)
         plan1 = doc_facts.plan_projection(ms_in1["block"])
         self._write_doc(root, "docs/plan.milestones.json", json.dumps(plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "milestones.confirmed", {"role": "validator", "id": "codist.milestones"},
             {"kind": "milestone", "id": "PLAN", "rev": 1},
             {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a1), "milestone_count": 2, "requirement_count": 2,
@@ -8977,7 +8977,7 @@ class DocReviewRun(unittest.TestCase):
         self.assertTrue(res1.ok, res1.findings)
         plan1 = doc_facts.plan_projection(ms_in1["block"])
         self._write_doc(root, "docs/plan.milestones.json", json.dumps(plan1, ensure_ascii=False, indent=2) + "\n")
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "milestones.confirmed", {"role": "validator", "id": "codist.milestones"},
             {"kind": "milestone", "id": "PLAN", "rev": 1},
             {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a1), "milestone_count": 2, "requirement_count": 2,
@@ -9023,7 +9023,7 @@ class DocReviewRun(unittest.TestCase):
         p1u = self._register_prd(root_unp, 1, reqs, acs)
         a1u = self._register_arch(root_unp, 1, p1u, ["REQ-01", "REQ-02"])
         self._write_doc(root_unp, ms_path, ms_raw1.decode("utf-8"))
-        Ledger(root_unp).append(
+        fixture_append(Ledger(root_unp),
             "milestones.confirmed", {"role": "validator", "id": "codist.milestones"},
             {"kind": "milestone", "id": "PLAN", "rev": 1},
             {"prd_id": "PRD-0001", "prd_rev": 1, "arch": self._pin_ref(a1u), "milestone_count": 2, "requirement_count": 1,

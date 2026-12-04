@@ -16,6 +16,7 @@ from codist.canonical import content_hash, prd_hash
 from codist.ledger_store import Ledger
 
 from tests import design_chain_support as support
+from tests.registration_support import fixture_append
 
 
 def codes(findings):
@@ -108,7 +109,7 @@ class GateTest(unittest.TestCase):
             "arch_hash": self.installed["digest"], "prd": self.arch["prd"],
             "snapshot": write_snapshot(other, "ARCH-0001", 1, text),
         }
-        Ledger(other).append(
+        fixture_append(Ledger(other),
             "arch.registered", {"role": "validator", "id": "codist.arch"},
             {"kind": "arch", "id": "ARCH-0001", "rev": 1}, payload)
         findings = milestones.arch_gate(
@@ -129,7 +130,7 @@ class GateTest(unittest.TestCase):
             "snapshot": write_snapshot(other, "ARCH-0001", 1, text),
             "confirmation": {"by": "supervisor", "at": support.FIXED_AT},
         }
-        Ledger(other).append(
+        fixture_append(Ledger(other),
             "arch.registered", {"role": "validator", "id": "codist.arch"},
             {"kind": "arch", "id": "ARCH-0001", "rev": 1}, payload)
         findings = milestones.arch_gate(

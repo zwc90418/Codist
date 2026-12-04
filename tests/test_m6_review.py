@@ -43,6 +43,8 @@ from tests import design_chain_support
 from tests.drawing_support import drawing_markdown
 from tests.support import ROOT, sample_block, sample_markdown
 from tests.test_review_record_gate import arch_review_lenses
+from tests.registration_support import fixture_append
+from codist.ledger_core import REGISTRATION_EVENTS
 
 FIXTURES = ROOT / "tests" / "fixtures" / "review"
 DRAWING_ARTIFACT = "tests/fixtures/review/drawing/DRW-9901.md"
@@ -715,13 +717,12 @@ def _ledger_event(
     obj = {"kind": kind, "id": identifier}
     if object_rev is not None:
         obj["rev"] = object_rev
-    return Ledger(root).append(
-        event_type,
-        {"role": role, "id": "tests"},
-        obj,
-        payload,
-        at="2026-11-14T10:00:00+08:00",
-    )
+    ledger = Ledger(root)
+    actor = {"role": role, "id": "tests"}
+    at = "2026-11-14T10:00:00+08:00"
+    if event_type in REGISTRATION_EVENTS:
+        return fixture_append(ledger, event_type, actor, obj, payload, at=at)
+    return ledger.append(event_type, actor, obj, payload, at=at)
 
 
 def _seed_stage(
@@ -1178,7 +1179,7 @@ class ReviewAxes(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         bad_plan = Path(temporary.name) / "repo"
         bad_plan.mkdir()
-        Ledger(bad_plan).append(
+        fixture_append(Ledger(bad_plan),
             "milestones.confirmed",
             {"role": "validator", "id": "tests"},
             {"kind": "milestone", "id": "PLAN", "rev": 0},
@@ -3495,7 +3496,7 @@ class ReviewGates(unittest.TestCase):
         fixture = support.milestones_confirm_root(root)
         support.write_plan_placeholder(root, fixture["plan"])
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        with (contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO())):
             code = milestones.main(["confirm", "--root", str(root)])
         self.assertEqual(code, 0, out.getvalue())
         plan = json.loads(
