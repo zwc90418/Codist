@@ -3624,3 +3624,35 @@ A 撤掉 r2 的两处问题改动（三处日期短路 + Windows 签稿字节）
 先核候选收据再允许 append、四类事件白名单、`ledger_store` 纵深防御 + 显式夹具入口）；C 迁 ARCH 与 PRD 两条写路径。
 drawing/milestones 的迁移明确留给 r4。反例 E1–E7 + 变异 ≥5 条。
 
+## 2026-12-04T09:15 b9-r3 交回：事务确实立起来了，但测试树没迁完 + 3 条新回归 → r3b
+
+**我复跑的结果（不看自述）**
+
+| 套件组 | 结果 | 判定 |
+|---|---|---|
+| cutover + arch_register + prd 三套 | **65 OK** | 通过 |
+| doc/m6/channel/model/m8 | **206 OK** | T03 遗产无回退 |
+| `test_arch_ratchet_anchor + test_m10_waiver + test_alignment_flow` | 4F + 3E（HEAD 基线 14F + 1E） | **部分变好、但有 3 条新红** |
+| `test_supervisor_queue + wake + loop + converge + judge + lease_guard + preview + handover` | 3F + **82E** | **未完成** |
+
+**两个缺口（都是我复跑才发现的）**
+
+1. **82 个 error 全是同一类**：测试夹具还在裸 append 四类注册事件 →
+   `ledger_store.py:263` 抛 `E_CAPABILITY /registration`（样本 `tests/test_supervisor_queue.py:79`）。
+   worker 迁了 `tests/support.py`、`arch_support.py` 等，但漏了 `test_supervisor_queue.py` 的局部 helper，
+   以及另外几处；被 helper 带出来的 82 条错误全在这里。**这正是“新门立起来但夹具没跟上”的典型半成品。**
+2. **r3 引入 3 条新 alignment 回归**：`AlignmentFlow.test_c1`(E)、`test_c2`(E)、
+   `...test_p2_2_existing_drawing_keeps_historical_claim_and_adds_outside_req`(F)。
+   它们是“图纸迁移留到 r4”这一中间态挡住的，必须在本轮修掉，否则收口时说不清。
+   反过来，`test_arch_ratchet_anchor` 的旧红被这次夹具迁移**治好了**（基线 14F→现在不再红），这点记正。
+
+**r3b 已派**（`prompt-r3b.md`，作业 `pwsh-f0d0e73b685049b7`）：只做两件事——把 7 处裸 append 迁到
+`tests/registration_support.fixture_append`（其中 2 处是**故意**测“裸 append 被拒”的反例，保留），
+修那 3 条 alignment 回归；边界写死：不动 `drawing.py`/`milestones` 的注册语义（r4 才迁）、
+不许放开生产路径、不许顺手改断言（改一条都要逐条解释）。
+
+**r3 已确立的东西（等 r3b 绿了再评审）**：`registration_transaction.begin()` 持锁取唯一 `moment`、
+`tx.verify_receipt` 必须拿本次候选真实路径与字节、`tx.append` 只认一次性许可，
+`ledger_store` 对四类事件裸 append 一律拒（`E_CAPABILITY /registration`），链尾变化报 `E_HEAD_MISMATCH`。
+新模块 170 行；`ledger_store` 422、`arch_register` 474、`prd` 792、`drawing` 1651、`supervisor_queue` 391。
+
