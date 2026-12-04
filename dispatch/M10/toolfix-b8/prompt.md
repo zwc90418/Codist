@@ -54,6 +54,15 @@ $env:PYTHONPATH='F:\codist\src'
 A）`codist.doctor --preflight supervisor` 增一条检查：当前 (prd, arch) 对缺影响面记录 → 非零退出并给 fix 提示；
 B）`arch register` 成功路径校验该文件存在，缺则非零退出。两种都要有用例。
 
+## 3b. b9 遗留：图纸写入口的判门/入账时点
+
+`toolfix-b9` 把 PRD 侧的「判门与入账同一锁内时点」修好了，但它自己报告：**图纸写入口（`src/codist/drawing.py`）
+仍接收调用方时钟**，即图纸侧同类问题未闭合。要求：
+- 图纸注册/amend 的写路径复用 `review_inputs` 的生效点解析与「锁内同一 moment」，
+  使判门与 `drawing.validated` 的 `at` 出自同一时点；`--now` 只保留给只读重放。
+- 反例（必须有用例）：`--now` 早于生效点、入账时点晚于生效点 → 拒。
+- 如果实现上必须改 `drawing.py`（属主模块），**在报告里写清影响面与为何不可避开**；禁止顺手改无关分支。
+
 ## 4. B14：`tests/test_m10_dispatch_wiring` 49 子用例长期红
 
 根因已定位：`tests/test_supervisor_wake.py:147` 的夹具**直写 bundle、不经 publish 记录**，撞上
