@@ -3495,3 +3495,26 @@ M10B 那条「生效点后不接受占位」是不是真成立——旁路还在
 **b9 已开**（作业 `pwsh-c287cc3c71224b9a`）：题面补了一条硬约束——生效点判定必须**复用** T03 刚落下的
 `review_inputs`（`_document_overrides` / `resolve_document_policy` / `EffectivePolicy`），不许另写第二套时间比较。
 b9 过了再开 b8，最后跑 `milestones check` + `closure check` 收口 M10B。
+
+## 2026-12-04T06:52 b9 交回：三条都动了，我复跑 80/82/162 OK，外审已起
+
+| 项 | 我复跑 |
+|---|---|
+| `arch_register + prd_register_review_gate + drawing_arch_pin + prd_registration + prd_register + arch_impact_gate` | **80 OK** |
+| `test_doc_review_run`（T03 代码被 b9 触及，重跑） | **82 OK** |
+| 其余 7 套（m6/m8guard/channel/model/run_path/milestones/confirm） | **162 OK** |
+| `arch check` / `drawing check --stage full` | 0 / pass |
+| 行数 | `prd.py` 804/816、`arch_register.py` 488/489、`drawing_arch_pin.py` 702/713、`review_record_gate.py` 396/400、`review_inputs.py` 382/400、`doctor.py` 1380/1380（全部在额度内） |
+| `doctor --preflight supervisor` | 唯一非 OK 项是我自己设的 `TEMP=F:\codist\.tmp`（测试环境变量，非仓库问题），去掉即 0 |
+
+**b9 自报的两处缺口，我按其性质分别处置**
+
+1. **图纸写入口仍收调用方时钟**（P1-2 的图纸侧未闭合）——b9 说需要改 `drawing.py`。我已把它作为 **§3b 写进 b8 题面**
+   （复用 `review_inputs` 生效点 + 锁内同一 moment，`--now` 只留只读重放，并给“`--now` 早于生效点、入账晚于生效点 → 拒”的用例），
+   让 b9 的外审判定它算未闭合还是算债，随后按结论落。
+2. **C-4 退出 1**：`test_m10_dispatch_wiring` 49 失败＝B14 长期债（HEAD 即红，已证）；`tests.test_prd` 模块不存在是我题面写错名字
+   （`tests/` 下无此模块），不算缺陷。
+
+**b9 外审已起**（作业 `pwsh-738e76b383c9428f`）：L1 P0 旁路是否真关（生效后拒绝、开关不可绕过、判定在锁内）、
+L2 PRD/图纸不再依赖 `arch@3` + 反误杀、L3 判门与入账同一时点（并裁定 `drawing.py` 该不该算未闭合）、
+L4 是否复用 `review_inputs` 单一实现 + 新码在 `codes.py`/`emitted-codes.json` 同步 + 预算与禁写集。
