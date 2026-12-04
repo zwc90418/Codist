@@ -3229,3 +3229,23 @@ worker 未改任何代码/测试/Git，交 `blocked-r1.md`（10433 B）。事实
 - 结论：**在 A 这条路上，必须先修工具**（把 `repair_amend@1` 加进 grant scope 闭集并补用例），否则 rev6 永远注册不了。
   已上呈操作员选 A1（先修工具再 amend）/ B（不动工具与图纸，用 adhoc 写派工迁移 7 个用例）。
 - 本轮未写任何图纸/账本/代码；rev6 候选与占位留在 `dispatch/`、`reviews/`，未注册。
+
+## 2026-12-03T21:30 操作员定：A1（先修工具）+ 通道优先级调整
+
+**通道（已改 `.codist/agents.json`，doctor 复验通过）**
+
+| 角色 | p1 | p2 |
+|---|---|---|
+| 施工 worker | **codex `gpt-6.2-sol`** | agy `gemini-4-neon-high` |
+| 评审（code/prd） | **agy `gemini-4-carbon`** | codex `gpt-6.2-astra` |
+
+独立调查仍 agy carbon p1。评审与 worker 不同通道，独立性仍成立。
+
+**B7 修复轮已派**：`dispatch/M10/toolfix-b7/prompt.md`，codex `gpt-6.2-sol` / high / `-s danger-full-access`，
+作业 `pwsh-213db598df9d4b2a`。范围：把 `repair_amend@1` 加进 grant scope 闭集（`{kind, drawing_id, revision}`），
+让 `codist.grant record` 能落出满足 `_repair_grant_matches` 三条件的事件；**不改**该判据本身；
+`ledger_shapes` 零行余量（605/605）所以只许加常量不许加行；验收必须用**沙箱副本账本**跑（真实账本零写入），
+另加 grant 正反例与 `test_m10_repair`/`test_m10_dispatch_wiring` 回归。
+
+工具修好后：`drawing amend --of 5 --reason repair --task-id T03 --apply` 执行 rev6（候选与占位已备），
+再 `drawing.activated` rev6 → T03 重派。
