@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "c7b60713d2d86ed63975f3e22e84fdd4b47a339de7d319383cc1c1f3b2e083c7",
+    "id": "DRW-0056",
+    "kind": "drawing",
+    "rev": 7
+  },
+  "at": "2026-12-03T22:15:00-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0056 rev7 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0056.rev7.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "T03 写集补第 4 个遗留测试文件 tests/test_m8_review_formal_guard.py（rev7）；操作员 2026-12-03T22:05 统一预授权 amend 预算 ≤6。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}

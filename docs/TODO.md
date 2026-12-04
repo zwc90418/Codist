@@ -1165,3 +1165,13 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - [ ] `scripts/dispatch_session.py` 文档串仍写「用法见 `AGENTS.md` 的『DSH 通道派工』一节」，改指 `docs/roles/SUPERVISOR.md` §3（施工轮结束后改，避免动在用脚本）。owner：supervisor，due：M10B 收口前。
 - [ ] `skills/codist-supervisor/SKILL.md`、`skills/codist-review/SKILL.md` 增一句指回对应角色篇（改后跑 `doctor --skills` 确认无 `SKILL_DRIFT`）。owner：supervisor，due：M10B 收口前。
 - [ ] REQ-29 注入用户项目的规则块（`codist.rules`）仍是单块；是否按「总纲 + 三角色」重组属产品行为，需另走需求讨论，不在本次拆分内。owner：operator，due：M11 立项时评估。
+
+### 2026-12-03 新记（M10B 施工中暴露，操作员已统一预授权就地修）
+
+| 项 | 事实 | 处置 | owner | due |
+|---|---|---|---|---|
+| `ALLOWLIST-BUG`（defect-log B17） | `codist.next preflight` 把图纸 `declarations.created/modified` 当**允许写集**，越界报 `E_PREFLIGHT_WRITE_UNAUTHORIZED`（阻断）；`supervisor_adhoc.py:122` 同病。与 REQ-161「派工合同、沙箱及提交门均不得设置允许写集」、AC-187/c1「不要求路径白名单」直接冲突，且 `tests/test_next_preflight.py::test_preflight_blocks_write_outside_declarations` 把错行为锁死 | `toolfix-b8`（T03 交回后立即开）：`next.preflight` 改判「是否命中禁止写集」，undeclared 降 warning；同批重写该用例；adhoc 写权同步改禁止写集口径 | supervisor | 2026-12-10 |
+| `RATCHET-SPLIT-review`（操作员本轮豁免） | `src/codist/review.py` 2090/2090 到顶，本轮按豁免给 T03 **净增 ≤ +15**；`review_checks.py` 1805/1817 | 收口后把 `review.py` 的兼容层与注册门拆成 `review_compat.py`，**先自然形态再定上限**（与 C2/C3 合并处理）；拆分前禁止再用压行凑额度 | supervisor | 2026-12-17 |
+| `AMEND-ORDER`（B16） | `drawing amend --apply` 先写 `task.activated` 再写 `drawing.activated`，amend 后「图已激活但当前任务为空」，下一次 amend 必撞 `E_SCOPE_FROZEN` | `toolfix-b8`：两行对调 + 加「amend 后 `_derive_snapshot(...).task_id` == 本任务」用例 | supervisor | 2026-12-10 |
+| `IMPACT-AFTER-ARCH-REGISTER`（B15） | `arch register` 不自动写 `arch/impacts/<prd>__<arch>.json`，下一对即判 major+hold，图纸 amend 被 `E_IMPACT_HOLD` 挡 | `toolfix-b8`：`arch register` 成功后校验影响面记录存在（缺则非零 + 给 fix），或 `doctor --preflight supervisor` 增一条检查 | supervisor | 2026-12-10 |
+| `GATE-SUITE-GAP`（B14） | `tests/test_m10_dispatch_wiring` 49 子用例在 HEAD 预存红（夹具直写 bundle 不过 publish），长期没进任何门禁 | `toolfix-b8` 修夹具；并把该套件加进施工轮验收模板（`docs/DISPATCH-TEMPLATE.md`） | supervisor | 2026-12-10 |

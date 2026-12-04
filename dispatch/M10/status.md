@@ -3276,3 +3276,32 @@ worker 未改任何代码/测试/Git，交 `blocked-r1.md`（10433 B）。事实
 
 另记 **B14 债**：`tests/test_m10_dispatch_wiring` 49 子用例在 HEAD 就是红的（夹具直写 bundle、不过 publish 记录，
 撞上未受理 WIP `93d35d70` 引入的 fail-closed 判据），不进本轮范围，owner 与到期已登记。
+
+## 2026-12-03T22:20 按 A 落地：rev6 → rev7 注册完成，T03 以「禁止写集」合同重派
+
+**操作员定 A，并统一预授权预期禁区（`operator-authorizations.md` 22:05 条）**：amend 预算 ≤6、仅文档类 P2 可豁免、
+收窄范围/删改 ADR 层边技术选型/二次 argue **不预授权**；棘轮豁免（`review.py` 净增 ≤ +15）并留 TODO 以后拆。
+
+**账本（seq 1690–1703）**
+
+| seq | 事件 | 内容 |
+|---|---|---|
+| 1690 | `operator.override` | DRW-0056 `amend_budget` 3→**5**（追认 rev5 为第 4 次 amend） |
+| 1691 | `grant.recorded` | `repair_amend@1 {drawing_id: DRW-0056, revision: 6}`（B7 修好后的第一条真实授权） |
+| 1692–1694 | `drawing.validated` rev6 / `task.activated` / `drawing.activated` | rev6：T03 写集 += 3 个测试文件 |
+| 1695 | `grant.recorded` | `repair_amend@1 {revision: 7}` |
+| 1696 | `operator.override` | `amend_budget` 5→**6**（预授权上限） |
+| 1699–1701 | `drawing.validated` rev7 / `task.activated` / `drawing.activated` | rev7：再 + `tests/test_m8_review_formal_guard.py` |
+| 1697/1698、1702/1703 | 补发 `drawing.activated`→`task.activated` | 修补 B16（amend 把这两个事件写反了） |
+
+**这一轮踩到并当场修掉的三个工具缺陷**
+
+- **B15**：`arch register` 后没写 `arch/impacts/PRD-0001.rev52__ARCH-0001.rev71.json` → 当前对判 major+hold，rev6 amend 先被 `E_IMPACT_HOLD`+`E_ALIGNMENT_REQUIRED` 挡。已补记录（level=minor，diff 无增删）。
+- **B16**：`amend --apply` 先写 `task.activated` 再写 `drawing.activated`，导致「图已激活、当前任务为空」，下一次 amend 必撞 `E_SCOPE_FROZEN`。两次 amend 后各手工补一对事件，并把工具修列入 `toolfix-b8`。
+- **B17（操作员指出的真 bug）**：`codist.next preflight` 把图纸 `declarations.created/modified` 当**允许写集**（`E_PREFLIGHT_WRITE_UNAUTHORIZED`，阻断），`supervisor_adhoc.py:122` 同病 —— 与 **REQ-161**「派工合同、沙箱及提交门均不得设置允许写集，declared 仅用于影响面评审」和 **AC-187/c1**「不要求路径白名单」正面冲突，且 `tests/test_next_preflight.py` 把错行为锁死。我写的 T03 v1 合同（「写集只有三个文件，多一个都算越权」）正是照这个错口径写的，直接逼停一轮并逼出 rev6/rev7 两次本不必要的 amend。
+
+**纠正**：T03 合同改 **v3**——只给禁止写集（账本 / 注册表 / 已注册制品确认块 / `reviews/` / `OWNERS.json` / `.codist/agents.json` ），
+明确 declared 只用于影响面评审；并要求 `report.md` 列出全部改动路径与 declared 之外的说明。
+
+**下一步**：派 T03（codex `gpt-6.2-sol` / high / `danger-full-access`）；T03 交回后立刻开 `toolfix-b8`
+（`next.preflight` 改禁止写集口径 + 重写该用例 + adhoc 同步 + B16 两行对调 + B14 夹具 + `arch register` 影响面校验）。
