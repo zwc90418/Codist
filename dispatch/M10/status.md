@@ -3600,3 +3600,27 @@ b9 代码继续不提交；等调查结论出来后，按“先回退 r2 的问�
 （入口普查表 / 根因 / 最小根治形态 / r2 五条逐条撤留 / 反例矩阵与变异做法 / 影响面），
 不许压缩成结论句、不许“详见别处”，末尾给 `RECOMMEND: 在 r2 上继续修 or 先回退哪几处`。
 
+## 2026-12-04T08:45 二次调查交付成功（38830 字节/138 行/6 节）→ ARCH rev72 先修好，b9-r3 已派
+
+**交付事故已定性（B21）**：两次调查都被我自己的派工方式毁掉——`codex exec -o <file>` 会在结尾把最后一条消息写进
+那个文件，而同一路径正是提示词要求 agent 写完整报告的地方。r4 其实写成功了 **138 行 / 38830 字节**，
+我从 `console` 的 diff 段把它重建回来，并用日志自检的 `38830 138 16` 核对无误。今后 `-o` 一律另起名。
+
+**调查结论（`investigation-r4.md`）**
+
+- **根因**：系统允许用“已解析的块 + 一个时刻 + 一份合法 payload”追加注册，却不要求追加者证明「在该锁内时刻核过**这份候选**的收据及所需授权」。
+  ARCH 的 `path` 为 `None` 时 `arch_register.py:72` 把语义门与收据门一起跳过；图纸还有“拿别的文件去核收据”“裁决把阻断降级”两条。
+- **根治形态**：四类注册事件只能由**同一个持锁事务**追加，事务把候选字节、授权、收据与事件时点绑在一起；
+  `ledger_store` 只认这个事务产出的许可。新建 `registration_transaction.py`（service，150–220 行）。
+- **r2 五条撤留**：撤回「`today` 短路日期一致性」（三处）与「Windows 临时签稿默认文本模式」；保留锁内取时与重放语义。
+
+**ARCH rev72 已注册（我先做，给 b9-r3 腾出合法落点）**：新增模块 `registration_transaction`
+（component `review`、layer `service`、status `planned`）并列入 M10 `target_state`；
+`arch check` exit 0、`drawing check --stage full` pass、`arch rebuild` 70 个 revision/0 孤儿、
+影响面记录 `PRD-0001.rev52__ARCH-0001.rev72.json`（minor，只加一个模块，affected.modules 点名）。
+
+**b9-r3 已派**（`prompt-r3.md`，作业 `pwsh-8449b7b505d24ce6`），只做三块，避免又摊成一轮大改：
+A 撤掉 r2 的两处问题改动（三处日期短路 + Windows 签稿字节）；B 落地 `registration_transaction` 事务（持锁取时、
+先核候选收据再允许 append、四类事件白名单、`ledger_store` 纵深防御 + 显式夹具入口）；C 迁 ARCH 与 PRD 两条写路径。
+drawing/milestones 的迁移明确留给 r4。反例 E1–E7 + 变异 ≥5 条。
+

@@ -44,6 +44,7 @@
 | B18 | 三套既有测试长期红、且从未进门禁 | `tests.test_m10_waiver`（1）、`tests.test_alignment_flow`（3）、`tests.test_arch_ratchet_anchor`（套件级 14 failures/1 error）。我用 `git archive HEAD src` 建基线对照：**HEAD 与当前代码完全一致**（`Ran 60` / `FAILED (failures=14, errors=1)`，逐条同名），与 b9 无关。与 B14 同类：这些套件不在施工轮验收清单里，红很久没人发现 | **债，未修**。处置：① `toolfix-b10` 逐条定性（夹具过时 vs 判据真缺陷）；② 这三套 + `test_m10_dispatch_wiring` 一起加进施工轮验收模板。owner=supervisor，到期 2026-12-12 |
 | B19 | `milestones confirm` 的判门与入账时点分离 | 独立调查（`toolfix-b9/investigation-r3.md`）指出：`milestones confirm` 用调用方 `--now` 判门，append 时另取墙钟；**督导计划代签也走这条路径** → 与 P1-2 同类，可按“旧时点过门、当前时点入账” | **待修**，并入 b9 重做范围（`toolfix-b10` 或 b9-r3） |
 | B20 | 图纸通用裁决可把“缺文档收据”降级 | 独立调查指出：图纸的通用裁决（`finding.adjudicated`）能把“缺文档收据”的阻断降成 `adjudicated`，从而放行注册。最终注册许可必须**独立**核验收据，不采信裁决结果 | **待修**，并入 b9 重做范围；这条与“生效点后不接受占位”直接冲突 |
+| B21 | 我的派工方式会毁掉调查产物 | 我用 `codex exec -o <file>` 把最后一条消息写进文件，而同一路径又是提示词要求 agent 写**完整报告**的位置 → `-o` 在结尾把报告覆盖成一句“已写入”。`investigation-r3.md`（10 行）与 `investigation-r4.md`（12 字节）都是这么丢的；r4 的 **138 行 / 38830 字节**报告实际写成功过，是我从 `console` 日志的 diff 段重建回来的（重建后字节数、行数、§1–§6 结构、`RECOMMEND` 末行均与日志自检一致） | **流程已修**：`-o` 目标一律另起名（`<name>.codex.md`），绝不复用 agent 要写的报告路径；报告类交付按字节数/行数验收，不看 exit code |
 
 
 ## C. 过度工程（待评估，不急着动）
