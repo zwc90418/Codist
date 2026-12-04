@@ -1,7 +1,7 @@
 """在 DSH 里新建会话派工：建会话 -> 钉模型 -> 投提示 -> 可选等待。
 
 这不是 codist 账本的一部分，是督导的派工桥。凭证只从 ``$DSH_HOME/.credentials.yaml``
-读进内存，不落盘、不进日志。用法见 ``AGENTS.md`` 的「DSH 通道派工」一节。
+读进内存、不落盘、不进日志。用法见 ``docs/roles/SUPERVISOR.md`` §3「派工与会话桥」。
 
     py scripts/dispatch_session.py new --title T --prompt-file P [--workspace-path .]
     py scripts/dispatch_session.py wait --session-id S --until-file F [--timeout 7200]
