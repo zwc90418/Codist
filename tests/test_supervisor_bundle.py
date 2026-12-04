@@ -17,7 +17,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from codist import (
     agents_config,
@@ -185,8 +185,150 @@ class BundleProducer(unittest.TestCase):
             time.sleep(0.01)
         raise AssertionError(f"HostReview did not write matching {rcpt_file.name}")
 
+    def _init_scan_repo(self, root: Path) -> None:
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True, env=GIT_ENV)
+        exclude = root / ".git" / "info" / "exclude"
+        exclude.write_bytes(b"")
+        subprocess.run(["git", "config", "core.excludesFile", str(exclude)], cwd=root, check=True, env=GIT_ENV)
+        subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=root, check=True, env=GIT_ENV)
+
+    def test_git_scan_excludes_metadata_before_untracked_enumeration(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self._init_scan_repo(root)
+        tracked_metadata = "ledger/tracked.txt"
+        task_review = f"dispatch/{TASK}/review-runs/output.txt"
+        nested_ledger = "src/ledger/source.py"
+        for rel in (tracked_metadata, task_review, nested_ledger):
+            path = root / rel
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"sample\n")
+        subprocess.run(["git", "add", "--", tracked_metadata], cwd=root, check=True, env=GIT_ENV)
+
+        command = ("git", "ls-files", "-z", "--others", "--exclude-standard", "--", ".")
+        metadata = tuple(f":(exclude){name}" for name in sorted(supervisor_bundle.EXCLUDED_TOP_DIRS))
+        for task, task_spec, expected_files in (
+            (TASK, (f":(exclude)dispatch/{TASK}/review-runs",), {nested_ledger}),
+            (None, (), {nested_ledger, task_review}),
+        ):
+            with self.subTest(task=task), patch.object(
+                supervisor_bundle, "_run_watched", wraps=supervisor_bundle._run_watched,
+            ) as run_watched:
+                baseline = supervisor_bundle.capture_baseline(root, task=task)
+                self.addCleanup(baseline.snap_tmp.cleanup)
+                commands = [call.args[0] for call in run_watched.call_args_list if call.args[0][1] == "ls-files"]
+                self.assertEqual(commands, [("git", "ls-files", "-z", "-s"), command + metadata + task_spec])
+                self.assertEqual(set(baseline.files), expected_files)
+
+    def test_git_scan_rejects_successful_untracked_diagnostics(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self._init_scan_repo(root)
+        source = root / "source.py"
+        source.write_bytes(b"value = 1\n")
+        run_watched = supervisor_bundle._run_watched
+        diagnostic = b"warning: could not open directory 'private-directory/': Permission denied\n" + b"x" * 4096
+        warn_untracked = False
+
+        def warn_on_success(argv, **kwargs):
+            result, over = run_watched(argv, **kwargs)
+            if "-s" in argv or (warn_untracked and "--others" in argv):
+                self.assertEqual(result.exit_code, 0)
+                kwargs["perr"].write_bytes(diagnostic)
+            return result, over
+
+        self.enterContext(patch.object(supervisor_bundle, "_run_watched", side_effect=warn_on_success))
+        # The same successful stderr output on the index command must remain non-fatal.
+        baseline = supervisor_bundle.capture_baseline(root, task=TASK)
+        self.addCleanup(baseline.snap_tmp.cleanup)
+        self.assertIn(source.name, baseline.files)
+        source.write_bytes(b"value = 2\n")
+        dispatch_id, run_id = "D-b26-stderr", "run-b26-stderr"
+        _activate_ledger_dispatch(root, None, task=TASK, dispatch_id=dispatch_id, run_id=run_id)
+        request = root / "dispatch" / TASK / "review-request-1.json"
+        _write_json(request, {"task": TASK, "dispatch_id": dispatch_id, "run_id": run_id, "round": 1})
+        producer = supervisor_bundle.BundleProducer(
+            root, task=TASK, dispatch_id=dispatch_id, run_id=run_id, baseline=baseline, declared=[source.name],
+        )
+        invoke_review = Mock()
+
+        def capture():
+            captured = supervisor_bundle.capture_baseline(root, task=TASK)
+            self.addCleanup(captured.snap_tmp.cleanup)
+
+        warn_untracked = True
+        for label, action in (
+            ("baseline", capture),
+            ("publish", lambda: producer.handle_request(request, at=BOUND_AT, invoke_review=invoke_review)),
+        ):
+            with self.subTest(action=label):
+                with self.assertRaises(code_bundle.BundleError) as caught:
+                    action()
+                self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+                self.assertEqual(caught.exception.path, "/worktree")
+                self.assertIn("stderr", caught.exception.detail)
+                self.assertNotIn("private-directory", caught.exception.detail)
+                self.assertLessEqual(len(caught.exception.detail), 200)
+                self.assertFalse((root / code_bundle.task_path(TASK)).exists())
+                self.assertFalse((request.parent / "task.diff").exists())
+                invoke_review.assert_not_called()
+
+    def test_git_scan_includes_tracked_and_untracked_pycache_paths(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self._init_scan_repo(root)
+        keep, new = "src/__pycache__/keep.py", "src/__pycache__/new.py"
+        (root / keep).parent.mkdir(parents=True)
+        (root / keep).write_bytes(b"keep = 1\n")
+        subprocess.run(["git", "add", "--", keep], cwd=root, check=True, env=GIT_ENV)
+        (root / new).write_bytes(b"new = 1\n")
+        baseline = supervisor_bundle.capture_baseline(root, task=TASK)
+        self.addCleanup(baseline.snap_tmp.cleanup)
+        self.assertEqual(baseline.mode, "git")
+        self.assertIn(keep, baseline.files)
+        self.assertIn(new, baseline.files)
+        self.assertTrue(baseline.files[keep].blob_oid)
+        self.assertIsNone(baseline.files[new].git_mode)
+        (root / keep).write_bytes(b"keep = 2\n")
+        (root / new).write_bytes(b"new = 2\n")
+        changed, _, _ = supervisor_bundle.extract_real_changes(root, baseline, task=TASK)
+        self.assertEqual(changed, (keep, new))
+
+    def test_git_baseline_rejects_disappearing_candidate(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self._init_scan_repo(root)
+        candidate = root / "vanishing.py"
+        candidate.write_bytes(b"value = 1\n")
+        lstat = Path.lstat
+
+        def remove_before_lstat(path):
+            if path == candidate:
+                candidate.unlink()
+            return lstat(path)
+
+        with patch.object(Path, "lstat", autospec=True, side_effect=remove_before_lstat):
+            with self.assertRaises(code_bundle.BundleError) as caught:
+                captured = supervisor_bundle.capture_baseline(root, task=TASK)
+                self.addCleanup(captured.snap_tmp.cleanup)
+        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(caught.exception.path, "/artifact")
+        self.assertIn(candidate.name, caught.exception.detail)
+        self.assertFalse(candidate.exists())
+
+    def test_git_scan_enforces_candidate_limit_before_inspection(self) -> None:
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self._init_scan_repo(root)
+        for name in ("tracked-a.py", "tracked-b.py", "untracked.py"):
+            (root / name).write_bytes(b"value = 1\n")
+        subprocess.run(["git", "add", "--", "tracked-a.py", "tracked-b.py"], cwd=root, check=True, env=GIT_ENV)
+        for limit in (1, 2):
+            with self.subTest(limit=limit), patch.object(supervisor_bundle, "MAX_SCAN_FILES", limit):
+                with patch.object(supervisor_bundle, "_inspect_file", wraps=supervisor_bundle._inspect_file) as inspect:
+                    with self.assertRaises(code_bundle.BundleError) as caught:
+                        supervisor_bundle.capture_baseline(root, task=TASK)
+                self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+                self.assertIn(f"scan limit ({limit})", caught.exception.detail)
+                inspect.assert_not_called()
+
     def test_bundle_is_built_from_real_changes(self) -> None:
-        """AC-229/c1: admission before build before review; real changes only; scale>=12818; gitignore; onerror; R2-04/12/14."""
+        """AC-229/c1: admission before build before review; real changes only; scale>=12818; Git ignores; R2-04/12/14."""
         self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
         fx = self._setup_wake_repo(valid_arch=True)
         root = fx.root
@@ -213,16 +355,21 @@ class BundleProducer(unittest.TestCase):
         finally:
             drw_path.write_bytes(orig_drw)
 
-        # R2-03: unreadable non-excluded directory fails closed during BOTH baseline capture and publish scan (0 review calls).
-        orig_walk = os.walk
-        def walk_with_err(top, *args, onerror=None, **kwargs):
-            if onerror is not None:
-                onerror(PermissionError(13, "access denied", str(Path(top) / "src" / "unreadable_dir")))
-            return orig_walk(top, *args, onerror=onerror, **kwargs)
-        with patch.object(os, "walk", side_effect=walk_with_err):
-            with self.assertRaises(code_bundle.BundleError) as walk_base_err:
+        # R2-03: an unreadable candidate fails closed during both baseline capture and publish scan.
+        unreadable_rel = "src/thing.py"
+        unreadable_path = root.resolve() / unreadable_rel
+        orig_lstat = Path.lstat
+
+        def lstat_with_err(path):
+            if path == unreadable_path:
+                raise PermissionError(13, "access denied", str(path))
+            return orig_lstat(path)
+
+        with patch.object(Path, "lstat", autospec=True, side_effect=lstat_with_err):
+            with self.assertRaises(code_bundle.BundleError) as unreadable_base_err:
                 supervisor_bundle.capture_baseline(root, task=TASK)
-            self.assertEqual(walk_base_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+            self.assertEqual(unreadable_base_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+            self.assertIn(f"cannot inspect {unreadable_rel}", unreadable_base_err.exception.detail)
 
         baseline = supervisor_bundle.capture_baseline(root, task=TASK)
         declared = supervisor_bundle.resolve_declared_paths(root, TASK, events=fx.ledger.verified_events())
@@ -266,11 +413,12 @@ class BundleProducer(unittest.TestCase):
         fx.put("reviews/noise.txt", "review dir noise\n")
         fx.put("src/__pycache__/thing.cpython-312.pyc", "pyc noise\n")
 
-        # R2-03 (publish scan): unreadable non-excluded dir during publish fails closed with 0 review calls.
-        with patch.object(os, "walk", side_effect=walk_with_err):
-            with self.assertRaises(code_bundle.BundleError) as walk_pub_err:
+        # R2-03 (publish scan): a candidate inspection failure prevents publication and review.
+        with patch.object(Path, "lstat", autospec=True, side_effect=lstat_with_err):
+            with self.assertRaises(code_bundle.BundleError) as unreadable_pub_err:
                 producer.handle_request(req1, at=BOUND_AT, invoke_review=lambda p, a: review_calls.append((p.binding.path, a.task)))
-            self.assertEqual(walk_pub_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+            self.assertEqual(unreadable_pub_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+            self.assertIn(f"cannot inspect {unreadable_rel}", unreadable_pub_err.exception.detail)
         self.assertFalse((root / code_bundle.task_path(TASK)).exists())
         self.assertEqual(review_calls, [])
 
@@ -350,36 +498,55 @@ class BundleProducer(unittest.TestCase):
         self.assertEqual(default_facts["arch_check"], {"exit": 0})
         self.assertEqual(default_facts["tests"], {"exit": 1}, "host must run real gate and ignore forged gate-results.json")
 
-        # 7) R2-01 + R2-02 + R3-06: >=12,818-file Git repo (LF & CRLF autocrlf=true) + SHA-256 Git repo + .gitignore cannot hide new files.
+        # 7) R2-01 + R2-02 + R3-06: >=12,818-file Git repo (LF & CRLF autocrlf=true) + SHA-256 Git repo.
         with TemporaryDirectory() as big_tmp:
             big_repo = Path(big_tmp).resolve()
             subprocess.run(["git", "init", "-q"], cwd=big_repo, check=True, env=GIT_ENV)
             subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=big_repo, check=True, env=GIT_ENV)
-            gi = b"src/ignored_source.py\n*.secret.py\n"
+            gi = b".tmp/\n.pytest_cache/\n.ruff_cache/\n.venv/\nnode_modules/\ndist/\nbuild/\n*.egg-info/\n*.secret.py\n"
+            tracked_ignored = "dist/tracked.py"
             stream = [
                 "blob\nmark :1\ndata 4\nv=1\n\n",
                 f"blob\nmark :2\ndata {len(gi)}\n{gi.decode()}\n",
                 "commit refs/heads/main\ncommitter t <t@e> 1700000000 +0000\ndata 4\nseed\n",
                 "M 100644 :2 .gitignore\n",
+                f"M 100644 :1 {tracked_ignored}\n",
             ]
             for idx in range(12818):
                 stream.append(f"M 100644 :1 d{idx // 500:02d}/f{idx:05d}.py\n")
             subprocess.run(["git", "fast-import", "--quiet"], input="".join(stream).encode(), cwd=big_repo, check=True, env=GIT_ENV)
             subprocess.run(["git", "checkout", "-q", "main"], cwd=big_repo, check=True, env=GIT_ENV)
+            (big_repo / ".git" / "info" / "exclude").write_bytes(b"local-output/\n")
+            ignored_dirs = (".tmp", ".pytest_cache", ".ruff_cache", ".venv", "node_modules", "dist", "build", "project.egg-info", "local-output")
+            ignored_rels = [f"{name}/one/two/three/generated.py" for name in ignored_dirs] + ["src/leak.secret.py"]
+            for rel in ignored_rels:
+                path = big_repo / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"GENERATED = 1\n")
+            untracked_source = big_repo / "src" / "untracked.py"
+            untracked_source.write_bytes(b"VALUE = 1\n")
             with patch.object(supervisor_bundle, "MAX_TOTAL_BYTES", 512):
-                big_base = supervisor_bundle.capture_baseline(big_repo, task=TASK)
+                with patch.object(os, "walk", wraps=os.walk) as walk:
+                    big_base = supervisor_bundle.capture_baseline(big_repo, task=TASK)
+                self.assertEqual(big_base.mode, "git")
                 self.assertGreaterEqual(len(big_base.files), 12818)
+                self.assertEqual(sorted(set(ignored_rels) & big_base.files.keys()), [])
+                self.assertTrue(big_base.files[tracked_ignored].blob_oid)
+                self.assertIsNone(big_base.files["src/untracked.py"].git_mode)
+                self.assertFalse(any(Path(call.args[0]).is_relative_to(big_repo) for call in walk.call_args_list))
                 self.assertEqual(sum(0 if e.raw is None else len(e.raw) for e in big_base.files.values()), 0)
-                self.assertEqual(list(big_base.snap_dir.iterdir()), [])
+                self.assertEqual(len(list(big_base.snap_dir.iterdir())), 1)
+                self.assertEqual(list(big_base.files), sorted(big_base.files))
                 (big_repo / "d00" / "f00000.py").write_bytes(b"v=2\n")
-                (big_repo / "src").mkdir()
-                (big_repo / "src" / "ignored_source.py").write_bytes(b"HIDDEN = 1\n")
+                (big_repo / tracked_ignored).write_bytes(b"v=3\n")
+                untracked_source.write_bytes(b"VALUE = 2\n")
+                (big_repo / "src" / "new.py").write_bytes(b"NEW = 1\n")
                 (big_repo / "src" / "leak.secret.py").write_bytes(b"SECRET = 2\n")
                 big_pub = supervisor_bundle.publish_bundle(
                     big_repo, task=TASK, baseline=big_base, declared=("d00/f00000.py",), at=BOUND_AT, code_facts=facts,
                 )
-            self.assertEqual(big_pub.bundle.changed, ("d00/f00000.py", "src/ignored_source.py", "src/leak.secret.py"))
-            self.assertEqual(big_pub.bundle.code_facts["undeclared"], ["src/ignored_source.py", "src/leak.secret.py"])
+            self.assertEqual(big_pub.bundle.changed, ("d00/f00000.py", tracked_ignored, "src/new.py", "src/untracked.py"))
+            self.assertEqual(big_pub.bundle.code_facts["undeclared"], [tracked_ignored, "src/new.py", "src/untracked.py"])
             self.assertIn(b"-v=1\n+v=2\n", big_pub.diff_bytes)
 
         # R3-06 (a): SHA-256 Git repository clean files match 64-hex blob OIDs (0 RAM, 0 disk snapshots).

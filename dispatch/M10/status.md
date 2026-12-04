@@ -3807,3 +3807,18 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - 已取消受管任务 `pwsh-eb81edb802594839` 并确认 PID 9400/19288 退出；随后按精确路径清理 `.tmp/codist-t10-clean-819x35rh` 与 `.tmp/codist-t10-clean-vzhcpyue` 两个 Git 忽略临时副本。
 - 缺陷记入 `dispatch/M10/defect-log.md` B26：`supervisor_bundle.EXCLUDED_TOP_DIRS` 需补 `.tmp` 并加回归。**修复前不盲目重启官方督导，避免再次空转**；T02 仍处于 activated、未派工状态。
 
+## 2026-12-04T09:01-05:00 续跑条件核实；B26 改为 Git ignore 语义并降级派工
+
+- 官方督导**可以从当前状态续跑，不会重头**：`doctor --preflight supervisor --json` 全绿；`queue list` active=`DRW-0059 rev2`；`supervisor dry-run --ticks 4 --json` 第 1 tick 即 `dispatch DRW-0059/T02`，随后 3 tick `in_flight`，`ledger_writes=0`；T01/T04 已 accepted，T02=current。
+- B26 方案纠正为产品化实现：Git 模式用 `git ls-files --others --exclude-standard -z` 枚举未跟踪且未被目标项目 ignore 的文件，tracked 仍全量保留；非 Git 回退不硬编码 `.tmp` 或缓存目录。设计见 `dispatch/M10/toolfix-b26/design.md`。
+- 降级原因：官方督导在 B26 修复前无法安全启动，而修复 B26 本身要经过已坏的派工链，符合 SUPERVISOR §3 条件 1。开始时刻 `2026-12-04T09:01:45-05:00`；worker=codex `gpt-6.2-sol/high`；prompt=`dispatch/M10/toolfix-b26/prompt.md`，SHA-256=`5868049385fc586ca38eb9eb928df3e0dc9d9eeeeeb31e68582046794f0bddec0`。
+- 恢复条件：B26 代码与回归经 codex `gpt-6.2-astra/high` 独立评审通过、督导复跑绿并提交后，立即切回 `scripts/supervisor_watch.py` 派 T02；不保留手工派工双路径。
+- 前任督导只读回放确认：1649 时 `current_task=None` 是 rev2 的 `task.activated` 早于 `drawing.activated` 21ms 导致的历史分叉；当前 head 1712 的 dry-run 明确 `current_task=DRW-0059/T02`、tick1 dispatch T02。其提示的 `rules check=MISSING` 在当前仓已复跑为 OK；仓库没有现成的“M10C 开工前清单”，不猜。
+- B26 r1 独立评审 **FAIL**（`astra-r1.md`：P1=3 / P2=1）：Git exit 0 + stderr 告警仍可能接受不完整清单；Git 路径硬编码排除 `__pycache__` 会漏 tracked 文件；已枚举候选消失被静默跳过；文件数上限在构造/排序完整候选集后才生效。督导复跑 9/9 绿不覆盖这四条，按纪律返工。
+- R2 修工开始 `2026-12-04T09:11:34-05:00`，仍走 codex `gpt-6.2-sol/high` 手工降级；prompt=`dispatch/M10/toolfix-b26/prompt-r2.md`，SHA-256=`2467ef79a2b67b33155cc1a5310534f914ac463861dae8c8b7dce90068a06350`。修复范围不变，评审仍需 astra r2 pass。
+- R2 已交付：四条 finding 均有实现与红→绿回归；worker 证据 bundle 7/7、state 6/6、源文件 400 行。督导真实仓库 baseline 再跑：13,278 文件、2.953s、`.tmp` 条目 0；ARCH check 无 finding。astra r2 与督导 13 项复跑进行中。
+- astra r2 **PASS（P0=0/P1=0）**，四条 r1 项关闭；留 1 条 P2：Git 未跟踪枚举在应用元数据过滤前仍可能因范围外 `ledger/` 等目录不可读而 stderr 阻断。督导决定在启动前做窄加固：把 `EXCLUDED_TOP_DIRS` 与当前任务 `review-runs` 作为根锚定 pathspec 传给 Git，同时保留其余 stderr 拒绝。
+- P2 加固开始 `2026-12-04T09:27:22-05:00`，codex `gpt-6.2-sol/high`；prompt=`dispatch/M10/toolfix-b26/prompt-p2.md`，SHA-256=`1281aefca861ae127c58e026ce7cf44fc09d271e004648dc8c816e24829ec97c`。仍需 astra 复审后启动官方督导。
+- astra r3 **PASS，P0/P1/P2/P3 均无新增**；R2 P2 关闭。worker bundle 8/8、state 6/6；真实 T02 baseline 13,285 文件、3.266s、`.tmp`=0。督导最终 14 项复跑仍在运行，完成后提交并启动 watch。
+- B26 已受理：督导最终复跑 14/14 OK，`acceptance.md` 已落盘。下一步提交 B26 与证据，然后启动 `scripts/supervisor_watch.py --timeout-s 7200`；首 tick 应为 dispatch DRW-0059/T02。
+

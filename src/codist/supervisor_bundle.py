@@ -27,8 +27,6 @@ def _make_state(root: Path, state: _state.HostBundleState | None = None) -> _sta
     return _state.HostBundleState(root.resolve(), base=_HOST_STATE_BASE) if state is None or (state.base is None and _HOST_STATE_BASE is not None) else state
 _host_state_dir, _pin_dir, _load_admission, _claim_admission, _verify_consumer_report = (lambda root: _make_state(root).state_dir(create=True)), (lambda root, segments: _state.pin_dir(root, segments, win_hid_fn=_win_handle_identity)), (lambda root, task, dispatch_id, run_id, req_sha: _make_state(root).load_admission(task, dispatch_id, run_id, req_sha)), (lambda st, *args, **kwargs: st.claim_admission(*args, **kwargs)), (lambda root, report_rel, published, pub_sha: _state.verify_consumer_report(root, report_rel, published.binding, pub_sha))
 classify_managed_dispatch = _is_managed_dispatch = lambda root, task, dispatch_id, run_id, *, events=None, state=None: _make_state(Path(root).resolve(), state).classify_managed_dispatch(task, dispatch_id, run_id, events=events)
-def _task_lock(root: Path, task: str) -> threading.Lock:
-    with _ACTIVE_LOCK: return _PUBLISH_LOCKS.setdefault((root, task), threading.Lock())
 def _norm_at(at: str | datetime) -> tuple[str, datetime]:
     if isinstance(at, datetime) and at.tzinfo is not None and at.utcoffset() is not None: return at.isoformat(), at
     if isinstance(at, str) and review_schema.is_offset_time(at): return at, datetime.fromisoformat(at.replace("Z", "+00:00"))
@@ -38,7 +36,7 @@ def _validate_root(root: str | Path) -> Path:
     except OSError as exc: raise _err("E_FIELD_OUT_OF_RANGE", "/root", f"invalid root: {exc}") from exc
     if supervisor_loop._is_link(st) or not stat.S_ISDIR(st.st_mode): raise _err("E_FIELD_OUT_OF_RANGE", "/root", "root must be a non-link directory")
     return raw.resolve(strict=True)
-def _is_excluded(rel: str, task: str | None) -> bool: return not (parts := rel.split("/")) or parts[0] in EXCLUDED_TOP_DIRS or "__pycache__" in parts or (task is not None and rel.startswith(prefix := f"dispatch/{task}/") and ((rest := rel[len(prefix):]) == "review-runs" or rest.startswith("review-runs/") or ("/" not in rest and _PROTO_FILE_RE.fullmatch(rest) is not None)))
+def _is_excluded(rel: str, task: str | None, *, git_mode: bool = False) -> bool: return (parts := rel.split("/"))[0] in EXCLUDED_TOP_DIRS or (not git_mode and "__pycache__" in parts) or (task is not None and rel.startswith(prefix := f"dispatch/{task}/") and ((rest := rel[len(prefix):]) == "review-runs" or rest.startswith("review-runs/") or ("/" not in rest and _PROTO_FILE_RE.fullmatch(rest) is not None)))
 def _inspect_file(root: Path, rel: str, *, limit: int = MAX_FILE_BYTES, single_link: bool = False, git_mode: str | None = None, index_oid: str | None = None, baseline_entry: FileEntry | None = None, raw_budget_left: int | None = None, snap_dir: Path | None = None) -> tuple[FileEntry | None, int]:
     cur, st, parts = root, None, rel.split("/")
     for idx, part in enumerate(parts):
@@ -85,42 +83,45 @@ def _run_watched(argv: tuple[str, ...], *, cwd: Path, pin: Path, pout: Path, per
     (wt := threading.Thread(target=_watch, daemon=True)).start()
     try: return process_tree.run_process(argv, cwd=cwd, prompt_file=pin, stdout=pout, stderr=perr, timeout=None, control=ctrl, env=env), over.is_set()
     finally: done.set(); wt.join(1.0)
-def _git(root: Path, args: Sequence[str], *, ok_codes: tuple[int, ...] = (0,), timeout_s: float | None = None) -> tuple[int, bytes]:
+def _git(root: Path, args: Sequence[str], *, ok_codes: tuple[int, ...] = (0,), timeout_s: float | None = None, reject_stderr: bool = False) -> tuple[int, bytes]:
     with tempfile.TemporaryDirectory(prefix="codist-git-") as td:
         pin, pout, perr = (b := Path(td)) / "in", b / "out", b / "err"; pin.write_bytes(b"")
         try: res, over = _run_watched((_GIT_BIN, *args), cwd=root, pin=pin, pout=pout, perr=perr, timeout_s=(_GIT_TIMEOUT_S if timeout_s is None else timeout_s), over_fn=lambda: pout.exists() and pout.stat().st_size > MAX_GIT_STDOUT_BYTES)
         except OSError as exc: raise _err("E_INTERNAL", "/worktree", f"git failed: {exc}") from exc
         if over or (pout.exists() and pout.stat().st_size > MAX_GIT_STDOUT_BYTES): raise _err("E_FIELD_OUT_OF_RANGE", "/worktree", f"git stdout exceeds {MAX_GIT_STDOUT_BYTES} bytes")
         if res.timed_out or res.exit_code not in ok_codes: raise _err("E_INTERNAL", "/worktree", f"git {' '.join(args)} {'timed out' if res.timed_out else f'exited {res.exit_code}'}")
+        if reject_stderr and (size := perr.stat().st_size): raise _err("E_FIELD_OUT_OF_RANGE", "/worktree", f"git untracked enumeration wrote to stderr ({size} bytes, text redacted)")
         return res.exit_code, pout.read_bytes()
 def _is_git_root(root: Path) -> bool: return os.path.lexists(root / ".git") and (r1 := _git(root, ["rev-parse", "--is-inside-work-tree"], ok_codes=(0, 128)))[0] == 0 and r1[1].strip() == b"true" and (r2 := _git(root, ["rev-parse", "--show-toplevel"], ok_codes=(0, 128)))[0] == 0 and Path(r2[1].decode("utf-8", "surrogateescape").strip()).resolve() == root
-def _git_tracked(root: Path, task: str | None) -> dict[str, tuple[str, str]]:
-    tracked: dict[str, tuple[str, str]] = {}
-    for entry in _git(root, ["ls-files", "-s", "-z"])[1].split(b"\0"):
-        if not entry or b"\t" not in entry or len(parts := (meta := entry.split(b"\t", 1))[0].split(b" ")) < 2 or _is_excluded(rel := meta[1].decode("utf-8", "surrogateescape").replace("\\", "/"), task): continue
-        if (mode := parts[0].decode("ascii", "replace")) not in ("100644", "100755"): raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"unsupported git mode {mode}: {rel}")
-        tracked[rel] = (mode, parts[1].decode("ascii", "replace"))
-    return tracked
-def _scan_worktree(root: Path, task: str | None, *, git_mode: bool, baseline_files: Mapping[str, FileEntry] | None = None, snap_dir: Path | None = None) -> dict[str, FileEntry]:
-    tracked, snapshot, scanned, used_bytes = (_git_tracked(root, task) if git_mode else {}), {}, 0, 0
+def _git_candidates(root: Path, task: str | None) -> dict[str, tuple[str | None, str | None]]:
+    candidates: dict[str, tuple[str | None, str | None]] = {}
+    for indexed, flags in ((True, ("-s",)), (False, ("--others", "--exclude-standard", "--", ".", *(f":(exclude){name}" for name in sorted(EXCLUDED_TOP_DIRS)), *((f":(exclude)dispatch/{task}/review-runs",) if task is not None else ())))):
+        for match in re.finditer(rb"[^\x00]+", _git(root, ["ls-files", "-z", *flags], reject_stderr=not indexed)[1]):
+            meta, _, name = match[0].partition(b"\t") if indexed else (b"", b"", match[0])
+            if not name or (indexed and b" " not in meta) or _is_excluded(rel := name.decode("utf-8", "surrogateescape"), task, git_mode=True): continue
+            mode, oid, *_ = meta.decode("ascii", "replace").split(" ", 2) if indexed else (None, None)
+            if indexed and mode not in ("100644", "100755"): raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"unsupported git mode {mode}: {rel}")
+            if indexed or rel not in candidates: candidates[rel] = (mode, oid)
+            if len(candidates) > MAX_SCAN_FILES: raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"workspace exceeds scan limit ({MAX_SCAN_FILES})")
+    return candidates
+def _walk_files(root: Path, task: str | None) -> Iterator[str]:
     def _on_err(exc: OSError) -> None:
-        with suppress(ValueError, OSError):
-            if exc.filename and (rel := Path(exc.filename).resolve(strict=False).relative_to(root).as_posix()) not in ("", ".") and _is_excluded(rel, task): return
         raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"cannot scan directory: {exc}") from exc
     for directory, dirs, files in os.walk(root, followlinks=False, onerror=_on_err):
-        parent, kept = Path(directory), []
-        for name in sorted(dirs):
-            if _is_excluded(rel := (child := parent / name).relative_to(root).as_posix(), task): continue
-            try:
-                if supervisor_loop._is_link(child.lstat()): raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"symlink dir not allowed: {rel}")
-            except OSError as exc: raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"cannot inspect dir {rel}: {exc}") from exc
-            kept.append(name)
-        dirs[:] = kept
-        for name in sorted(files):
-            if _is_excluded(rel := (parent / name).relative_to(root).as_posix(), task): continue
-            if (scanned := scanned + 1) > MAX_SCAN_FILES: raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"workspace exceeds scan limit ({MAX_SCAN_FILES})")
-            t_mode, t_oid = tracked.get(rel, (None, None)); got, cost = _inspect_file(root, rel, git_mode=t_mode, index_oid=(t_oid if baseline_files is None else None), baseline_entry=(None if baseline_files is None else baseline_files.get(rel)), raw_budget_left=MAX_TOTAL_BYTES - used_bytes, snap_dir=snap_dir)
-            if got is not None: used_bytes += cost; snapshot[rel] = got
+        parent = Path(directory).relative_to(root)
+        dirs[:] = sorted(name for name in dirs if not _is_excluded((parent / name).as_posix(), task))
+        for rel in (parent / name for name in dirs):
+            try: st = (root / rel).lstat()
+            except OSError as exc: raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"cannot inspect dir {rel.as_posix()}: {exc}") from exc
+            if supervisor_loop._is_link(st): raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"symlink dir not allowed: {rel.as_posix()}")
+        yield from (rel for name in sorted(files) if not _is_excluded(rel := (parent / name).as_posix(), task))
+def _scan_worktree(root: Path, task: str | None, *, git_mode: bool, baseline_files: Mapping[str, FileEntry] | None = None, snap_dir: Path | None = None) -> dict[str, FileEntry]:
+    git_paths, snapshot, used_bytes = (_git_candidates(root, task) if git_mode else {}), {}, 0
+    for scanned, rel in enumerate(sorted(git_paths) if git_mode else _walk_files(root, task), 1):
+        if scanned > MAX_SCAN_FILES: raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"workspace exceeds scan limit ({MAX_SCAN_FILES})")
+        t_mode, t_oid = git_paths.get(rel, (None, None)); got, cost = _inspect_file(root, rel, git_mode=t_mode, index_oid=(t_oid if baseline_files is None else None), baseline_entry=(None if baseline_files is None else baseline_files.get(rel)), raw_budget_left=MAX_TOTAL_BYTES - used_bytes, snap_dir=snap_dir)
+        if got is None and git_mode: raise _err("E_FIELD_OUT_OF_RANGE", "/artifact", f"enumerated file is unavailable: {rel}")
+        if got is not None: used_bytes += cost; snapshot[rel] = got
     return snapshot
 def _ws_fp(entries: Mapping[str, FileEntry]) -> str: return sha256_hex(json.dumps([[p, e.sha256, e.size, e.fs_mode, e.git_mode] for p, e in sorted(entries.items())], separators=(",", ":")).encode("utf-8"))
 def capture_baseline(root: str | Path, *, task: str | None = None) -> RoundBaseline:
@@ -160,7 +161,7 @@ def _extract_snapshot(resolved: Path, baseline: RoundBaseline, *, task: str) -> 
     if resolved != baseline.root: raise _err("E_FIELD_OUT_OF_RANGE", "/root", "baseline root mismatch")
     current, changed, chunks, bindings, after_raw, change_rows, diff_len = _scan_worktree(resolved, task, git_mode=(baseline.mode == "git"), baseline_files=baseline.files), [], [], {}, {}, [], 0
     for rel in sorted(set(current) | set(baseline.files)):
-        if _is_excluded(rel, task): continue
+        if _is_excluded(rel, task, git_mode=(baseline.mode == "git")): continue
         b_item, a_item = baseline.files.get(rel), current.get(rel)
         if a_item is None or _mode_changed(b_item, a_item): raise _err("E_FIELD_OUT_OF_RANGE", "/changed", f"deleted or mode-changed file not supported: {rel}")
         if b_item is not None and (b_item.sha256, b_item.size) == (a_item.sha256, a_item.size): continue
@@ -232,7 +233,8 @@ def publish_bundle(root: str | Path, *, task: str, baseline: RoundBaseline, decl
         with _materialize_snapshot(resolved, task, after_raw, diff_bytes, current, full=False) as snap_root: built = code_bundle.build_bundle(snap_root, drawing_id, task_id, changed, declared, facts, at_iso)
     if built.diff_hash != expected_materials[diff_rel][0] or {i.path: (i.sha256, i.bytes_len) for i in built.files} != expected_materials or _ws_fp(_scan_worktree(resolved, task, git_mode=(baseline.mode == "git"), baseline_files=baseline.files)) != ws_fp: raise _err(code_bundle.STALE, "/input/materials", "workspace paths or bytes drifted before manifest commit")
     bundle_bytes = built.to_bytes()
-    with _task_lock(resolved, task), _pin_dir(resolved, ("dispatch", drawing_id, task_id)) as (task_dir, lease, chain):
+    with _ACTIVE_LOCK: task_lock = _PUBLISH_LOCKS.setdefault((resolved, task), threading.Lock())
+    with task_lock, _pin_dir(resolved, ("dispatch", drawing_id, task_id)) as (task_dir, lease, chain):
         backups = _state.backup_publish_targets(task_dir, lease, chain, f"/dispatch/{task}", ((DIFF_FILENAME, MAX_DIFF_BYTES), (BUNDLE_FILENAME, MAX_FILE_BYTES)))
         try:
             _write_pinned_file(task_dir, lease, chain, f"/dispatch/{task}", DIFF_FILENAME, diff_bytes)
@@ -305,7 +307,6 @@ def _verify_before_consumer(root: Path, producer: BundleProducer, published: Pub
     code_bundle.verify_bundle(root, published.binding.path, expected=(published.binding.path, published.binding.sha256, published.binding.bytes_len))
     if _ws_fp(_scan_worktree(root, producer.task, git_mode=(producer.baseline.mode == "git"), baseline_files=producer.baseline.files)) != ws_fp: raise _err(code_bundle.STALE, "/input/materials", "workspace drifted before consumer invocation")
 _persist_baseline_doc = lambda st, baseline, declared, gates: {"mode": baseline.mode, "declared": list(declared), "gates": [dict(sorted((str(k), v) for k, v in g.items())) for g in gates], "files": {rel: [e.sha256, e.size, e.fs_mode, e.git_mode, e.blob_oid, None if e.blob_oid is not None else st.store_blob(e.sha256, _baseline_bytes(baseline.root, rel, e, baseline.snap_dir))] for rel, e in sorted(baseline.files.items())}}
-ensure_host_review_hook = lambda: _install_host_review_hook()
 def _rebuild_completed_round(root_r: Path, producer: BundleProducer, st: _state.HostBundleState, rd: int, admitted: AdmittedRequest, existing: Mapping[str, Any], report_rel: str) -> str:
     if existing.get("request_sha256") != admitted.request_sha256 or (comp := st.load_round_completion(producer.task, producer.dispatch_id, producer.run_id, rd)) is None or comp.get("outcome") != "completed" or st.load_admission(producer.task, producer.dispatch_id, producer.run_id, admitted.request_sha256) is None: raise _err(code_bundle.STALE, "/round", "cannot rebuild uncompleted, mismatched, or missing-admission round")
     published, mkey, ws_fp = producer._produce_with_key(admitted)
@@ -336,7 +337,7 @@ def _finalize_bridge_completion(host: Any, rcpt: Any) -> None:
     st, task, did, rid, req_sha, mkey, published, report_rel, pub_sha = item
     if rcpt.get("ok") is not True or rcpt.get("status") != "completed" or rcpt.get("exit_code") != 0 or rcpt.get("report") != report_rel or rcpt.get("report_sha256") != pub_sha or (rname := f"review-result-{rd}.json") in host._pending_receipts or not review_channel.bridge_receipt_matches(disk := review_channel.read_bridge_receipt(host.task_dir / rname)[0], dispatch_id=did, run_id=rid, round_num=rd, request_sha256=req_sha) or disk.get("ok") is not True or disk.get("status") != "completed" or disk.get("report") != report_rel or disk.get("report_sha256") != pub_sha: return
     with suppress(code_bundle.BundleError): _verify_consumer_report(host.root, report_rel, published, pub_sha); st.complete_round_invocation(task, did, rid, rd, request_sha256=req_sha, material_key=mkey, bundle_sha256=published.binding.sha256, outcome="completed", report_rel=report_rel, report_sha256=pub_sha)
-def _install_host_review_hook() -> None:
+def ensure_host_review_hook() -> None:
     global _HOOK_INSTALLED
     with _ACTIVE_LOCK:
         if _HOOK_INSTALLED: return
