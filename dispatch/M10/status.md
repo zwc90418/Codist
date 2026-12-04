@@ -3762,3 +3762,32 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 
 **我这轮的判断失误**：r9 修 P1-N5 时删掉一条既有断言，我先是没看出来，是复审之后自己 diff 才发现。**改测试前必须先 `git show HEAD:<file>` 对一遍**。
 
+
+## 2026-12-04T06:25 DRW-0058/T03 受理（本条为**停机点**，按操作员指示停在这里）
+
+| 项 | 事实 |
+|---|---|
+| 账本 | `task.completed` **1708**、`task.accepted` **1709**（`drawing.closed DRW-0056` = 1707） |
+| 提交 | `48145bf9` 代码+测试；`a83ed889` 派工/评审证据 + 账本增量 |
+| 新增 | `src/codist/cross_dispatch_prior.py`（197 行）、`tests/test_m10_cross_dispatch.py`（159 行，25 断言） |
+| 改动 | `dispatch.py` 薄导出（791 不变）、`submit.py` 接入只读连续性核验（719→720） |
+| 评审链 | `carbon-r1` **fail**（P0=0/P1=1：同一派发在 `requested` 与 `started` 两个时点选出不同前报）→ r2 修（截点改用当前派发自己的 `dispatch.requested.seq`，候选仍限已启动）→ `carbon-r2` **pass**（P0=0/P1=0） |
+| 我的复跑 | 四条判据逐条 `OK`；相邻回归 101 例绿（`test_m10_dispatch_wiring` 的 49F 是 B14 既有红） |
+
+**评审环境限制（下轮注意）**：carbon 的沙箱没有可写临时目录，`carbon-r1` 报「三条命令 exit 1」是它跑不了
+`TemporaryDirectory()`，不是代码问题。给评审的提示词里要写明：跑不了实跑就说明，但必须给内存级可复现证据。
+
+### 从这里接（顺序已定，未做）
+
+1. `drawing close DRW-0058 --basis accepted_task --scope T01..T04`（四个任务已全受理，`next` 现在正指向收口）
+2. `DRW-0059/T02`「暂停终态与裁决绑定的只读折叠恢复链路」——派工书已写好：`dispatch/DRW-0059/T02/prompt.md`
+3. `DRW-0059/T03`「常驻督导持租约定向重派窄入口与预检仓外目录接线」——派工书已写好：`dispatch/DRW-0059/T03/prompt.md`
+4. `drawing close DRW-0059`
+5. **ARCH rev73**：把 `registration_transaction`、`cross_dispatch_prior`、`supervisor_resume`、`supervisor_dispatch_wiring`
+   四个 planned 转正为 existing（脚本 `.tmp/make-arch-rev73.py` 只处理了第一个，需扩到四个；`closure.py:744`
+   用 `allow_planned_on_disk=False`，不转正就是 `E_ARCH_MODULE_UNMAPPED` 阻断）
+6. `docs/teaching/M10B.json`（缺失，`closure check` 会报 `E_TEACHING_MISSING`）+ CHANGELOG/TODO 的 M10B 段落
+7. `closure check --milestone M10B` → 绿后自动写 `milestone.closed`；再写交接文档
+
+**当前账本尾**：1709。**工作区**：干净（`run/`、`.tmp/` 被忽略）。**既有红**：46 条，清单 `run/toolfix-b9-r8/existing-red.txt`。
+
