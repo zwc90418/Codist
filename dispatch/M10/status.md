@@ -3361,3 +3361,22 @@ worker（codex sol，作业 `pwsh-a307949e83274bc3`）交回 **11 个文件、+5
 
 三个轮次都要各自独立评审；`review.py` 的 P2-2（删注释）与 P1-7（假绿）说明**“用例变绿”不等于“判据成立”**，
 后续评审任务书一律加一条：关键反例必须有“临时放宽则变红”的实证。
+
+## 2026-12-04T04:45 T03-r3 交回：7 条全修，我复跑全绿，变异证据 11/11 成立，R2 复审已起
+
+| 项 | 我复跑（`run/t03-r3/supervisor/`） |
+|---|---|
+| `test_doc_review_run` | **74 OK**（69 → 74，+5 新反例） |
+| `test_m6_review + test_m8_review_formal_guard` | **69 OK**（66+3） |
+| 五套回归 | **93 OK** |
+| `arch check` / `drawing check --stage full` / `git diff --check` | 0 / pass / 0 |
+| 行数 | `review.py` 2089（≤2105）、`review_checks.py` **1807**（比上轮还降 10）、`review_inputs.py` 312、`review_record_gate.py` 279 |
+
+**变异证据是真做过的**：`run/t03-r3/mutations.py` 逐条改生产代码、`mutations.out` 11 条全部
+`expected_red=True` 且 `failures>0`；P1-7 五条各有一条 `p1-7-case-*-publish-fake` 变异——即“让入口错误发布”时这五条会红，
+上轮“字面达标、实质没验”的问题已闭合。迁移第 5 条现在把候选建在临时根内（`_document_candidate(root,"prd")`），
+断言走 `assert_fake_document_refused(...)`，不再被 `/artifact` 的 `E_CAPABILITY` 遮蔽。
+
+**R2 复审已起**（作业 `pwsh-15231b1936c6449d`）：判据闭集 **H1–H5**——四条 P1 重放关闭、P1-7 五条断言预期拒因且
+变异可证（要求抽查 2 条确认改的是生产代码）、两条 P2、反误杀、无新 fail-open + 预算 + 禁写集。
+P0（注册端旁路）明确标注“已知、归 toolfix-b9”，不计入本轮判据。
