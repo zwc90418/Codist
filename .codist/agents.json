@@ -14,7 +14,7 @@
         "model": "gemini-4-carbon",
         "effort": "high",
         "timeout_s": 7200,
-        "priority": 1,
+        "priority": 2,
         "read_only": true
       },
       {
@@ -23,7 +23,7 @@
         "model": "gpt-6.2-astra",
         "effort": "high",
         "timeout_s": 7200,
-        "priority": 2,
+        "priority": 1,
         "read_only": true
       }
     ],
@@ -34,7 +34,7 @@
         "model": "gemini-4-carbon",
         "effort": "high",
         "timeout_s": 7200,
-        "priority": 1,
+        "priority": 2,
         "read_only": true
       },
       {
@@ -43,7 +43,7 @@
         "model": "gpt-6.2-astra",
         "effort": "high",
         "timeout_s": 7200,
-        "priority": 2,
+        "priority": 1,
         "read_only": true
       }
     ]
