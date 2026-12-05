@@ -1,0 +1,7 @@
+$ python -m unittest tests.test_worker_contract.Channels.test_c4
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.090s
+
+OK

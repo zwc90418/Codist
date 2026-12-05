@@ -1,0 +1,7 @@
+python -m unittest tests.test_worker_contract.Types
+exit: 0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.329s
+
+OK

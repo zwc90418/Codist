@@ -1,0 +1,230 @@
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+已写入 docs\PROGRESS.md
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<path> 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+<path> 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+<path> 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+<path> 个锚点，其中 0 个保留原判定
+..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F........................................................................................................................................................F...........................................................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+.........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+..............F....FF................................................................................................................................................F.......FF............................F...............................................................................................................................................................................................................................................................................................................................................................................................................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+...................................................F.............................................................................................................................................................................................................................................................................................................................................................................................................................FFF.....................................................................................................................................................................................................................................................................................................................................................................................................reqdiscuss/ 下没有项目目录：nope
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+...............................................E_REVIEW_DEBT_UNCONSUMED: /items/20: @2 记录绑定的 sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a 与注册工作稿 <path> 的字节 3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638 不符；@2 记录绑定的 bytes_len=18719 与注册工作稿的 27949 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容
+E_REVIEW_DEBT_UNCONSUMED: /items/23: @2 记录绑定的 sha256=7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174 与注册工作稿 <path> 的字节 c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e 不符；@2 记录绑定的 bytes_len=108915 与注册工作稿的 110816 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容
+E_REVIEW_DEBT_UNCONSUMED: /items/24: @2 记录绑定的 sha256=77225459f5ddd5e035fc07afd7893debe7daf072af1dc6190a63e9fca30a204b 与注册工作稿 <path> 的字节 3261620b034028e5f1542ab4aa5ed2d55c1beb98382a595aec6f483b9fe53fb0 不符；@2 记录绑定的 bytes_len=93852 与注册工作稿的 96345 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容
+F.............................................................
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 380, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_candidates_write_nothing_and_are_deterministic (tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 55, in test_candidates_write_nothing_and_are_deterministic
+    self.assertEqual(code, 0)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_editable_install_then_plan_write_and_check (tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 110, in test_editable_install_then_plan_write_and_check
+    self.assertEqual(generated.read_bytes(),
+AssertionError: b'# \[3357 chars]b9 | \xe6\x97\xa0 | 3 / 152 | 3 / 178 | \xe6\x[242117 chars] |\n' != b'# \[3357 chars]b9 | DRW-0018 rev3 | 3 / 152 | 3 / 178 | \xe5\[242174 chars] |\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 64, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 52, in test_plan_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_ep07_impact_prd_candidates (tests.test_m5_integration.SevenEntrypointsTest.test_ep07_impact_prd_candidates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 106, in test_ep07_impact_prd_candidates
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : PRD 候选集：requirements=0 acceptance=0
+  requirements: added=[] removed=[] changed=[]
+  acceptance: added=[] removed=[] changed=[]
+  drawings: []
+  modules: []
+  components: []
+两版 PRD 的 REQ/AC 无变化
+E_IMPACT_PRD_DRAWING drawings/DRW-0018.md: DRW-0018 的正文 revision/drawing_hash 与 registry 不一致：候选集不能拿漂移后的 scope 计算
+
+
+======================================================================
+FAIL: test_write_then_check_matches_real_progress (tests.test_m5_progress.ProgressRegenerationTest.test_write_then_check_matches_real_progress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 65, in test_write_then_check_matches_real_progress
+    self.assertEqual(generated.read_bytes(), (ROOT / "docs" / "PROGRESS.md").read_bytes())
+AssertionError: b'# \[3357 chars]b9 | \xe6\x97\xa0 | 3 / 152 | 3 / 178 | \xe6\x[242117 chars] |\n' != b'# \[3357 chars]b9 | DRW-0018 rev3 | 3 / 152 | 3 / 178 | \xe5\[242174 chars] |\n'
+
+======================================================================
+FAIL: test_latest_registered_drawings_are_not_backscanned (tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 1680, in test_latest_registered_drawings_are_not_backscanned
+    self.assertEqual(block.get("revision"), latest[drawing_id])
+AssertionError: 4 != 3
+
+======================================================================
+FAIL: test_all_is_clean_and_frozen_count_is_not_zero (tests.test_portability.PortabilityTest.test_all_is_clean_and_frozen_count_is_not_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 66, in test_all_is_clean_and_frozen_count_is_not_zero
+    self.assertEqual(code, 0, err)
+AssertionError: 2 != 0 : 
+
+======================================================================
+FAIL: test_real_debt_document_is_valid (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_document_is_valid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 40, in test_real_debt_document_is_valid
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'sev[1062 chars]内容'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'severity': 'block', 'path': '/items/20', 'message': '@2 记录绑定的 sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a 与注册工作稿 <path> 的字节 3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638 不符；@2 记录绑定的 bytes_len=18719 与注册工作稿的 27949 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容'}
+
+Diff is 1429 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_real_debt_enumerates_every_drawing (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_enumerates_every_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 57, in test_real_debt_enumerates_every_drawing
+    self.assertEqual(review_debt.outstanding(ROOT), [])
+AssertionError: Lists differ: [{'artifact': {'kind': 'drawing', 'id': 'D[1211 chars]过。'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'artifact': {'kind': 'drawing', 'id': 'DRW-0018', 'rev': 3, 'hash': '48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a'}, 'due': '2026-12-31', 'owner': 'supervisor', 'status': 'reviewed', 'reason': '补审：reviews/DRW-0018.rev3.review.json（pass-with-notes：P2 3）。图纸只读，findings 只登记不修（A5 D4）。', 'target_milestone': 'M5C'}
+
+Diff is 1604 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRetroGateTest.test_historical_records_are_consumed_under_the_reviewed_semantics)
+2026-11-16 的 12 条历史补审记录：绑工作稿、pin 指向已注册上游、结论可 fail。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 713, in test_historical_records_are_consumed_under_the_reviewed_semantics
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'sev[1062 chars]内容'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'severity': 'block', 'path': '/items/20', 'message': '@2 记录绑定的 sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a 与注册工作稿 <path> 的字节 3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638 不符；@2 记录绑定的 bytes_len=18719 与注册工作稿的 27949 不符；图纸工作稿的 drawing_hash 与注册事件不符：工作稿不是该注册版本的内容'}
+
+Diff is 1429 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 460, in test_m6_check_adds_no_prd_resigned_to_copy_ledger
+    self.assertEqual(code, 0, output.getvalue()[-4000:])
+AssertionError: 2 != 0 : 
+
+----------------------------------------------------------------------
+Ran 2991 tests in 435.121s
+
+FAILED (failures=14)
+
+EXIT=1

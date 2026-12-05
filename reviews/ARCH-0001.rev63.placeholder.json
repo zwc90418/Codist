@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 63,
+    "hash": "90c153f8a49215a2abf15a18427e7abbb7ac31230f2122ad0a829aacd64b9019"
+  },
+  "reason": "REQ-100：ARCH rev63 预登记 waiver_snapshot（AC-211 树快照身份），待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev63 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev63.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-02T01:04:29+08:00"
+}

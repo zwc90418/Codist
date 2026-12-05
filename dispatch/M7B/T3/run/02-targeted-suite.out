@@ -1,0 +1,310 @@
+﻿py : test_narrowed_affected_is_rejected (tests.test_arch_impact_diff.AffectedTest.test_narrowed_affected_is_rejected) 
+... ok
+At line:7 char:1
++ py -3.12 -m unittest tests.test_arch_impact_diff tests.test_impact_pr ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_narrowed_a...ejected) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_narrowed_components_are_rejected (tests.test_arch_impact_diff.AffectedTest.test_narrowed_components_are_rejected) 
+... ok
+test_record_without_embedded_diff_is_rejected 
+(tests.test_arch_impact_diff.AffectedTest.test_record_without_embedded_diff_is_rejected) ... ok
+test_section_level_change_must_name_milestones 
+(tests.test_arch_impact_diff.AffectedTest.test_section_level_change_must_name_milestones) ... ok
+test_tampered_diff_hash_is_rejected (tests.test_arch_impact_diff.AffectedTest.test_tampered_diff_hash_is_rejected) ... 
+ok
+test_widened_affected_passes (tests.test_arch_impact_diff.AffectedTest.test_widened_affected_passes) ... ok
+test_missing_content_is_not_guessed 
+(tests.test_arch_impact_diff.ContentRecheckTest.test_missing_content_is_not_guessed) ... ok
+test_recomputed_diff_must_match_the_record 
+(tests.test_arch_impact_diff.ContentRecheckTest.test_recomputed_diff_must_match_the_record) ... ok
+test_registered_history_without_body_is_refused 
+(tests.test_arch_impact_diff.ContentRecheckTest.test_registered_history_without_body_is_refused)
+账本说 rev3 已注册、但正文/快照都没了：不能当成"首版"跳过复核。 ... ok
+test_tampered_legacy_body_makes_the_diff_unverifiable 
+(tests.test_arch_impact_diff.ContentRecheckTest.test_tampered_legacy_body_makes_the_diff_unverifiable) ... ok
+test_removing_candidate_set_removes_the_narrow_code 
+(tests.test_arch_impact_diff.DiffMutationTest.test_removing_candidate_set_removes_the_narrow_code) ... ok
+test_added_modules_and_components_are_candidates 
+(tests.test_arch_impact_diff.DiffTest.test_added_modules_and_components_are_candidates) ... ok
+test_affected_drawings_are_computed_from_registered_modules 
+(tests.test_arch_impact_diff.DiffTest.test_affected_drawings_are_computed_from_registered_modules) ... ok
+test_diff_is_deterministic (tests.test_arch_impact_diff.DiffTest.test_diff_is_deterministic) ... ok
+test_identical_blocks_produce_an_empty_diff 
+(tests.test_arch_impact_diff.DiffTest.test_identical_blocks_produce_an_empty_diff) ... ok
+test_removed_and_relayered_modules_are_candidates 
+(tests.test_arch_impact_diff.DiffTest.test_removed_and_relayered_modules_are_candidates) ... ok
+test_candidates_write_nothing_and_are_deterministic 
+(tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic) ... ok
+test_every_new_code_is_documented (tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_documented) ... ok
+test_every_new_code_is_emitted_by_a_gate 
+(tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_emitted_by_a_gate)
+码不是装饰：每个新码都在某个门的源码里出现过。 ... ok
+test_every_new_code_is_registered_with_a_fix 
+(tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_registered_with_a_fix) ... ok
+test_four_artifact_types_each_have_a_contract 
+(tests.test_impact_matrix.MatrixTest.test_four_artifact_types_each_have_a_contract)
+四类制品的注册面各有一份契约/门：PRD/ARCH 走自身门，里程碑/图纸走 hold。 ... ok
+test_grant_scope_does_not_leak (tests.test_impact_matrix.MatrixTest.test_grant_scope_does_not_leak) ... ok
+test_prd_and_arch_registration_are_never_gated 
+(tests.test_impact_matrix.MatrixTest.test_prd_and_arch_registration_are_never_gated)
+PRD 与 ARCH 自身的注册不受下游阻塞影响：阻塞点闭集里没有它们。 ... ok
+test_real_prd_and_arch_registration_in_every_cell 
+(tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registration_in_every_cell) ... ok
+test_three_levels_four_channels_two_gated_artifacts 
+(tests.test_impact_matrix.MatrixTest.test_three_levels_four_channels_two_gated_artifacts) ... ok
+test_broken_ledger_refuses_dispatch (tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_dispatch) ... ok
+test_broken_ledger_refuses_milestone_close 
+(tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_milestone_close) ... ok
+test_broken_ledger_refuses_milestone_close_entry 
+(tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_milestone_close_entry)
+走真实入口 ``closure.confirm``：坏账本必须在证据收集之前退 2。 ... ok
+test_dispatch_cannot_read_the_drawing_modules 
+(tests.test_impact_matrix.WiringTest.test_dispatch_cannot_read_the_drawing_modules)
+目标图的正文读不到：minor 下不能证明不受影响 → 挡住（不是当成"没有模块"）。 ... ok
+test_dispatch_minor_blocks_on_the_drawing_modules 
+(tests.test_impact_matrix.WiringTest.test_dispatch_minor_blocks_on_the_drawing_modules)
+``affected.drawings`` 为空、但目标图引用了受影响模块时，派工也必须挡。 ... ok
+test_dispatch_refuses_a_malformed_module_declaration 
+(tests.test_impact_matrix.WiringTest.test_dispatch_refuses_a_malformed_module_declaration)
+图纸能解析但 modules 声明非法（缺失/类型错/条目缺 id）：按未知拒绝。 ... ok
+test_dispatch_request_is_blocked (tests.test_impact_matrix.WiringTest.test_dispatch_request_is_blocked) ... ok
+test_drawing_check_runs_the_gate (tests.test_impact_matrix.WiringTest.test_drawing_check_runs_the_gate) ... ok
+test_milestone_close_runs_the_gate_before_collecting_evidence 
+(tests.test_impact_matrix.WiringTest.test_milestone_close_runs_the_gate_before_collecting_evidence) ... E_IMPACT_HOLD 
+/milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+ok
+test_tampered_ledger_cannot_erase_the_adoption_point 
+(tests.test_impact_matrix.WiringTest.test_tampered_ledger_cannot_erase_the_adoption_point)
+只验 seq 的读取面会被"改一个 payload 字节"骗过：门必须读验证过的事件。 ... ok
+test_archived_head_hit_uses_zero_full_reads (tests.test_layers.LayersTest.test_archived_head_hit_uses_zero_full_reads) 
+... ok
+test_cli_does_not_reexport_legacy_symbols (tests.test_layers.LayersTest.test_cli_does_not_reexport_legacy_symbols) ... 
+ok
+test_codes_only_imports_future (tests.test_layers.LayersTest.test_codes_only_imports_future) ... ok
+test_current_head_hit_uses_zero_full_reads (tests.test_layers.LayersTest.test_current_head_hit_uses_zero_full_reads) 
+... ok
+test_domain_does_not_depend_on_io_cli_or_filesystem 
+(tests.test_layers.LayersTest.test_domain_does_not_depend_on_io_cli_or_filesystem) ... ok
+test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) ... ok
+test_store_does_not_import_cli (tests.test_layers.LayersTest.test_store_does_not_import_cli) ... ok
+test_baseline_is_exactly_the_current_inventory 
+(tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_exactly_the_current_inventory) ... ok
+test_baseline_is_frozen_snapshot 
+(tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_frozen_snapshot) ... ok
+test_claim_resolution_rejects_unknown_and_unregistered_targets (tests.test_code_capability_trace.BaselineMatchesEnumera
+tionTest.test_claim_resolution_rejects_unknown_and_unregistered_targets) ... ok
+test_every_baseline_item_has_owner_due_and_claimed_by (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.
+test_every_baseline_item_has_owner_due_and_claimed_by) ... ok
+test_every_claimed_by_resolves_to_real_prd_or_registered_drawing (tests.test_code_capability_trace.BaselineMatchesEnume
+rationTest.test_every_claimed_by_resolves_to_real_prd_or_registered_drawing) ... ok
+test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerationTes
+t.test_infrastructure_claim_must_be_produced_by_that_task) ... ok
+test_bad_drawing_fixture_is_rejected_by_the_cli 
+(tests.test_code_capability_trace.DrawingRatchetTest.test_bad_drawing_fixture_is_rejected_by_the_cli) ... ok
+test_baseline_entries_do_not_block_registration 
+(tests.test_code_capability_trace.DrawingRatchetTest.test_baseline_entries_do_not_block_registration) ... ok
+test_bulk_reregistration_of_the_baseline_is_rejected 
+(tests.test_code_capability_trace.DrawingRatchetTest.test_bulk_reregistration_of_the_baseline_is_rejected) ... ok
+test_eleventh_infrastructure_for_one_owner_is_rejected 
+(tests.test_code_capability_trace.DrawingRatchetTest.test_eleventh_infrastructure_for_one_owner_is_rejected) ... ok
+test_unclaimed_capability_in_a_drawing_is_rejected 
+(tests.test_code_capability_trace.DrawingRatchetTest.test_unclaimed_capability_in_a_drawing_is_rejected) ... ok
+test_fixture_claims_are_not_a_repo_claim 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_fixture_claims_are_not_a_repo_claim) ... ok
+test_new_code_without_a_real_claim_is_rejected 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_code_without_a_real_claim_is_rejected) ... ok
+test_new_flag_is_not_claimed_by_module_name_only 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_flag_is_not_claimed_by_module_name_only) ... ok
+test_real_claims_leave_the_frozen_baseline_green 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_claims_leave_the_frozen_baseline_green) ... ok
+test_real_req_claim_makes_a_removed_baseline_item_pass 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_req_claim_makes_a_removed_baseline_item_pass) ... ok
+test_registered_drawing_infrastructure_claim_counts 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts) ... ok
+test_unrelated_real_req_does_not_claim_a_new_code 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_unrelated_real_req_does_not_claim_a_new_code) ... ok
+test_arch_req_uncovered_is_a_registered_warning 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_arch_req_uncovered_is_a_registered_warning)
+RV-13：真实 emit 的 ``W_ARCH_REQ_UNCOVERED`` 必须与其它码同口径登记。 ... ok
+test_block_and_warn_codes_are_separated 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_block_and_warn_codes_are_separated) ... ok
+test_count_matches_contract (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_count_matches_contract) 
+... ok
+test_document_is_a_projection_of_the_constants 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_document_is_a_projection_of_the_constants) ... ok
+test_every_code_has_fix (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_has_fix) ... ok
+test_every_code_is_in_the_contract_doc 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_is_in_the_contract_doc) ... ok
+test_existing_block_codes_keep_block_severity 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_existing_block_codes_keep_block_severity) ... ok
+test_expired_portability_exemption_code_has_fix_and_a_row 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_expired_portability_exemption_code_has_fix_and_a_row)
+W2：过期豁免的码与 E_PORT_* 同处登记，且带可执行 fix。 ... ok
+test_finding_has_documented_shape 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_finding_has_documented_shape) ... ok
+test_ratchet_warning_fix_and_retired_receipt 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_ratchet_warning_fix_and_retired_receipt) ... ok
+test_registry_mismatch_is_pre_registered 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_registry_mismatch_is_pre_registered) ... ok
+test_unknown_code_rejected (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_unknown_code_rejected) ... 
+ok
+test_warning_finding_keeps_warn_severity 
+(tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_warning_finding_keeps_warn_severity) ... ok
+test_removing_the_validator_removes_the_code 
+(tests.test_arch_impact.ImpactMutationTest.test_removing_the_validator_removes_the_code) ... ok
+test_bootstrap_pair_does_not_block (tests.test_arch_impact.LatestRecordTest.test_bootstrap_pair_does_not_block) ... ok
+test_duplicate_revision_is_rejected (tests.test_arch_impact.LatestRecordTest.test_duplicate_revision_is_rejected) ... 
+ok
+test_invalid_revision_does_not_let_the_older_record_win 
+(tests.test_arch_impact.LatestRecordTest.test_invalid_revision_does_not_let_the_older_record_win) ... ok
+test_latest_revision_wins_and_does_not_accumulate 
+(tests.test_arch_impact.LatestRecordTest.test_latest_revision_wins_and_does_not_accumulate) ... ok
+test_missing_record_is_major (tests.test_arch_impact.LatestRecordTest.test_missing_record_is_major) ... ok
+test_record_paths_are_deterministic (tests.test_arch_impact.LatestRecordTest.test_record_paths_are_deterministic) ... 
+ok
+test_unknown_schema_record_is_not_silently_dropped 
+(tests.test_arch_impact.LatestRecordTest.test_unknown_schema_record_is_not_silently_dropped)
+把最新的 major 记录改成不认识的 schema：不能让更宽松的旧记录重新生效。 ... ok
+test_unparseable_record_file_taints_the_level 
+(tests.test_arch_impact.LatestRecordTest.test_unparseable_record_file_taints_the_level) ... ok
+test_affected_must_be_sorted_and_unique 
+(tests.test_arch_impact.RecordShapeTest.test_affected_must_be_sorted_and_unique) ... ok
+test_affected_needs_all_four_keys (tests.test_arch_impact.RecordShapeTest.test_affected_needs_all_four_keys) ... ok
+test_at_must_carry_a_timezone (tests.test_arch_impact.RecordShapeTest.test_at_must_carry_a_timezone) ... ok
+test_bootstrap_is_only_allowed_for_the_bootstrap_pair 
+(tests.test_arch_impact.RecordShapeTest.test_bootstrap_is_only_allowed_for_the_bootstrap_pair) ... ok
+test_level_is_a_closed_set (tests.test_arch_impact.RecordShapeTest.test_level_is_a_closed_set) ... ok
+test_missing_field_is_rejected (tests.test_arch_impact.RecordShapeTest.test_missing_field_is_rejected) ... ok
+test_pair_must_match_the_judged_pair (tests.test_arch_impact.RecordShapeTest.test_pair_must_match_the_judged_pair) ... 
+ok
+test_revert_of_must_be_a_positive_integer 
+(tests.test_arch_impact.RecordShapeTest.test_revert_of_must_be_a_positive_integer) ... ok
+test_supervisor_decision_needs_capability_ref 
+(tests.test_arch_impact.RecordShapeTest.test_supervisor_decision_needs_capability_ref) ... ok
+test_valid_record_passes (tests.test_arch_impact.RecordShapeTest.test_valid_record_passes) ... ok
+test_channel_four_independent_task_only_opens_itself 
+(tests.test_arch_unblock.ChannelTest.test_channel_four_independent_task_only_opens_itself) ... ok
+test_channel_one_new_prd_and_new_arch (tests.test_arch_unblock.ChannelTest.test_channel_one_new_prd_and_new_arch) ... 
+ok
+test_channel_three_reversion_of_prd_only 
+(tests.test_arch_unblock.ChannelTest.test_channel_three_reversion_of_prd_only) ... ok
+test_channel_two_prd_revert (tests.test_arch_unblock.ChannelTest.test_channel_two_prd_revert) ... ok
+test_channel_two_rejects_a_fake_body (tests.test_arch_unblock.ChannelTest.test_channel_two_rejects_a_fake_body)
+正文的 revision 与注册 hash 对不上：伪回滚不能解除 hold。 ... ok
+test_channel_two_requires_the_record_to_bind_the_latest_prd 
+(tests.test_arch_unblock.ChannelTest.test_channel_two_requires_the_record_to_bind_the_latest_prd) ... ok
+test_channel_two_requires_the_same_content 
+(tests.test_arch_unblock.ChannelTest.test_channel_two_requires_the_same_content) ... ok
+test_expired_grant_does_not_unblock (tests.test_arch_unblock.ChannelTest.test_expired_grant_does_not_unblock) ... ok
+test_grant_for_one_task_does_not_allow_another 
+(tests.test_arch_unblock.ChannelTest.test_grant_for_one_task_does_not_allow_another)
+授权 ``DRW-0009/T01`` 不能顺手放行同图的 ``DRW-0009/T02``。 ... ok
+test_grant_needs_a_clock_and_is_unusable_without_one 
+(tests.test_arch_unblock.ChannelTest.test_grant_needs_a_clock_and_is_unusable_without_one) ... ok
+test_incomplete_grant_is_rejected (tests.test_arch_unblock.ChannelTest.test_incomplete_grant_is_rejected) ... ok
+test_no_channel_is_available_while_major 
+(tests.test_arch_unblock.ChannelTest.test_no_channel_is_available_while_major) ... ok
+test_revert_of_an_unregistered_revision_is_refused 
+(tests.test_arch_unblock.ChannelTest.test_revert_of_an_unregistered_revision_is_refused) ... ok
+test_revert_with_major_level_is_a_contradiction 
+(tests.test_arch_unblock.ChannelTest.test_revert_with_major_level_is_a_contradiction) ... ok
+test_unqualified_task_target_is_fail_closed 
+(tests.test_arch_unblock.ChannelTest.test_unqualified_task_target_is_fail_closed)
+``T03`` 这种写法定位不到图：minor 下不能证明"不受影响"，按挡住处理。 ... ok
+test_bad_grant_shape_still_holds_and_is_reported 
+(tests.test_arch_unblock.ClockInjectionTest.test_bad_grant_shape_still_holds_and_is_reported) ... ok
+test_check_and_confirm_share_local_date_for_explicit_and_default_clock 
+(tests.test_arch_unblock.ClockInjectionTest.test_check_and_confirm_share_local_date_for_explicit_and_default_clock) 
+... ok
+test_confirm_blocks_before_collecting_evidence_when_expired 
+(tests.test_arch_unblock.ClockInjectionTest.test_confirm_blocks_before_collecting_evidence_when_expired) ... ok
+test_expired_grant_still_holds (tests.test_arch_unblock.ClockInjectionTest.test_expired_grant_still_holds) ... ok
+test_impact_check_uses_default_and_explicit_clock 
+(tests.test_arch_unblock.ClockInjectionTest.test_impact_check_uses_default_and_explicit_clock) ... ok
+test_impact_status_uses_the_default_clock 
+(tests.test_arch_unblock.ClockInjectionTest.test_impact_status_uses_the_default_clock) ... ok
+test_invalid_now_is_a_usage_error (tests.test_arch_unblock.ClockInjectionTest.test_invalid_now_is_a_usage_error) ... ok
+test_no_grant_directory_keeps_the_old_verdict 
+(tests.test_arch_unblock.ClockInjectionTest.test_no_grant_directory_keeps_the_old_verdict)
+没有 ``arch/grants/``：注入时钟不得放宽任何既有判据。 ... ok
+test_unexpired_grant_removes_the_close_hold 
+(tests.test_arch_unblock.ClockInjectionTest.test_unexpired_grant_removes_the_close_hold) ... ok
+test_bad_grant_shape_keeps_the_hold_and_its_code 
+(tests.test_arch_unblock.DrawingClockInjectionTest.test_bad_grant_shape_keeps_the_hold_and_its_code) ... ok
+test_cli_list_and_full_branches_both_inject_the_clock 
+(tests.test_arch_unblock.DrawingClockInjectionTest.test_cli_list_and_full_branches_both_inject_the_clock) ... ok
+test_default_clock_is_taken_once_and_explicit_now_skips_it 
+(tests.test_arch_unblock.DrawingClockInjectionTest.test_default_clock_is_taken_once_and_explicit_now_skips_it) ... ok
+test_grant_removes_the_drawing_hold_until_it_expires 
+(tests.test_arch_unblock.DrawingClockInjectionTest.test_grant_removes_the_drawing_hold_until_it_expires) ... ok
+test_invalid_now_is_a_usage_error 
+(tests.test_arch_unblock.DrawingClockInjectionTest.test_invalid_now_is_a_usage_error) ... ok
+test_invalid_now_is_a_usage_error (tests.test_arch_unblock.ImpactClockInjectionTest.test_invalid_now_is_a_usage_error) 
+... ok
+test_removing_grant_lookup_removes_the_unblock 
+(tests.test_arch_unblock.UnblockMutationTest.test_removing_grant_lookup_removes_the_unblock) ... ok
+test_g1_record_is_frozen_against_later_upstream_versions 
+(tests.test_arch_unblock.WidenedRepoRecordTest.test_g1_record_is_frozen_against_later_upstream_versions) ... ok
+test_bad_shape_grant_is_refused (tests.test_audit_impact_channel.BadShapeGrantTest.test_bad_shape_grant_is_refused) 
+... ok
+test_expired_grant_is_refused_as_a_miss 
+(tests.test_audit_impact_channel.ExpiredGrantTest.test_expired_grant_is_refused_as_a_miss) ... ok
+test_single_milestone_and_milestone_list_are_equivalent 
+(tests.test_audit_impact_channel.GrantAllowsApiTest.test_single_milestone_and_milestone_list_are_equivalent) ... ok
+test_grant_hit_confirms_and_records_the_grant 
+(tests.test_audit_impact_channel.GrantHitTest.test_grant_hit_confirms_and_records_the_grant) ... ok
+test_json_confirmation_carries_the_gate_facts 
+(tests.test_audit_impact_channel.GrantHitTest.test_json_confirmation_carries_the_gate_facts)
+``--json`` 的确认报告里，``gate`` 是机器可读的留痕：kind/grant_id/来源/到期。 ... ok
+test_naive_clock_is_refused_instead_of_crashing 
+(tests.test_audit_impact_channel.InjectedClockTest.test_naive_clock_is_refused_instead_of_crashing)
+``--now`` 不是带时区的 ISO-8601：判不了过期就拒，且不抛 traceback。 ... ok
+test_grant_for_another_milestone_is_refused 
+(tests.test_audit_impact_channel.MilestoneMismatchTest.test_grant_for_another_milestone_is_refused) ... ok
+test_matching_grant_and_mismatched_grant_differ 
+(tests.test_audit_impact_channel.MilestoneMismatchTest.test_matching_grant_and_mismatched_grant_differ)
+同一份授权：上下文命中才放行，换一个不命中的里程碑仍挡（scope 不放水）。 ... ok
+test_expired_grant_is_unavailable (tests.test_milestone_hold.ChannelFourTest.test_expired_grant_is_unavailable) ... ok
+test_grant_opens_only_the_authorized_milestone 
+(tests.test_milestone_hold.ChannelFourTest.test_grant_opens_only_the_authorized_milestone) ... ok
+test_channel_one_is_available_and_opens_confirmation_only 
+(tests.test_milestone_hold.ChannelOneTest.test_channel_one_is_available_and_opens_confirmation_only) ... ok
+test_channel_one_is_unavailable_for_major 
+(tests.test_milestone_hold.ChannelOneTest.test_channel_one_is_unavailable_for_major) ... ok
+test_channel_three_is_available_for_an_arch_rollback 
+(tests.test_milestone_hold.ChannelThreeTest.test_channel_three_is_available_for_an_arch_rollback)
+ARCH 回滚 = 新 revision + rollback_of；PRD 不动也能解除。 ... ok
+test_channel_three_is_unavailable_when_both_sides_are_new 
+(tests.test_milestone_hold.ChannelThreeTest.test_channel_three_is_unavailable_when_both_sides_are_new) ... ok
+test_channel_three_uses_the_previous_registered_pair 
+(tests.test_milestone_hold.ChannelThreeTest.test_channel_three_uses_the_previous_registered_pair)
+参照是上一份记录绑的对 (20,5)，不是自举对 (19,4)：单边 PRD 升到 21 仍是③。 ... ok
+test_channel_two_is_available_and_opens_the_hold 
+(tests.test_milestone_hold.ChannelTwoTest.test_channel_two_is_available_and_opens_the_hold) ... ok
+test_channel_two_is_unavailable_when_the_content_did_not_return 
+(tests.test_milestone_hold.ChannelTwoTest.test_channel_two_is_unavailable_when_the_content_did_not_return) ... ok
+test_channel_two_requires_a_fully_valid_record 
+(tests.test_milestone_hold.ChannelTwoTest.test_channel_two_requires_a_fully_valid_record)
+回滚内容对、但记录形状/证据坏了：记录已被降为 major，②不得替它放行。 ... ok
+test_minor_with_affected_milestone_confirms_but_cannot_close 
+(tests.test_milestone_hold.MainScenarioTest.test_minor_with_affected_milestone_confirms_but_cannot_close) ... ok
+test_missing_record_is_a_finding 
+(tests.test_impact_affected_lower_bound.FloorFindingsTest.test_missing_record_is_a_finding) ... ok
+test_superset_is_accepted (tests.test_impact_affected_lower_bound.FloorFindingsTest.test_superset_is_accepted) ... ok
+test_arch_component_drift_fails_closed 
+(tests.test_impact_affected_lower_bound.LowerBoundTest.test_arch_component_drift_fails_closed) ... ok
+test_bad_fixture_exits_two (tests.test_impact_affected_lower_bound.LowerBoundTest.test_bad_fixture_exits_two) ... ok
+test_drawing_drift_fails_closed 
+(tests.test_impact_affected_lower_bound.LowerBoundTest.test_drawing_drift_fails_closed) ... ok
+test_equal_affected_passes (tests.test_impact_affected_lower_bound.LowerBoundTest.test_equal_affected_passes) ... ok
+test_prd_history_drift_fails_closed 
+(tests.test_impact_affected_lower_bound.LowerBoundTest.test_prd_history_drift_fails_closed) ... ok
+test_wider_affected_passes (tests.test_impact_affected_lower_bound.LowerBoundTest.test_wider_affected_passes) ... ok
+
+----------------------------------------------------------------------
+Ran 151 tests in 25.354s
+
+OK
+EXIT=0

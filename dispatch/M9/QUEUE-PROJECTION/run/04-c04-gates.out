@@ -1,0 +1,15 @@
+02-prd exit=0
+03-sources exit=0
+04-claims exit=0
+05-arch exit=0
+06-milestones exit=0
+07-impact exit=0
+07b-impact-cone exit=0
+08-doctor exit=0
+09-closure exit=0
+10-plan exit=0
+11-portability exit=0
+11b-ledger exit=0
+12-review-debt exit=0
+
+ALL GREEN

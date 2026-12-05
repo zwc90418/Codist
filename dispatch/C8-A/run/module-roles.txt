@@ -1,0 +1,13 @@
+﻿checklist           1064  """娉ㄥ唽鍓嶅叓闂€佸瓧娈佃棰嗐€佽皳璇嶉棴闆嗕笌 manual 璁板綍褰㈢姸锛圧EQ-42/49/61锛汚C-58/65/80锛夈€?
+drawing_relations    358  """Drawing-level relations, dry-run gate, and baseline task constraints (T07).
+drawing_task         473  """浠诲姟鍚堝悓妫€鏌ワ細``deliverables`` / ``expected`` / ``must_not``銆?
+plan_model           497  """娲剧敓鏂藉伐杩涘害锛氳 PRD銆佸浘绾搞€佽处鏈笌缂栬緫鍒ゆ柇锛岃緭鍑哄彲娓叉煋鐨勪簨瀹炪€?
+review_model         493  """璇勫涓夎酱锛歚`type`` 脳 ``mode`` 脳 ``stage`` 鐢辨満鍣ㄤ粠娉ㄥ唽浜嬪疄涓庤处鏈畻鍑猴紙REQ-128 / T08锛夈€?
+sources_model        400  """L0 瑕嗙洊妫€鏌ワ細reqdiscuss 閲岀殑姣忎釜绔犺妭閮藉繀椤绘湁涓€涓樉寮忓垽瀹氥€?
+drawing_arch_pin     620  """``codist/drawing@6`` 鐨?ARCH pin 闂紙REQ-82 / AC-101锛変笌涓変釜涓嬫父闂紙M4.2锛夈€?
+review_store        1104  """璇勫杈撳叆鐨勫彧璇诲埗鍝佸瓨鍌細鎸?``(kind, id, rev)`` 璇?*宸叉敞鍐屽瓧鑺?*锛圧EQ-129 / T09锛夈€?
+drawing_audit        208  """鍥剧焊浣撴锛坄`codist.drawing audit``锛夛細鎸変綋妫€瑙勫垯鐗堟湰璺戣涔夋鏌ワ紝鍙銆佷笉娉ㄥ唽銆?
+drawing_prd          181  """鍥剧焊瀵?PRD 鐨勫洓鏂规牳瀵癸細姝ｆ枃銆乺egistry銆佽处鏈簨浠躲€佹敞鍐屼骇鐗┿€?
+closure              956  """鏀跺彛鍏ュ彛锛圖RW-0003/T02 D-02锛夛細鍒ゆ嵁鍦ㄨ处鏈攣澶栵紝鍙湁 append 鍦ㄩ攣鍐呫€?
+review_channel      1152  """reviewer 閫氶亾锛?鈥? 缁勪覆琛屾帰閽堛€佷笁娈甸€€閬裤€佷唬鐮佽瘎瀹″鐢紙DRW-0019/T02锛夈€?
+drawing_checks      2006  """鍥剧焊璇箟妫€鏌ュ叆鍙ｏ細鍥俱€佽拷婧€佹灦鏋勩€佹帴绾裤€佹楠や竴娆¤窇鍏ㄣ€?

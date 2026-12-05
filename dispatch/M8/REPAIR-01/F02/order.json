@@ -1,0 +1,27 @@
+{
+  "schema": "codist/repair-order@1",
+  "order": "REPAIR-01",
+  "task": "REPAIR-01/F02",
+  "issued_by": "supervisor",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+  "at": "2026-11-24T00:25:00+08:00",
+  "spec": "dispatch/M8/REPAIR-01/SPEC.md",
+  "write": [
+    "src/codist/drawing.py",
+    "src/codist/drawing_codes.py",
+    "tests/test_drawing_amend.py",
+    "tests/test_audit_impact_grant_gate.py",
+    "tests/gate_remedies.py",
+    "docs/DRAWING-CODES.md",
+    "tests/test_gate_liveness.py"
+  ],
+  "no_write": [
+    "prd/**",
+    "arch/ARCH-0001*.md",
+    "arch/ratchet.json",
+    "drawings/**",
+    "ledger/**",
+    "reviews/**",
+    "dispatch/DRW-*/dry-run*.md"
+  ]
+}

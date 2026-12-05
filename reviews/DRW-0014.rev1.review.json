@@ -1,0 +1,149 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "baseline",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0014",
+      "rev": 1,
+      "label": "M4 设计链架构门与评审占位（追溯合同）",
+      "sha256": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23",
+      "bytes_len": 95180,
+      "path": "drawings/DRW-0014.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 17,
+        "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0014.md": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23",
+      "arch/ARCH-0001.rev17.md": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "prd/PRD-0001.rev32.json": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556",
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0014.r1.md": "4c05a01dcde24a3b4ee3862bae2830d3e94c56a77fd2a0f176fc96dcf320d817"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-11-01-m2-executability#11",
+      "codist/2026-11-05-architecture-milestones#02",
+      "codist/2026-11-05-architecture-milestones#03",
+      "codist/2026-11-05-architecture-milestones#04",
+      "codist/2026-11-05-architecture-milestones#05",
+      "codist/2026-11-05-architecture-milestones#06",
+      "codist/2026-11-05-architecture-milestones#07",
+      "codist/2026-11-05-architecture-milestones#08",
+      "codist/2026-11-05-architecture-milestones#09",
+      "codist/2026-11-05-architecture-milestones#10",
+      "codist/2026-11-05-architecture-milestones#11",
+      "codist/2026-11-05-architecture-milestones#12",
+      "codist/2026-11-05-architecture-milestones#13",
+      "codist/2026-11-05-architecture-milestones#14"
+    ],
+    "req_refs": [
+      "REQ-95",
+      "REQ-96",
+      "REQ-92",
+      "REQ-93",
+      "REQ-94",
+      "REQ-91",
+      "REQ-99",
+      "REQ-97",
+      "REQ-98",
+      "REQ-72",
+      "REQ-100",
+      "REQ-101"
+    ],
+    "ac_refs": [
+      "AC-114",
+      "AC-115",
+      "AC-116",
+      "AC-111",
+      "AC-112",
+      "AC-113",
+      "AC-110",
+      "AC-121",
+      "AC-117",
+      "AC-118",
+      "AC-119",
+      "AC-120",
+      "AC-91",
+      "AC-122",
+      "AC-123",
+      "AC-124",
+      "AC-125"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0014.md:1401",
+      "message": "回滚缺影响面记录的拒绝判据没有兑现：- 类型：验收缺口。 - 证据：T01/X-02 声称“缺签字/影响面即拒”。但 tests/test_arch_rollback.py:55 未建立影响面记录便调用注册，并断言成功；src/codist/arch_register.py:248 的注册链也没有回滚专属的影响面校验。C-02 因此不能证明 AC-115。 - 建议：补齐回滚影响面记录的校验及缺失反例，验证拒绝时不追加注册事件；下游 hold 不能替代这一判据。",
+      "summary": "回滚缺影响面记录的拒绝判据没有兑现"
+    },
+    {
+      "id": "F2",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0014.md:2648",
+      "message": "四类制品矩阵实际只覆盖两类制品的阻塞判定：- 类型：覆盖不足。 - 证据：T07/X-02 认领 AC-125 的三档 × 四通道 × 四类制品矩阵。tests/test_impact_matrix.py:91 仅循环调用里程碑、图纸的 `check_hold`；PRD、ARCH 部分在 第103行 只断言 `POINTS` 常量中没有对应名称，没有调用注册入口。即使注册入口错误地受 hold 阻塞，这些断言仍无法发现。 - 建议：补 PRD、ARCH 在各档位和通道下的真实注册入口用例，并核对注册结果及事件。枚举常量不能作为两类制品的行为覆盖证明。",
+      "summary": "四类制品矩阵实际只覆盖两类制品的阻塞判定"
+    },
+    {
+      "id": "F3",
+      "severity": "P2",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0014.md:927",
+      "message": "派工与收口的接线方向不符合实际调用关系：- 类型：接线契约错误。 - 证据：W-25 写成 `arch_impact#check_hold → dispatch#impact_gate`，W-26 又写成 `dispatch#impact_gate → closure#impact_hold`。实际是 dispatch.py:422 和 closure.py:1059 分别调用 `arch_impact.check_hold`。两条边绑定的 `impact status` 也不执行派工或收口入口。 - 建议：后续修订按两个独立调用点声明接线，并分别绑定对应入口的正反例证据，避免错误描述 REQ-98 的阻塞路径。",
+      "summary": "派工与收口的接线方向不符合实际调用关系"
+    },
+    {
+      "id": "F4",
+      "severity": "P2",
+      "code": "D_MODULE",
+      "path": "drawings/DRW-0014.md:2774",
+      "message": "固定版本断言绑定了随工作区变化的正文：- 类型：证据对象不匹配。 - 证据：T08/X-02 声称验证 ARCH rev4，C-02 却读取 `arch/ARCH-0001.md`；X-15 声称验证 PRD rev19，C-15 却读取 `prd/PRD-0001.md`。这些路径现在分别是 rev18 候选稿、rev32。命令退出 0 不能证明指定历史版本已经复核。 - 建议：历史复核使用绑定 revision/hash 的快照与配套副本；当前契约检查另列证据。本项针对断言与输入不匹配，不要求仅因版本较旧而重钉历史图纸。",
+      "summary": "固定版本断言绑定了随工作区变化的正文"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0014.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DEBT-REVIEW-B/reviews/DRW-0014.rev1.r1.md -",
+      "exit": 0,
+      "report": "dispatch/DEBT-REVIEW-B/reviews/DRW-0014.rev1.r1.md"
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:33:02+08:00",
+  "brief": "codex gpt-6-astra（reasoning high，-s read-only，exit 0）对 DRW-0014 rev1 的一次只读独立评审：结论 fail，计数 P0 0 / P1 2 / P2 2 / P3 0。评审时 ARCH 已注册版本为 rev17（材料绑不可变快照 arch/ARCH-0001.rev17.md；工作稿 arch/ARCH-0001.md 评审期间被并发会话改写为 rev18 候选，rev18 未注册），pins 按 PRD rev32 / ARCH rev17 填；图纸自身钉 PRD rev19 / ARCH rev4，属历史口径。该图只读：findings 只登记不修，本轮不改图纸、不注册、不 Git。"
+}

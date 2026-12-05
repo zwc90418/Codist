@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 8
+  },
+  "at": "2026-11-07T19:13:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev8 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev8.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev8 只把 PRD pin 从 rev21 跟到 rev22（零内容改动的重落版），模块/组件/层/ADR/选型未动；评审机器化按 D4 归 M6，本版按占位处理。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

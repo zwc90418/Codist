@@ -1,0 +1,8 @@
+[cmd] python -m unittest tests.test_arch_rollback tests.test_impact_matrix tests.test_milestone_hold tests.test_arch_impact tests.test_review_placeholder
+............................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+...................................................
+----------------------------------------------------------------------
+Ran 79 tests in 7.566s
+
+OK
+[exit 0]

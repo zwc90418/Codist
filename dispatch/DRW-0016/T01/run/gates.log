@@ -1,0 +1,58 @@
+﻿ANNOTATION base=dispatch/DRW-0016/T01; out paths below are relative to base; env PYTHONPATH=src PYTHONIOENCODING=utf-8
+ANNOTATION append-only: every non-ANNOTATION line is written by the command runner with the process exit code and the sha256 of the output file
+01 manual-policy exit=0 out=run/01-manual-policy.out sha256=fa1ed78ce01b7e2cc3dd17f193c6d5baad834fc281655300e9ca593d682fe48e cmd=py -m unittest tests.test_m5b_checks.ManualPolicy -v
+02 cases exit=0 out=run/02-cases.out sha256=ee26d5c25605998206ade9b0f51a09efa78db98116ccbc5e8f5e28276e62a029 cmd=py -m unittest tests.test_audit_fixes.CasesContract tests.test_audit_fixes.CasesExecution -v
+03 prd-check exit=2 out=run/03-prd-check.out sha256=a490a76a454e668c78cb30836c60bef95b89dd90c8a50e1dc7b683c13e1fd7aa raw=run/03-prd-check.full.out raw_sha256=c34c82bb4d36f24162bfa8241d0d844f7a9f41a5bc012f024928937c9809018e cmd=py -m codist.prd check prd/PRD-0001.md
+04 cases-static exit=0 out=run/04-cases-static.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check tests/fixtures/audit/cases-static/DRW-0001.md --stage list
+05 unittest-all exit=0 out=run/05-unittest-all.out sha256=a14ec7ff8753f637341a219e8792ed5704eff3fb35d9da60d36747965b89a746 cmd=py -m unittest discover -s tests -t .
+06 drawing exit=0 out=run/06-drawing.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+07 plan exit=0 out=run/07-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+08 claims exit=0 out=run/08-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+09 registry exit=0 out=run/09-registry.out sha256=9e54a208c189fd5d4e8ab5cd0a3734df2b4420c482e3d21eb94a6d45da4a80cf cmd=py -m codist.drawing registry rebuild --check
+10 review-debt exit=0 out=run/10-review-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check
+ANNOTATION 03 的第一次截断用 Get-Content 默认编码读 UTF-8，产生 mojibake；已用 UTF-8 重截断 03-prd-check.out，旧 03 行的 sha256 不再对应该文件；以本行之后的 03b 行为准。旧行保留不改写。
+03b prd-check exit=2 out=run/03-prd-check.out sha256=f6d9940ac76342084aa971f4066640933909be28b078a9812e2f7653a25736f0 raw=run/03-prd-check.full.out raw_sha256=c34c82bb4d36f24162bfa8241d0d844f7a9f41a5bc012f024928937c9809018e cmd=py -m codist.prd check prd/PRD-0001.md
+ANNOTATION 代码在 r3 之后又改了（--stage= 与 arch rebuild）；下面 01f–10f 是本轮最终证据。旧 01–10、03b 行保留为历史，其 sha256 不再对应当前 run/ 文件；以 01f–10f 为准。
+01f manual-policy exit=0 out=run/01-manual-policy.out sha256=fa1ed78ce01b7e2cc3dd17f193c6d5baad834fc281655300e9ca593d682fe48e cmd=py -m unittest tests.test_m5b_checks.ManualPolicy -v
+02f cases exit=0 out=run/02-cases.out sha256=df751d12cd11f833b2002506c6deffec32cac297ce8aaf3eb3c872033d8cfc1e cmd=py -m unittest tests.test_audit_fixes.CasesContract tests.test_audit_fixes.CasesExecution -v
+03f prd-check exit=2 out=run/03-prd-check.out sha256=f6d9940ac76342084aa971f4066640933909be28b078a9812e2f7653a25736f0 raw=run/03-prd-check.full.out raw_sha256=c34c82bb4d36f24162bfa8241d0d844f7a9f41a5bc012f024928937c9809018e cmd=py -m codist.prd check prd/PRD-0001.md
+04f cases-static exit=0 out=run/04-cases-static.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check tests/fixtures/audit/cases-static/DRW-0001.md --stage list
+05f unittest-all exit=0 out=run/05-unittest-all.out sha256=0c7f85a828abcd71b25f57288e5daec7a5fd1840bcf48d4097fe9b5cbe5b0e15 cmd=py -m unittest discover -s tests -t .
+06f drawing exit=0 out=run/06-drawing.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+07f plan exit=0 out=run/07-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+08f claims exit=0 out=run/08-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+09f registry exit=0 out=run/09-registry.out sha256=9e54a208c189fd5d4e8ab5cd0a3734df2b4420c482e3d21eb94a6d45da4a80cf cmd=py -m codist.drawing registry rebuild --check
+10f review-debt exit=0 out=run/10-review-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check
+ANNOTATION 最终只读能力表（allow-list）落地后重跑全部证据；下面 01g–10g 是最终行。01f–10f 保留为历史，其 sha256 不再对应当前 run/ 文件。
+01g manual-policy exit=0 out=run/01-manual-policy.out sha256=fa1ed78ce01b7e2cc3dd17f193c6d5baad834fc281655300e9ca593d682fe48e cmd=py -m unittest tests.test_m5b_checks.ManualPolicy -v
+02g cases exit=0 out=run/02-cases.out sha256=51cbd8545a5f46846688af1bef9b6289a912af4d25b7accef294230dc100017e cmd=py -m unittest tests.test_audit_fixes.CasesContract tests.test_audit_fixes.CasesExecution -v
+03g prd-check exit=2 out=run/03-prd-check.out sha256=f6d9940ac76342084aa971f4066640933909be28b078a9812e2f7653a25736f0 raw=run/03-prd-check.full.out raw_sha256=a68439634776f705680689d0999b498e24aeafd6d32714977942c3d3bae13bf8 cmd=py -m codist.prd check prd/PRD-0001.md
+04g cases-static exit=0 out=run/04-cases-static.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check tests/fixtures/audit/cases-static/DRW-0001.md --stage list
+05g unittest-all exit=0 out=run/05-unittest-all.out sha256=7285c27d035e001c04462f8717e36147d3e982321680a09a20990a064d5341ff cmd=py -m unittest discover -s tests -t .
+06g drawing exit=0 out=run/06-drawing.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+07g plan exit=0 out=run/07-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+08g claims exit=0 out=run/08-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+09g registry exit=0 out=run/09-registry.out sha256=9e54a208c189fd5d4e8ab5cd0a3734df2b4420c482e3d21eb94a6d45da4a80cf cmd=py -m codist.drawing registry rebuild --check
+10g review-debt exit=0 out=run/10-review-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check
+ANNOTATION r5 修完（{python} -m 前缀校验 + 只读能力表只留真实存在的模块）后重跑全部证据；下面 01h–10h 是最终行。01g–10g 保留为历史，其 sha256 不再对应当前 run/ 文件。
+01h manual-policy exit=0 out=run/01-manual-policy.out sha256=fa1ed78ce01b7e2cc3dd17f193c6d5baad834fc281655300e9ca593d682fe48e cmd=py -m unittest tests.test_m5b_checks.ManualPolicy -v
+02h cases exit=0 out=run/02-cases.out sha256=47010e51df25beef8073e1161e760d277538034365a29c5f28683cec657381af cmd=py -m unittest tests.test_audit_fixes.CasesContract tests.test_audit_fixes.CasesExecution -v
+03h prd-check exit=2 out=run/03-prd-check.out sha256=f6d9940ac76342084aa971f4066640933909be28b078a9812e2f7653a25736f0 raw=run/03-prd-check.full.out raw_sha256=2922044dc44f66b9388515776846be39ac64c3c63172ab93219ca1bac5d56bb2 cmd=py -m codist.prd check prd/PRD-0001.md
+04h cases-static exit=0 out=run/04-cases-static.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check tests/fixtures/audit/cases-static/DRW-0001.md --stage list
+05h unittest-all exit=0 out=run/05-unittest-all.out sha256=6b598be8cdd2124bcb1bc02d0bf5a133fff3872dafd59b6942259c7e0f48f220 cmd=py -m unittest discover -s tests -t .
+06h drawing exit=0 out=run/06-drawing.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+07h plan exit=0 out=run/07-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+08h claims exit=0 out=run/08-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+09h registry exit=0 out=run/09-registry.out sha256=9e54a208c189fd5d4e8ab5cd0a3734df2b4420c482e3d21eb94a6d45da4a80cf cmd=py -m codist.drawing registry rebuild --check
+10h review-debt exit=0 out=run/10-review-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check
+ANNOTATION r6 修完（撤销 plan --check 特别放行）后重跑全部证据；下面 01i–10i 是最终行。01h–10h 保留为历史，其 sha256 不再对应当前 run/ 文件。
+01i manual-policy exit=0 out=run/01-manual-policy.out sha256=fa1ed78ce01b7e2cc3dd17f193c6d5baad834fc281655300e9ca593d682fe48e cmd=py -m unittest tests.test_m5b_checks.ManualPolicy -v
+02i cases exit=0 out=run/02-cases.out sha256=d9339a41a1d0246f4c18543d27115e5a363e73b333712d09f4cf0dc2a40a0be9 cmd=py -m unittest tests.test_audit_fixes.CasesContract tests.test_audit_fixes.CasesExecution -v
+03i prd-check exit=2 out=run/03-prd-check.out sha256=f6d9940ac76342084aa971f4066640933909be28b078a9812e2f7653a25736f0 raw=run/03-prd-check.full.out raw_sha256=df9623f37f924200c1b2d1baeac0c1bf82a64df99e7fd50795692e9bed84bf45 cmd=py -m codist.prd check prd/PRD-0001.md
+04i cases-static exit=0 out=run/04-cases-static.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check tests/fixtures/audit/cases-static/DRW-0001.md --stage list
+05i unittest-all exit=0 out=run/05-unittest-all.out sha256=60fda9c211f472c071158a5083240d75804a616beaef8bca4ded01758316087c cmd=py -m unittest discover -s tests -t .
+06i drawing exit=0 out=run/06-drawing.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+07i plan exit=0 out=run/07-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+08i claims exit=0 out=run/08-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+09i registry exit=0 out=run/09-registry.out sha256=9e54a208c189fd5d4e8ab5cd0a3734df2b4420c482e3d21eb94a6d45da4a80cf cmd=py -m codist.drawing registry rebuild --check
+10i review-debt exit=0 out=run/10-review-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check

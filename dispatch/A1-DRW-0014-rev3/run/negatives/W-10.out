@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_sources.CheckTest.test_silence_is_an_error
+test_silence_is_an_error (tests.test_sources.CheckTest.test_silence_is_an_error) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+OK
+[asserted actual] E_SRC_NO_DISPOSITION
+[exit 0]

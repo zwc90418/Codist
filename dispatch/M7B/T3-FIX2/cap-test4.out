@@ -1,0 +1,24 @@
+﻿python.exe : .F................
+所在位置 行:1 字符: 502
++ ... atchet'])"; & 'C:\Users\cui\AppData\Local\Programs\Python\Python312\p ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.F................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+======================================================================
+FAIL: test_baseline_is_frozen_snapshot 
+(tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_frozen_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 90, in test_baseline_is_frozen_snapshot
+    self.assertEqual(
+AssertionError: 'f1d2e966b06bcc682527b9a92439c48b569b843a080928a0da1902b46ef6beb5' != 
+'c8ab64f5d25721b87dc345ff7e6fb55fc3185c0dcfffdbe04d82a182f0bbb4f1'
+- f1d2e966b06bcc682527b9a92439c48b569b843a080928a0da1902b46ef6beb5
++ c8ab64f5d25721b87dc345ff7e6fb55fc3185c0dcfffdbe04d82a182f0bbb4f1
+ : �����Ƕ�����գ�����Ŀ/�� claimed_by ��������ʽ���¶���ժҪ
+
+----------------------------------------------------------------------
+Ran 18 tests in 21.298s
+
+FAILED (failures=1)

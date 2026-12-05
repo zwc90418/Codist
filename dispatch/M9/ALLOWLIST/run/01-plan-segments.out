@@ -1,0 +1,16 @@
+=== CMD: py -X utf8 -m unittest tests.test_plan_segments ===
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 2.069s
+
+OK
+=== EXIT: 0 ===
+
+=== CMD: py -X utf8 -m unittest tests.test_supervisor_loop ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 1.589s
+
+OK
+=== EXIT: 0 ===
+

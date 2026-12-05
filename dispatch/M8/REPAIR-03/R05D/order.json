@@ -1,0 +1,36 @@
+{
+  "schema": "codist/repair-order@1",
+  "order": "REPAIR-03",
+  "task": "REPAIR-03/R05D",
+  "issued_by": "supervisor",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+  "at": "2026-11-25T00:12:00+08:00",
+  "spec": "dispatch/M8/REPAIR-03/R05D/prompt.md",
+  "debt": "M9 决策 6（零行为抽模块）+ T04b（注册时归档）",
+  "review_mode": "self-check（M9 前暂停逐轮 astra）",
+  "write": [
+    "src/codist/process_tree.py",
+    "src/codist/worker_prompt.py",
+    "src/codist/worker_budget.py",
+    "src/codist/drawing_archive.py",
+    "src/codist/channel_adapter.py",
+    "src/codist/worker.py",
+    "src/codist/drawing.py",
+    "tests/test_worker_budget.py",
+    "tests/test_drawing_archive.py",
+    "dispatch/M8/REPAIR-03/R05D/"
+  ],
+  "no_write": [
+    "arch/**",
+    "docs/**",
+    "prd/**",
+    "ledger/**",
+    "drawings/**",
+    "tests/fixtures/**",
+    "tests/test_channel_adapter.py",
+    "tests/test_worker_entry.py",
+    "tests/test_worker_status.py",
+    "tests/test_artifact_closure.py",
+    "dispatch/M8/OPS-LOG.md"
+  ]
+}

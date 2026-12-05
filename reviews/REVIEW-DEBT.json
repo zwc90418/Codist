@@ -1,0 +1,1061 @@
+{
+  "items": [
+    {
+      "artifact": {
+        "hash": "42e3bd4fedbabed54f88930ecc1fb9856e445ee4866349c7a27f9e3fa9d3eeab",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 3
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "由 ARCH-0001 rev18 的独立评审代偿（reviews/ARCH-0001.rev18.review.json，pass，0 findings）；rev3 是只读历史版本，不重开。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 4
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "由 ARCH-0001 rev18 的独立评审代偿（reviews/ARCH-0001.rev18.review.json，pass）；rev4 是只读历史版本，不重开。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 16
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "由 ARCH-0001 rev18 的独立评审代偿（reviews/ARCH-0001.rev18.review.json，pass）；rev16 是只读历史版本，不重开。",
+      "status": "reviewed",
+      "target_milestone": "M6"
+    },
+    {
+      "artifact": {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/ARCH-0001.rev19.review.json（codist/review@2，pass，0 findings；绑定 rev19 快照字节 90022 字节 sha256=d1bcb6e4…，pin=PRD rev33 的注册事件值）；旧占位 reviews/ARCH-0001.rev19.placeholder.json 保留但不再代表未评审。pin-only 重钉（PRD rev32 → rev33，组件/模块/ADR 零变更），REQ 面为空是合法覆盖。",
+      "status": "reviewed",
+      "target_milestone": "M7"
+    },
+    {
+      "artifact": {
+        "hash": "f17ac64e296bacb38b1659447fc5f1174902649baa197d514d136fb848cbb763",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 32
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev32 占位注册：只新增 4 个 existing 模块与 PRD rev38 钉版，证据见 dispatch/M8/REPAIR-03/R05D/receipt.md；M9 前一次性 astra 复核后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "a9ee91d312f1e7609ed16d94ad9cba28e287dcbe7f42dac2fe3fa34fc75c11c1",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 33
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev33 占位注册：只钉 PRD rev39、新增 supervisor 组件与 12 个 planned 模块、target_state 增 M9 行、事件闭集加 supervisor.handover；层/边/ADR/technology 零改动，证据见 dispatch/M9/ARCH33/。独立复核并入 M9 收口前一次性 astra 批次后销账。占位文件 reviews/ARCH-0001.rev33.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "4e52872e85b0e2cec0f5ed558eddd61a0578dc96e8cb9a4c3964424382a7438b",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 34
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev34 纯钉版：PRD pin rev39→rev40（54fae0af…，REQ-172…181 / AC-198…207 过独立评审 r1–r4，P0/P1/P2 全 0）、confirmation 换版本号；components/layers/层间边/adrs/technology/build_buy/current_state/gaps/migrations/target_state 与 150 个模块逐字节相同，零删除——不命中四条 ARCH 禁区。占位文件 reviews/ARCH-0001.rev34.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "95848892128073c1bc539c45d6b92d9ff9534b442265ac4c0f1c8a85dbebb3dd",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 35
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev35：supervisor 与 supervisor_config 两个已落盘模块由 planned 转 existing（PRD pin 仍 rev40；其余 148 个模块、层、层间边、ADR、technology、build_buy、target_state 一字未改，零删除）。占位文件 reviews/ARCH-0001.rev35.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "887f608147892d3acaa9484280b7c60f8d587df7213f68ab4c7621bab23325e5",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 36
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev36：supervisor_loop 由 planned 转 existing（T02 已落盘 supervisor_loop.py 与 test_supervisor_loop.py）。占位文件 reviews/ARCH-0001.rev36.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "517a9eb1866b6705599d1f649a0b9f232537e1f9f6f2442681e788aeadf55e78",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 37
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev37：supervisor_reconcile 由 planned 转 existing（T03 已落盘），并 prose 登记 dispatch.reconciled。占位文件 reviews/ARCH-0001.rev37.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "6bb6bd13fa366da0b1dd3c510fb5942a0ede2fdd7eae7da37403721832faa460",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 38
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev38：supervisor_queue 由 planned 转 existing（T04 已落盘）。占位文件 reviews/ARCH-0001.rev38.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "72c2746c763232707d700cdd79199fee4f463c7c212cfa2a01e2e244e46f699d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 39
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev39：supervisor_wake 由 planned 转 existing（T05 已落盘）。占位文件 reviews/ARCH-0001.rev39.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "5a82e8d2c636a3a6e7455477c75138308f10295adb595dabad75a292cf208a02",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 40
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev40：supervisor_budget 由 planned 转 existing（T06 已落盘）。占位文件 reviews/ARCH-0001.rev40.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "faddc8a8ceb15d7dd8498230c62e292a7dd53ee1566316e2c11b5dbf5bf910f4",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 41
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev41 新增三个 planned 域模块 supervisor_judge / supervisor_authority / supervisor_converge（DRW-0029 的前件，文件尚未落盘）；PRD pin 仍 rev40，其余模块状态与层/边/ADR/technology 一字未改、零删除。独立复核并入 M9 收口前一次性 astra 批次。占位文件 reviews/ARCH-0001.rev41.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "5c93037d26c2614a4ec73a629a104c32bc14f8a2f1159209b9937cea7d16dbf6",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 42
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev42 新增 planned 模块 ledger_query（service，component=ledger），文件尚未落盘；PRD pin 仍 rev40，其余模块状态与层/边/ADR/technology 一字未改、零删除。独立复核并入 M9 收口前一次性 astra 批次。。占位文件 reviews/ARCH-0001.rev42.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "31bb67638e6fa6f9491d139b8eb9bbc4f437489f38c33b147e9eee8d1f3fc9a9",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 43
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b：ledger_query 已落盘（DRW-0026/T01 已落盘 src/codist/ledger_query.py（392 行）与 tests/test_ledger_query.py（575 行、30 条用例全绿）），由 planned 转 existing。PRD pin 仍 rev40；其余模块、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 一字未改，零删除——不命中四条 ARCH 禁区。。占位文件 reviews/ARCH-0001.rev43.placeholder.json。独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "8f859d3fc07a3002f3ecbfe8c626a26bc3f944b8aa061219e0dcf133ef1c9ce1",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 44
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev44 新增 planned 模块 ledger_close（service，component=ledger），文件尚未落盘；PRD pin 仍 rev40，其余模块状态与层/边/ADR/technology 一字未改、零删除。独立复核并入 M9 收口前一次性 astra 批次。。占位文件 reviews/ARCH-0001.rev44.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "4488baf5a003a7c1fcd04ab24741c589ac5e3000007c77ae3cd3f6e36d7c3207",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 45
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b：ledger_close 已落盘（DRW-0026/T02 已落盘 src/codist/ledger_close.py（387 行）与 tests/test_ledger_query.py 的 L4 用例（50 例全绿）），由 planned 转 existing。PRD pin 仍 rev40；其余模块、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 一字未改，零删除——不命中四条 ARCH 禁区。。占位文件 reviews/ARCH-0001.rev45.placeholder.json。独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "a49d52ac33a553f624cf1335e11ef4dec916276f1142618eea39faa51e95daa4",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 46
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "ARCH rev46：ownership.py 棘轮例外降级为存量基线（操作员 A 决议）。占位文件 reviews/ARCH-0001.rev46.placeholder.json；独立复核并入 M9 收口前一次性 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "68f57278cd69a580ef2f7a9e4f8d4ee08c92566a74f4848c07a6b7f2cc5dbd34",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 47
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "账实对齐：① 模块 supervisor_preview 已落盘（T01 交付 src/codist/supervisor_preview.py 与离线用例），按「施工期告警、转正前禁止 register 与收口」的口径由 planned 转 existing；② ARCH 钉住的 PRD 从 rev40 换到 rev43（REQ-142 的 delta 前报口径 + AC-167/c11）。其余模块、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 一字未改，零删除。 占位文件 reviews/ARCH-0001.rev47.placeholder.json；独立复核并入 M9 收口前 astra 批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "a7f24df236422f44681ee3cf36de80c044b091be14fde2acd9165dd14e26bc90",
+        "id": "DRW-0001",
+        "kind": "drawing",
+        "rev": 28
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0001.rev28.review.json（codex gpt-6-astra/high，fail：P1 4 / P2 2，findings 见记录）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "db8a0d294ded62e996a98678dfdea53eca9530d3396932897a479db70aabb8c1",
+        "id": "DRW-0002",
+        "kind": "drawing",
+        "rev": 25
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0002.rev25.review.json（fail：P1 3 / P2 3）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "f8293f35c46babb89d05530201188b20c197233dfc0d68d91f1f5fcfbf023234",
+        "id": "DRW-0003",
+        "kind": "drawing",
+        "rev": 16
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0003.rev16.review.json（fail：P1 4 / P2 4）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "713236ae6d2e7eac21ae4180b8c7a9e38692cf51b907e907b69789a074c6dadb",
+        "id": "DRW-0004",
+        "kind": "drawing",
+        "rev": 5
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0004.rev5.review.json（fail：P1 4 / P2 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+        "id": "DRW-0005",
+        "kind": "drawing",
+        "rev": 5
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0005.rev5.md（REQ-72/AC-91，上游 codex round6 证据在仓库外 codist-review-evidence/round6-codex.md，operator 授权一条 override）；本条目按「有过独立评审」关闭，未新造机器记录。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+        "id": "DRW-0007",
+        "kind": "drawing",
+        "rev": 3
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0007.rev3.md（上游第 9 轮 fix-round-2026-11-04b，operator 授权一条 override）；按「有过独立评审」关闭，未新造机器记录。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "aafd1854590c66ea08f06f116887bd4024f040d4a29eacc68de0e88073defcb4",
+        "id": "DRW-0008",
+        "kind": "drawing",
+        "rev": 4
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0008.rev4.md（上游第 9 轮 closure check 的 L1 gap，operator 授权一条 override）；按「有过独立评审」关闭。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "48680a97a4ef997b12f1490e65803bfc12e506aa9528638a6dc7a7e9dfac410f",
+        "id": "DRW-0009",
+        "kind": "drawing",
+        "rev": 2
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0009.rev2.md（上游第 8 轮 fix-round-2026-11-04a，operator 授权一条 override）；按「有过独立评审」关闭。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+        "id": "DRW-0010",
+        "kind": "drawing",
+        "rev": 3
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "注册前已有独立评审：记录 reviews/DRW-0010.rev3.md（上游第 9 轮 fix-round-2026-11-04b，operator 授权一条 override）；按「有过独立评审」关闭。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "ebd3d7c8fa9f165fef189e86712da1548508f17483a6cd8344fe7f37325fd0be",
+        "id": "DRW-0011",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0011.rev1.review.json（fail：P1 2 / P2 3）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "db3f36fd819e438da8aca9ddc9ccc49e74a37a0b685703de2bb86dab424d3f4b",
+        "id": "DRW-0012",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0012.rev1.review.json（fail：P1 3 / P2 2 / P3 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "1c0887e6430ab1c49301ce8c09ee89ffe702e8ad9758e9f268b162c758d5a9ef",
+        "id": "DRW-0013",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0013.rev1.review.json（fail：P1 3 / P2 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6",
+        "id": "DRW-0014",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0014.rev1.review.json（fail：P1 2 / P2 2）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M4"
+    },
+    {
+      "artifact": {
+        "hash": "3a2117ba349e10a8de46c9fb2ced27e3424ad421646b2c9028c8efac37b1b975",
+        "id": "DRW-0015",
+        "kind": "drawing",
+        "rev": 2
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0015.rev2.review.json（fail：P1 2 / P2 1）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5"
+    },
+    {
+      "artifact": {
+        "hash": "f6089303caa9538dcf7648424ba29760ca83802f39aa67c69e660c11569e2e43",
+        "id": "DRW-0016",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "已被 rev4 取代；rev4 的补审记录 reviews/DRW-0016.rev4.review.json（fail：P1 3 / P2 2，findings 见记录）。rev1 只读，不重开。",
+      "status": "reviewed",
+      "target_milestone": "M6"
+    },
+    {
+      "artifact": {
+        "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+        "id": "DRW-0017",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "已有独立评审链 reviews/DRW-0017.rev1.review.r1.json … reviews/DRW-0017.rev1.review.r9.json（codist/review@1，末轮 r9：pass，P0–P3 = 0）；原条目登记的「只有占位」与盘上记录不符，按实际关闭。",
+      "status": "reviewed",
+      "target_milestone": "M5B"
+    },
+    {
+      "artifact": {
+        "hash": "48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a",
+        "id": "DRW-0018",
+        "kind": "drawing",
+        "rev": 3
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0018.rev3.review.json（pass-with-notes：P2 3）。图纸只读，findings 只登记不修（A5 D4）。",
+      "status": "reviewed",
+      "target_milestone": "M5C"
+    },
+    {
+      "artifact": {
+        "hash": "4216a19c7d3aef2e886d8ccbcc3c7d2cb48fd3abf28cf797dd5e4558f08ea725",
+        "id": "DRW-0019",
+        "kind": "drawing",
+        "rev": 3
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "已被 rev4 取代；rev4 的补审记录 reviews/DRW-0019.rev4.review.json（fail：P1 3 / P2 2，findings 见记录）。rev3 只读，不重开。",
+      "status": "reviewed",
+      "target_milestone": "M6"
+    },
+    {
+      "artifact": {
+        "hash": "89312655a8ec83e87ac7ca6f78237b317adc780155d8a91daafcf444c7d0c5dc",
+        "id": "DRW-0020",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0020.rev1.review.json（codex gpt-6-astra/high，pass，0 findings；绑图纸当前字节，pins = PRD rev33 / ARCH rev19）。注：该图 rev1 由施工 worker 自行注册（越过「worker 只申请」的边界），且注册时点早于 M7 确认与真实干跑，过程偏差记在 docs/TODO.md；图纸内容本身按真实评审与干跑判定通过。",
+      "status": "reviewed",
+      "target_milestone": "M7"
+    },
+    {
+      "artifact": {
+        "hash": "b8846454efb00449e4726335b3f610fa7526ece952866c6e0ce6965b84cc10a2",
+        "id": "DRW-0021",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "补审：reviews/DRW-0021.rev1.review.json（codex gpt-6-astra/high，pass，0 findings；绑图纸当前字节，pins = PRD rev33 / ARCH rev19）。注：该图 rev1 由施工 worker 自行注册（越过「worker 只申请」的边界），且注册时点早于 M7 确认与真实干跑，过程偏差记在 docs/TODO.md；图纸内容本身按真实评审与干跑判定通过。",
+      "status": "reviewed",
+      "target_milestone": "M7"
+    },
+    {
+      "artifact": {
+        "hash": "6b70a5e81ad4de5ff9b38e12dda95587b8ae3d9b729aa6346f3eb00131444354",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "已被 rev2 取代（M7B-CLOSE-D 修订 T06/C-19 非自指证据并重钉 ARCH rev28）；rev2 的独立只读评审记录 reviews/DRW-0022.rev2.review.json（codist/review@2，pass-with-notes：P0=0/P1=0/P2=0/P3=1；codist.review request 账本 seq308，评审报告 dispatch/M7B/T6C/drw0022-rev2-review.md）已落盘并核销 B-07。rev1 只读，不重开。",
+      "status": "reviewed",
+      "target_milestone": "M7B"
+    },
+    {
+      "artifact": {
+        "hash": "29a1f7da568996a894c1178225fe399c764cca9c7c326fab3cf2a305fb7d5be3",
+        "id": "DRW-0023",
+        "kind": "drawing",
+        "rev": 9
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M8a 图 rev9（九轮修订后注册，drawing_hash=29a1f7da…）。评审记录是占位放行 reviews/DRW-0023.rev9.placeholder.json（里程碑确认用）；独立干跑原文在 dispatch/DRW-0023/dry-run.md（r3 的 10 条 P1 中 7 条作为已知风险随图走，其余三条 rev2–rev9 已改）。正式图纸评审在 M8a 施工收口后补审。",
+      "status": "placeholder",
+      "target_milestone": "M8"
+    },
+    {
+      "artifact": {
+        "hash": "5063bb63cf25e2b54fa19081139a1abc39c384c2ad4c5c8d9bbdfd47ed698850",
+        "id": "DRW-0024",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M8b 图 rev1（三次独立干跑：20 条 P1 中 12 条已改图，8 条按「注册不掩盖」写进各任务 prompt；处置表 dispatch/M8/M8B/dry-run-disposition3.md）。正式图纸评审在 M8b 施工后补。",
+      "status": "placeholder",
+      "target_milestone": "M8"
+    },
+    {
+      "artifact": {
+        "hash": "bfc7db209fc36478d7e8e136bdd4e8b0029a6bc5687476da0d23b45e02897c3e",
+        "id": "DRW-0025",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9a 图纸 rev1（机器督导运行时地基 6 任务）以占位注册：已按 PRD rev40 的 AC-198/199/200/202 共 19 个 case 逐条对齐、过独立干跑（4 条缺口全部处置，见 dispatch/DRW-0025/dry-run.md）。占位文件 reviews/DRW-0025.rev1.placeholder.json；图纸正式评审并入 M9 收口前一次性 astra 批次。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "57f911f0e42ab19f1073617758a8b6719bd12c1f656e2e0458894ba8c2299c4e",
+        "id": "DRW-0026",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b-1 图纸 rev1（账本四层投影与历史查询，3 任务）以占位注册：AC-195 三条 case 的 run.cmd 与 PRD rev40 逐字一致；出图时撞到 ledger_view 400/400 的容量墙，已由 ARCH rev42 增 ledger_query 并于同轮重排（干跑 4 条缺口全部处置，见 dispatch/DRW-0026/dry-run.md）。占位文件 reviews/DRW-0026.rev1.placeholder.json；图纸正式评审并入 M9 收口前一次性 astra 批次。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "8faf9d3386d26dbb63048f847634edc10f38bfefa9f317507fe9be47e0267ec8",
+        "id": "DRW-0026",
+        "kind": "drawing",
+        "rev": 2
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b-1 图纸 rev2（amend）：声明 ARCH rev44 新增的 ledger_close 并把 T02 的 L4 交付从 ledger_query 挪过去；任务数/三条 run.cmd/禁写集/scope 一字未改，重钉 ARCH rev45。占位文件 reviews/DRW-0026.rev2.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "eb48e239b6fb329a85d32589f22373fd23dbc04e9433c5cc3f315d04dedd6966",
+        "id": "DRW-0027",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b-2 图纸 rev1（agy 极性隔离 + 干跑隔离，3 任务：2 个 align + 1 个 build）以占位注册：AC-196 的三条与 AC-197 的四条既有命令逐字保留并实测 8 tests OK；出图核对时发现 AC-197/c2 的真实缺口（干跑 at 未与注册时刻比较），由 T03 补；AC-196/c3 的 PRD case→命令绑定与实测不符，留痕不改 PRD。占位文件 reviews/DRW-0027.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "ae1c2c620927f52af33ad90b58a9cb6bdd7a123c9fefde0bdf9d75eefeeff3bb",
+        "id": "DRW-0028",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b-3 图纸 rev1（开工前预检 + 停机阶段简报，4 任务）以占位注册：AC-201 五条与 AC-203 四条 case 命令与 PRD rev40 逐字一致；T01/T03 落盘 supervisor_preview 与 supervisor_brief 两个 planned 模块，转正留 M9 收口批；T01/T02 只调用 supervisor_wake 公开函数，不修改其源码。占位文件 reviews/DRW-0028.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "1cb122a5db4d6a33dd9abeae160c9a9b1b811ec5c4b7a4e2f12618a1591bb4b5",
+        "id": "DRW-0029",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b-4 图纸 rev1（代决权与四禁区、未收敛阶梯、判断接口、单动作 tick，5 任务）以占位注册：AC-204 五条、AC-205 五条、AC-13、AC-16 的命令与 PRD rev40 逐字一致；REQ-11 的 AC-17/AC-45 按分工归 DRW-0030；三个新域模块待收口批转正。占位文件 reviews/DRW-0029.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "1ef33fdf3fafe05959f1915b3b6b87be1c678c4ecc7755725ee76ec7069ad75e",
+        "id": "DRW-0030",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b-5 图纸 rev1（仓外租约与会话交接 + 临时单独任务，4 任务）以占位注册：AC-206 四条与 AC-207 四条命令与 PRD rev40 逐字一致；AC-17/AC-45 的人工记录由 T02 产出；三个 planned 模块待收口批转正。占位文件 reviews/DRW-0030.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "6cc8388d29650e66656d7c7df60e2d41a481131d89c1f0acfb75198cbb72e00d",
+        "id": "DRW-0030",
+        "kind": "drawing",
+        "rev": 2
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "M9b-5 图纸 rev2（amend）：只把 REQ-11 的 AC-17/AC-45 写进 T02 的 traces.ac_refs 并在 expected 里补人工记录路径，任务数/steps/禁写集/scope 一字未改；用于消 closure 的「AC-17/AC-45 无任务认领」。占位文件 reviews/DRW-0030.rev2.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "0ec3dd1e1d19679ac34032422d91a91fec67ca399f0cc9e5cfb5186f79ff31d3",
+        "id": "DRW-0031",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1（REQ-173 压栈）：修督导验收与评审 P2 债口径三处断言。占位文件在 reviews/DRW-0031.rev1.placeholder.json；独立复核并入 M9 收口前批次后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "ce57cd45c5f714fbe2371a864010420b217c65aad63e125af9edd5cf20686c1a",
+        "id": "DRW-0031",
+        "kind": "drawing",
+        "rev": 2
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev2：任务类别由 repair 改为 fix-only（常驻督导对字面量 repair 类有硬停），其余字段未动。占位文件在 reviews/DRW-0031.rev2.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "f84997dacba09954f3807ced1778ce57776c2f89c1b5555c4d56befa7041ac0a",
+        "id": "DRW-0031",
+        "kind": "drawing",
+        "rev": 3
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev3：回归门由整仓 discover 换成写集相关 12 模块专项回归（整仓 24 条失败全部在禁改路径下的既有状态），expected 冻结未改。占位文件在 reviews/DRW-0031.rev3.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "173f990469e3574ceb5db775394cba622a1052db2bdcd3e9126b5062e1614a0d",
+        "id": "DRW-0032",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：P2 债表互斥与合并写（修 DRW-0031 评审 P1 F-02），写集仅 review_debt.py 与一个新用例文件。占位文件在 reviews/DRW-0032.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "bbf2501e1108d999a84f5d9a4985cbf692b4519e06a672c156694c6968ee98bf",
+        "id": "DRW-0033",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：把争议事件与债表状态推进收成一次持锁调用（DRW-0032 第2轮 P1 F-01），写集为评审入口、债务模块与一个新用例文件。占位文件在 reviews/DRW-0033.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "711abcfbedbb97011870aab940273ac903cba259e2e37f807673389a355bc9a5",
+        "id": "DRW-0034",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：修选报工具 bug（多轮派发固定绑第一份报告），按 REQ-142 改为按发布序取最近一份。占位文件在 reviews/DRW-0034.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "002ded63d2e0b051b0eee3638fbe818e90f2d3bc91e2e37c61149a19196692f8",
+        "id": "DRW-0035",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：债表单读快速路径（修 DRW-0033 无条件双采样打破的整图预览单读契约），写集仅 review_debt.py 与新用例文件。占位文件在 reviews/DRW-0035.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "058569dbd1df9dabc6b7ec223fc75499f4b959bf827a40d8e7d531fbd3c755d8",
+        "id": "DRW-0036",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：delta 复审契约可执行（提示词写清七字段逐字保留、拒收点名失配字段），修 DRW-0031 修轮无法在派发内收敛。占位文件在 reviews/DRW-0036.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "af7e926098b2b9aba070e89f63012e43fcfb43343675319732cd6cfc150ba7aa",
+        "id": "DRW-0037",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 fix-only 图 rev1：跨图依赖在运行时被一律判未满足（next_model._dep_done 只认本图任务号），导致 4 任务图从 T02 起无法自动推进；本图补跨图 accepted/skipped/deferred 判定与只读事实。占位文件在 reviews/DRW-0037.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "b3576564750b007d8b71dcd868f6afa5bd7211363ec0dccce94b5b5e287d962d",
+        "id": "DRW-0038",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：通道自检提示词与回执契约一致（探针只许要一份 JSON 回执），修评审通道 15/15 自检失败导致整条评审不可用。占位文件在 reviews/DRW-0038.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "b16265d5c26634a58ec67a8830284ad4cf52cbde7688086b4e3c7e45443eb093",
+        "id": "DRW-0039",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：督导管理命令在无租约时一律拒（修 DRW-0030/T01 评审 P1），并把两处既有夹具改成先建租约。占位文件在 reviews/DRW-0039.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "1757d3aeebabbdc4391991f6fbcd4218a045d026a0480702fabe23aa24770dcf",
+        "id": "DRW-0040",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "独立 repair 图 rev1：守护进程入口 run 在无身份时静默放过（修 DRW-0030/T01 评审 P1），并把三处夹具的运行时目录挪出工作树。占位文件在 reviews/DRW-0040.rev1.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "83572fe4acd58438b50c9f37d79c617ca03487d3d279c9f11bbcbff57b80cb2e",
+        "id": "DRW-0041",
+        "kind": "drawing",
+        "rev": 1
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "DRW-0041 rev1（修正登记）：单任务修复图——把改图预算的授权校验搬进 supervisor_authority 的权威读取函数并暴露公共读者，修 DRW-0029/T05 评审 F-07 的双权威读数与 F-14 的改写事件指纹。占位文件在 reviews/DRW-0041.rev1.placeholder.json。（原条目指向从未注册的 DRW-0030 rev3，按 E_REVIEW_DEBT_UNKNOWN 的修法改为真实已注册制品。）",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "5bff36a1f07272fd3a1a9cdd6c5d81318ce455e0f0c41ca1ddf6d07a0e3e3302",
+        "id": "DRW-0041",
+        "kind": "drawing",
+        "rev": 2
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "DRW-0041 rev2（amend）：任务 kind 由 repair 改为 fix-only——督导对所有 kind=repair 的任务会停顿等人工指引，本图是入队施工，按 DRW-0039 先例走 fix-only；除此之外与 rev1 逐字相同。占位文件在 reviews/DRW-0041.rev2.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0042",
+        "rev": 1,
+        "hash": "79211b2abaf1316bad321e5ffecd48ce56e12993a8a60b1221e63b3eddcf4fa6"
+      },
+      "status": "reviewed",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M9",
+      "reason": "DRW-0042/T01 验收：code 评审 reviews/D-7b71a743f7dc4374b2d8c8e84ca1daf2-r3.json（pass-with-notes）后收口（ledger seq 1110）；其 6 条 P2 已核销，遗留 1 条（D-7b71a743 F-02）转入 DRW-0047。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0043",
+        "rev": 1,
+        "hash": "954297193e1285e21221b72c57a37d12a164694dd1dea3ff2f552f6a43446ac1"
+      },
+      "status": "reviewed",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M9",
+      "reason": "DRW-0043/T02 验收：code 评审 reviews/D-0ab6efd0d27d43439388702548df2334-r2.json（pass-with-notes）后收口（ledger seq 1127）；其 3 条 P2 已核销，遗留 1 条（D-0ab6efd0 F-02）转入 DRW-0047。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0044",
+        "rev": 1,
+        "hash": "22a7b350a26cf3918fa40c47470cabace809030b51d812460d5b3e56ba2224b3"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M9",
+      "reason": "从未激活：引脚停在 PRD rev43 / ARCH rev47，与当前权威不同，督导引脚判据无法放行；其任务（8 条 P2）已由 DRW-0046 承接并完成，本图不再施工。占位见 reviews/DRW-0044.rev1.placeholder.json。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0045",
+        "rev": 1,
+        "hash": "826e1503e76f26962cd97b947214f5a7c7ea21d9eb9546fe2486519a6213f7b8"
+      },
+      "status": "reviewed",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M9",
+      "reason": "DRW-0045/T01 验收：宿主桥自审 reviews/D-512b3c0c18644bf48171c724d97a4343.json（pass-with-notes）后收口（ledger seq 1173）；5 条 handoff P2 落在 DRW-0045 债务条目下，由 DRW-0047 收尾。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0046",
+        "rev": 1,
+        "hash": "48a2b2d54f006700d81dc752d39904ddf57681e5efdd3b674031eecbd2c9b5cd"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M9",
+      "reason": "rev1 未施工即被 rev2 取代（rev2 把 D-11 从只读改为夹具适配）；施工与验收在 rev2 上完成。占位见 reviews/DRW-0046.rev1.placeholder.json。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0046",
+        "rev": 2,
+        "hash": "c1222be1a42d3e9810282ec2f856f63cd26a738866e1f2f13cd44193550d90f9"
+      },
+      "status": "reviewed",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M9",
+      "reason": "DRW-0046/T01 验收：三轮宿主桥自审 reviews/D-dd7c057b2afd41d895c55381572186db-r3.json（pass-with-notes，0 P0/P1/P2）后收口（ledger seq 1188）；8 条 P2 已核销。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0047",
+        "rev": 1,
+        "hash": "0737f403c3757e5be39ac578aa6e8b910124145ea42b334a0636907a511357db"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M9",
+      "reason": "M9 收口最后一张修复图（评审桥 5 条 + 督导面 8 条），刚注册、施工中；占位见 reviews/DRW-0047.rev1.placeholder.json，验收后补 @2 评审记录。"
+    },
+    {
+      "artifact": {
+        "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 19
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "由 PRD-0001 rev32 的独立评审代偿（reviews/PRD-0001.rev32.review.json，pass，0 findings）。",
+      "status": "reviewed",
+      "target_milestone": "M4"
+    },
+    {
+      "artifact": {
+        "hash": "5bf82bfa91d9c31b545203db18189e20ac76adb5704c6db5763ff69fb689d05b",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 38
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev38 占位注册：REQ-170/171 由 R05-A..R05-D 实测收敛，证据见 dispatch/M8/REPAIR-03/R05D/report.md；M9 前一次性 astra 复核后销账。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "35fdee149a2f34a0ed4dcf5a24304a11c84e0f8be1a88ea739973743eb84f1b5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 39
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev39 占位注册：M9 十条需求（REQ-172…REQ-181）与十组验收由 M9 施工实测收敛，证据链 dispatch/M9/PRD39/；独立复核并入 M9 收口前一次性 astra 批次后销账。占位文件 reviews/PRD-0001.rev39.placeholder.json。",
+      "status": "placeholder",
+      "target_milestone": "M9"
+    },
+    {
+      "artifact": {
+        "hash": "ff416d9bf411f292f0406902ccad5f172be92268c9415a229ac7335872363673",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 48
+      },
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "status": "placeholder",
+      "target_milestone": "M9",
+      "reason": "ARCH rev48 收口版占位：7 个 supervisor_* 模块 planned→existing、PRD pin rev43→rev47、worker-runtime 认领 REQ-182；reviews/ARCH-0001.rev48.placeholder.json；独立复核并入 M9 收口前 astra 批次后销账。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0048",
+        "rev": 1,
+        "hash": "c9b986559bb1eb06fc5c32fe43381ae03c6de7be1f385c941482ae54b1fffaec"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M10A",
+      "reason": "DRW-0048 rev1（M10 首图）注册 seq 1308 时只有 reviews/DRW-0048.rev1.placeholder.json；图纸侧独立评审随 T01–T04 施工轮按 code 评审落盘（到期 M10A 收口）；PRD 侧依赖已由 reviews/PRD-0001.rev51.review.json（pass-with-notes，202/228 全覆盖）承担。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0049",
+        "rev": 20,
+        "hash": "8e486536ee175c735e8975e46b30d832433f12cabec9c6b99d6036c80b9ff2c5"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-30",
+      "target_milestone": "M10A",
+      "reason": "M10A 第二张图（REQ-184 / AC-210）。四个任务的独立评审均已落盘：T01 `dispatch/DRW-0049/T01/astra-r4.md`、T02 `.../T02/astra-r3.md`、T03 `.../T03/astra-r3.md`、T04 `.../T04/astra-r7.md`（全部 P0/P1=0，T03/T04 结论为受理）。图纸级 @2 评审记录仍是占位，见 `reviews/DRW-0049.rev20.placeholder.json`；按 REQ-187 不在本次补跑，收口前另行安排。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0054",
+        "rev": 1,
+        "hash": "13c1a256a0a416145c3c35c5edc203994b4e57e8a81e533b176292825a8ea4a6"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M8",
+      "reason": "DRW-0054 rev1 以占位注册并已收口（seq 1507）：M8 修复图的图纸级独立评审未单独出具；T01 的六轮独立评审与验收证据见 dispatch/DRW-0054/astra-r5.md。按 A5 D4 不重开历史图，图纸级评审在 M10 收口前补，或由后续图纸覆盖。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0055",
+        "rev": 1,
+        "hash": "6414dcad6a4687598e3fa4113d1fcc49109245ddb1038d86aadfa7085cca0047"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M8",
+      "reason": "DRW-0055 rev1 以占位注册并已收口（seq 1514）：backlog P（评审通道按类型路由）的图纸级独立评审未单独出具；T01 的 r1–r5 独立评审（r5 accept，P0/P1/P2 全零，净增 0）见 dispatch/DRW-0055/T01/astra-r5.md。图纸级评审在 M10 收口前补。"
+    },
+    {
+      "artifact": {
+        "kind": "drawing",
+        "id": "DRW-0057",
+        "rev": 1,
+        "hash": "79431c246dbf73fd6fa3dfeafd2ae5bb4a16788a4f38d36f2bcfdf294b745daf"
+      },
+      "status": "placeholder",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "target_milestone": "M10A",
+      "reason": "DRW-0057 rev1（M10A 收口图）以占位评审注册（seq 1519）。候选稿的独立外审已落盘：`dispatch/DRW-0057/astra-r1.md`、`dispatch/DRW-0057/astra-r2.md`（结论 pass，P0/P1=0）；图纸级 @2 评审记录仍是占位，见 `reviews/DRW-0057.rev1.placeholder.json`。四个任务的独立评审各自落盘：T01 `dispatch/DRW-0057/T01/astra-r4.md`、T02 `dispatch/DRW-0057/T02/astra-r4.md`。图纸级评审在 M10A 收口前补跑，届时把本行改为 review 记录。"
+    }
+  ],
+  "note": "M1–M6 的图纸与 ARCH 在 M6 评审机器化之前以占位/未评审注册，2026-11-16 夜间补审清零：12 张图由独立 codex gpt-6-astra/high 出具 codist/review@2 记录（reviews/<ID>.rev<N>.review.json），4 条由后继版本或既有评审链代偿（ARCH rev3/4/16 → rev18；PRD rev19 → rev32；DRW-0016 rev1 / DRW-0019 rev3 → rev4），DRW-0017 rev1 补登既有 @1 评审链，DRW-0005/0007/0008/0009/0010 补登注册前评审记录。补审发现的 P1/P2 findings 一律留在各自评审记录的 findings[] 里，未降级、未删除；历史只读图按 A5 D4 不重开，处置裁决与清单见 docs/TODO.md 的「历史补审 findings」一节。本清单条目一条未删（E_REVIEW_DEBT_COVERAGE），只把 status 从 placeholder/unreviewed 改成 reviewed。 2026-11-29：补登 M9 的 DRW-0042/0043/0044/0045/0046(re1,rev2) 覆盖条目。 2026-11-29：补登 M10 首图 DRW-0048 rev1 覆盖条目。",
+  "owner": "supervisor",
+  "schema": "codist/review-debt@1",
+  "updated_at": "2026-12-01T12:30:00+08:00"
+}

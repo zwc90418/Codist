@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_review_placeholder.PrdRegisterGateTest.test_prd_register_refuses_stale_review
+test_prd_register_refuses_stale_review (tests.test_review_placeholder.PrdRegisterGateTest.test_prd_register_refuses_stale_review) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.026s
+
+OK
+[asserted actual] E_REVIEW_RECORD_STALE
+[exit 0]

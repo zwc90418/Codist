@@ -1,0 +1,717 @@
+"""Offline acceptance tests for DRW-0028/T03 (REQ-177 / AC-203 c1, c2, c3 and W-05)."""
+
+from __future__ import annotations
+
+import importlib
+import io
+import json
+import os
+import re
+import threading
+import time
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+from codist import (
+    channel_adapter,
+    clock,
+    code_bundle,
+    drawing_registry,
+    review,
+    supervisor,
+    supervisor_loop,
+    supervisor_queue,
+    worker_notifier,
+)
+from codist.canonical import sha256_hex
+from codist.drawing_schema import drawing_hash
+from tests import test_worker_entry as worker_fixtures
+from tests.review_fakes import FakeAdapter, baseline_answer, configure_readonly, confirm_discipline
+from tests.support import assert_no_live_dsh
+from tests.test_code_bundle import _BundleFixture
+from tests.test_worker_contract import REUSE_CONFIG, _call
+
+SHANGHAI = timezone(timedelta(hours=8))
+FIXED_NOW = datetime(2026, 11, 26, 10, 0, 0, tzinfo=SHANGHAI)
+DRAWING_ID = "DRW-0001"
+TARGET = f"{DRAWING_ID}/T01"
+BRIEFS_REL = Path("dispatch") / "briefs"
+
+
+def _run_supervisor(*argv: str) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = supervisor.main(list(argv))
+    return code, out.getvalue(), err.getvalue()
+
+
+def _list_briefs(root: Path) -> list[Path]:
+    briefs_dir = root / BRIEFS_REL
+    if not briefs_dir.exists():
+        return []
+    return sorted(p for p in briefs_dir.iterdir() if p.is_file())
+
+
+class Brief(unittest.TestCase):
+    def setUp(self) -> None:
+        assert_no_live_dsh()
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+        self.enterContext(patch.dict(os.environ, {"DSH_SESSION_ID": "", "DSH_WEB_URL": "", "DSH_HOME": ""}))
+
+    def _new_fixture(self) -> worker_fixtures.WorkerEntry:
+        fx = worker_fixtures.WorkerEntry()
+        self.addCleanup(fx.doCleanups)
+        fx.setUp()
+        return fx
+
+    def _seed_drawing(
+        self,
+        fx: worker_fixtures.WorkerEntry,
+        *,
+        drawing_id: str = DRAWING_ID,
+        req_refs: list[str] | None = None,
+        ac_refs: list[str] | None = None,
+        activate: bool = True,
+        close: bool = False,
+        accept_t01: bool = False,
+    ) -> tuple[dict, str]:
+        if not any(e["type"] == "prd.registered" for e in fx.ledger.verified_events()):
+            fx.register_prd()
+            fx.register_arch()
+            fx.confirm_plan()
+        reqs = req_refs or ["REQ-01"]
+        acs = ac_refs or ["AC-01"]
+        step = {
+            "n": 1,
+            "do": "verify offline task",
+            "intent": "green",
+            "expect": "exit 0",
+            "run": {"id": "C-01", "cmd": '{python} -c "print(42)"', "expect_exit": 0},
+        }
+        block = {
+            "schema": "codist/drawing@7",
+            "drawing_id": drawing_id,
+            "revision": 1,
+            "title": f"Brief fixture {drawing_id}",
+            "prd": fx.prd_pin,
+            "milestone": "M8",
+            "confirmation": {"by": "supervisor", "at": worker_fixtures.AT},
+            "scope": {"req_refs": reqs, "ac_refs": acs},
+            "forbidden": [
+                "arch/**",
+                "dispatch/**/dry-run.md",
+                "dispatch/briefs/**",
+                "docs/plan.milestones.json",
+                "drawings/**",
+                "ledger/**",
+                "prd/**",
+                "reqdiscuss/**",
+                "reviews/**",
+                "reviews/**/*.placeholder.json",
+                "src/codist/supervisor_wake.py",
+            ],
+            "architecture": {
+                "arch": {"arch_id": "ARCH-0001", "revision": 1, "hash": fx.arch_pin["hash"]},
+                "modules": [{"id": "thing", "path_prefix": "src/thing.py", "layer": "cli", "responsibility": "SCOPE"}],
+                "forbidden_edges": [],
+            },
+            "tasks": [
+                {
+                    "task_id": "T01",
+                    "title": "Brief task one",
+                    "kind": "build",
+                    "depends_on": [],
+                    "steps": [step],
+                    "done_when": {"evidence": ["C-01"], "fail": ["broken"]},
+                    "traces": {"req_refs": reqs, "ac_refs": acs},
+                    "declarations": {"created": [{"path": "src/thing.py"}], "authority_of": ["thing#one"]},
+                },
+            ],
+        }
+        fx.drawing = block
+        fx.document(f"drawings/{drawing_id}.md", "codist-drawing", block)
+        art = drawing_registry.write_artifact(fx.root, block)
+        dhash = drawing_hash(block)
+        drawing_registry.append_registry(
+            fx.root,
+            {
+                "drawing_id": drawing_id,
+                "revision": 1,
+                "drawing_hash": dhash,
+                "prd_hash": fx.prd_pin["hash"],
+                "at": worker_fixtures.AT,
+            },
+        )
+        fx.add(
+            "drawing.validated",
+            {
+                "drawing_id": drawing_id,
+                "revision": 1,
+                "prd": fx.prd_pin,
+                "drawing_hash": dhash,
+                "json_hash": sha256_hex(art.read_bytes()),
+                "milestone": "M8",
+                "task_ids": ["T01"],
+            },
+            "drawing",
+            drawing_id,
+            role="validator",
+        )
+        if activate or close:
+            fx.add("drawing.activated", {"drawing": {"id": drawing_id, "rev": 1}}, "drawing", drawing_id)
+            fx.add("task.activated", {"task_id": "T01", "drawing_id": drawing_id}, "task", f"{drawing_id}/T01")
+        if accept_t01 or close:
+            fx.add("task.completed", {"task_id": "T01", "drawing_id": drawing_id}, "task", f"{drawing_id}/T01")
+            fx.add("task.accepted", {"task_id": "T01", "drawing_id": drawing_id}, "task", f"{drawing_id}/T01")
+        if close:
+            fx.add(
+                "drawing.closed",
+                {
+                    "drawing_id": drawing_id,
+                    "revision": 1,
+                    "drawing_hash": dhash,
+                    "reason": "offline fake worker and reviewer finished",
+                    "capability_ref": "operator@fixture:close",
+                    "scope": [],
+                    "handover": [],
+                },
+                "drawing",
+                drawing_id,
+                role="validator",
+            )
+        return block, dhash
+
+    def _seed_decisions(self, fx: worker_fixtures.WorkerEntry) -> list[int]:
+        ev1 = fx.add(
+            "proposal.decided",
+            {"proposal_id": "P-01", "decision": "continue", "reason": "按既定图纸范围继续施工"},
+            "proposal",
+            "P-01",
+        )
+        ev2 = fx.add(
+            "finding.adjudicated",
+            {
+                "review_id": "code:D-old",
+                "fid": "F-01",
+                "verdict": "dismissed",
+                "reason": "核验证据充分驳回误报",
+                "report_sha256": "a" * 64,
+            },
+            "review",
+            "code:D-old",
+            role="reviewer",
+        )
+        return [ev1["seq"], ev2["seq"]]
+
+    def _assert_five_sections_and_limit(self, text: str, *, expected_seqs: list[int], expected_status_token: str) -> None:
+        lines = text.splitlines()
+        self.assertGreaterEqual(len(lines), 5, f"brief too short:\n{text}")
+        self.assertLessEqual(len(lines), 30, f"brief exceeded 30 lines ({len(lines)}):\n{text}")
+        # 1. Completed drawings & accepted tasks stats
+        self.assertRegex(text, r"完成|accepted")
+        # 2. Queue remaining progress
+        self.assertRegex(text, r"队列")
+        # 3. Delegated decisions/signatures with seq ascending & one-line reason
+        self.assertRegex(text, r"代裁决|代签")
+        positions = []
+        for seq in expected_seqs:
+            m = re.search(rf"\bseq={seq}\b", text)
+            self.assertIsNotNone(m, f"expected seq={seq} in brief:\n{text}")
+            positions.append(m.start())
+        self.assertEqual(positions, sorted(positions), f"decisions must be ordered by seq ascending:\n{text}")
+        # 4. Current runtime status
+        self.assertRegex(text, r"运行状态")
+        self.assertIn(expected_status_token, text, f"expected status token {expected_status_token!r} in brief:\n{text}")
+        # 5. Unique next step or A/B option
+        self.assertRegex(text, r"下一步")
+
+    def _write_supervisor_config(self, root: Path, **supervisor_cfg: object) -> None:
+        cfg_dir = root / ".codist"
+        cfg_dir.mkdir(parents=True, exist_ok=True)
+        cfg_path = cfg_dir / "agents.json"
+        existing = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
+        existing["supervisor"] = supervisor_cfg
+        cfg_path.write_text(json.dumps(existing, ensure_ascii=False), encoding="utf-8")
+
+    def _add_inflight_dispatch(self, fx: worker_fixtures.WorkerEntry, dispatch_id: str, run_id: str) -> None:
+        runner = {"channel": "agy", "provider": "p", "model": "m", "effort": "high", "run_id": run_id}
+        obj = {"kind": "dispatch", "id": dispatch_id}
+        actor = {"role": "supervisor", "id": "offline"}
+        fx.ledger.append(
+            "dispatch.requested",
+            actor,
+            obj,
+            {
+                "dispatch_id": dispatch_id,
+                "kind": "worker",
+                "target": TARGET,
+                "runner": runner,
+                "timeout_s": 60,
+                "prompt": {"path": f"run/workers/{run_id}/prompt.txt", "sha256": "b" * 64},
+                "fingerprint": "f" * 64,
+                "worker_type": "code",
+                "artifact_kind": "code",
+                "stage": "build",
+            },
+            at=worker_fixtures.AT,
+        )
+        fx.ledger.append(
+            "dispatch.started",
+            actor,
+            obj,
+            {
+                "dispatch_id": dispatch_id,
+                "prompt_sha256": "b" * 64,
+                "group_id": "g1",
+                "config_digest": "c" * 64,
+                "runner": runner,
+            },
+            at=worker_fixtures.AT,
+        )
+
+    def _end_dispatch(
+        self,
+        fx: worker_fixtures.WorkerEntry,
+        dispatch_id: str,
+        *,
+        outcome: str = "returned",
+        exit_code: int = 0,
+        blocked_code: str | None = None,
+    ) -> None:
+        fx.ledger.append(
+            "dispatch.ended",
+            {"role": "supervisor", "id": "offline"},
+            {"kind": "dispatch", "id": dispatch_id},
+            {
+                "dispatch_id": dispatch_id,
+                "outcome": outcome,
+                "exit_code": exit_code,
+                "error_class": None,
+                "excerpt": {"reason": blocked_code} if blocked_code else {},
+                "tier": 1,
+                "blocked_code": blocked_code,
+            },
+            at=worker_fixtures.AT,
+        )
+
+    def _configure_fake_review(self, fx: worker_fixtures.WorkerEntry) -> None:
+        confirm_discipline(fx.root)
+        for name in ("reviewers.json", "review-reuse.json"):
+            (fx.root / name).write_bytes((REUSE_CONFIG / name).read_bytes())
+        configure_readonly(fx.root)
+
+    def _publish_fake_worker(self, fx: worker_fixtures.WorkerEntry, now: datetime, group: dict, request: object) -> channel_adapter.ExecResult:
+        dispatch_id = next(
+            line.removeprefix("Dispatch ID: ")
+            for line in request.prompt.splitlines()
+            if line.startswith("Dispatch ID: ")
+        )
+        bundle = code_bundle.task_path(TARGET)
+        diff_path = f"dispatch/{TARGET}/task.diff"
+        fx.put("src/thing.py", "VALUE = 1\n")
+        fx.put(diff_path, "--- a/src/thing.py\n+++ b/src/thing.py\n@@ -1 +1 @@\n-VALUE = 0\n+VALUE = 1\n")
+        artifact = code_bundle.build_bundle(
+            fx.root,
+            DRAWING_ID,
+            "T01",
+            ["src/thing.py"],
+            ["src/thing.py"],
+            {"diff_path": diff_path, "arch_check": {"exit": 0}, "tests": {"exit": 0}},
+            now.isoformat(),
+        )
+        (fx.root / bundle).write_bytes(artifact.to_bytes())
+        (request.log_dir / "gate.out").write_bytes(b"42\n")
+        (request.log_dir / "gate-results.json").write_text(
+            json.dumps([{"cmd": '{python} -c "print(42)"', "exit_code": 0, "output": "gate.out"}]),
+            encoding="utf-8",
+        )
+        answer = baseline_answer()
+        answer["lenses"]["biz"]["coverage"][0].update(req="REQ-01", ac="AC-01")
+        transport = FakeAdapter(answer)
+        with (
+            patch.object(review, "_invoke_channel", return_value=(_BundleFixture.fake, [], 0)),
+            patch.object(channel_adapter, "execute", side_effect=transport.execute),
+        ):
+            code, output, error = _call(
+                [
+                    "run", "--type", "code", "--task", TARGET, "--root", str(fx.root),
+                    "--json", "--dispatch-id", dispatch_id, "--self-review-round", "1",
+                ]
+            )
+        self.assertEqual(code, 0, (output, error))
+        report = json.loads((fx.root / "reviews" / json.loads(output)["report"]).read_bytes())
+        report.update(at=now.isoformat(), conclusion="pass")
+        report["reviewer"].update(by="offline-independent-reviewer", independence_declared=True)
+        report["coverage"]["tasks"] = [TARGET]
+        fx.put(worker_notifier.report_destination(dispatch_id), report)
+        return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+
+    def test_four_triggers_after_inflight_finish(self) -> None:
+        # 1) Breaker trigger: trips during in-flight launch, zero files before settle, brief after settle.
+        with self.subTest("trigger=breaker"):
+            fx = self._new_fixture()
+            self._seed_drawing(fx, activate=True)
+            seqs = self._seed_decisions(fx)
+            self._configure_fake_review(fx)
+            self._write_supervisor_config(fx.root, max_duty_dispatches=1, on_breaker="pause", tick_s=1)
+
+            started_ev = threading.Event()
+            release_ev = threading.Event()
+            done_ev = threading.Event()
+            observed_while_inflight: list[list[Path]] = []
+
+            def blocking_worker(group: dict, request: object) -> channel_adapter.ExecResult:
+                started_ev.set()
+                release_ev.wait(timeout=5)
+                try:
+                    return self._publish_fake_worker(fx, FIXED_NOW, group, request)
+                finally:
+                    done_ev.set()
+
+            tick_idx = [0]
+
+            def fake_now() -> datetime:
+                tick_idx[0] += 1
+                return FIXED_NOW + timedelta(seconds=tick_idx[0])
+
+            def fast_wait(_self: object, _max_ticks: int | None) -> None:
+                if started_ev.is_set() and not release_ev.is_set():
+                    observed_while_inflight.append(_list_briefs(fx.root))
+                    release_ev.set()
+                    done_ev.wait(timeout=5)
+                time.sleep(0.02)
+
+            with (
+                patch.object(clock, "utc_now", side_effect=fake_now),
+                patch.object(channel_adapter, "execute", side_effect=blocking_worker),
+                patch.object(supervisor_loop.SupervisorLoop, "_wait_next_tick", fast_wait),
+            ):
+                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "20", "--json")
+            self.assertEqual(code, 0, f"breaker run failed: out={out!r} err={err!r}")
+            self.assertTrue(observed_while_inflight, "worker never entered in-flight state")
+            for files in observed_while_inflight:
+                self.assertEqual(files, [], f"brief must not be written while in-flight: {files}")
+            brief_path = fx.root / BRIEFS_REL / "2026-11-26.md"
+            self.assertTrue(brief_path.is_file(), f"expected breaker brief at {brief_path}, got {_list_briefs(fx.root)}")
+            self._assert_five_sections_and_limit(
+                brief_path.read_text(encoding="utf-8"),
+                expected_seqs=seqs,
+                expected_status_token="熔断",
+            )
+
+        # 2) BLOCK_* trigger: zero files while in-flight, brief written after settle on BLOCK_* stop.
+        with self.subTest("trigger=BLOCK_*"):
+            fx = self._new_fixture()
+            fx.register_prd()
+            fx.register_arch()
+            seqs = self._seed_decisions(fx)
+            # An in-flight dispatch without dispatch.ended blocks brief emission until settled.
+            self._add_inflight_dispatch(fx, "D-block-inflight", "r-blk")
+            with (
+                patch.object(clock, "utc_now", return_value=FIXED_NOW),
+                patch.object(supervisor_loop, "_reconcile_startup", return_value=None),
+            ):
+                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "1", "--json")
+            self.assertEqual(code, 0, f"inflight blocked run failed: out={out!r} err={err!r}")
+            self.assertEqual(_list_briefs(fx.root), [], "brief must not be written while in-flight dispatch exists")
+
+            # Settle the in-flight dispatch, then run again -> BLOCK_CONFIRM_REQUIRED stops & writes brief.
+            self._end_dispatch(fx, "D-block-inflight", outcome="returned", exit_code=2, blocked_code="BLOCK_WORKER_DENYLIST")
+            with patch.object(clock, "utc_now", return_value=FIXED_NOW):
+                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "1", "--json")
+            self.assertEqual(code, 0, f"blocked run failed: out={out!r} err={err!r}")
+            brief_path = fx.root / BRIEFS_REL / "2026-11-26.md"
+            self.assertTrue(brief_path.is_file(), f"expected BLOCK_* brief at {brief_path}")
+            self._assert_five_sections_and_limit(
+                brief_path.read_text(encoding="utf-8"),
+                expected_seqs=seqs,
+                expected_status_token="BLOCK_",
+            )
+
+        # 3) Queue exhausted (standby) trigger: zero files while in-flight, brief written after settle.
+        with self.subTest("trigger=queue_empty"):
+            fx = self._new_fixture()
+            self._seed_drawing(fx, req_refs=["REQ-01"], ac_refs=["AC-01"], activate=False, close=True)
+            seqs = self._seed_decisions(fx)
+            # Confirm plan requires REQ-01 + REQ-02 so closing only REQ-01 yields standby (queue empty).
+            plan = json.loads((fx.root / "docs/plan.milestones.json").read_text(encoding="utf-8"))
+            plan["requirement_milestone"]["REQ-02"] = "M8"
+            (fx.root / "docs/plan.milestones.json").write_text(json.dumps(plan), encoding="utf-8")
+            # Re-confirm milestone digest won't match -> exhaustion() returns standby cleanly.
+            # First test with open in-flight dispatch: zero brief files.
+            self._add_inflight_dispatch(fx, "D-q-inflight", "r-q")
+            with (
+                patch.object(clock, "utc_now", return_value=FIXED_NOW),
+                patch.object(supervisor_loop, "_reconcile_startup", return_value=None),
+            ):
+                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "1", "--json")
+            self.assertEqual(code, 0, (out, err))
+            self.assertEqual(_list_briefs(fx.root), [], "queue_empty must not write brief before in-flight settles")
+
+            self._end_dispatch(fx, "D-q-inflight")
+            with patch.object(clock, "utc_now", return_value=FIXED_NOW):
+                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "1", "--json")
+            self.assertEqual(code, 0, (out, err))
+            brief_path = fx.root / BRIEFS_REL / "2026-11-26.md"
+            self.assertTrue(brief_path.is_file(), f"expected queue_empty brief at {brief_path}")
+            self._assert_five_sections_and_limit(
+                brief_path.read_text(encoding="utf-8"),
+                expected_seqs=seqs,
+                expected_status_token="队列跑空",
+            )
+
+        # 4) Milestone stage=close trigger: zero files while in-flight, brief written after settle.
+        with self.subTest("trigger=stage_close"):
+            fx = self._new_fixture()
+            self._seed_drawing(fx, req_refs=["REQ-01"], ac_refs=["AC-01"], activate=False, close=True)
+            seqs = self._seed_decisions(fx)
+            self._add_inflight_dispatch(fx, "D-c-inflight", "r-c")
+            with (
+                patch.object(clock, "utc_now", return_value=FIXED_NOW),
+                patch.object(supervisor_loop, "_reconcile_startup", return_value=None),
+            ):
+                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "1", "--json")
+            self.assertEqual(code, 0, (out, err))
+            self.assertEqual(_list_briefs(fx.root), [], "stage=close must not write brief before in-flight settles")
+
+            # Remove wake_packet if queue_tick wrote one during in-flight check, settle dispatch, then run again.
+            (fx.root / "run/supervisor/wake_packet.json").unlink(missing_ok=True)
+            self._end_dispatch(fx, "D-c-inflight")
+            with patch.object(clock, "utc_now", return_value=FIXED_NOW):
+                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "1", "--json")
+            self.assertEqual(code, 0, (out, err))
+            brief_path = fx.root / BRIEFS_REL / "2026-11-26.md"
+            self.assertTrue(brief_path.is_file(), f"expected stage=close brief at {brief_path}")
+            self._assert_five_sections_and_limit(
+                brief_path.read_text(encoding="utf-8"),
+                expected_seqs=seqs,
+                expected_status_token="stage=close",
+            )
+
+        # Verify supervisor_brief.BriefWriter contract symbol exists.
+        try:
+            mod = importlib.import_module("codist.supervisor_brief")
+        except ImportError as exc:
+            self.fail(f"supervisor_brief module not implemented yet: {exc}")
+        self.assertTrue(hasattr(mod, "BriefWriter"), "supervisor_brief must expose BriefWriter")
+
+    def test_second_trigger_creates_numbered_file(self) -> None:
+        from codist import supervisor_brief
+
+        fx = self._new_fixture()
+        self._seed_drawing(fx, activate=False, close=True)
+        seqs = self._seed_decisions(fx)
+        writer = supervisor_brief.BriefWriter(fx.root)
+        events = fx.ledger.verified_events()
+
+        # First trigger on 2026-11-26 -> 2026-11-26.md
+        t1 = datetime(2026, 11, 26, 9, 0, 0, tzinfo=SHANGHAI)
+        writer.register_intent("breaker", status="熔断暂停（第 1 次）", next_step="核对后重启", now=t1)
+        r1 = writer.flush_after_inflight(in_flight=False, events=events, pending_drawings=("DRW-0002",), now=t1)
+        self.assertEqual(len(r1), 1)
+        self.assertEqual(r1[0].path, "dispatch/briefs/2026-11-26.md")
+        self.assertEqual(r1[0].sequence, 1)
+        first_bytes = (fx.root / r1[0].path).read_bytes()
+
+        # Second trigger on same day -> 2026-11-26-02.md (first untouched byte-for-byte)
+        t2 = datetime(2026, 11, 26, 14, 30, 0, tzinfo=SHANGHAI)
+        writer.register_intent("blocked", status="阻塞停机（BLOCK_CONFIRM_REQUIRED）", next_step="请人工确认", now=t2)
+        r2 = writer.flush_after_inflight(in_flight=False, events=events, pending_drawings=("DRW-0002",), now=t2)
+        self.assertEqual(len(r2), 1)
+        self.assertEqual(r2[0].path, "dispatch/briefs/2026-11-26-02.md")
+        self.assertEqual(r2[0].sequence, 2)
+        second_bytes = (fx.root / r2[0].path).read_bytes()
+        self.assertEqual((fx.root / r1[0].path).read_bytes(), first_bytes, "first brief must not be overwritten")
+
+        # Third trigger on same day -> 2026-11-26-03.md (first & second untouched)
+        t3 = datetime(2026, 11, 26, 21, 15, 0, tzinfo=SHANGHAI)
+        writer.register_intent("queue_empty", status="队列跑空停机待命（standby）", next_step="入队新图纸", now=t3)
+        r3 = writer.flush_after_inflight(in_flight=False, events=events, pending_drawings=(), now=t3)
+        self.assertEqual(len(r3), 1)
+        self.assertEqual(r3[0].path, "dispatch/briefs/2026-11-26-03.md")
+        self.assertEqual(r3[0].sequence, 3)
+        self.assertEqual((fx.root / r1[0].path).read_bytes(), first_bytes)
+        self.assertEqual((fx.root / r2[0].path).read_bytes(), second_bytes)
+
+        # Next day -> 2026-11-27.md, naturally ordered after 2026-11-26*
+        t4 = datetime(2026, 11, 27, 8, 0, 0, tzinfo=SHANGHAI)
+        writer.register_intent("stage_close", status="里程碑收口（stage=close）", next_step="确认收口", now=t4)
+        r4 = writer.flush_after_inflight(in_flight=False, events=events, pending_drawings=(), now=t4)
+        self.assertEqual(r4[0].path, "dispatch/briefs/2026-11-27.md")
+        self.assertEqual(r4[0].sequence, 1)
+
+        names = [p.name for p in _list_briefs(fx.root)]
+        self.assertEqual(names, sorted(names))
+        self.assertEqual(set(names), {"2026-11-26.md", "2026-11-26-02.md", "2026-11-26-03.md", "2026-11-27.md"})
+        self.assertLess(names.index("2026-11-26.md"), names.index("2026-11-27.md"))
+        self._assert_five_sections_and_limit(first_bytes.decode("utf-8"), expected_seqs=seqs, expected_status_token="熔断")
+        self._assert_five_sections_and_limit(second_bytes.decode("utf-8"), expected_seqs=seqs, expected_status_token="BLOCK_")
+
+    def test_no_credentials_or_abs_path(self) -> None:
+        from codist import supervisor_brief
+
+        fx = self._new_fixture()
+        self._seed_drawing(fx, activate=False, close=True)
+        writer = supervisor_brief.BriefWriter(fx.root)
+        dirty_decisions = (
+            supervisor_brief.BriefDecision(
+                10,
+                "proposal.decided",
+                "Authorization: Bearer sk_live_secret_987654; api_key=MY_SUPER_SECRET_KEY; password=topsecretpass",
+            ),
+            supervisor_brief.BriefDecision(
+                11,
+                "finding.adjudicated",
+                r"-----BEGIN RSA PRIVATE KEY----- path C:\Users\alice\repo\a.py \\filesrv\share\doc /home/alice/x /Users/bob/y /var/log/app /tmp/leak",
+            ),
+            supervisor_brief.BriefDecision(
+                12,
+                "review.waived",
+                "host DESKTOP-99ABCDE and prod-db.internal and devbox.local",
+            ),
+        )
+        # 1) Normal sanitized write: zero leaked credentials, absolute paths, or hostnames.
+        writer.register_intent(
+            "blocked",
+            status=r"阻塞停机（BLOCK_WORKER_DENYLIST）at C:\Users\alice\secret token=tok_secret_42",
+            next_step=r"检查 \\corp\share\logs 与 /home/alice/.codist（DESKTOP-77XYZ / app.lan）",
+            now=FIXED_NOW,
+            detail="Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+            decisions=dirty_decisions,
+        )
+        receipts = writer.flush_after_inflight(in_flight=False, events=fx.ledger.verified_events(), now=FIXED_NOW)
+        self.assertEqual(len(receipts), 1)
+        written = (fx.root / receipts[0].path).read_text(encoding="utf-8")
+        self.assertEqual(supervisor_brief.scan_portable(written), [], f"sanitized brief still dirty:\n{written}")
+        for forbidden in (
+            "sk_live_secret_987654",
+            "MY_SUPER_SECRET_KEY",
+            "topsecretpass",
+            "tok_secret_42",
+            "eyJhbGciOiJIUzI1NiJ9",
+            "BEGIN RSA PRIVATE KEY",
+            r"C:\Users\alice",
+            r"\\filesrv\share",
+            r"\\corp\share",
+            "/home/alice",
+            "/Users/bob",
+            "/var/log/app",
+            "/tmp/leak",
+            "DESKTOP-99ABCDE",
+            "DESKTOP-77XYZ",
+            "prod-db.internal",
+            "devbox.local",
+            "app.lan",
+        ):
+            self.assertNotIn(forbidden, written)
+        self.assertLessEqual(len(written.splitlines()), 30)
+
+        # 2) W-05 fail-closed negative cases: bypass sanitization -> must reject with E_PORT_SECRET / E_PORT_PATH / E_PORT_HOSTNAME and write ZERO files.
+        fx2 = self._new_fixture()
+        writer2 = supervisor_brief.BriefWriter(fx2.root)
+        ctx = supervisor_brief.BriefContext()
+
+        for label, status_text, expected_code in (
+            ("bearer", "阻塞 Authorization: Bearer raw_leak_token_999", "E_PORT_SECRET"),
+            ("api_key", "阻塞 api_key=raw_key_123456", "E_PORT_SECRET"),
+            ("private_key", "阻塞 -----BEGIN OPENSSH PRIVATE KEY-----", "E_PORT_SECRET"),
+            ("win_drive", r"阻塞位于 D:\secret\project\a.py", "E_PORT_PATH"),
+            ("unc_path", r"阻塞位于 \\nas01\private\brief.md", "E_PORT_PATH"),
+            ("posix_home", "阻塞位于 /home/operator/work", "E_PORT_PATH"),
+            ("posix_users", "阻塞位于 /Users/operator/work", "E_PORT_PATH"),
+            ("posix_var", "阻塞位于 /var/log/codist/app.log", "E_PORT_PATH"),
+            ("posix_tmp", "阻塞位于 /tmp/codist-secret", "E_PORT_PATH"),
+            ("hostname", "阻塞主机 DESKTOP-LEAK01", "E_PORT_HOSTNAME"),
+        ):
+            with self.subTest(fail_closed=label):
+                intent = supervisor_brief.BriefIntent("blocked", status_text, "修复后重启", FIXED_NOW.isoformat())
+                with self.assertRaises(supervisor_brief.BriefError) as ctx_err:
+                    writer2.write_brief(intent, ctx, now=FIXED_NOW, sanitize=False)
+                self.assertEqual(ctx_err.exception.code, expected_code)
+                self.assertNotIn("raw_leak_token_999", str(ctx_err.exception))
+                self.assertNotIn("raw_key_123456", str(ctx_err.exception))
+                self.assertEqual(_list_briefs(fx2.root), [], f"fail-closed must leave zero files for {label}")
+                self.assertFalse((fx2.root / BRIEFS_REL).exists(), "briefs dir must not be created on fail-closed reject")
+
+    def test_extra_invariants_clock_cap_continue_and_symlink(self) -> None:
+        from codist import supervisor_brief
+
+        fx = self._new_fixture()
+        writer = supervisor_brief.BriefWriter(fx.root)
+        # 1) Naive clock rejected
+        with self.assertRaises(supervisor_brief.BriefError) as err:
+            writer.register_intent("queue_empty", status="待命", next_step="入队", now=datetime(2026, 11, 26, 10, 0, 0))
+        self.assertEqual(err.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # 2) >30 decisions still capped at <=30 lines and ordered by seq ascending
+        many = tuple(supervisor_brief.BriefDecision(seq, "proposal.decided", f"理由 {seq}\n多行注入") for seq in range(40, 0, -1))
+        ctx = supervisor_brief.BriefContext(closed_drawings=("DRW-0001",), accepted_tasks=("DRW-0001/T01",), decisions=many)
+        intent = supervisor_brief.BriefIntent("queue_empty", "队列跑空", "入队新图", FIXED_NOW.isoformat())
+        rec = writer.write_brief(intent, ctx, now=FIXED_NOW)
+        self.assertLessEqual(rec.line_count, 30)
+        body = (fx.root / rec.path).read_text(encoding="utf-8")
+        self.assertIn("seq=1 ", body)
+        self.assertIn("省略", body)
+
+        # 3) Future ledger events excluded by extract_context(at=FIXED_NOW)
+        events = [
+            {"seq": 1, "type": "proposal.decided", "at": "2026-11-26T09:00:00+08:00", "actor": {"role": "supervisor"}, "object": {"kind": "proposal", "id": "P-1"}, "payload": {"reason": "过去裁决"}},
+            {"seq": 2, "type": "proposal.decided", "at": "2026-11-26T12:00:00+08:00", "actor": {"role": "supervisor"}, "object": {"kind": "proposal", "id": "P-2"}, "payload": {"reason": "未来裁决"}},
+        ]
+        extracted = supervisor_brief.extract_context(events, at=FIXED_NOW)
+        self.assertEqual([d.seq for d in extracted.decisions], [1])
+
+        # 4) Directory / non-regular target collision rejected (never overwritten or followed)
+        fx3 = self._new_fixture()
+        bad_target = fx3.root / BRIEFS_REL / "2026-11-26.md"
+        bad_target.mkdir(parents=True, exist_ok=True)
+        writer3 = supervisor_brief.BriefWriter(fx3.root)
+        with self.assertRaises(supervisor_brief.BriefError):
+            writer3.write_brief(intent, supervisor_brief.BriefContext(), now=FIXED_NOW)
+
+        # 5) on_breaker="continue" waits for in-flight finish then writes brief with continue status
+        fx4 = self._new_fixture()
+        self._seed_drawing(fx4, activate=True)
+        self._configure_fake_review(fx4)
+        self._write_supervisor_config(fx4.root, max_duty_dispatches=1, on_breaker="continue", tick_s=1)
+        started_ev, release_ev, done_ev = threading.Event(), threading.Event(), threading.Event()
+        seen_inflight: list[list[Path]] = []
+
+        def worker_fn(group: dict, request: object) -> channel_adapter.ExecResult:
+            started_ev.set()
+            release_ev.wait(timeout=5)
+            try:
+                return self._publish_fake_worker(fx4, FIXED_NOW, group, request)
+            finally:
+                done_ev.set()
+
+        tick_idx = [0]
+        def fake_now() -> datetime:
+            tick_idx[0] += 1
+            return FIXED_NOW + timedelta(seconds=tick_idx[0])
+
+        def fast_wait(_self: object, _max_ticks: int | None) -> None:
+            if started_ev.is_set() and not release_ev.is_set():
+                seen_inflight.append(_list_briefs(fx4.root))
+                release_ev.set()
+                done_ev.wait(timeout=5)
+            time.sleep(0.02)
+
+        with (
+            patch.object(clock, "utc_now", side_effect=fake_now),
+            patch.object(channel_adapter, "execute", side_effect=worker_fn),
+            patch.object(supervisor_loop.SupervisorLoop, "_wait_next_tick", fast_wait),
+        ):
+            code, out, err = _run_supervisor("run", "--root", str(fx4.root), "--max-ticks", "20", "--json")
+        self.assertEqual(code, 0, (out, err))
+        self.assertTrue(seen_inflight and all(files == [] for files in seen_inflight))
+        brief_cont = fx4.root / BRIEFS_REL / "2026-11-26.md"
+        self.assertTrue(brief_cont.is_file())
+        self.assertIn("on_breaker=continue", brief_cont.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

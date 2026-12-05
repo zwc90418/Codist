@@ -1,0 +1,29 @@
+src/codist/next.py lines: 641 (ratchet limit: 641)
+src/codist/next_model.py lines: 409 (ratchet limit: 409)
+
+=== Baseline real-ledger probe (head_seq=474) ===
+stage: close
+has active_drawing key: False
+drawing: DRW-0026 rev=2
+task_states: {'T01': 'accepted', 'T02': 'accepted', 'T03': 'accepted'}
+pending_task: None
+
+=== Proof of Contradiction #1: next_model.select_stage(drawing=None) ===
+close_root (DRW-0001 closed -> drawing=None) -> select_stage = 'drawing' (tests/test_ledger_query.py:1030,1734 require 'close')
+done_root  (M9+M10 closed, DRW-0001 closed -> drawing=None) -> select_stage = 'drawing' (tests/test_ledger_query.py:1544 requires 'done')
+
+=== Proof of Contradiction #2: tests/test_worker_entry.py:469-478 ===
+469:     def test_code_routes_to_active_drawing_not_later_validated_drawing(self):
+470:         self.code_fixture()
+471:         other = dict(self.drawing, drawing_id="DRW-0002", tasks=[dict(self.drawing["tasks"][0], title="OTHER_DRAWING")])
+472:         self.document("drawings/DRW-0002.md", "codist-drawing", other)
+473:         self.add("drawing.validated", {"drawing_id": "DRW-0002", "revision": 1, "prd": self.prd_pin,
+474:                  "drawing_hash": drawing_hash(other), "json_hash": "e" * 64, "milestone": "M8",
+475:                  "task_ids": ["T01"]}, "drawing", "DRW-0002", role="validator")
+476:         facts = next_tool.collect_facts(self.root)
+477:         self.assertEqual(facts["drawing"]["id"], "DRW-0002")
+478:         for document in (next_tool.recommendation(facts), next_model.preflight_document(facts)):
+479:             self.assertEqual(document["target"], TARGET)
+
+=== git diff --stat -- src tests ===
+<clean>

@@ -1,0 +1,13 @@
+........F..
+======================================================================
+FAIL: test_probe_prompt_matches_receipt_contract (tests.test_channel_adapter.ChannelAdapter.test_probe_prompt_matches_receipt_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_channel_adapter.py", line 680, in test_probe_prompt_matches_receipt_contract
+    self.assertNotRegex(probe_prefix, r"(?i)\bOK\b")
+AssertionError: Regex matched: 'OK' matches '(?i)\\bOK\\b' in '只回 OK。不要调用工具、不要写文件。'
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.435s
+
+FAILED (failures=1)

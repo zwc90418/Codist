@@ -1,0 +1,11 @@
+test_dry_run_at_after_registration_is_blocked (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked) ... ok
+test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) ... ok
+test_dry_run_runner_late_after_registration_rejected (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_runner_late_after_registration_rejected) ... ok
+test_explicit_now_and_invalid_confirmation_at_fail_closed (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_explicit_now_and_invalid_confirmation_at_fail_closed) ... ok
+test_producer_consumer_timestamp_matrix (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_producer_consumer_timestamp_matrix) ... ok
+test_valid_at_with_wrong_hash_and_legacy_gates_unchanged (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_valid_at_with_wrong_hash_and_legacy_gates_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 24.529s
+
+OK

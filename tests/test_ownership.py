@@ -7,12 +7,15 @@ OWNERS 冲突、双声明 ``E_OWNER_DUPLICATE``、目录前缀覆盖子树、非
 
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from codist import drawing, ownership
+from codist.declarations import drawing_hash
+from codist.drawing_registry import append_registry
 from codist.ownership import (
     HANDOVER,
     Issue,
@@ -29,6 +32,8 @@ from codist.ownership import (
     write_owners,
 )
 from codist.scope_drift import ChangedLine, FileDiff
+
+from tests.drawing_support import drawing_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = [".git/**", "prd/**", "drawings/**", "ledger/**", "reqdiscuss/**"]
@@ -251,14 +256,44 @@ class CreatedModifiedTest(unittest.TestCase):
             judge_file(new_file, "src/codist/alpha.py", block, task, blocks=[block])
         )
 
-    def test_new_file_without_any_owner_is_allowed(self) -> None:
-        """F4 的正例：真正的新路径仍按旧图规则①放行。"""
+    def test_new_file_without_any_owner_is_refused(self) -> None:
+        """REQ-113 / B2：``is_new`` 不再免检；无属主的新路径同样按规则⑦拒。
+
+        旧实现对新文件整段 ``return None``（AUDIT-2026-11-08 B2：
+        ``ownership.py`` 对 ``is_new`` 直接放行），于是“新建”成了绕过属主判定的口子。
+        现在新建只免掉“基线已有 / prd 下新增”两条，属主派生照走：
+        没有判据指得到属主就是 ``E_OWNER_UNKNOWN``（给了 ``repo``）/ ``E_SCOPE_DRIFT``。
+        """
         task = make_task("T02")
         block = make_block({"alpha": "src/codist/alpha.py"},
                            [make_task("T01", ("alpha#run",)), task])
         new_file = FileDiff("notes/scratch.txt", (ChangedLine(1, "+", "x"),), is_new=True)
+        finding = judge_file(new_file, "notes/scratch.txt", block, task, blocks=[block])
+        self.assertEqual(finding.code, "E_SCOPE_DRIFT", finding)
+        self.assertIn("未被本任务声明", finding.detail)
+        repo = ownership.RepoIndex(paths=frozenset({"src/codist/alpha.py"}))
+        owned = judge_file(new_file, "notes/scratch.txt", block, task,
+                           repo=repo, blocks=[block])
+        self.assertEqual(owned.code, "E_OWNER_UNKNOWN", owned)
+
+    def test_new_file_owned_by_the_task_is_allowed(self) -> None:
+        """反例的另一半：合法属主的新文件仍放行（拒绝不是一刀切）。"""
+        block = make_block({"pkg": "src/codist/pkg/"},
+                           [make_task("T01", ("pkg#run",))])
+        task = block["tasks"][0]
+        new_module = FileDiff("src/codist/pkg/new.py",
+                              (ChangedLine(1, "+", "x = 1"),), is_new=True)
         self.assertIsNone(
-            judge_file(new_file, "notes/scratch.txt", block, task, blocks=[block])
+            judge_file(new_module, "src/codist/pkg/new.py", block, task, blocks=[block])
+        )
+        declared = make_task("T02", created=[{"path": "tests/fixtures/t04/new.json",
+                                              "reason": "新夹具"}])
+        block2 = make_block({"alpha": "src/codist/alpha.py"},
+                            [make_task("T01", ("alpha#run",)), declared])
+        new_fixture = FileDiff("tests/fixtures/t04/new.json",
+                               (ChangedLine(1, "+", "{}"),), is_new=True)
+        self.assertIsNone(
+            judge_file(new_fixture, "tests/fixtures/t04/new.json", block2, declared)
         )
 
     def test_modified_needs_a_line_range_or_field(self) -> None:
@@ -294,6 +329,80 @@ class OwnersTableTest(unittest.TestCase):
         entries = (OwnerEntry("AGENTS.md", "DRW-0002/T06", "a"),
                    OwnerEntry("AGENTS.md", "DRW-0002/T06", "b"))
         self.assertEqual(codes(owner_issues(entries)), ["E_OWNER_DUPLICATE"])
+
+    def test_write_owners_merges_the_global_table(self) -> None:
+        """单图 check 写的是仓库级表：已有条目只增不减（A4 复核发现的回归）。"""
+        block = make_block(
+            {"alpha": "src/codist/alpha.py"},
+            [make_task("T01", ("alpha#run",),
+                       owners=[{"path": "docs/PROGRESS.md", "owner": "DRW-0002/T01",
+                                "reason": "进度表"}])],
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "OWNERS.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "codist/owners@1",
+                        "entries": [
+                            {"path": "AGENTS.md", "owner": "DRW-0002/T06", "reason": "规则"},
+                            {"path": "docs/HANDOFF.md", "owner": "DRW-0002/T06", "reason": "交接"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            before = ownership.load_owners(root)
+            self.assertEqual(len(before), 2)
+            write_owners(block, root=root)
+            after = {entry.path: entry.owner for entry in ownership.load_owners(root)}
+            self.assertEqual(len(after), 3)
+            self.assertEqual(after["docs/PROGRESS.md"], "DRW-0002/T01")
+            self.assertEqual(after["AGENTS.md"], "DRW-0002/T06")
+            self.assertEqual(after["docs/HANDOFF.md"], "DRW-0002/T06")
+
+    def test_check_registration_candidate_handover_to_draft_target(self) -> None:
+        """承接图已登记但工作树是未注册草稿时，handover 仍生效（A4/TODO 的假重复）。"""
+        module = "shared"
+        prefix = "src/codist/shared.py"
+        candidate = make_block(
+            {module: prefix}, [make_task("T01", (f"{module}#run",))], drawing_id="DRW-0101"
+        )
+        candidate["handover"] = [
+            {"module": module, "to_drawing": "DRW-0102", "to_task": "T01",
+             "capability_ref": "tests/test_ownership.py#candidate-handover"}
+        ]
+        target = make_block({module: prefix}, [make_task("T01", (f"{module}#run",))],
+                            drawing_id="DRW-0102")
+        third = make_block({module: prefix}, [make_task("T01", (f"{module}#run",))],
+                           drawing_id="DRW-0103")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "drawings").mkdir()
+            # 0103 是可信的已注册块；0102 登记在 registry，但工作树是 rev2 草稿。
+            (root / "drawings" / "DRW-0103.md").write_text(
+                drawing_markdown(third), encoding="utf-8"
+            )
+            draft = copy.deepcopy(target)
+            draft["revision"] = 2
+            (root / "drawings" / "DRW-0102.md").write_text(
+                drawing_markdown(draft), encoding="utf-8"
+            )
+            for block in (target, third):
+                append_registry(
+                    root,
+                    {
+                        "drawing_id": block["drawing_id"],
+                        "revision": block["revision"],
+                        "drawing_hash": drawing_hash(block),
+                        "prd_hash": "",
+                        "at": "2026-11-05T00:00:00.000Z",
+                    },
+                )
+            findings: list[dict[str, str]] = []
+            check_registration(candidate, findings, root)
+        self.assertEqual(findings, [])
+
 
     def test_check_registration_reports_owner_conflict(self) -> None:
         block = make_block(
@@ -381,6 +490,9 @@ class DerivationTest(unittest.TestCase):
                           [make_task("T01", ("ledger#main",))], drawing_id="DRW-0001")
         right = make_block(dict.fromkeys(["ledger"], "src/codist/ledger.py"),
                            [make_task("T09", ("ledger#main",))], drawing_id="DRW-0002")
+        # REQ-73：移交是注册产物里的数据，不是源码常量——这里显式给一条自持记录。
+        right["handover"] = [{"module": "ledger", "to_drawing": "DRW-0002", "to_task": "T09",
+                              "capability_ref": "tests/test_ownership.py#handover-data"}]
         owner = owner_of("DRW-0001", "src/codist/ledger.py", blocks=[left, right])
         self.assertEqual((owner.rule, owner.drawing, owner.name), (1, "DRW-0002", "T09"))
         self.assertEqual(HANDOVER["ledger"], ("DRW-0002", "T09"))

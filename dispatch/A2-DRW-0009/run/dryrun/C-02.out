@@ -1,0 +1,619 @@
+[cmd] python -m codist.scaffold propose --milestone M2
+{
+  "milestone": "M2",
+  "tasks": [
+    {
+      "task_id": "T01",
+      "title": "预算是一张表，不是散落的魔法数字：每张图任务数 ≤60、同一任务 repair ",
+      "req_refs": [
+        "REQ-39"
+      ],
+      "ac_refs": [
+        "AC-55"
+      ],
+      "depends_on": [],
+      "deliverable_gaps": [
+        "AC-55 的 verify 命令无法推导交付物路径"
+      ]
+    },
+    {
+      "task_id": "T02",
+      "title": "里程碑的「完成」只有一个权威：validator 追加一条里程碑收口事件（事件闭",
+      "req_refs": [
+        "REQ-56"
+      ],
+      "ac_refs": [
+        "AC-72"
+      ],
+      "depends_on": [
+        "T01"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_milestone_close.py",
+          "req_refs": [
+            "REQ-56"
+          ],
+          "ac_refs": [
+            "AC-72"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T03",
+      "title": "一个入口的调用链不允许穿过别的任务 authority 的符号，除非图纸显式声明",
+      "req_refs": [
+        "REQ-58"
+      ],
+      "ac_refs": [
+        "AC-74"
+      ],
+      "depends_on": [
+        "T02"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_entrypoint_owner.py",
+          "req_refs": [
+            "REQ-58"
+          ],
+          "ac_refs": [
+            "AC-74"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T04",
+      "title": "凡对接外部宿主的模块，验收里必须有一条只读、对当前宿主的自检；可以跳过，但跳过要",
+      "req_refs": [
+        "REQ-59"
+      ],
+      "ac_refs": [
+        "AC-75"
+      ],
+      "depends_on": [
+        "T03"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_host_selfcheck.py",
+          "req_refs": [
+            "REQ-59"
+          ],
+          "ac_refs": [
+            "AC-75"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T05",
+      "title": "任务的交付物必须回指它兑现的 REQ/AC（deliverable 带 req_",
+      "req_refs": [
+        "REQ-62"
+      ],
+      "ac_refs": [
+        "AC-81"
+      ],
+      "depends_on": [
+        "T04"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_deliverable_trace.py",
+          "req_refs": [
+            "REQ-62"
+          ],
+          "ac_refs": [
+            "AC-81"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T06",
+      "title": "不可达 AC 的判定分两处：注册 PRD 时只报 warning（需求先于实现是",
+      "req_refs": [
+        "REQ-64"
+      ],
+      "ac_refs": [
+        "AC-83"
+      ],
+      "depends_on": [
+        "T05"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_strict_gate.py",
+          "req_refs": [
+            "REQ-64"
+          ],
+          "ac_refs": [
+            "AC-83"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T07",
+      "title": "里程碑覆盖由计算得出，不靠声明。三向闭包同时成立才算 L0 绿：图的 scope",
+      "req_refs": [
+        "REQ-65"
+      ],
+      "ac_refs": [
+        "AC-84"
+      ],
+      "depends_on": [
+        "T06"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_milestone_l0.py",
+          "req_refs": [
+            "REQ-65"
+          ],
+          "ac_refs": [
+            "AC-84"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T08",
+      "title": "图纸骨架由生成器从已注册 PRD 与已确认里程碑表产出，包含任务、依赖、交付物与",
+      "req_refs": [
+        "REQ-67"
+      ],
+      "ac_refs": [
+        "AC-86"
+      ],
+      "depends_on": [
+        "T07"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_scaffold_gate.py",
+          "req_refs": [
+            "REQ-67"
+          ],
+          "ac_refs": [
+            "AC-86"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T09",
+      "title": "图纸的声明必须与事实一致，六条各自独立判定：created_by 要么是该入口 ",
+      "req_refs": [
+        "REQ-69"
+      ],
+      "ac_refs": [
+        "AC-88"
+      ],
+      "depends_on": [
+        "T08"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_drawing_selfproof.py",
+          "req_refs": [
+            "REQ-69"
+          ],
+          "ac_refs": [
+            "AC-88"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T10",
+      "title": "锚点基线除 verdict 与 target 外还必须存正文摘要与行区间。正文改",
+      "req_refs": [
+        "REQ-70"
+      ],
+      "ac_refs": [
+        "AC-89"
+      ],
+      "depends_on": [
+        "T09"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_anchor_digest.py",
+          "req_refs": [
+            "REQ-70"
+          ],
+          "ac_refs": [
+            "AC-89"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T11",
+      "title": "图纸 @3 起任务声明 produces[] 与 consumes[]：默认从 ",
+      "req_refs": [
+        "REQ-71"
+      ],
+      "ac_refs": [
+        "AC-90"
+      ],
+      "depends_on": [
+        "T10"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_artifact_closure.py",
+          "req_refs": [
+            "REQ-71"
+          ],
+          "ac_refs": [
+            "AC-90"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T12",
+      "title": "一张图的最后一个任务是收口任务：它把本图全部任务推到终态、写本图的收口记录、并声",
+      "req_refs": [
+        "REQ-73"
+      ],
+      "ac_refs": [
+        "AC-92"
+      ],
+      "depends_on": [
+        "T11"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_drawing_lifecycle.py",
+          "req_refs": [
+            "REQ-73"
+          ],
+          "ac_refs": [
+            "AC-92"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T13",
+      "title": "已收口的图纸可以被重开：operator 或获委派的督导写一条重开事件（reas",
+      "req_refs": [
+        "REQ-74"
+      ],
+      "ac_refs": [
+        "AC-93"
+      ],
+      "depends_on": [
+        "T12"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_drawing_reopen.py",
+          "req_refs": [
+            "REQ-74"
+          ],
+          "ac_refs": [
+            "AC-93"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T14",
+      "title": "命令型证据与 AC 的 verify 可以声明 expect_code：退出码与",
+      "req_refs": [
+        "REQ-75"
+      ],
+      "ac_refs": [
+        "AC-94"
+      ],
+      "depends_on": [
+        "T13"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_expect_code.py",
+          "req_refs": [
+            "REQ-75"
+          ],
+          "ac_refs": [
+            "AC-94"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T15",
+      "title": "需求讨论的判定不止到节标题：节内每个可判定的条款（列表项、表格数据行、含「必须/",
+      "req_refs": [
+        "REQ-76"
+      ],
+      "ac_refs": [
+        "AC-95"
+      ],
+      "depends_on": [
+        "T14"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_anchor_claims.py",
+          "req_refs": [
+            "REQ-76"
+          ],
+          "ac_refs": [
+            "AC-95"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T16",
+      "title": "同一份 PRD 内不得有结构重复的需求：两条 REQ 的 statement 归",
+      "req_refs": [
+        "REQ-77"
+      ],
+      "ac_refs": [
+        "AC-96"
+      ],
+      "depends_on": [
+        "T15"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_duplicate_req.py",
+          "req_refs": [
+            "REQ-77"
+          ],
+          "ac_refs": [
+            "AC-96"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T17",
+      "title": "PRD 与里程碑之间必须有已注册的系统架构（ARCH）：ARCH 声明组件、层、",
+      "req_refs": [
+        "REQ-82"
+      ],
+      "ac_refs": [
+        "AC-101"
+      ],
+      "depends_on": [
+        "T16"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_arch_register.py",
+          "req_refs": [
+            "REQ-82"
+          ],
+          "ac_refs": [
+            "AC-101"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T18",
+      "title": "ARCH 里的每个现状断言必须带可核对的证据：代码文件与行、migration ",
+      "req_refs": [
+        "REQ-83"
+      ],
+      "ac_refs": [
+        "AC-102"
+      ],
+      "depends_on": [
+        "T17"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_arch_evidence.py",
+          "req_refs": [
+            "REQ-83"
+          ],
+          "ac_refs": [
+            "AC-102"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T19",
+      "title": "ARCH 必须把质量属性写成可测场景与预算（含并发、恢复、规模、确定性），并给驱",
+      "req_refs": [
+        "REQ-84"
+      ],
+      "ac_refs": [
+        "AC-103"
+      ],
+      "depends_on": [
+        "T18"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_arch_drivers.py",
+          "req_refs": [
+            "REQ-84"
+          ],
+          "ac_refs": [
+            "AC-103"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T20",
+      "title": "ARCH 必须把每个现有模块映射到恰好一个组件与一个合法层（domain/ser",
+      "req_refs": [
+        "REQ-85"
+      ],
+      "ac_refs": [
+        "AC-104"
+      ],
+      "depends_on": [
+        "T19"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_arch_layers.py",
+          "req_refs": [
+            "REQ-85"
+          ],
+          "ac_refs": [
+            "AC-104"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T21",
+      "title": "事件流水是唯一真值；PRD/图纸/ARCH 正文是签名事实，历史版本以 git ",
+      "req_refs": [
+        "REQ-86"
+      ],
+      "ac_refs": [
+        "AC-105"
+      ],
+      "depends_on": [
+        "T20"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_arch_truth.py",
+          "req_refs": [
+            "REQ-86"
+          ],
+          "ac_refs": [
+            "AC-105"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T22",
+      "title": "并发写必须用 expected-head CAS：判据可在锁外基于 head 快",
+      "req_refs": [
+        "REQ-87"
+      ],
+      "ac_refs": [
+        "AC-106"
+      ],
+      "depends_on": [
+        "T21"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_arch_cas.py",
+          "req_refs": [
+            "REQ-87"
+          ],
+          "ac_refs": [
+            "AC-106"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T23",
+      "title": "不可逆或高代价的架构决策必须写成五段 ADR（gap/options/decis",
+      "req_refs": [
+        "REQ-88"
+      ],
+      "ac_refs": [
+        "AC-107"
+      ],
+      "depends_on": [
+        "T22"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_arch_review.py",
+          "req_refs": [
+            "REQ-88"
+          ],
+          "ac_refs": [
+            "AC-107"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "T24",
+      "title": "入口调用链可以穿过两个以上任务的 authority，但入口必须显式声明有序解析",
+      "req_refs": [
+        "REQ-90"
+      ],
+      "ac_refs": [
+        "AC-109"
+      ],
+      "depends_on": [
+        "T23"
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_resolution_chain.py",
+          "req_refs": [
+            "REQ-90"
+          ],
+          "ac_refs": [
+            "AC-109"
+          ]
+        }
+      ]
+    }
+  ]
+}
+[exit 0]

@@ -1,0 +1,19 @@
+{
+  "conclusion": "changes-required",
+  "findings": [
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 357,
+      "message": "Removing the cutoff restores the appended-line match but makes repetitive files take quadratic time before the review channel is called.",
+      "evidence": "Use a task-created file containing a header, 50,000 identical `call()` lines, and a distinct final marker. Change the header and append one `call()` after the marker. The equal prefix is empty. With `autojunk=False`, the matcher examines 50,001 candidate positions for each of 50,000 old `call()` lines: more than 2.5 billion comparisons. The acceptance fixtures either trim the repeated prefix or use a mostly unique tail."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review.py",
+      "line": 890,
+      "message": "A fallible directory check still runs between creating the Markdown link and recording it for rollback.",
+      "evidence": "Let the Markdown `os.link` succeed, then make the immediately following parent `stat` raise `OSError` once. `_dir_identity` returns `None`, so `_dir_changed` rejects publication before `created.append` runs. Rollback removes the earlier evidence but leaves the Markdown. No candidate is published, and a retry with a different answer at the same report path is rejected as occupied. The cleanup fixture injects its failure after ownership has already been recorded."
+    }
+  ]
+}

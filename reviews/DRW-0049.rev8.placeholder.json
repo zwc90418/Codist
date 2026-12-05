@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0049",
+    "rev": 8,
+    "hash": "2a958c0e48efb600f6acc79d518ceab133353c4fc7f3e7c76f408172b44ab65e"
+  },
+  "reason": "REQ-100：DRW-0049 rev8（M10A 第二张图，REQ-184 / AC-210）；注册前落占位，独立评审随后补",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0049 rev8 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0049.rev8.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T16:35:31+08:00"
+}

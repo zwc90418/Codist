@@ -1,0 +1,47 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_amend_budget_exhausted_blocks",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_amend_budget_exhausted_blocks",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_post_intervention_reset_and_second_nonconvergence_blocks",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  },
+  {
+    "cmd": "{python} -m codist.supervisor dry-run --ticks 1",
+    "exit_code": 0,
+    "output": "04-C-04.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_judge",
+    "exit_code": 0,
+    "output": "05-C-05.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_authority.Denied.test_four_zones_blocked",
+    "exit_code": 0,
+    "output": "06-C-06.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_authority.LedgerView.test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt",
+    "exit_code": 0,
+    "output": "07-C-07.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_authority.Allowed.test_authorized_prd_arch_neighbor_and_repair_exception",
+    "exit_code": 0,
+    "output": "08-C-08.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_cumulative_k_with_intervening_convergence_blocks_resend",
+    "exit_code": 0,
+    "output": "09-C-09.out"
+  }
+]

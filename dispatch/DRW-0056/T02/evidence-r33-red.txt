@@ -1,0 +1,106 @@
+FFFFFEFEF
+======================================================================
+ERROR: test_snapshot_outcomes_and_binding_order (tests.test_doc_review_run.DocReviewRun.test_snapshot_outcomes_and_binding_order)
+R33 P1-9/P2-7：三态穷尽（缺件/目录/权限）；首读与命中同一升级路径，失败绑定不污染缓存。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6365, in test_snapshot_outcomes_and_binding_order
+    session = review_checks.open_operation(root).session
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.review_checks' has no attribute 'open_operation'
+
+======================================================================
+ERROR: test_failed_binding_does_not_escalate_cache (tests.test_doc_review_run.DocReviewRun.test_failed_binding_does_not_escalate_cache)
+R34 风险红灯①：失败的绑定不得升级 raw_trusted（含“正确 SHA + 错误 path”）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6445, in test_failed_binding_does_not_escalate_cache
+    operation = review_checks.open_operation(root)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.review_checks' has no attribute 'open_operation'
+
+======================================================================
+FAIL: test_document_fact_boundaries (tests.test_doc_review_run.DocReviewRun.test_document_fact_boundaries)
+R33 结构边界：取数权收进会话、事实层零 I/O、归并单入口、单一重放出口、无生产环。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6110, in test_document_fact_boundaries
+    tree = _source_tree(module)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_doc_review_run.py", line 76, in _source_tree
+    assert path.is_file(), f"缺少模块 {path}"
+           ^^^^^^^^^^^^^^
+AssertionError: 缺少模块 F:\codist\src\codist\doc_facts.py
+
+======================================================================
+FAIL: test_operation_reads_with_provisional_history (tests.test_doc_review_run.DocReviewRun.test_operation_reads_with_provisional_history)
+R33 P1-10：一次操作只有一份已验事件视图；材料各读一次，账本完整性读次单列并归因 ratchet_inputs。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6233, in test_operation_reads_with_provisional_history
+    self.assertEqual(integrity, [1, 1], "两条 provisional 事件必须各读一次 ARCH 快照（账本完整性读次）")
+AssertionError: Lists differ: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] != [1, 1]
+
+First list contains 14 additional elements.
+First extra element 2:
+1
+
+- [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
++ [1, 1] : 两条 provisional 事件必须各读一次 ARCH 快照（账本完整性读次）
+
+======================================================================
+FAIL: test_axes_and_registry_share_operation_view (tests.test_doc_review_run.DocReviewRun.test_axes_and_registry_share_operation_view)
+R33 P1-10：三轴的事件计数与 stage 来自同一份已验事件视图；注册表只解析一次。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6259, in test_axes_and_registry_share_operation_view
+    self.assertEqual(len(views), 1, f"一次操作只许一份已验事件视图，实际 {len(views)}")
+AssertionError: 8 != 1 : 一次操作只许一份已验事件视图，实际 8
+
+======================================================================
+FAIL: test_verified_machine_facts_on_all_entries (tests.test_doc_review_run.DocReviewRun.test_verified_machine_facts_on_all_entries)
+R33 P1-1：事实只消费已验视图；ARCH 核注册内容哈希；计划用首读状态；arch_candidates 无会话也核投影。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6288, in test_verified_machine_facts_on_all_entries
+    self.assertFalse(tampered["ok"], "删掉组件 req_refs 后影响面会缩小，必须按注册内容哈希阻断")
+AssertionError: True is not false : 删掉组件 req_refs 后影响面会缩小，必须按注册内容哈希阻断
+
+======================================================================
+FAIL: test_merged_prior_outcomes_are_cached (tests.test_doc_review_run.DocReviewRun.test_merged_prior_outcomes_are_cached)
+R33 P1-4：先归并同版声明再验证；非法链键零派发；每版结果（含失败）只验一次。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6333, in test_merged_prior_outcomes_are_cached
+    self.assertFalse(conflict_in["ok"], "链侧独有的矛盾 raw 不得因单侧缺字段被跳过")
+AssertionError: True is not false : 链侧独有的矛盾 raw 不得因单侧缺字段被跳过
+
+======================================================================
+FAIL: test_document_module_budgets_and_diagnostics (tests.test_doc_review_run.DocReviewRun.test_document_module_budgets_and_diagnostics)
+R33 P2-13/P3-6：行数硬顶、新模块零分号与正常排版；坏 JSON 诊断锁定旧 read_text 换行视图。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6416, in test_document_module_budgets_and_diagnostics
+    self.assertTrue(path.is_file(), f"缺少模块 {path}")
+AssertionError: False is not true : 缺少模块 F:\codist\src\codist\doc_facts.py
+
+======================================================================
+FAIL: test_standalone_replay_checks_exec_materials_before_raw (tests.test_doc_review_run.DocReviewRun.test_standalone_replay_checks_exec_materials_before_raw)
+R34 风险红灯②：独立重放先比 exec 材料清单与身份，缺材料时 .raw 读取次数为 0。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_doc_review_run.py", line 6486, in test_standalone_replay_checks_exec_materials_before_raw
+    self.assertEqual([path for path in reads if "/snapshots/" in path or path.endswith(".raw")], [], "exec 材料清单缺项时不得先读 .raw")
+AssertionError: Lists differ: ['reviews/evidence/DRW-0001.rev1.3792ecf4b[79 chars]raw'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'reviews/evidence/DRW-0001.rev1.3792ecf4b948/snapshots/3792ecf4b94864dddeebb297a4e038e524f9eb850421e1e15d4c7e97e0d2a328.raw'
+
+- ['reviews/evidence/DRW-0001.rev1.3792ecf4b948/snapshots/3792ecf4b94864dddeebb297a4e038e524f9eb850421e1e15d4c7e97e0d2a328.raw']
++ [] : exec 材料清单缺项时不得先读 .raw
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.214s
+
+FAILED (failures=7, errors=2)

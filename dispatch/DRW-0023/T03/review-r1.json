@@ -1,0 +1,25 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/worker_status.py:209",
+      "reason": "c1 / R7：append 先写入并关闭 stream.log，再发布 status.json。若替换快照失败，调用者收到异常，但输出块已留在流中，磁盘快照与内存状态仍是旧值；watch 可以消费该块，调用者重试同一块又会追加一份。可在 run.append 时令 _replace_status 抛出 OSError，再比较流长度、快照的 stream_bytes 和重试后的流内容。现有 c1 只对原快照直接调用 write_status 注入替换失败，未覆盖这一提交边界。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/worker_status.py:136",
+      "reason": "c1 / R6：临时文件使用 delete=False，而第 145 行的 unlink 在外层 with 关闭句柄之前执行。若第 139 行写入失败，POSIX 可以删除仍打开的临时文件；Windows 普通临时文件句柄不共享删除权限，清理可能抛出 PermissionError、掩盖原写入错误，并留下半写的临时文件。旧 status.json 不会被替换，但失败清理不完整。现有测试只在句柄已经关闭后注入替换失败。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/worker_status.py:258",
+      "reason": "c2 / R18：poll 对路径取得标记后，read_status 再次按路径打开快照。若两步之间由 A 替换为同尺寸的 B，本轮返回 B，却在第 275 行记下 A 的标记；没有后续发布时，下一轮仍会重读并再次返回 B。Windows 的共享删除句柄和 POSIX 的原子替换都不能消除打开句柄之前的这个窗口。可在首次取标记与 read_status 打开之间发布 B，断言下一轮不再返回 B。"
+    },
+    {
+      "severity": "P2",
+      "file": "tests/test_worker_status.py:143",
+      "reason": "c2 / M1、R18：现有用例在 append 完成后才 poll，证明了顺序场景下的读取上限、偏移和未变更不打开流，未证明追加与尾读重叠时不漏读、不重读。可在 poll 已取得流大小并打开读句柄、尚未 read 时追加第二块，断言本轮只读原先可见的尾部，下一轮从原偏移恰好返回第二块，第三轮不打开流。c1 持有的是 status.json 句柄，不能代替 Windows/POSIX 的流读写竞争证据。"
+    }
+  ]
+}

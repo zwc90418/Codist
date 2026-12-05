@@ -1,0 +1,6 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.activation.require_active.probe
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.021s
+OK
+exit=0

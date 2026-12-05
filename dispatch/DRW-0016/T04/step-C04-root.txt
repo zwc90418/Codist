@@ -1,0 +1,50 @@
+[
+  {
+    "code": "E_MODULE_UNREACHABLE",
+    "severity": "block",
+    "path": "/architecture/modules/0/id",
+    "message": "模块 fixture_module 没有被任何 wiring 的 module#attr 端点触达"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/prd",
+    "message": "REQ-78/79/80/81：PRD-9002 rev1 还没有任何已注册图钉它，但没有独立评审记录 reviews/PRD-9002.rev1.review.json；缺记录不得注册"
+  },
+  {
+    "code": "E_ARCH_PIN_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/arch/revision",
+    "message": "账本没有 ARCH-9002 rev1 的 arch.registered 事件；先注册 ARCH，或把 pin 改成已注册版本"
+  },
+  {
+    "code": "E_ARTIFACT_UNPRODUCED",
+    "severity": "block",
+    "path": "/architecture/entrypoints/0/invoke",
+    "message": "入口 EP-01 的 invoke 模块 codist.ghost_entry 没有被本图 architecture.modules 声明（也没有已声明的承载模块）：入口必须有生产者，把该模块（或它所在的承载模块）声明进本图"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "block",
+    "path": "/acceptance/0/verify/cmd",
+    "message": "AC-01 的 `-m codist.ghost_entry` 解析不到 src/codist/ghost_entry.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd/hash",
+    "message": "prd/REGISTRY.json 没有 PRD-9002 rev1 的登记"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "账本没有 PRD-9002 rev1 的 prd.registered 事件"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "读不到 PRD 产物 PRD-9002.rev1.json；先跑 prd register 生成"
+  }
+]

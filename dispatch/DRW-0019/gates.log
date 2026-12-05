@@ -1,0 +1,35 @@
+# DRW-0019 门禁记录
+
+环境：`F:\codist`，每条命令前 `$env:PYTHONPATH='src'`、`$env:PYTHONIOENCODING='utf-8'`，
+解释器 `py`（Python 3.12.9）。
+
+| # | 命令 | 退出码 | finding 数 | 前几条错误码 / 结果 |
+|---|---|---|---|---|
+| 1 | `py -m codist.drawing check drawings/DRW-0019.md --stage list`（首跑） | 2 | 14 | `E_OWNER_DUPLICATE`×3（doctor / review_debt / review_channel）、`E_ARCH_DECL_MISSING`×3、`E_DELIVERABLE_INDEX`×1、`E_WIRING_NEGATIVE_CODE_UNKNOWN`×2、`E_WIRING_UNWALKED`×5 |
+| 2 | 同上（修 handover / 声明形状 / 类级入口 / 负例码后二跑） | 2 | 3 | `E_STEP_INTENT`×2（T03 的 C-03 点名 EP-09、C-09 点名 EP-11，与实际入口不符）、`E_WIRING_NEGATIVE_CODE_UNKNOWN`×1（`E_REQ_REF_UNKNOWN` 不在闭集） |
+| 3 | 同上（改点 EP-14/EP-15、负例码改 `E_TRACE_UNKNOWN` 后三跑） | 0 | 0 | `pass` |
+| 4 | `py -m codist.drawing check drawings/DRW-0019.md --stage full` | 0 | 0 | `pass`；写入 `drawing.validated` seq **237**、revision **1**、`drawing_hash=2f17b432…` |
+| 5 | `py -m codist.drawing registry rebuild --check` | 0 | 0 | `drawings/REGISTRY.json 与账本一致：106 条`；直接读 REGISTRY 有 `DRW-0019` rev1 |
+| 6 | `py -m codist.drawing registry`（裸命令） | 3 | — | 该子命令只有 `rebuild`，裸调用是用法错误；本轮改用 #5 + 直接读 REGISTRY 复核，并把 CLI 缺口记进 receipt |
+| 7 | `py -m codist.review_placeholder check reviews/DRW-0019.rev1.placeholder.json` | 0 | 0 | 占位形状合法 |
+| 8 | `py -m codist.drawing check drawings/DRW-0019.md --stage list`（rev2 候选） | 0 | 0 | `pass`；r1 的 P2/P3 修法进机器块（EP-16/W-16/C-14/C-15、D-12、created 人工记录、EP 引用） |
+| 9 | `py -m codist.drawing amend drawings/DRW-0019.md --reason repair --of 1` | 0 | 0 | `pass`；写 `drawing.validated` seq **238**、revision **2**、`drawing_hash=9bb5fdb7…`、`reason=repair` |
+| 10 | `py -m codist.drawing registry rebuild --check`（rev2 后） | 0 | 0 | `drawings/REGISTRY.json 与账本一致：107 条` |
+| 11 | `py -m codist.drawing check drawings/DRW-0019.md --stage full`（rev2 重放） | 0 | 0 | `pass`；已注册内容的重放不追加事件 |
+| 12 | `py -m codist.review_placeholder check reviews/DRW-0019.rev2.placeholder.json` | 0 | 0 | rev2 占位形状合法 |
+| 13 | `py -m codist.drawing check drawings/DRW-0019.md --stage list`（rev3 候选） | 0 | 0 | `pass`；r2 的两条声明形状修法进机器块（人工记录移出 created、skill 改 created、接缝测试合同） |
+| 14 | `py -m codist.drawing amend drawings/DRW-0019.md --reason repair --of 2` | 0 | 0 | `pass`；写 `drawing.validated` seq **239**、revision **3**、`drawing_hash=4216a19c…`、`reason=repair` |
+| 15 | `py -m codist.drawing registry rebuild --check`（rev3 后） | 0 | 0 | `drawings/REGISTRY.json 与账本一致：108 条` |
+| 16 | `py -m codist.drawing check drawings/DRW-0019.md --stage full`（rev3 重放） | 0 | 0 | `pass`；不追加事件 |
+| 17 | `py -m codist.review_placeholder check reviews/DRW-0019.rev3.placeholder.json` | 0 | 0 | rev3 占位形状合法 |
+
+首跑 14 条的修法：补 `handover[]`（review_debt←DRW-0014、review_channel←DRW-0016、
+doctor←DRW-0002，capability_ref 指向 operator 派发本图的 prompt）；T02 补 `config`、T03 补
+`config` 列表与 `time` 对象；`dispatch/M6/manual.jsonl` 的 owner 改成 T03（supervisor 不是
+本图任务/模块）；把 EP-03/04/09/11 收窄到真实运行的测试类，另加 EP-14（RuleCheck）/
+EP-15（ReportShape）两条类级入口与 W-14/W-15；负例码只留闭集内的码。
+
+二跑 3 条的修法：C-03 的 red 改点 EP-14、C-09 改点 EP-15；W-12 的负例码从不在闭集的
+`E_REQ_REF_UNKNOWN` 改成闭集内的 `E_TRACE_UNKNOWN`（skill 引用不存在的命令 = 引用解析不到）。
+
+> 首跑/二跑当时只把错误码与条数留在终端与本节；#3 之后的关键输出在 `list.log` / `full.log`。

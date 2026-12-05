@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_impact_matrix.WiringTest.test_dispatch_request_is_blocked
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.092s
+
+OK

@@ -1,0 +1,12 @@
+﻿{
+    "id":  "DRW-0015",
+    "rev":  2,
+    "exit":  0,
+    "started":  "2026-11-16T01:25:08.3111058+08:00",
+    "finished":  "2026-11-16T01:30:34.9936530+08:00",
+    "seconds":  326.7,
+    "prompt":  "dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md",
+    "report":  "dispatch/DEBT-REVIEW-B/reviews/DRW-0015.rev2.r1.md",
+    "log":  "dispatch/DEBT-REVIEW-B/run/DRW-0015.rev2.r1.log",
+    "cmd":  "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <path> -o dispatch/DEBT-REVIEW-B/reviews/DRW-0015.rev2.r1.md -"
+}

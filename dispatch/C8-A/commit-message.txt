@@ -1,0 +1,24 @@
+C8-A：规模存量不再阻塞、读钟收敛到 clock.py、评审范围覆盖 layers/modules
+
+- 规模棘轮：退役 E_ARCH_RATCHET_OVERDUE，46 条存量删 due；保留 E_ARCH_RATCHET_GROWTH
+  与 E_ARCH_RATCHET_NEW（新文件 >400 仍拒）。依据 R1「禁止把全仓立即拆分当作恢复
+  前置条件」与 ARCH §3「到期未还时要说明，不得静默续期」。
+- 读钟：新建 src/codist/clock.py（3 个单语句函数，字节封印 CLOCK_SEAL）；其余 8 条
+  读钟例外保留 due=20，由 C8-C 归还。永久例外（含一度引入的函数体哈希）全部删除。
+- 评审范围：arch_register._review_scope = 新增组件 REQ ∪ 本版丢失归属的 REQ ∪
+  （layers/modules 变化 → 钉住 PRD 中核验过的 REQ-94）；PRD 只读一次，核验失败
+  GateInputsUnreadable（判不了即拒）。
+- 码表：登记 E_ARCH_CLOCK_STRUCTURE；E_ARCH_RATCHET_OVERDUE 只留历史展示，不进
+  新图纸闭集。
+- arch CLI：arch_register 改延迟导入，arch check 先验 clock.py 封印；封印坏时报
+  E_ARCH_CLOCK_STRUCTURE 退出 2，而不是崩在导入期。
+
+已知临时红（C8-D 的 rev21 关闭）：
+- E_ARCH_MODULE_UNMAPPED + 3 条 E_ARCH_LAYER_IMPORT_INPUT：clock 尚未进 ARCH 归层。
+- E_ARCH_PRD_NOT_LATEST：ARCH rev20 钉 PRD rev33（PRD 已 rev34）。
+全量套件 10 项失败均属「PRD rev34 已注册而 ARCH/里程碑/图纸尚未重钉」的既有红，
+与本次改动无关（test_arch_check、test_clean_copy_commands_succeed 等）。
+
+复审记录：dispatch/C8-A/codex-r1..r8.md（r1–r5、r7 blocked 各修一轮）；r8 唯一
+P2 是行数记录偏差，实查 drawing_codes.py 808 行 = 审批上限 808，仅剩
+W_ARCH_RATCHET_APPROVED 告警，无增长阻断。

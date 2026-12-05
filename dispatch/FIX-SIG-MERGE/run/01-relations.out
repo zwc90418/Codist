@@ -1,0 +1,42 @@
+test_different_repo_drawing_hash_skips_dry_run (tests.test_drawing_relations.DryRunTest.test_different_repo_drawing_hash_skips_dry_run) ... ok
+test_disposed_gap_is_clean (tests.test_drawing_relations.DryRunTest.test_disposed_gap_is_clean) ... ok
+test_drawing_inputs_reloads_replaced_files_without_cache (tests.test_drawing_relations.DryRunTest.test_drawing_inputs_reloads_replaced_files_without_cache) ... ok
+test_dry_run_input_returns_none_for_invalid_utf8 (tests.test_drawing_relations.DryRunTest.test_dry_run_input_returns_none_for_invalid_utf8) ... ok
+test_duplicate_disposition_rows_use_the_strictest (tests.test_drawing_relations.DryRunTest.test_duplicate_disposition_rows_use_the_strictest) ... ok
+test_duplicate_gap_numbers_are_reported (tests.test_drawing_relations.DryRunTest.test_duplicate_gap_numbers_are_reported) ... ok
+test_gap_two_without_disposition_is_reported (tests.test_drawing_relations.DryRunTest.test_gap_two_without_disposition_is_reported) ... ok
+test_missing_dry_run_is_reported (tests.test_drawing_relations.DryRunTest.test_missing_dry_run_is_reported) ... ok
+test_missing_file_uses_root_not_cwd (tests.test_drawing_relations.DryRunTest.test_missing_file_uses_root_not_cwd) ... ok
+test_no_gap_section_means_no_open_gap (tests.test_drawing_relations.DryRunTest.test_no_gap_section_means_no_open_gap) ... ok
+test_not_a_repo_drawing_skips_dry_run (tests.test_drawing_relations.DryRunTest.test_not_a_repo_drawing_skips_dry_run) ... ok
+test_open_gap_is_reported (tests.test_drawing_relations.DryRunTest.test_open_gap_is_reported) ... ok
+test_registered_missing_dry_run_is_skipped (tests.test_drawing_relations.DryRunTest.test_registered_missing_dry_run_is_skipped) ... ok
+test_registered_repeat_skips_freshness_but_keeps_gap_status (tests.test_drawing_relations.DryRunTest.test_registered_repeat_skips_freshness_but_keeps_gap_status) ... ok
+test_rev10_does_not_match_rev1 (tests.test_drawing_relations.DryRunTest.test_rev10_does_not_match_rev1) ... ok
+test_rev1_token_matches_rev1 (tests.test_drawing_relations.DryRunTest.test_rev1_token_matches_rev1) ... ok
+test_rev_dash_one_does_not_match_rev1 (tests.test_drawing_relations.DryRunTest.test_rev_dash_one_does_not_match_rev1) ... ok
+test_two_tables_any_open_row_wins (tests.test_drawing_relations.DryRunTest.test_two_tables_any_open_row_wins) ... ok
+test_two_tables_with_separate_gaps_are_clean (tests.test_drawing_relations.DryRunTest.test_two_tables_with_separate_gaps_are_clean) ... ok
+test_wrong_draft_is_reported (tests.test_drawing_relations.DryRunTest.test_wrong_draft_is_reported) ... ok
+test_all_six_fixtures_are_loadable_and_judged (tests.test_drawing_relations.RelationTest.test_all_six_fixtures_are_loadable_and_judged) ... ok
+test_baseline_at1_gets_both_findings (tests.test_drawing_relations.RelationTest.test_baseline_at1_gets_both_findings) ... ok
+test_baseline_at1_is_judged (tests.test_drawing_relations.RelationTest.test_baseline_at1_is_judged) ... ok
+test_baseline_command_deliverable_is_rejected (tests.test_drawing_relations.RelationTest.test_baseline_command_deliverable_is_rejected) ... ok
+test_baseline_missing_must_not_names_task (tests.test_drawing_relations.RelationTest.test_baseline_missing_must_not_names_task) ... ok
+test_command_signature_strips_optional_segments (tests.test_drawing_relations.RelationTest.test_command_signature_strips_optional_segments) ... ok
+test_different_subcommand_does_not_match (tests.test_drawing_relations.RelationTest.test_different_subcommand_does_not_match) ... ok
+test_entrypoint_created_twice_names_both_creators (tests.test_drawing_relations.RelationTest.test_entrypoint_created_twice_names_both_creators) ... ok
+test_entrypoint_creator_is_not_value_semantics (tests.test_drawing_relations.RelationTest.test_entrypoint_creator_is_not_value_semantics) ... ok
+test_entrypoint_endpoint_does_not_make_module_reachable (tests.test_drawing_relations.RelationTest.test_entrypoint_endpoint_does_not_make_module_reachable) ... ok
+test_entrypoint_in_closure_is_allowed (tests.test_drawing_relations.RelationTest.test_entrypoint_in_closure_is_allowed) ... ok
+test_later_entrypoint_names_entry_and_creator (tests.test_drawing_relations.RelationTest.test_later_entrypoint_names_entry_and_creator) ... ok
+test_module_reachable_by_module_attr_is_allowed (tests.test_drawing_relations.RelationTest.test_module_reachable_by_module_attr_is_allowed) ... ok
+test_same_subcommand_different_flags_does_not_match (tests.test_drawing_relations.RelationTest.test_same_subcommand_different_flags_does_not_match) ... ok
+test_same_subcommand_same_flags_still_matches (tests.test_drawing_relations.RelationTest.test_same_subcommand_same_flags_still_matches) ... ok
+test_shared_prefix_module_is_reachable (tests.test_drawing_relations.RelationTest.test_shared_prefix_module_is_reachable) ... ok
+test_two_unwired_modules_with_different_prefixes_are_both_reported (tests.test_drawing_relations.RelationTest.test_two_unwired_modules_with_different_prefixes_are_both_reported) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.236s
+
+OK

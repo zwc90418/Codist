@@ -1,0 +1,187 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0016",
+      "rev": 4,
+      "label": "M6 评审工具与审计缺口修复：@7 迁移、review@2 三轴/绑定/门、REQ-127…139",
+      "sha256": "ccede0be85e43a58e11bd9885820ab673a6e0675661da73e18ff001805f00173",
+      "bytes_len": 155242,
+      "path": "drawings/DRW-0016.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 17,
+        "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0016.md": "ccede0be85e43a58e11bd9885820ab673a6e0675661da73e18ff001805f00173",
+      "arch/ARCH-0001.rev17.md": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "prd/PRD-0001.rev32.json": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556",
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0016.r1.md": "ab37578e7bcb8125d62463ac53f9b4931db37391b5bb674b798d695d59583191"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-11-08-ac-contract#02",
+      "codist/2026-11-08-ac-contract#03",
+      "codist/2026-11-08-ac-contract#04",
+      "codist/2026-11-08-audit-gaps#02",
+      "codist/2026-11-08-audit-gaps#03",
+      "codist/2026-11-08-audit-gaps#04",
+      "codist/2026-11-08-audit-gaps#05",
+      "codist/2026-11-08-audit-gaps#06",
+      "codist/2026-11-08-audit-gaps#07",
+      "codist/2026-11-08-audit-gaps#08",
+      "codist/2026-11-09-review-reqs#02",
+      "codist/2026-11-11-m6-review#02",
+      "codist/2026-11-11-m6-review#03",
+      "codist/2026-11-11-m6-review#04",
+      "codist/2026-11-11-m6-review#05",
+      "codist/2026-11-11-m6-review#06",
+      "codist/2026-11-11-m6-review#07",
+      "codist/2026-11-11-m6-review#08",
+      "codist/2026-11-11-m6-review#09",
+      "codist/2026-11-11-m6-review#10",
+      "codist/2026-11-11-m6-review#11",
+      "codist/2026-11-11-m6-review#12",
+      "codist/2026-11-11-m6-review#14",
+      "codist/2026-11-11-m6-review#15"
+    ],
+    "req_refs": [
+      "REQ-115",
+      "REQ-116",
+      "REQ-108",
+      "REQ-109",
+      "REQ-110",
+      "REQ-111",
+      "REQ-112",
+      "REQ-113",
+      "REQ-114",
+      "REQ-127",
+      "REQ-128",
+      "REQ-130",
+      "REQ-129",
+      "REQ-132",
+      "REQ-133",
+      "REQ-134",
+      "REQ-135",
+      "REQ-136",
+      "REQ-131",
+      "REQ-137",
+      "REQ-138",
+      "REQ-139"
+    ],
+    "ac_refs": [
+      "AC-139",
+      "AC-140",
+      "AC-141",
+      "AC-132",
+      "AC-133",
+      "AC-134",
+      "AC-135",
+      "AC-136",
+      "AC-137",
+      "AC-138",
+      "AC-152",
+      "AC-153",
+      "AC-155",
+      "AC-154",
+      "AC-157",
+      "AC-158",
+      "AC-159",
+      "AC-160",
+      "AC-161",
+      "AC-156",
+      "AC-162",
+      "AC-163",
+      "AC-164"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T11",
+      "T12"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0016.md:2554",
+      "message": "T07 明确排除当前合同要求的 code 类型：- 证据：T07 规定 type“只认 prd|arch|milestones|drawing”，步骤仅覆盖 AC-152/c1…c4；现有测试还明确断言 `code` 被拒（tests/test_m6_review.py:78）。 - 影响：PRD rev32 的 REQ-127、AC-152/c2/c5 已要求五类入口及 code 共用 `@2`；REQ-143 又要求代码 worker 在 accepted 前具备 code 报告。按图实现会拒绝合法代码评审，属于具体接口冲突，并非仅仅 pin 旧。 - 建议：修订 T07 合同，补 code 正向入口与同报告契约证据，并对齐当前 AC-152 的测试入口。",
+      "summary": "T07 明确排除当前合同要求的 code 类型"
+    },
+    {
+      "id": "F2",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0016.md:2929",
+      "message": "全文件字节绑定会使合法签署作废评审：- 证据：T09 要求绑定制品字节，“任一哈希变动即 stale”，没有排除 confirmation。现有注册门直接读取完整文件计算哈希并比较长度（review_checks.py:1486）。 - 影响：REQ-142 要求“提交→督导签署→注册”，且签署只改 confirmation、不参与评审内容绑定。当前合同会把合法签署识别为评审后内容变更，使符合 REQ-143 的报告失效。 - 建议：在 T09 明确评审内容摘要的规范化范围；补“只改 confirmation 仍有效、改正文必须 stale”的成对证据。",
+      "summary": "全文件字节绑定会使合法签署作废评审"
+    },
+    {
+      "id": "F3",
+      "severity": "P1",
+      "code": "D_EVIDENCE",
+      "path": "drawings/DRW-0016.md:2509",
+      "message": "红灯证据没有转绿出口，迫使探针永久失败：- 证据：T07–T12 的 C-01 均固定 `expect_exit=1`、进入最终 evidence，且没有同命令的绿灯配对。收口对这种实际转为 0 的命令明确报缺口（closure_model.py:304）。现有探针通过无条件 `self.fail(RECEIPT)` 维持失败（tests/review/main/probe.py:93）。 - 影响：真实修复后探针转绿会阻塞收口；维持无条件失败则不能证明所声称的“能力尚未实现”，与图纸第 113 行要求施工轮转绿相矛盾。 - 建议：修订红绿证据合同，明确修前证据与最终复跑的关系，并给同一行为探针可执行的绿灯出口。",
+      "summary": "红灯证据没有转绿出口，迫使探针永久失败"
+    },
+    {
+      "id": "F4",
+      "severity": "P2",
+      "code": "D_EVIDENCE",
+      "path": "drawings/DRW-0016.md:734",
+      "message": "多条 wiring 负例停在参数解析，未命中目标判定：- 证据：W-16 使用未支持的位置参数；W-17 的 `check --report` 缺必填 `--type`，且 `check` 不支持 `--report`；W-18 使用未支持的 `--claim-mode`。真实参数面见 review.py:206，用法错误统一返回 `E_FIELD_MISSING`、退出 2（review.py:171）。 - 影响：这些负例不能证明 type、报告上限或三轴接线。相同位置参数写法还出现在 W-19…W-29；其中期望 `E_FIELD_MISSING` 的负例可能连码与退出码都碰巧匹配，却没有进入业务判定。 - 建议：逐条对齐负例命令与实际 CLI，并断言目标业务路径；W-16 的 custom 拒绝码也需与 `E_FIELD_OUT_OF_RANGE` 对齐。",
+      "summary": "多条 wiring 负例停在参数解析，未命中目标判定"
+    },
+    {
+      "id": "F5",
+      "severity": "P2",
+      "code": "D_EVIDENCE",
+      "path": "drawings/DRW-0016.md:2807",
+      "message": "machine 断言绑定的命令无法证明整段声明：- 证据：T08/X-01 只绑定 C-02，却声称 ReviewAxes、ReviewReport 全绿；ReviewReport 实际由 C-03 执行。同类问题存在于 T10、T11、T12，例如 T12/X-01 仅绑定 ReviewGates，却声称六组测试全部通过。 - 影响：`done_when.evidence` 虽另列了其他命令，但单条 machine 断言的证据映射不成立，无法从它绑定的结果复核完整结论。 - 建议：将 expected 按实际执行入口拆分，每条断言只声明对应命令能够证明的事实。",
+      "summary": "machine 断言绑定的命令无法证明整段声明"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0016.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DEBT-REVIEW-B/reviews/DRW-0016.rev4.r1.md -",
+      "exit": 0,
+      "report": "dispatch/DEBT-REVIEW-B/reviews/DRW-0016.rev4.r1.md"
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:33:02+08:00",
+  "brief": "codex gpt-6-astra（reasoning high，-s read-only，exit 0）对 DRW-0016 rev4 的一次只读独立评审：结论 fail，计数 P0 0 / P1 3 / P2 2 / P3 0。评审时 ARCH 已注册版本为 rev17（材料绑不可变快照 arch/ARCH-0001.rev17.md；工作稿 arch/ARCH-0001.md 评审期间被并发会话改写为 rev18 候选，rev18 未注册），pins 按 PRD rev32 / ARCH rev17 填；图纸自身钉 PRD rev31 / ARCH rev17，属历史口径。该图只读：findings 只登记不修，本轮不改图纸、不注册、不 Git。"
+}

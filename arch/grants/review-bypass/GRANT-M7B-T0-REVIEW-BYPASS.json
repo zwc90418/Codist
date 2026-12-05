@@ -1,0 +1,18 @@
+{
+  "schema": "codist/review-bypass@1",
+  "bypass_id": "B-07",
+  "owner": "operator",
+  "scope": {
+    "drawings": [
+      "DRW-0022"
+    ],
+    "prd": {
+      "id": "PRD-0001",
+      "rev": 36
+    }
+  },
+  "capability_ref": "operator@2026-11-22T09:39+08:00:M7B-T0-design-priority",
+  "reason": "操作员 2026-11-22 裁定：完全按 M7B 设计执行；与既有 REQ-78/79/80/81 首图评审门冲突时，以单次开发阶段原因绕过并记录。仅放行 DRW-0022 钉 PRD36 的这次注册；T6 前必须补独立评审或把缺口记成收口债。",
+  "at": "2026-11-22T09:40:00+08:00",
+  "expires_at": "2026-12-31T23:59:59+08:00"
+}

@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.ledger_store.events.probe
+[exit 0] [0.3s]
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.110s
+
+OK

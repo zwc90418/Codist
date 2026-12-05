@@ -1,0 +1,1562 @@
+{
+  "head": "8b05603",
+  "started_at": "2026-11-06T20:09:04+0800",
+  "tree_before": "?? dispatch/M4/A5/rerun_evidence.py",
+  "tree_after": "?? dispatch/M4/A5/rerun_evidence.py",
+  "mutated": false,
+  "records": [
+    {
+      "task": "T01",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_arch_confirmation",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_confirmation"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.41,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "28bb3f05e9ade41c8b57a6a84e73fb8a0da60024e3a525121586395b99536409",
+      "raw_combined_sha256": "e25271f41ada0925b604c96fa0a400bbd2cf6ea69a27d320c495d2afb95952b3",
+      "stdout_bytes": 0,
+      "stderr_bytes": 114,
+      "head": [
+        "..........",
+        "----------------------------------------------------------------------",
+        "Ran 10 tests in 0.049s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 10 tests in 0.049s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:04+0800"
+    },
+    {
+      "task": "T01",
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_arch_rollback",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_rollback"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.61,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "aa2838e2a780d0a9fc609b049bacf17d793cce2100e47de93bed5d6570d7dd3e",
+      "raw_combined_sha256": "17aaa9a994a5a5f251923e96775b71006f90ad49eb5518d99bb8efd9ed17d8dc",
+      "stdout_bytes": 0,
+      "stderr_bytes": 112,
+      "head": [
+        ".........",
+        "----------------------------------------------------------------------",
+        "Ran 9 tests in 0.307s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 9 tests in 0.307s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:05+0800"
+    },
+    {
+      "task": "T01",
+      "id": "C-03",
+      "cmd": "{python} -m unittest tests.test_arch_snapshot",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_snapshot"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.69,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "7c17b5fb97806c8ee82e7fbd252299d24eed4fcf0d15db8e466c65b7bfffe262",
+      "raw_combined_sha256": "0087f6a134297e0429f2398bf038def1cdd0b036c9f286ee0ce111904bec22d5",
+      "stdout_bytes": 0,
+      "stderr_bytes": 117,
+      "head": [
+        ".............",
+        "----------------------------------------------------------------------",
+        "Ran 13 tests in 0.364s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 13 tests in 0.364s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:05+0800"
+    },
+    {
+      "task": "T01",
+      "id": "C-04",
+      "cmd": "{python} -m codist.arch rebuild",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.arch",
+        "rebuild"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3",
+      "closure_content_sha256": "e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.18,
+      "output_sha256": "cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3",
+      "content_sha256": "e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0",
+      "raw_stdout_sha256": "8b88247fe9582d4b490bd3337c4dfd0f8515cc7ca0f8b5418c9bcf3a60cba85c",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "886879c3429fd9047a8c3ab3fdfa3aed94f122db0efa58b68b695dba12fcc07a",
+      "stdout_bytes": 76,
+      "stderr_bytes": 0,
+      "head": [
+        "已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）"
+      ],
+      "tail": [
+        "已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:06+0800"
+    },
+    {
+      "task": "T01",
+      "id": "C-05",
+      "cmd": "{python} -m codist.arch check arch/ARCH-0001.md",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.arch",
+        "check",
+        "arch/ARCH-0001.md"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "closure_content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.19,
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "head": [],
+      "tail": [],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:06+0800"
+    },
+    {
+      "task": "T02",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_arch_selection",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_selection"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.34,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "527ba1d2c534e5e4bbfdf4231342968d4b747b4967d2cea7cf93680a427aed55",
+      "raw_combined_sha256": "0660e9d637aebabd4b512d2efa496dd8ac3f3d8a7085c25c180d267c3bb416a5",
+      "stdout_bytes": 0,
+      "stderr_bytes": 114,
+      "head": [
+        "..........",
+        "----------------------------------------------------------------------",
+        "Ran 10 tests in 0.016s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 10 tests in 0.016s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:07+0800"
+    },
+    {
+      "task": "T02",
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_arch_build_buy",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_build_buy"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.35,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "793bce16e0c0ab70caf5a85e935a3a5ed9ae0473d81e2070eb3a0f394efd3e3a",
+      "raw_combined_sha256": "626069666cd157961fa5c8d3f020f7e9aed939c9b53a2ac7963b5f8a05655090",
+      "stdout_bytes": 0,
+      "stderr_bytes": 111,
+      "head": [
+        "........",
+        "----------------------------------------------------------------------",
+        "Ran 8 tests in 0.032s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 8 tests in 0.032s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:07+0800"
+    },
+    {
+      "task": "T02",
+      "id": "C-03",
+      "cmd": "{python} -m unittest tests.test_arch_layers_declared",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_layers_declared"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.29,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "9f19866c8af7bd0425354480972b9749c259e92bd47393c4d7e76dcf44f46db3",
+      "raw_combined_sha256": "958374b5537e9161789510e925f99d9049d4b3556855c4b3e31bbfad3c04b106",
+      "stdout_bytes": 0,
+      "stderr_bytes": 111,
+      "head": [
+        "........",
+        "----------------------------------------------------------------------",
+        "Ran 8 tests in 0.001s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 8 tests in 0.001s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:07+0800"
+    },
+    {
+      "task": "T02",
+      "id": "C-04",
+      "cmd": "{python} -m codist.arch check dispatch/M4/A2/ARCH-0001.rev4.md",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.arch",
+        "check",
+        "dispatch/M4/A2/ARCH-0001.rev4.md"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "closure_content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.15,
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "head": [],
+      "tail": [],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:08+0800"
+    },
+    {
+      "task": "T03",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_milestone_arch_gate",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_milestone_arch_gate"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "e82ee73a65aa3966a1bb60932cbf9c0a4ef874ce0ce785de72bb4e00c793047c",
+      "closure_content_sha256": "da545bc7237ca376c08df6d6317d8076a770afc89c11f124571fbe500c4cd4fb",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.93,
+      "output_sha256": "e82ee73a65aa3966a1bb60932cbf9c0a4ef874ce0ce785de72bb4e00c793047c",
+      "content_sha256": "da545bc7237ca376c08df6d6317d8076a770afc89c11f124571fbe500c4cd4fb",
+      "raw_stdout_sha256": "2abcf914dc6b6ae7a73350b854ea18983a55c673fe493677d68db52aada56d58",
+      "raw_stderr_sha256": "22611adbaa37e507248f9df066d277ca7cc27ec4c070dcb9a738bd53f6b0ed4f",
+      "raw_combined_sha256": "ead6399ec182041167a21d5c0fe618d81f5892135dcdd850b9f3dc60e2a621f3",
+      "stdout_bytes": 582,
+      "stderr_bytes": 115,
+      "head": [
+        "E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）",
+        "  fix: confirm 只接受 \"codist/milestones@2\"：补 arch 与 scale_hint 后重跑",
+        "已写 docs\\plan.milestones.json：2 个里程碑，2 条需求"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 11 tests in 0.719s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:08+0800"
+    },
+    {
+      "task": "T03",
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_milestone_scale",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_milestone_scale"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.26,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "58ab61bef8964691dd1f5d61b343021330490a3e559e9b350bbf7e4d1bf9fbf2",
+      "raw_combined_sha256": "c716ee9bbe631d3be3965a04b3ec67877f1f1e818280e5f5e14036146ac6c04f",
+      "stdout_bytes": 0,
+      "stderr_bytes": 118,
+      "head": [
+        "..............",
+        "----------------------------------------------------------------------",
+        "Ran 14 tests in 0.001s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 14 tests in 0.001s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:09+0800"
+    },
+    {
+      "task": "T03",
+      "id": "C-03",
+      "cmd": "{python} -m codist.milestones check",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.milestones",
+        "check"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "closure_content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.2,
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "head": [],
+      "tail": [],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:09+0800"
+    },
+    {
+      "task": "T03",
+      "id": "C-04",
+      "cmd": "{python} -m codist.plan --check",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.plan",
+        "--check"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "closure_content_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.14,
+      "output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "content_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "raw_stdout_sha256": "07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "626fd8df5da754b9312665393aed2ce5502d6f87f74b14175af488ffee4d5f61",
+      "stdout_bytes": 40,
+      "stderr_bytes": 0,
+      "head": [
+        "docs\\PROGRESS.md 与派生结果一致"
+      ],
+      "tail": [
+        "docs\\PROGRESS.md 与派生结果一致"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:09+0800"
+    },
+    {
+      "task": "T04",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_arch_impact",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_impact"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.34,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "04b869e0d3b06f60d1e40b18cb604316965b61c690c17761ace7a2cdcaf062a8",
+      "raw_combined_sha256": "c869f37f76e42c180c7cb4d6f2cfa6f49db5d867dadad2ea2fee0e2b5947e451",
+      "stdout_bytes": 0,
+      "stderr_bytes": 123,
+      "head": [
+        "...................",
+        "----------------------------------------------------------------------",
+        "Ran 19 tests in 0.074s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 19 tests in 0.074s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:10+0800"
+    },
+    {
+      "task": "T04",
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_arch_impact_diff",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_impact_diff"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.4,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "451dfbba300a98a27cb5cf761ffe0fda4e05fbf666964811a5bcd1ae0581311d",
+      "raw_combined_sha256": "c8f0ca5196673596966d8e4dcee867156f2817661336bf701148c0e4dc0a55b4",
+      "stdout_bytes": 0,
+      "stderr_bytes": 120,
+      "head": [
+        "................",
+        "----------------------------------------------------------------------",
+        "Ran 16 tests in 0.146s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 16 tests in 0.146s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:10+0800"
+    },
+    {
+      "task": "T04",
+      "id": "C-03",
+      "cmd": "{python} -m codist.impact status",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.impact",
+        "status"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a",
+      "closure_content_sha256": "b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.22,
+      "output_sha256": "1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a",
+      "content_sha256": "b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c",
+      "raw_stdout_sha256": "3b0eb28f6395479efa3dccea26c4d5644655b6e52e0652110abd2f484200d13c",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "f0d0e93d903d1a6ac1df2791c6903c35c83662750f11855a7b26af7a80d19ba7",
+      "stdout_bytes": 855,
+      "stderr_bytes": 0,
+      "head": [
+        "生效点 seq=171",
+        "当前对 PRD-0001.rev19__ARCH-0001.rev4：等级 minor（自举，不参与阻塞）",
+        "  affected.components: —"
+      ],
+      "tail": [
+        "  通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD 的内容））",
+        "  通道③ 再升版后判定非 major：不可用（PRD rev19 再判 minor）",
+        "  通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:10+0800"
+    },
+    {
+      "task": "T05",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_arch_impact_gate",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_impact_gate"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.88,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "fca4389998c1971237dc9e60804d13717d32c1ab1c2bf49b4798f8f75626d709",
+      "raw_combined_sha256": "2031c2442e85c98f893755d46a1930806ac2e0d7e6d8f81a3b221cf4f474d481",
+      "stdout_bytes": 0,
+      "stderr_bytes": 114,
+      "head": [
+        "..........",
+        "----------------------------------------------------------------------",
+        "Ran 10 tests in 0.597s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 10 tests in 0.597s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:11+0800"
+    },
+    {
+      "task": "T05",
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_arch_unblock",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_unblock"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 1.28,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "68195eab7475e3adceffebd619c6a9e939f0d8abe8922a9f7b7375bc8ff86169",
+      "raw_combined_sha256": "4ebe530640e363fc9a2cc244a3c1bb09992afccebba00599d581adac834cd773",
+      "stdout_bytes": 0,
+      "stderr_bytes": 120,
+      "head": [
+        "................",
+        "----------------------------------------------------------------------",
+        "Ran 16 tests in 1.079s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 16 tests in 1.079s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:12+0800"
+    },
+    {
+      "task": "T05",
+      "id": "C-03",
+      "cmd": "{python} -m unittest tests.test_impact_matrix",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_impact_matrix"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a",
+      "closure_content_sha256": "0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 2.0,
+      "output_sha256": "f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a",
+      "content_sha256": "0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "ad6d5afbb69ee0116c6e6cd60c6bfe464c59889d7eb0f269cec1594ba9a2ab13",
+      "raw_combined_sha256": "6e7cdde1a509fcecaf626274a838576d514ffe60573a9c25f2261b6731a768b3",
+      "stdout_bytes": 0,
+      "stderr_bytes": 289,
+      "head": [
+        "...............E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行",
+        "..",
+        "----------------------------------------------------------------------"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 17 tests in 1.790s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:13+0800"
+    },
+    {
+      "task": "T05",
+      "id": "C-04",
+      "cmd": "{python} -m codist.impact status",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.impact",
+        "status"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a",
+      "closure_content_sha256": "b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.28,
+      "output_sha256": "1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a",
+      "content_sha256": "b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c",
+      "raw_stdout_sha256": "3b0eb28f6395479efa3dccea26c4d5644655b6e52e0652110abd2f484200d13c",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "f0d0e93d903d1a6ac1df2791c6903c35c83662750f11855a7b26af7a80d19ba7",
+      "stdout_bytes": 855,
+      "stderr_bytes": 0,
+      "head": [
+        "生效点 seq=171",
+        "当前对 PRD-0001.rev19__ARCH-0001.rev4：等级 minor（自举，不参与阻塞）",
+        "  affected.components: —"
+      ],
+      "tail": [
+        "  通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD 的内容））",
+        "  通道③ 再升版后判定非 major：不可用（PRD rev19 再判 minor）",
+        "  通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:15+0800"
+    },
+    {
+      "task": "T06",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_artifact_review",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_artifact_review"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.37,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "f5c29ed6bc76294663dc4711d068d4f6c6eba9baa7889b65645c2346c04341a7",
+      "raw_combined_sha256": "1b4f74ea793f9569d1316927fa7f689a907df35ab6842da77f009f8a323f91e7",
+      "stdout_bytes": 0,
+      "stderr_bytes": 117,
+      "head": [
+        ".............",
+        "----------------------------------------------------------------------",
+        "Ran 13 tests in 0.119s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 13 tests in 0.119s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:15+0800"
+    },
+    {
+      "task": "T06",
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_review_placeholder",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_review_placeholder"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.37,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "5d0520de23f70c795158928988ad03101bff3c45ee41151177da3ac3c7b6ef72",
+      "raw_combined_sha256": "67ddb7435b291e408533ed10389c05622451c65c380166bb40f544b2ad63b0e4",
+      "stdout_bytes": 0,
+      "stderr_bytes": 118,
+      "head": [
+        "..............",
+        "----------------------------------------------------------------------",
+        "Ran 14 tests in 0.044s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 14 tests in 0.044s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:16+0800"
+    },
+    {
+      "task": "T06",
+      "id": "C-03",
+      "cmd": "{python} -m unittest tests.test_review_debt",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_review_debt"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.41,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "9e1708adb5d694cecf548d1eab65a56467620e67be8e9e3b6199202e7f590d95",
+      "raw_combined_sha256": "f9f31c305181af05d78c7b5b0642381f31f8daf19a7ae6f400568c3d53b736a9",
+      "stdout_bytes": 0,
+      "stderr_bytes": 115,
+      "head": [
+        "...........",
+        "----------------------------------------------------------------------",
+        "Ran 11 tests in 0.119s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 11 tests in 0.119s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:16+0800"
+    },
+    {
+      "task": "T06",
+      "id": "C-04",
+      "cmd": "{python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.review_placeholder",
+        "show",
+        "reviews/ARCH-0001.rev4.placeholder.json"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "51d26df1c528ffeac305cd47eead8b365bf0805bc04add1ef5ba2bfdb6d80962",
+      "closure_content_sha256": "d2f3886fa8cc950cacb21015c346c14691f6178cc822f30b362fc661b86f7c51",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.16,
+      "output_sha256": "51d26df1c528ffeac305cd47eead8b365bf0805bc04add1ef5ba2bfdb6d80962",
+      "content_sha256": "d2f3886fa8cc950cacb21015c346c14691f6178cc822f30b362fc661b86f7c51",
+      "raw_stdout_sha256": "e987384a427706fe65dd773d6c290788bd0298fe8626f2e47c837b1277f94809",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "5328e370e993c662125bba77201b8c9bb5aaca686090871fdfa732ada53ec1b0",
+      "stdout_bytes": 219,
+      "stderr_bytes": 0,
+      "head": [
+        "此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。"
+      ],
+      "tail": [
+        "此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:17+0800"
+    },
+    {
+      "task": "T06",
+      "id": "C-05",
+      "cmd": "{python} -m codist.review_debt check",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.review_debt",
+        "check"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "7c5090851ce6e3032c740f8676e00e9ce3dca7e4b589d706076c8863b0743a31",
+      "closure_content_sha256": "16c6557b39f71d97619c7d3e71483f53b2bda364dfe79c3e9f66453c9f2edb6f",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.17,
+      "output_sha256": "7c5090851ce6e3032c740f8676e00e9ce3dca7e4b589d706076c8863b0743a31",
+      "content_sha256": "16c6557b39f71d97619c7d3e71483f53b2bda364dfe79c3e9f66453c9f2edb6f",
+      "raw_stdout_sha256": "13b8e6a3f13227b6f8d9d5d36c031d983fd013490c2cde538784720aa6612682",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "a6f85447b1d7038ffb0525b8718320a3e21bbf454ed224ffda3e95ecf946fec0",
+      "stdout_bytes": 51,
+      "stderr_bytes": 0,
+      "head": [
+        "评审债务清单可用：15 条，未清 15 条"
+      ],
+      "tail": [
+        "评审债务清单可用：15 条，未清 15 条"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:17+0800"
+    },
+    {
+      "task": "T07",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_arch_schema_versions",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_arch_schema_versions"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "closure_content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.18,
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "5cf99b69faedf33c5ffb2368aa725c93db4278d5d614082052216293177828eb",
+      "raw_combined_sha256": "0bb51a5550ce3c2491fb59f84628b46dc5f3212a073da43b62ec0098e1bb32ce",
+      "stdout_bytes": 0,
+      "stderr_bytes": 120,
+      "head": [
+        "................",
+        "----------------------------------------------------------------------",
+        "Ran 16 tests in 0.001s"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 16 tests in 0.001s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:17+0800"
+    },
+    {
+      "task": "T07",
+      "id": "C-02",
+      "cmd": "{python} -m unittest tests.test_impact_matrix",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_impact_matrix"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a",
+      "closure_content_sha256": "0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 1.96,
+      "output_sha256": "f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a",
+      "content_sha256": "0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "24606446f218c1e49bc74bb8b95e0f395dc6a938f46965c5ee1b891e003763db",
+      "raw_combined_sha256": "18bba77ac1106799b40f69db601ab0a3e5091af5cd768b6cce12899aee78ad78",
+      "stdout_bytes": 0,
+      "stderr_bytes": 289,
+      "head": [
+        "...............E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行",
+        "..",
+        "----------------------------------------------------------------------"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 17 tests in 1.767s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:17+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-01",
+      "cmd": "{python} -m unittest tests.test_impact_matrix",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "tests.test_impact_matrix"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a",
+      "closure_content_sha256": "0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 2.0,
+      "output_sha256": "f3a7f2e2b6065225efb043bb5313fdb703398fb1454b33297f18ed9e7f51501a",
+      "content_sha256": "0b782f3eea1cd19272bbee26cc1de73d88ba63fe91b8f9f9f88b7f0208a92f5a",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "8b469e3f9d2889c9c96a990a40b5acef0852286733bb783191c867f98afed794",
+      "raw_combined_sha256": "bbd1699581a20089d77df3044a39d1a8120a6f77aeae163dceac7a6e784b16d5",
+      "stdout_bytes": 0,
+      "stderr_bytes": 289,
+      "head": [
+        "...............E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行",
+        "..",
+        "----------------------------------------------------------------------"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 17 tests in 1.778s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:19+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-02",
+      "cmd": "{python} -m codist.arch check arch/ARCH-0001.md",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.arch",
+        "check",
+        "arch/ARCH-0001.md"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "closure_content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.21,
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "head": [],
+      "tail": [],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:21+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-03",
+      "cmd": "{python} -m codist.arch rebuild",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.arch",
+        "rebuild"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3",
+      "closure_content_sha256": "e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.18,
+      "output_sha256": "cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3",
+      "content_sha256": "e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0",
+      "raw_stdout_sha256": "8b88247fe9582d4b490bd3337c4dfd0f8515cc7ca0f8b5418c9bcf3a60cba85c",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "886879c3429fd9047a8c3ab3fdfa3aed94f122db0efa58b68b695dba12fcc07a",
+      "stdout_bytes": 76,
+      "stderr_bytes": 0,
+      "head": [
+        "已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）"
+      ],
+      "tail": [
+        "已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:22+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-04",
+      "cmd": "{python} -m codist.milestones check",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.milestones",
+        "check"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "closure_content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.18,
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "head": [],
+      "tail": [],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:22+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-05",
+      "cmd": "{python} -m codist.plan --check",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.plan",
+        "--check"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "closure_content_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.19,
+      "output_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "content_sha256": "8924caf6a60dd77e19023563e1b8228cb30298299d8fb553013fa3b6ed205470",
+      "raw_stdout_sha256": "07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "626fd8df5da754b9312665393aed2ce5502d6f87f74b14175af488ffee4d5f61",
+      "stdout_bytes": 40,
+      "stderr_bytes": 0,
+      "head": [
+        "docs\\PROGRESS.md 与派生结果一致"
+      ],
+      "tail": [
+        "docs\\PROGRESS.md 与派生结果一致"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:22+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-06",
+      "cmd": "{python} -m codist.impact status",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.impact",
+        "status"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a",
+      "closure_content_sha256": "b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.27,
+      "output_sha256": "1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a",
+      "content_sha256": "b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c",
+      "raw_stdout_sha256": "3b0eb28f6395479efa3dccea26c4d5644655b6e52e0652110abd2f484200d13c",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "f0d0e93d903d1a6ac1df2791c6903c35c83662750f11855a7b26af7a80d19ba7",
+      "stdout_bytes": 855,
+      "stderr_bytes": 0,
+      "head": [
+        "生效点 seq=171",
+        "当前对 PRD-0001.rev19__ARCH-0001.rev4：等级 minor（自举，不参与阻塞）",
+        "  affected.components: —"
+      ],
+      "tail": [
+        "  通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD 的内容））",
+        "  通道③ 再升版后判定非 major：不可用（PRD rev19 再判 minor）",
+        "  通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:22+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-07",
+      "cmd": "{python} -m codist.prd_revision scan",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.prd_revision",
+        "scan"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "closure_content_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.43,
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "content_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "raw_stdout_sha256": "e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "7208a9d98dc21ba0642256dbf6ae46579139a7ec3b1f7dc68c8190e9bb293eb5",
+      "stdout_bytes": 6,
+      "stderr_bytes": 0,
+      "head": [
+        "pass"
+      ],
+      "tail": [
+        "pass"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:23+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-08",
+      "cmd": "{python} -m codist.claims check --strict",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.claims",
+        "check",
+        "--strict"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "closure_content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.21,
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "head": [],
+      "tail": [],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:23+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-09",
+      "cmd": "{python} -m codist.sources check",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.sources",
+        "check"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "closure_content_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.21,
+      "output_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "content_sha256": "9ce27850406442dad0d3569ad3c689578373570969777195209167c8e151eb09",
+      "raw_stdout_sha256": "d09659b8d4e53ac535ec2c4046483cc7344e33a706a5cb79ea499206c912fe49",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "b7a24b62193e9bab038447eb2e963f6064a2de3afeb877ce59249911ce970642",
+      "stdout_bytes": 35,
+      "stderr_bytes": 0,
+      "head": [
+        "codist：全部章节都有判定"
+      ],
+      "tail": [
+        "codist：全部章节都有判定"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:23+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-10",
+      "cmd": "{python} -m codist.ledger verify --full",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.ledger",
+        "verify",
+        "--full"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "closure_content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.12,
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "raw_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "head": [],
+      "tail": [],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:24+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-11",
+      "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0014.md",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.drawing",
+        "check",
+        "--stage",
+        "list",
+        "drawings/DRW-0014.md"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "closure_content_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.28,
+      "output_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "content_sha256": "2ed5f77373483850fa35189e06bbf92f8a80d7ddcb216e091178d8ff7b96ac34",
+      "raw_stdout_sha256": "e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "7208a9d98dc21ba0642256dbf6ae46579139a7ec3b1f7dc68c8190e9bb293eb5",
+      "stdout_bytes": 6,
+      "stderr_bytes": 0,
+      "head": [
+        "pass"
+      ],
+      "tail": [
+        "pass"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:24+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-12",
+      "cmd": "{python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.review_placeholder",
+        "show",
+        "reviews/ARCH-0001.rev4.placeholder.json"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "51d26df1c528ffeac305cd47eead8b365bf0805bc04add1ef5ba2bfdb6d80962",
+      "closure_content_sha256": "d2f3886fa8cc950cacb21015c346c14691f6178cc822f30b362fc661b86f7c51",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.14,
+      "output_sha256": "51d26df1c528ffeac305cd47eead8b365bf0805bc04add1ef5ba2bfdb6d80962",
+      "content_sha256": "d2f3886fa8cc950cacb21015c346c14691f6178cc822f30b362fc661b86f7c51",
+      "raw_stdout_sha256": "e987384a427706fe65dd773d6c290788bd0298fe8626f2e47c837b1277f94809",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "5328e370e993c662125bba77201b8c9bb5aaca686090871fdfa732ada53ec1b0",
+      "stdout_bytes": 219,
+      "stderr_bytes": 0,
+      "head": [
+        "此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。"
+      ],
+      "tail": [
+        "此处待开发：ARCH ARCH-0001 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev4.review.json，或在后续里程碑由机器化评审替代。"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:24+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-13",
+      "cmd": "{python} -m codist.review_debt check",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.review_debt",
+        "check"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "7c5090851ce6e3032c740f8676e00e9ce3dca7e4b589d706076c8863b0743a31",
+      "closure_content_sha256": "16c6557b39f71d97619c7d3e71483f53b2bda364dfe79c3e9f66453c9f2edb6f",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.17,
+      "output_sha256": "7c5090851ce6e3032c740f8676e00e9ce3dca7e4b589d706076c8863b0743a31",
+      "content_sha256": "16c6557b39f71d97619c7d3e71483f53b2bda364dfe79c3e9f66453c9f2edb6f",
+      "raw_stdout_sha256": "13b8e6a3f13227b6f8d9d5d36c031d983fd013490c2cde538784720aa6612682",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "a6f85447b1d7038ffb0525b8718320a3e21bbf454ed224ffda3e95ecf946fec0",
+      "stdout_bytes": 51,
+      "stderr_bytes": 0,
+      "head": [
+        "评审债务清单可用：15 条，未清 15 条"
+      ],
+      "tail": [
+        "评审债务清单可用：15 条，未清 15 条"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:24+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-14",
+      "cmd": "{python} -m unittest discover -s tests -t .",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-t",
+        "."
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "8e79b0ff8057060df2886f5f91ce3eca8c2f1760c0dc0ce430d6c8cf41f3616a",
+      "closure_content_sha256": "a7c7311aaa04fdf7048c5ccc0b0207030bd0c4b670b0fb6ade8f0696858f33d9",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 166.53,
+      "output_sha256": "a6d7f5e0bfdcca542e7bfa4b3818e58446f3a3abc068f83319948202c495f506",
+      "content_sha256": "573769d0f8f4b2333f6a9bdc8acb6c072f7637bba5a8529fb0135db5584388d7",
+      "raw_stdout_sha256": "e52584e0471234d1093d60949886cb44f9cf193da52ff3934503d037fd109b7d",
+      "raw_stderr_sha256": "081de272154a0d2a2b4d58fe38b39f40233122de919db51290ea725fe329c17b",
+      "raw_combined_sha256": "3eea2e80bb1e18916dea2f1f1b71a93a061774d38d47d00ccfd0403c21bf0e88",
+      "stdout_bytes": 4207,
+      "stderr_bytes": 2821,
+      "head": [
+        "pass",
+        "E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）",
+        "  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1"
+      ],
+      "tail": [
+        "----------------------------------------------------------------------",
+        "Ran 2104 tests in 165.830s",
+        "OK"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:09:25+0800"
+    },
+    {
+      "task": "T08",
+      "id": "C-15",
+      "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+      "argv": [
+        "C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-m",
+        "codist.prd",
+        "check",
+        "prd/PRD-0001.md"
+      ],
+      "expect_exit": 0,
+      "closure_actual_exit": 0,
+      "closure_output_sha256": "ed3d3b5bbd699dc40e04821b50465d98746e243c656562f4f200200ce7e74c49",
+      "closure_content_sha256": "c3ebc2499b07acf13823b61580b7af761e4db9343dffa7a43e83b49143d2204c",
+      "rerun_exit": 0,
+      "error": null,
+      "duration_s": 0.25,
+      "output_sha256": "ed3d3b5bbd699dc40e04821b50465d98746e243c656562f4f200200ce7e74c49",
+      "content_sha256": "c3ebc2499b07acf13823b61580b7af761e4db9343dffa7a43e83b49143d2204c",
+      "raw_stdout_sha256": "533010eca0aba14947391f49ccb9cdef1f7dd33788f9eed98eb2b038262f0af0",
+      "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_combined_sha256": "6157b99ef3d086cfda01560b55b93de5d08384f259227f943d2cbd106e2f51ea",
+      "stdout_bytes": 2228,
+      "stderr_bytes": 0,
+      "head": [
+        "[",
+        "  {",
+        "    \"code\": \"E_AC_UNREACHABLE\","
+      ],
+      "tail": [
+        "    \"message\": \"AC-73 的 unittest 目标 tests.test_review_closure 解析不到对应的测试模块或文件\"",
+        "  }",
+        "]"
+      ],
+      "git_status_before": "?? dispatch/M4/A5/rerun_evidence.py",
+      "git_status_after": "?? dispatch/M4/A5/rerun_evidence.py",
+      "mutated": false,
+      "started_at": "2026-11-06T20:12:11+0800"
+    }
+  ]
+}

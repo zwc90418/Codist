@@ -1,0 +1,11 @@
+T01 四轮未过，按指令停派并交战报
+
+结论：DRW-0028/T01 修轮 4 仍 fail（P1×1 F01、P2×4 F02/F03/F04/N03），四轮 20 条阻断发现
+稳定落在三个桶（文本意图推断 / I/O 错误分类 / 写入原子性与锁）。已停派，卡点裁决书写在
+dispatch/M9/T01-BLOCKER.md：建议换输入形状（选项 D），不再打第 5 轮补丁。
+
+- reviews/D-7a1fe34a…（修轮 4 官方，fail）
+- dispatch/DRW-0028/T01/：report.md、codex-*、review-task-*、task.diff、code-bundle.json、
+  run/ 与 review-runs/ 证据
+- dispatch/M9/T01-BLOCKER.md：四轮账、三个桶、根因、A/B/C/D 四选项与推荐
+- dispatch/M9/commit-msg-repair4.txt

@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "14577f456f46bd5e33697d3036216a5f5e49b8484a6214aa0e5ebe4d5115e3df",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 22
+  },
+  "at": "2026-11-12T22:26:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev22 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev22.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "机械重钉：计划只把 prd pin 从 rev30 换到 rev31、arch pin 从 rev16 换到 rev17；10 个里程碑、REQ→里程碑映射与 scale_hint 不变。按 REQ-100 落占位债，待督导组织评审。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

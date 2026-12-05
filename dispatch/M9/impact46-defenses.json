@@ -1,0 +1,5 @@
+{
+  "contract_break": [],
+  "scope_drift": "本版只改 arch/ratchet.json 里 src/codist/ownership.py 一个条目：去掉 due: \"M9@2027-03-31\" 到期锚，lines 仍 1206、owner 仍 supervisor，并按协议把基线 marker 指到新快照 ARCH-0001.rev46.json。不新增或删除模块、层、层间边、ADR、technology、build_buy 条目，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC，因此不产生范围漂移。依据是操作员 2026-11-26 的 A 决议：该例外原本承诺在 M9 之前处理掉，而 M9 是计划里最后一个里程碑，留着会让收口必然自爆；改为与其余 45 个文件一致的存量基线（有 owner、无到期锚），不改变任何代码行数上限。",
+  "silent_degrade": "没有降级路径：本版不碰任何运行时判定代码、不改错误码、不改门禁强度。棘轮判定仍是 09-closure 与 05-arch 的硬门；ownership.py 的实际行数（1206）与上限（1206）都没变，只是把「按里程碑到期」换成「存量基线」，到期压力从收口阻断转为后续里程碑的常规收紧议题。基线快照逐字节可核（ARCH-0001.rev46.json 与工作副本同 sha256），授权走 grant.recorded 的 canonical reason，绑定父锚与零额度变化。"
+}

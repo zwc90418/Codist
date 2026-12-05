@@ -199,6 +199,7 @@ def judge(
     repo: RepoIndex | None = None,
     head_paths: frozenset[str] | None = None,
     blocks: Sequence[dict[str, Any]] | None = None,
+    root: str | Path = ".",
 ) -> list[dict[str, Any]]:
     """用图纸机器块和选定任务判定；不读 diff 之外的工作区，返回有序 findings。
 
@@ -211,7 +212,7 @@ def judge(
     if baseline is None:
         baseline = head_paths
     issues = ownership.declaration_issues(drawing, task, owners=owners, baseline=baseline,
-                                          blocks=blocks)
+                                          blocks=blocks, root=root)
     issues.extend(ownership.owner_issues(owners))
     findings = [_finding(issue) for issue in issues]
     if any(issue.code == "E_SCOPE_DECL_INVALID" for issue in issues):
@@ -223,7 +224,7 @@ def judge(
         for path in sorted(paths):
             issue = ownership.judge_file(file, path, drawing, task,
                                          owners=owners, baseline=baseline, repo=repo,
-                                         blocks=blocks)
+                                         blocks=blocks, root=root)
             if issue is not None:
                 findings.append(_finding(issue))
     return _sort(findings)
@@ -246,7 +247,7 @@ def check(diff_path: str, drawing_path: str, task_id: str, *, root: str = ".",
     paths = baseline_paths(base, baseline) if baseline is not None else None
     return judge(files, drawing, selected[0], owners=ownership.load_owners(base),
                  baseline=paths, repo=ownership.repo_index(base),
-                 blocks=ownership.registered_blocks(base))
+                 blocks=ownership.registered_blocks(base), root=base)
 
 
 class _ArgumentParser(argparse.ArgumentParser):

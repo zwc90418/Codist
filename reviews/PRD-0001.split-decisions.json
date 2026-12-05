@@ -1,0 +1,1158 @@
+{
+  "at": "2026-11-14T22:50:00+08:00",
+  "counts": {
+    "accept": 0,
+    "defer": 44,
+    "reject": 59,
+    "total": 103
+  },
+  "decided_by": "supervisor",
+  "items": [
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-01",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-02",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-03",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-04",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-05",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-06",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-07",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-08",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-09",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-10",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-100",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-101",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-102",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-11",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-114",
+      "sources": [
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-115",
+      "sources": [
+        "reviews\\PRD-0001.rev28.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-116",
+      "sources": [
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-12",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-126",
+      "sources": [
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-127",
+      "sources": [
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-13",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-130",
+      "sources": [
+        "reviews\\PRD-0001.rev30.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-135",
+      "sources": [
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-138",
+      "sources": [
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-14",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-17",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-18",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-19",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-20",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-21",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-22",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-23",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-24",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-25",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-26",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-27",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-28",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-29",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-30",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-31",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-32",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-33",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-34",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-35",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-36",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-37",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-38",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-39",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-40",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-42",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-43",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-44",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-45",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-46",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-47",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-48",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-49",
+      "sources": [
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-50",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-51",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-52",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-53",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-54",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-55",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-56",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-57",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-58",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-59",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-60",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-61",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-62",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-63",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-64",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-65",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-66",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-67",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-68",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-69",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-70",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-71",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-72",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-73",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-74",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-75",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-76",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-77",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-78",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-79",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-80",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-81",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-82",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-83",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-84",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-85",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-86",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-87",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-88",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-89",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json",
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "reject",
+      "reason": "rev31 评审已判 keep（REQ-138 的后续评审输入以此为准），旧记录的 split 建议被取代",
+      "req_id": "REQ-90",
+      "sources": [
+        "reviews\\PRD-0001.rev17.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-95",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-96",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-97",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-98",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    },
+    {
+      "decision": "defer",
+      "due": "2026-12-31",
+      "owner": "supervisor",
+      "reason": "rev31 仍判 split；M6 收口前不拆（拆分会改 PRD 的 REQ 边界），M7 逐条裁决",
+      "req_id": "REQ-99",
+      "sources": [
+        "reviews\\PRD-0001.rev22.review.json",
+        "reviews\\PRD-0001.rev28.review.json",
+        "reviews\\PRD-0001.rev29.review.json",
+        "reviews\\PRD-0001.rev30.review.json",
+        "reviews\\PRD-0001.rev31.review.json"
+      ]
+    }
+  ],
+  "prd_id": "PRD-0001",
+  "prd_rev": 31,
+  "rule": "候选来自 reviews/PRD-0001.rev*.review.json 里 conclusion=split 的建议（累计去重）。若 PRD rev31 评审对同一 REQ 判 keep，则 reject（旧建议被取代）；若 rev31 仍判 split，则 defer 到 M7 并带 owner/due。采纳（accept）会改 REQ 边界，属需求变更，需 operator 单独批准。",
+  "schema": "codist/split-decisions@1"
+}

@@ -1,0 +1,621 @@
+﻿<Python 3.12.9> -m unittest tests.test_worker_contract.Stage tests.test_dispatch_events
+........E...E...EE.EE..EEEEEEFEEEEEEEEE.......
+======================================================================
+ERROR: test_supervisor_stage_and_legacy_spec (tests.test_worker_contract.Stage.test_supervisor_stage_and_legacy_spec)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 791, in test_supervisor_stage_and_legacy_spec
+    result = dispatch.once(self.root, actor={"role": "supervisor", "id": "fixture"}, runner=self.runner,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_dispatch_failure_has_its_own_exit_code (tests.test_dispatch_events.DispatchCliTest.test_dispatch_failure_has_its_own_exit_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 504, in test_dispatch_failure_has_its_own_exit_code
+    result = dispatch.once(self.root, spec=spec, now=clock)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_auth_failure_is_tier_four_and_uses_closed_code (tests.test_dispatch_events.DispatchFailureTest.test_auth_failure_is_tier_four_and_uses_closed_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 409, in test_auth_failure_is_tier_four_and_uses_closed_code
+    _, payload = self.run_with(dispatch.RawResult(2, "denied"), classify={"2": "auth"})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_crash_is_tier_two (tests.test_dispatch_events.DispatchFailureTest.test_crash_is_tier_two)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 396, in test_crash_is_tier_two
+    _, payload = self.run_with(dispatch.RawResult(None, "boom", failure="crash"))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_provider_overload_is_tier_three (tests.test_dispatch_events.DispatchFailureTest.test_provider_overload_is_tier_three)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 402, in test_provider_overload_is_tier_three
+    _, payload = self.run_with(
+                 ^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_timeout_is_tier_one_without_blocked_code (tests.test_dispatch_events.DispatchFailureTest.test_timeout_is_tier_one_without_blocked_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 390, in test_timeout_is_tier_one_without_blocked_code
+    result, payload = self.run_with(dispatch.RawResult(None, "slow", timed_out=True))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_lock_recheck_blocks_a_second_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_lock_recheck_blocks_a_second_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 311, in test_lock_recheck_blocks_a_second_pair
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_new_dispatch_id_writes_a_new_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_new_dispatch_id_writes_a_new_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 265, in test_new_dispatch_id_writes_a_new_pair
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_same_id_with_different_classify_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_classify_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 289, in test_same_id_with_different_classify_is_conflict
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_same_id_with_different_command_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_command_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 277, in test_same_id_with_different_command_is_conflict
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_same_id_with_different_request_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_request_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 244, in test_same_id_with_different_request_is_conflict
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_second_once_is_noop_and_does_not_run_runner (tests.test_dispatch_events.DispatchIdempotencyTest.test_second_once_is_noop_and_does_not_run_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 233, in test_second_once_is_noop_and_does_not_run_runner
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(), now=clock)
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_different_dispatch_ids_are_not_paired (tests.test_dispatch_events.DispatchPairTest.test_different_dispatch_ids_are_not_paired)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 200, in test_different_dispatch_ids_are_not_paired
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_duration_is_derived_from_event_at (tests.test_dispatch_events.DispatchPairTest.test_duration_is_derived_from_event_at)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 159, in test_duration_is_derived_from_event_at
+    result = self.record()
+             ^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_ended_payload_has_outcome_and_no_duration (tests.test_dispatch_events.DispatchPairTest.test_ended_payload_has_outcome_and_no_duration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 141, in test_ended_payload_has_outcome_and_no_duration
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_excerpt_is_truncated_to_100_lines_and_hashed (tests.test_dispatch_events.DispatchPairTest.test_excerpt_is_truncated_to_100_lines_and_hashed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 213, in test_excerpt_is_truncated_to_100_lines_and_hashed
+    dispatch.once(
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_once_records_exactly_one_pair (tests.test_dispatch_events.DispatchPairTest.test_once_records_exactly_one_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 117, in test_once_records_exactly_one_pair
+    result = self.record()
+             ^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_pair_passes_ledger_chain_verification (tests.test_dispatch_events.DispatchPairTest.test_pair_passes_ledger_chain_verification)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 208, in test_pair_passes_ledger_chain_verification
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_pair_shares_dispatch_id_in_payload_and_object (tests.test_dispatch_events.DispatchPairTest.test_pair_shares_dispatch_id_in_payload_and_object)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 153, in test_pair_shares_dispatch_id_in_payload_and_object
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_requested_payload_has_required_fields (tests.test_dispatch_events.DispatchPairTest.test_requested_payload_has_required_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 125, in test_requested_payload_has_required_fields
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_reversed_pair_is_rejected (tests.test_dispatch_events.DispatchPairTest.test_reversed_pair_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 171, in test_reversed_pair_is_rejected
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+FAIL: test_backwards_clock_records_no_events (tests.test_dispatch_events.DispatchPairTest.test_backwards_clock_records_no_events)
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 188, in test_backwards_clock_records_no_events
+    with self.assertRaisesRegex(dispatch.DispatchError, "started.at 早于 requested.at"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "started.at 早于 requested.at" does not match "invalid_input: E_DISPATCH_NO_STAGE: stage is required"
+
+----------------------------------------------------------------------
+Ran 46 tests in 2.132s
+
+FAILED (failures=1, errors=21)
+exit=1
+<Python 3.12.9> -m unittest tests.test_worker_contract.Stage tests.test_dispatch_events
+............E...EE.EE..EEEEEEFEEEEEEEEE.......
+======================================================================
+ERROR: test_dispatch_failure_has_its_own_exit_code (tests.test_dispatch_events.DispatchCliTest.test_dispatch_failure_has_its_own_exit_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 504, in test_dispatch_failure_has_its_own_exit_code
+    result = dispatch.once(self.root, spec=spec, now=clock)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_auth_failure_is_tier_four_and_uses_closed_code (tests.test_dispatch_events.DispatchFailureTest.test_auth_failure_is_tier_four_and_uses_closed_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 409, in test_auth_failure_is_tier_four_and_uses_closed_code
+    _, payload = self.run_with(dispatch.RawResult(2, "denied"), classify={"2": "auth"})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_crash_is_tier_two (tests.test_dispatch_events.DispatchFailureTest.test_crash_is_tier_two)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 396, in test_crash_is_tier_two
+    _, payload = self.run_with(dispatch.RawResult(None, "boom", failure="crash"))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_provider_overload_is_tier_three (tests.test_dispatch_events.DispatchFailureTest.test_provider_overload_is_tier_three)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 402, in test_provider_overload_is_tier_three
+    _, payload = self.run_with(
+                 ^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_timeout_is_tier_one_without_blocked_code (tests.test_dispatch_events.DispatchFailureTest.test_timeout_is_tier_one_without_blocked_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 390, in test_timeout_is_tier_one_without_blocked_code
+    result, payload = self.run_with(dispatch.RawResult(None, "slow", timed_out=True))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 381, in run_with
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_lock_recheck_blocks_a_second_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_lock_recheck_blocks_a_second_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 311, in test_lock_recheck_blocks_a_second_pair
+    result = dispatch.once(
+             ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_new_dispatch_id_writes_a_new_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_new_dispatch_id_writes_a_new_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 265, in test_new_dispatch_id_writes_a_new_pair
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_same_id_with_different_classify_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_classify_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 289, in test_same_id_with_different_classify_is_conflict
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_same_id_with_different_command_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_command_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 277, in test_same_id_with_different_command_is_conflict
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_same_id_with_different_request_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_request_is_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 244, in test_same_id_with_different_request_is_conflict
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(),
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_second_once_is_noop_and_does_not_run_runner (tests.test_dispatch_events.DispatchIdempotencyTest.test_second_once_is_noop_and_does_not_run_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 233, in test_second_once_is_noop_and_does_not_run_runner
+    dispatch.once(self.root, spec=self.spec, runner=success_runner(), now=clock)
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_different_dispatch_ids_are_not_paired (tests.test_dispatch_events.DispatchPairTest.test_different_dispatch_ids_are_not_paired)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 200, in test_different_dispatch_ids_are_not_paired
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_duration_is_derived_from_event_at (tests.test_dispatch_events.DispatchPairTest.test_duration_is_derived_from_event_at)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 159, in test_duration_is_derived_from_event_at
+    result = self.record()
+             ^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_ended_payload_has_outcome_and_no_duration (tests.test_dispatch_events.DispatchPairTest.test_ended_payload_has_outcome_and_no_duration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 141, in test_ended_payload_has_outcome_and_no_duration
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_excerpt_is_truncated_to_100_lines_and_hashed (tests.test_dispatch_events.DispatchPairTest.test_excerpt_is_truncated_to_100_lines_and_hashed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 213, in test_excerpt_is_truncated_to_100_lines_and_hashed
+    dispatch.once(
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_once_records_exactly_one_pair (tests.test_dispatch_events.DispatchPairTest.test_once_records_exactly_one_pair)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 117, in test_once_records_exactly_one_pair
+    result = self.record()
+             ^^^^^^^^^^^^^
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_pair_passes_ledger_chain_verification (tests.test_dispatch_events.DispatchPairTest.test_pair_passes_ledger_chain_verification)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 208, in test_pair_passes_ledger_chain_verification
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_pair_shares_dispatch_id_in_payload_and_object (tests.test_dispatch_events.DispatchPairTest.test_pair_shares_dispatch_id_in_payload_and_object)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 153, in test_pair_shares_dispatch_id_in_payload_and_object
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_requested_payload_has_required_fields (tests.test_dispatch_events.DispatchPairTest.test_requested_payload_has_required_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 125, in test_requested_payload_has_required_fields
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+ERROR: test_reversed_pair_is_rejected (tests.test_dispatch_events.DispatchPairTest.test_reversed_pair_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 171, in test_reversed_pair_is_rejected
+    self.record()
+  File "F:\codist\tests\test_dispatch_events.py", line 112, in record
+    return dispatch.once(
+           ^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\dispatch.py", line 604, in once
+    require_stage(spec.stage)
+  File "F:\codist\src\codist\worker_runtime.py", line 33, in require_stage
+    raise DispatchError("invalid_input", "E_DISPATCH_NO_STAGE: stage is required")
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+======================================================================
+FAIL: test_backwards_clock_records_no_events (tests.test_dispatch_events.DispatchPairTest.test_backwards_clock_records_no_events)
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: stage is required
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 188, in test_backwards_clock_records_no_events
+    with self.assertRaisesRegex(dispatch.DispatchError, "started.at 早于 requested.at"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "started.at 早于 requested.at" does not match "invalid_input: E_DISPATCH_NO_STAGE: stage is required"
+
+----------------------------------------------------------------------
+Ran 46 tests in 2.354s
+
+FAILED (failures=1, errors=20)
+exit=1

@@ -1,0 +1,2 @@
+﻿E_MILESTONE_NOT_READY: /items/8: ARCH-REV19-P2-02（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图

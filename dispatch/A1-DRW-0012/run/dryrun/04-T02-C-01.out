@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_scope_change_log
+exit=0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.619s
+
+OK

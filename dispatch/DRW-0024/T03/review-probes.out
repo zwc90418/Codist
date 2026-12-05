@@ -1,0 +1,32 @@
+..................................F...F....................................
+======================================================================
+FAIL: test_c3 (tests.test_m6_review.ReviewAxes.test_c3)
+c3：机器算出的三轴与报告声明一致 → 放行（mode=delta 由上一版决定）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 1092, in test_c3
+    self.assertEqual(
+AssertionError: Lists differ: ['root', 'type', 'artifact', 'prior_report'] != ['root', 'type', 'artifact']
+
+First list contains 1 additional elements.
+First extra element 3:
+'prior_report'
+
+- ['root', 'type', 'artifact', 'prior_report']
+?                            ----------------
+
++ ['root', 'type', 'artifact']
+
+======================================================================
+FAIL: test_c3 (tests.test_m6_review.ReviewEntry.test_c3)
+c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 224, in test_c3
+    self.assertNotEqual(code, 0, err)
+AssertionError: 0 == 0 : 
+
+----------------------------------------------------------------------
+Ran 75 tests in 10.420s
+
+FAILED (failures=2)

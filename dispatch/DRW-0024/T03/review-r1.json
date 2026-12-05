@@ -1,0 +1,36 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_checks.py",
+      "line": 1163,
+      "message": "普通评审入口把“未传 report_source”当成“不必作答”。从测试正例删除整个 rubric.lenses，双线 coverage 仍完整；直接调用 arch_review 时，assess 在第 114 行返回空结果，macro/micro 入口也同样跳过五条。该报告未命中任何历史清单。应默认要求五条，只在 path 与原字节 SHA-256 同时命中冻结清单时走回放，并补无来源、无 lenses 的负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/arch_rubric.py",
+      "line": 145,
+      "message": "仍然存在的反例可以用已关闭的 finding 满足门槛。例如作答声明共享并发写且无保护，附同模块、同码的 P1，但标为 status=closed，双线和总报告均填 pass。这里仍认定匹配，注册门又会从阻断列表排除 closed，于是当前缺陷可被放行。应拒绝“当前事实仍触发、唯一匹配 finding 却已关闭”的矛盾，并用真实注册入口锁定该负例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/arch_rubric.py",
+      "line": 146,
+      "message": "反例与 P1 只按模块或设计点名称求交集，未绑定观察事实。护城河证据写 boot 的并发写无保护，P1 证据写同一 boot 的启动参数缺失，也会认定匹配；随后第 149 行还用护城河证据输出 finding，掩盖原 P1 的证据错配。应按同一条结构化证据或稳定证据引用匹配，并补“同模块、不同观察”的负例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_rubric.py",
+      "line": 1032,
+      "message": "图纸 W-03 明定 P1 缺模块或设计点证据的拒绝码为 E_FIELD_MISSING；双线合成在此统一返回 E_RUBRIC_ARCH_LENS，注册适配器第 1048 行亦然。现有测试只按后者筛路径，无法验证 W-03。应让两处透传该缺证据问题的合同码，并断言具体 code 和 path。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/arch_rubric.py",
+      "line": 118,
+      "message": "biz 和 break 只检查是否为 Mapping，空对象即算已作答。tests/test_arch_rubric.py:37 的正例两栏都是 {}，第 79 行还明确期望注册放行。应拒绝空栏，把正例改为有实际内容的 ARCH 三栏作答，并逐栏验证空对象被拒；无需套用 type=code 的五条以外规则。"
+    }
+  ],
+  "summary": "T03 本轮不通过。已只读复核：注册入口从同一次读取解析报告并计算 SHA-256；冻结清单 47+2 条路径互异，49 份原字节哈希全部匹配，截点内确有 9 份 ARCH 缺栏。两处存量模块的净行数均未增长。related-initial.out 中 7 个失败来自写集外旧注册夹具，应另行迁移正例，不应给非清单报告加豁免。本轮未运行测试、未写文件。"
+}

@@ -1,0 +1,10 @@
+督导收口指令（按这条做，别再加评审轮次）：
+
+1. **P1① 照做**：恢复 `tests/test_t12fix2_write_isolation.py` 原来的完整收口断言（`closure check` exit=0 / `gaps=[]` 等），让那条测试**保持红**；你新加的写隔离用例可以保留。红就红，在回执里登记为「产品缺口，应另派」。
+2. **P2③ 照做**：精确撤回你本轮往 `docs/PORTABILITY-EXEMPTIONS.json` 新增的 15 条（保留历史评审原文），让 `test_all_is_clean_and_frozen_count_is_not_zero` 保持红，同样登记为「应另派」。豁免登记不归本轮。
+3. **P1② 照做**：不重建 `tests/test_worker_contract.py`；AC-152/c2/c5 的缺口写进回执。
+4. 其余已接受项（EP-02/EP-04 输出落盘、`test_audit_fixes` 夹具、`review_evidence` 认 `@2`、next/owner_handover 期望更新）保持。
+5. **r3 是最后一轮评审**：r3 归零或只剩「红测试是产品缺口」这类记录性意见时，直接写 `report.md`。
+6. `report.md`（首行 `STATUS: done`）必须给出：全量套件 **真实** tests 数与失败数（允许是 2 红）、每条红的成因与「应另派」建议、17 条失败里哪些已绿（逐条对应）、你撤回/恢复了哪些断言、评审计数、`plan --check` 等门禁退出码、明确没碰的目录与「没 Git」。
+
+一句话：**宁可报 2 条红，也不许把断言改绿**。这是验收口径，不是讨价还价。

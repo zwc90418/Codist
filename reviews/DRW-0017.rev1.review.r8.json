@@ -1,0 +1,55 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-09T17:42:01+00:00",
+  "conclusion": "fail",
+  "counts": {
+    "p0": 0,
+    "p1": 1,
+    "p2": 1,
+    "p3": 0
+  },
+  "findings": [
+    {
+      "id": "RV-19",
+      "severity": "p1",
+      "path": "tests/test_next_stage.py:251",
+      "requirement": "本轮必验回归：全量 unittest 必须 OK / R14 门禁基础设施 / R22 确定性",
+      "summary": "当前集成基线已关闭 M5B，但真实根阶段测试仍固定断言 M5B，规定的全量回归失败",
+      "evidence": "本轮只运行一次 unittest discover -s tests -p test_*.py -t .，实际 Ran 2473 tests in 480.000s，FAILED (failures=1)，exit 1。唯一失败为 tests.test_next_stage.StageBoundaryTest.test_real_root_starts_the_m5b_drawing_after_rev29，tests/test_next_stage.py:251 断言 facts[milestone] 等于 M5B，实际为 M6。当前 HEAD 05de1ff1113d571c771978bcbe6448eecc4cc549 已追加 seq218 的 M5B 关闭事件，却未同步该测试；该提交还新增一个事件形状测试，因此计数为 2473 而不是任务描述的 2472。该测试与 HEAD 字节一致。此项属于当前集成基线阻断，不归因于 RV-17 路径链修改。",
+      "fix": "由 M5B 督导协调修复测试的状态依赖：历史 seq217 的 M5B 派工场景使用固定账本夹具；真实仓库检查与当前已关闭状态一致，保留下一阶段及动作断言，不删除或放宽测试。完成后按现有授权重新取得当前树的全量 OK 收据，再申请收口；本轮按要求不修改代码、测试、账本或 receipt，也不重跑全量。",
+      "owner": "M5B 督导 / tests/test_next_stage.py 维护者"
+    },
+    {
+      "id": "RV-18",
+      "severity": "p2",
+      "path": "src/codist/drawing_checks.py:922",
+      "requirement": "R6 错误分类 / 防御性输入校验 / REQ-119：无效 produces.ref 应返回结构化 E_DELIVERABLE_INDEX",
+      "summary": "kind=test 的消息分支绕过 nonempty 校验，缺失或非字符串 ref 导致 full/direct 与 CLI 抛出 AttributeError",
+      "evidence": "在真实 _clean_at7_root 夹具中，把首个交付物的 infrastructure 换为 produces=[{kind:test,ref:null}]，重签图纸并重写 dry-run。直接 check_deliverable_index(version=7) 与真实 drawing.check_file(stage='full') 均在 _test_ref_parts 的 ref.strip() 抛 AttributeError；ref=123、ref={} 及缺少 ref 键同样复现。缺失 ref 的真实 CLI check --stage full --root 临时根返回 exit 1 与 traceback。r7 留存副本对 null、123、{} 的 direct 返回 E_DELIVERABLE_INDEX，full 返回 E_DELIVERABLE_INDEX 与 E_TYPE_MISMATCH，路径均为 /tasks/0/deliverables/0/produces/0/ref。新分支直接调用 _test_target_ok，漏掉原 _deliverable_ref_ok 开头的 nonempty(ref) 保护。",
+      "fix": "调用 _test_target_ok 前保留 ref 类型和非空校验，或在共同解析入口防御性拒绝非字符串；返回 E_DELIVERABLE_INDEX 与明确消息。补缺失、null、数字和对象 ref 的 full/direct 回归，并确认 CLI 返回结构化拒绝及预期拒绝退出码。仅畸形输入触发，未证明路径绕过，故定为 P2。",
+      "owner": "DRW-0017/T01",
+      "due": "2026-11-11"
+    }
+  ],
+  "verdict_reason": "fail：RV-17 fixed，路径边界未发现新 p0/p1；但规定的独立全量运行实际为 2473 tests / 480.000s / FAILED (failures=1) / exit 1。P1 RV-19 是当前 HEAD 关闭 M5B 后遗留的真实根测试断言失配，并非路径链修法引入；没有以旧日志的 2472 OK 替代本轮失败。新增 P2 RV-18 为本轮消息分支引入的畸形 ref 异常退出，owner=DRW-0017/T01，到期 2026-11-11。专项 51 tests / 0.893s / OK / exit 0，drawing full 与 arch check 均 0 block / exit 0；7 场景、14 次 full/direct 精确验证通过。r7 副本对照确认无删例、无放宽、无新豁免。receipt 当前不存在任务所称 §2.11；指定 full-suite.log.err 开始时可读，评审过程中已消失，证据差异在 MD 披露。py 启动器不可用，使用核实后的 Python 3.12.9。仅写 r8 JSON/MD，未 commit；修复集成阻断并取得全量 OK 前不建议收口。",
+  "previous": "reviews/DRW-0017.rev1.review.r7.json",
+  "dispositions": [
+    {
+      "id": "RV-17",
+      "state": "fixed",
+      "evidence": "真实 Windows junction tests 指向 src/codist，ref=tests/test_future.py，保留原 created 并追加该 ref；同一图纸与链接，目标不存在和已存在时，full/direct 均仅返回 E_DELIVERABLE_INDEX，severity=block，path=/tasks/0/deliverables/0/produces/0/ref，message 包含 链接/junction。RV-16 子目录 junction 两种存在状态同样拒。三类普通正例 full/direct 均为 []，合计 7 场景、14 次入口检查。额外验证指回 tests/ 内部的 junction 在目标存在与不存在时仍被拒，证明路径链检查独立生效；更上层项目根 junction 不改变已解析项目的 tests 边界。"
+    }
+  ]
+}
+

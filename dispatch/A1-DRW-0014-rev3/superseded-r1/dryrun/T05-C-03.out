@@ -1,0 +1,8 @@
+[cmd] python -m unittest tests.test_impact_matrix
+................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+..
+----------------------------------------------------------------------
+Ran 18 tests in 4.476s
+
+OK
+[exit 0]

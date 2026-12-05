@@ -1,0 +1,1326 @@
+diff --git a/src/codist/channel_adapter.py b/src/codist/channel_adapter.py
+index b6e2848a..fed2323d 100644
+--- a/src/codist/channel_adapter.py
++++ b/src/codist/channel_adapter.py
+@@ -1,10 +1,11 @@
+ """Process-backed agent channels and serial, budget-free selection."""
+ from __future__ import annotations
+ import json, os, re, stat, subprocess, sys, tempfile, time
+-from collections.abc import Callable, Sequence
+-from contextlib import ExitStack, suppress
+-from dataclasses import dataclass
++from collections.abc import Callable, Mapping, Sequence
++from contextlib import ExitStack, contextmanager, suppress
++from dataclasses import dataclass, field
+ from datetime import datetime, timedelta
++from inspect import signature
+ from pathlib import Path
+ from typing import Protocol
+ from . import process_tree as _process_tree
+@@ -22,12 +23,40 @@ _IDENTITY = ("channel", "provider", "model", "effort", "project", "timeout_s", "
+ _AGY_MAX_PROMPT, _AGY_MAX_CMD_BYTES, _AGY_WIN32 = 30000, 65534, os.name == "nt"
+ _AGY_DENIED = (b"auto-denied", b'required the "command" permission')
+ _PROBE_PROMPT, _PROBE_LOG = '仅输出下方要求的单个 JSON 回执对象（result 填 {"probe":true}），不要附加其他文字或 Markdown 代码块，不要调用工具、不要写文件。', Path(__file__).resolve().parents[2] / "run" / "channel-probes.jsonl"
++TEMP_ENV = ("TEMP", "TMP", "TMPDIR")
++
++
++def external_temp(root: Path, *, reject_internal: bool = False) -> Path:
++    root = root.resolve()
++    for candidate in tempfile._candidate_tempdir_list():
++        path = Path(candidate).resolve()
++        if path.is_relative_to(root):
++            if reject_internal:
++                raise ValueError(f"{path}; expected a directory outside {root}")
++            continue
++        try:
++            with tempfile.NamedTemporaryFile(dir=path, prefix="codist-preflight-") as probe:
++                probe.write(b"codist")
++                probe.flush()
++        except OSError:
++            continue
++        return path
++    raise ValueError(f"no writable temporary directory outside {root}")
++
++
++@contextmanager
++def round_temp_env(root: Path, *, prefix: str):
++    with tempfile.TemporaryDirectory(prefix=prefix, dir=external_temp(root)) as directory:
++        yield os.environ.copy() | dict.fromkeys(TEMP_ENV, directory)
++
++
+ @dataclass(frozen=True, slots=True)
+ class ExecRequest:
+     request_id: str
+     prompt: str
+     log_dir: Path
+     read_only: bool = False
++    env: Mapping[str, str] | None = field(default=None, repr=False)
+ @dataclass(frozen=True, slots=True)
+ class ExecResult:
+     ok: bool
+@@ -60,8 +89,9 @@ def _dsh_workspace(root: Path) -> str:
+                   and isinstance(value.get("path"), str) and str(Path(value["path"])) == str(root))
+     if not workspace: raise ValueError("empty DSH workspace ID")
+     return workspace
+-def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path, stderr: Path, timeout: int) -> ProcessResult:
+-    return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process)
++def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path, stderr: Path,
++                    timeout: int, env: Mapping[str, str] | None = None) -> ProcessResult:
++    return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process, env=env)
+ def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, output: Path,
+                  request_hash: str, workspace: str, text: str, timeout: int | None) -> tuple[str, ...]:
+     channel, provider, model, effort = (group[k] for k in ("channel", "provider", "model", "effort"))
+@@ -168,6 +198,16 @@ def _execution_context(group: Group, legacy_timeout_s: int | None, *, supervised
+     bad_timeout = (timeout is not None and (type(timeout) is not int or timeout <= 0)) if supervised else (type(timeout) is not int or timeout <= 0)
+     if (not root.is_dir() or bad_timeout or any(not isinstance(group[key], str) or "\0" in group[key] for key in ("provider", "model", "effort"))): raise ValueError("invalid project, timeout or identity")
+     return root, timeout
++
++
++def _runner_accepts_env(runner: Callable[..., ProcessResult]) -> bool:
++    try:
++        signature(runner).bind_partial(None, env=None)
++    except (TypeError, ValueError):
++        return False
++    return True
++
++
+ class ChannelAdapter:
+     def __init__(self, *, runner: Callable[..., ProcessResult] | None = None,
+                  fake_available: Callable[[Group], bool] = lambda group: True,
+@@ -194,13 +234,15 @@ class ChannelAdapter:
+         if not (channel in ("agy", "codex", "custom-cli") and _direct_executable(executable, root) is not None):
+             return {"ok": False, "reason": "executable_unavailable"}
+         if not (self._live_probe and channel in ("codex", "custom-cli")): return {"ok": True}  # agy 只读模式必被命令权限拒，headless 无法探针；仍按可执行文件判可用
++        if not _runner_accepts_env(self._runner): return {"ok": False, "reason": "runner_env_unsupported"}
+         summary = self._live(group)
+         return {"ok": summary["ok"], "latency_ms": summary["latency_ms"], "reason": summary["reason"] or "probe_failed"}
+     def _live(self, group: Group) -> dict:
+         seen = [0]
+-        with tempfile.TemporaryDirectory(prefix="codist-probe-") as directory:
++        root = Path(group["project"]).resolve()
++        with round_temp_env(root, prefix="codist-probe-") as env:
+             def once():
+-                seen[0] += 1; request = ExecRequest(f"probe-{_identify(group)[:12]}-{seen[0]}", _PROBE_PROMPT, Path(directory), read_only=True)
++                seen[0] += 1; request = ExecRequest(f"probe-{_identify(group)[:12]}-{seen[0]}", _PROBE_PROMPT, Path(env["TEMP"]), read_only=True, env=env)
+                 started = time.monotonic(); result = self.execute(dict(group) | {"timeout_s": PROBE_TIMEOUT_S}, request)
+                 stderr = (read_bounded_file(result.stderr, root=request.log_dir, limit=4096) or b"").decode("utf-8", "replace")
+                 record_probe(_PROBE_LOG, channel=group["channel"], model=group["model"], group_id=_identify(group), attempt=seen[0], verdict="ok" if result.ok else "failed",
+@@ -213,6 +255,14 @@ class ChannelAdapter:
+                 or not request.request_id.strip() or not isinstance(request.prompt, str)
+                 or not isinstance(request.log_dir, Path) or type(request.read_only) is not bool): return ExecResult(False, "rejected", _BAD_FIELD)
+         try:
++            env = request.env
++            if env is not None:
++                if not isinstance(env, Mapping):
++                    return ExecResult(False, "rejected", _BAD_FIELD)
++                env = dict(env)
++                if not all(isinstance(key, str) and key and "\0" not in key and isinstance(value, str) and "\0" not in value
++                           for key, value in env.items()) or (channel != "fake" and not _runner_accepts_env(self._runner)):
++                    return ExecResult(False, "rejected", _BAD_FIELD)
+             template = _custom_template(group) if channel == "custom-cli" else ()
+             root, timeout = _execution_context(group, self._legacy_timeout_s, supervised=self._control is not None)
+             request_hash = content_hash({"id": request.request_id, "prompt": request.prompt, "read_only": request.read_only,
+@@ -243,7 +293,8 @@ class ChannelAdapter:
+                 cleanup.callback(stdin.unlink)
+                 bridge_invoked = channel == "dsh"
+                 try:
+-                    process = self._runner(argv, cwd=root, prompt_file=stdin, stdout=stdout, stderr=stderr, timeout=timeout)
++                    process = self._runner(argv, cwd=root, prompt_file=stdin, stdout=stdout, stderr=stderr, timeout=timeout,
++                                           **({"env": env} if env is not None else {}))
+                 except _ProcessNotStarted:
+                     bridge_invoked = False
+                     raise
+diff --git a/src/codist/doctor.py b/src/codist/doctor.py
+index 15aea62d..630e2ac1 100644
+--- a/src/codist/doctor.py
++++ b/src/codist/doctor.py
+@@ -27,19 +27,319 @@ import json
+ import os
+ import re
+ import sys
++import zoneinfo
+ from dataclasses import dataclass
++from datetime import datetime, timedelta
+ from hashlib import sha256
+ from pathlib import Path
+ from typing import Any, Sequence
+ 
+ from .dsh_bridge import _credential_state_text
+ from . import arch_snapshot, host_selfcheck, worker_config, worker_runtime
++from . import agents_config, arch_ratchet, channel_adapter, channel_probe, clock, drawing_archive, ledger_view, next as next_tool, next_model, ratchet_inputs
++from .drawing_schema import DRAWING_ID_PATTERN
+ 
+ MISSING_CODE = "E_DOCTOR_MISSING"
+ MIN_PYTHON = (3, 12)
+ REPO_PARTS = ("src", "prd", "drawings", "ledger", "docs")
+ SUMMARY_KEYS = ("interpreter", "package", "repository", "credentials", "host")
+ WORKER_MODULES = ("channel_probe", "submit", "activation", "dry_run", "teaching")
++PREFLIGHT_CODE = "E_FIELD_OUT_OF_RANGE"
++PREFLIGHT_MODES = ("worker", "supervisor")
++FUTURE_TOLERANCE = timedelta(seconds=5)
++_GIT_OID = re.compile(r"[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?")
++
++
++class _DrawingPinError(ValueError):
++    def __init__(self, detail: str, fix: str):
++        super().__init__(detail)
++        self.fix = fix
++
++
++def _read_ratchet(root):
++    path = ratchet_inputs.checked_path(root, arch_ratchet.WORKING_BASELINE)
++    try:
++        rows = json.loads(ratchet_inputs.read_text(path))
++    except FileNotFoundError:
++        return {}
++    if not isinstance(rows, dict):
++        raise ValueError(f"{arch_ratchet.WORKING_BASELINE} must be indexed by path")
++    return rows
++
++
++def _effective_line_limit(ratchet, relative):
++    if relative not in ratchet:
++        return {"value": arch_ratchet.LINE_LIMIT, "source": "default"}
++    row = ratchet[relative]
++    if not isinstance(row, dict) or type(row.get("lines")) is not int or row["lines"] <= 0:
++        raise ValueError(f"{relative}: ratchet lines must be a positive integer")
++    if "approval" in row and not arch_ratchet._valid_approval(row["approval"]):
++        raise ValueError(f"{relative}: ratchet approval requires nonempty by, at, capability_ref and integer lines > {arch_ratchet.LINE_LIMIT}")
++    return {"value": max(row["lines"], row.get("approval", {}).get("lines", 0)), "source": "ratchet"}
++
++
++def _temp_check(root):
++    path = channel_adapter.external_temp(root, reject_internal=True)
++    return f"{path}; writable directory outside {root}"
++
++
++def _git_marker(path):
++    try:
++        path.lstat()
++    except FileNotFoundError:
++        return False
++    return True
++
++
++def _git_metadata(path: Path, *, first_line: bool = False) -> str:
++    if not path.is_file():
++        raise ValueError(f"{path}; expected a Git metadata file")
++    with path.open("rb") as handle:
++        raw = handle.readline() if first_line else handle.read()
++    return os.fsdecode(raw).rstrip("\r\n")
++
++
++def _git_head_check(git_dir: Path, common_dir: Path) -> None:
++    path = git_dir / "HEAD"
++    value, seen = _git_metadata(path), set()
++    while not _GIT_OID.fullmatch(value):
++        ref = value.removeprefix("ref: ")
++        if (value == ref or not ref.startswith("refs/") or re.search(r"[\x00-\x20\x7f\\:]", ref)
++                or any(part in ("", ".", "..") for part in ref.split("/"))):
++            raise ValueError(f"{path}; expected a refs/ target or a 40/64-digit hexadecimal commit")
++        if ref in seen:
++            raise ValueError(f"{path}; cyclic Git reference {ref}")
++        seen.add(ref)
++        loose = next((candidate for directory in (git_dir, common_dir) if (candidate := directory / ref).is_file()), None)
++        if loose is not None:
++            path, value = loose, _git_metadata(loose)
++            continue
++        packed = common_dir / "packed-refs"
++        if packed.is_file():
++            with packed.open("rb") as handle:
++                for line in handle:
++                    oid, _, name = os.fsdecode(line).rstrip("\r\n").partition(" ")
++                    if name == ref and _GIT_OID.fullmatch(oid):
++                        return
++        raise ValueError(f"{path}; unresolved HEAD reference {ref}")
++
++
++def _git_directory(root):
++    for directory in (root, *root.parents):
++        marker = directory / ".git"
++        if not _git_marker(marker):
++            continue
++        if marker.is_dir():
++            git_dir = marker.resolve(strict=True)
++        else:
++            prefix, _, value = _git_metadata(marker, first_line=True).partition(": ")
++            if prefix != "gitdir" or not value:
++                raise ValueError(f"{marker}; expected a gitdir: pointer")
++            git_dir = (directory / value).resolve(strict=True)
++        common_dir = git_dir
++        pointer = git_dir / "commondir"
++        if _git_marker(pointer):
++            value = _git_metadata(pointer)
++            if not value or not (git_dir / value).is_dir():
++                raise ValueError(f"{pointer}; expected a valid common Git directory")
++            common_dir = (git_dir / value).resolve(strict=True)
++        if root.is_relative_to(git_dir):
++            return None
++        if not (common_dir / "objects").is_dir():
++            raise ValueError(f"{common_dir / 'objects'}; expected a Git objects directory")
++        _git_head_check(git_dir, common_dir)
++        return git_dir
++    return None
++
++
++def _git_check(root):
++    git_dir = _git_directory(root)
++    if git_dir is None:
++        if any(group["channel"] == "codex" for groups in agents_config.resolve(root).worker.values() for group in groups):
++            raise ValueError(f"{root}; a Git worktree is required for the effective codex worker")
++        return f"{root}; not applicable (outside a Git worktree and no effective codex worker)"
++    for marker in ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"):
++        path = git_dir / marker
++        if _git_marker(path):
++            raise ValueError(f"{path}; found {marker}, expected no merge, rebase or cherry-pick")
++    return f"{root}; inside-work-tree=true, no merge, rebase or cherry-pick"
++
++
++def _review_check(root, mode):
++    review = agents_config.resolve(root).review
++    roles = ("code",) if mode == "worker" else tuple(review)
++    groups = tuple(group for role in roles for group in review.get(role, ()))
++    channels = sorted({group["channel"] for group in groups})
++    result = channel_probe.probe_serial(groups, channel_adapter.ChannelAdapter()._availability,
++                                        identify=lambda group: group["channel"])
++    detail = f"effective review for {mode} ({', '.join(roles)}), channels={channels}; at least 1 available channel required"
++    if result.actual_index is None:
++        raise ValueError(detail)
++    return f"{detail}; found {result.groups[result.actual_index]['channel']}"
++
++
++def _drawing_check(root, active, events):
++    latest, closed = {}, set()
++    for event in events:
++        kind, payload = event["type"], event["payload"]
++        if kind == "drawing.validated":
++            drawing_id = payload["drawing_id"]
++            if drawing_id not in latest or payload["revision"] >= latest[drawing_id]["revision"]:
++                latest[drawing_id] = payload
++        elif kind == "drawing.closed":
++            closed.add(payload["drawing_id"])
++        elif kind == "drawing.reopened":
++            closed.discard(payload["drawing_id"])
++    if not latest:
++        return "not applicable (no registered drawings)"
++    if active is None:
++        if not latest.keys() - closed:
++            return "not applicable (only closed drawings)"
++        drawing_id = next_tool._latest_drawing_for(events)["drawing_id"]
++    else:
++        drawing_id = active["id"]
++    if not re.fullmatch(DRAWING_ID_PATTERN, drawing_id):
++        raise ValueError(f"invalid registered drawing ID: {drawing_id!r}")
++    registration = latest[drawing_id]
++    revision = registration["revision"]
++    name = f"drawings/{drawing_id}.md"
++    activate = f"Ask the supervisor to append drawing.activated for {drawing_id} rev{revision} at the current time"
++    drawing = next_tool._read_drawing(root, registration)
++    detail = f"{name}; registered rev{revision}"
++    if active is None:
++        detail += "; missing valid drawing.activated"
++    elif active["rev"] != revision:
++        detail += f"; active rev{active['rev']} is behind"
++    if drawing["drift"]:
++        archive = (drawing_archive.ARCHIVE_DIR / f"{drawing_id}.rev{revision}.md").as_posix()
++        restore = f"From the project root: Copy-Item -LiteralPath '{archive}' -Destination '{name}'"
++        fix = f"{restore}; then {activate}" if active is None or active["rev"] != revision else restore
++        raise _DrawingPinError(f"{detail}: {drawing['drift']}", fix)
++    if active is None or active["rev"] != revision:
++        raise _DrawingPinError(detail, activate)
++    return f"{name}; body matches drawing.activated rev={revision}"
++
++
++def _future_check(events, now):
++    deadline = now + FUTURE_TOLERANCE
++    late = [f"seq={row['seq']} at={row['at']}" for row in events if datetime.fromisoformat(row["at"]) > deadline]
++    detail = f"ledger at <= {deadline.isoformat()} (now={now.isoformat()}, tolerance={FUTURE_TOLERANCE.total_seconds():g}s)"
++    if late:
++        raise ValueError(f"{detail}; beyond threshold: {', '.join(late)}")
++    return f"{detail}; {len(events)} events, none beyond threshold"
++
++
++def _write_set_check(root, mode, events, active, registration, ratchet):
++    block, task = next_tool._current_task(root, events)
++    if task is None and active is not None and mode == "supervisor":
++        block = ledger_view._registered_contract(root, registration)
++        facts = {"drawing": {"id": active["id"], "tasks": block["tasks"]},
++                 "task_states": next_tool._task_states(events, active["id"]),
++                 "accepted_tasks": next_tool._accepted_tasks(events), "skips": next_tool.plan_model.fold_skips(events)}
++        task = next_model._ready_task(facts)
++    if task is None:
++        return f"{mode}: no next task write set", None
++    declaration = task.get("declarations", {})
++    paths = {entry if isinstance(entry, str) else entry["path"]
++             for kind in ("created", "modified") for entry in declaration.get(kind, ())}
++    measurements, tightest = [], None
++    for relative in sorted(paths):
++        path = ratchet_inputs.checked_path(root, relative)
++        relative = path.relative_to(root).as_posix()
++        governed = path.parent == root / "src/codist" and path.match("*.py")
++        try:
++            text = ratchet_inputs.read_text(path) if governed else path.read_bytes()
++            lines = len(text.splitlines())
++        except FileNotFoundError:
++            lines = 0
++        if not governed:
++            measurements.append(f"{relative}: 不受 arch 棘轮治理：实测 {lines} 行，未参与判定")
++            continue
++        limit = _effective_line_limit(ratchet, relative)
++        remaining = limit["value"] - lines
++        source_detail = "ratchet row" if limit["source"] == "ratchet" else "hard limit"
++        measurements.append(f"{relative}: {lines} lines, allowance={limit['value']} lines, "
++                            f"remaining={remaining}, source={limit['source']} ({source_detail})")
++        if tightest is None or remaining < tightest[0]:
++            tightest = remaining, limit
++    detail = f"{mode} {block['drawing_id']}/{task['task_id']}; " + ("; ".join(measurements) or "empty write set")
++    return detail, tightest
++
++
++def preflight(root, mode, *, now=None) -> dict:
++    """Evaluate the shared dispatch gate without probing live channels or writing project state."""
++    if mode not in PREFLIGHT_MODES:
++        raise ValueError(f"unknown preflight mode: {mode!r}")
++    root, moment = Path(root).resolve(), now if now is not None else clock.utc_now()
++    errors = (OSError, ValueError, RuntimeError, TypeError, KeyError)
++    checks = []
++
++    def record(check_id, check, fix):
++        try:
++            detail = check()
++        except errors as exc:
++            if isinstance(exc, _DrawingPinError):
++                fix = exc.fix
++            checks.append(dict(id=check_id, code=PREFLIGHT_CODE, ok=False, detail=f"{check_id}: {exc}; fix: {fix}", fix=fix))
++        else:
++            checks.append(dict(id=check_id, code="", ok=True, detail=f"{check_id}: {detail}", fix=""))
++
++    def interpreter():
++        version = ".".join(map(str, sys.version_info[:3]))
++        expected = f"Python {version}; required >= {'.'.join(map(str, MIN_PYTHON))} with Asia/Shanghai tzdata"
++        if sys.version_info[:2] < MIN_PYTHON:
++            raise ValueError(expected)
++        try:
++            zoneinfo.ZoneInfo("Asia/Shanghai")
++        except zoneinfo.ZoneInfoNotFoundError as exc:
++            raise ValueError(f"{expected}; zone unavailable") from exc
++        return expected
++
++    def wake():
++        path = root / "run/supervisor/wake_packet.json"
++        try:
++            path.lstat()
++        except FileNotFoundError:
++            return f"{path}: absent"
++        raise ValueError(f"{path}: exists, expected absent")
++
++    limit = {"value": arch_ratchet.LINE_LIMIT, "source": "default"}
++    try:
++        events = next_tool._events(root)
++        visible = [row for row in events if datetime.fromisoformat(row["at"]) <= moment and next_tool._role_allowed(row)]
++        ledger_error = None
++    except errors as exc:
++        events, visible, ledger_error = [], [], exc
++
++    def active_drawing():
++        if ledger_error is not None:
++            raise ledger_error
++        active, registration, *_ = ledger_view._drawing(visible)
++        return active, registration
++
++    def future():
++        if ledger_error is not None:
++            raise ledger_error
++        return _future_check(events, moment)
++
++    def write_set():
++        nonlocal limit
++        detail, tightest = _write_set_check(root, mode, visible, *active_drawing(), _read_ratchet(root))
++        if tightest is not None:
++            remaining, limit = tightest
++            if remaining < 0:
++                raise ValueError(detail)
++        return detail
++
++    record("interpreter", interpreter, "Run Python 3.12 or newer and install timezone data: py -3.12 -m pip install tzdata")
++    record("temp", lambda: _temp_check(root), "Set TEMP, TMP and TMPDIR to an existing writable directory outside the repository and restart the launcher")
++    record("git-worktree", lambda: _git_check(root), "Repair the .git directory or pointer; for a new repository run git init and create an initial commit. Finish or abort any pending merge, rebase or cherry-pick")
++    record("review-model", lambda: _review_check(root, mode), "Configure an available review group in .codist/agents.json; install its executable or configure its bridge as needed")
++    record("wake-packet", wake, "From the project root, process the wake and archive it: Move-Item -LiteralPath 'run/supervisor/wake_packet.json' -Destination ('run/supervisor/wake_packet.handled-' + (Get-Date -Format yyyyMMddTHHmmss) + '.json')")
++    record("drawing-pin", lambda: _drawing_check(root, active_drawing()[0], visible), "Ask the supervisor to verify the drawing registrations and active pin in the ledger")
++    record("future-event", future, "Synchronize the system clock; wait until the listed events are within tolerance or escalate invalid timestamps to the supervisor")
++    record("write-set-margin", write_set, "Reduce over-limit files or ask the supervisor for a ratchet baseline update with a complete approval")
++    return {"mode": mode, "ok": all(check["ok"] for check in checks), "line_limit": limit, "checks": checks}
+ 
+ # --------------------------------------------------------------------------- #
+ # 规则块（REQ-29）：四种候选文件、四态判定、按标记替换
+@@ -1001,6 +1301,7 @@ def main(argv: Sequence[str] | None = None) -> int:
+     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
+     parser.add_argument("--credentials", default=None, help="explicit credentials file")
+     group = parser.add_mutually_exclusive_group()
++    group.add_argument("--preflight", choices=PREFLIGHT_MODES, help="evaluate the dispatch environment without starting a channel")
+     group.add_argument("--skills", action="store_true",
+                        help="列五片 skill 与路由，并核对 skill 引用的命令（REQ-30/31）")
+     group.add_argument("--rules", action="store_true",
+@@ -1025,6 +1326,14 @@ def main(argv: Sequence[str] | None = None) -> int:
+         pass
+ 
+     root = Path(args.root)
++    if args.preflight:
++        result = preflight(root, args.preflight)
++        if args.json:
++            print(json.dumps(result, ensure_ascii=False))
++        else:
++            for check in result["checks"]:
++                print(f"{check['code'] or 'OK'} {check['detail']}")
++        return 0 if result["ok"] else 2
+     if args.skills:
+         return _skills_command(root)
+     if args.rules:
+diff --git a/src/codist/process_tree.py b/src/codist/process_tree.py
+index 74320259..bdeb00dd 100644
+--- a/src/codist/process_tree.py
++++ b/src/codist/process_tree.py
+@@ -1,6 +1,7 @@
+ """Process-tree isolated subprocess execution for agent channels."""
+ from __future__ import annotations
+ import os, platform, subprocess, sys, threading, time
++from collections.abc import Mapping
+ from contextlib import ExitStack, contextmanager
+ from pathlib import Path
+ from shlex import split as split_command
+@@ -83,7 +84,7 @@ def _before_spawn():
+ 
+ 
+ def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
+-                     stdout: BinaryIO, stderr: BinaryIO, timeout: int | None, control=None) -> ProcessResult:
++                     stdout: BinaryIO, stderr: BinaryIO, timeout: int | None, control=None, *, env=None) -> ProcessResult:
+     import ctypes
+     from ctypes import wintypes
+     class JobLimits(ctypes.Structure):
+@@ -117,7 +118,8 @@ def _windows_process(argv: tuple[str, ...], cwd: Path, stdin: BinaryIO,
+             if not configure(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
+                 raise ctypes.WinError(ctypes.get_last_error())
+         process = subprocess.Popen(argv, cwd=cwd, stdin=stdin, stdout=stdout, stderr=stderr,
+-                                   shell=False, creationflags=0x4 | subprocess.CREATE_NO_WINDOW)
++                                   shell=False, creationflags=0x4 | subprocess.CREATE_NO_WINDOW,
++                                   **({"env": env} if env is not None else {}))
+         handle = open_process(0x0001 | 0x0100 | 0x0800, False, process.pid)
+         if not handle:
+             raise ctypes.WinError(ctypes.get_last_error())
+@@ -195,7 +197,8 @@ os.write(int(sys.argv[1]), f'{process.returncode} {int(timed_out)}'.encode())
+ 
+ 
+ def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
+-              stderr: Path, timeout: int | None, windows, linux, control=None) -> ProcessResult:
++              stderr: Path, timeout: int | None, windows, linux, control=None,
++              env: Mapping[str, str] | None = None) -> ProcessResult:
+     bad_timeout = (timeout is not None and (type(timeout) is not int or timeout <= 0)) if control is not None else (type(timeout) is not int or timeout <= 0)
+     if bad_timeout:
+         raise ValueError("E_FIELD_OUT_OF_RANGE: timeout must be a positive integer unless supervised by TreeControl")
+@@ -209,16 +212,20 @@ def _run_tree(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Pa
+             raise _ProcessNotStarted("no process tree owner for this platform")
+         runner = windows if os.name == "nt" else linux
+         args = ((executable, *argv[1:]), cwd, source, out, err, timeout)
+-        return runner(*args) if control is None else runner(*args, control=control)
++        options = {"control": control} if control is not None else {}
++        if env is not None:
++            options["env"] = env
++        return runner(*args, **options)
+ 
+ 
+ def run_process(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path,
+-                stderr: Path, timeout: int | None, control: TreeControl | None = None) -> ProcessResult:
++                stderr: Path, timeout: int | None, control: TreeControl | None = None,
++                env: Mapping[str, str] | None = None) -> ProcessResult:
+     return _run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr,
+-                     timeout=timeout, windows=_windows_process, linux=_linux_process, control=control)
++                     timeout=timeout, windows=_windows_process, linux=_linux_process, control=control, env=env)
+ 
+ 
+-def _linux_process(argv, cwd, source, out, err, timeout, control=None):
++def _linux_process(argv, cwd, source, out, err, timeout, control=None, *, env=None):
+     with ExitStack() as streams, ExitStack() as writer, ExitStack() as cancellation:
+         with _before_spawn():
+             read_fd, write_fd = os.pipe()
+@@ -233,7 +240,8 @@ def _linux_process(argv, cwd, source, out, err, timeout, control=None):
+                 inherited += (cancel_read,)
+         timeout_arg = "0" if (control is not None and timeout is None) else str(timeout)
+         process = subprocess.Popen((sys.executable, "-I", "-c", _LINUX_OWNER, str(write_fd), timeout_arg, str(cancel_read), *argv),
+-                                   cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=inherited)
++                                   cwd=cwd, stdin=source, stdout=out, stderr=err, shell=False, pass_fds=inherited,
++                                   **({"env": env} if env is not None else {}))
+         writer.close()
+         if control is not None:
+             while process.poll() is None:
+diff --git a/src/codist/worker.py b/src/codist/worker.py
+index 12adb317..d76d069d 100644
+--- a/src/codist/worker.py
++++ b/src/codist/worker.py
+@@ -9,8 +9,8 @@ from pathlib import Path
+ from types import SimpleNamespace
+ from uuid import uuid4
+ 
+-from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, drawing_parse, ledger_view,
+-               next as next_tool, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
++from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, doctor, drawing_parse, ledger_view,
++               next as next_tool, next_model, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
+                worker_prompt, worker_receipt, worker_runtime, worker_status)
+ from .canonical import canonical_bytes, content_hash, sha256_hex
+ from .codes import CODES, WORKER_CODES
+@@ -34,13 +34,17 @@ class WorkerBriefDenylist:
+ 
+ def _protected(root, events):
+     paths, errors = {}, {}
+-    def walk_error(error): errors[Path(error.filename) if error.filename else root] = str(error)
++    runtime = root / "run"
++    def record_os_error(path, error):
++        if not path.is_relative_to(runtime): errors[path] = str(error)
++    def walk_error(error): record_os_error(Path(error.filename) if error.filename else root, error)
+     def cannot_walk(path):
+         try:
+             if not _link(path): return False
+             if path == root or not path.resolve(strict=True).is_relative_to(root) or path.relative_to(root).parts[0].lower() in ("ledger", "reviews", "dispatch"):
+                 errors[path] = "linked directory is outside the audited tree or under a protected tree"
+-        except (OSError, RuntimeError) as exc: errors[path] = str(exc)
++        except OSError as exc: record_os_error(path, exc)
++        except RuntimeError as exc: errors[path] = str(exc)
+         return True
+     if cannot_walk(root): return paths, errors
+     for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
+@@ -204,15 +208,50 @@ def _cooled_priorities(events, target, at):
+             and "cooled_priority" in row["payload"]["excerpt"]
+             and at < datetime.fromisoformat(row["at"]) + timedelta(seconds=900)}
+ 
++def _dispatch_route(root, target, facts):
++    path = root / "dispatch/M9/redispatch-list.json"
++    if not re.fullmatch(r"DRW-[0-9]+/T[0-9]+", target):
++        raise WorkerError(doctor.PREFLIGHT_CODE, "--dispatch-target must have the form <DRW>/<T>")
++    drawing_id, task_id = target.split("/")
++    try:
++        if any(_link(part) for part in (path.parent.parent, path.parent, path)) or not path.resolve(strict=True).is_relative_to(root):
++            raise ValueError("redispatch list and its ancestors must not be links or leave the project")
++        rows = json.loads(path.read_text(encoding="utf-8"))
++    except (OSError, ValueError, RecursionError) as exc:
++        raise WorkerError(doctor.PREFLIGHT_CODE, f"cannot read {path}: {exc}; obtain the T03 redispatch list from the supervisor") from exc
++    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
++        raise WorkerError(doctor.PREFLIGHT_CODE, f"{path} must contain an array of redispatch entries")
++    matches = [row for row in rows if (row.get("drawing_id"), row.get("task_id")) == (drawing_id, task_id)]
++    if len(matches) != 1:
++        raise WorkerError(doctor.PREFLIGHT_CODE, f"{path} has {len(matches)} entries for {target}; expected exactly one")
++    active, task = facts.get("active_contract") or {}, facts.get("current_task") or {}
++    revision = matches[0].get("revision")
++    if (type(revision) is not int or (active.get("drawing_id"), task.get("task_id"), active.get("revision"))
++            != (drawing_id, task_id, revision)):
++        raise WorkerError(doctor.PREFLIGHT_CODE, f"{target} rev={revision!r} must match the supervisor's current task and drawing revision")
++    return {"stage": "dispatch", **next_model.route_fields("dispatch", facts)}
++
+ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
++    explicit = getattr(args, "dispatch_target", None)
++    if explicit is not None and args.target is not None:
++        raise WorkerError(doctor.PREFLIGHT_CODE, "--dispatch-target and --target are mutually exclusive; use only one")
+     if args.stage is not None and args.stage not in STAGES:
+         raise WorkerError("E_FIELD_OUT_OF_RANGE", f"unknown stage {args.stage!r}")
+     root = args.root.resolve(strict=True)
+     facts = next_tool.collect_facts(root, events=(events := next_tool._events(root)))
+-    route = {key: value for key, value in next_tool.recommendation(facts).items() if key in (*_AXES, "task_kind")}
++    selection = _dispatch_route(root, explicit, facts) if explicit is not None else next_tool.recommendation(facts)
++    route = {key: value for key, value in selection.items() if key in (*_AXES, "task_kind")}
++    stamp = now()
++    result = doctor.preflight(root, "worker", now=stamp)
++    if not result["ok"]:
++        failures = [check for check in result["checks"] if not check["ok"]]
++        details = [check["detail"] for check in failures]
++        if any(check["id"] == "write-set-margin" for check in failures):
++            limit = result["line_limit"]
++            details.append(f"preflight line_limit={limit['value']}, source={limit['source']}")
++        raise WorkerError(doctor.PREFLIGHT_CODE, "; ".join(details))
+     if not route["worker_type"] or any(getattr(args, key) not in (None, route[key]) for key in _AXES):
+         raise WorkerError(_MISMATCH, f"expected next route {route}")
+-    stamp = now()
+     l1 = ledger_view.build_tier(root, 1, now=stamp)
+     if len(l1) > 1024:
+         raise WorkerError(_CONTEXT, f"L1 exceeds the 1 KiB dispatch contract ({len(l1)} bytes)")
+@@ -246,7 +285,8 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
+     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
+     rel_dir = run_dir.relative_to(root).as_posix() if dispatch_id is not None else None
+     prompt = worker_prompt.render_worker_prompt(route, l1, l2, evidence, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_dir, gates=gates, guidance=guidance)
+-    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id, events[-1]["hash"] if events else None, review_channel.exec_config_digests(root, resolved), review_channel.pin_code_commit(root))
++    digests = review_channel.exec_config_digests(root, resolved)
++    return PreparedRun(root, run_dir, run_id, route, prompt, group, resolved.config_digest, len(l1), gates, dispatch_id, events[-1]["hash"] if events else None, digests, review_channel.pin_code_commit(root))
+ 
+ gate_receipts = worker_receipt.gate_receipts
+ 
+@@ -325,7 +365,8 @@ def execute_prepared(run, now, *, started=None, control=None):
+     result, bridge = channel_adapter.ExecResult(False, "deferred", "no_available_channel"), None
+     if group is not None:
+         status.set_phase(worker_status.Phase.EXECUTION)
+-        result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
++        with channel_adapter.round_temp_env(root, prefix="codist-dispatch-") as env:
++            result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir, env=env), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+     if run_dir.resolve() != run_dir or (os.path.lexists(run_dir / "inbox") and _link(run_dir / "inbox")):
+         raise WorkerError(_DENY, "run output directory or inbox was redirected")
+     status.set_phase(worker_status.Phase.FINALIZING)
+@@ -381,6 +422,7 @@ def main(argv=None, *, now=clock.utc_now) -> int:
+     run.add_argument("--root", type=Path, default=Path(".")); run.add_argument("--run-dir", type=Path, help="fresh run output directory")
+     for key in _AXES:
+         run.add_argument("--" + key.replace("_", "-"), help="expected value to check against codist.next")
++    run.add_argument("--dispatch-target", help="dispatch a supervisor-authorized <DRW>/<T> from the redispatch list")
+     commands.add_parser("status", help="read status").add_argument("--run-dir", type=Path, required=True)
+     watch = commands.add_parser("watch", help="follow status and transcript")
+     watch.add_argument("--run-dir", type=Path, required=True); watch.add_argument("--once", action="store_true")
+diff --git a/tests/test_channel_adapter.py b/tests/test_channel_adapter.py
+index 16d604b5..093d6ad1 100644
+--- a/tests/test_channel_adapter.py
++++ b/tests/test_channel_adapter.py
+@@ -594,7 +594,7 @@ class ChannelAdapter(unittest.TestCase):
+         group = self.group("custom-cli", argv=[sys.executable, "-c", "print('ok')"])
+         calls, attempts = [], []
+ 
+-        def once_then_ok(argv, *, cwd, prompt_file, stdout, stderr, timeout):
++        def once_then_ok(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
+             calls.append((argv, timeout))
+             attempts.append(1)
+             if len(attempts) == 1:  # transient：先失败，重试后成功
+@@ -618,7 +618,7 @@ class ChannelAdapter(unittest.TestCase):
+ 
+         # terminal：鉴权失败一次即降级，不重试、不等待。
+         denied = []
+-        def denied_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout):
++        def denied_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
+             denied.append(1)
+             stderr.write_text("401 Unauthorized", encoding="utf-8")
+             stdout.write_bytes(b"")
+@@ -655,7 +655,7 @@ class ChannelAdapter(unittest.TestCase):
+         captured_prompts = []
+ 
+         def make_runner(prefix_text: str):
+-            def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
++            def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
+                 text = prompt_file.read_text(encoding="utf-8")
+                 captured_prompts.append(text)
+                 request_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
+diff --git a/tests/test_m10_preflight.py b/tests/test_m10_preflight.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_m10_preflight.py
+@@ -0,0 +1,618 @@
++import errno
++import hashlib
++import io
++import json
++import os
++import subprocess
++import sys
++import tempfile
++import unittest
++import zlib
++from contextlib import contextmanager, redirect_stderr, redirect_stdout
++from datetime import timedelta
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from codist import channel_adapter, doctor, process_tree, worker
++from tests import test_worker_entry as entry
++
++
++class ProtectedScan(unittest.TestCase):
++    root = Path.cwd() / "preflight-fixture"
++
++    def scan(self, *, walk_errors=(), probe_error=None):
++        def walk(root, *, followlinks, onerror):
++            yield root, ["ledger", "run"], []
++            yield root / "ledger", [], ["HEAD.json"]
++            yield root / "run", ["temp"], ["registry.json"]
++            for error in walk_errors:
++                onerror(error)
++
++        def link(path):
++            if probe_error and path == Path(probe_error.filename):
++                raise probe_error
++            return False
++
++        with patch.object(worker.os, "walk", side_effect=walk), patch.object(worker, "_link", side_effect=link):
++            return worker._protected(self.root, [])
++
++    def test_runtime_os_errors_preserve_protected_paths(self):
++        expected_paths, baseline_errors = self.scan()
++        self.assertEqual(baseline_errors, {})
++        self.assertIn(self.root / "run" / "registry.json", expected_paths)
++
++        runtime = self.root / "run"
++        walk_errors = (
++            PermissionError(errno.EACCES, "denied", str(runtime / "sandbox")),
++            FileNotFoundError(errno.ENOENT, "gone", str(runtime / "vanished")),
++        )
++        probe_error = OSError(errno.ELOOP, "link loop", str(runtime / "temp"))
++        paths, errors = self.scan(walk_errors=walk_errors, probe_error=probe_error)
++        self.assertEqual(errors, {})
++        self.assertEqual(paths, expected_paths)
++
++    def test_non_runtime_walk_errors_fail_closed(self):
++        for relative in ("ledger/events", "dispatch/task/run/sandbox", "run-other/sandbox"):
++            with self.subTest(path=relative):
++                denied = self.root / relative
++                error = PermissionError(errno.EACCES, "denied", str(denied))
++                _, errors = self.scan(walk_errors=(error,))
++                self.assertEqual(errors, {denied: str(error)})
++
++
++class Preflight(unittest.TestCase):
++    ids = ("interpreter", "temp", "git-worktree", "review-model", "wake-packet",
++           "drawing-pin", "future-event", "write-set-margin")
++    arch_path = "src/codist/thing.py"
++    test_path = "tests/thing.py"
++
++    def setUp(self):
++        self.fixture = entry.WorkerEntry()
++        self.addCleanup(self.fixture.doCleanups)
++        self.fixture.setUp()
++        self.fixture.code_fixture(task_paths=(self.arch_path, self.test_path))
++        self.root, self.ledger = self.fixture.root, self.fixture.ledger
++        self.project = ".codist/agents.json"
++        self.config = {"review": [{"channel": "codex", "provider": "offline", "model": "fixture-review",
++                                   "effort": "high", "timeout_s": 1, "priority": 1}]}
++        self.fixture.put(self.project, self.config)
++        self.fixture.put(".git/HEAD", "ref: refs/heads/main\n")
++        self.fixture.put(".git/refs/heads/main", "a" * 40 + "\n")
++        (self.root / ".git/objects").mkdir()
++        self.enterContext(patch.dict(os.environ, dict.fromkeys(channel_adapter.TEMP_ENV, str(self.root.parent))))
++        direct = channel_adapter._direct_executable
++        self.enterContext(patch.object(channel_adapter, "_direct_executable", side_effect=(
++            lambda token, cwd: sys.executable if token == "codex" else direct(token, cwd))))
++
++    def failed_check(self, check_id):
++        status, report = self.doctor_cli()
++        self.assertEqual(status, 2, report)
++        (failure,) = [check for check in report["checks"] if not check["ok"]]
++        self.assertEqual((failure["id"], failure["code"]), (check_id, "E_FIELD_OUT_OF_RANGE"))
++        self.assertTrue(failure["fix"])
++        return failure
++
++    @contextmanager
++    def changed(self, relative, text):
++        path = self.root / relative
++        original = path.read_bytes() if path.exists() else None
++        self.fixture.put(relative, text)
++        try:
++            yield
++        finally:
++            if original is None:
++                path.unlink()
++            else:
++                path.write_bytes(original)
++
++    def doctor_cli(self, mode="worker"):
++        output = io.StringIO()
++        with redirect_stdout(output), patch.object(doctor.clock, "utc_now", return_value=entry.NOW):
++            status = doctor.main(["--root", str(self.root), "--preflight", mode, "--json"])
++        return status, json.loads(output.getvalue())
++
++    def worker_cli(self, *flags):
++        output, errors = io.StringIO(), io.StringIO()
++        with redirect_stdout(output), redirect_stderr(errors):
++            status = worker.main(["run", "--root", str(self.root), *flags], now=lambda: entry.NOW)
++        return status, output.getvalue(), errors.getvalue()
++
++    def test_preflight_reports_each_item(self):
++        drifted = dict(self.fixture.drawing, revision=2)
++        drawing = f"Draft prose\n\x60\x60\x60codist-drawing\n{json.dumps(drifted)}\n\x60\x60\x60\n"
++        events = self.ledger.verified_events()
++        boundary = entry.NOW + doctor.FUTURE_TOLERANCE
++        future = dict(events[-1], seq=events[-1]["seq"] + 1, at=(boundary + timedelta(milliseconds=1)).isoformat())
++        pending = (
++            ("interpreter", patch.object(doctor.zoneinfo, "ZoneInfo", side_effect=doctor.zoneinfo.ZoneInfoNotFoundError), "Asia/Shanghai"),
++            ("temp", patch.dict(os.environ, dict.fromkeys(channel_adapter.TEMP_ENV, str(self.root))), str(self.root)),
++            ("git-worktree", self.changed(".git/rebase-merge", "fixture marker"), "rebase-merge"),
++            ("review-model", patch.object(channel_adapter, "_direct_executable", return_value=None), "codex"),
++            ("wake-packet", self.changed("run/supervisor/wake_packet.json", {}), "wake_packet.json"),
++            ("drawing-pin", self.changed(entry.DRAWING_DOC, drawing), "revision=2"),
++            ("future-event", patch.object(doctor.next_tool, "_events", return_value=[*events, future]), f"seq={future['seq']}"),
++            ("write-set-margin", self.changed(self.arch_path, "pass\n" * 401), "remaining=-1"),
++        )
++        with patch.object(subprocess, "Popen", side_effect=AssertionError("preflight spawned")) as spawn:
++            status, baseline = self.doctor_cli("supervisor")
++            self.assertEqual(status, 0, baseline)
++            self.assertEqual(baseline["mode"], "supervisor")
++            self.assertEqual(baseline["line_limit"], {"value": 400, "source": "default"})
++            self.assertTrue(doctor._future_check([dict(future, at=boundary.isoformat())], entry.NOW))
++            for check_id, fixture, hint in pending:
++                with self.subTest(check=check_id), fixture:
++                    status, report = self.doctor_cli()
++                    self.assertEqual(status, 2)
++                    self.assertEqual(set(report), {"mode", "ok", "line_limit", "checks"})
++                    self.assertEqual(report["mode"], "worker")
++                    self.assertIs(report["ok"], False)
++                    self.assertEqual(tuple(check["id"] for check in report["checks"]), self.ids)
++                    for check in report["checks"]:
++                        self.assertEqual(set(check), {"id", "code", "ok", "detail", "fix"})
++                    failed = {check["id"]: check for check in report["checks"] if not check["ok"]}
++                    self.assertEqual(set(failed), {check_id}, report)
++                    self.assertEqual(failed[check_id]["code"], "E_FIELD_OUT_OF_RANGE")
++                    self.assertIn(check_id, failed[check_id]["detail"])
++                    self.assertIn(hint, failed[check_id]["detail"])
++                    self.assertTrue(failed[check_id]["fix"])
++        spawn.assert_not_called()
++
++    def test_preflight_blocks_channel(self):
++        with patch.dict(os.environ, dict.fromkeys(channel_adapter.TEMP_ENV, str(self.root))):
++            self.assert_blocks_channel("temp")
++
++    def test_merge_head_alone_blocks_without_spawn_or_ledger_events(self):
++        with self.changed(".git/MERGE_HEAD", "fixture marker"):
++            self.assertIn("MERGE_HEAD", self.failed_check("git-worktree")["detail"])
++            self.assert_blocks_channel("git-worktree")
++
++    def test_git_structure_and_detached_head_without_spawn(self):
++        with (patch.object(subprocess, "Popen") as spawn, patch.object(subprocess, "run") as command):
++            self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++            for length in (40, 64):
++                with self.changed(".git/HEAD", "a" * length + "\n"):
++                    self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++            malformed = (("ref: refs/heads/missing\n", "refs/heads/missing"), ("not a git head\n", "HEAD"),
++                         ("a" * 40 + "\nnot a single commit\n", "HEAD"))
++            for text, hint in malformed:
++                with self.subTest(head=text), self.changed(".git/HEAD", text):
++                    self.assertIn(hint, self.failed_check("git-worktree")["detail"])
++            (self.root / ".git/refs/heads/main").unlink()
++            (self.root / ".git/objects").rmdir()
++            self.assertIn("git init", self.failed_check("git-worktree")["fix"])
++        spawn.assert_not_called()
++        command.assert_not_called()
++
++    def test_git_loose_refs_resolve_commit_and_reject_malformed_values_and_cycles(self):
++        def store(kind, body):
++            raw = f"{kind} {len(body)}\0".encode() + body
++            oid = hashlib.sha1(raw, usedforsecurity=False).hexdigest()
++            path = self.root / ".git/objects" / oid[:2] / oid[2:]
++            path.parent.mkdir(exist_ok=True)
++            path.write_bytes(zlib.compress(raw))
++            return oid
++
++        tree = store("tree", b"")
++        identity = "Fixture <fixture@example.invalid> 0 +0000"
++        commit = store("commit", f"tree {tree}\nauthor {identity}\ncommitter {identity}\n\nFixture\n".encode())
++        main, alias = ".git/refs/heads/main", ".git/refs/heads/alias"
++        self.fixture.put(main, commit + "\n")
++        self.fixture.put(alias, "ref: refs/heads/main\n")
++        with (patch.object(subprocess, "Popen") as spawn, patch.object(subprocess, "run") as command):
++            self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++            with self.changed(".git/HEAD", "ref: refs/heads/alias\n"):
++                self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++            self.fixture.put(".git/packed-refs", f"{commit} refs/heads/main\n")
++            for invalid in ("", "\n", "z" * 40, "a" * 39, commit + "\nextra"):
++                with self.subTest(ref=invalid), self.changed(main, invalid):
++                    self.assertIn("refs/heads/main", self.failed_check("git-worktree")["detail"].replace("\\", "/"))
++            with self.changed(main, "ref: refs/heads/alias\n"):
++                self.assertIn("cyclic Git reference", self.failed_check("git-worktree")["detail"])
++            with self.changed(main, "a" * 64 + "\n"):
++                self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++        spawn.assert_not_called()
++        command.assert_not_called()
++
++    def test_gitfile_and_linked_worktree_use_common_objects_and_refs(self):
++        (self.root / ".git").rename(self.root / "shared")
++        self.fixture.put(".git", "gitdir: shared\n")
++        self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++        self.fixture.put(".git", "gitdir: shared/worktrees/linked\nignored later line\n")
++        self.fixture.put("shared/worktrees/linked/commondir", "../..\n")
++        self.fixture.put("shared/worktrees/linked/HEAD", "ref: refs/heads/main\n")
++        self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++        (self.root / "shared/refs/heads/main").unlink()
++        self.fixture.put("shared/packed-refs", f"{'a' * 40} refs/heads/main\n")
++        self.assertIn("inside-work-tree=true", doctor._git_check(self.root))
++        (self.root / "shared/objects").rmdir()
++        self.assertIn("objects", self.failed_check("git-worktree")["detail"])
++
++    def assert_blocks_channel(self, check_id):
++        before = self.ledger.verified_events()
++        sentinel = AssertionError("dispatch proceeded after failed preflight")
++        with (patch.object(worker, "_config", side_effect=sentinel) as config,
++              patch.object(channel_adapter, "probe", side_effect=sentinel) as probe,
++              patch.object(channel_adapter, "execute", side_effect=sentinel) as execute,
++              patch.object(worker, "_execute", side_effect=sentinel) as runner,
++              patch.object(subprocess, "Popen", side_effect=sentinel) as spawn,
++              patch.object(subprocess, "run", side_effect=sentinel) as process):
++            status, output, errors = self.worker_cli()
++        self.assertEqual((status, output), (2, ""))
++        self.assertIn(f"E_FIELD_OUT_OF_RANGE: {check_id}:", errors)
++        for spy in (config, probe, execute, runner, spawn, process):
++            spy.assert_not_called()
++        self.assertEqual(self.ledger.verified_events(), before)
++
++    def test_dispatch_injects_external_temp_and_effective_line_limit(self):
++        self.fixture.put(self.arch_path, "pass\n" * 450)
++        self.fixture.put("dispatch/M9/redispatch-list.json", [
++            {"drawing_id": "DRW-0001", "task_id": "T01", "revision": 1},
++            {"drawing_id": "DRW-0001", "task_id": "T02", "revision": 1},
++        ])
++        target = ("--dispatch-target", entry.TARGET)
++        seen = []
++        execute_fake, run_child = channel_adapter.execute, subprocess.run
++
++        def execute(group, request):
++            self.assertEqual(group["channel"], "fake")
++            self.assertEqual({key: os.environ.get(key) for key in channel_adapter.TEMP_ENV}, parent)
++            script = "import json, os; print(json.dumps({k: os.environ[k] for k in ('TEMP','TMP','TMPDIR')}))"
++            output = run_child([sys.executable, "-c", script], check=True, capture_output=True, env=request.env)
++            paths = {key: Path(value).resolve(strict=True) for key, value in json.loads(output.stdout).items()}
++            seen.append((paths, request.prompt))
++            return execute_fake(group, request)
++
++        with (patch.object(channel_adapter, "execute", side_effect=execute) as adapter,
++              patch.dict(os.environ, {"TMP": str(self.root)})):
++            parent = {key: os.environ.get(key) for key in channel_adapter.TEMP_ENV}
++            self.fixture.put("arch/ratchet.json", {})
++            status, report = self.doctor_cli()
++            self.assertEqual((status, report["line_limit"]), (2, {"value": 400, "source": "default"}))
++            default_detail = f"{self.arch_path}: 450 lines, allowance=400 lines, remaining=-50, source=default (hard limit)"
++            self.assertIn(default_detail, report["checks"][-1]["detail"])
++            status, output, errors = self.worker_cli(*target)
++            self.assertEqual((status, output), (2, ""))
++            self.assertIn("E_FIELD_OUT_OF_RANGE: write-set-margin:", errors)
++            self.assertIn(default_detail, errors)
++            self.assertIn("preflight line_limit=400, source=default", errors)
++            adapter.assert_not_called()
++
++            self.fixture.put("arch/ratchet.json", {self.arch_path: {"lines": 500, "owner": "supervisor"}})
++            status, report = self.doctor_cli()
++            self.assertEqual((status, report["line_limit"]), (0, {"value": 500, "source": "ratchet"}), report)
++            self.assertIn(f"{self.arch_path}: 450 lines, allowance=500 lines, remaining=50, source=ratchet (ratchet row)",
++                          report["checks"][-1]["detail"])
++            status, _, errors = self.worker_cli(*target, "--target", entry.TARGET)
++            self.assertEqual(status, 2)
++            self.assertIn("E_FIELD_OUT_OF_RANGE: --dispatch-target and --target are mutually exclusive", errors)
++            status, _, errors = self.worker_cli("--dispatch-target", "DRW-0001/T02")
++            self.assertEqual(status, 2)
++            self.assertIn("must match the supervisor's current task", errors)
++            adapter.assert_not_called()
++
++            with patch.object(worker.next_tool, "recommendation", side_effect=AssertionError("implicit routing used")):
++                status, output, errors = self.worker_cli(*target)
++            self.assertEqual(status, 0, (output, errors))
++            self.assertEqual({key: os.environ.get(key) for key in channel_adapter.TEMP_ENV}, parent)
++        (paths, prompt), = seen
++        self.assertIn(f'"target":"{entry.TARGET}"', prompt)
++        self.assertEqual(len(set(paths.values())), 1)
++        for path in paths.values():
++            self.assertFalse(path.is_relative_to(Path.cwd().resolve()))
++            self.assertFalse(path.is_relative_to(self.root))
++            self.assertFalse(path.exists(), "round temp directory was not cleaned up")
++
++    def test_ratchet_uses_larger_allowance_and_accepts_exact_limit(self):
++        self.fixture.put(self.arch_path, "pass\n" * 500)
++        for baseline, approval in ((450, 500), (500, 450)):
++            with self.subTest(baseline=baseline, approval=approval):
++                self.fixture.put("arch/ratchet.json", {self.arch_path: {"lines": baseline, "owner": "supervisor",
++                    "approval": {"lines": approval, "by": "supervisor", "at": entry.NOW.isoformat(), "capability_ref": "fixture"},
++                }})
++                status, report = self.doctor_cli()
++                self.assertEqual((status, report["line_limit"]), (0, {"value": 500, "source": "ratchet"}), report)
++                self.assertIn("remaining=0", report["checks"][-1]["detail"])
++
++    def test_ratchet_rejects_partial_approval(self):
++        self.fixture.put(self.arch_path, "pass\n" * 450)
++        self.fixture.put("arch/ratchet.json", {self.arch_path: {
++            "lines": 500, "owner": "supervisor", "approval": {"lines": 600},
++        }})
++        self.assertIn("capability_ref", self.failed_check("write-set-margin")["detail"])
++
++    def test_write_set_margin_reports_test_lines_but_only_gates_arch_paths(self):
++        self.fixture.put(self.test_path, "pass\n" * 500)
++        test_detail = f"{self.test_path}: 不受 arch 棘轮治理：实测 500 行，未参与判定"
++        with self.changed(self.arch_path, "pass\n" * 401):
++            detail = self.failed_check("write-set-margin")["detail"]
++            self.assertIn(f"{self.arch_path}: 401 lines, allowance=400 lines, remaining=-1", detail)
++            self.assertIn(test_detail, detail)
++            self.assertNotIn("remaining=-100", detail)
++        with self.changed(self.arch_path, "pass\n" * 400):
++            status, report = self.doctor_cli()
++            self.assertEqual((status, report["ok"], report["line_limit"]), (0, True, {"value": 400, "source": "default"}), report)
++            self.assertIn(f"{self.arch_path}: 400 lines, allowance=400 lines, remaining=0", report["checks"][-1]["detail"])
++            self.assertIn(test_detail, report["checks"][-1]["detail"])
++
++    def test_write_set_margin_gates_readable_source_omitted_from_enumeration(self):
++        self.fixture.put(self.test_path, "pass\n" * 500)
++        test_detail = f"{self.test_path}: 不受 arch 棘轮治理：实测 500 行，未参与判定"
++        with patch.object(doctor.ratchet_inputs, "source_paths", return_value=[]):
++            with self.changed(self.arch_path, "pass\n" * 401):
++                detail = self.failed_check("write-set-margin")["detail"]
++                self.assertIn(f"{self.arch_path}: 401 lines, allowance=400 lines, remaining=-1", detail)
++                self.assertIn(test_detail, detail)
++            with self.changed(self.arch_path, "pass\n" * 400):
++                status, report = self.doctor_cli()
++                self.assertEqual((status, report["ok"]), (0, True), report)
++                self.assertIn(test_detail, report["checks"][-1]["detail"])
++
++    def test_write_set_margin_rejects_unreadable_source(self):
++        target = self.fixture.put(self.arch_path, "pass\n")
++        read_text = doctor.ratchet_inputs.read_text
++
++        def read(path):
++            if path == target:
++                raise PermissionError(errno.EACCES, "fixture read denied", self.arch_path)
++            return read_text(path)
++
++        with (patch.object(doctor.ratchet_inputs, "source_paths", return_value=[]),
++              patch.object(doctor.ratchet_inputs, "read_text", side_effect=read)):
++            detail = self.failed_check("write-set-margin")["detail"]
++        self.assertIn("fixture read denied", detail)
++        self.assertNotIn(f"{self.arch_path}: 不受 arch 棘轮治理", detail)
++
++    def test_doctor_preflight_rejects_invalid_temp(self):
++        sentinel = AssertionError("preflight attempted to write to a workspace temp root")
++        with (patch.dict(os.environ, dict.fromkeys(channel_adapter.TEMP_ENV, str(self.root))),
++              patch.object(tempfile, "gettempdir", side_effect=sentinel) as auto,
++              patch.object(tempfile, "NamedTemporaryFile", side_effect=sentinel) as write,
++              patch.object(worker, "main", side_effect=AssertionError("worker launched")) as launch):
++            status, report = self.doctor_cli()
++        self.assertEqual(status, 2)
++        failure = report["checks"][1]
++        self.assertEqual((failure["id"], failure["code"], failure["ok"]), ("temp", "E_FIELD_OUT_OF_RANGE", False))
++        self.assertIn("outside the repository", failure["fix"])
++        auto.assert_not_called()
++        write.assert_not_called()
++        launch.assert_not_called()
++
++    def test_git_linked_worktree_and_no_git_policy(self):
++        (self.root / ".git").rename(self.root / "git-common")
++        self.assertIn("not applicable", self.doctor_cli()[1]["checks"][2]["detail"])
++        config = self.config | {"defaults": self.config["review"]}
++        with self.changed(self.project, config):
++            self.assertIn("codex worker", self.failed_check("git-worktree")["detail"])
++            self.fixture.put(".git", "gitdir: git-common/worktrees/fixture\n")
++            self.fixture.put("git-common/worktrees/fixture/HEAD", "ref: refs/heads/main\n")
++            self.fixture.put("git-common/worktrees/fixture/commondir", "../..\n")
++            self.fixture.put("git-common/CHERRY_PICK_HEAD", "different worktree")
++            self.assertEqual(self.doctor_cli()[0], 0)
++            self.fixture.put("git-common/worktrees/fixture/CHERRY_PICK_HEAD", "fixture marker")
++            self.assertIn("CHERRY_PICK_HEAD", self.failed_check("git-worktree")["detail"])
++
++    def test_review_uses_fake_or_actual_argv_without_live_probe(self):
++        sentinel = AssertionError("preflight invoked a live probe")
++        with patch.object(channel_adapter.ChannelAdapter, "_live", side_effect=sentinel) as live:
++            for channel, args in (("fake", {}), ("custom-cli", {"argv": [sys.executable]})):
++                with self.subTest(channel=channel), self.changed(self.project, {"review": [self.config["review"][0] | {"channel": channel} | args]}):
++                    status, report = self.doctor_cli()
++                    self.assertEqual(status, 0, report)
++                    self.assertIn(f"found {channel}", report["checks"][3]["detail"])
++            with self.changed(self.project, {"review": [self.config["review"][0] | {
++                    "channel": "custom-cli", "argv": [str(self.root / "missing.exe")]}]}):
++                self.assertIn("custom-cli", self.failed_check("review-model")["detail"])
++        live.assert_not_called()
++
++    def test_registered_drawing_requires_active_pin_even_when_body_matches(self):
++        events = [row for row in self.ledger.verified_events() if row["type"] != "drawing.activated"]
++        with patch.object(doctor.next_tool, "_events", return_value=events):
++            self.assertIn("missing valid drawing.activated", self.failed_check("drawing-pin")["detail"])
++            with self.changed(entry.DRAWING_DOC, "drifted body"):
++                failure = self.failed_check("drawing-pin")
++                self.assertIn(entry.DRAWING_DOC, failure["detail"])
++                self.assertIn("机器块不可解析", failure["detail"])
++        with patch.object(doctor.next_tool, "_events", return_value=[]):
++            status, report = self.doctor_cli()
++            self.assertEqual(status, 0, report)
++            self.assertIn("no registered drawings", report["checks"][5]["detail"])
++
++    def test_newest_registration_requires_body_and_pin_to_match(self):
++        block = dict(self.fixture.drawing, revision=2)
++        drawing_id = block["drawing_id"]
++        events = self.ledger.verified_events()
++        registered = next(row["payload"] for row in events if row["type"] == "drawing.validated")
++        self.fixture.add("drawing.validated", dict(registered, revision=2, drawing_hash=entry.drawing_hash(block)),
++                         "drawing", drawing_id, rev=2, role="validator")
++        drift = self.failed_check("drawing-pin")
++        self.assertIn("rev2", drift["detail"])
++        self.assertIn("Copy-Item -LiteralPath 'drawings/archive/DRW-0001.rev2.md' -Destination 'drawings/DRW-0001.md'", drift["fix"])
++        self.fixture.document(entry.DRAWING_DOC, "codist-drawing", block)
++        stale = self.failed_check("drawing-pin")
++        self.assertIn("active rev1", stale["detail"])
++        self.assertIn("registered rev2", stale["detail"])
++        self.assertIn("drawing.activated for DRW-0001 rev2", stale["fix"])
++        self.fixture.add("drawing.activated", {"drawing": {"id": drawing_id, "rev": 2}}, "drawing", drawing_id, rev=2)
++        verified = self.ledger.verified_events()
++        rev_one = next(row for row in verified if row["type"] == "drawing.validated")
++        for stream in (verified, [*verified, dict(rev_one, seq=verified[-1]["seq"] + 1)]):
++            with patch.object(doctor.next_tool, "_events", return_value=stream):
++                status, report = self.doctor_cli()
++                self.assertEqual(status, 0, report)
++                self.assertIn("body matches drawing.activated rev=2", report["checks"][5]["detail"])
++
++    def test_only_closed_drawing_registrations_are_not_applicable(self):
++        self.fixture.add("drawing.closed", {"drawing_id": "DRW-0001", "revision": 1, "scope": [], "handover": [],
++                         "drawing_hash": entry.drawing_hash(self.fixture.drawing), "reason": "closed", "capability_ref": "offline"},
++                         "drawing", "DRW-0001", role="validator")
++        with self.changed(entry.DRAWING_DOC, "archived history need not have a readable canonical body"):
++            status, report = self.doctor_cli()
++            self.assertEqual(status, 0, report)
++            self.assertIn("only closed drawings", report["checks"][5]["detail"])
++
++    def test_dispatch_rejects_linked_redispatch_list(self):
++        external = self.root.parent / "external-dispatch"
++        external.mkdir()
++        manifest = external / "redispatch-list.json"
++        manifest.write_text(json.dumps([{"drawing_id": "DRW-0001", "task_id": "T01", "revision": 1}]), encoding="utf-8")
++        link = self.root / "dispatch/M9/redispatch-list.json"
++        link.parent.parent.mkdir()
++        if os.name == "nt":
++            created = subprocess.run(["cmd", "/c", "mklink", "/J", str(link.parent), str(external)], capture_output=True)
++            self.assertEqual(created.returncode, 0, created.stderr)
++            self.assertTrue(link.parent.is_junction())
++        else:
++            link.parent.mkdir()
++            try:
++                link.symlink_to(manifest)
++            except (OSError, NotImplementedError) as exc:
++                self.skipTest(f"test host cannot create a symbolic link: {exc}")
++        with patch.object(channel_adapter, "probe", side_effect=AssertionError("linked list reached channel")) as probe:
++            status, output, errors = self.worker_cli("--dispatch-target", entry.TARGET)
++        self.assertEqual((status, output), (2, ""))
++        self.assertIn("must not be links", errors)
++        probe.assert_not_called()
++
++    def test_live_probe_and_execution_pass_independent_env_to_spawn(self):
++        script = ("import json, os; from pathlib import Path; "
++                  "env = dict((k, os.environ[k]) for k in ('TEMP','TMP','TMPDIR')); "
++                  "assert len(set(env.values())) == 1 and not Path(env['TMP']).is_relative_to(Path.cwd()); "
++                  "print(json.dumps(env))")
++        group = self.config["review"][0] | {"channel": "custom-cli", "argv": [sys.executable, "-c", script], "timeout_s": 10}
++        self.fixture.put(self.project, {"defaults": [group]})
++        adapter = channel_adapter.ChannelAdapter(live_probe=True)
++        seen = []
++        popen = subprocess.Popen
++
++        def spawn(*args, **kwargs):
++            self.assertEqual(os.environ["TMP"], str(self.root))
++            paths = {Path(kwargs["env"][key]).resolve(strict=True) for key in channel_adapter.TEMP_ENV}
++            self.assertEqual(len(paths), 1)
++            (path,) = paths
++            self.assertFalse(path.is_relative_to(self.root))
++            seen.append(path)
++            return popen(*args, **kwargs)
++
++        with (patch.dict(os.environ, {"TMP": str(self.root)}),
++              patch.object(channel_adapter, "_default", adapter),
++              patch.object(channel_adapter, "probe", adapter.probe),
++              patch.object(channel_adapter, "record_probe") as record,
++              patch.object(subprocess, "Popen", side_effect=spawn)):
++            status, output, errors = self.worker_cli()
++            self.assertEqual((status, os.environ["TMP"]), (0, str(self.root)), (output, errors))
++        record.assert_called_once()
++        self.assertEqual(record.call_args.kwargs["verdict"], "ok")
++        probe_path, worker_path = seen
++        self.assertTrue(probe_path.name.startswith("codist-probe-"))
++        self.assertTrue(worker_path.name.startswith("codist-dispatch-"))
++        self.assertFalse(probe_path.exists() or worker_path.exists())
++        (stdout,) = Path(json.loads(output)["run_dir"]).glob("channel-*/stdout.log")
++        self.assertEqual(set(json.loads(stdout.read_bytes()).values()), {str(worker_path)})
++
++    def test_linux_owner_spawn_passes_explicit_env_and_omits_default(self):
++        def spawn(argv, **kwargs):
++            self.assertEqual(argv[3], process_tree._LINUX_OWNER)
++            os.write(int(argv[4]), b"0 0")
++            return SimpleNamespace(wait=lambda: 0)
++
++        env = dict.fromkeys(channel_adapter.TEMP_ENV, str(self.root.parent))
++        args = ((sys.executable,), self.root, None, None, None, 1)
++        with patch.object(subprocess, "Popen", side_effect=spawn) as owner:
++            self.assertEqual(process_tree._linux_process(*args, env=env), (0, False))
++            self.assertIs(owner.call_args.kwargs["env"], env)
++            self.assertEqual(process_tree._linux_process(*args), (0, False))
++            self.assertNotIn("env", owner.call_args.kwargs)
++
++    def test_live_probe_passes_round_env_even_when_parent_temp_is_external(self):
++        script = "import os; assert os.environ['CODIST_TEST_INHERITED'] == 'kept'"
++        group = self.config["review"][0] | {"channel": "custom-cli", "project": str(self.root),
++                                            "argv": [sys.executable, "-c", script]}
++        adapter = channel_adapter.ChannelAdapter(live_probe=True)
++        with (patch.dict(os.environ, {"CODIST_TEST_INHERITED": "kept"}), patch.object(channel_adapter, "record_probe"),
++              patch.object(subprocess, "Popen", wraps=subprocess.Popen) as spawn):
++            self.assertEqual(adapter.probe(group).actual_index, 0)
++        spawn.assert_called_once()
++        env = spawn.call_args.kwargs.get("env")
++        self.assertIsNotNone(env)
++        paths = {Path(env[key]) for key in channel_adapter.TEMP_ENV}
++        (path,) = paths
++        self.assertEqual(path.parent, self.root.parent)
++        self.assertTrue(path.name.startswith("codist-probe-"))
++        self.assertFalse(path.exists())
++
++    def test_live_probe_rejects_legacy_runner_but_plain_execution_still_works(self):
++        calls = []
++
++        def legacy(argv, *, cwd, prompt_file, stdout, stderr, timeout):
++            calls.append(argv)
++            return channel_adapter.ProcessResult(0)
++
++        group = self.config["review"][0] | {"channel": "custom-cli", "project": str(self.root), "argv": [sys.executable]}
++        adapter = channel_adapter.ChannelAdapter(runner=legacy, live_probe=True)
++        with (patch.object(channel_adapter, "round_temp_env") as probe_temp,
++              patch.object(tempfile, "mkdtemp") as spool, patch.object(subprocess, "Popen") as spawn):
++            probe = adapter.probe(group)
++            self.assertIsNone(probe.actual_index)
++            (attempt,) = probe.attempts
++            self.assertEqual((attempt.ok, attempt.reason), (False, "runner_env_unsupported"))
++            explicit = channel_adapter.ExecRequest("env-test", "test", self.root, env={})
++            rejected = adapter.execute(group, explicit)
++            self.assertEqual((rejected.ok, rejected.terminal, rejected.error), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
++            self.assertEqual(calls, [])
++        for spy in (probe_temp, spool, spawn):
++            spy.assert_not_called()
++        plain = channel_adapter.ExecRequest("no-env-test", "test", self.root)
++        self.assertTrue(adapter.execute(group, plain).ok)
++        self.assertEqual(calls, [(sys.executable,)])
++
++    def test_runner_and_spawn_receive_validated_private_env_snapshot(self):
++        class MutableEnv(dict):
++            pass
++
++        original = MutableEnv(os.environ, CODIST_SNAPSHOT="checked")
++        group = self.config["review"][0] | {"channel": "custom-cli", "project": str(self.root),
++                                            "argv": [sys.executable, "-c", "import os; print(os.environ['CODIST_SNAPSHOT'])"]}
++        context = channel_adapter._execution_context
++        received = []
++
++        def mutate_after_validation(*args, **kwargs):
++            original["CODIST_SNAPSHOT"] = "late\0mutation"
++            return context(*args, **kwargs)
++
++        def runner(argv, *, env, **kwargs):
++            self.assertIs(type(env), dict)
++            self.assertIsNot(env, original)
++            self.assertEqual(env["CODIST_SNAPSHOT"], "checked")
++            received.append(env)
++            return channel_adapter._default_runner(argv, env=env, **kwargs)
++
++        request = channel_adapter.ExecRequest("snapshot-test", "test", self.root, env=original)
++        with (patch.object(channel_adapter, "_execution_context", side_effect=mutate_after_validation),
++              patch.object(subprocess, "Popen", wraps=subprocess.Popen) as spawn):
++            result = channel_adapter.ChannelAdapter(runner=runner).execute(group, request)
++        self.assertTrue(result.ok, result)
++        self.assertEqual(original["CODIST_SNAPSHOT"], "late\0mutation")
++        spawn.assert_called_once()
++        self.assertIs(spawn.call_args.kwargs["env"], received[0])
++        self.assertEqual(result.stdout.read_text(encoding="utf-8").strip(), "checked")
++
++    def test_invalid_env_rejected_before_fake_or_io(self):
++        group = self.config["review"][0] | {"channel": "fake", "project": str(self.root)}
++        with (patch.object(channel_adapter, "_execution_context", wraps=channel_adapter._execution_context) as context,
++              patch.object(subprocess, "Popen") as spawn):
++            for env in ([("KEY", "value")], {1: "value"}, {"KEY": 1}, {"": "value"}, {"K\0EY": "value"}, {"KEY": "value\0"}):
++                with self.subTest(env=env):
++                    request = channel_adapter.ExecRequest("env-test", "test", self.root, env=env)
++                    result = channel_adapter.ChannelAdapter().execute(group, request)
++                    self.assertEqual((result.ok, result.terminal, result.error), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
++        context.assert_not_called()
++        spawn.assert_not_called()
++
++    def test_request_repr_and_rejection_do_not_render_env(self):
++        sentinel = "not-a-real-credential"
++        request = channel_adapter.ExecRequest("env-test", "test", self.root, env={"KEY": sentinel + "\0"})
++        result = channel_adapter.ChannelAdapter().execute({"channel": "fake", "project": str(self.root)}, request)
++        self.assertNotIn(sentinel, repr(request))
++        self.assertNotIn(sentinel, repr(result))
++        self.assertEqual(result.error, "E_FIELD_OUT_OF_RANGE")
+

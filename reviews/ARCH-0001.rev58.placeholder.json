@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 58,
+    "hash": "2fc9ee9f732116d53e579631b042edd75001fc6b95ec12a3db0f02a9e6605f19"
+  },
+  "reason": "REQ-100：ARCH rev58 只把 drawing_rituals 转正为 existing（DRW-0057/T01 落盘），待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev58 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev58.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-01T09:50:33+08:00"
+}

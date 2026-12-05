@@ -1,0 +1,1 @@
+E_FIELD_OUT_OF_RANGE: /type: type=custom 只留字段位，运行时明确不支持：REQ-127 的闭集是 prd|arch|milestones|drawing；不会落到默认 type，也不会静默通过

@@ -1,0 +1,3 @@
+﻿[cmd] py -3 -m codist.claims check --strict
+
+[exit] 0

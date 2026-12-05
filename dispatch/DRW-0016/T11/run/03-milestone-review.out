@@ -1,0 +1,15 @@
+test_c1 (tests.test_m6_review.MilestoneReview.test_c1)
+c1：to_state 无法被收口证明被拒（只读评估，不跑收口命令）。 ... ok
+test_c2 (tests.test_m6_review.MilestoneReview.test_c2)
+c2：delta 缺结构化 drawing_advice 被拒。 ... ok
+test_c3 (tests.test_m6_review.MilestoneReview.test_c3)
+c3：插入未重写 after 或未下游重确认被拒；下游有图要落 impact。 ... ok
+test_c4 (tests.test_m6_review.MilestoneReview.test_c4)
+c4：反模式命中却无对应码被拒；未命中却出现该码也拒。 ... ok
+test_c5 (tests.test_m6_review.MilestoneReview.test_c5)
+c5：to_state 可证且 delta 带 drawing_advice 时通过。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

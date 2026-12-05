@@ -1,9 +1,9 @@
-"""AC-03/AC-04 收据：封套 11 字段、31 类闭集、hash 复算与 payload 上限。
+"""AC-03/AC-04 收据：封套 11 字段、事件类型闭集、hash 复算与 payload 上限。
 
 口径（``ledger_core#envelope_report``）：
 
 - 封套 = ``ENVELOPE_KEYS`` 的 11 个字段逐条在场（与 ``verify_chain`` 同一闭集）；
-- 类型闭集 = ``EVENT_TYPES`` 的 31 类（规模从常量取，不在实现里抄字面量）；
+- 类型闭集 = ``EVENT_TYPES`` 的全部类型（规模从常量取，不在实现里抄字面量）；
 - hash = ``envelope_hash`` 复算，与链校验同源；
 - payload 上限 = 规范化 JSON 的 UTF-8 字节数 ≤ 4096（4096 通过、4097 拒绝）；
 - 非 JSON 安全值（``inf``/``nan``、孤立代理字符）是输入错误 → ``E_LEDGER_SCHEMA``，不得崩。
@@ -78,7 +78,10 @@ class LedgerSchemaTest(unittest.TestCase):
 
     def test_report_counts_come_from_the_closed_sets(self) -> None:
         report = envelope_report(seed_events(3))
-        self.assertEqual(report, {"field_count": 11, "type_count": 31, "event_count": 3})
+        self.assertEqual(
+            report,
+            {"field_count": 11, "type_count": len(EVENT_TYPES), "event_count": 3},
+        )
         self.assertEqual(report["field_count"], len(ENVELOPE_KEYS))
         self.assertEqual(report["type_count"], len(EVENT_TYPES))
 
@@ -88,7 +91,9 @@ class LedgerSchemaTest(unittest.TestCase):
             seed(root, split=True)  # 2 条归档 + 1 条当前段
             code, out, err = self.cli("verify", "--schema", "--root", str(root))
             self.assertEqual((code, err), (0, ""))
-            self.assertEqual(out.splitlines(), ["封套 11 字段 / 31 类 / 3 事件"])
+            self.assertEqual(
+                out.splitlines(), [f"封套 11 字段 / {len(EVENT_TYPES)} 类 / 3 事件"]
+            )
 
     # ---------------------------------------------------------------- 四种坏输入
 
@@ -197,7 +202,10 @@ class LedgerSchemaTest(unittest.TestCase):
             self.assertEqual(caught.exception.code, "E_HEAD_MISMATCH")
             code, out, err = self.cli("verify", "--schema", "--root", str(root))
             self.assertEqual((code, err), (0, ""))
-            self.assertEqual(out.splitlines(), [f"封套 11 字段 / 31 类 / {len(expected)} 事件"])
+            self.assertEqual(
+                out.splitlines(),
+                [f"封套 11 字段 / {len(EVENT_TYPES)} 类 / {len(expected)} 事件"],
+            )
 
     def test_report_is_pure_and_takes_only_events(self) -> None:
         signature = inspect.signature(envelope_report)

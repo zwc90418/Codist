@@ -1,0 +1,69 @@
+{
+  "affected": {
+    "components": [
+      "agent-channels",
+      "gates",
+      "worker-runtime"
+    ],
+    "drawings": [],
+    "milestones": [
+      "M9"
+    ],
+    "modules": [
+      "drawing_archive",
+      "process_tree",
+      "worker_budget",
+      "worker_prompt"
+    ]
+  },
+  "at": "2026-11-25T01:12:00+08:00",
+  "capability_ref": "operator@2026-11-24:PRD rev38 代签授权#IMPACT-rev38-rev32",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "040a05e0979594d9610a44c5d3f1a6c45c601bbbbfa8cad00b871144c82fbfb2",
+        "revision": 31
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "f17ac64e296bacb38b1659447fc5f1174902649baa197d514d136fb848cbb763",
+        "revision": 32
+      },
+      "modules": {
+        "added": [
+          "drawing_archive",
+          "process_tree",
+          "worker_budget",
+          "worker_prompt"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "d151121c36b6b9c45b8454462bc56f00b27f3ce9837562736db145d1c521f5c0",
+    "summary": "M8C 立项：PRD rev38 新增 REQ-170/171（R05-A..R05-D 已落地），ARCH rev32 登记四个 existing 模块并钉 PRD rev38",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 32,
+    "prd_id": "PRD-0001",
+    "prd_rev": 38
+  },
+  "rationale": "纯新增：PRD 只加 REQ-170/171 与 AC-196/197，不改既有条款；ARCH 只加 4 个 existing 模块与需求归属，零删除、不命中四条禁区。没有任何已注册图纸声明这些模块或 REQ，受影响图纸为空，故判 minor 而非 major",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

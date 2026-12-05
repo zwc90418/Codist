@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_rollback.RollbackShapeTest.test_rollback_must_point_at_an_earlier_revision
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

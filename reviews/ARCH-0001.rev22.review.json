@@ -1,0 +1,69 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 22,
+      "label": "ARCH-0001 rev22（C10：五模块读盘清零 + §2.1 补到 106 行）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "34957e059231ef650f8019ab11888a53ff071bfcc3770d2cc4dfd5337db1f929",
+      "bytes_len": 110423
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 34,
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "34957e059231ef650f8019ab11888a53ff071bfcc3770d2cc4dfd5337db1f929",
+      "arch/ARCH-0001.rev21.md": "799292bccbc8ca271ed1947941e71135bd6d253bc52c9329ed22b9acf71bf34e",
+      "arch/ratchet.json": "c1fc5ccf76d74b502dd02ab692a580f895a32150a2ba3c1d01ef4143a856bba4",
+      "arch/impacts/PRD-0001.rev34__ARCH-0001.rev22.json": "8192303995ce9f917ad3866fe490296fa7471bea773fc3cfe12fff4bb8d78b80",
+      "dispatch/C10-ARCH22/review-task-r1.md": "6f0c9b4c08dea85a9831c6a9940fb63abad00a8f0fa2aa1da6502e6643bd477a",
+      "dispatch/C10-ARCH22/review-task-r2.md": "33d31bd452e88ed8d4a44a3b3b4ad7c4abc144cfbe472125c7e57257cf19a3af",
+      "dispatch/C10-ARCH22/codex-r1.md": "ceca1243e8f3f3d7e6c7aa3af3fbf88dbb85a2237bf0a5a8257547ee797c5464",
+      "dispatch/C10-ARCH22/codex-r2.md": "8eebdef43aa72276ceb351a779f25134e845aa191d78bcd9d2a6d8b55a4e2407",
+      "dispatch/C10-A1/report.md": "abc4b3209c3094c23b97c90def0a61726e8dadcaa3423884fe4882603da83e8b",
+      "dispatch/C10-B1/report.md": "82dab9ad6b638d3c7b3475e04f654b6947d523fa98d7e0cfa3f7f8f9c15598be",
+      "docs/TODO.md": "7651e3ad3637c1aeabefd613aa93f238c972c236d64ccf7223e8a9e90c2e45bb",
+      "docs/HANDOFF-C10.md": "72b24b984d7878e4850b55692e17b238a28889e0366f61c1067068670f415690"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-94"
+    ],
+    "ac_refs": [],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "python -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "0 error，4 warning（棘轮审批 4、预算未校准 1）；`drawing_arch_pin` 已降到基线以下"
+    },
+    {
+      "cmd": "python -m codist.impact record --base arch/ARCH-0001.rev21.md --head arch/ARCH-0001.md --prd-rev 34 --arch-rev 22 --level minor",
+      "exit_code": 0,
+      "note": "affected: gates/review/spec-sources + 三个新模块 + M3/M6/M7"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-20T05:25:00+08:00",
+  "brief": "rev22：C10 收口五个 service 模块的直接读盘（新增 checklist_inputs/review_inputs/sources_inputs 三个 io 模块），§2.1 补到 106 个 existing 模块、§2 组件计数重算、§4 债务段改“已清零”；不新增需求、不删模块/组件/ADR、层图不变，钉 PRD rev34。astra r1 指 impact 记录缺失与 TODO/HANDOFF 相反事实源，r2 已修复并复核。"
+}

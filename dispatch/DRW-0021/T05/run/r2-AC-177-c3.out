@@ -1,0 +1,8 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; $env:PYTHONDONTWRITEBYTECODE='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Teaching.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.039s
+System.Management.Automation.RemoteException
+OK
+M7 rerun: {'run_id': 'RUN10', 'wall_hits': 12, 'baseline': True}
+exit=0

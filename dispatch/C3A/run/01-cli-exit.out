@@ -1,0 +1,30 @@
+﻿test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) ... 
+  test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.drawing', 'check', 'drawings/DRW-0001.md')) ... FAIL
+test_clean_copy_prd_check_reports_contract_debt (tests.test_cli_exit.CliExitTest.test_clean_copy_prd_check_reports_contract_debt)
+干净副本上 ``prd check`` exit 0：契约债是逐条可枚举的 warn，不是豁免。 ... ok
+test_confirm_on_current_draft_refuses_until_arch_is_pinned (tests.test_cli_exit.CliExitTest.test_confirm_on_current_draft_refuses_until_arch_is_pinned)
+M4.2 起 ``milestones confirm`` 必须有 ``@2`` 草案 + 已注册 ARCH（REQ-91）。 ... ok
+test_confirm_refusal_does_not_create_missing_plan (tests.test_cli_exit.CliExitTest.test_confirm_refusal_does_not_create_missing_plan) ... ok
+test_confirm_refusal_preserves_existing_plan_bytes (tests.test_cli_exit.CliExitTest.test_confirm_refusal_preserves_existing_plan_bytes) ... ok
+test_half_ledger_commands_have_coded_refusal (tests.test_cli_exit.CliExitTest.test_half_ledger_commands_have_coded_refusal) ... ok
+test_half_ledger_rebuilds_missing_ignored_head (tests.test_cli_exit.CliExitTest.test_half_ledger_rebuilds_missing_ignored_head) ... ok
+test_milestones_check_reads_the_registered_pin (tests.test_cli_exit.CliExitTest.test_milestones_check_reads_the_registered_pin)
+REQ-114：``check`` 只读但**必须读账本**——上游 pin 的权威在账本里。 ... ok
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.drawing', 'check', 'drawings/DRW-0001.md'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_cli_exit.py", line 103, in test_clean_copy_commands_succeed
+    self.assertEqual(codes, set(), result.stdout + result.stderr)
+AssertionError: Items in the first set but not the second:
+'W_ORDER_DECLARED_ONLY' : W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 8 tests in 82.045s
+System.Management.Automation.RemoteException
+FAILED (failures=1)

@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T09:52:09+00:00",
+  "effort": "high",
+  "elapsed_s": 160,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T04/codex-out.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=564",
+  "out_bytes": 564,
+  "preflight": {
+    "reason": "T04 的第 0 步就是新建 tests/test_supervisor_queue.py 的 red 探针（先红后绿），预检要求测试模块已存在与图纸流程冲突；预检的其余项（route/write 集）已在 prompt 头部声明",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T04/prompt.md",
+  "prompt_sha256": "7dc3ba32e4585662bbdc840361c4695a3955ac1487014b5b5ad643da02365fa7",
+  "report": "dispatch/DRW-0025/T04/codex-out.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

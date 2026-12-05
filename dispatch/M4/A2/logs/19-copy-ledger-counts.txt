@@ -1,0 +1,10 @@
+﻿[cmd] py -3 dispatch/M4/A2/tools/ledger_counts.py
+events 172
+types {'arch.registered': 2, 'drawing.validated': 94, 'milestone.closed': 10, 'milestones.confirmed': 21, 'operator.override': 26, 'prd.registered': 19}
+arch.registered rev4 1 [171]
+milestones.confirmed rev10 1 [172]
+plan schema codist/plan-milestones@2
+plan arch {'hash': '14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0', 'id': 'ARCH-0001', 'rev': 4}
+plan scale_hint percent 6
+
+[exit] 0

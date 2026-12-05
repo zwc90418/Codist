@@ -1,0 +1,63 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10A"
+    ],
+    "modules": [
+      "closure_debt",
+      "supervisor_close_packet",
+      "test_isolation"
+    ]
+  },
+  "at": "2026-12-01T12:34:23+08:00",
+  "capability_ref": "operator@2026-12-01T08:15+08:00:m10b-doc-review-req",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "2fc9ee9f732116d53e579631b042edd75001fc6b95ec12a3db0f02a9e6605f19",
+        "revision": 58
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "7200f522ef21a5d7f1c60ff1b151160d38770f7b2725aee75f6b3000990d72c2",
+        "revision": 59
+      },
+      "modules": {
+        "added": [
+          "closure_debt",
+          "supervisor_close_packet",
+          "test_isolation"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "895a929e560f14beea840603dae7ead2706328e80e27c03c1551194dfa11693c",
+    "summary": "ARCH rev59：预登记三个 planned 模块（test_isolation / supervisor_close_packet / closure_debt）并把 M10 行加进 target_state；层、层间边、ADR、技术选型与既有模块归属未动",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 59,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "新增模块都还是 planned、没有已注册图纸引用它们，受影响集合里没有既有组件；按 minor 处理，收口时由 M10A 自身重钉覆盖",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

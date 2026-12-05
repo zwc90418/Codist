@@ -1,0 +1,21 @@
+P0=0 P1=6 P2=1
+
+R39 的 16 个补丁块均与当前三个文件对应。#6 和 #8 已命中指定校验点。阻塞项集中在 `.raw` 签发前仍可漏过的宿主绑定、身份及材料矛盾。
+
+| 级别 | 触发条件、影响与证据 |
+|---|---|
+| P1-1 | **独立执行重放可在缺少宿主 exec SHA 时签发凭据。** `trusted_exec_sha256=None` 时跳过宿主摘要比对，随后仍可签发 seal 并读取 `.raw`。现有合法 baseline 用例甚至在省略该摘要时断言 `ok=True`。应在签发执行重放凭据前要求并核对宿主摘要，同时处理这个已有调用契约。[摘要分支](/F:/codist/src/codist/review_checks.py:1492) · [签发点](/F:/codist/src/codist/review_checks.py:1506) · [现有正例](/F:/codist/tests/test_doc_review_run.py:6677) |
+| P1-2 | **缺 `.raw` 会掩盖已知的作者与评审者通道冲突。** 前驱入口只检查宿主作者通道的形状，共用预检只比较收据和 exec 的 reviewers。即便受信 reviewer 与作者相同，前驱仍会读 `.raw`，缺件时返回空 findings，外层据此置 `missing_snapshot=True`。独立性检查在后续分片重放才发生。应将可由宿主通道与 exec 证明确定的冲突提前阻断。[宿主检查](/F:/codist/src/codist/review_checks.py:1598) · [缺件返回](/F:/codist/src/codist/review_checks.py:1614) · [独立性检查](/F:/codist/src/codist/review_checks.py:1416) · [缺件分类](/F:/codist/src/codist/review_checks.py:1716) |
+| P1-3 | **无会话重放可把声明为空的 pin 当成权威空集。** 当候选原文含必需上游，但报告、收据和 exec 一致声明空集合，且调用方未传 `expected_pins` 时，代码虽已解析候选机器块，却只在有会话时从中求权威 pins。无会话分支回用收据声明，逐件核验循环执行零次，随后可读 `.raw`。应先证明该制品确实允许空 pin，同时保留合法无上游 PRD 的重放。[材料预检](/F:/codist/src/codist/doc_delta.py:85) · [权威 pin 分支](/F:/codist/src/codist/review_checks.py:1438) · [无会话返回](/F:/codist/src/codist/review_checks.py:1453) · [签发前循环](/F:/codist/src/codist/review_checks.py:1504) |
+| P1-4 | **显式 `expected_materials` 在有会话时被忽略。** 当报告、exec 与当前磁盘一致，但调用方绑定的某条路径或原文 SHA 不同时，会话分支核对磁盘后直接返回。对 `expected_materials` 的比较只在摘录分支执行。因而即使提供了独立材料映射，重放仍可接受另一份映射。应在分支之前核对显式预期。[会话返回](/F:/codist/src/codist/review_checks.py:1446) · [唯一比较点](/F:/codist/src/codist/review_checks.py:1450) |
+| P1-5 | **seal 未将读取对象绑定到该制品的快照路径。** 收据 `snapshot.path` 改指别处、摘要和长度保留正确值时，预检仍会签发凭据。若替代路径缺失，前驱会把错误引用归为缺件；若该处恰有相同字节，读取会成功。生产端已有确定的快照路径，两个入口可在调用 reader 前据此核对。JSON 读取侧目前也只按传入字符串的 `.raw` 后缀区分对象。[生产路径](/F:/codist/src/codist/doc_review.py:237) · [seal 校验](/F:/codist/src/codist/review_checks.py:940) · [路径条件](/F:/codist/src/codist/doc_snapshot.py:42) · [JSON 读取边界](/F:/codist/src/codist/review_checks.py:1366) |
+| P1-6 | **三方制品身份核对遗漏收据顶层 `type`。** 保持三份 `artifact` 完全一致，仅使收据 `type` 与 `artifact.kind` 冲突并更新收据引用，`same_exec_artifact` 和 `_check_exec_binding` 都会放过它。即使 exec 有正确宿主摘要，这个元数据矛盾也不能阻止签发。应把主报告、收据的 `type` 与受信制品 `kind` 一并核对。[收据字段](/F:/codist/src/codist/doc_review.py:242) · [身份比较](/F:/codist/src/codist/doc_delta.py:63) · [共用绑定检查](/F:/codist/src/codist/review_checks.py:1377) |
+| P2-1 | **负例夹具没有重绑全部内容寻址路径。** #6 更新了 exec 路径，但改过的答卷、证据分片和收据仍写在含旧 SHA 的路径下。#7 的材料身份负例也把新 exec 放在旧 `exec_path`。当前字典 reader 能到目标，若按生产路径规则核验，这些负例会提前失败。应按新 SHA 更新相应引用和文件键，使预期篡改成为唯一矛盾。[PRD 夹具](/F:/codist/tests/test_doc_review_run.py:5101) · [ARCH 夹具](/F:/codist/tests/test_doc_review_run.py:5137) · [#7 夹具](/F:/codist/tests/test_doc_review_run.py:6244) · [生产端答卷命名](/F:/codist/src/codist/doc_review.py:342) |
+
+其余指定核对结果如下。
+
+- **#6、#8 的实际命中点成立。** #6 从真实 exec 读取并只改 `exits`。已有审计分别记录唯一 finding `/rubric` 和 `/coverage/lines`，原 144 条断言保持一致。#8 使用合法 rev1 baseline 和收据配 rev2 真 exec，精确断言只读 receipt、exec，唯一 finding 为 `/input/prior/artifact`，派发数为零。前报 `.raw` 的 `PermissionError` 与计划拒读也分别锁住了 `stale` 和 `E_RUBRIC_FACTS_UNREADABLE`。[#6 审计](/F:/codist/run/r39/07-audit.out:6) · [#8 错版](/F:/codist/tests/test_doc_review_run.py:5969) · [前报 I/O](/F:/codist/tests/test_doc_review_run.py:5982) · [计划 I/O](/F:/codist/tests/test_doc_review_run.py:6001)
+- **已声明的非空材料会逐件核验。** 身份、路径、原文 SHA、长度和内容哈希均参与比较。仅给摘录、等价转义替换均有观察断言；展示 `snap` 在核验后附加。同版另一份真实报告替代历史来源仍受报告和收据摘要约束。原链精确转交一次，当前节点缓存唯一写者为 `_remember_node`。未见按测试名称、夹具路径或目标 finding 写入的生产特判。[整件比较](/F:/codist/src/codist/review_checks.py:1454) · [展示元数据](/F:/codist/src/codist/review_checks.py:1570) · [历史来源](/F:/codist/src/codist/review_checks.py:1652) · [转交与缓存断言](/F:/codist/tests/test_doc_review_run.py:6286)
+- **`_obj_raw_bytes` 的逐跳结果等价。** 缺项才返回 `()`；存在的片段即使内容为 `b""`，仍是非空元组。双缺返回 `unverifiable`，单缺返回 `changed`，两侧都有片段时比较完整元组，包括排除 pin 后的前后两段。[片段构造与比较](/F:/codist/src/codist/doc_delta.py:168)
+
+本次只读复核未重跑测试。已有记录为文档评审 **38 项通过**，M6 **66 项中 3 项失败**，五组回归 **93 项中 15 项失败、3 项错误**，`diff --check` 退出 0。后两组的失败标题与汇总和 R38 相同，未计入 R39 新增 finding；派工书的全绿收口条件仍未达到。[文档评审](/F:/codist/run/r39/03-doc-final.out:4) · [回归对照](/F:/codist/run/r39/07-audit.out:12) · [diff 检查](/F:/codist/run/r39/06-diff-check.out:3)

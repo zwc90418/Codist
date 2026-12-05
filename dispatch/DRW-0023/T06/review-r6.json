@@ -1,0 +1,31 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 3, "P2": 0},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R15",
+      "path": "src/codist/deferred_resume.py",
+      "line": 130,
+      "detail": "Start with a valid pre-upgrade deferred skip for bare T01 while drawing A is active, with neither drawing_id nor resume_after in its payload. After upgrading, append a bare resume while A is still active. The new writer pins only the resume to A. fold_skips(events, A) clears A/T01, but fold_skips(events, B) assigns the historical skip to B/T01 and then raises SkipStateError on the resume of A/T01. Validating unrelated drawing B now reports E_DEPEND_SKIPPED. The round-six fixture creates both records with the new writer, so it misses this upgrade case.",
+      "fix": "Resolve historical skip owners from verified sequence context for the fold consumers without modifying ledger bytes or adding read-admission checks. Add a fixture with a pre-upgrade unpinned skip and a post-upgrade pinned resume; require both drawing folds to be empty."
+    },
+    {
+      "severity": "P1",
+      "rule": "R3",
+      "path": "src/codist/deferred_resume.py",
+      "line": 125,
+      "detail": "Defer A/T01 until A/T02 and accept A/T02. Append a resume with object {\"kind\":\"task\",\"id\":\"A/T01\",\"rev\":1,\"revision\":2} and valid resume payload. task_registration detects the contradictory revisions and returns None, but admission ignores that result for a resume and appends it with owner A. fold_skips clears A/T01; the tier projection drops the contradictory resume and continues to advertise A/T01 in both L1 and L2.",
+      "fix": "Reject conflicting explicit revision aliases in the shared pre-append coordinate check, before any history lookup. Cover both resume and dependency-free replacement skip, asserting E_FIELD_OUT_OF_RANGE and unchanged ledger bytes."
+    },
+    {
+      "severity": "P1",
+      "rule": "R11",
+      "path": "src/codist/deferred_resume.py",
+      "line": 129,
+      "detail": "With A rev1 active, defer A/T01 until A/T02 and accept A/T02. Append a bare T01 resume with a single explicit rev=2 that has not been registered. The active owner is known, but task_registration returns None because rev2 is missing. Admission writes the resume without drawing_id. The A fold clears the skip, the B fold raises on a nonexistent B/T01 skip, and both tiers retain A's hint. Using qualified A/T01 instead pins A but still leaves the hint stale.",
+      "fix": "Separate drawing/task ownership for retirement from exact-revision registration for dependency evidence. Never append an active bare fact as unowned because its revision lookup failed. Ensure each admitted resume retires the same skip in both projections and folds, or refuse it before append."
+    }
+  ],
+  "summary": "The exact r1–r5 reproductions are addressed. The final receipts record both AC-191 cases passing, 9 focused tests passing, 199 regression tests passing, and architecture warnings only. W-07 checks both task IDs before append; SKIP_EVENT reuses task.skipped, and historical verification remains shape-only. The three cases above still make admission, tier replay, and drawing validation disagree. This review was read-only; no tests or workers were launched."
+}

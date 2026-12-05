@@ -1,0 +1,10 @@
+test_daemon_extend_keeps_running_and_accepts (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_extend_keeps_running_and_accepts) ... ok
+test_daemon_independent_cli_kill_reclaims_real_process_tree (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_independent_cli_kill_reclaims_real_process_tree) ... ok
+test_daemon_natural_completion_during_awaiting_and_retry_and_precheck (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_natural_completion_during_awaiting_and_retry_and_precheck) ... ok
+test_daemon_unreachable_safety_net_three_states (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_unreachable_safety_net_three_states) ... ok
+test_executor_supervised_no_deadline_and_negative_cases (tests.test_supervisor_budget.DaemonClosedLoop.test_executor_supervised_no_deadline_and_negative_cases) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 13.715s
+
+OK

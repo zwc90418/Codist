@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_review_placeholder.PrdRegisterGateTest.test_prd_register_refuses_missing_review
+test_prd_register_refuses_missing_review (tests.test_review_placeholder.PrdRegisterGateTest.test_prd_register_refuses_missing_review) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.041s
+
+OK
+[asserted actual] E_PLACEHOLDER_MISSING
+[exit 0]

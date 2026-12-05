@@ -1,0 +1,8 @@
+command: py dispatch/MILESTONES-REV23/work/arch_gate_probe.py
+note: arch_gate_report 的原始返回（findings/gate 原样），本脚本以 UTF-8 直接写盘；两个 case 的区别只在注入的 now，未改任何仓库文件。now_2026_11_16T02_30 只是示例时点，正式确认必须用真实确认时点重判。
+case: no_now  now: None
+  findings: []
+  gate: {"impact": "none", "kind": "none"}
+case: now_2026_11_16T02_30  now: '2026-11-16T02:30:00+08:00'
+  findings: []
+  gate: {"impact": "none", "kind": "none"}

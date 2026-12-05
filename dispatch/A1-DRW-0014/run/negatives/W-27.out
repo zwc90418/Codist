@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_review_placeholder.RegisterGateTest.test_neither_placeholder_nor_review_is_refused
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+OK

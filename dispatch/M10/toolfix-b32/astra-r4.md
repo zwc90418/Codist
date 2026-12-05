@@ -1,0 +1,19 @@
+FAIL
+
+**P1 · F-06 仍有一条普通发布路径可覆盖累计包。** 当同一派工的签名 baseline 带累计标记、热 producer 的内存标记为 `None`，且 `ca-*` 已丢失时，`_snapshot` 只检查内存标记，随后进入普通 delta 提取。首次 admission 前若有真实改动且门禁通过，发布分支会写入新的 `task.diff` 和 `code-bundle.json`，原累计改动因此退出本轮评审范围。P0、P2、P3 无新增 finding。[缺授权分支](F:/codist/src/codist/supervisor_bundle.py:258) · [普通发布入口](F:/codist/src/codist/supervisor_bundle.py:288) · [文件写入](F:/codist/src/codist/supervisor_bundle.py:230)
+
+**静态复核路径。** 现有测试已构造同一派工、同一 baseline、内存标记为 `None` 的 `other`。该测试只在 `ca-*` 存在时调用它。相邻的删除授权测试则只调用原始带标记实例和 `recover` 实例。对前一个 `other`，授权丢失后，第 259 行的拒绝条件为假，第 260 行直接返回普通快照。两个测试各自的断言均成立，两者之间的组合仍可进入发布。本轮未执行该组合。[未标记实例](F:/codist/tests/test_supervisor_bundle.py:1328) · [删除授权后的实例集合](F:/codist/tests/test_supervisor_bundle.py:1351) · [分支条件](F:/codist/src/codist/supervisor_bundle.py:259)
+
+**最小修法。** 在缺少 `ca-*`、内存标记为空且准备进入普通提取时，用现有 `load_persisted_baseline` 核对同一派工的签名标记。持久化标记存在即在扫描前以 `E_REVIEW_RECORD_STALE /host-state` 拒绝。将上述 `other` 加入删除授权回归，沿用现有的零 admission、零 round claim、零评审和原字节断言。[已验签的 baseline 读取](F:/codist/src/codist/supervisor_bundle_state.py:323) · [现有副作用断言](F:/codist/tests/test_supervisor_bundle.py:1355)
+
+| 项 | 裁决 |
+|---|---|
+| 1 · 签发入口 | **通过。** `None`、`"invalid"` 在 `recover` 前报 `E_FIELD_OUT_OF_RANGE /bundle_sha256`。合法摘要遇到未标记或异值的签名 baseline，在扫描和创建 `ca-*` 前报 `E_REVIEW_RECORD_STALE /host-state`。测试检查了调用顺序、授权文件不存在及 baseline 原字节。[签发守卫](F:/codist/src/codist/supervisor_bundle.py:169) · [测试断言](F:/codist/tests/test_supervisor_bundle.py:1045) |
+| 2 · 采纳侧 | **通过。** 合法 `ca-*` 在场时，缺失或异值内存标记均被拒绝。首轮跨 task、dispatch 或 run 复制授权先报 `/identity`，身份核对位于标记比较之前。[身份与标记检查](F:/codist/src/codist/supervisor_bundle.py:262) · [内存实例断言](F:/codist/tests/test_supervisor_bundle.py:1333) |
+| 3 · 双向不变量 | **未通过。** 成功签发要求签名 baseline 同值，成功采纳要求内存标记同值。授权丢失后，原始带标记热实例和 `recover` 实例均拒绝，原包与 diff 保持不变。同身份未标记热实例仍有上列 P1。[热、冷回归](F:/codist/tests/test_supervisor_bundle.py:1339) |
+| 4 · 普通派工与正式时序 | **通过。** 普通未标记派工零改动仍报 `/changed`，加入真实 delta 后成功发布并评审一次。正式路径在 `wrap_execute` 验票并登记标记，写入 `requested`、`started` 后才运行 `_wrapped`，持锁签发 `ca-*`、消费 `cs-*`，再执行 worker。[普通派工](F:/codist/tests/test_supervisor_bundle.py:1060) · [派工时序](F:/codist/src/codist/supervisor_wake.py:384) · [持锁签发](F:/codist/src/codist/supervisor_bundle.py:391) |
+| 5 · 既有安全面 | **原结论维持。** round 2/3 拒绝且无 claim；Windows 独立进程记录 `winerr=32`、外部签发失败及 `pub-*` 写打开失败。桥回据与 worker receipt 的绑定、冷重放累计评审一次、请求首绑、未知结果禁重跑、只读快照门禁与材料漂移拒绝均有对应断言。**F-04、F-05、风险 6.1/6.2/6.3 维持关闭，F-06 未关闭。** [Windows 原始输出](F:/codist/dispatch/M10/toolfix-b32/run/52-r3-supervisor-bundle.out:6) · [回据、重放与轮次](F:/codist/tests/test_supervisor_bundle.py:961) · [首绑与未知结果](F:/codist/tests/test_supervisor_bundle.py:1172) · [快照隔离](F:/codist/tests/test_supervisor_bundle.py:793) · [漂移拒绝](F:/codist/tests/test_supervisor_bundle.py:1246) |
+| 6 · 测试诚实性 | **四个红例准确，组合覆盖有缺口。** 两个非法摘要原先错报 `/artifact`，未标记 baseline 签发及未标记实例采纳原先均未抛错。修复后的既有原始输出为 bundle 21 项、state 7 项全绿。无 `ca-*`、无 admission/claim、零评审、原字节不变均有实际断言，各自只证明相应夹具。辅助函数要求显式传 `marked`，普通派工有独立正反例。[红例](F:/codist/dispatch/M10/toolfix-b32/run/45-r3-red.out:48) · [bundle 结果](F:/codist/dispatch/M10/toolfix-b32/run/52-r3-supervisor-bundle.out:60) · [state 结果](F:/codist/dispatch/M10/toolfix-b32/run/53-r3-supervisor-state.out:36) · [夹具](F:/codist/tests/test_supervisor_bundle.py:1010) |
+| 7 · 写集与行数 | **生产文件三行差异及冻结材料已核实。** 在内存中将第 169、171、263 行替回 r3 原文，整文件 SHA-256 与修复前记录一致。`supervisor_bundle.py` 为 **400 行**，state 实现为 **398 行**；state 实现、state 测试及 `worker.py` 摘要一致。独立 `verify_bundle` 和逐文件哈希确认 T02 五文件、1,492 字节 bundle、110,451 字节 diff 均未变。此次补丁未见新增生产模块或 schema 变更。图纸、账本等目录摘要匹配；`reviews/` 前后记录一致，其中 4 份报告受 ACL 限制，当前无法独立重算整个目录摘要。[修复前文件摘要](F:/codist/dispatch/M10/toolfix-b32/console-r3.log:3366) · [冻结材料](F:/codist/dispatch/M10/toolfix-b32/run/50-r3-t02-before.out:1) · [目录复核记录](F:/codist/dispatch/M10/toolfix-b32/console-r3.log:4547) |
+
+本轮仅做只读核查，未运行测试套件、未写 Git。工作区只授予读取权限，指定的 [astra-r4.md](F:/codist/dispatch/M10/toolfix-b32/astra-r4.md) 核查时为 0 字节，报告未落盘。

@@ -1,0 +1,100 @@
+﻿占位存在、`schema=codist/placeholder@1`、`kind/id/rev` 匹配、`hash == 事件 prd_hash` | 逐项比较；`artifact.hash` 对事件里�?`prd_hash` | 
+缺占�?哈希不符各自仍报 `E_DECISION_MISSING` |
+dispatch/M4/A4/blocked.md:114:| 只在 `if not path.is_file():` 处生�?| `review_gate` 的该分支内调�?| 不影�?PRD 注册门、里程碑占位门、图纸占位门 |
+dispatch/M4/A4/blocked.md:119:PRD 版本（当前只�?rev19），并用该版注册事件�?`prd_hash` 钉死；adoption 
+之后的版本�?dispatch/M4/A4/blocked.md:128:- `logs/10-rehearse-from-172.txt`�?*172 基线重建副本**（账本与 registry �?`git HEAD`）：
+dispatch/M4/A4/blocked.md:129:  `--stage list` 0、`--stage full` 0、副本账�?**172 
+�?173**、最后事�?dispatch/M4/A4/blocked.md:135:**账本口径的差异（必须说清�?*：裁决书写“真实账本仍 
+172”，但收到裁决时督导的并发注�?dispatch/M4/A4/blocked.md:136:**已经**写入 seq 173（`drawing.validated DRW-0014 rev1`）。worker 
+不回退、不改写真实账本�?dispatch/M4/A4/blocked.md:137:`logs/10` 是在 `%TEMP%` 副本里用 `git HEAD`�?72 条）重建基线后跑的�?72 �?173”路径，
+dispatch/M4/A4/blocked.md:138:不是真实账本回退�?
+
+exec
+"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'rg -n "drawing_hash|scope|AC-91|REQ-72|17 
+条|12 条" dispatch/M4/A4/DRW-0014.candidate.md | Select-Object -First 20' in F:\codist
+ succeeded in 47ms:
+4:> 只覆�?REQ-72、REQ-91�?01 �?AC-91、AC-110�?25。注册由督导做；本文件是**候�?*�?10:> 本轮真正新建的只�?`tests/test_artifact_review.py`（AC-91 
+�?verify 目标，A2 缺失）与
+28:| REQ-72 制品评审 | T06（AC-91 的评审证据覆盖与四个注册门） |
+33:（本轮唯一新建测试 `tests/test_artifact_review.py` �?AC-91），T08 �?`integration`
+34:�?3 条门禁命�?+ PRD 一致�?+ 全量离线复跑）�?7 �?AC 逐条落在 `traces.ac_refs`，没有一条靠“其他测试顺带”�?85:## 3 AC 覆盖表（17 条，逐条真实认领�?89:| AC-91 | 
+T06 | C-01 `unittest tests.test_artifact_review`（本轮新建） |
+113:   `{by,at,drawing_hash,capability_ref}`（`drawing_schema.check_structure` �?`reason` �?1110:    "drawing_hash": 
+"16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6"
+1235:  "scope": {
+1237:      "AC-91",
+1256:      "REQ-72",
+2310:            "reason": "AC-91 �?verify 目标本轮新建（A2 未交付）"
+2346:            "REQ-72",
+2356:            "REQ-72",
+2366:            "REQ-72"
+2375:            "REQ-72"
+2377:          "shape": "AC-91：制品评审证据覆盖、PRD 每版 operator 确认、四个注册门缺记录即�?
+2402:            "REQ-72",
+2516:      "title": "评审占位、历史债务、制品评审（REQ-72�?,
+2520:          "AC-91",
+2530:          "REQ-72",
+
+exec
+"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "rg -n \"def _m4_placeholder_waiver|except 
+\\(LedgerError|adoption =|seq >= adoption|PLACEHOLDER_SCHEMA|if not path.is_file|_m4_placeholder_waiver\" 
+src/codist/prd_revision.py" in F:\codist
+ succeeded in 5ms:
+53:PLACEHOLDER_SCHEMA = "codist/placeholder@1"
+180:    if not path.is_file():
+380:    except (LedgerError, OSError) as exc:
+398:    except (LedgerError, OSError):
+500:    except (LedgerError, OSError, ValueError, RuntimeError):
+573:    except (LedgerError, OSError):
+670:    except (LedgerError, OSError, ValueError, RuntimeError):
+742:    except (LedgerError, OSError, ValueError, RuntimeError):
+754:def _m4_placeholder_waiver(root: str | Path, prd_id: str, revision: int) -> bool:
+764:    except (LedgerError, OSError, ValueError, RuntimeError):
+766:    adoption = adoption_seq(events)
+783:    if seq is None or seq >= adoption or registered_hash is None:
+790:    if not is_dict(data) or data.get("schema") != PLACEHOLDER_SCHEMA:
+829:    if not path.is_file():
+831:        if _m4_placeholder_waiver(root, prd_id, revision):
+931:    except (LedgerError, OSError, ValueError, RuntimeError):
+984:    except (LedgerError, OSError, RuntimeError) as exc:
+
+codex
+P0=0 P1=0 P2=0
+
+1. `_m4_placeholder_waiver`（`src/codist/prd_revision.py:754-800`）严格要求 `seq < adoption_seq`，并绑定 
+`prd.registered.payload.prd_hash`；调用仅在正式评审文件缺失的分支（829-832）。rev20 测试仍返回 
+`E_DECISION_MISSING`（`tests/test_prd_review_waiver.py:64-68`）。
+
+2. 账本异常、无 adoption、注册事件缺失、占位缺失或 schema/kind/id/rev/hash 任一不符均返回 `False`（764-800），随后统一追加 
+`E_DECISION_MISSING`（833-837），fail-closed。
+
+3. 豁免只接入 `review_gate` 的缺正式评审分支。PRD 注册门（`src/codist/prd.py:216-238`）、里程碑占位门（`src/codist/milestones.py:389-404`）、图纸占位门（`
+src/codist/drawing_arch_pin.py:537-543`）仍独立判定。
+
+4. 候选与已注册图纸 `Get-FileHash` 均为 `08BF7224…`，字节相同；机器块集合包含完整 17 条 AC（AC-91、AC-110…125）和 12 条 
+REQ（REQ-72、REQ-91…101）。`drawing_hash` 为 `16f0e1f9…`（候选第 1110 行）。`logs/09-rehearse-waiver.txt:5-29` 与 
+`logs/10-rehearse-from-172.txt:6-32` 均显示 `--stage list/full` 退出 0，旧图 12 张全为 0。
+
+5. `logs/08-waiver-test.txt:8-12` 为 4 tests OK、exit=0。`logs/09` 明确 173→173、exit=0；`logs/10:4-17,33` 明确副本 
+172→173、seq=173、`ledger verify --full`=0。`report.md:181-182,254-255` 和 `DONE.md:24-27` 如实区分真实账本已为 173 与 172 基线重建副本。
+
+6. 未发现真实 P0/P1/P2 缺陷。
+
+final-ok
+tokens used
+136,384
+P0=0 P1=0 P2=0
+
+1. `_m4_placeholder_waiver`（`src/codist/prd_revision.py:754-800`）严格要求 `seq < adoption_seq`，并绑定 `prd.registered.payload.prd_hash`；调用仅在正式评审文件缺失的分支（829-832）。rev20 测试仍返回 `E_DECISION_MISSING`（`tests/test_prd_review_waiver.py:64-68`）。
+
+2. 账本异常、无 adoption、注册事件缺失、占位缺失或 schema/kind/id/rev/hash 任一不符均返回 `False`（764-800），随后统一追加 `E_DECISION_MISSING`（833-837），fail-closed。
+
+3. 豁免只接入 `review_gate` 的缺正式评审分支。PRD 注册门（`src/codist/prd.py:216-238`）、里程碑占位门（`src/codist/milestones.py:389-404`）、图纸占位门（`src/codist/drawing_arch_pin.py:537-543`）仍独立判定。
+
+4. 候选与已注册图纸 `Get-FileHash` 均为 `08BF7224…`，字节相同；机器块集合包含完整 17 条 AC（AC-91、AC-110…125）和 12 条 REQ（REQ-72、REQ-91…101）。`drawing_hash` 为 `16f0e1f9…`（候选第 1110 行）。`logs/09-rehearse-waiver.txt:5-29` 与 `logs/10-rehearse-from-172.txt:6-32` 均显示 `--stage list/full` 退出 0，旧图 12 张全为 0。
+
+5. `logs/08-waiver-test.txt:8-12` 为 4 tests OK、exit=0。`logs/09` 明确 173→173、exit=0；`logs/10:4-17,33` 明确副本 172→173、seq=173、`ledger verify --full`=0。`report.md:181-182,254-255` 和 `DONE.md:24-27` 如实区分真实账本已为 173 与 172 基线重建副本。
+
+6. 未发现真实 P0/P1/P2 缺陷。
+
+final-ok

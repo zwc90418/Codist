@@ -1,0 +1,49 @@
+EF.......F.
+======================================================================
+ERROR: test_adjudication_delivered_wake_recognized_by_task_gate (tests.test_supervisor_p2_042.SupervisorP2.test_adjudication_delivered_wake_recognized_by_task_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 227, in test_adjudication_delivered_wake_recognized_by_task_gate
+    res = self._gate(now=AT + timedelta(seconds=5))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 76, in _gate
+    return self.cli.enforce_convergence_gate(self.root, target=target, env=self.env, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 274, in enforce_convergence_gate
+    try: wake_rel = _write_wake_safe(pinned_root, target_wake, replace_wake=replace_wake, raise_on_busy=True) or (_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict"))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 8, in _write_wake_safe
+    except supervisor_budget.BudgetError as exc: return (_ for _ in ()).throw(exc) if raise_on_busy else None
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 8, in <genexpr>
+    except supervisor_budget.BudgetError as exc: return (_ for _ in ()).throw(exc) if raise_on_busy else None
+  File "F:\codist\src\codist\supervisor.py", line 7, in _write_wake_safe
+    try: supervisor_budget.SupervisorBudget(root, _WAKE_CFG, now_fn=clock.utc_now).write_wake(packet, replace_wake=replace_wake); return supervisor_wake.WAKE_PATH.as_posix()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_budget.py", line 290, in write_wake
+    if (existing := _read_wake_pinned(pinned)) is not None and existing != dict(packet) and not (replace_wake is not None and _wake_matches(existing, *replace_wake)): raise BudgetError(ACTION_ERROR, _WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict")
+                                                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+codist.supervisor_budget.BudgetError: E_SUPERVISOR_BUDGET_ACTION: /run/supervisor/wake_packet.json: unrelated wake_packet.json already exists
+
+======================================================================
+FAIL: test_corrupt_disk_wake_missing_actions_not_treated_as_delivered (tests.test_supervisor_p2_042.SupervisorP2.test_corrupt_disk_wake_missing_actions_not_treated_as_delivered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 210, in test_corrupt_disk_wake_missing_actions_not_treated_as_delivered
+    with self.assertRaises(supervisor_budget.BudgetError) as conflict:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BudgetError not raised
+
+======================================================================
+FAIL: test_reblocked_same_code_same_timestamp_and_rounds_rejects_stale_wake (tests.test_supervisor_p2_042.SupervisorP2.test_reblocked_same_code_same_timestamp_and_rounds_rejects_stale_wake)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 190, in test_reblocked_same_code_same_timestamp_and_rounds_rejects_stale_wake
+    with self.assertRaises(supervisor_budget.BudgetError) as conflict:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BudgetError not raised
+
+----------------------------------------------------------------------
+Ran 11 tests in 2.459s
+
+FAILED (failures=2, errors=1)

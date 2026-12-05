@@ -1,0 +1,32 @@
+[
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/prd",
+    "message": "REQ-78/79/80/81：PRD-9001 rev1 还没有任何已注册图钉它，但没有独立评审记录 reviews/PRD-9001.rev1.review.json；缺记录不得注册"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "block",
+    "path": "/acceptance/0/verify/cmd",
+    "message": "AC-01 的 `-m codist.no_src_fixture_missing` 解析不到 src/codist/no_src_fixture_missing.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd/hash",
+    "message": "prd/REGISTRY.json 没有 PRD-9001 rev1 的登记"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "账本没有 PRD-9001 rev1 的 prd.registered 事件"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "读不到 PRD 产物 PRD-9001.rev1.json；先跑 prd register 生成"
+  }
+]

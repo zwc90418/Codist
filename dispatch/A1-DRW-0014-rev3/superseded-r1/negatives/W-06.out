@@ -1,0 +1,11 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_milestone_arch_gate.GateTest.test_unresolved_hold_blocks_confirmation
+test_unresolved_hold_blocks_confirmation (tests.test_milestone_arch_gate.GateTest.test_unresolved_hold_blocks_confirmation) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.063s
+
+OK
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+[asserted actual] E_MS_ARCH_HOLD
+[exit 0]

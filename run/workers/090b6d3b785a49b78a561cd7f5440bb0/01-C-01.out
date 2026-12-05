@@ -1,0 +1,36 @@
+FFF
+======================================================================
+FAIL: test_bootstrap_recovery_and_authorized_run_lifecycle (tests.test_supervisor_run_guard.RunGuard.test_bootstrap_recovery_and_authorized_run_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_run_guard.py", line 138, in test_bootstrap_recovery_and_authorized_run_lifecycle
+    self.assertEqual(len(boot_logs), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_foreign_live_lease_refused (tests.test_supervisor_run_guard.RunGuard.test_foreign_live_lease_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_run_guard.py", line 74, in test_foreign_live_lease_refused
+    self.assertEqual(code, 2, f"unauthenticated run with foreign active lease must be refused: out={out!r} err={err!r}")
+AssertionError: 0 != 2 : unauthenticated run with foreign active lease must be refused: out='ok: ticks=1 heartbeat_writes=1 stopped_by=max_ticks\n' err=''
+
+======================================================================
+FAIL: test_in_repo_codist_home_rejected_without_bypass (tests.test_supervisor_run_guard.RunGuard.test_in_repo_codist_home_rejected_without_bypass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_run_guard.py", line 122, in test_in_repo_codist_home_rejected_without_bypass
+    self.assertEqual((code, out), (2, ""), f"in-repo CODIST_HOME must not bypass run guard: out={out!r} err={err!r}")
+AssertionError: Tuples differ: (0, 'ok: ticks=1 heartbeat_writes=1 stopped_by=max_ticks\n') != (2, '')
+
+First differing element 0:
+0
+2
+
+- (0, 'ok: ticks=1 heartbeat_writes=1 stopped_by=max_ticks\n')
++ (2, '') : in-repo CODIST_HOME must not bypass run guard: out='ok: ticks=1 heartbeat_writes=1 stopped_by=max_ticks\n' err=''
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.071s
+
+FAILED (failures=3)

@@ -1,0 +1,90 @@
+{
+  "at": "2026-11-19T05:20:00+08:00",
+  "brief": "rev4→rev5：@5 迁 @7，重钉 PRD rev33/ARCH rev20；十条分句 9 closed / 1 open（AC-104.3 挂 G-3/M3）。r4 复评出 P1（两处缺整模块回归收据）与 P2（shape 措辞），督导补跑 tests.test_arch_register（11 项 OK，exit 0）并把两处 receipts 指向同一收据，shape 改为目标表述。r5 增量复评 P0/P1/P2 全 0，drawing_hash 8351a14b 未变。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-101",
+      "AC-102",
+      "AC-103",
+      "AC-104"
+    ],
+    "anchors": [],
+    "req_refs": [
+      "REQ-82",
+      "REQ-83",
+      "REQ-84",
+      "REQ-85"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "Get-Content -Raw dispatch/A2-DRW-0008/review-task-r4.md | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A2-DRW-0008/review-r4.md -",
+      "exit_code": 0,
+      "note": "P1=1（T01/C-02、T03/C-01 缺整模块回归收据）P2=1（T05/D-01 shape 把未实现的注入写成现状）；结论 fail，不可注册"
+    },
+    {
+      "cmd": "Get-Content -Raw dispatch/A2-DRW-0008/review-task-r5.md | codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A2-DRW-0008/review-r5.md -",
+      "exit_code": 0,
+      "note": "P0/P1/P2 全 0；两条修订关闭，--stage list 只剩占位门（本记录关闭它）；结论 pass"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 40524,
+      "id": "DRW-0008",
+      "kind": "drawing",
+      "label": "ARCH 核心：schema、证据、注册门、驱动与检查器上下文",
+      "path": "drawings/DRW-0008.md",
+      "rev": 5,
+      "sha256": "ab6e61ea47595b46d5b1e9a388ca7792d22f36de29b1a088e651531b05809ca4"
+    },
+    "materials": {
+      "arch/ARCH-0001.rev20.md": "2588a2e276753414b0a9a1ecb21975176d901ff9b239b60ca78ff28ab330ad9d",
+      "arch/impacts/PRD-0001.rev33__ARCH-0001.rev20.json": "3b4b3ec8217c09f088c7b883bc16da8f30c114ff64be671ea211d9b2ea8d3d9a",
+      "dispatch/A2-DRW-0008/report-r3.md": "faa4e4e5ebafba3228f8be2b6f40406a8911f42a02d58fb249745345541e4869",
+      "dispatch/A2-DRW-0008/report-r4.md": "41b311ec869d6a9c14c11a69c1807fbaa50a0046329ff8970a686d6ab8e88514",
+      "dispatch/A2-DRW-0008/review-r4.md": "937e78a1faccf0a394c7d81331974cb38797a0ab3e83644773844fa5cd284554",
+      "dispatch/A2-DRW-0008/review-r5.md": "4de67af45230693539440177ad1a588fdaec24776e9b44050183b04e557f180d",
+      "dispatch/A2-DRW-0008/run/03-audit-matrix.out": "84d3ff37000ea91de2343923b45b05d89ee10f0cfb35837ad75734168c12f144",
+      "dispatch/A2-DRW-0008/run/08-r3-targets.out": "fd94424bad7129c4d8b1c91d36c1d83b118a5c40cde6210259bd0dabfeb78d19",
+      "dispatch/A2-DRW-0008/run/09-r3-contract.out": "feb345368bbd49d330e91a39bd8d1099186b1e1758517eb0b78be3fa9012941c",
+      "dispatch/A2-DRW-0008/run/11-r3-register.out": "d2ee8a9bca3e19d76fe9c9edfcdb256ce3f904c5f3119b4e226d4bd337205a47",
+      "dispatch/A2-DRW-0008/run/12-r3-check-list.out": "981990d1a6adb74451429bc898887160f5163547b27014c1b940ffa2d35b4987",
+      "dispatch/DRW-0008/dry-run.md": "142fcdad34709efea2655686b751f9f797ab94c2741f7fb20b343a333f7a58dd",
+      "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "77086050a68b881f74882ce34d0a94bc33c2c6adfd41a24aa1b0bbfb29287ddc",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 20
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

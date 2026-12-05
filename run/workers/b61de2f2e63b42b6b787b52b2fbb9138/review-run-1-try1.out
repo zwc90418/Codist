@@ -1,0 +1,1 @@
+E_FIELD_MISSING: /lenses: 通道没提供结构化作答（已尝试 2 路全部失败）：[priority=1 codex/custom/gpt-6-astra] verified_output: bytes=2679 答案结构不合格(/lenses/biz/coverage: 假断言须指出未验证的 AC、测试位置与原因) preview='{"lenses":{"biz":{"coverage":[{"req":"RE；[priority=2 agy/google/gemini-4-carbon] 执行失败：terminal=rejected error=E_FIELD_OUT_OF_RANGE exit=None

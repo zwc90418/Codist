@@ -1,0 +1,6 @@
+督导中途更新（现场变了，按这条继续，不要重来）：
+
+1. **PRD 升到 rev33**（2026-11-16T02:52，账本 seq244，`prd_hash=133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5`）。内容与 rev32 逐字相同，只改 `revision` 与 `confirmation`（`by=operator` + `authorization`，操作员夜间授权代签）。
+2. 所以本任务的 pin 要改成：`prd = {id:"PRD-0001", rev:33, hash:"133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"}`；`arch` 仍是 `{rev:18, hash:"fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a"}`（ARCH rev18 仍是最新已注册）。
+3. 复核口径不变：pin 必须等于「运行时最新已注册版本」，用 `PYTHONPATH=src py -c "from codist import review_store; print(review_store.registered_content_hash('.','prd','PRD-0001',33))"` 与 `... ('arch','ARCH-0001',18)` 打印实际值，**以打印结果为准**填进机器块（我给的哈希若与打印不一致，停下来写 blocked.md）。
+4. 如果你已经写完并跑过 check，只需改 pin 再重跑那几条命令；评审轮次按新文本重跑（旧记录作废）。

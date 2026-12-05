@@ -1,0 +1,39 @@
+DRW-0008 / PRD rev33 / ARCH rev20：第二轮门禁审计，不是 rev5 验收
+
+U02 = run/02-target-tests.out 首行七模块 unittest 命令（外层 exit 0）。
+U07 = run/07-entry-tests.out 首行七类定点 unittest -v 命令（外层 exit 0）。
+P05 = python -m dispatch.A2-DRW-0008.tools.probe_layer_gate（外层 exit 0）。
+下列子检查退出码是对应测试实际断言的值；没有独立 CLI 的断言只报测试退出码。
+
+AC-101.1 无 ARCH/无 minimal 不得确认里程碑或出图 → 里程碑 ARCH 真实性与图纸 pin 必填门 → U07: GateTest.test_missing_arch_block_is_rejected、test_unregistered_arch_is_rejected；SchemaGateTest.test_at6_requires_arch、PinGateTest.test_unregistered_arch_is_unknown → 0 / 断言 E_MS_ARCH_MISSING、E_MS_ARCH_UNKNOWN、E_FIELD_MISSING、E_ARCH_PIN_UNKNOWN → run/07-entry-tests.out
+AC-101.2 ARCH 钉版本 → 账本和快照钉 revision/hash，ARCH 钉 PRD → U07: PinGateTest.test_unregistered_revision_is_unknown、test_wrong_pin_hash_is_refused；U02: RegisterTest.test_register_then_idempotent、test_stale_prd_pin_is_rejected → 0 / 断言 E_ARCH_PIN_UNKNOWN、E_ARCH_PIN_HASH 及 ARCH 事件 PRD pin → run/07-entry-tests.out、run/02-target-tests.out
+AC-101.3 变更使图纸失效 → pin 失效扫描与影响集合 → U07: PinGateTest.test_stale_pin_is_blocked、ArchStaleScanTest.test_scan_reports_stale_arch_pin_without_writing、GateTest.test_minor_blocks_only_the_affected_set → 0 / 旧 pin 拒绝，影响集按测试断言 → run/07-entry-tests.out
+AC-101.4 minimal 无理由或组件超限拒 → ARCH 共享入口字段变异 → U02: ArchV4GatesTest.test_single_field_mutations_via_production_check（minimal-missing-reason、minimal-four-components）→ 子门各 2 / E_ARCH_MINIMAL_WAIVER、E_ARCH_MINIMAL_LIMIT → run/02-target-tests.out
+AC-101.5 同输入重复校验字节一致 → ARCH CLI 输出 → U02: ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic → 子门 0、0 / 输出完全相等 → run/02-target-tests.out
+AC-101.6 本轮附验：minimal 判据接入里程碑确认和图纸推进 → 共用 ARCH 模式判据 → U07: ArchProgressionTest.test_missing_mode、test_missing_reason、test_four_components、test_valid_minimal、test_real_standard → 双入口坏输入 2 / E_ARCH_MODE、E_ARCH_MINIMAL_WAIVER、E_ARCH_MINIMAL_LIMIT；有效 minimal 和 standard 各 0 → run/07-entry-tests.out
+AC-102.1 缺证据、假路径、无差距、无退役日期各拒 → ARCH 共享证据与差距门 → U02: ArchV4GatesTest.test_single_field_mutations_via_production_check（missing-evidence、fake-path、missing-gaps、missing-retirement）→ 子门各 2 / E_ARCH_EVIDENCE_MISSING、E_ARCH_EVIDENCE_UNKNOWN、E_ARCH_GAP_MISSING、E_ARCH_GAP_INCOMPLETE → run/02-target-tests.out
+AC-102.2 引用可复算 → 现存路径及行号核验（不证明引用内容语义）→ U02: EvidenceTest.test_existing_path_and_line_pass、test_evidence_requires_line → 0 / 真实路径行号通过，缺行号拒 → run/02-target-tests.out
+AC-102.3 只读计划写现状拒 → ARCH 证据 kind 与路径绑定 → U02: ArchV4GatesTest.test_single_field_mutations_via_production_check（plan-only、dispatch-as-code）→ 子门各 2 / E_ARCH_PLAN_ONLY_CLAIM、E_ARCH_EVIDENCE_KIND → run/02-target-tests.out
+AC-102.4 不存在文件、行号越界拒 → ARCH 证据路径和行数 → U02: ArchV4GatesTest.test_single_field_mutations_via_production_check（fake-path、line-out-of-range）→ 子门各 2 / E_ARCH_EVIDENCE_UNKNOWN、E_ARCH_EVIDENCE_LINE → run/02-target-tests.out
+AC-103.1 同输入含固定时钟双跑一致 → 驱动稳定视图与 ARCH CLI 确定性（不证明 ctx 注入）→ U02: DriverTest.test_same_clock_same_bytes、ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic → 0 / 固定日期视图相等，CLI 两次结果相等 → run/02-target-tests.out
+AC-103.2 无优先级、无冲突规则拒 → ARCH 共享检查调用驱动判据 → U02: ArchV4GatesTest.test_single_field_mutations_via_production_check（priority、conflict-rule）→ 子门各 2 / E_ARCH_DRIVER、E_ARCH_CONFLICT_RULE → run/02-target-tests.out
+AC-103.3 未校准预算只告警 → ARCH warnings 分流 → U02: ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic；python -m codist.arch check arch/ARCH-0001.md --json → 0 / W_ARCH_BUDGET_UNCALIBRATED 为 warn、无 findings → run/02-target-tests.out、run/06-arch-rev20.out
+AC-103.4 检查器读墙钟拒 → 全包扫描和按位置双向计数（arch/clock-allowlist.json）→ U02: ArchV4GatesTest.test_clock_known_added_expired_and_fixed、test_clock_invalid_allowlist_rows_cannot_cover_calls → 子门合法/修复后 0、额外/到期/无效例外 2 / E_ARCH_CLOCK_READ；双向计数专项见 C4 已存证据，本轮未重跑该专项 → run/02-target-tests.out、dispatch/C4/run/05-clock-scan.out
+AC-104.1 42/42 映射完整（现按实际源码文件集判双向差集，不把 42 当常数）→ ARCH 文件集完整性 → U02: ModuleCompletenessTest.test_both_directions_via_check、test_all_planned_does_not_mask_missing_or_empty_source_root；python -m codist.arch check arch/ARCH-0001.md --json → 0 / 断言 E_ARCH_MODULE_UNMAPPED、E_ARCH_MODULE_DUPLICATE、E_ARCH_MODULE_MISSING_FILE、E_ARCH_MODULE_GHOST、E_ARCH_MODULE_UNREADABLE；rev20 真实清单无 findings → run/02-target-tests.out、run/06-arch-rev20.out
+AC-104.2 层闭集 → ARCH 声明层与模块及依赖引用闭集 → U02: ArchV4GatesTest.test_single_field_mutations_via_production_check（layer-closed-set）；U07: DeclaredLayersTest.test_depends_on_must_point_at_declared_layers → 模块变异子门 2 / E_ARCH_LAYER_UNKNOWN；依赖规则定向测试 0 → run/02-target-tests.out、run/07-entry-tests.out
+AC-104.3 检查器拿注入 ctx → 无生产注入门；限期允许清单例外 + G-3（supervisor / M3，V5 原 M2 已逾期）→ 无验收命令，builder/时钟扫描不替代注入 → 未验证，不是机器通过 → arch/ARCH-0001.md:2430、blocked.md
+AC-104.4 allowlist 外新增违反拒 → 缺源码越层增量门（G-ARCH-LAYER-SCAN）；现门只拒候选自报 → P05（隔离根执行真实 arch check）→ 合法导入 0；未自报且清单外的越层导入错误地退 0；加自报才退 2 / E_ARCH_RATCHET_NEW /violations → run/05-layer-gate.out、blocked.md
+AC-104.5 缺组件边界反例拒 → ARCH 对各组件 rejects 建立非空约束 → U02: ArchV4GatesTest.test_single_field_mutations_via_production_check（missing-boundary）→ 子门 2 / E_ARCH_BOUNDARY_MISSING（声明级，不冒充组件行为测试）→ run/02-target-tests.out
+
+=== 第三轮 | 2026-11-19 | C4 + C6 ===
+A1–A14 为 run/08-r3-targets.out 中所列实际命令。门禁子状态取自定向测试的断言。
+AC-101.5 同输入双跑逐字节 → tests/test_arch_cli_json.py:103、tests/test_arch_v4_gates.py:178 → A1 (run/08-r3-targets.out:2) exit 0，两次 CLI 均为 0，stdout 字节一致 → closed
+AC-102.1 缺证据／假路径／无差距／无退役日期 → src/codist/arch_evidence.py:36、src/codist/arch_contract.py:98、tests/test_arch_v4_gates.py:117 → A2 (run/08-r3-targets.out:11) exit 0，有效输入 0，四种变异各 2，依次报 E_ARCH_EVIDENCE_MISSING、E_ARCH_EVIDENCE_UNKNOWN、E_ARCH_GAP_MISSING、E_ARCH_GAP_INCOMPLETE → closed
+AC-102.3 计划当现状 → src/codist/arch_contract.py:92、src/codist/arch_evidence.py:63、tests/test_arch_v4_gates.py:117 → A2 (run/08-r3-targets.out:11) exit 0，plan-only 变异 2 / E_ARCH_PLAN_ONLY_CLAIM，dispatch-as-code 变异 2 / E_ARCH_EVIDENCE_KIND → closed
+AC-103.2 无优先级／冲突规则 → src/codist/arch_register.py:228、src/codist/arch_drivers.py:13、tests/test_arch_v4_gates.py:117 → A2 (run/08-r3-targets.out:11) exit 0，两个变异均为 2 / E_ARCH_DRIVER、E_ARCH_CONFLICT_RULE → closed
+AC-103.3 未校准预算只告警 → src/codist/arch_register.py:235、src/codist/arch_drivers.py:47、tests/test_arch_cli_json.py:41 → A3 (run/08-r3-targets.out:19) exit 0，夹具 CLI 0，仅 W_ARCH_BUDGET_UNCALIBRATED。A12 (run/08-r3-targets.out:132) exit 0，实库 findings=[]，预算码位于 warnings → closed
+AC-103.4 检查器读系统时钟 → src/codist/arch_clock.py:77、arch/clock-allowlist.json:1、tests/test_arch_v4_gates.py:192、tests/test_arch_v4_gates.py:220 → A4 (run/08-r3-targets.out:27) exit 0，合法／修复后 0，新增读钟／到期／坏例外 2 / E_ARCH_CLOCK_READ → closed
+AC-104.1 模块映射完整（42/42 为历史口径） → src/codist/arch_model.py:58、tests/test_arch_models_declared.py:56 → A5 (run/08-r3-targets.out:36) exit 0，共享 check_report 正例无 finding，漏映射、缺文件、虚假规划、重复映射分别报对应错误码。A12 实库 exit 0，按当前源码文件集检验 → closed
+AC-104.4 allowlist 外新增越层 → src/codist/arch_register.py:231、src/codist/arch_layers.py:367、arch/layers-allowlist.json:1、tests/test_arch_layer_imports.py:336 → A6 (run/08-r3-targets.out:45) exit 0，合法／未到期例外 0，清单外静态导入 2 / E_ARCH_LAYER_IMPORT（arch_schema.py:2），到期 2 / E_ARCH_LAYER_IMPORT_OVERDUE，清偿 0 / W_ARCH_LAYER_IMPORT_STALE → closed
+AC-104.5 缺组件边界反例 → src/codist/arch_contract.py:65、tests/test_arch_v4_gates.py:117 → A2 (run/08-r3-targets.out:11) exit 0，移除组件 rejects 后子门 2 / E_ARCH_BOUNDARY_MISSING（声明检查） → closed
+AC-104.3 检查器拿 ctx → src/codist/arch_register.py:225、src/codist/arch_evidence.py:36、src/codist/arch_evidence.py:85、arch/ARCH-0001.md:2430 → A14 (run/08-r3-targets.out:188) exit 0，真实 ARCH CLI 放行时以 (block, root='.') 调用 arch_evidence.check，ctx_injected=False。A7 (run/08-r3-targets.out:53) exit 0 仅证实 builder 形状 → open（G-3，supervisor/M3，V5 原 M2 已逾期）

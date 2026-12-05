@@ -1,0 +1,9 @@
+$ py -m unittest tests.test_code_capability_trace tests.test_prd_revision_impact tests.test_evaluate tests.test_req_atomicity tests.test_req_architecture_fit tests.test_hidden_requirements tests.test_blind_extraction tests.test_arch_novice tests.test_review_record tests.test_review_gate_roots
+EXIT=0
+
+[stderr]
+.........................................................................................................................................................
+----------------------------------------------------------------------
+Ran 153 tests in 5.436s
+
+OK

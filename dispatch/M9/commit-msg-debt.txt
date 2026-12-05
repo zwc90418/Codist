@@ -1,0 +1,6 @@
+补记 ARCH rev46 的占位评审债务常量
+
+结论：ARCH rev46（ownership.py 棘轮例外降级为存量基线）注册时留下的占位评审债没进
+EXPECTED_DEBT_OUTSTANDING，12-review-debt 与 tests/support.py 的口径对不上。
+
+- 总数 52 -> 53，新增 ARCH-0001 rev46 placeholder 一项。

@@ -1,0 +1,97 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0001",
+      "rev": 30,
+      "label": "M1 地基：跨段读取面、消费者出口与 DSH 会话通道",
+      "sha256": "db18e0b31de776f37f36dd10b5a420be2609833196b34c63d3f18a0d34a4f611",
+      "bytes_len": 195143,
+      "path": "drawings/DRW-0001.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0001.md": "db18e0b31de776f37f36dd10b5a420be2609833196b34c63d3f18a0d34a4f611",
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "dispatch/DRW-0001/dry-run.md": "6b054b10574fe0f8dac8cb0409d997d992627fae5322d54a894b154478e9b9c3",
+      "dispatch/A1-DRW-0001/rev30-review-task.md": "706a18f82e8917efa87cad24d69fd2428cdc09d063ad4e7e4c9a63c1a31da337",
+      "dispatch/A1-DRW-0001/rev30-codex-r1.md": "f38f4985a7cebb926554cc33108f0ff7176ae1d5113f2a6cfa20946b95c62c7e",
+      "dispatch/A1-DRW-0001/rev30-codex-r2.md": "ff9511833dbd7146629918944c67c54a31902589651de9dc1a0eae21c0241af3"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-01",
+      "REQ-03",
+      "REQ-04",
+      "REQ-47",
+      "REQ-50",
+      "REQ-51",
+      "REQ-54",
+      "REQ-48",
+      "REQ-55",
+      "REQ-20"
+    ],
+    "ac_refs": [
+      "AC-01",
+      "AC-05",
+      "AC-06",
+      "AC-63",
+      "AC-66",
+      "AC-67",
+      "AC-70",
+      "AC-07",
+      "AC-64",
+      "AC-71",
+      "AC-29"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T03"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0001/rev30-codex-r1.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0001/rev30-codex-r2.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "pass-with-notes",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-17T20:59:17+08:00",
+  "brief": "rev30 独立评审两轮：r1 结论 fail，2 条 P2 都是针对评审期间被并发 rev29 会话改写的 reviews/DRW-0001.rev29.review.json（at=2026-11-18T00:05 的未来时间、9 条 findings、brief 混入 r3），不是本稿内容；本轮按授权把该记录恢复为 r1/r2 纠错版（fail、7 条 findings、两次 exits、写盘时刻非未来）后，r2 结论 pass-with-notes，P0/P1/P2 均为 0，仅 P3 非阻断说明：①list 检查在评审记录落盘前只剩 E_PLACEHOLDER_MISSING 与两条已在正文 :209 解释的 W_ORDER_DECLARED_ONLY；②删除 ledger→DRW-0014/T08 移交后 owner_of 仍解析为 DRW-0002/T09，无属主冲突；③内存撤回五处修订后重算哈希与已注册 rev29 的 82aad9cf 一致，确认无任务/步骤/交付物/断言增删。评审者未跑测试套件、未修改文件。并发会话留下的 rev29 r5 版记录留档在 dispatch/A1-DRW-0001/rev29-review-r5-superseded.json。"
+}

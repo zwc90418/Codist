@@ -1,0 +1,43 @@
+﻿Production source line counts
+arch_review: 295
+arch_register: 482
+arch_ratchet: 54
+arch_clock: 121
+ARCH check output SHA-256
+01-arch-check-before.out D7B222F36F4E9EE377FCEDAE41C84314004F0012FC40FA0A24291DC31BCD0AB6
+02-arch-check-after.out D7B222F36F4E9EE377FCEDAE41C84314004F0012FC40FA0A24291DC31BCD0AB6
+git diff --check
+exit=0
+git diff --name-only
+arch/clock-allowlist.json
+arch/ratchet.json
+src/codist/arch_clock.py
+src/codist/arch_ratchet.py
+src/codist/arch_register.py
+src/codist/arch_review.py
+tests/test_arch_clock_shape.py
+tests/test_arch_progression.py
+tests/test_arch_register.py
+tests/test_arch_review.py
+tests/test_arch_v4_gates.py
+tests/test_review_record_gate.py
+rg -l --hidden -g !**/.git/** E_ARCH_RATCHET_OVERDUE .
+.\dispatch\ARCH-REV21\report.md
+.\dispatch\C4\prompt.md
+.\dispatch\C4\prompt-r4.md
+.\dispatch\C4\prompt-r5.md
+.\dispatch\C4\report-r16.md
+.\dispatch\C4\review-r3.md
+.\dispatch\C4\review-task-r3.md
+.\dispatch\C4\run\02-gate-probes.out
+.\dispatch\C4\run\07-pair-through-entry.out
+.\dispatch\C4\run\10-ratchet-baseline.out
+.\dispatch\C4\run\11-code-registry.out
+.\dispatch\C4\run\12-full-suite.out
+.\dispatch\C4\run\16-before.out
+.\dispatch\C4\run\probe_r4.py
+.\dispatch\C4\run\probe_r5.py
+.\dispatch\C8-A\prompt.md
+.\dispatch\C8-A\run\04-rev21-before.out
+.\docs\DRAWING-CODES.md
+.\src\codist\drawing_codes.py

@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "83b622ab9e298dfc18a8cc061bdbc84c3c79b8e8267118ca6ef55140f312ffca",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 10
+  },
+  "at": "2026-11-06T00:30:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev10 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev10.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev10 是 plan-milestones@2 的首版（ARCH 引用块 + 规模提示）；切分粒度与是否便于工程管理需要一次人工评审。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M4"
+}

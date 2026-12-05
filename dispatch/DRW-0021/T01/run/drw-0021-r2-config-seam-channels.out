@@ -1,0 +1,15 @@
+$ python -m unittest -v tests.test_worker_contract.Channels
+sys.version.split()[0]='3.12.9'
+PYTHONPATH=src
+test_c1 (tests.test_worker_contract.Channels.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Channels.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Channels.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Channels.test_c4) ... ok
+test_invalid_type_config_does_not_inherit (tests.test_worker_contract.Channels.test_invalid_type_config_does_not_inherit) ... ok
+test_review_and_worker_share_probe (tests.test_worker_contract.Channels.test_review_and_worker_share_probe) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.339s
+
+OK
+exit_code=0

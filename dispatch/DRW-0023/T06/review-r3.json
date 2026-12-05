@@ -1,0 +1,39 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 3, "P2": 1},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R22",
+      "path": "src/codist/ledger_view.py",
+      "line": 328,
+      "detail": "The deferred-hint projection preserves sequence provenance, but the L1 task snapshot still resolves revisions after the as-of filter. Make T01 current in rev1, register rev2, append its activation at 12:02, then append an unversioned T01 skip with resume_after=T02 timestamped 12:01. Admission assigns the skip to rev2. At 12:01, L1 omits the activation, applies the skip to rev1, and clears rev1's current_task. The round-two fixture checks only the deferred field, so it misses this observable reassignment.",
+      "fix": "Pass sequence-resolved task coordinates into the snapshot instead of resolving them again from timestamp-filtered activations. Extend the backdated-skip fixture to assert that rev1/T01 remains current at 12:01."
+    },
+    {
+      "severity": "P1",
+      "rule": "R11",
+      "path": "src/codist/deferred_resume.py",
+      "line": 166,
+      "detail": "The full registration comparison drops a visible retirement even when its drawing and task are unambiguous. Defer A/T01 in rev1, accept its dependency, register rev2, append the rev2 activation at 12:02, then append a qualified, unversioned task.resumed for A/T01 timestamped 12:01. At 12:01 the two contexts resolve different revisions, so the resume is discarded and L2 still advertises A/T01. Retirement is keyed by drawing and original task, not revision.",
+      "fix": "Separate retirement from dependency matching. Use the sequence-resolved drawing/task identity for a visible resume or replacement skip; require exact visible revision provenance for facts that create a hint. Add the backdated cross-revision resume to c2."
+    },
+    {
+      "severity": "P1",
+      "rule": "R15",
+      "path": "src/codist/ledger_store.py",
+      "line": 323,
+      "detail": "The writer pins the owner of a new bare contextual skip but not its matching bare resume. With A active and A and B both containing T01, append the bare deferred skip for T01, then a bare task.resumed for T01 without drawing_id. The tier projection retires A/T01. During validation of B, fold_skips(events, B) reads the pinned skip as A/T01 and the unpinned resume as B/T01. With no skip for B/T01 it raises SkipStateError, causing E_DEPEND_SKIPPED on an unrelated drawing. The new fold fixture stops before the resume.",
+      "fix": "Persist the verified owner on a new contextual resume that retires a pinned skip, under the append lock, without rewriting historical records. Extend the two-drawing fixture through resume and assert that fold_skips succeeds for both consumers."
+    },
+    {
+      "severity": "P2",
+      "rule": "R5",
+      "path": "src/codist/ledger_core.py",
+      "line": 235,
+      "detail": "A contextual skip with an explicitly null drawing_id bypasses the input shape contract. For a valid qualified A/T01 object and registered dependency T02, the resolver treats null as omission; this line overwrites it with A before validate_payload runs. The append succeeds even though the declared optional field must be a string when supplied.",
+      "fix": "Distinguish an absent drawing_id from a supplied invalid value before pinning. Add a refusal case for drawing_id=null that asserts the ledger is unchanged, alongside the successful omitted-owner case."
+    }
+  ],
+  "summary": "The final receipt hashes for runs 33–37 match gates.log; they record passing c1/c2, 7 focused tests, 197 regression tests, and an architecture check with warnings. The patch removes caller-injected hints, checks both task IDs against the same registration under the append lock and before hint derivation, and fails closed on a missing or hash-mismatched exact-revision contract when expiry needs it. Legacy skips without resume_after retain their original admission and fold paths. The remaining failures concern as-of task state, retirement, and input validation. Review was read-only; no tests or workers were launched and no report was written."
+}

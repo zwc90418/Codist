@@ -1,0 +1,9 @@
+cmd: py -m codist.prd confirm --resign tests/fixtures/audit/resign/PRD-0001.md	exit=0	expect=0	out=run/01-resign.out	sha256=28b3a381931f8a2861c40c285344ff22e2c98d2fdfd853ee0a02433e1ecbd768
+cmd: py -m codist.closure check --milestone M6 --root tests/fixtures/review/p2-debt/closed	exit=0	expect=0	out=run/02-fixture-closure.out	sha256=c44ca9f773bfaefc9e070db6740ac2c6f831ba4d2d257568efeab65594b61e05
+cmd: py -m unittest discover -s tests -t .	exit=0	expect=0	out=run/90-unittest-all.out	sha256=1e590fa318a0af7c36afa2481ddcd6020b45b14f145aff3f4423b7411975b933
+cmd: py -m codist.plan --check	exit=0	expect=0	out=run/91-plan.out	sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7
+cmd: py -m codist.claims check	exit=0	expect=0	out=run/92-claims.out	sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+cmd: py -m codist.drawing registry rebuild --check	exit=0	expect=0	out=run/93-registry.out	sha256=9c429deb0465a117c08c91fe8ca5be6373709949dced239115fe2b72fec495ff
+cmd: py -m codist.prd check prd/PRD-0001.md	exit=0	expect=0	out=run/94-prd.out	sha256=4441c76c521d8c21f71dfa7337ebea6f588dcd3faf7f49c50f1b118e9e5be4a3
+cmd: py -m codist.review_debt check	exit=0	expect=0	out=run/95-review-debt.out	sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd
+cmd: py -m codist.doctor --skills	exit=0	expect=0	out=run/96-doctor.out	sha256=a3f9d5582505beac1aba028b5522ab69c6d80c0395066ebe91f5d4545134d1e7

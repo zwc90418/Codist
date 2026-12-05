@@ -1,0 +1,117 @@
+{
+  "findings": [],
+  "gaps": [],
+  "historical": [
+    {
+      "changed_refs": [
+        "REQ-03"
+      ],
+      "closure": "milestone.closed",
+      "drawing_hash": "a7f24df236422f44681ee3cf36de80c044b091be14fde2acd9165dd14e26bc90",
+      "drawing_id": "DRW-0001",
+      "latest_prd_rev": 33,
+      "milestone": "M1",
+      "prd": {
+        "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+        "id": "PRD-0001",
+        "rev": 17
+      },
+      "reason": "已收口图不追溯：注册时的历史 pin 原样有效（REQ-37 / A5 D4）",
+      "revision": 28
+    },
+    {
+      "changed_refs": [
+        "REQ-44"
+      ],
+      "closure": "milestone.closed",
+      "drawing_hash": "db8a0d294ded62e996a98678dfdea53eca9530d3396932897a479db70aabb8c1",
+      "drawing_id": "DRW-0002",
+      "latest_prd_rev": 33,
+      "milestone": "M1",
+      "prd": {
+        "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+        "id": "PRD-0001",
+        "rev": 17
+      },
+      "reason": "已收口图不追溯：注册时的历史 pin 原样有效（REQ-37 / A5 D4）",
+      "revision": 25
+    },
+    {
+      "changed_refs": [
+        "AC-14",
+        "REQ-06",
+        "REQ-09"
+      ],
+      "closure": "milestone.closed",
+      "drawing_hash": "ebd3d7c8fa9f165fef189e86712da1548508f17483a6cd8344fe7f37325fd0be",
+      "drawing_id": "DRW-0011",
+      "latest_prd_rev": 33,
+      "milestone": "M3",
+      "prd": {
+        "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+        "id": "PRD-0001",
+        "rev": 17
+      },
+      "reason": "已收口图不追溯：注册时的历史 pin 原样有效（REQ-37 / A5 D4）",
+      "revision": 1
+    },
+    {
+      "changed_refs": [
+        "REQ-103",
+        "REQ-32"
+      ],
+      "closure": "milestone.closed",
+      "drawing_hash": "3a2117ba349e10a8de46c9fb2ced27e3424ad421646b2c9028c8efac37b1b975",
+      "drawing_id": "DRW-0015",
+      "latest_prd_rev": 33,
+      "milestone": "M5",
+      "prd": {
+        "hash": "82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de",
+        "id": "PRD-0001",
+        "rev": 22
+      },
+      "reason": "已收口图不追溯：注册时的历史 pin 原样有效（REQ-37 / A5 D4）",
+      "revision": 2
+    },
+    {
+      "changed_refs": [
+        "AC-152",
+        "REQ-127",
+        "REQ-131",
+        "REQ-137",
+        "REQ-139"
+      ],
+      "closure": "milestone.closed",
+      "drawing_hash": "17433b5f00a88fb1d331c3b0abe482ce83f82ee2aad081f5de5e41e74238423c",
+      "drawing_id": "DRW-0016",
+      "latest_prd_rev": 33,
+      "milestone": "M6",
+      "prd": {
+        "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d",
+        "id": "PRD-0001",
+        "rev": 31
+      },
+      "reason": "已收口图不追溯：注册时的历史 pin 原样有效（REQ-37 / A5 D4）",
+      "revision": 4
+    },
+    {
+      "changed_refs": [
+        "REQ-19",
+        "REQ-29"
+      ],
+      "closure": "milestone.closed",
+      "drawing_hash": "6ad867735236f3cdfc03efefc25f201e8b5aa1ed2db272af8b8d7dec091b5272",
+      "drawing_id": "DRW-0019",
+      "latest_prd_rev": 33,
+      "milestone": "M6",
+      "prd": {
+        "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d",
+        "id": "PRD-0001",
+        "rev": 31
+      },
+      "reason": "已收口图不追溯：注册时的历史 pin 原样有效（REQ-37 / A5 D4）",
+      "revision": 4
+    }
+  ],
+  "stale_drawings": []
+}

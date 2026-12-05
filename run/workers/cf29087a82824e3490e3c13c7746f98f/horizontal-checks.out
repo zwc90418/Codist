@@ -1,0 +1,9 @@
+arch/** | arch/probe.md | rejected/rejected
+dispatch/**/dry-run.md | dispatch/DRW-0028/T01/dry-run.md | rejected/rejected
+drawings/** | drawings/probe.md | rejected/rejected
+ledger/** | ledger/probe.json | rejected/rejected
+prd/** | prd/probe.md | rejected/rejected
+reqdiscuss/** | reqdiscuss/probe.md | rejected/rejected
+reviews/** | reviews/probe.md | rejected/rejected
+reviews/**/*.placeholder.json | reviews/sample/probe.placeholder.json | rejected/rejected
+ledger skeleton permission -> exit 3, E_INTERNAL: /ledger

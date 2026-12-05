@@ -1,0 +1,121 @@
+﻿### prd check
+$ py -3 -m codist.prd check prd/PRD-0001.md
+exit=0
+[
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/12/verify/cmd",
+    "message": "AC-13 的 `-m codist.supervisor` 解析不到 src/codist/supervisor.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/15/verify/cmd",
+    "message": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/17/verify/cmd",
+    "message": "AC-18 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/20/verify/cmd",
+    "message": "AC-21 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/22/verify/cmd",
+    "message": "AC-23 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/23/verify/cmd",
+    "message": "AC-24 的 unittest 目标 tests.test_review_codes_have_fix 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/25/verify/cmd",
+    "message": "AC-26 的 `-m codist.findings` 解析不到 src/codist/findings.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/27/verify/cmd",
+    "message": "AC-28 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/40/verify/cmd",
+    "message": "AC-41 的 `-m codist.rules` 解析不到 src/codist/rules.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/72/verify/cmd",
+    "message": "AC-73 的 unittest 目标 tests.test_review_closure 解析不到对应的测试模块或文件"
+  }
+]
+
+### arch check
+$ py -3 -m codist.arch check arch/ARCH-0001.md
+exit=0
+
+
+### milestones check
+$ py -3 -m codist.milestones check
+exit=0
+
+
+### plan check
+$ py -3 -m codist.plan --check
+exit=0
+docs\PROGRESS.md 与派生结果一致
+
+### sources check --prd
+$ py -3 -m codist.sources check --prd prd/PRD-0001.md
+exit=0
+codist：全部章节都有判定
+
+### claims check
+$ py -3 -m codist.claims check --prd prd/PRD-0001.md
+exit=0
+
+
+### prd_revision scan
+$ py -3 -m codist.prd_revision scan
+exit=0
+pass
+
+### impact check
+$ py -3 -m codist.impact check
+exit=0
+记录可用：arch/impacts/PRD-0001.rev22__ARCH-0001.rev8.json（等级 none）
+
+### portability check --all
+$ py -3 -m codist.portability check --all
+exit=0
+清理 0 处，冻结 69 处
+
+### ledger verify --full
+$ py -3 -m codist.ledger verify --full
+exit=0
+
+
+### review_debt check
+$ py -3 -m codist.review_debt check
+exit=0
+评审债务清单可用：17 条，未清 17 条
+
+### drawing list DRW-0015
+$ py -3 -m codist.drawing check --stage list drawings/DRW-0015.md
+exit=0
+pass
+

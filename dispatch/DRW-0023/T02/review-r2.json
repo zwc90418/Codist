@@ -1,0 +1,35 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/channel_adapter.py:175",
+      "reason": "c1：custom-cli 在切换到项目根之前调用 _direct_executable，并把相对命令解析为绝对路径。若工具仓和目标项目都有同名的相对可执行文件，实际启动的是工具仓的版本；随后传入 cwd=root 不会纠正它。现有夹具用绝对路径 sys.executable，未覆盖执行错程序的情形。"
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/channel_adapter.py:191",
+      "reason": "c1：POSIX 超时清理只向初始进程组发 SIGKILL，并只等待直接父进程。若子进程创建了新会话，例如正常启动后台服务，它就不在该进程组内；execute 可返回 timed_out，而子进程仍在运行。tests/test_channel_adapter.py:114 的子进程始终继承父进程组，不能证明整棵树已退出。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:63",
+      "reason": "c1/c2：T01 的 agents_config.py:203 会在合法的旧评审配置组里放入 MappingProxyType 类型的 legacy_probe。_identify 只对外层做 dict(group)，内层仍不能被 canonical_bytes 的 json.dumps 序列化。probe_serial 在 transport 异常保护之外调用 identify，因此 probe/select 会抛 TypeError，既不会继续探测下一组，也不会返回退避决定。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:294",
+      "reason": "c1：custom-cli 探针只确认可执行文件存在，不检查 execute 必需的项目目录。第一优先组使用有效解释器但 project 指向不存在的目录、第二组配置正确时，select 会锁定第一组；execute 随后在第 312 行拒绝它，第二组从未被探测。这不满足锁定首个可用组。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:261",
+      "reason": "c3：收到 codex 的 turn.failed 后直接返回 failed 和空收据哈希，完全跳过本次收据解析。即使提供有效收据，其哈希也不会被记录；换成陈旧收据或删除收据，仍得到相同的 session_failed。应保留会话失败事实，同时区分本次收据是否可核验。现有失败用例只断言 ok、error 和 exit_code。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:328",
+      "reason": "输入分类：ExecRequest 的类型标注没有运行时校验。传入 prompt=null 时，请求哈希仍可生成，但 native 分支追加收据指令会抛 TypeError，custom-cli 分支编码正文会抛 AttributeError；二者均绕过第 343 行的异常处理。结果不是结构化输入拒绝，而且临时目录已创建。"
+    }
+  ]
+}

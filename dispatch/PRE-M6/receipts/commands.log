@@ -1,0 +1,71 @@
+PRE-M6 W1-W4 acceptance @ 2026-11-07T22:41:36
+
+### W1 unittest
+$ py -3 -m unittest tests.test_milestones tests.test_arch_impact tests.test_milestone_hold
+    ----------------------------------------------------------------------
+    Ran 45 tests in 1.414s
+    
+    OK
+    -> exit 0
+
+### W1 replay
+$ py -3 dispatch/PRE-M6/tools/w1_replay.py
+    已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+    账本事件 milestones.confirmed seq=3
+    closure confirm --milestone M1 exit=2
+    closure stderr first line=E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 minor：里程碑 M1 受影响，先重新确认再收口
+    -> exit 0
+
+### W1 milestones check
+$ py -3 -m codist.milestones check
+    -> exit 0
+
+### W1 impact check
+$ py -3 -m codist.impact check
+    记录可用：arch/impacts/PRD-0001.rev22__ARCH-0001.rev8.json（等级 none）
+    -> exit 0
+
+### W2 unittest
+$ py -3 -m unittest tests.test_portability tests.test_drawing_codes_have_fix
+    ----------------------------------------------------------------------
+    Ran 42 tests in 1.833s
+    
+    OK
+    -> exit 0
+
+### W2 portability --all
+$ py -3 -m codist.portability check --all
+    清理 0 处，冻结 72 处
+    -> exit 0
+
+### W3 unittest
+$ py -3 -m unittest tests.test_capability_claim_binding tests.test_plan_segments tests.test_contract_checklist
+    ----------------------------------------------------------------------
+    Ran 52 tests in 8.162s
+    
+    OK
+    -> exit 0
+
+### W3 trace unittest
+$ py -3 -m unittest tests.test_code_capability_trace
+    ----------------------------------------------------------------------
+    Ran 18 tests in 8.366s
+    
+    OK
+    -> exit 0
+
+### W3 baseline query
+$ py -3 dispatch/PRE-M6/tools/w3_query.py
+    cli:codist.prd#confirm -> {'claimed_by': 'AC-129', 'due': 'M5', 'kind': 'cli', 'owner': 'supervisor'}
+    cli:codist.claims#opt:--reset -> {'claimed_by': 'AC-130', 'due': 'M5', 'kind': 'cli', 'owner': 'supervisor'}
+    cli:codist.impact#prd-candidates -> {'claimed_by': 'AC-131', 'due': 'M5', 'kind': 'cli', 'owner': 'supervisor'}
+    found=8/8
+    -> exit 0
+
+### W4 unittest
+$ py -3 -m unittest tests.test_claims_init_reset_gate tests.test_claims_init_merge
+    ----------------------------------------------------------------------
+    Ran 10 tests in 0.750s
+    
+    OK
+    -> exit 0

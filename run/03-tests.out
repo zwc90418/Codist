@@ -1,0 +1,363 @@
+test_any_change_to_clock_bytes_breaks_the_seal (tests.test_arch_clock_shape.ArchClockPackageTest.test_any_change_to_clock_bytes_breaks_the_seal) ... ok
+test_approved_bytes_are_parsed_once_and_never_scanned_for_calls (tests.test_arch_clock_shape.ArchClockPackageTest.test_approved_bytes_are_parsed_once_and_never_scanned_for_calls) ... ok
+test_calls_in_nested_code_and_with_arbitrary_receivers (tests.test_arch_clock_shape.ArchClockPackageTest.test_calls_in_nested_code_and_with_arbitrary_receivers) ... ok
+test_checklist_decision_read_cannot_omit_due (tests.test_arch_clock_shape.ArchClockPackageTest.test_checklist_decision_read_cannot_omit_due) ... ok
+test_clock_rejects_case_variant_alongside_exact_name (tests.test_arch_clock_shape.ArchClockPackageTest.test_clock_rejects_case_variant_alongside_exact_name) ... ok
+test_clock_rejects_link_metadata_before_reading (tests.test_arch_clock_shape.ArchClockPackageTest.test_clock_rejects_link_metadata_before_reading) ... ok
+test_clock_rejects_real_file_symlink_even_with_approved_target (tests.test_arch_clock_shape.ArchClockPackageTest.test_clock_rejects_real_file_symlink_even_with_approved_target) ... skipped 'cannot create file symlink: WinError 1314: 客户端没有所需的特权。'
+test_clock_rejects_shadow_entries (tests.test_arch_clock_shape.ArchClockPackageTest.test_clock_rejects_shadow_entries) ... ok
+test_clock_requires_exact_filename_and_a_regular_file (tests.test_arch_clock_shape.ArchClockPackageTest.test_clock_requires_exact_filename_and_a_regular_file) ... ok
+test_declared_unicode_escape_exposes_clock_call (tests.test_arch_clock_shape.ArchClockPackageTest.test_declared_unicode_escape_exposes_clock_call) ... ok
+test_directory_symlink_is_rejected_when_walk_lists_it_as_a_file (tests.test_arch_clock_shape.ArchClockPackageTest.test_directory_symlink_is_rejected_when_walk_lists_it_as_a_file) ... ok
+test_each_exception_covers_one_call_on_its_line (tests.test_arch_clock_shape.ArchClockPackageTest.test_each_exception_covers_one_call_on_its_line) ... ok
+test_expired_exception_blocks_at_call_site (tests.test_arch_clock_shape.ArchClockPackageTest.test_expired_exception_blocks_at_call_site) ... ok
+test_import_statements_do_not_define_scope_or_require_targets (tests.test_arch_clock_shape.ArchClockPackageTest.test_import_statements_do_not_define_scope_or_require_targets) ... ok
+test_matching_seal_still_requires_parsable_source (tests.test_arch_clock_shape.ArchClockPackageTest.test_matching_seal_still_requires_parsable_source) ... ok
+test_missing_clock_source_fails_closed_via_cli (tests.test_arch_clock_shape.ArchClockPackageTest.test_missing_clock_source_fails_closed_via_cli) ... ok
+test_nested_links_fail_closed_without_link_privileges (tests.test_arch_clock_shape.ArchClockPackageTest.test_nested_links_fail_closed_without_link_privileges) ... ok
+test_nested_sources_keep_their_actual_extension_case_in_findings (tests.test_arch_clock_shape.ArchClockPackageTest.test_nested_sources_keep_their_actual_extension_case_in_findings) ... ok
+test_only_matching_call_shapes_block (tests.test_arch_clock_shape.ArchClockPackageTest.test_only_matching_call_shapes_block) ... ok
+test_only_the_eight_dated_exceptions_expire_after_rev20 (tests.test_arch_clock_shape.ArchClockPackageTest.test_only_the_eight_dated_exceptions_expire_after_rev20) ... ok
+test_plain_probe_directory_reports_call_site (tests.test_arch_clock_shape.ArchClockPackageTest.test_plain_probe_directory_reports_call_site) ... ok
+test_prd_confirm_cannot_reintroduce_an_unregistered_clock_read (tests.test_arch_clock_shape.ArchClockPackageTest.test_prd_confirm_cannot_reintroduce_an_unregistered_clock_read) ... ok
+test_real_directory_junction_is_rejected_without_scanning_target (tests.test_arch_clock_shape.ArchClockPackageTest.test_real_directory_junction_is_rejected_without_scanning_target) ... ok
+test_real_directory_symlink_is_rejected_without_scanning_target (tests.test_arch_clock_shape.ArchClockPackageTest.test_real_directory_symlink_is_rejected_without_scanning_target) ... skipped 'cannot create directory symlink: WinError 1314: 客户端没有所需的特权。'
+test_root_and_nested_initializers_are_scanned_without_imports (tests.test_arch_clock_shape.ArchClockPackageTest.test_root_and_nested_initializers_are_scanned_without_imports) ... ok
+test_twelve_hits_require_twelve_registrations_at_the_same_positions (tests.test_arch_clock_shape.ArchClockPackageTest.test_twelve_hits_require_twelve_registrations_at_the_same_positions) ... ok
+test_unimported_top_level_and_nested_modules_are_scanned (tests.test_arch_clock_shape.ArchClockPackageTest.test_unimported_top_level_and_nested_modules_are_scanned) ... ok
+test_unparseable_source_fails_closed (tests.test_arch_clock_shape.ArchClockPackageTest.test_unparseable_source_fails_closed) ... ok
+test_unused_exceptions_block_at_their_list_indices (tests.test_arch_clock_shape.ArchClockPackageTest.test_unused_exceptions_block_at_their_list_indices) ... ok
+test_utf8_without_encoding_declaration_keeps_call_site (tests.test_arch_clock_shape.ArchClockPackageTest.test_utf8_without_encoding_declaration_keeps_call_site) ... ok
+test_epoch_values_are_typed_and_follow_the_wall_clock (tests.test_arch_clock_shape.ClockTest.test_epoch_values_are_typed_and_follow_the_wall_clock) ... ok
+test_ledger_timestamp_truncates_millisecond_and_second_boundaries (tests.test_arch_clock_shape.ClockTest.test_ledger_timestamp_truncates_millisecond_and_second_boundaries) ... ok
+test_utc_values_are_aware_and_follow_the_wall_clock (tests.test_arch_clock_shape.ClockTest.test_utc_values_are_aware_and_follow_the_wall_clock) ... ok
+test_uuid_keeps_millisecond_stamp (tests.test_arch_clock_shape.ClockTest.test_uuid_keeps_millisecond_stamp) ... ok
+test_clock_invalid_allowlist_rows_cannot_cover_calls (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_invalid_allowlist_rows_cannot_cover_calls) ... ok
+test_clock_known_added_expired_and_fixed (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_known_added_expired_and_fixed) ... ok
+test_errors_and_warnings_identical_at_both_entries_no_event (tests.test_arch_v4_gates.ArchV4GatesTest.test_errors_and_warnings_identical_at_both_entries_no_event) ... ok
+test_minimal_with_waiver_and_materialized_artifact_passes (tests.test_arch_v4_gates.ArchV4GatesTest.test_minimal_with_waiver_and_materialized_artifact_passes) ... ok
+test_original_slice_deadlines_are_ordered_on_one_axis (tests.test_arch_v4_gates.ArchV4GatesTest.test_original_slice_deadlines_are_ordered_on_one_axis) ... ok
+test_ratchet_approval_is_bounded (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_approval_is_bounded) ... ok
+test_ratchet_legacy_due_does_not_block_until_source_grows (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_legacy_due_does_not_block_until_source_grows) ... ok
+test_ratchet_listed_new_growth_and_paid (tests.test_arch_v4_gates.ArchV4GatesTest.test_ratchet_listed_new_growth_and_paid) ... ok
+test_single_field_mutations_via_production_check (tests.test_arch_v4_gates.ArchV4GatesTest.test_single_field_mutations_via_production_check) ... ok
+test_uncalibrated_warns_does_not_block_and_cli_is_deterministic (tests.test_arch_v4_gates.ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic) ... ok
+test_unsigned_draft_checks_but_cannot_register (tests.test_arch_v4_gates.ArchV4GatesTest.test_unsigned_draft_checks_but_cannot_register) ... ok
+test_arch_source_codes_are_registered (tests.test_arch_progression.ArchProgressionTest.test_arch_source_codes_are_registered) ... ok
+test_four_components (tests.test_arch_progression.ArchProgressionTest.test_four_components) ... ok
+test_missing_mode (tests.test_arch_progression.ArchProgressionTest.test_missing_mode) ... ok
+test_missing_reason (tests.test_arch_progression.ArchProgressionTest.test_missing_reason) ... ok
+test_real_standard (tests.test_arch_progression.ArchProgressionTest.test_real_standard) ... ok
+test_valid_minimal (tests.test_arch_progression.ArchProgressionTest.test_valid_minimal) ... ok
+test_arch1_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch1_cannot_be_registered) ... ok
+test_arch2_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch2_cannot_be_registered) ... ok
+test_bad_mapping_is_rejected_without_event (tests.test_arch_register.RegisterTest.test_bad_mapping_is_rejected_without_event) ... ok
+test_missing_evidence_is_rejected (tests.test_arch_register.RegisterTest.test_missing_evidence_is_rejected) ... ok
+test_register_then_idempotent (tests.test_arch_register.RegisterTest.test_register_then_idempotent) ... ok
+test_registration_requires_review_placeholder (tests.test_arch_register.RegisterTest.test_registration_requires_review_placeholder) ... ok
+test_reregister_does_not_rewrite_the_snapshot (tests.test_arch_register.RegisterTest.test_reregister_does_not_rewrite_the_snapshot)
+幂等重放不重写快照：只改 confirmation 时内容 hash 相同，但字节变了。 ... ok
+test_review_scope_adds_req94_for_changed_layers_or_modules (tests.test_arch_register.RegisterTest.test_review_scope_adds_req94_for_changed_layers_or_modules) ... ok
+test_review_scope_ignores_reqs_still_carried_by_another_component (tests.test_arch_register.RegisterTest.test_review_scope_ignores_reqs_still_carried_by_another_component) ... ok
+test_review_scope_ignores_title_and_canonical_key_order (tests.test_arch_register.RegisterTest.test_review_scope_ignores_title_and_canonical_key_order) ... ok
+test_same_revision_with_a_different_hash_is_refused (tests.test_arch_register.RegisterTest.test_same_revision_with_a_different_hash_is_refused)
+同一 (arch_id, revision) 改内容后不许再注册（快照路径相同，会打坏旧事件）。 ... ok
+test_stale_prd_pin_is_rejected (tests.test_arch_register.RegisterTest.test_stale_prd_pin_is_rejected) ... ok
+test_unreadable_ledger_blocks_unregistered_arch (tests.test_arch_register.RegisterTest.test_unreadable_ledger_blocks_unregistered_arch)
+RV-03 r2：账本不可验证时不许退回“无组件规则”的旧路径。 ... ok
+test_wrong_prd_hash_is_rejected (tests.test_arch_register.RegisterTest.test_wrong_prd_hash_is_rejected) ... ok
+test_all_planned_does_not_mask_missing_or_empty_source_root (tests.test_arch_models_declared.ModuleCompletenessTest.test_all_planned_does_not_mask_missing_or_empty_source_root) ... ok
+test_both_directions_via_check (tests.test_arch_models_declared.ModuleCompletenessTest.test_both_directions_via_check) ... ok
+test_bad_allowlist_or_source_cannot_pass (tests.test_arch_layer_imports.ImportGateTest.test_bad_allowlist_or_source_cannot_pass) ... ok
+test_conservative_binding_forms_keep_package_ambiguous (tests.test_arch_layer_imports.ImportGateTest.test_conservative_binding_forms_keep_package_ambiguous) ... ok
+test_explicit_submodule_import_ignores_shadowing (tests.test_arch_layer_imports.ImportGateTest.test_explicit_submodule_import_ignores_shadowing) ... ok
+test_initializer_proof_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_initializer_proof_through_cli) ... ok
+test_inner_scope_and_missing_names_do_not_resolve_to_package (tests.test_arch_layer_imports.ImportGateTest.test_inner_scope_and_missing_names_do_not_resolve_to_package) ... ok
+test_invalid_package_initializer_reports_requested_member (tests.test_arch_layer_imports.ImportGateTest.test_invalid_package_initializer_reports_requested_member) ... ok
+test_m3_is_inclusive_through_rev20_then_overdue (tests.test_arch_layer_imports.ImportGateTest.test_m3_is_inclusive_through_rev20_then_overdue) ... ok
+test_module_scope_binding_forms_block_absolute_from_import (tests.test_arch_layer_imports.ImportGateTest.test_module_scope_binding_forms_block_absolute_from_import) ... ok
+test_nested_imports_use_real_targets_and_require_declared_endpoints (tests.test_arch_layer_imports.ImportGateTest.test_nested_imports_use_real_targets_and_require_declared_endpoints) ... ok
+test_new_codes_are_registered (tests.test_arch_layer_imports.ImportGateTest.test_new_codes_are_registered) ... ok
+test_new_overdue_grandfathered_and_removed_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_new_overdue_grandfathered_and_removed_through_cli) ... ok
+test_package_attribute_resolution_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_package_attribute_resolution_through_cli) ... ok
+test_package_binding_presence_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_package_binding_presence_through_cli) ... ok
+test_parent_relative_import_resolves_to_package_initializer (tests.test_arch_layer_imports.ImportGateTest.test_parent_relative_import_resolves_to_package_initializer) ... ok
+test_r6_package_imports_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_r6_package_imports_through_cli) ... ok
+test_r7_package_imports_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_r7_package_imports_through_cli) ... ok
+test_r8_package_imports_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_r8_package_imports_through_cli) ... ok
+test_r9_package_imports_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_r9_package_imports_through_cli) ... ok
+test_root_initializer_is_checked_when_it_participates_in_an_edge (tests.test_arch_layer_imports.ImportGateTest.test_root_initializer_is_checked_when_it_participates_in_an_edge) ... ok
+test_same_layer_ignores_empty_depends_on (tests.test_arch_layer_imports.ImportGateTest.test_same_layer_ignores_empty_depends_on) ... ok
+test_static_import_forms_and_recursive_scan (tests.test_arch_layer_imports.ImportGateTest.test_static_import_forms_and_recursive_scan) ... ok
+test_wildcard_and_top_level_collision_block_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_wildcard_and_top_level_collision_block_through_cli) ... ok
+test_adr_complete_passes (tests.test_arch_review.ReviewTest.test_adr_complete_passes) ... ok
+test_adr_missing_and_unfalsifiable (tests.test_arch_review.ReviewTest.test_adr_missing_and_unfalsifiable) ... ok
+test_ratchet_growth_but_not_overdue (tests.test_arch_review.ReviewTest.test_ratchet_growth_but_not_overdue) ... ok
+test_review_must_check_facts_and_give_boundary (tests.test_arch_review.ReviewTest.test_review_must_check_facts_and_give_boundary) ... ok
+test_register_cas_review_rebuild (tests.test_arch_e2e.E2ETest.test_register_cas_review_rebuild) ... ok
+test_removing_the_checker_removes_the_code (tests.test_arch_confirmation.ConfirmationMutationTest.test_removing_the_checker_removes_the_code) ... ok
+test_bad_signer_is_rejected (tests.test_arch_confirmation.ConfirmationTest.test_bad_signer_is_rejected) ... ok
+test_missing_signature_is_rejected (tests.test_arch_confirmation.ConfirmationTest.test_missing_signature_is_rejected) ... ok
+test_operator_signature_passes (tests.test_arch_confirmation.ConfirmationTest.test_operator_signature_passes) ... ok
+test_registration_carries_the_signature_summary (tests.test_arch_confirmation.ConfirmationTest.test_registration_carries_the_signature_summary) ... ok
+test_registration_requires_a_valid_signature (tests.test_arch_confirmation.ConfirmationTest.test_registration_requires_a_valid_signature) ... ok
+test_signature_is_not_part_of_the_content_hash (tests.test_arch_confirmation.ConfirmationTest.test_signature_is_not_part_of_the_content_hash) ... ok
+test_supervisor_signature_needs_source_and_reason (tests.test_arch_confirmation.ConfirmationTest.test_supervisor_signature_needs_source_and_reason) ... ok
+test_time_must_be_iso_with_timezone (tests.test_arch_confirmation.ConfirmationTest.test_time_must_be_iso_with_timezone) ... ok
+test_unknown_confirmation_key_is_rejected (tests.test_arch_confirmation.ConfirmationTest.test_unknown_confirmation_key_is_rejected) ... ok
+test_removing_the_verifier_removes_the_code (tests.test_arch_snapshot.SnapshotMutationTest.test_removing_the_verifier_removes_the_code) ... ok
+test_at3_event_without_snapshot_is_refused (tests.test_arch_snapshot.SnapshotTest.test_at3_event_without_snapshot_is_refused)
+``schema=@3`` 却没有 snapshot：不是 legacy，是残缺事件（不许当历史放过）。 ... ok
+test_body_for_falls_back_to_the_current_body (tests.test_arch_snapshot.SnapshotTest.test_body_for_falls_back_to_the_current_body) ... ok
+test_dry_run_does_not_write (tests.test_arch_snapshot.SnapshotTest.test_dry_run_does_not_write) ... ok
+test_empty_legacy_body_is_refused (tests.test_arch_snapshot.SnapshotTest.test_empty_legacy_body_is_refused)
+物化正文存在但是空文件：不能因为"没有内容"就跳过核验。 ... ok
+test_legacy_events_without_snapshot_are_tolerated (tests.test_arch_snapshot.SnapshotTest.test_legacy_events_without_snapshot_are_tolerated) ... ok
+test_missing_snapshot_refuses_to_rebuild (tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild) ... ok
+test_orphan_snapshots_are_reported_not_deleted (tests.test_arch_snapshot.SnapshotTest.test_orphan_snapshots_are_reported_not_deleted) ... ok
+test_rebuild_from_events_and_snapshot (tests.test_arch_snapshot.SnapshotTest.test_rebuild_from_events_and_snapshot) ... ok
+test_register_writes_the_full_body_snapshot (tests.test_arch_snapshot.SnapshotTest.test_register_writes_the_full_body_snapshot) ... ok
+test_snapshot_must_be_the_registered_content (tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content)
+字节一致但内容 hash 对不上：同样是篡改（不是只比 sha256）。 ... ok
+test_tampered_legacy_body_is_refused (tests.test_arch_snapshot.SnapshotTest.test_tampered_legacy_body_is_refused)
+物化的历史正文（事件里没有 snapshot 字段）被改过：rebuild 必须拒。 ... ok
+test_tampered_snapshot_refuses_to_rebuild (tests.test_arch_snapshot.SnapshotTest.test_tampered_snapshot_refuses_to_rebuild) ... ok
+test_removing_the_checker_removes_the_code_from_the_register_chain (tests.test_arch_rollback.RollbackMutationTest.test_removing_the_checker_removes_the_code_from_the_register_chain)
+抽掉 ``check_rollback`` 后，``arch_schema.validate``（注册链第一步）的码必须消失。 ... ok
+test_first_registration_cannot_be_a_rollback_without_a_target (tests.test_arch_rollback.RollbackShapeTest.test_first_registration_cannot_be_a_rollback_without_a_target) ... ok
+test_new_rollback_checks_target_and_comparison_snapshots (tests.test_arch_rollback.RollbackShapeTest.test_new_rollback_checks_target_and_comparison_snapshots) ... ok
+test_new_rollback_rejects_an_object_in_a_diff_string_list (tests.test_arch_rollback.RollbackShapeTest.test_new_rollback_rejects_an_object_in_a_diff_string_list) ... ok
+test_rollback_is_part_of_the_content_hash (tests.test_arch_rollback.RollbackShapeTest.test_rollback_is_part_of_the_content_hash) ... ok
+test_rollback_must_point_at_an_earlier_revision (tests.test_arch_rollback.RollbackShapeTest.test_rollback_must_point_at_an_earlier_revision) ... ok
+test_rollback_registers_as_a_new_revision (tests.test_arch_rollback.RollbackShapeTest.test_rollback_registers_as_a_new_revision) ... ok
+test_rollback_reuses_arch_registered_event_type (tests.test_arch_rollback.RollbackShapeTest.test_rollback_reuses_arch_registered_event_type) ... ok
+test_rollback_still_needs_confirmation (tests.test_arch_rollback.RollbackShapeTest.test_rollback_still_needs_confirmation) ... ok
+test_valid_rollback_shape (tests.test_arch_rollback.RollbackShapeTest.test_valid_rollback_shape) ... ok
+test_changed_content_does_report_stale (tests.test_arch_rollback.RollbackStaleTest.test_changed_content_does_report_stale) ... ok
+test_rollback_to_the_same_content_does_not_report_stale (tests.test_arch_rollback.RollbackStaleTest.test_rollback_to_the_same_content_does_not_report_stale) ... ok
+test_every_new_code_is_documented (tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_documented) ... ok
+test_every_new_code_is_emitted_by_a_gate (tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_emitted_by_a_gate)
+码不是装饰：每个新码都在某个门的源码里出现过。 ... ok
+test_every_new_code_is_registered_with_a_fix (tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_registered_with_a_fix) ... ok
+test_four_artifact_types_each_have_a_contract (tests.test_impact_matrix.MatrixTest.test_four_artifact_types_each_have_a_contract)
+四类制品的注册面各有一份契约/门：PRD/ARCH 走自身门，里程碑/图纸走 hold。 ... ok
+test_grant_scope_does_not_leak (tests.test_impact_matrix.MatrixTest.test_grant_scope_does_not_leak) ... ok
+test_prd_and_arch_registration_are_never_gated (tests.test_impact_matrix.MatrixTest.test_prd_and_arch_registration_are_never_gated)
+PRD 与 ARCH 自身的注册不受下游阻塞影响：阻塞点闭集里没有它们。 ... ok
+test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registration_in_every_cell) ... ok
+test_three_levels_four_channels_two_gated_artifacts (tests.test_impact_matrix.MatrixTest.test_three_levels_four_channels_two_gated_artifacts) ... ok
+test_broken_ledger_refuses_dispatch (tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_dispatch) ... ok
+test_broken_ledger_refuses_milestone_close (tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_milestone_close) ... ok
+test_broken_ledger_refuses_milestone_close_entry (tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_milestone_close_entry)
+走真实入口 ``closure.confirm``：坏账本必须在证据收集之前退 2。 ... ok
+test_dispatch_cannot_read_the_drawing_modules (tests.test_impact_matrix.WiringTest.test_dispatch_cannot_read_the_drawing_modules)
+目标图的正文读不到：minor 下不能证明不受影响 → 挡住（不是当成"没有模块"）。 ... ok
+test_dispatch_minor_blocks_on_the_drawing_modules (tests.test_impact_matrix.WiringTest.test_dispatch_minor_blocks_on_the_drawing_modules)
+``affected.drawings`` 为空、但目标图引用了受影响模块时，派工也必须挡。 ... ok
+test_dispatch_refuses_a_malformed_module_declaration (tests.test_impact_matrix.WiringTest.test_dispatch_refuses_a_malformed_module_declaration)
+图纸能解析但 modules 声明非法（缺失/类型错/条目缺 id）：按未知拒绝。 ... ok
+test_dispatch_request_is_blocked (tests.test_impact_matrix.WiringTest.test_dispatch_request_is_blocked) ... ok
+test_drawing_check_runs_the_gate (tests.test_impact_matrix.WiringTest.test_drawing_check_runs_the_gate) ... ok
+test_milestone_close_runs_the_gate_before_collecting_evidence (tests.test_impact_matrix.WiringTest.test_milestone_close_runs_the_gate_before_collecting_evidence) ... E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+ok
+test_tampered_ledger_cannot_erase_the_adoption_point (tests.test_impact_matrix.WiringTest.test_tampered_ledger_cannot_erase_the_adoption_point)
+只验 seq 的读取面会被"改一个 payload 字节"骗过：门必须读验证过的事件。 ... ok
+test_layer_change_requires_req94_coverage (tests.test_review_record_gate.ArchRegisterGateTest.test_layer_change_requires_req94_coverage) ... ok
+test_layer_change_reuses_verified_prd_and_blocks_unreadable_prd (tests.test_review_record_gate.ArchRegisterGateTest.test_layer_change_reuses_verified_prd_and_blocks_unreadable_prd) ... ok
+test_layer_change_without_req94_reports_unresolved_scope (tests.test_review_record_gate.ArchRegisterGateTest.test_layer_change_without_req94_reports_unresolved_scope) ... ok
+test_t12_review2_path_calls_the_single_gate_once (tests.test_review_record_gate.ArchRegisterGateTest.test_t12_review2_path_calls_the_single_gate_once)
+t12：``@2`` 路径下 ``review_checks.gates`` 恰好被调用一次。 ... ok
+test_t1_review2_pass_registers_an_unregistered_revision (tests.test_review_record_gate.ArchRegisterGateTest.test_t1_review2_pass_registers_an_unregistered_revision)
+t1（死锁修复）：rev2 未注册、``@2`` pass → 注册成功，恰好多一条事件。 ... ok
+test_t1b_crlf_source_bytes_are_the_reviewed_bytes (tests.test_review_record_gate.ArchRegisterGateTest.test_t1b_crlf_source_bytes_are_the_reviewed_bytes)
+P2（自评审 r1）：CRLF 源文件不得因为换行归一化误报 stale。 ... ok
+test_t1c_tampered_previous_snapshot_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t1c_tampered_previous_snapshot_is_refused)
+P1（自评审 r1）：差集的“上一版”必须先钉回注册内容。 ... ok
+test_t1d_projection_only_revision_cannot_shrink_the_scope (tests.test_review_record_gate.ArchRegisterGateTest.test_t1d_projection_only_revision_cannot_shrink_the_scope)
+P1（自评审 r2）：上一版必须来自账本事件，投影不能补造注册事实。 ... ok
+test_t1e_conflicting_registration_events_are_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t1e_conflicting_registration_events_are_refused)
+P1（自评审 r3）：同一 rev 的冲突注册事件不得按最后一条静默取胜。 ... ok
+test_t2_review2_open_p1_is_refused_by_the_gate (tests.test_review_record_gate.ArchRegisterGateTest.test_t2_review2_open_p1_is_refused_by_the_gate)
+t2：``@2`` 带未闭环 P1 → 拒；码来自 gates，不是 legacy 形状。 ... ok
+test_t2b_review2_open_p0_is_refused_by_the_gate (tests.test_review_record_gate.ArchRegisterGateTest.test_t2b_review2_open_p0_is_refused_by_the_gate)
+t2b：``@2`` 带未闭环 P0 → 同一张档位表拒绝，无事件。 ... ok
+test_t3_review2_stale_sha256_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t3_review2_stale_sha256_is_refused)
+t3：``@2`` 的 ``input.artifact.sha256`` 与文件字节不符 → 拒，无事件。 ... ok
+test_t4_required_prd_pin_is_enforced (tests.test_review_record_gate.ArchRegisterGateTest.test_t4_required_prd_pin_is_enforced)
+t4：报告缺 prd pin / hash 与已注册 PRD 不符 → 拒绝码来自 pin 判定。 ... ok
+test_t4b_explicit_required_pin_shape_is_validated (tests.test_review_record_gate.ArchRegisterGateTest.test_t4b_explicit_required_pin_shape_is_validated)
+P2（自评审 r1）：显式必需 pin 的坏形状不得漏过，也不得抛 TypeError。 ... ok
+test_t4c_report_side_bad_pin_shape_does_not_crash (tests.test_review_record_gate.ArchRegisterGateTest.test_t4c_report_side_bad_pin_shape_does_not_crash)
+P2（自评审 r2）：报告侧坏 pin 不得在必需 pin 匹配时抛 TypeError。 ... ok
+test_t4d_projection_only_upstream_pin_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4d_projection_only_upstream_pin_is_refused)
+P1（自评审 r3）：没有账本注册事件的“已注册版本”不能当上游 pin。 ... ok
+test_t4e_projection_pin_for_another_id_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4e_projection_pin_for_another_id_is_refused)
+P1（自评审 r4）：同类已有事件时，另一个 id 的纯投影版本不能当上游。 ... ok
+test_t4f_conflicting_events_on_the_artifact_itself_are_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4f_conflicting_events_on_the_artifact_itself_are_refused)
+P1（自评审 r4）：被评制品自己的冲突事件也不能 last-wins。 ... ok
+test_t4g_registration_requires_an_event_for_every_upstream_pin (tests.test_review_record_gate.ArchRegisterGateTest.test_t4g_registration_requires_an_event_for_every_upstream_pin)
+P1（自评审 r5）：注册门要求上游 pin 有账本事件，整类无事件也不放过。 ... ok
+test_t5_empty_artifact_scope_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t5_empty_artifact_scope_is_refused)
+t5：本版没有新增 REQ（scope.req_refs 空）→ 拒 ``/artifact/scope``。 ... ok
+test_t8_review2_pass_opens_an_unregistered_drawing (tests.test_review_record_gate.DrawingReviewGateTest.test_t8_review2_pass_opens_an_unregistered_drawing)
+t8：新图未注册 + ``@2`` pass → 注册门放行（无 findings）。 ... ok
+test_t8b_submitted_block_must_match_the_reviewed_file (tests.test_review_record_gate.DrawingReviewGateTest.test_t8b_submitted_block_must_match_the_reviewed_file)
+P1（自评审 r1）：评审 A 却提交内容不同的 B → 拒，不得拿 A 的字节放行。 ... ok
+test_t9_missing_arch_pin_is_refused (tests.test_review_record_gate.DrawingReviewGateTest.test_t9_missing_arch_pin_is_refused)
+t9：报告缺 ARCH pin → 拒绝；码来自 pin 判定。 ... ok
+test_t10_legacy_review_record_still_passes (tests.test_review_record_gate.LegacyReviewGateTest.test_t10_legacy_review_record_still_passes) ... ok
+test_t10_placeholder_only_still_passes (tests.test_review_record_gate.LegacyReviewGateTest.test_t10_placeholder_only_still_passes) ... ok
+test_pin_only_plan_pin_requires_ledger_digest (tests.test_review_record_gate.MilestonesReviewGateTest.test_pin_only_plan_pin_requires_ledger_digest) ... ok
+test_t6_review2_pass_confirms_an_unregistered_plan (tests.test_review_record_gate.MilestonesReviewGateTest.test_t6_review2_pass_confirms_an_unregistered_plan)
+t6：新 plan rev 未注册 + ``@2`` pass → 确认成功、写事件与产物。 ... ok
+test_t7_wrong_arch_pin_hash_is_refused (tests.test_review_record_gate.MilestonesReviewGateTest.test_t7_wrong_arch_pin_hash_is_refused)
+t7：报告 pin 的 arch hash 与已注册 ARCH 不符 → 拒绝，不写事件。 ... ok
+test_component_change_without_repin_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_component_change_without_repin_is_refused) ... ok
+test_pin_only_does_not_waive_report_shape_or_independence (tests.test_review_record_gate.PinOnlyRegistrationTest.test_pin_only_does_not_waive_report_shape_or_independence) ... ok
+test_repin_checks_every_declared_pin (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_checks_every_declared_pin) ... ok
+test_repin_with_deleted_component_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_with_deleted_component_is_refused) ... ok
+test_repin_with_latest_prd_registers (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_with_latest_prd_registers) ... ok
+test_repin_with_previous_prd_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_with_previous_prd_is_refused) ... ok
+test_repin_without_pins_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_repin_without_pins_is_refused) ... ok
+test_req_delta_still_needs_coverage (tests.test_review_record_gate.PinOnlyRegistrationTest.test_req_delta_still_needs_coverage) ... ok
+test_revision_bump_without_repin_is_refused (tests.test_review_record_gate.PinOnlyRegistrationTest.test_revision_bump_without_repin_is_refused) ... ok
+test_arch_req_uncovered_is_a_registered_warning (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_arch_req_uncovered_is_a_registered_warning)
+RV-13：真实 emit 的 ``W_ARCH_REQ_UNCOVERED`` 必须与其它码同口径登记。 ... ok
+test_block_and_warn_codes_are_separated (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_block_and_warn_codes_are_separated) ... ok
+test_count_matches_contract (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_count_matches_contract) ... ok
+test_document_is_a_projection_of_the_constants (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_document_is_a_projection_of_the_constants) ... ok
+test_every_code_has_fix (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_has_fix) ... ok
+test_every_code_is_in_the_contract_doc (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_is_in_the_contract_doc) ... ok
+test_existing_block_codes_keep_block_severity (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_existing_block_codes_keep_block_severity) ... ok
+test_expired_portability_exemption_code_has_fix_and_a_row (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_expired_portability_exemption_code_has_fix_and_a_row)
+W2：过期豁免的码与 E_PORT_* 同处登记，且带可执行 fix。 ... ok
+test_finding_has_documented_shape (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_finding_has_documented_shape) ... ok
+test_ratchet_warning_fix_and_retired_receipt (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_ratchet_warning_fix_and_retired_receipt) ... ok
+test_registry_mismatch_is_pre_registered (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_registry_mismatch_is_pre_registered) ... ok
+test_unknown_code_rejected (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_unknown_code_rejected) ... ok
+test_warning_finding_keeps_warn_severity (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_warning_finding_keeps_warn_severity) ... ok
+test_broken_link_target_rejected (tests.test_m5c_rules.CreatedCoverage.test_broken_link_target_rejected)
+边界：断链符号链接/junction 不算“尚未创建”，仍拒（r2 评审 P2）。 ... ok
+test_c1 (tests.test_m5c_rules.CreatedCoverage.test_c1)
+c1：引用的测试方法在其文件里已存在 → 放行。 ... ok
+test_c2 (tests.test_m5c_rules.CreatedCoverage.test_c2)
+c2：文件由本图 created 覆盖但尚未创建 → 放行（只判路径与创建顺序）。 ... ok
+test_c3 (tests.test_m5c_rules.CreatedCoverage.test_c3)
+c3：引用方法、文件既不存在也无 created 覆盖 → 拒。 ... ok
+test_c4 (tests.test_m5c_rules.CreatedCoverage.test_c4)
+c4：引用方法、由更晚的任务创建 → 拒。 ... ok
+test_existing_non_file_target_rejected (tests.test_m5c_rules.CreatedCoverage.test_existing_non_file_target_rejected)
+边界：路径存在但不是文件，不属于 REQ-125 的“尚未创建”，仍拒。 ... ok
+test_unconfirmed_existence_rejected (tests.test_m5c_rules.CreatedCoverage.test_unconfirmed_existence_rejected)
+边界：存在性探测失败不按“尚未创建”豁免（r3 评审 P2）。 ... ok
+test_c1 (tests.test_m5c_rules.SchemaPromotion.test_c1)
+c1：新图 ``@6`` 首次注册 → 拒（``E_CHECK_MISSING /schema``）。 ... ok
+test_c2 (tests.test_m5c_rules.SchemaPromotion.test_c2)
+c2：新图 ``@7`` 首次注册 → 放行（六项齐全时 0 finding）。 ... ok
+test_c3 (tests.test_m5c_rules.SchemaPromotion.test_c3)
+c3：已注册的 ``@6`` 图不因本条变红（无 E_CHECK_MISSING /schema）。 ... ok
+test_c4 (tests.test_m5c_rules.SchemaPromotion.test_c4)
+c4：``@7`` 图缺少 ``do`` / ``intent`` / ``expect`` → 拒（``E_STEP_INTENT``）。 ... ok
+test_c5 (tests.test_m5c_rules.SchemaPromotion.test_c5)
+c5：已注册的 ``(drawing_id, revision)`` 以 ``@6`` 重新注册 → 拒。 ... ok
+test_ac_case_mention_ascii_boundary_accepts_chinese_adjacent (tests.test_m5c_rules.StepEvidenceContract.test_ac_case_mention_ascii_boundary_accepts_chinese_adjacent)
+中文紧邻也认：``证明AC-149/c1`` / ``AC-149/c2通过`` 不能被 ``\b`` 挡掉。 ... ok
+test_ac_case_named_by_step_accepted (tests.test_m5c_rules.StepEvidenceContract.test_ac_case_named_by_step_accepted)
+正例：``/`` 与空格两种分隔、大小写不敏感都算点名。 ... ok
+test_ac_case_rule_is_v7_only (tests.test_m5c_rules.StepEvidenceContract.test_ac_case_rule_is_v7_only)
+``@6`` 同块不判：缺 case 点名也不报。 ... ok
+test_ac_case_unproven_rejected (tests.test_m5c_rules.StepEvidenceContract.test_ac_case_unproven_rejected)
+反例：认领了 cases 型 AC，却没有任何一步点名它的 case。 ... ok
+test_manual_ac_is_skipped (tests.test_m5c_rules.StepEvidenceContract.test_manual_ac_is_skipped)
+manual 形态（没有 cases）整条跳过：不判、不报；点名也不报。 ... ok
+test_red_cli_negative_rejected (tests.test_m5c_rules.StepEvidenceContract.test_red_cli_negative_rejected)
+反例：跑一次 CLI、只等 exit 2 的“red”不是红。 ... ok
+test_red_rule_is_v7_only (tests.test_m5c_rules.StepEvidenceContract.test_red_rule_is_v7_only)
+``@6`` 的同一块不判（``@7`` 的判据不能回扫已注册图）。 ... ok
+test_red_unittest_with_assertion_accepted (tests.test_m5c_rules.StepEvidenceContract.test_red_unittest_with_assertion_accepted)
+正例：``-m unittest`` + ``AssertionError`` 的 red 放行；``tests/`` 探针也认。 ... ok
+test_red_without_assertion_rejected (tests.test_m5c_rules.StepEvidenceContract.test_red_without_assertion_rejected)
+反例：命令是 unittest、但 ``expect`` 只写退出码，也不算点名了断言。 ... ok
+test_run_checks_reaches_wiring_and_case_checks (tests.test_m5c_rules.StepEvidenceContract.test_run_checks_reaches_wiring_and_case_checks)
+接入口证据：删掉 ``run_checks`` 里的两个调用，这条测试会红。 ... ok
+test_step_cannot_name_other_task_case (tests.test_m5c_rules.StepEvidenceContract.test_step_cannot_name_other_task_case)
+反例：步骤点名别的任务认领的 case → ``E_STEP_CASE_UNKNOWN``。 ... ok
+test_step_cannot_name_unknown_case (tests.test_m5c_rules.StepEvidenceContract.test_step_cannot_name_unknown_case)
+反例：点名一条不存在的 case（或 AC）→ ``E_STEP_CASE_UNKNOWN``。 ... ok
+test_wiring_negative_requires_error_code (tests.test_m5c_rules.StepEvidenceContract.test_wiring_negative_requires_error_code)
+反例：负例缺 ``error_code`` → ``E_WIRING_NO_NEGATIVE_CODE``。 ... ok
+test_wiring_negative_retired_ratchet_code_rejected (tests.test_m5c_rules.StepEvidenceContract.test_wiring_negative_retired_ratchet_code_rejected) ... ok
+test_wiring_negative_reuse_warns_then_explanation_silences (tests.test_m5c_rules.StepEvidenceContract.test_wiring_negative_reuse_warns_then_explanation_silences)
+不同 ``to`` 复用同一条 ``negative.cmd`` → 一条 warning；说明后消失。 ... ok
+test_wiring_negative_rule_is_v7_only (tests.test_m5c_rules.StepEvidenceContract.test_wiring_negative_rule_is_v7_only)
+``@6`` 同块不判：缺 ``error_code`` 也不报。 ... ok
+test_wiring_negative_unknown_code_rejected (tests.test_m5c_rules.StepEvidenceContract.test_wiring_negative_unknown_code_rejected)
+反例：``error_code`` 不在 ``DRAWING_CODES`` 闭集里 → 未知码。 ... ok
+test_wiring_negative_valid_code_accepted (tests.test_m5c_rules.StepEvidenceContract.test_wiring_negative_valid_code_accepted)
+正例：闭集内的码不报缺码、也不报未知码。 ... ok
+test_c1 (tests.test_m5c_rules.TechSubset.test_c1)
+c1：散文里有 current/index 等普通词、tech 为空 → 放行，0 finding。 ... ok
+test_c2 (tests.test_m5c_rules.TechSubset.test_c2)
+c2：声明未登记的第三方库 → E_TECH_SUBSET，path 指向声明处。 ... ok
+test_c3 (tests.test_m5c_rules.TechSubset.test_c3)
+c3：声明了 ARCH technology[].decision 里的库 → 放行。 ... ok
+test_c4 (tests.test_m5c_rules.TechSubset.test_c4)
+c4：同一能力双实现 → 拒；该能力已在 ARCH 登记为已选 → 放行。 ... ok
+test_entry_wiring (tests.test_m5c_rules.TechSubset.test_entry_wiring)
+补充证据（W-01）：``drawing.validate_machine`` 真的跑到这条判据。 ... ok
+test_injected_capabilities_each_report_no_req (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_injected_capabilities_each_report_no_req) ... ok
+test_real_inventory_of_391_has_no_unclaimed_capability (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_real_inventory_of_391_has_no_unclaimed_capability) ... ok
+test_generic_subcommand_word_does_not_claim_a_new_capability (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_generic_subcommand_word_does_not_claim_a_new_capability) ... ok
+test_real_subcommands_are_claimed_by_their_command_phrase (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_real_subcommands_are_claimed_by_their_command_phrase) ... ok
+test_capability_rejected (tests.test_ledger.AppendTest.test_capability_rejected) ... ok
+test_find_event (tests.test_ledger.AppendTest.test_find_event) ... ok
+test_first_event_chain_and_head (tests.test_ledger.AppendTest.test_first_event_chain_and_head) ... ok
+test_invalid_payload_rejected (tests.test_ledger.AppendTest.test_invalid_payload_rejected) ... ok
+test_middle_tamper_is_caught_by_full_verify (tests.test_ledger.AppendTest.test_middle_tamper_is_caught_by_full_verify) ... ok
+test_missing_head_is_cold_start_not_corruption (tests.test_ledger.AppendTest.test_missing_head_is_cold_start_not_corruption) ... ok
+test_second_event_links_previous (tests.test_ledger.AppendTest.test_second_event_links_previous) ... ok
+test_stale_head_is_rebuilt (tests.test_ledger.AppendTest.test_stale_head_is_rebuilt) ... ok
+test_tampered_line_detected (tests.test_ledger.AppendTest.test_tampered_line_detected) ... ok
+test_unknown_event_type_rejected (tests.test_ledger.AppendTest.test_unknown_event_type_rejected) ... ok
+test_cli_confirm_exits_zero (tests.test_prd_confirm.ConfirmTest.test_cli_confirm_exits_zero) ... ok
+test_confirm_symbol_is_public (tests.test_prd_confirm.ConfirmTest.test_confirm_symbol_is_public) ... ok
+test_confirm_writes_recomputed_digest_without_changing_body (tests.test_prd_confirm.ConfirmTest.test_confirm_writes_recomputed_digest_without_changing_body) ... ok
+test_confirmation_hash_is_the_requirements_plus_acceptance_digest (tests.test_prd_confirm.ConfirmTest.test_confirmation_hash_is_the_requirements_plus_acceptance_digest) ... ok
+test_writer_helper_exists_and_is_used_by_prd_confirm (tests.test_prd_confirm.ConfirmTest.test_writer_helper_exists_and_is_used_by_prd_confirm) ... ok
+test_auth_401_at_either_stage (tests.test_dsh_bridge.DshBridgeTest.test_auth_401_at_either_stage) ... ok
+test_cli_missing_parameters (tests.test_dsh_bridge.DshBridgeTest.test_cli_missing_parameters) ... ok
+test_connection_failure_and_timeout (tests.test_dsh_bridge.DshBridgeTest.test_connection_failure_and_timeout) ... ok
+test_cookie_authority_and_injected_expiry (tests.test_dsh_bridge.DshBridgeTest.test_cookie_authority_and_injected_expiry) ... ok
+test_create_business_rejection (tests.test_dsh_bridge.DshBridgeTest.test_create_business_rejection) ... ok
+test_create_http_rejection (tests.test_dsh_bridge.DshBridgeTest.test_create_http_rejection) ... ok
+test_credentials_mapping_and_quotes (tests.test_dsh_bridge.DshBridgeTest.test_credentials_mapping_and_quotes) ... ok
+test_credentials_read_failures_auth_without_http (tests.test_dsh_bridge.DshBridgeTest.test_credentials_read_failures_auth_without_http) ... ok
+test_deadline_exhaustion_prevents_prompt (tests.test_dsh_bridge.DshBridgeTest.test_deadline_exhaustion_prevents_prompt) ... ok
+test_default_cookie_clock_is_injectable (tests.test_dsh_bridge.DshBridgeTest.test_default_cookie_clock_is_injectable) ... ok
+test_environment_defaults_and_explicit_overrides (tests.test_dsh_bridge.DshBridgeTest.test_environment_defaults_and_explicit_overrides) ... ok
+test_golden_cookie_name_value_and_seven_day_expiry (tests.test_dsh_bridge.DshBridgeTest.test_golden_cookie_name_value_and_seven_day_expiry) ... ok
+test_http_status_without_exception (tests.test_dsh_bridge.DshBridgeTest.test_http_status_without_exception) ... ok
+test_invalid_base_is_usage_error_without_http (tests.test_dsh_bridge.DshBridgeTest.test_invalid_base_is_usage_error_without_http) ... ok
+test_invalid_cookie_inputs (tests.test_dsh_bridge.DshBridgeTest.test_invalid_cookie_inputs) ... ok
+test_invalid_or_ambiguous_credentials_fail_before_http (tests.test_dsh_bridge.DshBridgeTest.test_invalid_or_ambiguous_credentials_fail_before_http) ... ok
+test_main_entry_unreachable_c02 (tests.test_dsh_bridge.DshBridgeTest.test_main_entry_unreachable_c02) ... ok
+test_malformed_response_is_rejected_without_retry (tests.test_dsh_bridge.DshBridgeTest.test_malformed_response_is_rejected_without_retry) ... ok
+test_missing_credentials_auth_without_http (tests.test_dsh_bridge.DshBridgeTest.test_missing_credentials_auth_without_http) ... ok
+test_missing_environment_fails_closed (tests.test_dsh_bridge.DshBridgeTest.test_missing_environment_fails_closed) ... ok
+test_missing_prompt_is_usage_error_without_http (tests.test_dsh_bridge.DshBridgeTest.test_missing_prompt_is_usage_error_without_http) ... ok
+test_prompt_business_rejection (tests.test_dsh_bridge.DshBridgeTest.test_prompt_business_rejection) ... ok
+test_prompt_http_rejection (tests.test_dsh_bridge.DshBridgeTest.test_prompt_http_rejection) ... ok
+test_prompt_transport_failure (tests.test_dsh_bridge.DshBridgeTest.test_prompt_transport_failure) ... ok
+test_redirect_handler_does_not_forward_cookie (tests.test_dsh_bridge.DshBridgeTest.test_redirect_handler_does_not_forward_cookie) ... ok
+test_shared_sixty_second_deadline (tests.test_dsh_bridge.DshBridgeTest.test_shared_sixty_second_deadline) ... ok
+test_success_two_posts_and_output (tests.test_dsh_bridge.DshBridgeTest.test_success_two_posts_and_output) ... ok
+test_top_level_refs_are_not_parsed (tests.test_dsh_bridge.DshBridgeTest.test_top_level_refs_are_not_parsed)
+顶层 ``refs:`` 段不参与解析：值跨行或不合法都不该拖垮 records。 ... ok
+test_unreadable_or_invalid_utf8_prompt (tests.test_dsh_bridge.DshBridgeTest.test_unreadable_or_invalid_utf8_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 280 tests in 29.195s
+
+OK (skipped=2)
+
+tests_exit=0

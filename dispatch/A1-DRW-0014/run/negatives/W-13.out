@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_prd_checks.SemanticTest.test_req_without_ac
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK

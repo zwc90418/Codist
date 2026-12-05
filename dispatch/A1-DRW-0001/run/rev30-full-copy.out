@@ -1,0 +1,30 @@
+# rev30 注册门副本验证（--stage full，只在 %TEMP% 副本，真仓库不跑 full）
+
+## 命令
+
+```text
+robocopy F:\codist C:\Users\cui\AppData\Local\Temp\codist-drw0001-rev30-4b06e2072e934d38b830ba5d51b63075 /E   # 整仓含 .git
+cd /d C:\Users\cui\AppData\Local\Temp\codist-drw0001-rev30-4b06e2072e934d38b830ba5d51b63075
+set PYTHONPATH=C:\Users\cui\AppData\Local\Temp\codist-drw0001-rev30-4b06e2072e934d38b830ba5d51b63075\src
+set PYTHONIOENCODING=utf-8
+py -m codist.drawing check --stage full drawings/DRW-0001.md
+```
+
+## 退出码
+
+```text
+exit 0
+```
+
+## 输出尾部
+
+```text
+W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+```
+
+## 说明
+
+- `--stage full` 在副本里完成 rev30 注册（副本账本 +1、副本 REGISTRY 追加 rev30），真仓库的 `ledger/`、`drawings/REGISTRY.json` 未动。
+- 退出 0；只剩两条已在正文 `:209` 说明只能按声明排序的 `W_ORDER_DECLARED_ONLY` warning。
+- 副本路径：C:\Users\cui\AppData\Local\Temp\codist-drw0001-rev30-4b06e2072e934d38b830ba5d51b63075

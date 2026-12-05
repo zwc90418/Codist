@@ -1,0 +1,10 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_plan_fixture
+[cli] python -m codist.plan --check --root tests/fixtures/plan/clean
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.165s
+
+OK
+docs\PROGRESS.md 与派生结果一致
+[cli exit 0]
+[exit 0]

@@ -1,0 +1,11 @@
+﻿python.exe : ..................
+所在位置 行:1 字符: 262
++ ... ap_test.py; & 'C:\Users\cui\AppData\Local\Programs\Python\Python312\p ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 18 tests in 21.198s
+
+OK

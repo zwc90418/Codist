@@ -1,0 +1,12 @@
+[
+  {
+    "id": "F2",
+    "severity": "P2",
+    "code": "D_TRACE",
+    "path": "drawings/DRW-0015.md:2123",
+    "message": "候选侧已由 T07/C-03 机器断言 no_drawing_mapping=true、文案、exact diff 与注册索引来源。记录侧缺声明拒收仍未实现，图纸已明确降为 X-05 manual 检查点，并由 D-07 承接下一施工轮；must_not 与 done_when.fail 仍保留该失败条件。X-02 内仍有“记录缺声明即拒收”的交叉描述，建议下一版把它收窄为候选侧事实（note，不阻塞注册）。",
+    "summary": "r1 的 P1 在本轮硬约束下降为 note；当前不能宣称记录消费者已被机器证明",
+    "owner": "T07",
+    "due": "2026-12-31"
+  }
+]

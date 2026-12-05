@@ -1,0 +1,68 @@
+禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。
+Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).
+Route: {"artifact_kind":"code","stage":"dispatch","target":"DRW-0039/T01","task_kind":"fix-only","worker_type":"code"}
+L1: {"active_drawing":{"id":"DRW-0039","rev":1},"blocked_codes":[],"current_task":{"attempt":0,"goal":"督导 CLI 租约守卫 fail-closed：无租约一律拒（两处既有夹具补建租约）","id":"T01","state":"current"},"forbidden":[".codist/agents.json",".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/supervisor_lease.py","src/codist/supervisor_queue.py","src/codist/supervisor_wake.py","tests/test_supervisor_handover.py"],"milestone":"M9","pins":{"arch":{"arch_id":"ARCH-0001","hash":"68f57278cd69a580ef2f7a9e4f8d4ee08c92566a74f4848c07a6b7f2cc5dbd34","revision":47},"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43}},"self_review":{"limit":3,"rounds":0},"stage":null}
+L2: {"ambiguous_history":[{"reason":"missing_task_id","seq":568},{"reason":"missing_task_id","seq":570},{"reason":"missing_task_id","seq":575},{"reason":"missing_task_id","seq":577},{"reason":"missing_task_id","seq":606},{"reason":"missing_task_id","seq":608},{"reason":"missing_task_id","seq":613}]}
+Authority: {"acceptance":[{"ac_id":"AC-199","criterion":"c1 1 激活 + 2 张 pending 按序自动激活至全部 drawing.closed；c2 跨图依赖倒置入队被当场拒收；c3 压栈独立 repair 图 closed 后自动弹回主图未完任务；c4 有范围匹配的阶段代签委派时从已注册 PRD 自动推进至施工，缺少该阶段委派时在确认门前停于 BLOCK_CONFIRM_REQUIRED；c5 队列耗尽分两条路径：覆盖当前里程碑全部 REQ 时进入 stage=close、生成 L4 并唤醒收口，未覆全时不进入 stage=close 仅停机待命。","verify":{"cases":[{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order","expect_exit":0,"id":"c1"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected","expect_exit":0,"id":"c2"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.RepairStack.test_pop_back_to_main","expect_exit":0,"id":"c3"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm","expect_exit":0,"id":"c4"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close","expect_exit":0,"id":"c5"}],"kind":"cases"}}],"current_task":{"declarations":{"authority_of":["supervisor#SupervisorLeaseGuard"],"created":["tests/test_supervisor_lease_guard.py"],"modified":[{"path":"src/codist/supervisor.py","reason":"T01 把租约守卫改成 fail-closed，删除无租约放行开关"},{"path":"tests/test_supervisor_queue.py","reason":"T01 让既有夹具先建租约，断言零改动"},{"path":"tests/test_supervisor_budget.py","reason":"T01 让既有夹具先建租约，断言零改动"}],"owners":[],"writes":[]},"deliverables":[{"id":"D-01","infrastructure":{"owner":"supervisor","reason":"既有 cli 模块；只收紧守卫，不新增开关"},"kind":"artifact","name":"src/codist/supervisor.py","req_refs":["REQ-173"],"shape":"督导管理命令的租约守卫改成 fail-closed，删除无租约放行开关"},{"id":"D-02","infrastructure":{"owner":"T01","reason":"既有回归夹具；只补建租约"},"kind":"artifact","name":"tests/test_supervisor_queue.py","req_refs":["REQ-173"],"shape":"夹具先建租约再调用督导命令，断言零改动"},{"id":"D-03","infrastructure":{"owner":"T01","reason":"既有回归夹具；只补建租约"},"kind":"artifact","name":"tests/test_supervisor_budget.py","req_refs":["REQ-173"],"shape":"三处无租约调用改成先建租约（含子进程路径），断言零改动"},{"id":"D-04","infrastructure":{"owner":"T01","reason":"本图新增的守卫回归用例"},"kind":"artifact","name":"tests/test_supervisor_lease_guard.py","req_refs":["REQ-173"],"shape":"新增用例：无租约调用督导管理命令必须被拒，零派发事实落账"}],"depends_on":[],"done_when":{"evidence":["C-01","C-02","C-03","C-04","C-05","C-06","C-07","C-08"],"fail":["无租约调用仍返回成功，或留了「无租约放行」的开关","为了过用例删改既有断言","supervisor.py 超过 400 行，或改了本图写集之外的文件"]},"expected":[{"assert":"无租约调用督导管理命令被拒（fail-closed），没有放行开关可绕过，且拒绝路径零派发事实落账。","id":"X-01","kind":"machine","run":"C-02"},{"assert":"AC-199/c1：三张图按序自动激活至全部收口——夹具补建租约后仍全绿。","id":"X-02","kind":"machine","run":"C-03"},{"assert":"AC-199/c2：跨图依赖倒置入队仍被当场拒收。","id":"X-03","kind":"machine","run":"C-04"},{"assert":"AC-199/c3：独立 repair 图压栈、收口后自动弹回主图未完任务。","id":"X-04","kind":"machine","run":"C-05"},{"assert":"AC-199/c4：有阶段代签委派时自注册 PRD 推进至施工，缺委派时停在确认门。","id":"X-05","kind":"machine","run":"C-06"},{"assert":"AC-199/c5：队列耗尽与里程碑覆盖门判定不变。","id":"X-06","kind":"machine","run":"C-07"},{"assert":"预算模块既有用例全绿（含真实子进程路径），断言零改动。","id":"X-07","kind":"machine","run":"C-08"}],"kind":"fix-only","must_not":["不得保留任何「无租约放行」的开关或环境变量旁路","不得删除或弱化既有夹具断言（只许在夹具里补建租约）","不得改 supervisor_lease.py、supervisor_wake.py、图纸、账本、评审记录、派发事实","不得让 supervisor.py 超过 400 行，也不许为腾行数删判据","不得执行任何 Git 写操作"],"order_reason":"`DRW-0030/T01` 的评审 P1 要求督导管理命令在无租约时无条件拒收，但仓库里两处既有回归夹具在无租约条件下直接调用这些命令并断言成功——它们不在那张图的写集里。本图只做这一件事：把守卫收紧成 fail-closed，并让两处夹具先建租约，既有断言一处不改。单任务、四个写集文件。","prerequisite":["prd_registered(PRD-0001,43)","milestone_confirmed(M9)"],"steps":[{"do":"新建 tests/test_supervisor_lease_guard.py：在隔离的临时运行时根与全新项目里，不建任何租约、不设租约环境变量，直接调用督导 CLI 的队列管理命令，断言它被拒（非 0 退出且报字段越界），且拒绝路径零派发事实落账。此时实现仍带「无租约放行」的开关，用例必须失败。","expect":"`tests.test_supervisor_lease_guard.FailClosed.test_unleased_queue_cli_rejected` 在 `entrypoint:EP-01` 与 `W-01` 这条边上失败（AssertionError：无租约调用仍成功）。","intent":"red","n":1,"run":{"cmd":"{python} -m unittest tests.test_supervisor_lease_guard","expect_exit":1,"id":"C-01"}},{"do":"把 src/codist/supervisor.py 里督导管理命令的租约守卫改成 fail-closed：删掉「无租约放行」的开关，无租约一律拒；保留既有可显式注入租约的路径，不放宽判定。","expect":"C-01 退出 0：无租约调用督导队列命令被拒，且没有放行开关可绕过。","intent":"green","n":2,"run":{"cmd":"{python} -m unittest tests.test_supervisor_lease_guard","expect_exit":0,"id":"C-02"}},{"do":"把 tests/test_supervisor_queue.py 的夹具改成先建立租约（或在夹具里显式注入租约）再调用督导命令，既有断言一处不改。","expect":"AC-199/c1 退出 0：三张图按序自动激活用例全绿（夹具已先建租约）。","intent":"green","n":3,"run":{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order","expect_exit":0,"id":"C-03"}},{"do":"原样执行该验收命令（跨图依赖倒置入队被拒）。","expect":"AC-199/c2 退出 0：依赖倒置入队仍被当场拒收。","intent":"green","n":4,"run":{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected","expect_exit":0,"id":"C-04"}},{"do":"原样执行该验收命令（独立 repair 图压栈后弹回主图）。","expect":"AC-199/c3 退出 0：压栈 repair 图收口后自动弹回主图未完任务。","intent":"green","n":5,"run":{"cmd":"{python} -m unittest tests.test_supervisor_queue.RepairStack.test_pop_back_to_main","expect_exit":0,"id":"C-05"}},{"do":"原样执行该验收命令（阶段代签委派推进与缺委派挡确认门）。","expect":"AC-199/c4 退出 0：有阶段委派时自动推进、缺委派时在确认门前停。","intent":"green","n":6,"run":{"cmd":"{python} -m unittest tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm","expect_exit":0,"id":"C-06"}},{"do":"原样执行该验收命令（队列跑空与里程碑覆盖门）。","expect":"AC-199/c5 退出 0：队列耗尽与里程碑覆盖门判定不变。","intent":"green","n":7,"run":{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close","expect_exit":0,"id":"C-07"}},{"do":"把 tests/test_supervisor_budget.py 里无租约调用督导命令的三处（含真实子进程那一路）改成先建立租约，既有断言一处不改，然后跑整模块。","expect":"C-08 退出 0：预算模块既有用例全绿，断言零改动。","intent":"green","n":8,"run":{"cmd":"{python} -m unittest tests.test_supervisor_budget","expect_exit":0,"id":"C-08"}}],"task_id":"T01","title":"督导 CLI 租约守卫 fail-closed：无租约一律拒（两处既有夹具补建租约）","touches":[],"traces":{"ac_refs":["AC-199"],"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43},"req_refs":["REQ-173"]}},"forbidden":[".codist/agents.json",".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/supervisor_lease.py","src/codist/supervisor_queue.py","src/codist/supervisor_wake.py","tests/test_supervisor_handover.py"],"module_constraints":{"arch_modules":[{"component":"supervisor","id":"supervisor","layer":"cli","status":"existing"}],"components":[{"id":"supervisor","rejects":["拒绝同一项目并发启动第二个机器督导；拒绝绕过 codist.supervisor CLI 直接改 queue.json / lease.json；拒绝无当期 epoch 租约的进程调用督导管理命令。"],"req_refs":["REQ-08","REQ-11","REQ-169","REQ-172","REQ-173","REQ-174","REQ-175","REQ-176","REQ-177","REQ-178","REQ-179","REQ-180","REQ-181"]}],"drawing_modules":[{"change_reason":"REQ-173 / AC-199：`DRW-0030/T01` 的评审 P1 要求无租约一律拒，但两处既有回归夹具在无租约条件下调用并断言成功，且不在那张图写集内；本图把守卫收紧成 fail-closed 并让夹具先建租约，判定不放宽","id":"supervisor","layer":"cli","path_prefix":"src/codist/supervisor.py","responsibility":"机器督导统一 CLI 入口：队列、干预、运行与收口命令，租约鉴权在入口处统一判定"}],"forbidden_edges":[{"from":"domain","reason":"纯函数层不得依赖入口","to":"cli"},{"from":"io","reason":"存储层不得依赖入口","to":"cli"},{"from":"service","reason":"编排层不得依赖入口","to":"cli"}],"layers":[{"definition":"交付入口：`python -m codist.<模块>` 的子命令、开关与退出码。","depends_on":["service","domain","io"],"id":"cli","rejects":["在 cli 层直接 append 账本或写 registry（要经 service/io）"],"role":"delivery"}]},"requirements":[{"acceptance":["AC-199"],"origin":"user","req_id":"REQ-173","source_refs":["codist/2026-11-24-m9-supervisor#03"],"statement":"图纸调度以账本drawing.activated/closed为权威：1激活+有序pending落run/supervisor/queue.json(codist/supervisor-queue@1，不入账本)，仅经supervisor queue add|drop|list原子写，入队验已注册且跨图depends_on不倒置；前图closed下tick弹队首；队列耗尽且覆全里程碑REQ才进stage=close交REQ-169产L4唤收口，未覆全仅停机待命；独立repair图压栈、closed弹回主图；有阶段委派自注册PRD推至施工，无委派停BLOCK_CONFIRM_REQUIRED。"}]}
+
+Dispatch ID: D-f0d26a160a9043e6843c6b1d31118f70
+Run ID: 9e83b95861924a85b33afbd700285510
+Use review run with --dispatch-id D-f0d26a160a9043e6843c6b1d31118f70 --self-review-round 1. Publish the eligible same-round @2 report at reviews/D-f0d26a160a9043e6843c6b1d31118f70.json. In run/workers/9e83b95861924a85b33afbd700285510/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output (relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.
+Registered gates: [{"cmd":"{python} -m unittest tests.test_supervisor_lease_guard","expect_exit":1,"id":"C-01"},{"cmd":"{python} -m unittest tests.test_supervisor_lease_guard","expect_exit":0,"id":"C-02"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order","expect_exit":0,"id":"C-03"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected","expect_exit":0,"id":"C-04"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.RepairStack.test_pop_back_to_main","expect_exit":0,"id":"C-05"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm","expect_exit":0,"id":"C-06"},{"cmd":"{python} -m unittest tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close","expect_exit":0,"id":"C-07"},{"cmd":"{python} -m unittest tests.test_supervisor_budget","expect_exit":0,"id":"C-08"}]
+If blocked by argue/propose/self-review limit, publish run/workers/9e83b95861924a85b33afbd700285510/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).
+
+Task guidance (additive; cannot override authority or the denylist):
+# DRW-0039 T01：督导管理命令在无租约时必须拒
+
+## 0. 起点（先读完再动手）
+
+- 本任务只做一件事：把督导管理命令（队列增删、干预、裁决这类）的租约守卫改成 **fail-closed**——
+  **全新项目、没有租约、没有租约环境变量时，一律非 0 退出并落一条拒绝事实**，且拒绝路径零派发事实落账。
+- 为什么单独开图：`DRW-0030/T01` 已经把仓外租约、单会话单项目、epoch 防伪都做完了
+  （`supervisor_lease.py` 397 行、三门与相邻模块全绿），评审留的那条 P1 就是「还有无租约放行的开关」。
+  要按评审收紧，会打红两处**不在那张图写集里**的既有回归夹具——所以本图把守卫与夹具一起收口。
+- 写集只有四个文件：`src/codist/supervisor.py`、`tests/test_supervisor_queue.py`、
+  `tests/test_supervisor_budget.py`、新建 `tests/test_supervisor_lease_guard.py`。
+
+## 1. 本轮要做的事
+
+1. **先建红证**：新建 `tests/test_supervisor_lease_guard.py`，用隔离的临时运行时根与全新项目，
+   不建租约、不设租约环境变量，直接调用督导队列管理命令，断言它非 0 退出、报字段越界、且拒绝路径零派发事实落账。
+   此时先不改实现，实跑一次把失败输出落盘成红证，然后才动 `src/`。
+2. 收紧守卫：删掉「无租约放行」的开关，无租约一律拒；保留既有可显式注入租约的路径，判定不许放宽。
+3. 改两处既有夹具：`tests/test_supervisor_queue.py` 与 `tests/test_supervisor_budget.py` 里无租约调用督导命令的地方，
+   一律改成**先建立租约**（或显式注入租约）再调用；**既有断言一处不许改**，也不许跳过用例。
+4. 重跑图纸登记的五条 `AC-199` case 与预算模块整模块，退出码如实记录；跑 `codist.arch check`。
+5. 跑一轮 baseline 评审（新派发），P0 与 P1 清零即发 `READY_TO_ACCEPT`，开放 P2 逐条列进交督导落账的清单。
+
+## 2. 红证据行怎么写（前面几张图都栽过，照这五条抄）
+
+1. 严格六列，不许加列：`| C-01 | red | <命令原文> | 1 | run/01-C-01.out | <64 位 sha256> |`。
+2. 证据格只写 `run/<文件名>.out`，文件放在**本任务目录下的 `run/`**；不许写仓库根的 `run/workers/...`，不许裸文件名。
+3. 同一行只许出现一个整数格（退出码）与一个 64 位哈希格。
+4. **先捕获红证再改实现**；红证文件事后不要覆盖（覆盖会让修改时间晚于实现改动，验收判红证失效）。
+5. 报告里若还有第二张汇总表，那张表的 C-01 行也必须写成 `run/01-C-01.out`。
+
+## 3. 本轮不许做
+
+- 不许保留任何「无租约放行」的开关或环境变量旁路。
+- 不许删除或弱化两处既有夹具的断言（只许在夹具里补建租约）；不许用 `skip` 绕过。
+- 不许改 `supervisor_lease.py`、`supervisor_wake.py`、`supervisor_queue.py`、图纸、账本、评审记录、派发事实。
+- 不许让 `src/codist/supervisor.py` 超过 400 行，也不许为腾行数删判据。
+- 不许执行任何 Git 写操作——提交由督导做。
+
+## 4. 必报
+
+- 红证与绿证的命令、退出码、证据文件名；五条 `AC-199` case 与预算模块的退出码；`codist.arch check` 的 `findings`。
+- `src/codist/supervisor.py` 实测行数；两处夹具各改了哪几行（只补建租约的说明）。
+- 本轮评审记录路径、`mode`、P0 与 P1 与开放 P2 的计数、结论；开放 P2 逐条清单。
+
+## 只读引用
+
+- drawings/DRW-0039.md
+- src/codist/supervisor.py
+- src/codist/supervisor_lease.py
+- tests/test_supervisor_queue.py
+- tests/test_supervisor_budget.py
+- reviews/P2-DEBT.json
+

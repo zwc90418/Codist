@@ -1,0 +1,11 @@
+ANNOTATION DRW-0019/T02 全量证据由命令追加；out= 与 sha256 对应当前 run/ 文件。
+01 tests exit=0 out=run/01-tests.out sha256=bdf9c624462e7469249f8b987205ca80535886372ac53acf5db52d5ffc2a67d7 cmd=py -m unittest tests.test_review_channel -v
+02 red-probe exit=1 out=run/02-red-probe.out sha256=e7d3924e109ed0740e037401c35fc4f1b11e9bf16393068942cfbef8a94a49e7 cmd=py -m unittest tests.review_channel.probe.Probe.test_c1_group_bounds
+03 red-reuse exit=1 out=run/03-red-reuse.out sha256=c61487ec02b9fa789ab08481e720b29776f9123d4f384a613a99b6333fc53762 cmd=py -m unittest tests.review_channel.reuse.Probe.test_c1_reuse_digest
+04 red-backoff exit=1 out=run/04-red-backoff.out sha256=0887a5989b40b40fd61ad0f41914ef07798f92ec0abcb3d529194883aaeb8cf5 cmd=py -m unittest tests.review_channel.backoff.Probe.test_c1_retry_after
+05 review-run exit=0 out=run/05-review-run.out sha256=bf250a148e02493337c26c4b99c73065cfce99240f12f1cc24988369aa55c32d cmd=py -m codist.review run --type drawing --artifact tests/fixtures/review-channel/drawing.md --root tests/fixtures/review-channel/ok
+06 run-neg exit=2 out=run/06-run-neg.out sha256=199e2df16b832d269ab127aa32d3a0c313842ae05ee9e572601ace67fc6840af cmd=py -m codist.review run --type drawing --artifact tests/fixtures/review-channel/drawing.md --root tests/fixtures/review-channel/six-groups
+07 run-type exit=2 out=run/07-run-type.out sha256=b7ca584507873afc9ad867925cb4dd168bd57d91138465aeee4e0efccb01f1c4 cmd=py -m codist.review run --type drawing --artifact tests/fixtures/review-channel/drawing.md --root tests/fixtures/review-channel/config-type
+08 tick-due exit=0 out=run/08-tick.ok.out sha256=a78ce5c83d29d24005166691810730cdb8a06f08afc4cf0696c4f43a5fb75e01 cmd=py -m codist.review tick --root tests/fixtures/review-channel/retry-due
+09 tick-neg exit=2 out=run/09-tick-neg.out sha256=e2975812e01aed3b13bbadeaef1eb1d22cc012d49ebad5e683829d8bb2b57cbb cmd=py -m codist.review tick --root tests/fixtures/review-channel/retry-missing
+10 unittest-all exit=0 out=run/10-unittest-all.out sha256=591e713f016694e52a7bf790d5672cbdab3fb60663a3cfc4daf34d5e5ee76e19 cmd=py -m unittest discover -s tests -t .

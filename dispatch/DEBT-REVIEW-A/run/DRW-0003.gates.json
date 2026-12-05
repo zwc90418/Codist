@@ -1,0 +1,397 @@
+{
+  "schema": "codist/review-gates@1",
+  "table": {
+    "state": "items",
+    "present": true,
+    "count": 4
+  },
+  "gate_table": {
+    "p0": {
+      "label": "P0",
+      "effects": {
+        "registration": true,
+        "dispatch": true,
+        "closure": true
+      },
+      "statement": "P0：阻塞继续派工；不修完不得进入下一步"
+    },
+    "p1": {
+      "label": "P1",
+      "effects": {
+        "registration": true,
+        "dispatch": true,
+        "closure": true
+      },
+      "statement": "P1：阻塞继续派工；不修完不得进入下一步"
+    },
+    "p2": {
+      "label": "P2",
+      "effects": {
+        "registration": false,
+        "dispatch": false,
+        "closure": true
+      },
+      "statement": "P2：不阻塞继续派工，记收口债；收口必须清零"
+    },
+    "p3": {
+      "label": "P3",
+      "effects": {
+        "registration": false,
+        "dispatch": false,
+        "closure": false
+      },
+      "statement": "P3：不阻塞任何门；改了更好，不改也对；要挂账必须转成有 owner 与到期条件的欠账记录，否则收口拒绝"
+    }
+  },
+  "registration": {
+    "gate": "registration",
+    "verdict": "fail",
+    "findings": [
+      {
+        "code": "E_REVIEW_RECORD_STALE",
+        "severity": "block",
+        "path": "/input/pins/1",
+        "message": "pin 钉的是 ARCH-0001 rev18，当前注册版本是 rev17：上游已升版，结论作废（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 PRD-0001 rev17（fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_MISSING",
+        "severity": "block",
+        "path": "/input/pins",
+        "message": "上游 pin 缺失或被改：已注册制品声明的 ARCH-0001 rev3（42e3bd4fedbabed54f88930ecc1fb9856e445ee4866349c7a27f9e3fa9d3eeab）不在报告的 pins 里；删 pin 不能绕过上游 stale（AC-154/c2）"
+      },
+      {
+        "code": "E_FIELD_OUT_OF_RANGE",
+        "severity": "block",
+        "path": "/conclusion",
+        "message": "conclusion='fail' 不能注册：fail 只能登记为债"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/findings",
+        "message": "有未清 P0/P1（F-01、F-02、F-03、F-04）：注册门拒绝；P0/P1 未清不得注册，只能登记为债"
+      }
+    ],
+    "blocking": [
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:426",
+        "message": "W-07 引用不存在的 tests.test_closure_event，预期成功会假红。",
+        "id": "F-01",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      },
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:890",
+        "message": "T03 以码表测试证明收口拒绝输出有码及 fix，实际未覆盖该行为，会假绿。",
+        "id": "F-02",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      },
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:1372",
+        "message": "T07 全量回归判据只运行一个测试模块，无法证明 1000+ 用例全绿。",
+        "id": "F-03",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      },
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:1326",
+        "message": "T07 缺少本仓账本前后比较；合法误追加仍能通过链校验。",
+        "id": "F-04",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      }
+    ],
+    "debt": [
+      {
+        "id": "F-01",
+        "severity": "p1",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "W-07 引用不存在的 tests.test_closure_event，预期成功会假红。"
+      },
+      {
+        "id": "F-02",
+        "severity": "p1",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "T03 以码表测试证明收口拒绝输出有码及 fix，实际未覆盖该行为，会假绿。"
+      },
+      {
+        "id": "F-03",
+        "severity": "p1",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "T07 全量回归判据只运行一个测试模块，无法证明 1000+ 用例全绿。"
+      },
+      {
+        "id": "F-04",
+        "severity": "p1",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "T07 缺少本仓账本前后比较；合法误追加仍能通过链校验。"
+      },
+      {
+        "id": "F-05",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "页首仍声称另收 REQ-73/AC-92，与正文修订说明及机器 scope 不一致。"
+      },
+      {
+        "id": "F-06",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "T01 禁止事件类型字面量的表述过宽，与自身事件契约矛盾。"
+      },
+      {
+        "id": "F-07",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "W-05 用参数错误负例验证业务缺口拒绝，场景及退出码与描述不对应。"
+      },
+      {
+        "id": "F-08",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+        "summary": "closure、drawing、checklist、prd_revision 的 layer 与当前 ARCH 登记不同。"
+      },
+      {
+        "id": "RUN9-P2-04",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "dispatch/RUN9/codex-r1.md",
+        "summary": "工具缺陷：raw 工作稿路径被定位成「下一版」，没有核对其机器块 revision（RUN9 复审第 4 项，作者不可修，工具侧修）"
+      },
+      {
+        "id": "RUN9-P2-05",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "skills/codist-flow/SKILL.md",
+        "summary": "教学缺陷：M6 教学遗漏四问题面、专属字段与 N4 边界（RUN9 复审第 5 项）"
+      },
+      {
+        "id": "RUN9-P2-06",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "skills/codist-flow/SKILL.md",
+        "summary": "教学缺陷：@7 冷启动教学遗漏八问形状与步骤命令解析范围（RUN9 复审第 6 项）"
+      },
+      {
+        "id": "RUN9-P2-07",
+        "severity": "p2",
+        "status": "open",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "skills/codist-flow/SKILL.md",
+        "summary": "教学缺陷：records=ok 的教学边界过宽，并错写 RUN9 行为（RUN9 复审第 7 项）"
+      }
+    ],
+    "table": {
+      "state": "items",
+      "present": true,
+      "count": 4
+    }
+  },
+  "dispatch": {
+    "gate": "dispatch",
+    "verdict": "fail",
+    "findings": [
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/findings",
+        "message": "有未清 P0/P1（F-01、F-02、F-03、F-04）：派工门拒绝；P2 才不挡派工"
+      }
+    ],
+    "blocking": [
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:426",
+        "message": "W-07 引用不存在的 tests.test_closure_event，预期成功会假红。",
+        "id": "F-01",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      },
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:890",
+        "message": "T03 以码表测试证明收口拒绝输出有码及 fix，实际未覆盖该行为，会假绿。",
+        "id": "F-02",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      },
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:1372",
+        "message": "T07 全量回归判据只运行一个测试模块，无法证明 1000+ 用例全绿。",
+        "id": "F-03",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      },
+      {
+        "severity": "p1",
+        "status": "open",
+        "code": "REVIEW-FINDING",
+        "path": "drawings/DRW-0003.md:1326",
+        "message": "T07 缺少本仓账本前后比较；合法误追加仍能通过链校验。",
+        "id": "F-04",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": ""
+      }
+    ],
+    "debt": [],
+    "table": {
+      "state": "items",
+      "present": true,
+      "count": 4
+    }
+  },
+  "closure": {
+    "gate": "closure",
+    "verdict": "fail",
+    "findings": [
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/items/0",
+        "message": "RUN9-P2-04（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/items/1",
+        "message": "RUN9-P2-05（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/items/2",
+        "message": "RUN9-P2-06（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销"
+      },
+      {
+        "code": "E_MILESTONE_NOT_READY",
+        "severity": "block",
+        "path": "/items/3",
+        "message": "RUN9-P2-07（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销"
+      }
+    ],
+    "blocking": [
+      {
+        "severity": "p2",
+        "status": "open",
+        "code": "",
+        "path": "",
+        "message": "工具缺陷：raw 工作稿路径被定位成「下一版」，没有核对其机器块 revision（RUN9 复审第 4 项，作者不可修，工具侧修）",
+        "id": "RUN9-P2-04",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "dispatch/RUN9/codex-r1.md"
+      },
+      {
+        "severity": "p2",
+        "status": "open",
+        "code": "",
+        "path": "",
+        "message": "教学缺陷：M6 教学遗漏四问题面、专属字段与 N4 边界（RUN9 复审第 5 项）",
+        "id": "RUN9-P2-05",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "skills/codist-flow/SKILL.md"
+      },
+      {
+        "severity": "p2",
+        "status": "open",
+        "code": "",
+        "path": "",
+        "message": "教学缺陷：@7 冷启动教学遗漏八问形状与步骤命令解析范围（RUN9 复审第 6 项）",
+        "id": "RUN9-P2-06",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "skills/codist-flow/SKILL.md"
+      },
+      {
+        "severity": "p2",
+        "status": "open",
+        "code": "",
+        "path": "",
+        "message": "教学缺陷：records=ok 的教学边界过宽，并错写 RUN9 行为（RUN9 复审第 7 项）",
+        "id": "RUN9-P2-07",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "artifact": "skills/codist-flow/SKILL.md"
+      }
+    ],
+    "debt": [],
+    "table": {
+      "state": "items",
+      "present": true,
+      "count": 4
+    }
+  },
+  "binding": {
+    "ok": true,
+    "code": "",
+    "message": "",
+    "input": null,
+    "degraded": [],
+    "debt": []
+  }
+}

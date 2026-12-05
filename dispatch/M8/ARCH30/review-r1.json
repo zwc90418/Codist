@@ -1,0 +1,48 @@
+{
+  "conclusion": "fail",
+  "brief": "工作基线与 rev30 快照逐字节相同，标记和 grant.recorded#390 匹配。但实际放宽 9 个文件、转正 9 个模块；例外均无机器到期值，两张图的消费切片均已改变，不能按“只改基线”注册。",
+  "findings": [
+    {
+      "code": "R1_NO_DUE",
+      "path": "arch/ratchet-baselines/ARCH-0001.rev30.json：本次变更的 9 行各自的 due；src/codist/arch_review.py:294",
+      "severity": "P1",
+      "message": "问题 1：9 行均有 owner=supervisor，但均无 due。approval.at 是签发时间；grant.recorded#390 的 expires_at 限制本次授权可在何时用于注册，不是注册后额度的到期日。例外不满足 R1。只读 arch check 确实运行，未见 R14 门禁被停用；它没有拒绝，是因为 due 缺失时跳过到期检查。",
+      "fix": "为保留的每项例外在行级写入 M8@YYYY-MM-DD，日期由 supervisor 明确批准，不填在 approval 内。重新冻结快照、更新标记，并取得绑定新摘要和额度差异的 grant.recorded。"
+    },
+    {
+      "code": "R1_SILENT_401",
+      "path": "arch/ratchet.json:26、120、150、318；src/codist/arch_ratchet.py:225；src/codist/arch_review.py:310",
+      "severity": "P1",
+      "message": "问题 2：不是 3 个，而是 4 个。channel_adapter、drawing_relations、impact_points、worker 实测分别为 400、397、400、400 行，却都登记 lines=401。任一文件首次达到 401 行时，因已列入基线不报 E_ARCH_RATCHET_NEW，因未超过 401 也不报 W_ARCH_RATCHET_APPROVED。首次越过 400 的事实被静默放行。",
+      "fix": "用现有门禁即可修：删除这 4 个预占条目，保持 400 行硬限，施工通过拆分或净减行完成。确需允许首次越线时，另设带 owner、due、上限的显式例外，让第 401 行就告警；不要把 401 写成实测基线。"
+    },
+    {
+      "code": "CAP_BASIS",
+      "path": "dispatch/M8/tools/arch30_build.py:29；ledger/current.jsonl 的 grant.recorded#390.payload.reason.changes；src/codist/arch_review.py:311",
+      "severity": "P2",
+      "message": "问题 3：授权能证明数值获批，不能证明数值为何足够且必要。相对 rev25，5 个旧额度为 drawing 1473→1620、review 2052→2400、review_channel 1373→1450、review_model 617→700、review_schema 976→1050；4 个新增额度依次为 channel_adapter 520、drawing_relations 460、impact_points 470、worker 520。构建表给常数，修订说明给施工任务，但未给逐文件预算。仅当 lines < 实测 ≤ approval.lines 才留下 W_ARCH_RATCHET_APPROVED；超过审批上限则报 E_ARCH_RATCHET_GROWTH。",
+      "fix": "逐文件关联任务或修复单，列出实测行数、预计净增量及其依据，再据此审批最小上限。把旧基线和现状分列：review_channel 实测 1371，不是 1373；review_model 实测 616，不是 617。"
+    },
+    {
+      "code": "PIN_SCOPE_CHANGED",
+      "path": "arch/ARCH-0001.md:901、2037、3026、3053；src/codist/drawing_arch_pin.py:119、201、324、360、396",
+      "severity": "P1",
+      "message": "问题 4：机器块改了 revision、confirmation 和 9 个模块的 status。排除 confirmation 后，arch_hash 仍从 c889055e… 变为 ad94bc3d…。两图的 pin 都匹配 rev29 注册事件；实际切片判定却均为 slice_changed：DRW-0023 rev10 命中 8 个转正模块，DRW-0024 rev1 命中 code_bundle。也不能反推“两图必报 E_ARCH_STALE”：原样已注册的两版分别在 seq363、381，早于将来的 rev30 注册事件，受生效点豁免；改版后不继承该豁免。当前正文为 rev30 而账本最新为 rev29，直接核图会先报 E_ARCH_PIN_HASH。",
+      "fix": "按“基线变更＋模块转正”重新提交评审，修正文档第 3054 行的必然 stale 断言。保留历史图纸 pin；对后续图纸修订按实际订阅和影响记录判定，需对齐时再重钉。"
+    },
+    {
+      "code": "M8_CLOSE_SKIPS_DEBT",
+      "path": "arch/ARCH-0001.md:3057；src/codist/closure.py:878；docs/MILESTONES.draft.md:407",
+      "severity": "P1",
+      "message": "问题 5：文档承诺 rev31 收紧，现有收口代码也能挡住锚定 M8 的未清例外，但它直接跳过没有 due 的行。因此这 9 项本身不会阻止 M8 带着放宽额度收口；进入 M9 也不会自动撤销额度。",
+      "fix": "把清债作为 M8 收口条件，而不是等 M9 自动处理。收口前删除临时 approval，实测 ≤400 的移出基线，仍超限的按实测收紧并逐项核准剩余债务；冻结、授权并注册替代基线后，再验 M8 收口。"
+    },
+    {
+      "code": "REGISTER_UNMAPPED",
+      "path": "arch/ARCH-0001.md:2016 的 modules[id=review_lenses].status；src/codist/arch_model.py:93",
+      "severity": "P1",
+      "message": "额外注册阻断：只读 arch check 已实际报 W_ARCH_PLANNED_MATERIALIZED：src/codist/review_lenses.py 已落盘，但候选仍标 planned。施工检查允许告警通过，注册判据则报 E_ARCH_MODULE_UNMAPPED。即使修好棘轮，这份候选在当前工作树仍不能注册。",
+      "fix": "核实 review_lenses 的交付状态；若保留已落盘模块，将其映射为 existing，并对更新后的机器块重新计算哈希、核对消费切片、提交评审。"
+    }
+  ]
+}

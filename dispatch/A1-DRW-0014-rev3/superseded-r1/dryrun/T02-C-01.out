@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_arch_selection
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.014s
+
+OK
+[exit 0]

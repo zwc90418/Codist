@@ -1,0 +1,96 @@
+{
+  "conclusion": "changes-required",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 1093,
+      "message": "`review check` does not verify the persisted lens answer or either delta hash.",
+      "evidence": "Start with the delta report produced by AC-18/c4. Change only `rubric.lenses.delta_diff_sha256` to 64 zeroes, or remove `biz` from `rubric.lenses.answer.lenses`. `check` calls only `review_schema.validate_report`; its rubric validator does not inspect `lenses`. Neither mutation produces a rejection, although ruling 6 requires `E_REVIEW_RECORD_STALE` for a mismatched binding. The test compares hashes before tampering and checks only the intact report."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 123,
+      "message": "A caller-supplied JSON fragment can stand in for the previous review and erase its unresolved findings.",
+      "evidence": "For round two, supply `--prior-review` with JSON containing only `type: code`, the matching artifact ID/path, `rubric.lenses` with the previous round and dispatch, and `findings: []`. `_prior_findings` accepts it without even requiring a report schema or the previous answer. Hashing those supplied bytes identifies the fragment, not the genuine round-one report. A real open P1 can therefore disappear without a recheck."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 206,
+      "message": "Reusing an old finding ID bypasses the delta restriction on new blockers on unchanged lines.",
+      "evidence": "Take a pending P3 and return its ID, lens, path and code with a different issue on another unchanged line of the same file, severity P1, and `recheck: \"checked\"`. The existing-ID branch accepts it without checking the changed line or escalation; the added-line check at line 211 runs only for new IDs. This both loses the original issue and admits the new blocker."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 102,
+      "message": "The request counted as the preceding round need not belong to the dispatch named in the delta.",
+      "evidence": "With one `review.requested` for the task under dispatch B, supply dispatch A and a round-one report naming A. `round_context` counts B to derive round two, then replaces the ledger dispatch with the caller's A. `_prior_findings` compares A with A and accepts, despite there being no preceding request for A. The wrong-dispatch test changes only the argument, not the ledger dispatch."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 921,
+      "message": "The round limit is checked against a different number from the round actually sent for review.",
+      "evidence": "With a configured limit of three and three matching requests, pass `--self-review-round 1` and a matching round-three prior. Lines 794–797 approve the supplied 1; line 921 derives 4, and nothing compares 4 to the limit before `execute`. The happy-path delta fixture already sends `--self-review-round 1` while asserting that the resulting report is round two."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 141,
+      "message": "AC-18/c1 accepts a known tautology as verified when the answer omits its self-declared defect.",
+      "evidence": "In `tests/test_review_lenses.py:115`, the `honest` tautology row already has evidence `assert True` and inherits the verified row's call, expected and observed fields. Change only `assertion` to `verified`, without adding `defect`. Expected equals observed and `assert True` is not a location-only string, so `_biz` accepts it. The negative test at line 119 adds `defect` itself; it tests that marker rather than the contradictory evidence."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_channel.py",
+      "line": 1220,
+      "message": "For DSH, setting `read_only=True` does not make the launched review session read-only.",
+      "evidence": "The unchanged native adapter's DSH branch at `src/codist/channel_adapter.py:233` launches `dispatch_session.py new` without a read-only setting; the bridge creates a standard session. If the answer is absent, the caller rejects it, but that happens after the session has already been dispatched. Rejecting a missing file does not protect the workspace from that session. The fake's assertion on `request.read_only` cannot detect this."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_channel.py",
+      "line": 1214,
+      "message": "The channel that receives the diff can differ from the one the report says was probed and selected.",
+      "evidence": "`review_channel.probe` reads `reviewers.json`, but `review.py:926` independently resolves the execution groups. If a project/global review override exists, those groups lack `legacy_probe`, so this line selects index 0 regardless of `actual_group_index` or group identity. A legacy probe selecting B and an override beginning with A results in A receiving the code while the recorded probe names B."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 133,
+      "message": "Baseline business coverage is not checked against the task's applicable REQs and ACs.",
+      "evidence": "For a task tracing two ACs, submit one `not-applicable` row naming an unrelated `REQ-9999` and `AC-9999`, with nonempty evidence and reason. `_biz` checks only that the list is nonempty and the IDs match a pattern. No authoritative trace set reaches this check, so both applicable ACs can be omitted from an accepted answer."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 175,
+      "message": "An architecture escalation can pass on an `observed` label without evidence of the claimed violation.",
+      "evidence": "`tests/test_review_lenses.py:127` creates a hypothetical R1/P1 whose evidence is only `value = 1 on line 1`. Lines 129–130 change only `basis` to `observed` and expect acceptance. No observation about R1 or reproduction of the alleged problem was added, so the test demonstrates the evidence bypass rather than ruling it out."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review.py",
+      "line": 925,
+      "message": "The diff bytes used for the prompt and delta line checks are not bound to the hash recorded for them.",
+      "evidence": "The bundle is verified before probing, but line 925 reopens the diff and uses those bytes with the earlier `bundle.diff_hash`. If the diff changes during probing and is restored before the final bundle check at line 852, both bundle checks pass while the reviewer and `_added_lines` used different bytes. Comparing the hash of the bytes actually consumed would close this gap."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_model.py",
+      "line": 567,
+      "message": "The public axis checker rejects valid code deltas produced by the new axis calculator.",
+      "evidence": "`axes(..., prior_report={report_sha256, round: 2})` returns delta, but `check_axes` has no prior-binding argument and calls `axes` without one. Checking the resulting declaration therefore recomputes baseline and returns `E_FIELD_OUT_OF_RANGE` for `/mode`. The CLI happy-path `check` does not call this function."
+    },
+    {
+      "severity": "P3",
+      "path": "src/codist/review_channel.py",
+      "line": 1219,
+      "message": "The required fake file handoff is viable; the unchanged native Codex invocation is not an equivalent success path.",
+      "evidence": "`tests/review_fakes.py:36` writes the exact requested file from the adapter process. Native Codex instead gets `--sandbox read-only` and `--output-last-message <spool>/output.json` (`src/codist/channel_adapter.py:228` and `:336`); its host-managed output is not `<log_dir>/lens-answer.json`. The missing answer becomes `{}` and is rejected with `E_FIELD_MISSING`, with no stdout fallback. That rejection is correct under ruling 10, not evidence that native Codex completed the review."
+    }
+  ]
+}

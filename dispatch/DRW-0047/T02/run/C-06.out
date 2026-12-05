@@ -1,0 +1,1365 @@
+.......FFE.FFF.........F.EFF.FFEFFFFFFFFFFFFFFFFFFF.FF....F.......
+======================================================================
+ERROR: test_legacy_journal_without_op_tag_replays (tests.test_supervisor_authority.SupervisorCloseoutRegressions.test_legacy_journal_without_op_tag_replays)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_authority.py", line 3690, in test_legacy_journal_without_op_tag_replays
+    replayed = cli.record_adjudication(
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 240, in record_adjudication
+    head_seq = int(events[-1]["seq"]) if events else 0; rb, pld, od, rec_at = sa.verify_journal_entry(ent, events=events, head_seq=head_seq, idempotency_key=idem); oe, c_seqs = ent.get("ops_entry"), ent.get("committed_seqs")
+                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_authority.py", line 399, in verify_journal_entry
+    if not isinstance(rb := ent.get("result_base"), Mapping) or not isinstance(rec := rb.get("record"), Mapping) or not isinstance(dec := rb.get("decision"), Mapping) or rec.get("decision") != dec or not isinstance(pld := ent.get("planned"), list) or not pld or rec.get("ledger_events") != pld or type(allowed := rec.get("allowed")) is not bool or dec.get("allowed") is not allowed or allowed != (not any(isinstance(pl, Mapping) and pl.get("event_type") == "capability.denied" for pl in pld)) or (not allowed and (not isinstance(dev := dec.get("ledger_events"), list) or len(dev) != len(pld) or any(not isinstance(d, Mapping) or not isinstance(p, Mapping) or any(d.get(k) != p.get(k) for k in ("event_type", "actor_role", "object", "at")) for d, p in zip(dev, pld)))) or (allowed and (dec.get("ledger_events") != [] or dec.get("error_code") is not None or dec.get("blocked_code") is not None)) or rb != {"allowed": allowed, "blocked_code": dec.get("blocked_code"), "committed_events": [], "decision": dec, "error_code": dec.get("error_code"), "input_hash": rec.get("input_hash"), "ok": allowed, "ops_entry": {}, "record": rec, "replayed": False} or not isinstance(snap := rec.get("snapshot"), Mapping) or type(snap_seq := snap.get("ledger_seq")) is not int or snap_seq < 0 or not isinstance(rec.get("summary"), str) or not rec["summary"].strip() or not isinstance(rec.get("evidence"), list) or (allowed and not rec["evidence"]) or rec.get("input_hash") != _canonical_sha256({"decision_hash": dec.get("input_hash"), "evidence": rec.get("evidence"), "ledger_events": pld, "snapshot": snap, "summary": rec.get("summary")}, "/journal") or (od := ent.get("ops_data")) != {"action": rec.get("action"), "actor_id": dec.get("actor_id"), "actor_role": dec.get("actor_role"), "allowed": allowed, "blocked_code": dec.get("blocked_code"), "error_code": dec.get("error_code"), "evidence": rec.get("evidence"), "input_hash": rec.get("input_hash"), "snapshot": snap, "summary": rec.get("summary"), "target": dec.get("target"), "zone": dec.get("zone")} or (ol := ent.get("ops_level")) != rec.get("ops_level") or ol != ("info" if allowed else "warn") or (oev := ent.get("ops_event")) != rec.get("ops_event") or oev != ("supervisor.adjudication.recorded" if allowed else "supervisor.authority.denied") or (rec_at := _parse_iso_aware(ent.get("at"))) is None or (r_at := _parse_iso_aware(rec.get("at"))) is None or (d_at := _parse_iso_aware(dec.get("at"))) is None or rec_at != r_at or rec_at != d_at or type(bseq := ent.get("base_seq")) is not int or not (snap_seq <= bseq <= head_seq) or any((m := _parse_iso_aware(ev.get("at"))) is None or m <= rec_at for ev in events if snap_seq < int(ev["seq"]) <= bseq) or any(not isinstance(pl, Mapping) or any(k not in pl for k in ("event_type", "actor_role", "object", "payload", "at")) or (idempotency_key is not None and (not isinstance(pl.get("payload"), Mapping) or not isinstance(rsn := pl["payload"].get("reason"), str) or not rsn.startswith(f"[op:{sha256_hex(idempotency_key.encode('utf-8'))[:16]}] "))) for pl in pld): raise AuthorityError(FIELD_RANGE, "/journal", "adjudication journal diverges from verified record", "conflict")
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+codist.supervisor_authority.AuthorityError: E_FIELD_OUT_OF_RANGE: /journal: adjudication journal diverges from verified record
+
+======================================================================
+ERROR: test_cold_start_consumes_envelope_arriving_on_next_tick (tests.test_supervisor_wake.DirectDispatch.test_cold_start_consumes_envelope_arriving_on_next_tick)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 322, in test_cold_start_consumes_envelope_arriving_on_next_tick
+    envelope = path.read_bytes()
+               ^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp05e0rc1l\\project\\run\\inbox\\25ab11a13d414b818afcaa25f2021a3a.done.json'
+
+======================================================================
+ERROR: test_ready_to_accept_without_supervisor (tests.test_supervisor_wake.DirectDispatch.test_ready_to_accept_without_supervisor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 225, in test_ready_to_accept_without_supervisor
+    raw = (self.root / "run" / "inbox" / f"{runner['run_id']}.done.json").read_bytes()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp_l2i9327\\project\\run\\inbox\\741fef619925451781de1d16c32ebda7.done.json'
+
+======================================================================
+FAIL: test_cold_takeover_without_lease_rejects (tests.test_supervisor_authority.SupervisorCloseoutRegressions.test_cold_takeover_without_lease_rejects)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_authority.py", line 3804, in test_cold_takeover_without_lease_rejects
+    self.assertEqual(rotate_calls, [], "cold takeover without existing lease must reject before calling rotate")
+AssertionError: Lists differ: [(('sup-cold-new',), {'now': datetime.date[130 chars]ue})] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(('sup-cold-new',), {'now': datetime.datetime(2026, 11, 28, 12, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=28800))), 'actor_role': 'supervisor', 'takeover': True})
+
++ []
+- [(('sup-cold-new',),
+-   {'actor_role': 'supervisor',
+-    'now': datetime.datetime(2026, 11, 28, 12, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=28800))),
+-    'takeover': True})] : cold takeover without existing lease must reject before calling rotate
+
+======================================================================
+FAIL: test_denied_receipt_compares_full_payload (tests.test_supervisor_authority.SupervisorCloseoutRegressions.test_denied_receipt_compares_full_payload)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_authority.py", line 3770, in test_denied_receipt_compares_full_payload
+    with self.assertRaises(mod.AuthorityError) as err:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AuthorityError not raised
+
+======================================================================
+FAIL: test_frozen_tick_requests_stop (tests.test_supervisor_adhoc.Adhoc.test_frozen_tick_requests_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_adhoc.py", line 2357, in test_frozen_tick_requests_stop
+    self.assertEqual(gdata.get("wake_packet"), supervisor_queue.WAKE_PATH.as_posix())
+AssertionError: None != 'run/supervisor/wake_packet.json'
+
+======================================================================
+FAIL: test_modified_lines_bounded_read (tests.test_supervisor_adhoc.Adhoc.test_modified_lines_bounded_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_adhoc.py", line 2385, in test_modified_lines_bounded_read
+    with self.assertRaises(adhoc_mod.AdhocError) as err:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AdhocError not raised
+
+======================================================================
+FAIL: test_projection_failure_keeps_cli_ok (tests.test_supervisor_adhoc.Adhoc.test_projection_failure_keeps_cli_ok)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_adhoc.py", line 2444, in test_projection_failure_keeps_cli_ok
+    self.assertEqual(code, 0, f"projection failure after mirror commit must keep CLI ok; stderr={err!r}")
+AssertionError: 3 != 0 : projection failure after mirror commit must keep CLI ok; stderr='{"code": "E_FIELD_OUT_OF_RANGE", "fix": "按字段约束改正取值：长度、范围、枚举", "kind": "system_error", "message": "adhoc json path is not a regular file", "ok": false, "path": "/run/supervisor/adhoc_state.json"}\n'
+
+======================================================================
+FAIL: test_next_read_drawing_bounded (tests.test_next.NextCliTest.test_next_read_drawing_bounded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_next.py", line 171, in test_next_read_drawing_bounded
+    with self.assertRaises(next_cli.NextError) as err:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: NextError not raised
+
+======================================================================
+FAIL: test_failed_report_pauses_for_repair_with_task_and_reason (tests.test_supervisor_wake.DirectDispatch.test_failed_report_pauses_for_repair_with_task_and_reason)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 355, in test_failed_report_pauses_for_repair_with_task_and_reason
+    self.launch_review(lambda group, request: self.publish_fake_review(group, request, fail=True))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 355, in <lambda>
+    self.launch_review(lambda group, request: self.publish_fake_review(group, request, fail=True))
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-a70c2d575c314ce28ecca2b07d9c55f7', 'bound_run_id': '268733c928774e25846b09c9145cc2a4', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-a70c2d575c314ce28ecca2b07d9c55f7', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-a70c2d575c314ce28ecca2b07d9c55f7.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '0658bf0ac690271884389fcd5befefa3aca2a5dff4c936a6e57d80f9107b446f', 'request_sig': [135, 1795921839750479000, 11114914749355914411, 29554872556145003, 33206, 1], 'round': 1, 'run_id': '268733c928774e25846b09c9145cc2a4', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_gate_output_changed_fails_closed (tests.test_supervisor_wake.DirectDispatch.test_gate_output_changed_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 295, in test_gate_output_changed_fails_closed
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-ce3ee068269e4003a783ff6dbcba1f3a', 'bound_run_id': '4bb46ca6b3ae4daeaa45ed3e474f42d9', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-ce3ee068269e4003a783ff6dbcba1f3a', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-ce3ee068269e4003a783ff6dbcba1f3a.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '8a2b6b8721950ef8466d4bab982897a915c736eddb9178a8c2a34533ba784b28', 'request_sig': [135, 1795921840234513600, 11114914749355914411, 29836347532855659, 33206, 1], 'round': 1, 'run_id': '4bb46ca6b3ae4daeaa45ed3e474f42d9', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor (tests.test_supervisor_wake.DirectDispatch.test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 250, in test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-3b4a0ae9ed0d4e3094616867e4771940', 'bound_run_id': '6f6425cc52e74768828c229840d71e03', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-3b4a0ae9ed0d4e3094616867e4771940', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-3b4a0ae9ed0d4e3094616867e4771940.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'e024ce6994a918e212ce0f5304eb4e7af9e044c9a87f7525ee6634258ebb7e32', 'request_sig': [135, 1795921841083732500, 11114914749355914411, 38843546787596653, 33206, 1], 'round': 1, 'run_id': '6f6425cc52e74768828c229840d71e03', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_other_task_grant_issued_and_proposal_decided_during_validation_advance (tests.test_supervisor_wake.DirectDispatch.test_other_task_grant_issued_and_proposal_decided_during_validation_advance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 453, in test_other_task_grant_issued_and_proposal_decided_during_validation_advance
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-5d2963d0cabf42fb854b968dfe1f0759', 'bound_run_id': '9c3c7998e733433398b8740ebc371458', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-5d2963d0cabf42fb854b968dfe1f0759', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-5d2963d0cabf42fb854b968dfe1f0759.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '304fc082d441d3013a0b3b50e55dc3e3a02ef5a99a71f7cd04aa52d25763b215', 'request_sig': [135, 1795921841516817900, 11114914749355914411, 30399297486276971, 33206, 1], 'round': 1, 'run_id': '9c3c7998e733433398b8740ebc371458', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_real_gate_failure_overrides_worker_exit_zero (tests.test_supervisor_wake.DirectDispatch.test_real_gate_failure_overrides_worker_exit_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 303, in test_real_gate_failure_overrides_worker_exit_zero
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-ae8029c68a764b9787f6b97cb6f6b6e7', 'bound_run_id': '8d30ff7d0b814e0a96a7adb7774051e2', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-ae8029c68a764b9787f6b97cb6f6b6e7', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-ae8029c68a764b9787f6b97cb6f6b6e7.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '1ce080b5eca20c2598713141d5cddfd2ed1f264243ec11880dc7f6f157e893a7', 'request_sig': [135, 1795921842456228100, 11114914749355914411, 39687971717728621, 33206, 1], 'round': 1, 'run_id': '8d30ff7d0b814e0a96a7adb7774051e2', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_and_green_same_command_advances_with_historical_red_evidence (tests.test_supervisor_wake.DirectDispatch.test_red_and_green_same_command_advances_with_historical_red_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 367, in test_red_and_green_same_command_advances_with_historical_red_evidence
+    self.launch_review(lambda group, request: self.publish_fake_review(group, request, red_evidence="valid"))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 367, in <lambda>
+    self.launch_review(lambda group, request: self.publish_fake_review(group, request, red_evidence="valid"))
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-805893aeb0734f4c95a27fc9e6d176e7', 'bound_run_id': '9928dca0b8414f34a1d8e87de8e83348', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-805893aeb0734f4c95a27fc9e6d176e7', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-805893aeb0734f4c95a27fc9e6d176e7.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '626cbb1ed5b9bf12ffdbe6b915b6670e97ab5c6c0174856ed04d6a4294d9a3d7', 'request_sig': [135, 1795921843036836600, 11114914749355914411, 26458647812327944, 33206, 1], 'round': 1, 'run_id': '9928dca0b8414f34a1d8e87de8e83348', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_evidence_same_path_other_command_rejected (tests.test_supervisor_wake.DirectDispatch.test_red_evidence_same_path_other_command_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 418, in test_red_evidence_same_path_other_command_rejected
+    self.launch_review(publish_same_path_other_cmd)
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 409, in publish_same_path_other_cmd
+    result = self.publish_fake_review(group, request, red_evidence="valid")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-233e0777d29f46e784705ce43af9688f', 'bound_run_id': '105b076d27f74742985d09bb9b9fa1e1', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-233e0777d29f46e784705ce43af9688f', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-233e0777d29f46e784705ce43af9688f.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'dc621aa4c90f54e61773f9b9b1a37a648c0744aff346735af71fad5b2c794478', 'request_sig': [135, 1795921843573358200, 11114914749355914411, 26740122789038600, 33206, 1], 'round': 1, 'run_id': '105b076d27f74742985d09bb9b9fa1e1', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_evidence_without_optional_annotations_still_advances (tests.test_supervisor_wake.DirectDispatch.test_red_evidence_without_optional_annotations_still_advances) (mode='no_actual_exit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 400, in test_red_evidence_without_optional_annotations_still_advances
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 400, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-ac4a69163b664edda86c87ca04508d92', 'bound_run_id': 'e51c2bd315124d40844936b308b54019', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-ac4a69163b664edda86c87ca04508d92', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-ac4a69163b664edda86c87ca04508d92.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '19c01bd527e5450ec747bf5188e606e80b0863f97673c9bee56a1d60298cd402', 'request_sig': [135, 1795921844093685700, 11114914749355914411, 27021597765749256, 33206, 1], 'round': 1, 'run_id': 'e51c2bd315124d40844936b308b54019', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_evidence_without_optional_annotations_still_advances (tests.test_supervisor_wake.DirectDispatch.test_red_evidence_without_optional_annotations_still_advances) (mode='no_gates_log_line')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 400, in test_red_evidence_without_optional_annotations_still_advances
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 400, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-49b067fa263340f8af5fa18cd1335bcb', 'bound_run_id': 'cb3aa0678cad43f2b246eb81cd93df7a', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-49b067fa263340f8af5fa18cd1335bcb', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-49b067fa263340f8af5fa18cd1335bcb.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'ab6d3ee34834908e727824b602c0eb299639ccfe9d2bf2db14590da9a72bbdbe', 'request_sig': [135, 1795921844430072100, 11114914749355914411, 20829148278115060, 33206, 1], 'round': 1, 'run_id': 'cb3aa0678cad43f2b246eb81cd93df7a', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='missing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-0a89c4f9600746299faa310b55a1d81b', 'bound_run_id': '61637099dffc44f2a424806113f9d2dc', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-0a89c4f9600746299faa310b55a1d81b', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-0a89c4f9600746299faa310b55a1d81b.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '54ed57530cf011dfd71e6c7a964b7f2a3130c0d4a7015801dd3509bbf86a1fa6', 'request_sig': [135, 1795921845027819000, 11114914749355914411, 27303072742459876, 33206, 1], 'round': 1, 'run_id': '61637099dffc44f2a424806113f9d2dc', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='bad_hash')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-1ad7e69e6d664c07b30a2f79370936f2', 'bound_run_id': '075dfd90b0424934b065bc930847bf43', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-1ad7e69e6d664c07b30a2f79370936f2', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-1ad7e69e6d664c07b30a2f79370936f2.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '35a0446d07724bbf32cd63ffa5b376755219207aed2648469657e39973b71f16', 'request_sig': [135, 1795921845522968600, 11114914749355914411, 21673573208247024, 33206, 1], 'round': 1, 'run_id': '075dfd90b0424934b065bc930847bf43', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='too_new')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-f39dd9d78ee142e8a933717293062373', 'bound_run_id': 'aea0dd20ff9243e999a09211da14edb5', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-f39dd9d78ee142e8a933717293062373', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-f39dd9d78ee142e8a933717293062373.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'd7164139cb81174d52635533fd6deb08195905c321084f17d93e848e8ce201fe', 'request_sig': [135, 1795921845951155600, 11114914749355914411, 16607023627455323, 33206, 1], 'round': 1, 'run_id': 'aea0dd20ff9243e999a09211da14edb5', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='out_exit_zero')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-fee514fe24134db8a7c676de8c48ab2c', 'bound_run_id': 'd29505418e8f4fa8bb6aafdf69007d74', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-fee514fe24134db8a7c676de8c48ab2c', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-fee514fe24134db8a7c676de8c48ab2c.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '088ed90c141becb41f03b4b42ca2e1700fdd820707d911c100cbdb7918c04963', 'request_sig': [135, 1795921846397495100, 11114914749355914411, 17732923534298445, 33206, 1], 'round': 1, 'run_id': 'd29505418e8f4fa8bb6aafdf69007d74', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='all_exit_zero')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-39cba3594729448d90f72f82283f4f03', 'bound_run_id': 'd6849b9ecee649be8181c14d335897de', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-39cba3594729448d90f72f82283f4f03', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-39cba3594729448d90f72f82283f4f03.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '4444169c0f699afae729629953a1e72805597c7dabbc1e5cd7c6359ec5ff36ca', 'request_sig': [135, 1795921846807957500, 11114914749355914411, 14355223813771159, 33206, 1], 'round': 1, 'run_id': 'd6849b9ecee649be8181c14d335897de', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='out_exit_mismatch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-fb60cb18a09e450983ea0525d000c628', 'bound_run_id': '08f9a54ffe384a178accb01fcddfac25', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-fb60cb18a09e450983ea0525d000c628', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-fb60cb18a09e450983ea0525d000c628.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '563e8656b1f3944994e4685d8b9b930426ae571bdbb727f6516ab73c3ceb8440', 'request_sig': [135, 1795921847334110900, 11114914749355914411, 14355223813771624, 33206, 1], 'round': 1, 'run_id': '08f9a54ffe384a178accb01fcddfac25', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='no_report_row')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-5db4bb9d4895453b8a3e0c39705a0fe0', 'bound_run_id': '7963786d3e7043efa23088a3f277a01a', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-5db4bb9d4895453b8a3e0c39705a0fe0', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-5db4bb9d4895453b8a3e0c39705a0fe0.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '7ca25127de8e334dd25f6d20497706a6a19f9584fda8ca0a67e550c5047636d4', 'request_sig': [135, 1795921847798274000, 11114914749355914411, 16325548650746593, 33206, 1], 'round': 1, 'run_id': '7963786d3e7043efa23088a3f277a01a', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='no_receipt_gate')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-72a8ce95954144269e20dc6ccf0a32fe', 'bound_run_id': 'ea8240639c0f498eb20b5fe26b0db6e2', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-72a8ce95954144269e20dc6ccf0a32fe', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-72a8ce95954144269e20dc6ccf0a32fe.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '7fc0f3ad7eeb5dc0a3cfc012604abd6d15c59910c96d5d1541596e4924660fcd', 'request_sig': [135, 1795921848215758200, 11114914749355914411, 14073748837061416, 33206, 1], 'round': 1, 'run_id': 'ea8240639c0f498eb20b5fe26b0db6e2', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) (mode='dup_actual_exit_invalid')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in test_red_step_missing_or_invalid_evidence_wakes
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 386, in <lambda>
+    self.launch_review(lambda group, request, m=mode: self.publish_fake_review(group, request, red_evidence=m))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-766bdb78d74341f383ab7524c64ab8d7', 'bound_run_id': '57ce1faf2ca9482db2382e872fe0964d', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-766bdb78d74341f383ab7524c64ab8d7', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-766bdb78d74341f383ab7524c64ab8d7.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'acb75c215c3a6699a0119bcdd4314ecd4bcba1727f7ee44dff2e764200e6923f', 'request_sig': [135, 1795921848638166000, 11114914749355914411, 13229323906929516, 33206, 1], 'round': 1, 'run_id': '57ce1faf2ca9482db2382e872fe0964d', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_report_changed_after_reviewing_fails_closed (tests.test_supervisor_wake.DirectDispatch.test_report_changed_after_reviewing_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 285, in test_report_changed_after_reviewing_fails_closed
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-f083f7deb68d45a48ca89f6db5a80a44', 'bound_run_id': '43d47fea60f742558a073d5e0830b732', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-f083f7deb68d45a48ca89f6db5a80a44', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-f083f7deb68d45a48ca89f6db5a80a44.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '4fdaf1934d4bcb9c8fc3e3b993cd1c3b8f8941332af524c9e0fd45927630acda', 'request_sig': [135, 1795921849043919400, 11114914749355914411, 32369622323251563, 33206, 1], 'round': 1, 'run_id': '43d47fea60f742558a073d5e0830b732', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_same_task_event_or_evidence_change_during_validation_pauses (tests.test_supervisor_wake.DirectDispatch.test_same_task_event_or_evidence_change_during_validation_pauses) (kind='task_event')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 488, in test_same_task_event_or_evidence_change_during_validation_pauses
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-79b6d733611f4aa389ce7deeb810ff52', 'bound_run_id': '3cfe74e70fe148dbaf55179080e693f6', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-79b6d733611f4aa389ce7deeb810ff52', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-79b6d733611f4aa389ce7deeb810ff52.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'ccd305b75d362e4a23259613ac3783943366c573f02e8f4a58589d7bd5259963', 'request_sig': [135, 1795921849604822800, 11114914749355914411, 25332747905485277, 33206, 1], 'round': 1, 'run_id': '3cfe74e70fe148dbaf55179080e693f6', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_same_task_event_or_evidence_change_during_validation_pauses (tests.test_supervisor_wake.DirectDispatch.test_same_task_event_or_evidence_change_during_validation_pauses) (kind='receipt_changed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 488, in test_same_task_event_or_evidence_change_during_validation_pauses
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-f0b65016d9714105aee2107041555e82', 'bound_run_id': 'cbe27b7a96264d419d866dc384b25b5a', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-f0b65016d9714105aee2107041555e82', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-f0b65016d9714105aee2107041555e82.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'a96c8fe0d2a30c0c3dabe3d1933c05cc638d5dad4e54a10eade50c78147d4466', 'request_sig': [135, 1795921850032895300, 11114914749355914411, 21673573208246960, 33206, 1], 'round': 1, 'run_id': 'cbe27b7a96264d419d866dc384b25b5a', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_same_task_event_or_evidence_change_during_validation_pauses (tests.test_supervisor_wake.DirectDispatch.test_same_task_event_or_evidence_change_during_validation_pauses) (kind='proposal_decided')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 488, in test_same_task_event_or_evidence_change_during_validation_pauses
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-d280417b63fc47df93bb73c1bea98817', 'bound_run_id': 'e09ac3317dd740e38479b89cccfd042d', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-d280417b63fc47df93bb73c1bea98817', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-d280417b63fc47df93bb73c1bea98817.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '4501f89b9334ab4c4051013114e330ecc7c231586c55c3a314e0cdebc50ff5ce', 'request_sig': [135, 1795921850433384900, 11114914749355914411, 16888498604165959, 33206, 1], 'round': 1, 'run_id': 'e09ac3317dd740e38479b89cccfd042d', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_same_task_event_or_evidence_change_during_validation_pauses (tests.test_supervisor_wake.DirectDispatch.test_same_task_event_or_evidence_change_during_validation_pauses) (kind='grant_issued')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 488, in test_same_task_event_or_evidence_change_during_validation_pauses
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-c141b680f714431ca25d21d1f9808e3b', 'bound_run_id': 'cb682bf509d34468b506b3a03a45ea46', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-c141b680f714431ca25d21d1f9808e3b', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-c141b680f714431ca25d21d1f9808e3b.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '63c8ecc2e75752a4c9cce35e1beff333badc911933d4062fb4ac7559eddf9578', 'request_sig': [135, 1795921850802115700, 11114914749355914411, 14918173767191572, 33206, 1], 'round': 1, 'run_id': 'cb682bf509d34468b506b3a03a45ea46', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_unrelated_note_between_snapshots_does_not_block_completion (tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_between_snapshots_does_not_block_completion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 345, in test_unrelated_note_between_snapshots_does_not_block_completion
+    self.launch_review(publish_with_note)
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 343, in publish_with_note
+    return self.publish_fake_review(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-a3243f2d90924fdc9f1465eb118d7932', 'bound_run_id': 'b64d9ec7339a488eac53d1248ba0d4c5', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-a3243f2d90924fdc9f1465eb118d7932', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-a3243f2d90924fdc9f1465eb118d7932.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': '955bf52c19d13e6fd4902c8af9458ea547bd1605b2fcfa5748cd905995f44136', 'request_sig': [135, 1795921851338705400, 11114914749355914411, 32932572276672875, 33206, 1], 'round': 1, 'run_id': 'b64d9ec7339a488eac53d1248ba0d4c5', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_unrelated_note_during_validation_still_advances_to_accept (tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_during_validation_still_advances_to_accept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 429, in test_unrelated_note_during_validation_still_advances_to_accept
+    self.launch_review()
+  File "F:\codist\tests\test_supervisor_wake.py", line 212, in launch_review
+    self.wake.active.future.result(timeout=10)
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 328, in execute_prepared
+    result = _execute(group, channel_adapter.ExecRequest(run_id, prompt, run_dir), status, control, bridge := review_channel.HostReview.for_run(run, now=now))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\worker.py", line 160, in _execute
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 209, in dispatch_exec
+    return worker_fn(group, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_wake.py", line 193, in publish_fake_review
+    self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
+  File "F:\codist\tests\test_supervisor_wake.py", line 124, in request_host_review
+    self.assertTrue(receipt["ok"], receipt)
+AssertionError: False is not true : {'at': '2026-01-02T00:00:01+00:00', 'bound_dispatch_id': 'D-442fc44b5e534f11a62d4660dd06fce4', 'bound_run_id': 'ac6f08df412249c6b6354d4703bbbcc5', 'bound_task': 'DRW-0001/T01', 'code': 'E_INTERNAL', 'dispatch_id': 'D-442fc44b5e534f11a62d4660dd06fce4', 'error_kind': 'system_fault', 'exit_code': 0, 'ignored_fields': [], 'ignored_fields_truncated': False, 'message': 'review run report missing, malformed, or digest mismatch for reviews/D-442fc44b5e534f11a62d4660dd06fce4.json', 'ok': False, 'reason': 'malformed_report', 'report': None, 'report_sha256': None, 'request_sha256': 'd241caebf7426c8b2b9adea2a4939bf7a124e6d28030944f9e299a99da8411e6', 'request_sig': [135, 1795921851807430300, 11114914749355914411, 33214047253383531, 33206, 1], 'round': 1, 'run_id': 'ac6f08df412249c6b6354d4703bbbcc5', 'schema': 'codist/review-bridge-result@1', 'status': 'failed', 'task': 'DRW-0001/T01', 'type': 'code'}
+
+======================================================================
+FAIL: test_replace_wake_requires_packet_identity (tests.test_supervisor_wake.ReplaceWakeIdentity.test_replace_wake_requires_packet_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 845, in test_replace_wake_requires_packet_identity
+    with self.assertRaises(supervisor_budget.BudgetError) as conflict:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BudgetError not raised
+
+----------------------------------------------------------------------
+Ran 54 tests in 43.573s
+
+FAILED (failures=32, errors=3)

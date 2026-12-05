@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1 (tests.review_rubric.prd_baseline.probe.Probe.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_rubric\prd_baseline\probe.py", line 89, in test_c1
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待六问缺一问被拒，review_rubric#prd_baseline 尚未实现，AC-157/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.028s
+
+FAILED (failures=1)

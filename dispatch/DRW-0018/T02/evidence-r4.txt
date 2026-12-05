@@ -1,0 +1,100 @@
+# DRW-0018 / T02 证据 r4（2026-11-11 23:28:15；r3 评审 P2/P3 修复后）
+
+## py -m unittest tests.test_m5c_rules.CreatedCoverage.test_c1
+EXIT=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+OK
+
+## py -m unittest tests.test_m5c_rules.CreatedCoverage.test_c2
+EXIT=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+
+## py -m unittest tests.test_m5c_rules.CreatedCoverage.test_c3
+EXIT=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK
+
+## py -m unittest tests.test_m5c_rules.CreatedCoverage.test_c4
+EXIT=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+OK
+
+## py -m codist.drawing check drawings/DRW-0018.md --stage list
+EXIT=0
+pass
+
+## py -m unittest tests.test_m5b_checks
+EXIT=0
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 1.684s
+
+OK
+
+## py -m unittest tests.test_m5c_rules
+EXIT=0
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.058s
+
+OK
+
+## py -m unittest tests.test_m5c_rules.CreatedCoverage.test_existing_non_file_target_rejected
+EXIT=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.010s
+
+OK
+
+## py -m unittest tests.test_m5c_rules.CreatedCoverage.test_broken_link_target_rejected
+EXIT=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.022s
+
+OK
+
+## py -m unittest tests.test_m5c_rules.CreatedCoverage.test_unconfirmed_existence_rejected
+EXIT=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK
+
+## py -m unittest discover -s tests -t .  (后台作业 pwsh-64dc626c08cb4048)
+EXIT=1
+日志: dispatch/DRW-0018/T02/full-suite4.log
+C:\Users\cui\AppData\Local\Temp\tmpk6b2mysu\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmphvxdlqkm\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.................................................................
+======================================================================
+FAIL: test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_record.py", line 272, in test_real_root_with_real_record_has_zero_findings
+    self.assertEqual(report["machine"]["failed"], 0)
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 2489 tests in 334.997s
+
+FAILED (failures=1)
+C:\Users\cui\AppData\Local\Temp\tmpdm07xz0u\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+

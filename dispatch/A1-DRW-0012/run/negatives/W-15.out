@@ -1,0 +1,4 @@
+$ {python} -m codist.drawing check --stage full tests/fixtures/skip-resume/bad-fold/drawings/DRW-9007.md --root tests/fixtures/skip-resume/bad-fold
+exit=2
+E_DEPEND_SKIPPED /ledger: skip/resume 事件无法 fold：DRW-9007/T02 是 superseded，永久不可复活；superseded 只能靠下游改指
+  fix: 把 depends_on 改成 skipped 任务的接手任务（superseded_by），或删掉这条边；superseded 不会复活，deferred 未 resume 前不是已清账的依赖；skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码

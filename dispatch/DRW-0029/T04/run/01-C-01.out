@@ -1,0 +1,31 @@
+F
+======================================================================
+FAIL: test_cumulative_k_with_intervening_convergence_blocks_resend (tests.test_supervisor_converge.Ladder.test_cumulative_k_with_intervening_convergence_blocks_resend)
+AC-205/c1 & W-06: fail -> intermediate convergence (unaccepted) -> fail reaches cumulative K=2, blocks unchanged resend and wakes supervisor.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_converge.py", line 26, in _require_converge
+    return importlib.import_module("codist.supervisor_converge")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1324, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'codist.supervisor_converge'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_converge.py", line 179, in test_cumulative_k_with_intervening_convergence_blocks_resend
+    sc = _require_converge(self)
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_converge.py", line 28, in _require_converge
+    case.fail(f"codist.supervisor_converge is not implemented yet: {exc}")
+AssertionError: codist.supervisor_converge is not implemented yet: No module named 'codist.supervisor_converge'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.024s
+
+FAILED (failures=1)

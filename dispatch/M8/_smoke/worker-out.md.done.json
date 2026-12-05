@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-22T17:43:01+00:00",
+  "effort": "high",
+  "elapsed_s": 46,
+  "exit": 0,
+  "log": "dispatch/M8/_smoke/worker-out.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=89",
+  "out_bytes": 89,
+  "prompt_file": "dispatch/M8/_smoke/worker-prompt.md",
+  "prompt_sha256": "51c3f72dd566dec463fa56eb4f31e74a434480a688b9fdb46d1e0662ee503cc6",
+  "report": "dispatch/M8/_smoke/worker-out.md",
+  "sandbox": "danger-full-access",
+  "schema": "codist/worker-run@1"
+}

@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-26T05:44:32.912088+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"E_FIELD_MISSING: /coverage: coverage 四个面全空：没有覆盖任何锚点/REQ/AC/task 的报告不能放行","schema":"codist/supervisor-wake@1","stage":"dispatch","target":null,"trigger":"E_SUPERVISOR_WAKE_INVALID"}

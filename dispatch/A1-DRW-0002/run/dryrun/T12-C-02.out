@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_drawing_relations
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+.................................
+----------------------------------------------------------------------
+Ran 33 tests in 0.276s
+
+OK
+

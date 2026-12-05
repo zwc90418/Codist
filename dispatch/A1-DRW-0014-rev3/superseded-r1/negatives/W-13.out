@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_prd_checks.SemanticTest.test_req_without_ac
+test_req_without_ac (tests.test_prd_checks.SemanticTest.test_req_without_ac) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+[asserted actual] E_REQ_NO_AC
+[exit 0]

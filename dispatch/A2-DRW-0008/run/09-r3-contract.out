@@ -1,0 +1,137 @@
+[T01/C-01] python -m unittest tests.test_arch_schema
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK
+[exit 0; expected 0]
+[T01/C-02, T03/C-01] python -m unittest tests.test_arch_register
+[deferred] PRD 指定的测试模块包含注册与 rebuild，留待督导执行。
+[T01/C-03, T05/C-01] python -m unittest tests.test_arch_layers
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+[exit 0; expected 0]
+[T01/C-04, W-04/negative] python -m unittest tests.test_arch_models_declared.ModuleCompletenessTest.test_both_directions_via_check tests.test_arch_models_declared.ModuleCompletenessTest.test_all_planned_does_not_mask_missing_or_empty_source_root
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.153s
+
+OK
+[exit 0; expected 0]
+[T02/C-01] python -m unittest tests.test_arch_evidence
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.039s
+
+OK
+[exit 0; expected 0]
+[T02/C-02, T04/C-02, T05/C-03, W-01/negative, W-02/negative, W-03/negative, W-05/negative, W-06/negative, W-07/negative, W-09/negative] python -m unittest tests.test_arch_v4_gates.ArchV4GatesTest.test_single_field_mutations_via_production_check
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.329s
+
+OK
+[exit 0; expected 0]
+[T03/C-02] python -m codist.arch check arch/ARCH-0001.md --json
+{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py 从 470 增到 493，审批上限 493"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_schema.py",
+      "message": "src/codist/arch_schema.py 从 482 增到 489，审批上限 489"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_codes.py",
+      "message": "src/codist/drawing_codes.py 从 768 增到 808，审批上限 808"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/milestones.py",
+      "message": "src/codist/milestones.py 从 947 增到 948，审批上限 948"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "预算尚未校准"
+    }
+  ]
+}
+[exit 0; expected 0]
+[T03/C-03] python -m unittest tests.test_arch_cli_json.ArchCliJsonTest.test_repeated_json_stdout_is_byte_identical tests.test_arch_v4_gates.ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.383s
+
+OK
+[exit 0; expected 0]
+[T03/C-04] python -m unittest tests.test_milestone_arch_gate.GateTest.test_missing_arch_block_is_rejected tests.test_milestone_arch_gate.GateTest.test_unregistered_arch_is_rejected tests.test_drawing_arch_pin.SchemaGateTest.test_at6_requires_arch tests.test_drawing_arch_pin.PinGateTest.test_unregistered_revision_is_unknown tests.test_drawing_arch_pin.PinGateTest.test_wrong_pin_hash_is_refused tests.test_drawing_arch_pin.PinGateTest.test_stale_pin_is_blocked tests.test_drawing_arch_pin.ArchStaleScanTest.test_scan_reports_stale_arch_pin_without_writing tests.test_arch_impact_gate.GateTest.test_minor_blocks_only_the_affected_set tests.test_arch_progression.ArchProgressionTest.test_missing_reason tests.test_arch_progression.ArchProgressionTest.test_four_components
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.043s
+
+OK
+[exit 0; expected 0]
+[T04/C-01] python -m unittest tests.test_arch_drivers
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+[exit 0; expected 0]
+[T04/C-03] python -m unittest tests.test_arch_cli_json.ArchCliJsonTest.test_uncalibrated_budget_warns_without_blocking
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.221s
+
+OK
+[exit 0; expected 0]
+[T04/C-04, W-11/negative] python -m unittest tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_known_added_expired_and_fixed tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_invalid_allowlist_rows_cannot_cover_calls
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.199s
+
+OK
+[exit 0; expected 0]
+[T05/C-02, W-08/negative] python -m unittest tests.test_arch_layer_imports.ImportGateTest.test_new_overdue_grandfathered_and_removed_through_cli
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.093s
+
+OK
+[exit 0; expected 0]
+[T05/C-04] python -m unittest tests.test_arch_layers_declared.DeclaredLayersTest.test_depends_on_must_point_at_declared_layers
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+[exit 0; expected 0]
+[W-10/negative] python -m unittest tests.test_arch_register.RegisterTest.test_unreadable_ledger_blocks_unregistered_arch
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.075s
+
+OK
+[exit 0; expected 0]
+[runner exit 0]

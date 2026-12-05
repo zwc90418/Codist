@@ -1,0 +1,14 @@
+............................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope, align)
+..............................
+----------------------------------------------------------------------
+Ran 154 tests in 41.597s
+
+OK
+L1=457 UTF-8 bytes; L2 absent/active/absent
+W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={"drawings/DRW-0001.md": "modified", "ledger/added.txt": "added", "ledger/replace-me.txt": "modified", "nested/project/REGISTRY.json": "deleted", "other/REGISTRY.json": "added"}
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1

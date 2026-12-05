@@ -1,0 +1,27 @@
+{
+  "at": "2026-11-08T18:05:31+08:00",
+  "phase": "before_reading_prd_or_prior_review",
+  "independence_declared": true,
+  "read_prd": false,
+  "read_first_extraction": false,
+  "limitation": "本轮用户提示已披露上一轮问题编号及作者修改声明；未读取 PRD、任何既有 extraction 或上一轮 review 文件，以下只从指定三份输入重新推导。不是对提示信息完全盲审。",
+  "sources": [
+    "reqdiscuss/codist/2026-11-08-ac-contract.md",
+    "reqdiscuss/codist/2026-11-08-audit-gaps.md",
+    "dispatch/AUDIT-2026-11-08/MERGED.md"
+  ],
+  "expected_requirements": [
+    {"id": "EX-01", "topic": "评审事实可核", "criteria": ["记录结论、独立评审者身份、时点、对象范围摘要", "完整 pass 可放行；空壳、缺字段及非 pass 必拒注册，可另记债务", "验收必须调用真实注册/评审门而非不读评审记录的 check"]},
+    {"id": "EX-02", "topic": "签署身份绑定", "criteria": ["agent 可真实署名且不得默认冒充 operator", "签署者与工具写入者的身份语义必须区分并可核，confirmed_by 必须对应真实签署者", "operator 必须有可核本人授权，越权代签拒绝且留痕", "真实授权路径正例与伪造/无授权反例分别验收"], "source_limit": "三份输入没有完整定义四角色字段；MERGED 对 actor 与 confirmed_by 相等的旧措辞需要避免把 validator 工具与签署人混为一谈。"},
+    {"id": "EX-03", "topic": "豁免及授权入账", "criteria": ["waiver 和 grant 分别有事件，含对象、版本、理由、到期、授权来源", "可只读账本区分评审通过与豁免", "同输入重复写入不得制造新事实"]},
+    {"id": "EX-04", "topic": "升版重签", "criteria": ["首次确认和升版后重新确认都能通过命令完成", "新签名正确，历史旧签名保留", "同内容重复执行无副作用", "不要求手改机器块"]},
+    {"id": "EX-05", "topic": "冷启动可解析门", "criteria": ["无 src 不得关闭 AC 可解析检查", "按声明的 modules 和 path_prefix 判定", "可解析正例通过；不可解析反例 fail-closed", "不以尚未实现的业务验收跑绿作为冷启动出图前提"]},
+    {"id": "EX-06", "topic": "入口交付与属主", "criteria": ["入口模块声明 D 与任务 created/authority 覆盖 C 必须同时满足", "D=true,C=true 通过；D=false,C=true 拒；D=true,C=false 拒", "is_new 不能绕过属主，独立反例需保持 D/C 合法，仅破坏属主"]},
+    {"id": "EX-07", "topic": "已注册上游与单调基线", "criteria": ["下游按自身 pin 从账本取对应注册版本，不强制最新工作稿版本", "里程碑确认必须核已注册 PRD 与 ARCH、计划三方 pin 一致", "未注册工作稿不能替代上游事实", "PRD 新版注册核锚点历史不消失、判定不降级；注册本身不能要求新版本已注册", "验收必须经过确认/注册真实路径"]},
+    {"id": "EX-08", "topic": "多 case 验收声明", "criteria": ["verify.kind=cases，验收级可选 setup 命令序列，每个 case 有唯一 id、可移植 cmd、整数 expect_exit", "criterion 逐字绑定全部 case id，漏绑报 E_AC_CASE_UNBOUND", "setup/case 与单 command 采用同等可解析性和可移植性检查", "每个 case 判一件事；正例、反例、幂等不可只靠同一写命令成功表达", "manual 只限机器无法判断且写明谁判、何时判；runner 限标准库 unittest"]},
+    {"id": "EX-09", "topic": "收口执行与收据", "criteria": ["先 setup，再按声明顺序逐 case 执行并核期望码", "每 case 收据含 id、实际码、期望码、结论", "未执行、缺结果或退出码不符不能记通过", "相同成品重复收口除时间戳外收据逐字相同"], "source_limit": "ac-contract 的小节标题写出图与收口执行，但正文只规定收口执行；结合冷启动与 MERGED D5，出图静态声明/解析、收口动态执行是合理澄清，须与旧 L1 及延期合同衔接。setup 失败时行为未在这三份源明确，须补确定性语义。"}
+  ],
+  "out_of_scope": ["M6 的评分、p0-p3 及 accepted 状态机", "批2的计划快照、全局自举特例、next 状态机、ARCH 并发、声明派生、owners/checklist 普遍强制、fail 结构化和 negative/evidence 强制执行", "批3统一入口与退出码文案", "第三方 runner：较新的 ac-contract 明确本轮不开放"],
+  "crosscutting_receipts": ["MERGED 要求批1每条有抽掉判据函数的变异证据", "实现后 run3 冷启动及独立评审收据；施工前红夹具不等于 PRD 合同已失败"],
+  "comparison_pending": true
+}

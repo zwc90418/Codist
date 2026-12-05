@@ -1,0 +1,25 @@
+{
+  "task": "DRW-0024/T05",
+  "verdict": "revise",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/scaffold.py:22",
+      "issue": "On Windows, `existing.md:review.skeleton` passes the suffix check. Exclusive creation can create a new NTFS alternate data stream on `existing.md` instead of a separate candidate file, violating the write boundary.",
+      "fix": "Reject alternate-data-stream syntax in non-drive path components before opening the output. Retain exclusive creation for ordinary `.skeleton` files."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/teaching_cards.py:115",
+      "issue": "The flow check extracts backtick spans anywhere in a numbered line. For example, `1. skip <!-- `{python} -m codist.next --json` -->` passes even though the required command is hidden in rendered Markdown. Default doctor therefore accepts a card without the visible first command.",
+      "fix": "Match the numbered command prefix in full: require the role’s exact code span immediately after the number, including the prescribed separator for alternatives. Allow explanatory text only after that prefix."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/teaching_cards.py:92",
+      "issue": "The valve check compares only the first non-heading line, not the first paragraph. Adding a contradictory sentence on the next line without a blank separator changes the same Markdown paragraph, but doctor still accepts it.",
+      "fix": "Use the original lines to delimit the first paragraph and require the entire paragraph to equal `SAFETY`."
+    }
+  ],
+  "summary": "The reported green checks do not cover the Windows output-boundary violation or the two malformed cards that default doctor accepts."
+}

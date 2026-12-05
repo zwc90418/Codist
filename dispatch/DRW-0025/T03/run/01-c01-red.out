@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_orphan_with_envelope (tests.test_supervisor_loop.Reconcile.test_orphan_with_envelope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_loop.py", line 617, in test_orphan_with_envelope
+    self.assertEqual(len(ended), 1, "cold-start reconcile must append dispatch.ended for complete envelope")
+AssertionError: 0 != 1 : cold-start reconcile must append dispatch.ended for complete envelope
+
+----------------------------------------------------------------------
+Ran 1 test in 0.078s
+
+FAILED (failures=1)

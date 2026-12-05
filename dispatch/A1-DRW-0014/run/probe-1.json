@@ -1,0 +1,578 @@
+﻿[
+  {
+    "code": "E_DRY_RUN_OPEN",
+    "severity": "block",
+    "path": "dispatch\\DRW-0014\\dry-run.md",
+    "message": "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）"
+  },
+  {
+    "code": "E_OWNER_DUPLICATE",
+    "severity": "block",
+    "path": "/architecture/modules/flow",
+    "message": "模块 flow 同时被 DRW-0011 与 DRW-0014 声明，且没有移交条目"
+  },
+  {
+    "code": "E_INTEGRATION_NOT_LAST",
+    "severity": "block",
+    "path": "/tasks/7/steps",
+    "message": "steps 没有覆盖入口 EP-01 的 e2e"
+  },
+  {
+    "code": "E_INTEGRATION_NOT_LAST",
+    "severity": "block",
+    "path": "/tasks/7/steps",
+    "message": "steps 没有覆盖入口 EP-05 的 e2e"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/25/from",
+    "message": "from=closure#_impact_hold_findings 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/38/to",
+    "message": "to=dispatch#once 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/39/from",
+    "message": "from=dispatch#once 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/40/to",
+    "message": "to=closure#check 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/41/from",
+    "message": "from=closure#check 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/41/to",
+    "message": "to=closure#_impact_hold_findings 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_ORPHAN_AUTHORITY",
+    "severity": "block",
+    "path": "/tasks/4/declarations/authority_of",
+    "message": "closure#impact_hold 没有任何 wiring 的 to 引用"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/0/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/1/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/2/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/3/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/4/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/5/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/9/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/12/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/13/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/14/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/15/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/16/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/17/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/18/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/19/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/20/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/21/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/22/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/23/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/24/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/25/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/26/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/27/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/28/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/29/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/31/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/33/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/35/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/36/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/38/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/39/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_CMD_NOT_PORTABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/41/negative/cmd",
+    "message": "命令必须以 {python} 开头，路径用仓库相对 POSIX，不含盘符、绝对路径、~ 或裸 python/pytest"
+  },
+  {
+    "code": "E_DELIVERABLE_INDEX",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/1/produces/0/ref",
+    "message": "produces 指向本图不存在的符号或路径：module:drawing_arch_pin"
+  },
+  {
+    "code": "E_WIRING_UNREACHABLE",
+    "severity": "block",
+    "path": "/architecture/wiring/33/from",
+    "message": "closure#impact_hold 无法从任何入口经至少一条边到达"
+  },
+  {
+    "code": "W_WIRING_NEGATIVE_REUSED",
+    "severity": "warn",
+    "path": "/architecture/wiring/6/negative/cmd",
+    "message": "wiring [6, 34] 的 to 不同却复用同一条 negative.cmd（{python} -m codist.plan --check --root tests/fixtures/plan/bom）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+  },
+  {
+    "code": "W_WIRING_NEGATIVE_REUSED",
+    "severity": "warn",
+    "path": "/architecture/wiring/7/negative/cmd",
+    "message": "wiring [7, 8] 的 to 不同却复用同一条 negative.cmd（{python} -m codist.claims check --strict --bogus）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+  },
+  {
+    "code": "W_WIRING_NEGATIVE_REUSED",
+    "severity": "warn",
+    "path": "/architecture/wiring/10/negative/cmd",
+    "message": "wiring [10, 30] 的 to 不同却复用同一条 negative.cmd（{python} -m codist.ledger verify --full --root tests/fixtures/tampered）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+  },
+  {
+    "code": "W_WIRING_NEGATIVE_REUSED",
+    "severity": "warn",
+    "path": "/architecture/wiring/11/negative/cmd",
+    "message": "wiring [11, 32] 的 to 不同却复用同一条 negative.cmd（{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad）；换一条能区分这两条边的输入，或在 negative_case 里写「同一条命令」/shared-by-design 说明为什么这一条命令能同时证明两条边"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0014 rev2 既没有占位（DRW-0014.rev2.placeholder.json）也没有评审记录（DRW-0014.rev2.review.json）：注册前必须落一条"
+  },
+  {
+    "code": "E_RESOLUTION_ORDER",
+    "severity": "block",
+    "path": "/architecture/entrypoints/5",
+    "message": "入口 EP-06 的 resolution_by 与链上属主不匹配：多了 T07（链上没有它认领的符号）；期望顺序是 T05"
+  },
+  {
+    "code": "E_WIRING_UNWALKED",
+    "severity": "block",
+    "path": "/architecture/wiring/0/from",
+    "message": "wiring W-01 从入口 entrypoint:EP-01 出发，但创建者 T01 及其下游没有任何步骤执行该入口的 invoke"
+  },
+  {
+    "code": "E_WIRING_UNWALKED",
+    "severity": "block",
+    "path": "/architecture/wiring/1/from",
+    "message": "wiring W-02 从入口 entrypoint:EP-05 出发，但创建者 T01 及其下游没有任何步骤执行该入口的 invoke"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/0/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 module:arch_schema 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/0/deliverables/1/produces/0",
+    "message": "交付物 D-02 生产的产物 module:arch_snapshot 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/0/deliverables/2/produces/0",
+    "message": "交付物 D-03 生产的产物 module:arch 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/0/deliverables/3/produces/0",
+    "message": "交付物 D-04 生产的产物 test:tests/test_arch_confirmation.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/0/deliverables/4/produces/0",
+    "message": "交付物 D-05 生产的产物 test:tests/test_arch_rollback.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/0/deliverables/5/produces/0",
+    "message": "交付物 D-06 生产的产物 test:tests/test_arch_snapshot.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/1/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 module:arch_model 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/1/deliverables/1/produces/0",
+    "message": "交付物 D-02 生产的产物 module:arch_layers 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/1/deliverables/2/produces/0",
+    "message": "交付物 D-03 生产的产物 test:tests/test_arch_selection.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/1/deliverables/3/produces/0",
+    "message": "交付物 D-04 生产的产物 test:tests/test_arch_build_buy.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/1/deliverables/4/produces/0",
+    "message": "交付物 D-05 生产的产物 test:tests/test_arch_layers_declared.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/2/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 module:milestones 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/2/deliverables/1/produces/0",
+    "message": "交付物 D-02 生产的产物 module:plan_model 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/2/deliverables/2/produces/0",
+    "message": "交付物 D-03 生产的产物 test:tests/test_milestone_arch_gate.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/2/deliverables/3/produces/0",
+    "message": "交付物 D-04 生产的产物 test:tests/test_milestone_scale.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/3/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 module:arch_impact 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/3/deliverables/1/produces/0",
+    "message": "交付物 D-02 生产的产物 module:impact 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/3/deliverables/2/produces/0",
+    "message": "交付物 D-03 生产的产物 test:tests/test_arch_impact.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/3/deliverables/3/produces/0",
+    "message": "交付物 D-04 生产的产物 test:tests/test_arch_impact_diff.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 module:arch_impact 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/1/produces/0",
+    "message": "交付物 D-02 生产的产物 module:drawing_arch_pin 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/2/produces/0",
+    "message": "交付物 D-03 生产的产物 module:dispatch 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/3/produces/0",
+    "message": "交付物 D-04 生产的产物 module:closure 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/4/produces/0",
+    "message": "交付物 D-05 生产的产物 test:tests/test_arch_impact_gate.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/5/produces/0",
+    "message": "交付物 D-06 生产的产物 test:tests/test_arch_unblock.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/4/deliverables/6/produces/0",
+    "message": "交付物 D-07 生产的产物 test:tests/test_impact_matrix.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/5/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 module:review_placeholder 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/5/deliverables/1/produces/0",
+    "message": "交付物 D-02 生产的产物 module:review_debt 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/5/deliverables/2/produces/0",
+    "message": "交付物 D-03 生产的产物 module:prd 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/5/deliverables/3/produces/0",
+    "message": "交付物 D-04 生产的产物 test:tests/test_artifact_review.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/5/deliverables/4/produces/0",
+    "message": "交付物 D-05 生产的产物 test:tests/test_review_placeholder.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/5/deliverables/5/produces/0",
+    "message": "交付物 D-06 生产的产物 test:tests/test_review_debt.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/6/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 module:arch_schema 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/6/deliverables/1/produces/0",
+    "message": "交付物 D-02 生产的产物 module:ledger_core 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/6/deliverables/2/produces/0",
+    "message": "交付物 D-03 生产的产物 module:drawing_codes 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/6/deliverables/3/produces/0",
+    "message": "交付物 D-04 生产的产物 test:tests/test_arch_schema_versions.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/6/deliverables/4/produces/0",
+    "message": "交付物 D-05 生产的产物 test:tests/test_impact_matrix.py 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/1/depends_on/0",
+    "message": "任务 T02 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/2/depends_on/0",
+    "message": "任务 T03 依赖 T02 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/3/depends_on/0",
+    "message": "任务 T04 依赖 T03 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/4/depends_on/0",
+    "message": "任务 T05 依赖 T04 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/5/depends_on/0",
+    "message": "任务 T06 依赖 T05 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/6/depends_on/0",
+    "message": "任务 T07 依赖 T06 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  }
+]

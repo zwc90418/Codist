@@ -1,0 +1,9 @@
+CMD: {python} -m codist.drawing check drawings/DRW-0002.md --require-checks
+EXIT: 0
+
+STDOUT:
+pass
+
+
+STDERR:
+

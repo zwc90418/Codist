@@ -1,0 +1,11 @@
+cmd: {python} -m unittest tests.test_flow_ladder.FlowCliFailureTest.test_dead_ends_failure_exits_two_with_code_and_detail
+expect_exit: 0
+error_code: E_USAGE
+exit: 0
+--- stdout ---
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK

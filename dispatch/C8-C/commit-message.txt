@@ -1,0 +1,18 @@
+C8-C：8 处判定读墙钟改为入口注入，时限例外清零
+
+- 8 处「判定函数在没收到日期时自己 date.today()」改为必填参数；入口用
+  clock.utc_now() 取一次时刻，派生本地日历日后整轮共用。
+- 新增 verdict_day(now, today)：从 now 派生本地日、两者冲突即拒；所有同时
+  接受 now 与 today 的公共边界（drawing.check_file/validate_machine、
+  drawing_checks.run_checks、prd.register_file 等）统一走它。
+- prd register：一次取时刻，契约债日期与评审门判豁免用同一个时刻，
+  confirmation.at 只记录签署时间（修 r2 发现的「同一豁免被两个时刻判」）。
+- 显式 --now 与默认路径统一「本地日历日」口径（修 Z 与 +08:00 写法结论翻转）。
+- arch/clock-allowlist.json 清空：8 条限期例外全部归还。
+
+复审：dispatch/C8-C/codex-r1..r3.md（r1/r2 blocked 各修一轮，r3 pass）。
+残余 P2 已记录：直接调用 closure.check/confirm 时无时区字符串会被日期分支
+当本地时间（CLI 已拒绝该输入，未发现误放行）。
+
+注意：arch check 现在 9 条 error（8 条 clock 相关临时红 + 1 条 PRD pin），
+由 C8-D 的 rev21 关闭；全量套件仍是那 10 项既有红。

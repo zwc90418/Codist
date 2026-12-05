@@ -1,0 +1,43 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-10T00:36:39+08:00",
+  "conclusion": "fail",
+  "counts": {
+    "p0": 0,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0
+  },
+  "findings": [
+    {
+      "id": "RV-17",
+      "severity": "p1",
+      "path": "src/codist/drawing_checks.py:734",
+      "requirement": "REQ-119 / REQ-120 / decision5：解析后必须真实位于 tests/ 下；kind=test 不接受 src/ 归宿",
+      "summary": "tests 根目录自身是指向 src/codist 的 junction 时，归属校验基准随链接迁移，真实 src 目标被当作 tests 交付物放行",
+      "evidence": "在独立临时 root 中创建 src/codist，再创建 tests junction 指向它。ref=tests/test_future.py，created 保留 tests/test_demo.py 并追加该 ref；断言 ref.resolve() 等于 src/codist/test_future.py 且位于真实 src 目录下。完整 @7 图纸保留原两步 green，produces.step=C-01，consumes 绑定同一 ref，重签图纸并重写匹配 dry-run。同一图纸和同一链接，目标不存在时真实 drawing.check_file(stage='full') 与直接 check_deliverable_index(version=7) 均返回 []；只创建目标文件后，两入口仍返回 []。未 mock 检查器。原因是 tests_root=(root/'tests').resolve() 已变成 src/codist，resolved.relative_to(tests_root) 因而通过。带断言的复现见 r6.md。",
+      "fix": "将允许的物理 tests 边界锚定在已解析的项目根之下，不让 tests 根目录链接把该边界改成 src 或其它外部目录；对偏离该边界的 tests 根链接返回 E_DELIVERABLE_INDEX，path=/tasks/<i>/deliverables/<j>/produces/<k>/ref。补 tests 根链接指向 src、末端不存在且 created 覆盖与末端已存在的 full/direct 拒例；保留 RV-16 子目录链接拒例及普通 tests 正例。"
+    }
+  ],
+  "verdict_reason": "RV-16 已 fixed：子目录链接指向 src 时，无论末端文件是否存在，两入口均给精确 E_DELIVERABLE_INDEX；三类正例均通过。新增 P1 RV-17：tests 根目录自身是指向 src/codist 的 junction 时，允许的归属根被重定向，未来 created 文件和已有 src 文件均被真实 full 与直接 version=7 索引放行，故 fail。未重开 RV-03 至 RV-15。补齐评审副本漏拷的 ledger/HEAD.json 后，全量 2470 tests / 490.185s / OK / exit 0；专项 50 tests / 1.998s / OK / exit 0；drawing full 与 arch check 均 0 block / exit 0。首次副本缺文件导致的 13 errors 已在 MD 披露，不作为产品 finding。相对 r5 仅新增一条 RV-16 测试及 os/subprocess import，既有测试无删除、无修改、无放宽断言，豁免表字节相同。文件符号链接受 Windows 错误 1314 限制，未声称完成该项动态验证。本沙箱 py 不可用，使用已核实的同一 Python 3.12.9。原仓库仅写 r6 JSON/MD，未 commit。",
+  "previous": "reviews/DRW-0017.rev1.review.r5.json",
+  "dispositions": [
+    {
+      "id": "RV-16",
+      "state": "fixed",
+      "evidence": "独立临时 root 创建真实 Windows junction tests/alias 指向 src/codist；ref=tests/alias/test_future.py 被 created 覆盖。对同一链接、同一图纸分别检查目标不存在与已存在，两入口均只返回 E_DELIVERABLE_INDEX，severity=block，path=/tasks/0/deliverables/0/produces/0/ref。普通 tests 下 created 覆盖尚不存在文件、真实文件加 DemoTest.test_present 方法、dotted tests.test_demo，真实 full 与直接 version=7 索引均返回 []。tests 根目录自身重定向的新绕过另列 RV-17，不重开 RV-03 至 RV-15。"
+    }
+  ]
+}
+

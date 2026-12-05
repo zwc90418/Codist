@@ -1,0 +1,41 @@
+{
+  "conclusion": "fail",
+  "brief": "arch check 退出 0。rev30 转正 10 个模块；第115行标记、工作基线与冻结快照字节吻合，5 条额度匹配 #392。R1/R14 门禁仍在，未绕过 400 行硬限。阻塞项是 repair 缺少影响面前置条件、收口清单漏掉旧承诺。",
+  "findings": [
+    {
+      "code": "REPAIR_IMPACT_PREREQ",
+      "path": "arch/ARCH-0001.md:39；src/codist/impact_points.py:355；src/codist/impact_points.py:362",
+      "severity": "P1",
+      "message": "DRW-0024 拆成 rev2 align、rev3 repair 是对的，但 rev2 重钉并不放行 rev3。当前只有 PRD37×ARCH29 的影响面记录；ARCH30 注册不会自动生成新记录。缺少 PRD37×ARCH30 记录时，align 可走专门分支，随后按文中顺序提交普通 repair 则会报 E_IMPACT_HOLD 和 E_ALIGNMENT_REQUIRED。#392 授权的是棘轮基线，不是图纸 repair。",
+      "fix": "保留两次升版；写明 rev2 必须新增带非空 declarations.retires 的实质 align 任务，不改普通任务。rev3 前须为 PRD37×ARCH30 落合规影响面记录，并核实 DRW-0024 的普通 drawing_register 已获放行，再修改 consumes 和 modified。"
+    },
+    {
+      "code": "CLOSE_SCOPE_LOSS",
+      "path": "arch/ARCH-0001.md:43；arch/ARCH-0001.md:65；arch/ratchet.json:2；src/codist/closure.py:878",
+      "severity": "P1",
+      "message": "5 条新例外都有 owner=supervisor、due=M8@2026-12-31；M8 收口时即阻断，不必等到日历逾期。问题是第48行把清掉这 5 条等同于兑现 rev28/rev29 的基线收紧承诺。反例：arch_impact.py 基线 1768、实测 1565；next.py 基线 658、实测 514。两行均不在这 5 条内且没有 due，只办完新例外，旧余量仍可无警告使用。",
+      "fix": "把 rev31 收口分成两张清单：清掉本次 5 条临时审批；逐项复测此前承诺收紧的存量行。≤400 的移出基线，仍超限的按实测冻结，确需保留的余量单独授权并给 owner/due。注册替代快照后，再以父子差额验收 M8，不顺延到 M9。"
+    },
+    {
+      "code": "PIN_NEXT_CONDITIONAL",
+      "path": "arch/ARCH-0001.md:32；src/codist/drawing_arch_pin.py:119；src/codist/drawing_arch_pin.py:201；src/codist/drawing_arch_pin.py:218",
+      "severity": "P2",
+      "message": "两图现版豁免属实，但“下一次升版时必须对齐”不是无条件的机器判据。两图的 pin.hash 均匹配已注册 rev29（c889055e…）；rev30 重算为 d2ca2b01…，两图消费切片均为 slice_changed。rev30 注册后，精确匹配的 DRW-0023 rev10（#363，#380 关闭）和 DRW-0024 rev1（#381）因注册在先不报 stale。新图版失去的是时序豁免；影响面为 none，或 minor 未命中该图及其模块时，仍不报 stale。",
+      "fix": "将第35行改为“现版无需重钉；下一次升版重新判消费切片和影响面。本施工计划主动将 DRW-0024 rev2 重钉 rev30”。DRW-0023 如需 amend，先由操作员授权重开，不把已关闭图列为待重钉任务。"
+    },
+    {
+      "code": "CAP_RESERVE_GAP",
+      "path": "arch/ARCH-0001.md:26；ledger/current.jsonl:392；src/codist/arch_review.py:311",
+      "severity": "P2",
+      "message": "5 项净增额度 +87、+108、+43、+54、+57 均与 #392 相符，审批引用也一致；但授权正确不等于估算完整。例如 review_schema 的 +54 只解释了约 25+15 行，review_model 的 +43 只解释了约 20+10 行。门禁本身正确：实测超过基线但不超过审批上限报 W_ARCH_RATCHET_APPROVED，超过审批上限报 E_ARCH_RATCHET_GROWTH。",
+      "fix": "在表中分别写明任务净增和预留量，解释余下 14 行、13 行等余量的用途；若没有用途就收紧上限。只补说明不必改额度；若改额度，须同步更新快照、标记和授权。"
+    },
+    {
+      "code": "REV_TITLE_STALE",
+      "path": "arch/ARCH-0001.md:949",
+      "severity": "P3",
+      "message": "开头的 rev30 说明已在第3行，全文也是 CRLF；但机器块 revision=30，title 仍自称“rev29：M8 十三模块规划”，与本版已有 10 个模块转正不符。",
+      "fix": "注册前把 title 改为不带版号的稳定标题，或准确标为 rev30；随后按修改后的机器块重算 arch_hash 并重新绑定评审。"
+    }
+  ]
+}

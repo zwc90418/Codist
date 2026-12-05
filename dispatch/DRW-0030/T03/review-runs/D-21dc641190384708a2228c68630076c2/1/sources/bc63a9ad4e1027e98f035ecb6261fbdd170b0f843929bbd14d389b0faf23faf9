@@ -1,0 +1,3551 @@
+{
+  "frozen_at": "2026-11-24",
+  "items": [
+    {
+      "capability": "cli:codist.__main__",
+      "claimed_by": "AC-128",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.__main__#init",
+      "claimed_by": "AC-127",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.arch",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.arch#opt:--dry-run",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.arch#opt:--json",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.arch#opt:--no-placeholder",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.arch#opt:--placeholder",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.arch#opt:--root",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.arch#rebuild",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#check",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#init",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--claims",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--json",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--prd",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--project",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--reset",
+      "claimed_by": "AC-130",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--strict",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.claims#opt:--write",
+      "claimed_by": "REQ-76",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.closure",
+      "claimed_by": "REQ-65",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.closure#opt:--json",
+      "claimed_by": "REQ-65",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.closure#opt:--milestone",
+      "claimed_by": "REQ-65",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.closure#opt:--now",
+      "claimed_by": "AC-119",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.closure#opt:--root",
+      "claimed_by": "REQ-65",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--project",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--review",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--root",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--scope",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.config#opt:--worker",
+      "claimed_by": "REQ-167",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dispatch",
+      "claimed_by": "REQ-150",
+      "due": "M7",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dispatch#activate",
+      "claimed_by": "REQ-150",
+      "due": "M7",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dispatch#opt:--at",
+      "claimed_by": "REQ-150",
+      "due": "M7",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dispatch#opt:--drawing-id",
+      "claimed_by": "REQ-150",
+      "due": "M7",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dispatch#opt:--revision",
+      "claimed_by": "REQ-150",
+      "due": "M7",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dispatch#opt:--root",
+      "claimed_by": "REQ-150",
+      "due": "M7",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor",
+      "claimed_by": "REQ-59",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--confirmed",
+      "claimed_by": "AC-40",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--credentials",
+      "claimed_by": "REQ-59",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--json",
+      "claimed_by": "REQ-59",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--root",
+      "claimed_by": "AC-48",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--rules",
+      "claimed_by": "AC-40",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--skills",
+      "claimed_by": "AC-48",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.doctor#opt:--worker-cards",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#amend",
+      "claimed_by": "AC-50",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#audit",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#check",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#close",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--ack-drop-accepted",
+      "claimed_by": "REQ-34",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--approved-by",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--capability-ref",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--check",
+      "claimed_by": "REQ-86",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--json",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--now",
+      "claimed_by": "AC-119",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--of",
+      "claimed_by": "AC-50",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--reason",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--require-checks",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--root",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--scope",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--stage",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#opt:--strict",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#rebuild",
+      "claimed_by": "REQ-86",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#registry",
+      "claimed_by": "REQ-86",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.drawing#reopen",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dsh_bridge",
+      "claimed_by": "REQ-55",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dsh_bridge#new",
+      "claimed_by": "REQ-55",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dsh_bridge#opt:--base",
+      "claimed_by": "REQ-55",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.dsh_bridge#opt:--credentials",
+      "claimed_by": "REQ-55",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.evaluate",
+      "claimed_by": "REQ-68",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.evaluate#opt:--json",
+      "claimed_by": "REQ-68",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.evaluate#opt:--record",
+      "claimed_by": "REQ-68",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.evaluate#opt:--root",
+      "claimed_by": "REQ-68",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.findings",
+      "claimed_by": "AC-26",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.findings#opt:--open",
+      "claimed_by": "AC-26",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.findings#opt:--root",
+      "claimed_by": "AC-26",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.findings#opt:--severity",
+      "claimed_by": "AC-26",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow",
+      "claimed_by": "REQ-06",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#check",
+      "claimed_by": "REQ-06",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#dispatch",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#note",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--affects-current",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--at",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--dead-ends",
+      "claimed_by": "REQ-06",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--json",
+      "claimed_by": "REQ-06",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--kind",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--ladder",
+      "claimed_by": "REQ-06",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--note-id",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--once",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--root",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--spec",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#opt:--text",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#poll",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.flow#post",
+      "claimed_by": "AC-15",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#check",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#diff",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--arch-id",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--arch-rev",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--at",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--base",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--bootstrap",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--capability-ref",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--components",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--decided-by",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--drawings",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--head",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--json",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--level",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--milestones",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--modules",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--now",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--prd-id",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--prd-rev",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--rationale",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--revert-of",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--revision",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--root",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--summary",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#opt:--write",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#prd-candidates",
+      "claimed_by": "AC-131",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#record",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact#status",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone",
+      "claimed_by": "AC-179",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#check",
+      "claimed_by": "AC-179",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--arch-id",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--arch-rev",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--at",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--base-arch-rev",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--base-prd-rev",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--capability-ref",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--decided-by",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--defenses",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--json",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--level",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--milestones",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--pair",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--prd-id",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--prd-rev",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--rationale",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--root",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--schema",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--summary",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#opt:--write",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.impact_cone#record",
+      "claimed_by": "AC-179",
+      "due": "M7B",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--force",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--full",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--object",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--payload-limit",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--root",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--schema",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--since-seq",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--task",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--tier",
+      "claimed_by": "REQ-164",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#opt:--type",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#query",
+      "claimed_by": "REQ-169",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#recover",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#rotate",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#verify",
+      "claimed_by": "REQ-01",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.ledger#view",
+      "claimed_by": "REQ-164",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.milestones",
+      "claimed_by": "REQ-56",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.milestones#opt:--json",
+      "claimed_by": "REQ-56",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.milestones#opt:--now",
+      "claimed_by": "AC-119",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.milestones#opt:--prd",
+      "claimed_by": "REQ-56",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.milestones#opt:--root",
+      "claimed_by": "REQ-56",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.next",
+      "claimed_by": "AC-49",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.next#opt:--json",
+      "claimed_by": "AC-126",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.next#opt:--preflight",
+      "claimed_by": "AC-126",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.next#opt:--prompt-file",
+      "claimed_by": "AC-126",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.plan",
+      "claimed_by": "REQ-33",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.plan#opt:--check",
+      "claimed_by": "REQ-33",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.plan#opt:--root",
+      "claimed_by": "REQ-33",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.plan#opt:--stdout",
+      "claimed_by": "REQ-33",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.plan#opt:--write",
+      "claimed_by": "REQ-33",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.portability",
+      "claimed_by": "REQ-49",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.portability#check",
+      "claimed_by": "REQ-49",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.portability#opt:--all",
+      "claimed_by": "REQ-49",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.portability#opt:--now",
+      "claimed_by": "REQ-84",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.portability#opt:--paths-from",
+      "claimed_by": "REQ-49",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.portability#opt:--root",
+      "claimed_by": "REQ-49",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd",
+      "claimed_by": "REQ-20",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#check",
+      "claimed_by": "REQ-20",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#confirm",
+      "claimed_by": "AC-129",
+      "due": "M5",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--at",
+      "claimed_by": "AC-133",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--authorized-by",
+      "claimed_by": "AC-133",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--by",
+      "claimed_by": "AC-133",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--fail-on",
+      "claimed_by": "AC-68",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--now",
+      "claimed_by": "REQ-84",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--resign",
+      "claimed_by": "AC-135",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--root",
+      "claimed_by": "REQ-20",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--stage",
+      "claimed_by": "REQ-20",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#opt:--strict",
+      "claimed_by": "REQ-20",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd#register",
+      "claimed_by": "REQ-20",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd_revision",
+      "claimed_by": "REQ-66",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd_revision#opt:--impact",
+      "claimed_by": "REQ-66",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd_revision#opt:--json",
+      "claimed_by": "AC-54",
+      "due": "M1",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd_revision#opt:--root",
+      "claimed_by": "REQ-66",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.prd_revision#scan",
+      "claimed_by": "REQ-66",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#argue",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#check",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--actor",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--artifact",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--artifact-id",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--at",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--authorization",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--blast",
+      "claimed_by": "REQ-12",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--dispatch-id",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--expires-at",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--fid",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--json",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--prior-review",
+      "claimed_by": "REQ-142",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--reason",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--report",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--review-id",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--revision",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--root",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--rubric",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--self-review-round",
+      "claimed_by": "REQ-142",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--task",
+      "claimed_by": "REQ-159",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--type",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#opt:--view",
+      "claimed_by": "REQ-17",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#request",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#run",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#status",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#tick",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review#waive",
+      "claimed_by": "AC-152",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_debt",
+      "claimed_by": "AC-123",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_debt#opt:--json",
+      "claimed_by": "AC-123",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_debt#opt:--root",
+      "claimed_by": "AC-123",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_placeholder",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_placeholder#opt:--at",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_placeholder#opt:--json",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_placeholder#opt:--note-id",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.review_placeholder#opt:--root",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.rules",
+      "claimed_by": "AC-41",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.rules#check",
+      "claimed_by": "AC-41",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.rules#opt:--root",
+      "claimed_by": "AC-41",
+      "due": "M6",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold",
+      "claimed_by": "REQ-67",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#opt:--drawing",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#opt:--milestone",
+      "claimed_by": "REQ-67",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#opt:--out",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#opt:--plan",
+      "claimed_by": "REQ-67",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#opt:--prd",
+      "claimed_by": "REQ-67",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#opt:--root",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#propose",
+      "claimed_by": "REQ-67",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scaffold#skeleton",
+      "claimed_by": "REQ-166",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scope_drift",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scope_drift#check",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scope_drift#opt:--baseline",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scope_drift#opt:--diff",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scope_drift#opt:--drawing",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scope_drift#opt:--root",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.scope_drift#opt:--task",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.sources",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.sources#opt:--baseline",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.sources#opt:--json",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.sources#opt:--prd",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.sources#opt:--project",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.sources#opt:--root",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.sources#opt:--write",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#adhoc",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#check-config",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#confirm",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#handover",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#intervene",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#logs",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--action",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--artifact-kind",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--authority-task",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--capability-ref",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--check",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--dispatch-id",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--drain",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--drawing",
+      "claimed_by": "REQ-175",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--extra-seconds",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--idempotency-key",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--interrupt",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--json",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--level",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--max-ticks",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--project",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--prompt",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--readonly",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--reason",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--repair",
+      "claimed_by": "REQ-173",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--root",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--since",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--tail",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--takeover",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--target",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--timeout-s",
+      "claimed_by": "REQ-174",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--to-session",
+      "claimed_by": "REQ-180",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--token",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--wait-timeout-s",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--wake-id",
+      "claimed_by": "REQ-176",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#opt:--worker-type",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#pause",
+      "claimed_by": "REQ-181",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#preview",
+      "claimed_by": "REQ-175",
+      "due": "M9",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#queue",
+      "claimed_by": "REQ-173",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#run",
+      "claimed_by": "REQ-172",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.supervisor#wait",
+      "claimed_by": "REQ-174",
+      "due": "2026-12-31",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#opt:--once",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#opt:--root",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#opt:--run-dir",
+      "claimed_by": "REQ-163",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#run",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#status",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.worker#watch",
+      "claimed_by": "REQ-160",
+      "due": "M8",
+      "kind": "cli",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AC_CASE_UNBOUND",
+      "claimed_by": "AC-139",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AC_CASE_UNPROVEN",
+      "claimed_by": "REQ-116",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AC_NOT_EXECUTED",
+      "claimed_by": "REQ-53",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AC_ORPHAN",
+      "claimed_by": "REQ-53",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AC_UNKNOWN_REF",
+      "claimed_by": "REQ-53",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AC_UNREACHABLE",
+      "claimed_by": "REQ-53",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AC_UNVERIFIABLE",
+      "claimed_by": "REQ-53",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ALIGNMENT_REQUIRED",
+      "claimed_by": "REQ-155",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ALIGN_RETIRE_REQUIRED",
+      "claimed_by": "REQ-155",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AMEND_DROPS_ACCEPTED",
+      "claimed_by": "REQ-34",
+      "due": "M8",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AMEND_OUT_OF_SCOPE",
+      "claimed_by": "AC-50",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_BUILD_BUY_MISSING",
+      "claimed_by": "AC-112",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_BUILD_BUY_SHAPE",
+      "claimed_by": "AC-112",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_CONFIRMATION_BY_INVALID",
+      "claimed_by": "AC-114",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_CONFIRMATION_MISSING",
+      "claimed_by": "AC-114",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_CONFIRMATION_SOURCE",
+      "claimed_by": "AC-114",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_DECL_MISSING",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_DECL_NA_NO_REASON",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_LAYER_DEFINITION",
+      "claimed_by": "AC-113",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_LAYER_ROLE",
+      "claimed_by": "AC-113",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_LAYER_UNKNOWN",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_MODULE_UNKNOWN",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_PIN_HASH",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_PIN_UNKNOWN",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_PRD_MISMATCH",
+      "claimed_by": "REQ-118",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_REF_UNKNOWN",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_REQ_UNREADABLE",
+      "claimed_by": "REQ-118",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_REVISION_REWRITTEN",
+      "claimed_by": "AC-124",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_ROLLBACK_SHAPE",
+      "claimed_by": "AC-115",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_SNAPSHOT_HASH",
+      "claimed_by": "AC-116",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_SNAPSHOT_MISSING",
+      "claimed_by": "AC-116",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_STALE",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_TECH_MISSING",
+      "claimed_by": "AC-111",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARCH_TECH_SHAPE",
+      "claimed_by": "AC-111",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARTIFACT_UNPRODUCED",
+      "claimed_by": "REQ-71",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ARTIFACT_UNUSED",
+      "claimed_by": "REQ-71",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AUTHORITY_DUPLICATE",
+      "claimed_by": "REQ-58",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_AUTHORITY_EMPTY",
+      "claimed_by": "REQ-58",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_BASELINE_MUST_NOT",
+      "claimed_by": "REQ-63",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_BLOCK_DUPLICATE",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_BLOCK_MISSING",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_BLOCK_NOT_JSON",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CEILING_INVALID",
+      "claimed_by": "REQ-27",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CHECKLIST_DANGLING",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CHECKLIST_MISSING",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CHECK_MISSING",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CMD_NOT_PORTABLE",
+      "claimed_by": "REQ-49",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CONFIRMATION_BY_INVALID",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CONFIRMATION_MISSING",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CONFIRMATION_STALE",
+      "claimed_by": "REQ-82",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CONSUME_OUTSIDE_DEPENDENCY",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_CREATED_COVERAGE",
+      "claimed_by": "REQ-120",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DEBT_DUE_BINDS_REV",
+      "claimed_by": "REQ-156",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DECISION_INCOMPLETE",
+      "claimed_by": "REQ-61",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DECISION_MISSING",
+      "claimed_by": "REQ-61",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DECISION_REOPENED",
+      "claimed_by": "REQ-61",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DECL_NOT_REGISTERED",
+      "claimed_by": "REQ-22",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DECL_UNKNOWN",
+      "claimed_by": "REQ-22",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DELIVERABLE_INDEX",
+      "claimed_by": "REQ-119",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DELIVERABLE_NO_REQ",
+      "claimed_by": "REQ-62",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DEPENDS_CYCLE",
+      "claimed_by": "REQ-36",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DEPENDS_UNKNOWN",
+      "claimed_by": "REQ-36",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DEPEND_SKIPPED",
+      "claimed_by": "AC-56",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DEPEND_UNKNOWN_DRAWING",
+      "claimed_by": "AC-53",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DOC_BOM",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DONE_WHEN_NO_FAIL",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DRY_RUN_MISSING",
+      "claimed_by": "REQ-44",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_DRY_RUN_OPEN",
+      "claimed_by": "REQ-44",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_E2E_MISMATCH",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRYPOINT_NO_E2E",
+      "claimed_by": "REQ-24",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_CREATED_TWICE",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_CREATOR_NOT_AUTHORITY",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_CREATOR_UNKNOWN",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_CROSS_AUTHORITY",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_CONFLICT",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_CREATOR_UNKNOWN",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_CYCLE",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_NO_DEPENDENCY",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_RESOLUTION",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_SELF",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_UNKNOWN_DRAWING",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_UNKNOWN_ENTRY",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_REF_UNKNOWN_REVISION",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_RELABELED",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ENTRY_UNREACHABLE",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_EVIDENCE_UNKNOWN",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_FIELD_MISSING",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_FIELD_NO_REQUIREMENT",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_FIELD_OUT_OF_RANGE",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_FIELD_UNKNOWN",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_FORBIDDEN_INVALID",
+      "claimed_by": "REQ-51",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ID_DUPLICATE",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ID_FORMAT",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_AFFECTED_NARROW",
+      "claimed_by": "AC-118",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_AFFECTED_UNSORTED",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_CONE_MISMATCH",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_CONE_UNANSWERED",
+      "claimed_by": "REQ-153",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_DEBT_MISSING",
+      "claimed_by": "AC-119",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_DUP_REVISION",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_EVIDENCE",
+      "claimed_by": "AC-118",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_GRANT_EXPIRED",
+      "claimed_by": "AC-120",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_GRANT_SHAPE",
+      "claimed_by": "AC-120",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_HOLD",
+      "claimed_by": "AC-119",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_LEVEL",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_MISSING",
+      "claimed_by": "AC-119",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_IMPACT_SHAPE",
+      "claimed_by": "AC-117",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_INTEGRATION_MULTIPLE",
+      "claimed_by": "REQ-45",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_INTEGRATION_NOT_LAST",
+      "claimed_by": "REQ-45",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_LAYER_VIOLATION",
+      "claimed_by": "REQ-85",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_LEGACY_TASK_MODIFIED",
+      "claimed_by": "REQ-157",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MACHINE_RUN_NOT_ASSERTING",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MILESTONE_NOT_READY",
+      "claimed_by": "REQ-56",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MILESTONE_UNKNOWN",
+      "claimed_by": "REQ-56",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MODULE_UNREACHABLE",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_ARCH_HASH",
+      "claimed_by": "AC-110",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_ARCH_HOLD",
+      "claimed_by": "AC-110",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_ARCH_MISSING",
+      "claimed_by": "AC-110",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_ARCH_STALE",
+      "claimed_by": "AC-110",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_ARCH_UNKNOWN",
+      "claimed_by": "AC-110",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_SCALE_MISMATCH",
+      "claimed_by": "AC-121",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_SCALE_MISSING",
+      "claimed_by": "AC-121",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_SCALE_SHAPE",
+      "claimed_by": "AC-121",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_MS_SCHEMA_NOT_REGISTERABLE",
+      "claimed_by": "AC-110",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_OPEN_QUESTION_BLOCKING",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_ORPHAN_AUTHORITY",
+      "claimed_by": "REQ-61",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_OUT_OF_SCOPE_EMPTY",
+      "claimed_by": "REQ-35",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_OWNER_DUPLICATE",
+      "claimed_by": "REQ-61",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_OWNER_UNKNOWN",
+      "claimed_by": "REQ-61",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PLACEHOLDER_CREATOR",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PLACEHOLDER_MISSING",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PLACEHOLDER_SHAPE",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PRD_HASH_MISMATCH",
+      "claimed_by": "REQ-37",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PREFLIGHT_HEADER_MISSING",
+      "claimed_by": "AC-126",
+      "due": "M8",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PREFLIGHT_TEST_MISSING",
+      "claimed_by": "AC-126",
+      "due": "M8",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PREFLIGHT_WRITE_UNAUTHORIZED",
+      "claimed_by": "AC-126",
+      "due": "M8",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_PREREQUISITE_UNKNOWN",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_RED_EXPECT_ZERO",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_RED_NO_EXPECT",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REGISTRY_MISMATCH",
+      "claimed_by": "REQ-34",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REOPEN_ACCEPTED_CHANGED",
+      "claimed_by": "REQ-38",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REOPEN_OWNER_RECLAIM",
+      "claimed_by": "REQ-38",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REOPEN_TASK_KIND",
+      "claimed_by": "REQ-38",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REQ_EMPTY",
+      "claimed_by": "REQ-52",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REQ_INFERRED_NO_RATIONALE",
+      "claimed_by": "REQ-52",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REQ_NO_AC",
+      "claimed_by": "REQ-52",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REQ_NO_SOURCE",
+      "claimed_by": "REQ-52",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REQ_REF_UNKNOWN",
+      "claimed_by": "REQ-52",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_RESOLUTION_CHAIN",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_RESOLUTION_ORDER",
+      "claimed_by": "REQ-69",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REVIEW_DEBT_COVERAGE",
+      "claimed_by": "AC-123",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REVIEW_DEBT_SHAPE",
+      "claimed_by": "AC-123",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REVIEW_DEBT_UNKNOWN",
+      "claimed_by": "AC-123",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REVIEW_RECORD_STALE",
+      "claimed_by": "AC-122",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REVISION_DROPS_ACCEPTED",
+      "claimed_by": "AC-44",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REVISION_NOT_MONOTONIC",
+      "claimed_by": "REQ-34",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_REVISION_REWRITTEN",
+      "claimed_by": "REQ-34",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_RUN_DEBT_EXPIRED",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_RUN_DEBT_MALFORMED",
+      "claimed_by": "REQ-25",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_SCHEMA_UNKNOWN",
+      "claimed_by": "REQ-22",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_SCHEMA_UNSUPPORTED",
+      "claimed_by": "REQ-22",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_SCOPE_EMPTY",
+      "claimed_by": "REQ-35",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_SCOPE_FROZEN",
+      "claimed_by": "AC-52",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_SRC_COVERAGE_OPEN",
+      "claimed_by": "REQ-28",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_CASE_UNKNOWN",
+      "claimed_by": "REQ-116",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_CMD_UNRESOLVED",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_CONSUMES_BEFORE_PRODUCE",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_INTENT",
+      "claimed_by": "REQ-117",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_NON_CONTIGUOUS",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_NO_RUN",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_RED_NOT_TEST",
+      "claimed_by": "REQ-117",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_STEP_USES_LATER_ENTRYPOINT",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TECH_SUBSET",
+      "claimed_by": "REQ-121",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TERM_NO_SOURCE",
+      "claimed_by": "REQ-41",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TERM_UNDEFINED",
+      "claimed_by": "REQ-41",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TRACE_AC_UNCOVERED",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TRACE_EMPTY",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TRACE_OUT_OF_SCOPE",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TRACE_REQ_UNCOVERED",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TRACE_UNKNOWN",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TRACE_WITHOUT_ARTIFACT",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TRIGGER_UNKNOWN",
+      "claimed_by": "REQ-123",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_TYPE_MISMATCH",
+      "claimed_by": "REQ-23",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_DANGLING",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_NEGATIVE_CODE_UNKNOWN",
+      "claimed_by": "REQ-43",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_NO_E2E",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_NO_NEGATIVE",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_NO_NEGATIVE_CODE",
+      "claimed_by": "REQ-43",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_UNREACHABLE",
+      "claimed_by": "REQ-122",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:E_WIRING_UNWALKED",
+      "claimed_by": "REQ-43",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_ARCH_PLANNED_MATERIALIZED",
+      "claimed_by": "REQ-157",
+      "due": "M7B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_ARCH_REQ_UNCOVERED",
+      "claimed_by": "REQ-118",
+      "due": "M5B",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_ARTIFACT_UNUSED_EXEMPT",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_E2E_COVERS_DECLARED",
+      "claimed_by": "REQ-24",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_ORDER_DECLARED_ONLY",
+      "claimed_by": "REQ-42",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "code:W_WIRING_NEGATIVE_REUSED",
+      "claimed_by": "REQ-43",
+      "due": "M6",
+      "kind": "code",
+      "owner": "supervisor"
+    }
+  ],
+  "ratchet": {
+    "total": 506
+  },
+  "schema": "codist/capability-baseline@1"
+}

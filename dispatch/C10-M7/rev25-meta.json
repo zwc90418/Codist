@@ -1,0 +1,95 @@
+{
+  "path": "arch/ratchet-baselines/ARCH-0001.rev25.json",
+  "sha256": "bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c",
+  "parent_sha256": "a6481e5c8e7234d9f9fcfb4070897bc71b36f3e7334ead9d70150fdb747c3a02",
+  "changes": [
+    {
+      "path": "src/codist/arch_impact.py",
+      "from": 1770,
+      "to": 1768
+    },
+    {
+      "path": "src/codist/checklist.py",
+      "from": 1245,
+      "to": 1222
+    },
+    {
+      "path": "src/codist/dispatch.py",
+      "from": 720,
+      "to": 800
+    },
+    {
+      "path": "src/codist/drawing.py",
+      "from": 2059,
+      "to": 1473
+    },
+    {
+      "path": "src/codist/drawing_relations.py",
+      "from": 403,
+      "to": null
+    },
+    {
+      "path": "src/codist/drawing_selfproof.py",
+      "from": 2005,
+      "to": 2004
+    },
+    {
+      "path": "src/codist/drawing_task.py",
+      "from": 546,
+      "to": 536
+    },
+    {
+      "path": "src/codist/impact.py",
+      "from": 615,
+      "to": 613
+    },
+    {
+      "path": "src/codist/ledger_store.py",
+      "from": 493,
+      "to": 800
+    },
+    {
+      "path": "src/codist/plan_model.py",
+      "from": 581,
+      "to": 547
+    },
+    {
+      "path": "src/codist/prd.py",
+      "from": 859,
+      "to": 816
+    },
+    {
+      "path": "src/codist/review.py",
+      "from": 2054,
+      "to": 2052
+    },
+    {
+      "path": "src/codist/review_channel.py",
+      "from": 1376,
+      "to": 1373
+    },
+    {
+      "path": "src/codist/review_model.py",
+      "from": 620,
+      "to": 617
+    },
+    {
+      "path": "src/codist/review_store.py",
+      "from": 1294,
+      "to": 1293
+    },
+    {
+      "path": "src/codist/sources_model.py",
+      "from": 472,
+      "to": 448
+    },
+    {
+      "path": "src/codist/submit.py",
+      "from": null,
+      "to": 800
+    }
+  ],
+  "reason": "{\"changes\":[{\"from\":1770,\"path\":\"src/codist/arch_impact.py\",\"to\":1768},{\"from\":1245,\"path\":\"src/codist/checklist.py\",\"to\":1222},{\"from\":720,\"path\":\"src/codist/dispatch.py\",\"to\":800},{\"from\":2059,\"path\":\"src/codist/drawing.py\",\"to\":1473},{\"from\":403,\"path\":\"src/codist/drawing_relations.py\",\"to\":null},{\"from\":2005,\"path\":\"src/codist/drawing_selfproof.py\",\"to\":2004},{\"from\":546,\"path\":\"src/codist/drawing_task.py\",\"to\":536},{\"from\":615,\"path\":\"src/codist/impact.py\",\"to\":613},{\"from\":493,\"path\":\"src/codist/ledger_store.py\",\"to\":800},{\"from\":581,\"path\":\"src/codist/plan_model.py\",\"to\":547},{\"from\":859,\"path\":\"src/codist/prd.py\",\"to\":816},{\"from\":2054,\"path\":\"src/codist/review.py\",\"to\":2052},{\"from\":1376,\"path\":\"src/codist/review_channel.py\",\"to\":1373},{\"from\":620,\"path\":\"src/codist/review_model.py\",\"to\":617},{\"from\":1294,\"path\":\"src/codist/review_store.py\",\"to\":1293},{\"from\":472,\"path\":\"src/codist/sources_model.py\",\"to\":448},{\"from\":null,\"path\":\"src/codist/submit.py\",\"to\":800}],\"format\":1,\"kind\":\"ratchet_baseline\",\"parent_sha256\":\"a6481e5c8e7234d9f9fcfb4070897bc71b36f3e7334ead9d70150fdb747c3a02\",\"path\":\"arch/ratchet-baselines/ARCH-0001.rev25.json\",\"sha256\":\"bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c\"}",
+  "arch_hash": "87f5c519b07919c593953ddaa67b9910d1bdd89906cc740afae3636ee412178d",
+  "artifact_sha256": "c5617619962701823699b5f8276be00027e826c3ff51ca0c9d272b5eca7d90e7"
+}

@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.WakePacket.test_legacy_channel_records_effective_timeout
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+test_legacy_channel_records_effective_timeout (tests.test_supervisor_wake.WakePacket.test_legacy_channel_records_effective_timeout) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.347s
+System.Management.Automation.RemoteException
+OK
+

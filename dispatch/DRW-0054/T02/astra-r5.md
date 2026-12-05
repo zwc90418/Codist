@@ -1,0 +1,10 @@
+**reject — P0：0，P1：0，P2：1。** r4 指出的“真实 probe 双字段换成普通 dispatch 字符串”已修；剩下的 P2 是：**创建前缀已不受传入字段控制，但拒绝判定仍受字段的相等比较控制。**
+
+1. **fail｜严格实现（P2）。** `src/codist/channel_adapter.py:267` 直接比较 `(env.kind, env.prefix) != record[1]`，没有先确认两个字段是确切的内置 `str`。静态反例：真实、仍活动的 probe 只把 `prefix` 换成 `unittest.mock.ANY`，其余输入保持合法。该字段已不是签发的前缀，但它与快照字符串比较为相等，守卫因此放行，可继续创建 spool、调用 runner，而不是返回 `E_FIELD_OUT_OF_RANGE`。`src/codist/channel_adapter.py:289` 仍取快照前缀，**不会因此创建 dispatch 前缀或逃出仓外**。最小收口：先确认两个当前值的 `type` 均为 `str`，再比较快照；用同一夹具断言原错误码、零创建、零 runner。
+   
+   **生命周期部分通过。** `src/codist/channel_adapter.py:59` 的强引用防止活动期 `id` 复用；不同活动对象不会串键，未登记子类在读取其属性前即被拒。正常退出、异常展开或提前关闭已暂停的生成器，都经过 `src/codist/channel_adapter.py:61` 撤表；此后重新传入原对象会被拒，未见残留。撤表不取消**已经查表**的在途调用，但真实 worker 在轮次上下文内等到 `future.result()`，不存在先退轮再消费的窗口（`src/codist/worker.py:164`、`src/codist/worker.py:388`）。
+2. **pass｜旁路。** `_invoke_transport` 的真实探测转交 adapter，live probe 最终调用 `execute`；`channel_probe` 的默认分支只返回状态（`src/codist/review_channel.py:206`、`src/codist/channel_adapter.py:253`、`src/codist/channel_probe.py:124`）。`review_once` 确实另建 `codist-review-`，但它是日志与答复目录，执行仍另调 `execute`（`src/codist/review_channel.py:703`）。未见绕开查表却复用快照前缀创建执行 spool 的路径。
+3. **pass｜既有行为。** 仓内父路径仍断言原拒绝码、零 runner、零 `mkdtemp`（`tests/test_m10_dispatch_wiring.py:1239`）；两个固定前缀、父层级和子进程 TEMP 仍有接缝断言（`tests/test_m10_preflight.py:507`、`tests/test_m10_preflight.py:538`）。三个 TEMP 仍覆盖为实际 spool，缺日志仍用 `xb` 补建（`src/codist/channel_adapter.py:305`、`src/codist/channel_adapter.py:318`）；内存／文件限界对照和 C-06 真 `def` 均保留（`tests/test_channel_adapter.py:213`、`tests/test_m10_dispatch_wiring.py:1191`）。未见回归反例。
+4. **pass｜容量与断言。** 用 `rg` 与 PowerShell 独立计数一致：adapter **475/475**、adapter 测试 **829**、接缝测试 **1259/1264**。r5 新例复用原拒绝断言，未见删断言或降错误码（`tests/test_channel_adapter.py:174`、`tests/test_channel_adapter.py:194`）；当前 adapter 的 SHA-256 与 `dispatch/DRW-0054/T02/report-r5.md:21` 一致。
+
+本轮只读，未改文件、未运行测试。Windows 进程树偶发失败无本轮因果证据，不计缺陷。

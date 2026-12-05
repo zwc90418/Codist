@@ -1,0 +1,33 @@
+﻿py -m unittest tests.test_worker_contract.DryRun.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.588s
+System.Management.Automation.RemoteException
+OK
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+changed=['dispatch/DRW-9910/dry-run.md']
+# DRW-9910 rev1 dry run
+
+drawing_id: DRW-9910
+revision: 1
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+
+## task_boundaries
+
+- {"depends_on": [], "task_id": "T01", "title": "dry-run task"}
+- {"depends_on": ["T01"], "task_id": "T02", "title": "second dry-run task"}
+
+## criteria_map
+
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T01"}
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T02"}
+
+## gaps
+
+1. T01 has no declared evidence
+
+exit_code=0

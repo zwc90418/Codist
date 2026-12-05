@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0043",
+    "rev": 1,
+    "hash": "954297193e1285e21221b72c57a37d12a164694dd1dea3ff2f552f6a43446ac1"
+  },
+  "reason": "M9 收口修复（REQ-169/174/175）：评审/债务/透镜与预览 11 条 P2。占位文件 reviews/DRW-0043.rev1.placeholder.json。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0043 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0043.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-28T23:31:20+08:00"
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-10T00:12:29+08:00",
+  "conclusion": "fail",
+  "counts": {
+    "p0": 0,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0
+  },
+  "findings": [
+    {
+      "id": "RV-16",
+      "severity": "p1",
+      "path": "src/codist/drawing_checks.py:735",
+      "requirement": "REQ-119 / REQ-120 / decision5：解析后必须真实位于 tests/ 下，且存在时是文件",
+      "summary": "真实归宿检查受 exists() 限制；目录链接下尚不存在的 created 目标可解析到 src/ 而被放行",
+      "evidence": "独立临时 root 中创建 Windows junction tests/alias 指向 src/codist，ref=tests/alias/test_future.py；created 保留 tests/test_demo.py 并追加该 ref。Path.resolve() 确认目标是 src/codist/test_future.py，且不属于解析后的 tests/。完整 @7 图纸保留两步 green，produces.step=C-01，consumes 绑定同一 ref，重签图纸并重写匹配 dry-run。目标尚不存在时，真实 drawing.check_file(stage='full') 与直接 check_deliverable_index(version=7) 都返回 []。只创建同一目标文件、不改图纸，再跑两入口，均返回唯一 E_DELIVERABLE_INDEX /tasks/0/deliverables/0/produces/0/ref，severity=block。未 mock 检查器。带断言的复现见 r5.md。",
+      "fix": "在文件存在性与 created 判定之前，无条件解析 target_path 并校验其真实路径位于 tests_root 内；保留存在时 is_file 与 AST 方法检查。增加真实目录链接指向 tests/ 外且末端文件尚不存在、created 覆盖的 full/direct 拒例，并保留普通 tests/ 下 future created 正例。"
+    }
+  ],
+  "verdict_reason": "RV-15 原父目录段绕过已 fixed，指定正反例在真实 full 与直接索引入口一致。新增 P1 RV-16：目录链接指向 src/ 时，尚不存在且被 created 覆盖的目标跳过真实归宿检查，两个入口均返回 []；故 fail。未发现其它新 P0/P1；未重开 RV-03 至 RV-14。Python 3.12.9 临时完整副本全量 2469 tests / 355.712s / OK / exit 0；专项 49 tests / 1.393s / OK / exit 0；drawing full、arch check 均 0 block / exit 0。相对 r4 只新增两条 RV-15 测试和一个 helper，既有测试无删除或修改，豁免表字节相同。本沙箱 py 不可用，使用已核实的同一解释器。原仓库仅写 r5 JSON/MD，未 commit。",
+  "previous": "reviews/DRW-0017.rev1.review.r4.json",
+  "dispositions": [
+    {
+      "id": "RV-15",
+      "state": "fixed",
+      "evidence": "原 finding 的两个父目录 ref tests/../src/codist/demo.py 与 tests/./../src/codist/demo.py，均在 src/codist/demo.py 真实存在且 created 仅含 tests/test_demo.py 时，经真实 full 与直接 version=7 索引入口得到唯一 E_DELIVERABLE_INDEX /tasks/0/deliverables/0/produces/0/ref。绝对路径、盘符相对路径和现有目录也同码同位置拒绝。created 覆盖的不存在文件、真实文件及真实方法、dotted tests.test_demo、带单点段的合法 tests/ 路径均 full/direct=[]。新目录链接加不存在目标的绕过另列 RV-16；未重开 RV-03 至 RV-14。"
+    }
+  ]
+}

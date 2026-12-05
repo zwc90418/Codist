@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "df32f2461d22c437c1f479da2f5b18557e909fa81a67a0664b232aba95ff428e",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 49
+  },
+  "at": "2026-11-29T22:40:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev49 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev49.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M10 开工：PRD pin 跟到 rev48、四个 planned 模块与 19 条 REQ 认领的独立评审待跑",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10"
+}

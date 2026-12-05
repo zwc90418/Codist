@@ -1,0 +1,7 @@
+$ py -m unittest tests.test_hidden_requirements
+EXIT=0
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.080s
+System.Management.Automation.RemoteException
+OK

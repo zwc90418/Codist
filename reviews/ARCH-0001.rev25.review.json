@@ -1,0 +1,72 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 25,
+      "label": "ARCH-0001 rev25（M7 worker runtime 七模块 existing + teaching 归层 service）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "c5617619962701823699b5f8276be00027e826c3ff51ca0c9d272b5eca7d90e7",
+      "bytes_len": 114940
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 34,
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "c5617619962701823699b5f8276be00027e826c3ff51ca0c9d272b5eca7d90e7",
+      "arch/ARCH-0001.rev24.md": "3c6aaed85fa4a89a419adece2ade9cccbfa3d0d36337508e99bb55757a7c05f4",
+      "arch/ratchet.json": "bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c",
+      "arch/ratchet-baselines/ARCH-0001.rev24.json": "a6481e5c8e7234d9f9fcfb4070897bc71b36f3e7334ead9d70150fdb747c3a02",
+      "arch/ratchet-baselines/ARCH-0001.rev25.json": "bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c",
+      "src/codist/worker_runtime.py": "c5f8ec9959ccfaec839b4e49e85a7403b1e83fd94458524b6f50a61901de19fc",
+      "src/codist/worker_receipt.py": "deca319cdee3d6161812c94ed2cd8e7fdb2508632f3fa7ba54365e2f01af98cc",
+      "src/codist/channel_probe.py": "2f0ce55a96fa6c25a0d829067b15e0c888cc6bfa3037e0e0f94566e9e8847522",
+      "src/codist/submit.py": "e55f7d2363eca8c4527e388af582ecca478d72ab450bd9d3a436c579e60314a0",
+      "src/codist/activation.py": "6149003316ae5313718d3f5f8c00e892c78f79611d58fccb2893097a181ab954",
+      "src/codist/dry_run.py": "06170520c24bbbe23ac5f5a0cdf08eca3623389b352b1cd71f1e665979d642fd",
+      "src/codist/teaching.py": "630111359612fab98e8ea072118ffa1ca014868b52b84387ee655288b83fc3fd",
+      "dispatch/C10-M7/codex-review-rev25-r2.md": "020ba7cf2f31c26dc511afb439df5852c6dd0e563fef0f0781083106efa6e022",
+      "dispatch/C10-M7/rev25-meta.json": "c55e5a918ae1765e84faa3832e67984790037d5592018b4f4bf5c35116c318df",
+      "dispatch/DRW-0021/T06/receipt.md": "cb00da556d639fe33eb9e92698d8565d8232fc44126dfa81eed5d432476f6e90"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-94"
+    ],
+    "ac_refs": [],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "python -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "0 error；1 条 W_ARCH_BUDGET_UNCALIBRATED"
+    },
+    {
+      "cmd": "python -m unittest tests.test_worker_contract.Regression",
+      "exit_code": 0,
+      "note": "8 tests OK"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-20T23:22:35+08:00",
+  "brief": "rev25：DRW-0020 T01-T06 与 DRW-0021 T01-T06 的七个 worker runtime 模块 planned→existing，并补 7 条现状证据；teaching 按实现从 domain 归层 service（已在 confirmation.reason 声明）；dispatch/ledger_store/submit 登记容量上限 800。不改组件、层定义、gaps、PRD 与 drivers。"
+}

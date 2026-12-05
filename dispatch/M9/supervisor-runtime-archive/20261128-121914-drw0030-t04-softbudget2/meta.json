@@ -1,0 +1,5 @@
+{"packet_sha256": "8054f3a361ea49141aa19c08671e288fe4fc86631eeb85afce657f31ce48478c",
+ "packet": {"stage": "dispatch", "target": "DRW-0030/T04", "trigger": "soft_budget", "actions": ["kill", "extend"], "at": "2026-11-28T12:18:25.374432+08:00", "wake_id": "D-38ca7ad8b84c41e3b6a8a6c2605559bb:w1"},
+ "observed": "第五轮 3600 s 到顶（11:18:23 起跑）；督导 pid 13712 在推包后已退出，worker 进程亦消失，dispatch 无 ended。死前状态：supervisor_adhoc.py 397 行、supervisor.py 399 行；九门 12:15 全绿（C-01 红证、C-02..C-09 绿）；架构零发现；相邻回归 160 例仅 1 例失败，是适配层已知的启动竞态偶发用例；第二轮评审的 3 条发现在 12:08 修完。",
+ "decision": "extend 不可达（进程已退出）→ 冷启动对账重派第六轮；guidance 收紧为「只收尾：第三轮评审 + 修 P1 + 写报告」，禁止重构与重跑已绿门，以免再吃满 3600 s。",
+ "recorded_at": "2026-11-28T12:19:14+08:00"}

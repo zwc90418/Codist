@@ -1,0 +1,45 @@
+﻿{
+  "ok": true,
+  "arch_id": "ARCH-0001",
+  "revision": 26,
+  "arch_hash": "63306bb512c99b58ebdeceec16cc4b734134182cf26d60c51c637e3267244893",
+  "snapshot": {
+    "path": "arch/ARCH-0001.rev26.md",
+    "sha256": "29e0e5acb0135aee5a882531e3105ddc8837965c8852ba6096d2fb7558669063"
+  },
+  "event_seq": 299,
+  "already": false,
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py �� 476 ���� 489���������� 493������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/closure.py",
+      "message": "src/codist/closure.py �� 1211 ���� 1324���������� 1440������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/doctor.py",
+      "message": "src/codist/doctor.py �� 1029 ���� 1041���������� 1120������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py �� 715 ���� 716���������� 727������������������������"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "Ԥ����δУ׼"
+    }
+  ]
+}

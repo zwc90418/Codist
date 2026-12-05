@@ -1,0 +1,30 @@
+﻿# ARCH-0001
+
+## rev29 变更说明（M8 规划：十三模块 planned，钉 PRD rev37）
+
+> 变更范围：① `prd` pin 从 rev36 升到 **PRD-0001 rev37**（`0fe9b7a3f007bce8…`）；
+> ② 预登记 13 个 M8 `planned` 模块并全部写入 `target_state` 的 `M8` 行：
+> `review_lenses`（`review`/`domain`）、`arch_rubric`（`review`/`domain`）、
+> `review_report`（`review`/`service`）、`code_bundle`（`review`/`service`）、
+> `worker`（`worker-runtime`/`cli`）、`worker_status`（`worker-runtime`/`io`）、
+> `worker_notifier`（`worker-runtime`/`io`）、`ledger_view`（`ledger`/`service`）、
+> `deferred_resume`（`plan`/`domain`）、`teaching_cards`（`tooling`/`service`）、
+> `agents_config`（`agent-channels`/`io`）、`config`（`agent-channels`/`cli`）、
+> `channel_adapter`（`agent-channels`/`adapter`）；
+> ③ `target_state` 新增 `M8` 行，`req_refs` 认领 `REQ-12`/`REQ-13`/`REQ-14`/`REQ-16`/`REQ-17`
+> 与 `REQ-158..168`；`REQ-169`（L3/L4 投影）随唯一消费者归 M9，本版不登记模块；
+> ④ 新增 **ADR-019**（受审对象单一签名与通道薄协议）；
+> ⑤ 散文区原样保留 rev25 的棘轮基线标记行（`marker == parent_marker`），不新增基线文件、
+> 不改 `arch/ratchet.json`；13 个计划模块保持 `status: "planned"`，不为尚未存在的源码
+> 填写 `current_state` 证据。施工期 `arch check` 对已落盘的 planned 模块只出
+> `W_ARCH_PLANNED_MATERIALIZED` 告警；转正（`status: "existing"`）留到下一版，转正前禁止收口。
+
+## rev28 变更说明（M7B T6 转正：六模块全部 existing）
+
+> 变更范围：① `prd` pin 保持 **PRD-0001 rev36**；② M7B 预登记的 6 个模块全部转 `status: "existing"`
+> （`debt_due`/`slice_digest`/`impact_points`/`impact_cone_inputs`/`impact_cone` 已在 T1–T3 施工中随源码落地，
+> 本版补 `alignment`（`gates`/`domain`，`src/codist/alignment.py`）），`target_state` 六项全部兑现；
+> ③ 散文区**原样保留 rev25 的棘轮基线标记行**（`marker == parent_marker`）：本版源码行数只降不升，
+> 不需要新基线文件、不写 `grant.recorded`、不改 `arch/ratchet.json`；把基线收紧到实测行数留到下一个
+> 变更 ARCH 的里程碑一次做（owner=supervisor，due=M8），避免为「只降」再造一次授权。
+> ④ ADR-018 与组件认领不变。

@@ -1,0 +1,40 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 280,
+      "problem": "R16 指定的两种路径改值已有断言覆盖：有、无候选都拒绝旧轮；原报告完好时，未签收的相同副本不阻断签收。但仍有一种旧轮可被签收：第二轮候选完好，第二轮正式文件的内容被首轮正式报告覆盖。扫描因内容与首轮相同而将其当作副本，候选分支又只拒绝空对象，最终最高轮退回 1。",
+      "fix": "候选指向的正式路径已存在时，核对该路径的实际字节与候选字节，不一致即返回 E_REVIEW_RECORD_STALE；不要把它当作普通副本跳过。补测第二轮正式文件被首轮内容覆盖时拒签首轮，同时保留提交点前正式路径不存在、额外副本不占正式路径这两个放行对照。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 335,
+      "problem": "自定义正式报告如 reviews/build.json 损坏为非 JSON 时，显式 check 会拒绝，全量扫描却因文件名不以 RV- 开头而跳过。",
+      "fix": "让发布与扫描共用不依赖正文可解析的正式文件识别规则；分别覆盖自定义名称的 code 和非 code 报告。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1258,
+      "problem": "首次发布在提交点前失败时，可能留下新建的轮目录、.publish.lock 和空证据目录；中断用例只枚举文件，不能发现空目录残留。",
+      "fix": "明确哪些锁和目录应持久保留，只回收本批独占创建的空目录；比较失败前后的完整目录树，不删除并发发布者可能使用的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 383,
+      "problem": "真实 run 成功后，用例仍查找 *.report.md 并解析 Markdown 围栏，没有验证回执指向的正式 JSON。",
+      "fix": "从 run 回执读取报告路径，直接解析该 JSON，保留对 @2 schema、type 和 artifact.kind 的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "轮次上限用例首轮使用闭集外的 finding 码 fixture，第二轮仍指定 delta.report.md 并解析围栏，不能证明第三轮是因达到上限而被拒。",
+      "fix": "改用闭集内的 finding 码，保留真实前轮绑定，并读取第二轮正式 JSON；继续断言第三轮的拒绝码、通道零调用及既有报告字节不变。"
+    }
+  ]
+}

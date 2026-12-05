@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1 (tests.review_model.axes.probe.Probe.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_model\axes\probe.py", line 63, in test_c1
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待无上一版时拒绝 delta，review_model#axes 尚未实现，AC-153/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.035s
+
+FAILED (failures=1)

@@ -1,0 +1,3 @@
+[cmd] python -m codist.ledger verify --full --root tests/fixtures/tampered
+E_SEGMENT_TAMPERED: archive/segment-000001.jsonl seq=2: 第 2 条事件的 prev_hash 不连续
+[exit 2]

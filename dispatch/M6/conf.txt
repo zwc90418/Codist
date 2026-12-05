@@ -1,0 +1,8 @@
+﻿schema: codist/prd@2 revision: 30
+confirmation: {
+ "by": "operator",
+ "at": "2026-11-11T20:53:32+08:00",
+ "digest": "42f9111da9ba67e3e213e036663686a159f3e7db2d3d0ac0032a0129d5eae845",
+ "authorization": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）"
+}
+keys: ['schema', 'prd_id', 'revision', 'title', 'goal', 'requirements', 'acceptance', 'out_of_scope', 'undecided', 'constraints', 'glossary', 'confirmation']

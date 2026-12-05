@@ -1,0 +1,8 @@
+python -m unittest tests.test_worker_contract.Stage tests.test_dispatch_events
+exit: 0
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 3.656s
+
+OK
+

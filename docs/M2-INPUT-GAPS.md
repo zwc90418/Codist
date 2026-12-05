@@ -1,7 +1,8 @@
 # M1 之后：M2 的输入缺口清单（2026-11-01）
 
 > 来源：M1 三通道收口复查（`dispatch/M1-CLOSE/closure-review-2026-11-01.md`）+ 两轮修复轮 + 对 reqdiscuss / PRD / 图纸 / 工具链的逐项核对。
-> 用法：这是 **M2 的输入**，不是 M2 的图纸。M2 的合同（DRW-0003）应由督导按本清单挑 REQ、写正文、注册。
+> 用法：这是 **M2 的输入**，不是 M2 的图纸。M2 的合同（DRW-0003/0004/0005）应由督导按本清单挑 REQ、写正文、注册。
+> 追加（operator 2026-11-01）：评审面缺口见 §3.5（制品评审，REQ-72，挂 M4）；授权方式不变。
 > 数字基线：账本 **64** 事件（seq 64 = `milestones.confirmed` rev2）、PRD **rev12**（`1eb25598…`）、全量 **850 tests OK / 0 skip**、九道门禁全 0。
 
 ## 0. 一句话
@@ -72,8 +73,44 @@ M1 的**交付面**已完成（32 条 M1 REQ、41 条 M1 AC 都有任务认领�
 | G-3 | 没有收口器图纸 | DEC-10 指定的 `DRW-0003`（M2 首图、REQ-56 为 entry）尚不存在 |
 | G-4 | 账本没有一条 `task.*` 事件 | 64 条事件只有 `drawing.validated` / `milestones.confirmed` / `prd.registered`；“T01–T10 收口”是文档事实，不是账本事实。任务状态机属 M3/REQ-40，但 M2 的 repair/预算会先用到 |
 | G-5 | 属主缺口 | `docs/closure/**` 无属主（`E_OWNER_UNKNOWN`）；`dispatch/**` 收据无属主（G-52）；`docs/plan.milestones.json` 等校验器产物也固定被判无属主 |
+| G-6 | 测试文件的属主空洞（2026-11-01 rev17 暴露） | `tests/test_milestones_propose_prd.py` 这类“不对应任何模块”的收据必须进 `OWNERS.json`，否则改它没有合法任务；rev17/T11 改它时只能登记为缺口。修法：给这类收据在图纸里补 `owners` 条目，或在 M4 把“收据文件必须可派生属主”写成机器门 |
+| G-7 | 移交生效条件还不是 REQ-73 说的那个 | 现行 `handover` 以“承接图已注册”为生效条件（迁移任务需要这个窗口）；REQ-73 要的是“声明图的收口任务完成后才生效”。DRW-0003 落地收口器后必须改，否则“收口即移交”还是纸上条文 |
+| G-8 | `docs/DRAWING-CODES.md` 由已收口任务拥有 | 任何新图要加错误码，都得同时改码表、文档与收据三处，而文档的属主是 DRW-0002/T01。DRW-0003 因此选择**不新增码**（见 `dispatch/DRW-0003/codes.md`）；M2 后续若确实需要新码，先解决这份文档的属主 |
+| G-9 | M2 的三条新需求还没全部落图 | REQ-74（重开）与 REQ-75（`expect_code`）不在 DRW-0003 的范围里，归 DRW-0004/0005；M2 收口前必须有图认领 AC-93/AC-94，否则 L0 会判未覆盖 |
 
+| G-10 | M1 夹具的“完全自足 root”顺延 | 自带 PRD 会随 PRD 升版漂（等于第二个真相源）。rev18 采取最小机制（夹具 milestone 改指 M6）；M5 收口那一刻仍会反转，届时按“收口时判定、不再重跑”处理。真要做自足 root，得先有“夹具 PRD 冻结”的机制（DRW-0005 的产物闭包可以顺带做） |
+| G-11 | 属主派生的“已注册”仍以 drawings/REGISTRY.json 为索引 | 账本是权威（drawing.validated 事件），注册表只是索引。现在 _latest_blocks 用“注册表图号 + 哈希钉版”兜住工作树漂移；注册表与账本若漂移（G-4 的同类风险），属主派生会跟着漂。修法：改成从账本 fold 出已注册集合 |
 **M2 建议**：G-3 是 M2 首图；G-2 在 M2 里把 DRW-0001 标 `superseded` 或把 traces 归并（REQ-34/35）；G-4 至少先补 `task.accepted` 的收口事件（REQ-06 在 M3，但 M2 的 repair 需要它）；G-5 用 G-3 的图纸声明补齐 `docs/closure/**` 与收据属主。
+
+### 3.1 2026-11-02 复核新增（M2-2 督导）
+
+| # | 缺口 | 说明 |
+|---|---|---|
+| G-12 | `plan_model` 只认裸任务号 | 它从事件里取 `payload.task_id` 再与图纸里的 `T01` 比；跨图唯一形式是 `DRW-xxxx/T01`，真账本写下第一条 `task.*` 后 `PROGRESS.md` 不会显示任务状态。属主是已收口的 `DRW-0001/T04`，新图无权改。修法：在真实写入第一条 `task.*` 之前，把 `plan_model` 改为按 `drawing_id + task_id` 读（需 DRW-0001 升版移交或由新图接管） |
+| G-13 | ~~M2 的门禁把「第二张 M2 图」挡死~~ **已解（2026-11-02）** | `DRW-0003` T01–T07 已施工，`codist.closure confirm --milestone M1` 写入 seq 75；M2 的前置 M1 已是事件级收口，`DRW-0004` 可以注册。DEC-10 的引导期豁免可随 `DRW-0003` 收口删除 |
+| G-14 | PRD 没有 L1/L2 校验 | `sources` 只判 `##` 节（L0）；一节里八个决定并成一条 REQ、正文丢句都检不出（`2026-10-21-decisions#04` 的 L2 就是这样丢的）。2026-11-02 沟通定 REQ-76（条款级，M2）与 REQ-81（独立抽取，M3）；rev15 注册前 `sources check` 仍是绿的，不能把绿当覆盖 |
+| G-15 | 制品评审没有机器可读记录 | 只有 `reviews/*.md`；REQ-77…81 需要「待处置清单 + 结论」可校验，定 `reviews/<ARTIFACT>-rev<n>.json` sidecar（M2 起用）；REQ-72（M4）升级时必须保留字段 |
+| G-16 | M1 冻结模块的写权没有移交 | **已解（2026-11-02，解冻包已注册）**：`DRW-0001` rev25 交出 `plan_model/milestones/plan`（→0004）与 `ledger_store`（→0010）；`DRW-0002` rev20 交出 `prd`（→0004/T04）并释放 `docs/DRAWING-CODES.md` 属主；`DRW-0003` rev10 交出 `ledger_core/drawing_codes`（→0008/T03）、`drawing`（→0008/T05）、`closure/closure_model`（→0010）。两处 override 记在 seq 86–87/91。剩余：`ownership` 的属主仍是 0002（0003 未声明该模块），`DRW-0004/T03` 注册前需在 `DRW-0002` rev21 或 `DRW-0003` rev11 再补一条移交 |
+| G-17 | 系统级架构缺位 | 没有 ARCH/ADR 产物；`architecture` 只在每张图里，同一模块在 `DRW-0002` 标 domain、在 `DRW-0003` 标 io，图纸级架构可以互相矛盾。operator 2026-11-02 定：M2 以架构为重点；PRD rev16 已登记 REQ-82…89（82–88 归 M2、89 归 M3），试点稿 `arch/ARCH-0001.md` rev2；`DRW-0008` rev2（T01–T05，REQ-82…85）与 `DRW-0010` rev1（T01–T04，REQ-86…88）已注册，施工从 0008 开始 |
+| G-18 | 架构样例只读文档导致现状过期 | `ARCH-0001` 原稿把注册产物标成可派生、把锁机制写错；`ARCH-0002-df` 把已落地的 derived output/unified_workflow 当成 NEW，`df_app` 是最可能错的决策。2026-11-02 已按评审核实修 `ARCH-0001` rev2；DF 样例只归档为反例、不再重写；教训落成 REQ-83（现状证据）、REQ-85（42/42 与层）、REQ-88（评审先验事实），评审未核对证据即驳回 |
+
+## 3.5 评审面（operator 2026-11-01 追加，不在 M2 实现）
+
+**现状**：`reviews/<id>/review.jsonl` 只评审**代码施工**（REQ-12…19）；PRD、`docs/plan.milestones.json`、图纸的注册只有机器校验 + `confirmation` 块，**没有 agent review**，也没有"机器结果交给评审者"这道工序。机器判不了的三类事——两条 REQ 该合、两条 REQ 互相矛盾、按已确认架构这条需求要调整——现在无人接。
+
+**缺口**：
+
+| # | 缺口 | 说明 |
+|---|---|---|
+| R-1 | 制品注册缺 agent review | 机器校验与授权都有（PRD 的 `confirmation`、图纸的 `confirmation`、`milestones confirm`），缺的是"机器校验之后由评审者再看一遍"这道工序 |
+| R-2 | 评审看不到机器结果 | 没有"机器校验 → 交给评审者 → 评审"的顺序约定 |
+| R-3 | 分制品评审清单不存在 | PRD（原子性/矛盾/架构冲突）、里程碑（切分/覆盖/顺序）、图纸（边界/顺序/交付可行性）各有侧重，现在一份都没有 |
+| R-4 | 评审结论无归宿 | 代码评审有 p0–p3 与"关闭或立欠账"（REQ-57）；制品评审没有等价规则 |
+| R-5 | 评估器没接评审 | REQ-68 只设想出机器报告，没预设"待评审清单"与 agent review 段 |
+
+**处理**：需求面登记 **REQ-72（制品评审）**，挂 M4；设计见 `docs/M2-EXECUTABILITY-DESIGN.md` §3.7。**授权模型不变**：PRD 每版都要 operator 确认；里程碑/图纸可一次性授权督导签收。M2 内只做两件事：把本清单留作 M4 的实现输入；从 PRD rev13 起，每次注册前写 `reviews/<ARTIFACT>-rev<n>.md`（机器结果 + 逐条意见 + 结论 + 授权来源），**不设机器强制校验**。
+
+**M4 实现前必须定稿的细化项（不得留给施工时自由发挥）**：评审者通道与模型、每类制品的检查清单、评审结论的归宿（复用 REQ-57 的关闭/欠账）、与 `confirmation` 块的关系、驳回后的处置（改产物 / operator.override / 立欠账）。
 
 ## 4. M2 自己的 8 条 REQ（合同面）
 
@@ -109,3 +146,4 @@ M1 的**交付面**已完成（32 条 M1 REQ、41 条 M1 AC 都有任务认领�
 - M2 首图 `DRW-0003` 以 **REQ-56 为 entry**，验收钉 AC-72；REQ-58/59 可同图或下一张（AC-74/75）。
 - 沿用本轮的施工方式：DSH 子代理施工、codex 只读评审（`稳定` / `gpt-6-astra` / high），每轮九道门禁 + 全量 + 干净 clone。
 - M2 收口时，用 REQ-56 的收口器对 M1 补写 `milestone.closed`，让 M1 从“文档级 closed”变成“有事件的事实”。
+- 每次 PRD/里程碑/图纸注册（含升版）前写一份 `reviews/<ARTIFACT>-rev<n>.md`：机器校验跑了什么、评审意见是什么、授权来自哪句会话（§3.5）。PRD 每版都要 operator 当版确认。

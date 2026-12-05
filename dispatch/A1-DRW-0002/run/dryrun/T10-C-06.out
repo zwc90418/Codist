@@ -1,0 +1,9 @@
+CMD: {python} -m codist.portability check --all
+EXIT: 0
+
+STDOUT:
+清理 0 处，冻结 74 处
+
+
+STDERR:
+

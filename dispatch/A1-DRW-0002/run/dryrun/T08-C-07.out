@@ -1,0 +1,9 @@
+CMD: {python} -m codist.sources check
+EXIT: 0
+
+STDOUT:
+codist：全部章节都有判定
+
+
+STDERR:
+

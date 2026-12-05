@@ -1,0 +1,9 @@
+CMD: {python} -m codist.ledger verify --payload-limit
+EXIT: 0
+
+STDOUT:
+封套 11 字段 / 39 类 / 264 事件；payload 上限 4096 字节
+
+
+STDERR:
+

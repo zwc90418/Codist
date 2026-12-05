@@ -1,0 +1,79 @@
+test_complete_coverage_accepted (tests.test_m5b_checks.ComponentReqRefs.test_complete_coverage_accepted) ... ok
+test_missing_req_refs_rejected (tests.test_m5b_checks.ComponentReqRefs.test_missing_req_refs_rejected) ... ok
+test_uncovered_req_warned (tests.test_m5b_checks.ComponentReqRefs.test_uncovered_req_warned) ... ok
+test_unknown_req_rejected (tests.test_m5b_checks.ComponentReqRefs.test_unknown_req_rejected) ... ok
+test_authority_only_rejected (tests.test_m5b_checks.CreatedCoverage.test_authority_only_rejected) ... ok
+test_created_future_test_method_accepted (tests.test_m5b_checks.CreatedCoverage.test_created_future_test_method_accepted) ... ok
+test_earlier_created_accepted (tests.test_m5b_checks.CreatedCoverage.test_earlier_created_accepted) ... ok
+test_existing_declared_file_accepted (tests.test_m5b_checks.CreatedCoverage.test_existing_declared_file_accepted) ... ok
+test_later_created_rejected (tests.test_m5b_checks.CreatedCoverage.test_later_created_rejected) ... ok
+test_missing_test_method_rejected (tests.test_m5b_checks.CreatedCoverage.test_missing_test_method_rejected) ... ok
+test_no_creator_rejected (tests.test_m5b_checks.CreatedCoverage.test_no_creator_rejected) ... ok
+test_same_task_created_accepted (tests.test_m5b_checks.CreatedCoverage.test_same_task_created_accepted) ... ok
+test_complete_index_accepted (tests.test_m5b_checks.DeliverableIndex.test_complete_index_accepted) ... ok
+test_infrastructure_without_owner_rejected (tests.test_m5b_checks.DeliverableIndex.test_infrastructure_without_owner_rejected) ... ok
+test_missing_both_rejected (tests.test_m5b_checks.DeliverableIndex.test_missing_both_rejected) ... ok
+test_test_created_covering_future_file_accepted (tests.test_m5b_checks.DeliverableIndex.test_test_created_covering_future_file_accepted)
+RV-06 裁决 a：``kind=test`` 由本图 created 覆盖、文件尚不存在 → 通过。 ... ok
+test_test_existing_file_without_method_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_existing_file_without_method_rejected)
+RV-06 裁决 b：文件已在工作树里存在时，引用的方法必须按 AST 存在。 ... ok
+test_test_ref_malformed_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_malformed_rejected)
+RV-18：非字符串 / 缺失 ref 必须结构化拒绝，不能抛 AttributeError。 ... ok
+test_test_ref_outside_tests_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_outside_tests_rejected)
+RV-06 r3：``kind=test`` 只认 tests/ 归宿，``src/`` 路径一律拒。 ... ok
+test_test_ref_through_directory_link_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_through_directory_link_rejected)
+RV-16：``tests/alias`` 目录链接指向 ``src/``，目标文件尚不存在也不能放行。 ... ok
+test_test_ref_with_dot_parent_segment_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_dot_parent_segment_rejected)
+RV-15：``tests/./../src/...`` 折叠 ``.`` 后仍带 ``..``，同样必须拒。 ... ok
+test_test_ref_with_parent_segment_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_parent_segment_rejected)
+RV-15：``tests/../src/...`` 字符串前缀是 tests/，解析后却在 src/。 ... ok
+test_test_ref_with_tests_root_link_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_tests_root_link_rejected)
+RV-17：``tests`` 根目录自身是指向 ``src/codist`` 的链接时也必须拒。 ... ok
+test_unknown_symbol_rejected (tests.test_m5b_checks.DeliverableIndex.test_unknown_symbol_rejected) ... ok
+test_arch_check_warning_does_not_exit_2 (tests.test_m5b_checks.Legacy.test_arch_check_warning_does_not_exit_2)
+未承载 REQ 只告警：`arch check` 的退出码按 is_blocking 判，不能退 2。 ... ok
+test_arch_register_path_uses_component_reqs (tests.test_m5b_checks.Legacy.test_arch_register_path_uses_component_reqs)
+真实 `arch_register.check_file` 路径：未注册新版本的组件规则会触发。 ... ok
+test_at6_do_field_is_unknown (tests.test_m5b_checks.Legacy.test_at6_do_field_is_unknown) ... ok
+test_at6_step_intent_is_not_judged (tests.test_m5b_checks.Legacy.test_at6_step_intent_is_not_judged) ... ok
+test_latest_registered_drawings_are_not_backscanned (tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned) ... ok
+test_complete_manual_accepted (tests.test_m5b_checks.ManualPolicy.test_complete_manual_accepted) ... ok
+test_missing_judge_or_due_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_judge_or_due_rejected) ... ok
+test_missing_why_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_why_rejected) ... ok
+test_single_readonly_command_accepted (tests.test_m5b_checks.ManualPolicy.test_single_readonly_command_accepted) ... ok
+test_two_criteria_rejected (tests.test_m5b_checks.ManualPolicy.test_two_criteria_rejected) ... ok
+test_green_backtick_word_rejected (tests.test_m5b_checks.StepIntent.test_green_backtick_word_rejected)
+RV-05 r3：反引号里的单词（``ok``）不是可观察 token。 ... ok
+test_green_complete_step_accepted (tests.test_m5b_checks.StepIntent.test_green_complete_step_accepted)
+RV-11 c4：不走 ``fake_checkers``，真实 ``check_file(stage='full')`` 0 block。 ... ok
+test_invalid_intent_rejected (tests.test_m5b_checks.StepIntent.test_invalid_intent_rejected) ... ok
+test_missing_intent_rejected (tests.test_m5b_checks.StepIntent.test_missing_intent_rejected) ... ok
+test_red_edge_forged_by_command_comment_rejected (tests.test_m5b_checks.StepIntent.test_red_edge_forged_by_command_comment_rejected)
+RV-05 r2：``run.cmd`` 注释里的入口名不算“走到了这条边”。 ... ok
+test_red_with_real_edge_accepted (tests.test_m5b_checks.StepIntent.test_red_with_real_edge_accepted) ... ok
+test_red_without_real_edge_rejected (tests.test_m5b_checks.StepIntent.test_red_without_real_edge_rejected) ... ok
+test_red_zero_exit_reports_step_intent (tests.test_m5b_checks.StepIntent.test_red_zero_exit_reports_step_intent)
+RV-05 r3：``intent=red`` 的 ``expect_exit=0`` 必须报 ``E_STEP_INTENT``。 ... ok
+test_run_only_step_rejected (tests.test_m5b_checks.StepIntent.test_run_only_step_rejected) ... ok
+test_vague_observable_rejected_at_real_entry (tests.test_m5b_checks.StepIntent.test_vague_observable_rejected_at_real_entry)
+RV-05 r2：``expect='maybe'`` 必须在真实 ``check_file(stage='full')`` 也拒。 ... ok
+test_arch_updated_with_decision_accepted (tests.test_m5b_checks.TechSubset.test_arch_updated_with_decision_accepted)
+RV-11 c4：真的注册一份带 decision 的 ARCH，再按钉住 revision 读取。 ... ok
+test_chosen_object_id_accepted (tests.test_m5b_checks.TechSubset.test_chosen_object_id_accepted) ... ok
+test_registered_decision_accepted (tests.test_m5b_checks.TechSubset.test_registered_decision_accepted) ... ok
+test_two_implementations_rejected (tests.test_m5b_checks.TechSubset.test_two_implementations_rejected) ... ok
+test_unregistered_library_rejected (tests.test_m5b_checks.TechSubset.test_unregistered_library_rejected) ... ok
+test_closed_words_accepted (tests.test_m5b_checks.Triggers.test_closed_words_accepted) ... ok
+test_empty_touches_accepted (tests.test_m5b_checks.Triggers.test_empty_touches_accepted) ... ok
+test_module_name_as_trigger_rejected (tests.test_m5b_checks.Triggers.test_module_name_as_trigger_rejected) ... ok
+test_non_closed_word_rejected (tests.test_m5b_checks.Triggers.test_non_closed_word_rejected) ... ok
+test_complete_path_accepted (tests.test_m5b_checks.WiringReachability.test_complete_path_accepted) ... ok
+test_isolated_entry_rejected (tests.test_m5b_checks.WiringReachability.test_isolated_entry_rejected) ... ok
+test_missing_path_rejected (tests.test_m5b_checks.WiringReachability.test_missing_path_rejected) ... ok
+test_shared_edge_per_entrypoint_accepted (tests.test_m5b_checks.WiringReachability.test_shared_edge_per_entrypoint_accepted) ... ok
+test_unknown_node_rejected (tests.test_m5b_checks.WiringReachability.test_unknown_node_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 0.954s
+
+OK

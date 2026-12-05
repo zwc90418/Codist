@@ -1,0 +1,245 @@
+"""Supervisor authorization commands; list is also the read-only inbox seam."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from collections.abc import Callable, Iterable
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from . import clock, ledger_shapes
+from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerError, allowed_roles, revocation_refs
+from .ledger_store import Ledger
+
+GRANT_REVOKED = "grant.revoked"
+_GRANT_ID = re.compile(r"[1-9][0-9]*")
+_STATUSES = ("active", "expired", "revoked")
+
+
+class GrantError(ValueError):
+    def __init__(self, code: str, detail: str) -> None:
+        super().__init__(detail)
+        self.code = code
+
+
+def _require_writer(event_type: str, actor: dict[str, str], capability_ref: str | None) -> str:
+    if actor.get("role") not in allowed_roles(event_type):
+        raise CapabilityError(f"only supervisor may write {event_type}")
+    if set(actor) != {"role", "id"} or not isinstance(actor["id"], str) or not actor["id"].strip():
+        raise CapabilityError("writer requires a nonempty supervisor actor id")
+    if not isinstance(capability_ref, str) or not PRD_AUTHORIZATION.fullmatch(capability_ref):
+        raise GrantError("E_FIELD_OUT_OF_RANGE", "provide --capability-ref 'operator@<decision>:<reason>'")
+    return capability_ref
+
+
+def _envelope_object(identity: dict) -> dict:
+    return {"kind": identity["kind"], "id": identity["id"], "rev": identity["revision"]}
+
+
+def _revoke_fix(target: str) -> str:
+    return (f'python -m codist.grant revoke --grant-id "<{target}>" --actor-id "<supervisor-id>" '
+            '--capability-ref "<operator-ref>" --reason "<reason>"')
+
+
+def _revoke_target(
+    event: dict, moment: datetime, recorded: dict[str, dict], authorizations: dict[str, list[str]],
+) -> tuple[str | None, list[str] | None]:
+    """Return one target, or the original candidates for an unresolved legacy reference."""
+    payload = event["payload"]
+    target = payload["grant_id"]
+    decimal = target.isascii() and target.isdecimal()
+    if decimal:
+        if not PRD_AUTHORIZATION.fullmatch(payload["capability_ref"]):
+            raise GrantError("E_GRANT_HISTORY", f"invalid revocation capability at seq {event['seq']}")
+    sequences, refs = revocation_refs(event)
+    targets = sequences | {target for ref in refs for target in authorizations.get(ref, ())}
+    candidates = [candidate for candidate in sorted(targets, key=int)
+                  if (record := recorded.get(candidate)) is not None
+                  and record["seq"] < event["seq"] and _recorded_at(record) <= moment]
+    if len(candidates) == 1:
+        return candidates[0], None
+    return None, None if decimal else candidates
+
+
+def _recorded_at(event: dict) -> datetime:
+    try:
+        moment = datetime.fromisoformat(event["at"])
+        if moment.utcoffset() is not None:
+            return moment
+    except ValueError:
+        pass
+    raise GrantError("E_GRANT_HISTORY", f"grant event {event['seq']} requires a timestamp with a UTC offset")
+
+
+def project_grants(events: Iterable[dict], now: datetime | None) -> tuple[dict[str, dict], dict[str, dict], list[dict]]:
+    """Project verified grants as of now, binding legacy candidates at each revocation's own time."""
+    recorded: dict[str, dict] = {}
+    revoked: dict[str, dict] = {}
+    authorizations: dict[str, list[str]] = defaultdict(list)
+    ambiguous: list[dict] = []
+    for event in events:
+        event_type = event["type"]
+        if event_type not in {GRANT_RECORDED, GRANT_REVOKED}:
+            continue
+        moment = _recorded_at(event)
+        if now is not None and moment > now:
+            continue
+        if event["actor"]["role"] not in allowed_roles(event_type):
+            raise GrantError("E_GRANT_HISTORY", f"unauthorized {event_type} at seq {event['seq']}")
+        if event_type == GRANT_RECORDED:
+            grant_id = str(event["seq"])
+            recorded[grant_id] = event
+            authorizations[event["payload"]["authorization"]].append(grant_id)
+        else:
+            target, candidates = _revoke_target(event, moment, recorded, authorizations)
+            if candidates is not None:
+                ambiguous.append({"revocation_seq": event["seq"], "grant_ids": candidates})
+            if target is not None:
+                revoked.setdefault(target, event)
+    return recorded, revoked, ambiguous
+
+
+def _matches(row: dict, kind: str | None, status: str | None, target: dict[str, Any]) -> bool:
+    if kind is not None and row["kind"] != kind:
+        return False
+    if status == "active" and (row["expired"] or row["revoked"]):
+        return False
+    if status in {"expired", "revoked"} and not row[status]:
+        return False
+    return all(row["object"][key] == value for key, value in target.items() if value is not None)
+
+
+class GrantCli:
+    """Thin service around the verified ledger and an injectable clock."""
+
+    def __init__(self, root: str | Path = ".", *, now: Callable[[], datetime] | None = None) -> None:
+        self.ledger = Ledger(root)
+        self.now = clock.utc_now if now is None else now
+
+    def record(self, *, actor: dict[str, str], capability_ref: str | None = None,
+               object_kind: str, object_id: str, revision: int, reason: str, expires_at: str,
+               scope: dict) -> dict:
+        authorization = _require_writer(GRANT_RECORDED, actor, capability_ref)
+        identity = {"kind": object_kind, "id": object_id, "revision": revision}
+        payload = {"object": identity, "reason": reason, "expires_at": expires_at,
+                   "authorization": authorization, "scope": scope}
+        return self.ledger.append(GRANT_RECORDED, actor, _envelope_object(identity), payload,
+                                  at=self._moment().isoformat())
+
+    def _moment(self) -> datetime:
+        # Keep the injected clock read at the location tracked by the ARCH clock gate.
+        moment = self.now()
+        if moment.utcoffset() is None:
+            raise GrantError("E_GRANT_TIME", "clock must include a UTC offset")
+        return moment
+
+    def list(self, *, kind: str | None = None, status: str | None = None,
+             object_kind: str | None = None, object_id: str | None = None, revision: int | None = None) -> dict:
+        if kind is not None and kind not in ledger_shapes.GRANT_SCOPE_FIELDS:
+            raise GrantError("E_GRANT_FILTER", f"unknown grant scope kind: {kind}")
+        if status is not None and status not in _STATUSES:
+            raise GrantError("E_GRANT_FILTER", f"unknown grant status: {status}")
+        now = self._moment()
+        recorded, revoked, ambiguous = project_grants(self.ledger.verified_events(), now)
+        groups: dict[tuple, list[str]] = defaultdict(list)
+        visible: dict[str, dict] = {}
+        target = {"kind": object_kind, "id": object_id, "revision": revision}
+        for grant_id, event in recorded.items():
+            payload = event["payload"]
+            identity = payload["object"]
+            revocation = revoked.get(grant_id)
+            row = {"grant_id": grant_id, **payload, "kind": payload.get("scope", {}).get("kind"),
+                   "expired": now >= datetime.fromisoformat(payload["expires_at"]),
+                   "revoked": revocation is not None, "revoked_by_seq": revocation["seq"] if revocation else None}
+            if revocation is None:
+                groups[(identity["kind"], identity["id"], identity["revision"])].append(grant_id)
+            if _matches(row, kind, status, target):
+                visible[grant_id] = row
+        conflicts = [
+            {"code": "E_GRANT_CONFLICT", "object": recorded[ids[0]]["payload"]["object"], "grant_ids": ids,
+              "fix": _revoke_fix("unwanted-seq")}
+            for _, ids in sorted(groups.items()) if len(ids) > 1 and any(grant_id in visible for grant_id in ids)
+        ]
+        for history in ambiguous:
+            pending = [grant_id for grant_id in history["grant_ids"] if grant_id not in revoked]
+            if pending:
+                conflicts.append({"code": "E_GRANT_REVOKE_AMBIGUOUS", "revocation_seq": history["revocation_seq"],
+                                  "grant_ids": pending, "fix": _revoke_fix("intended-seq")})
+        result = {"grants": list(visible.values()), "conflicts": conflicts}
+        if ambiguous:
+            result["historical_ambiguities"] = ambiguous
+        return result
+
+    def revoke(self, *, actor: dict[str, str], capability_ref: str | None = None,
+               grant_id: str, reason: str) -> dict:
+        authorization = _require_writer(GRANT_REVOKED, actor, capability_ref)
+        if not isinstance(grant_id, str) or not _GRANT_ID.fullmatch(grant_id):
+            raise GrantError("E_GRANT_ID", "grant_id must be a grant.recorded event seq in decimal")
+        if not isinstance(reason, str) or not reason.strip():
+            raise GrantError("E_GRANT_REASON", "revoke requires a nonempty reason")
+        with self.ledger.locked():
+            now = self._moment()
+            recorded, revoked, _ = project_grants(self.ledger.verified_events(), now)
+            if grant_id not in recorded:
+                raise GrantError("E_GRANT_NOT_FOUND", f"no visible grant.recorded event at seq {grant_id}")
+            if grant_id in revoked:
+                raise GrantError("E_GRANT_REVOKED", f"grant {grant_id} is already revoked")
+            identity = recorded[grant_id]["payload"]["object"]
+            payload = {"grant_id": grant_id, "reason": reason, "capability_ref": authorization}
+            return self.ledger.append(GRANT_REVOKED, actor, _envelope_object(identity), payload,
+                                      locked=True, at=now.isoformat())
+
+
+def _object_args(parser: argparse.ArgumentParser, *, required: bool = False) -> None:
+    parser.add_argument("--object-kind", required=required)
+    parser.add_argument("--object-id", required=required)
+    parser.add_argument("--revision", type=int, required=required)
+
+
+def _write_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--role", default="supervisor")
+    parser.add_argument("--actor-id", required=True)
+    parser.add_argument("--capability-ref", help="required operator authorization")
+    parser.add_argument("--reason", required=True)
+
+
+def main(argv: list[str] | None = None, *, now: Callable[[], datetime] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m codist.grant", description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path("."))
+    commands = parser.add_subparsers(dest="command", required=True)
+    recorder = commands.add_parser("record")
+    _write_args(recorder)
+    _object_args(recorder, required=True)
+    recorder.add_argument("--expires-at", required=True)
+    recorder.add_argument("--scope", type=json.loads, required=True, help="a JSON object with a versioned kind")
+    listing = commands.add_parser("list")
+    _object_args(listing)
+    listing.add_argument("--kind", choices=sorted(ledger_shapes.GRANT_SCOPE_FIELDS))
+    listing.add_argument("--status", choices=_STATUSES)
+    revoker = commands.add_parser("revoke")
+    _write_args(revoker)
+    revoker.add_argument("--grant-id", required=True)
+    args = vars(parser.parse_args(argv))
+    service = GrantCli(args.pop("root"), now=now)
+    command = args.pop("command")
+    if command != "list":
+        args["actor"] = {"role": args.pop("role"), "id": args.pop("actor_id")}
+    try:
+        result = getattr(service, command)(**args)
+    except (GrantError, LedgerError) as exc:
+        print(f"{exc.code}: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"E_GRANT_IO: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    return int(command == "list" and bool(result["conflicts"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

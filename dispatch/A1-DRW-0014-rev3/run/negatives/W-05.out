@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_review_debt.DebtShapeTest.test_drawing_must_be_covered
+test_drawing_must_be_covered (tests.test_review_debt.DebtShapeTest.test_drawing_must_be_covered) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+OK
+[asserted actual] E_REVIEW_DEBT_COVERAGE
+[exit 0]

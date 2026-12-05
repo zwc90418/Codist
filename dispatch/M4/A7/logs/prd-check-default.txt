@@ -1,0 +1,69 @@
+﻿[
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/12/verify/cmd",
+    "message": "AC-13 的 `-m codist.supervisor` 解析不到 src/codist/supervisor.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/15/verify/cmd",
+    "message": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/17/verify/cmd",
+    "message": "AC-18 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/20/verify/cmd",
+    "message": "AC-21 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/22/verify/cmd",
+    "message": "AC-23 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/23/verify/cmd",
+    "message": "AC-24 的 unittest 目标 tests.test_review_codes_have_fix 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/25/verify/cmd",
+    "message": "AC-26 的 `-m codist.findings` 解析不到 src/codist/findings.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/27/verify/cmd",
+    "message": "AC-28 的 `-m codist.review` 解析不到 src/codist/review.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/40/verify/cmd",
+    "message": "AC-41 的 `-m codist.rules` 解析不到 src/codist/rules.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/48/verify/cmd",
+    "message": "AC-49 的 `-m codist.next` 解析不到 src/codist/next.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/72/verify/cmd",
+    "message": "AC-73 的 unittest 目标 tests.test_review_closure 解析不到对应的测试模块或文件"
+  }
+]
+exit=0

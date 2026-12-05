@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "bfc7db209fc36478d7e8e136bdd4e8b0029a6bc5687476da0d23b45e02897c3e",
+    "id": "DRW-0025",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-11-25T07:11:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0025 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0025.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M9a 图纸 rev1：机器督导运行时地基 6 任务（CLI/配置、守护循环、崩溃对账、图纸队列、终态唤醒、软预算熔断），已按 PRD rev40 的 AC-198/199/200/202 共 19 个 case 逐条对齐并过独立干跑（4 条缺口全部处置，见 dispatch/DRW-0025/dry-run.md）；正式图纸评审在 M9 收口前一次性 astra 批次补。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

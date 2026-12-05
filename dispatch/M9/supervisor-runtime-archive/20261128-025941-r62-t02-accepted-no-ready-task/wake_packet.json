@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-27T18:59:40.901770+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"no verified ready task","schema":"codist/supervisor-wake@1","stage":"dispatch","target":null,"trigger":"E_SUPERVISOR_WAKE_INVALID"}

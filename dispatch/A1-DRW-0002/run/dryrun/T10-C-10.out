@@ -1,0 +1,730 @@
+CMD: {python} -m codist.prd check prd/PRD-0001.md
+EXIT: 0
+
+STDOUT:
+[
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/1/verify/why",
+    "message": "AC-02 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-02 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/1/verify/judge",
+    "message": "AC-02 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-02 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/1/verify/due",
+    "message": "AC-02 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-02 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/4/verify/why",
+    "message": "AC-05 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-05 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/4/verify/judge",
+    "message": "AC-05 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-05 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/4/verify/due",
+    "message": "AC-05 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-05 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/5/verify/cmd",
+    "message": "AC-06 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-06 的 command 不能证明只读：codist.ledger rotate（未登记为只读入口）（'{python} -m codist.ledger rotate --force'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/6/verify/why",
+    "message": "AC-07 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-07 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/6/verify/judge",
+    "message": "AC-07 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-07 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/6/verify/due",
+    "message": "AC-07 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-07 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/10/verify/why",
+    "message": "AC-11 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-11 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/10/verify/judge",
+    "message": "AC-11 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-11 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/10/verify/due",
+    "message": "AC-11 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-11 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/12/verify/cmd",
+    "message": "AC-13 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-13 的 command 不能证明只读：codist.supervisor（未登记为只读入口）（'{python} -m codist.supervisor dry-run --ticks 1'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/13/verify/why",
+    "message": "AC-14 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-14 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/13/verify/judge",
+    "message": "AC-14 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-14 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/13/verify/due",
+    "message": "AC-14 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-14 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/14/verify/why",
+    "message": "AC-15 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-15 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/14/verify/judge",
+    "message": "AC-15 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-15 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/14/verify/due",
+    "message": "AC-15 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-15 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/16/verify/why",
+    "message": "AC-17 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-17 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/16/verify/judge",
+    "message": "AC-17 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-17 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/16/verify/due",
+    "message": "AC-17 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-17 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/17/verify/cmd",
+    "message": "AC-18 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-18 的 command 不能证明只读：codist.review（未登记为只读入口）（'{python} -m codist.review check reviews/RV-0007'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/18/verify/why",
+    "message": "AC-19 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-19 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/18/verify/judge",
+    "message": "AC-19 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-19 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/18/verify/due",
+    "message": "AC-19 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-19 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/20/verify/cmd",
+    "message": "AC-21 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-21 的 command 不能证明只读：codist.review（未登记为只读入口）（'{python} -m codist.review render reviews/RV-0007 --check'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/22/verify/cmd",
+    "message": "AC-23 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-23 的 command 不能证明只读：codist.review（未登记为只读入口）（'{python} -m codist.review check reviews/RV-0007 --blast'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/24/verify/why",
+    "message": "AC-25 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-25 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/24/verify/judge",
+    "message": "AC-25 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-25 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/24/verify/due",
+    "message": "AC-25 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-25 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/25/verify/cmd",
+    "message": "AC-26 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-26 的 command 不能证明只读：codist.findings（未登记为只读入口）（'{python} -m codist.findings --severity p2 --open'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/30/verify/cmd",
+    "message": "AC-31 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-31 的 command 不能证明只读：codist.drawing check（缺 --stage list）（'{python} -m codist.drawing check drawings/DRW-0001.md'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/32/verify/why",
+    "message": "AC-33 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-33 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/32/verify/judge",
+    "message": "AC-33 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-33 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/32/verify/due",
+    "message": "AC-33 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-33 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/33/verify/why",
+    "message": "AC-34 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-34 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/33/verify/judge",
+    "message": "AC-34 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-34 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/33/verify/due",
+    "message": "AC-34 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-34 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/36/verify/why",
+    "message": "AC-37 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-37 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/36/verify/judge",
+    "message": "AC-37 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-37 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/36/verify/due",
+    "message": "AC-37 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-37 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/39/verify/why",
+    "message": "AC-40 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-40 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/39/verify/judge",
+    "message": "AC-40 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-40 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/39/verify/due",
+    "message": "AC-40 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-40 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/40/verify/cmd",
+    "message": "AC-41 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-41 的 command 不能证明只读：codist.rules（未登记为只读入口）（'{python} -m codist.rules check'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/41/verify/cmd",
+    "message": "AC-42 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-42 的 command 不能证明只读：codist.plan（未登记为只读入口）（'{python} -m codist.plan --check'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/42/verify/why",
+    "message": "AC-43 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-43 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/42/verify/judge",
+    "message": "AC-43 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-43 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/42/verify/due",
+    "message": "AC-43 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-43 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/43/verify/why",
+    "message": "AC-44 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-44 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/43/verify/judge",
+    "message": "AC-44 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-44 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/43/verify/due",
+    "message": "AC-44 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-44 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/44/verify/why",
+    "message": "AC-45 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-45 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/44/verify/judge",
+    "message": "AC-45 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-45 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/44/verify/due",
+    "message": "AC-45 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-45 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/45/verify/why",
+    "message": "AC-46 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-46 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/45/verify/judge",
+    "message": "AC-46 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-46 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/45/verify/due",
+    "message": "AC-46 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-46 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/46/verify/why",
+    "message": "AC-47 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-47 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/46/verify/judge",
+    "message": "AC-47 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-47 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/46/verify/due",
+    "message": "AC-47 manual_fields 契约债已登记基线（owner=supervisor，due=2026-11-30）：AC-47 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/49/verify/why",
+    "message": "AC-50 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-50 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/49/verify/judge",
+    "message": "AC-50 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-50 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/49/verify/due",
+    "message": "AC-50 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-50 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/50/verify/why",
+    "message": "AC-51 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-51 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/50/verify/judge",
+    "message": "AC-51 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-51 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/50/verify/due",
+    "message": "AC-51 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-51 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/51/verify/why",
+    "message": "AC-52 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-52 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/51/verify/judge",
+    "message": "AC-52 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-52 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/51/verify/due",
+    "message": "AC-52 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-52 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/52/verify/why",
+    "message": "AC-53 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-53 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/52/verify/judge",
+    "message": "AC-53 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-53 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/52/verify/due",
+    "message": "AC-53 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-53 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/53/verify/why",
+    "message": "AC-54 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-54 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/53/verify/judge",
+    "message": "AC-54 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-54 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/53/verify/due",
+    "message": "AC-54 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-54 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/54/verify/why",
+    "message": "AC-55 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-55 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/54/verify/judge",
+    "message": "AC-55 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-55 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/54/verify/due",
+    "message": "AC-55 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-55 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/55/verify/why",
+    "message": "AC-56 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-56 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/55/verify/judge",
+    "message": "AC-56 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-56 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/55/verify/due",
+    "message": "AC-56 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-56 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/56/verify/why",
+    "message": "AC-57 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-57 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/56/verify/judge",
+    "message": "AC-57 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-57 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/56/verify/due",
+    "message": "AC-57 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-57 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/57/verify/why",
+    "message": "AC-58 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-58 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/57/verify/judge",
+    "message": "AC-58 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-58 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/57/verify/due",
+    "message": "AC-58 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-58 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/58/verify/why",
+    "message": "AC-59 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-59 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/58/verify/judge",
+    "message": "AC-59 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-59 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/58/verify/due",
+    "message": "AC-59 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-59 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/59/verify/why",
+    "message": "AC-60 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-60 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/59/verify/judge",
+    "message": "AC-60 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-60 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/59/verify/due",
+    "message": "AC-60 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-60 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/60/verify/why",
+    "message": "AC-61 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-61 的 manual 验收缺 why（为什么机器判不了）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/60/verify/judge",
+    "message": "AC-61 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-61 的 manual 验收缺 judge（谁判）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/60/verify/due",
+    "message": "AC-61 manual_fields 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-61 的 manual 验收缺 due（何时判/到期）；manual 只用于机器判不了、且写明为什么判不了（why）、谁判（judge）、何时判/到期（due）的条目。给不出这三项就改成可执行的 command 或 cases"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/63/verify/cmd",
+    "message": "AC-64 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-64 是单条 command 验收，但 criterion 同时写了「合法通过」（成功）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/63/verify/cmd",
+    "message": "AC-64 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-64 的 command 不能证明只读：codist.ledger recover（未登记为只读入口）（'{python} -m codist.ledger recover'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/64/verify/cmd",
+    "message": "AC-65 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-65 的 command 不能证明只读：codist.plan（未登记为只读入口）（'{python} -m codist.plan --check'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/65/verify/cmd",
+    "message": "AC-66 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-66 的 command 不能证明只读：codist.ledger rotate（未登记为只读入口）（'{python} -m codist.ledger rotate --force'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/73/verify/cmd",
+    "message": "AC-74 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-74 是单条 command 验收，但 criterion 同时写了「合法通过」（放行）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/80/verify/cmd",
+    "message": "AC-81 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-81 是单条 command 验收，但 criterion 同时写了「合法通过」（通过）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/83/verify/cmd",
+    "message": "AC-84 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-84 是单条 command 验收，但 criterion 同时写了「合法通过」（通过）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/87/verify/cmd",
+    "message": "AC-88 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-88 是单条 command 验收，但 criterion 同时写了「合法通过」（放行）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/88/verify/cmd",
+    "message": "AC-89 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-89 是单条 command 验收，但 criterion 同时写了「合法通过」（通过）与「非法拒绝」（拒绝）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/89/verify/cmd",
+    "message": "AC-90 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-90 是单条 command 验收，但 criterion 同时写了「合法通过」（放行）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/96/verify/cmd",
+    "message": "AC-97 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-97 是单条 command 验收，但 criterion 同时写了「合法通过」（放行）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/99/verify/cmd",
+    "message": "AC-100 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-100 是单条 command 验收，但 criterion 同时写了「合法通过」（放行）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/108/verify/cmd",
+    "message": "AC-109 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-109 是单条 command 验收，但 criterion 同时写了「合法通过」（放行）与「非法拒绝」（拒绝）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/110/verify/cmd",
+    "message": "AC-111 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-111 是单条 command 验收，但 criterion 同时写了「合法通过」（通过）与「非法拒绝」（被拒）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/119/verify/cmd",
+    "message": "AC-120 two_criteria 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-120 是单条 command 验收，但 criterion 同时写了「合法通过」（放行）与「非法拒绝」（拒绝）两个判据；一条命令只能承载单条只读判据。要同时判正反两面，请改用 cases：每条 case 一条命令、各自有 id 与 expect_exit"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/126/verify/cmd",
+    "message": "AC-127 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-127 的 command 不能证明只读：codist.init（未登记为只读入口）（'{python} -m codist init demo'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/128/verify/cmd",
+    "message": "AC-129 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-129 的 command 不能证明只读：codist.prd confirm（未登记为只读入口）（'{python} -m codist prd confirm prd/PRD-0001.md'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_PRD_CONTRACT_DEBT",
+    "severity": "warn",
+    "path": "/acceptance/129/verify/cmd",
+    "message": "AC-130 readonly_command 契约债已登记基线（owner=supervisor，due=2026-12-31）：AC-130 的 command 不能证明只读：codist.claims init（未登记为只读入口）（'{python} -m codist.claims init --write'）；command 只承载单条只读判据。把写操作/未登记入口放进 setup 或夹具，验收命令改成 verify/check/list 这类已登记只读命令"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/12/verify/cmd",
+    "message": "AC-13 的 `-m codist.supervisor` 解析不到 src/codist/supervisor.py"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/15/verify/cmd",
+    "message": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/23/verify/cmd",
+    "message": "AC-24 的 unittest 目标 tests.test_review_codes_have_fix 解析不到对应的测试模块或文件"
+  }
+]
+
+
+STDERR:
+

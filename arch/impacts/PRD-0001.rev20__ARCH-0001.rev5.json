@@ -1,0 +1,53 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M5"
+    ],
+    "modules": []
+  },
+  "at": "2026-11-07T12:00:00+08:00",
+  "capability_ref": "operator@2026-11-07:authorize-M5#prd-rev20",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+        "revision": 4
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "143157c100b65707176dd4c0dbbb276623e92fe33278ba0d27b93da34ecec7bc",
+        "revision": 5
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "6cc521537c172a8119bb473c2b7ce70e5e73eed5a39c97a56c1c8826ae7526d4",
+    "summary": "rev4→rev5 只改 PRD pin（rev19→rev20），ARCH 的模块/组件/层/ADR 全为空 diff；PRD rev20 的 6 条新需求落 M5 待建模块，不触及已注册的 13 张图，但里程碑的需求清单要重排。",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 5,
+    "prd_id": "PRD-0001",
+    "prd_rev": 20
+  },
+  "rationale": "ARCH 侧 diff 为空，所以机器候选集为空——PRD rev20 新增的 6 条需求与 6 处验收收紧对现有 13 张图没有影响，它们全部落在 M5 的待建模块上；真正被改的是里程碑需求清单（M5 的 REQ 变多），因此 affected.milestones=[M5]。选 minor 而不是 none：把「M5 的需求清单要重排」说成「无需调整」是假话；不选 major：没有一张已注册图需要重钉，阻塞下游没有依据。PRD 侧影响候选（REQ-107）落地后本条应由机器给出，现在仍是人工判定，记在此处以免被误读成机器结论。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

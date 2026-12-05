@@ -1,0 +1,117 @@
+# A5 补记复跑（post-hoc，2026-11-06） T01
+# 仓库 F:\codist   HEAD 8b05603   started 2026-11-06T20:09:04+0800
+# 工作树起始状态：?? dispatch/M4/A5/rerun_evidence.py
+# 逐条 started_at 是该条命令的实际启动时刻（同一次运行，未重跑）。
+
+
+=== T01 C-01 ===
+cmd         : {python} -m unittest tests.test_arch_confirmation
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_arch_confirmation
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.41s
+started_at  : 2026-11-06T20:09:04+0800
+closure.output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3
+rerun  .output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3   [MATCH]
+closure.content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18
+rerun  .content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : 28bb3f05e9ade41c8b57a6a84e73fb8a0da60024e3a525121586395b99536409 (114 B)
+raw combined sha256    : e25271f41ada0925b604c96fa0a400bbd2cf6ea69a27d320c495d2afb95952b3
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | ..........
+  | ----------------------------------------------------------------------
+  | Ran 10 tests in 0.049s
+tail:
+  | ----------------------------------------------------------------------
+  | Ran 10 tests in 0.049s
+  | OK
+
+=== T01 C-02 ===
+cmd         : {python} -m unittest tests.test_arch_rollback
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_arch_rollback
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.61s
+started_at  : 2026-11-06T20:09:05+0800
+closure.output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3
+rerun  .output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3   [MATCH]
+closure.content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18
+rerun  .content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : aa2838e2a780d0a9fc609b049bacf17d793cce2100e47de93bed5d6570d7dd3e (112 B)
+raw combined sha256    : 17aaa9a994a5a5f251923e96775b71006f90ad49eb5518d99bb8efd9ed17d8dc
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | .........
+  | ----------------------------------------------------------------------
+  | Ran 9 tests in 0.307s
+tail:
+  | ----------------------------------------------------------------------
+  | Ran 9 tests in 0.307s
+  | OK
+
+=== T01 C-03 ===
+cmd         : {python} -m unittest tests.test_arch_snapshot
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_arch_snapshot
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.69s
+started_at  : 2026-11-06T20:09:05+0800
+closure.output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3
+rerun  .output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3   [MATCH]
+closure.content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18
+rerun  .content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : 7c17b5fb97806c8ee82e7fbd252299d24eed4fcf0d15db8e466c65b7bfffe262 (117 B)
+raw combined sha256    : 0087f6a134297e0429f2398bf038def1cdd0b036c9f286ee0ce111904bec22d5
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | .............
+  | ----------------------------------------------------------------------
+  | Ran 13 tests in 0.364s
+tail:
+  | ----------------------------------------------------------------------
+  | Ran 13 tests in 0.364s
+  | OK
+
+=== T01 C-04 ===
+cmd         : {python} -m codist.arch rebuild
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.arch rebuild
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.18s
+started_at  : 2026-11-06T20:09:06+0800
+closure.output_sha256  : cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3
+rerun  .output_sha256  : cbe7353af0a2131384bce6be715af9de2e46b408d3caea08fcdee7a70640b4f3   [MATCH]
+closure.content_sha256 : e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0
+rerun  .content_sha256 : e3c0233daa6b35030ef7df21db3df1292165ebe4d14d144f0be5cb3893f9bae0   [MATCH]
+raw stdout sha256      : 8b88247fe9582d4b490bd3337c4dfd0f8515cc7ca0f8b5418c9bcf3a60cba85c (76 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 886879c3429fd9047a8c3ab3fdfa3aed94f122db0efa58b68b695dba12fcc07a
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | 已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）
+tail:
+  | 已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）
+
+=== T01 C-05 ===
+cmd         : {python} -m codist.arch check arch/ARCH-0001.md
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.arch check arch/ARCH-0001.md
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.19s
+started_at  : 2026-11-06T20:09:06+0800
+closure.output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .output_sha256  : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+closure.content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+rerun  .content_sha256 : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : 20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+tail:
+
+汇总：5 条；exit 与 closure 一致 5/5；归一化 output hash 一致 5/5；content hash 一致 5/5；工作树变动 0 条。

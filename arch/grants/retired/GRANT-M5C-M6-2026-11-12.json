@@ -1,0 +1,14 @@
+{
+  "schema": "codist/impact-grant@1",
+  "grant_id": "GRANT-M5C-M6-2026-11-12",
+  "task": "M5C 收口与 M6 首派",
+  "scope": {
+    "drawings": ["DRW-0016"],
+    "milestones": ["M5C", "M6"]
+  },
+  "owner": "operator",
+  "capability_ref": "operator@2026-11-12T18:12+08:00:选 A —— 按 REQ-98 通道④，放行 M5C 收口与 DRW-0016 rev2 注册、M6 派工（有效期到 2026-11-30）",
+  "at": "2026-11-12T18:15:00+08:00",
+  "expires_at": "2026-11-30T23:59:59+08:00",
+  "reason": "PRD-0001 rev30 / ARCH-0001 rev16 判定 minor，受影响集合覆盖 M5C 与 M6，且 DRW-0016 引用的 review* 模块在受影响模块内；这两个里程碑就是该批改动的实施者，按 REQ-98 通道④逐项放行收口、图纸 rev2 注册与首派。"
+}

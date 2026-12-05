@@ -1,0 +1,3 @@
+$ {python} -m codist.sources check
+[exit 0]
+codist：全部章节都有判定

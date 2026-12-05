@@ -1,0 +1,5 @@
+{"packet_sha256": "8d9929f5167d246fb35f4ebcb412bf81d43e91e2bff19e25cc8fdc58bde4addf",
+ "packet": {"stage": "dispatch", "target": "DRW-0030/T04", "trigger": "soft_budget", "actions": ["kill", "extend"], "at": "2026-11-28T10:21:14.699539+08:00", "wake_id": "D-9099c2f4b27340b696c6ab6b4d16d33a:w1"},
+ "observed": "督导已退出（pid 31824 不存在），worker 进程亦已消失；dispatch D-9099c2f4b273 无 dispatch.ended、无 report.md、无 done 信封。worker 停在最终校验阶段（C-03..C-09 于 10:20:54-10:21:00 复跑，C-09 通过）。",
+ "decision": "extend 已不可达（引擎进程已退出），改走冷启动对账重派；attempt-3 文件已存 run/investigations/t04_salvage/*_attempt3.py",
+ "recorded_at": "2026-11-28T10:22:13+08:00"}

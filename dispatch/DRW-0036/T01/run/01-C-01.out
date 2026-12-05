@@ -1,0 +1,13 @@
+...F.........
+======================================================================
+FAIL: test_delta_refusal_names_the_drifted_field (tests.test_review_lenses.DeltaRound.test_delta_refusal_names_the_drifted_field)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_lenses.py", line 766, in test_delta_refusal_names_the_drifted_field
+    self.assertIn("message", caught.exception.detail)
+AssertionError: 'message' not found in '旧未结 finding 被替换而不是核对：F-01'
+
+----------------------------------------------------------------------
+Ran 13 tests in 5.433s
+
+FAILED (failures=1)

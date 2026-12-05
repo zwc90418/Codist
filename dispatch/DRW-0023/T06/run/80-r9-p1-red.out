@@ -1,0 +1,23 @@
+FF
+======================================================================
+FAIL: test_legacy_resume_consumes_one_ambiguity_before_pinned_resume (tests.test_deferred_resume.DeferredResume.test_legacy_resume_consumes_one_ambiguity_before_pinned_resume) (drawing='DRW-0001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 287, in test_legacy_resume_consumes_one_ambiguity_before_pinned_resume
+    with self.subTest(drawing=drawing), self.assertRaises(plan_model.SkipStateError):
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SkipStateError not raised
+
+======================================================================
+FAIL: test_legacy_resume_consumes_one_ambiguity_before_pinned_resume (tests.test_deferred_resume.DeferredResume.test_legacy_resume_consumes_one_ambiguity_before_pinned_resume) (drawing='DRW-0002')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 287, in test_legacy_resume_consumes_one_ambiguity_before_pinned_resume
+    with self.subTest(drawing=drawing), self.assertRaises(plan_model.SkipStateError):
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SkipStateError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.228s
+
+FAILED (failures=2)

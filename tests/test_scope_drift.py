@@ -72,8 +72,20 @@ class ScopeDriftTest(unittest.TestCase):
     def test_ledger_test_belongs_to_t01(self) -> None:
         self.assertEqual(self.check(diff("tests/test_ledger.py")), [])
 
-    def test_new_files_are_allowed_except_prd_and_forbidden(self) -> None:
-        self.assertEqual(self.check(diff("src/codist/new_module.py", new=True)), [])
+    def test_new_files_still_go_through_owner_derivation(self) -> None:
+        """REQ-113 / B2：新建不等于免检（``is_new`` 不再整段放行）。
+
+        ``src/codist/new_module.py`` 不在本图任何 ``path_prefix`` 下、也没有任务声明它，
+        所以按规则⑦拒；声明成本任务的 ``created`` 后才放行。prd/drawings/.git 仍拒。
+        """
+        finding, = self.check(diff("src/codist/new_module.py", new=True))
+        self.assertEqual((finding["code"], finding["path"]),
+                         ("E_SCOPE_DRIFT", "src/codist/new_module.py"))
+        self.assertIn("未被本任务声明", finding["detail"])
+        declared = copy.deepcopy(self.tasks["T01"])
+        declared["declarations"]["created"] = [
+            {"path": "src/codist/new_module.py", "reason": "新模块"}]
+        self.assertEqual(self.check(diff("src/codist/new_module.py", new=True), declared), [])
         for path in ("prd/NEW.md", "drawings/NEW.md", ".git/config"):
             with self.subTest(path=path):
                 finding, = self.check(diff(path, new=True))

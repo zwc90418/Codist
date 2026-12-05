@@ -1,0 +1,3 @@
+FAIL: test_delta_confirmed_milestone_round_trip (tests.test_doc_review_run.DocReviewRun.test_delta_confirmed_milestone_round_trip)
+FAIL: test_document_fact_boundaries (tests.test_doc_review_run.DocReviewRun.test_document_fact_boundaries)
+FAIL: test_missing_raw_does_not_mask_exec_conflict_or_io_error (tests.test_doc_review_run.DocReviewRun.test_missing_raw_does_not_mask_exec_conflict_or_io_error)

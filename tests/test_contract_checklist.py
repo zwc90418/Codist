@@ -30,7 +30,7 @@ from codist.drawing_codes import DRAWING_CODES
 from codist.drawing_parse import parse_document
 
 from tests.drawing_support import minimal_drawing
-from tests.support import ROOT, codes_of
+from tests.support import ROOT, codes_of, copy_unclosed_root
 
 DRAWING_0002 = ROOT / "drawings" / "DRW-0002.md"
 DRAWING_0001 = ROOT / "drawings" / "DRW-0001.md"
@@ -95,7 +95,20 @@ class EightQuestionsTest(unittest.TestCase):
         block = read_block(DRAWING_0001)
         self.assertTrue(all("checklist" not in t["declarations"] for t in block["tasks"]))
         self.assertEqual(check(block), [])
-        self.assertEqual(drawing.validate_machine(block, stage="list"), [])
+        # 八问与 ARCH pin 无关：本用例只证明“没有 checklist 的图不判八问”。
+        # 真图已升 @7，这里降回 @5：@7 才有的步骤/产物字段要一并去掉，
+        # 否则结构层报 E_FIELD_UNKNOWN（与 rev28 降回 @5 时去掉 ARCH pin 同一口径）。
+        legacy = copy.deepcopy(block)
+        legacy["schema"] = "codist/drawing@5"
+        legacy["architecture"].pop("arch", None)
+        for task in legacy["tasks"]:
+            for step in task.get("steps", []):
+                for key in ("do", "intent", "expect"):
+                    step.pop(key, None)
+            for deliverable in task.get("deliverables", []):
+                for key in ("produces", "consumes", "not_consumed"):
+                    deliverable.pop(key, None)
+        self.assertEqual(drawing.validate_machine(legacy, stage="list", today=TODAY), [])
 
     def test_missing_question_fixture_is_rejected_with_missing_code(self) -> None:
         findings = check(read_block(MISSING_QUESTION))
@@ -104,7 +117,9 @@ class EightQuestionsTest(unittest.TestCase):
         self.assertIn("证据", findings[0]["message"])
 
     def test_missing_question_fixture_exits_two_with_missing_first_line(self) -> None:
-        code, lines = cli("check", str(MISSING_QUESTION))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            code, lines = cli("check", str(MISSING_QUESTION), "--root", str(root))
         self.assertEqual(code, 2)
         self.assertTrue(lines[0].startswith("E_CHECKLIST_MISSING"), lines[0])
 
@@ -114,7 +129,9 @@ class EightQuestionsTest(unittest.TestCase):
         self.assertIn("DEC-99", findings[0]["message"])
 
     def test_dangling_decision_fixture_exits_two_with_dangling_first_line(self) -> None:
-        code, lines = cli("check", str(DANGLING_DECISION))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            code, lines = cli("check", str(DANGLING_DECISION), "--root", str(root))
         self.assertEqual(code, 2)
         self.assertTrue(lines[0].startswith("E_CHECKLIST_DANGLING"), lines[0])
 
@@ -173,6 +190,31 @@ class EightQuestionsTest(unittest.TestCase):
                 self.assertEqual(codes(findings), ["E_CHECKLIST_DANGLING"])
                 self.assertIn(token, findings[0]["message"])
 
+    def test_three_digit_refs_resolve_without_dangling(self) -> None:
+        """A2：编号与 prd_schema 同口径；AC-101 / REQ-100 / DEC-16 能解析就不报悬空。"""
+        block = copy.deepcopy(block_0002())
+        block["scope"]["req_refs"].append("REQ-100")
+        block["scope"]["ac_refs"].append("AC-101")
+        task_of(block, "T04")["declarations"]["checklist"][0]["ref"] = (
+            "AC-101 / REQ-100 / DEC-16"
+        )
+        self.assertEqual(check(block), [])
+
+    def test_malformed_refs_are_still_rejected(self) -> None:
+        """位宽只放到 3 位：即使编号写进 scope，AC-1 / AC-1234 / AC-abc 仍判悬空。
+
+        把非法编号也放进 scope，才能区分“token 形状被拒”和“形状合法但解析不到”：
+        若正则退化成 ``AC-\\d+``，AC-1234 会解析成功，本用例立刻红。
+        """
+        for token in ("AC-1", "AC-1234", "AC-abc"):
+            with self.subTest(ref=token):
+                block = copy.deepcopy(block_0002())
+                block["scope"]["ac_refs"].append(token)
+                task_of(block, "T04")["declarations"]["checklist"][0]["ref"] = token
+                findings = check(block)
+                self.assertEqual(codes(findings), ["E_CHECKLIST_DANGLING"])
+                self.assertIn(token, findings[0]["message"])
+
 
 class FieldClaimTest(unittest.TestCase):
     def test_field_without_requirement_is_rejected(self) -> None:
@@ -222,10 +264,10 @@ class PredicateTest(unittest.TestCase):
         step = block["tasks"][0]["steps"][0]
         step["intent"] = "red"
         step["run"]["expect_exit"] = 1
-        findings = drawing.validate_machine(block, stage="list")
+        findings = drawing.validate_machine(block, stage="list", today=TODAY)
         self.assertIn("E_RED_NO_EXPECT", codes_of(findings))
         step["expect"] = "失败且原因匹配：demo 还没实现"
-        self.assertNotIn("E_RED_NO_EXPECT", codes_of(drawing.validate_machine(block, stage="list")))
+        self.assertNotIn("E_RED_NO_EXPECT", codes_of(drawing.validate_machine(block, stage="list", today=TODAY)))
 
     def test_prerequisite_task_blocked_is_rejected(self) -> None:
         block = copy.deepcopy(block_0002())
@@ -319,7 +361,7 @@ class ManualRecordTest(unittest.TestCase):
             self.assertTrue(record["owner"])
             self.assertRegex(record["due"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(checklist.check_manual(ROOT, today=TODAY), [])
-        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), ["AC-02", "AC-61"])
+        self.assertEqual(checklist.pending_manual(ROOT, today=TODAY), ["AC-02"])
 
     def test_missing_file_means_unverified_not_passed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -372,6 +414,16 @@ class ManualRecordTest(unittest.TestCase):
             root = Path(tmp)
             write_manual(root, lines)
             self.assertIn("E_ID_DUPLICATE", codes_of(checklist.check_manual(root, today=TODAY)))
+
+    def test_three_digit_manual_ac_id_is_valid(self) -> None:
+        """A2：manual 的 ac_id 与 prd_schema 同口径，AC-101 合法。"""
+        records = [json.loads(line) for line in manual_lines()]
+        records[0]["ac_id"] = "AC-101"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_manual(root, [json.dumps(item, ensure_ascii=False) for item in records])
+            self.assertEqual(checklist.check_manual(root, today=TODAY), [])
+            self.assertEqual(checklist.manual_status(root, "AC-101", today=TODAY), "unverified")
 
     def test_overdue_verified_record_is_still_rejected(self) -> None:
         """F11：due 过期对任何 status 都判；DEC-16 的"过期即拒"没有 verified 例外。"""

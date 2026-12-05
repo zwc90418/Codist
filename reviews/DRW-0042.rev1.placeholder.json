@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0042",
+    "rev": 1,
+    "hash": "79211b2abaf1316bad321e5ffecd48ce56e12993a8a60b1221e63b3eddcf4fa6"
+  },
+  "reason": "M9 收口修复（REQ-179 / AC-205）：收敛守卫与预算读者 6 条 P2。占位文件 reviews/DRW-0042.rev1.placeholder.json。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0042 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0042.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-28T22:24:34+08:00"
+}

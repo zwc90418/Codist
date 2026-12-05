@@ -1,0 +1,13 @@
+﻿{
+    "archived_at":  "2026-11-29T00:25:30+08:00",
+    "head_seq":  1126,
+    "packet_sha256":  "5e0d6abb7c0a36d3bd42575d654f5b5f6f3695af423839ec876b371d9ea1a11e",
+    "verdict":  "fake stage=close",
+    "why":  "missing_projection REQ-169；head_seq=1126 最后一条是 task.accepted，drawing 未关闭；同 DRW-0042 的假收口签名",
+    "action":  "归档唤醒包；手工 codist.drawing close；不执行里程碑收口",
+    "queue_pending":  [
+                          "DRW-0042",
+                          "DRW-0043",
+                          "DRW-0044"
+                      ]
+}

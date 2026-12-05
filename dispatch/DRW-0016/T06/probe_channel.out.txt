@@ -1,0 +1,28 @@
+[1] 无授权：通道表 {"①": false, "②": false, "③": false, "④": false}
+    授权表 []
+    milestone_confirm(M6): hold=['E_IMPACT_HOLD']
+    milestone_confirm(M6): message=PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+    milestone_confirm(M6): gate=null
+[2] 有效授权：通道表 {"①": false, "②": false, "③": false, "④": true}
+    授权表 [{'grant_id': 'G-0001', 'expires_at': '2026-12-31T23:59:59+08:00'}]
+    milestone_confirm(M6): hold=[]
+    milestone_confirm(M6): gate={"expires_at": "2026-12-31T23:59:59+08:00", "grant_id": "G-0001", "impact": "major", "kind": "grant", "milestones": ["M6"], "owner": "operator", "source": "operator@2026-11-08:authorize-DRW-0016#independent-task", "task": "M6/T01"}
+    milestone_close(M6): hold=[]
+    milestone_close(M6): gate={"expires_at": "2026-12-31T23:59:59+08:00", "grant_id": "G-0001", "impact": "major", "kind": "grant", "milestones": ["M6"], "owner": "operator", "source": "operator@2026-11-08:authorize-DRW-0016#independent-task", "task": "M6/T01"}
+    milestone_close(M9): hold=['E_IMPACT_HOLD']
+    milestone_close(M9): message=PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+    milestone_close(M9): gate=null
+    milestone_confirm(M9): hold=['E_IMPACT_HOLD', 'E_IMPACT_GRANT_MISS']
+    milestone_confirm(M9): message=PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+    milestone_confirm(M9): message=授权未命中（不是「没有授权」）：目标里程碑 ['M9'] 没有一条授权覆盖它 —— G-0001 的 scope.milestones=['M6'] 不覆盖 ['M9']
+    milestone_confirm(M9): gate=null
+[3] grant-expired：
+    milestone_confirm(M6): hold=['E_IMPACT_HOLD', 'E_IMPACT_GRANT_MISS']
+    milestone_confirm(M6): message=PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+    milestone_confirm(M6): message=授权未命中（不是「没有授权」）：目标里程碑 ['M6'] 没有一条授权覆盖它 —— G-0001 已于 2026-11-07T00:00:00+08:00 到期
+    milestone_confirm(M6): gate=null
+[3] grant-bad-shape：
+    milestone_confirm(M6): hold=['E_IMPACT_HOLD', 'E_IMPACT_GRANT_MISS']
+    milestone_confirm(M6): message=PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+    milestone_confirm(M6): message=授权未命中（不是「没有授权」）：目标里程碑 ['M6'] 没有一条授权覆盖它 —— G-0001 形状不合法（授权字段不匹配：缺 ['expires_at', 'owner']，多 []）
+    milestone_confirm(M6): gate=null

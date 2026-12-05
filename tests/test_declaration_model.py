@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import declarations, prd_parse
@@ -53,7 +54,7 @@ def prd_block() -> dict:
 
 
 def validate(block: dict, *, stage: str = "list") -> list[dict[str, str]]:
-    return validate_machine(block, stage=stage, prd_block=prd_block())
+    return validate_machine(block, stage=stage, prd_block=prd_block(), today=date(2026, 11, 19))
 
 
 class DeclarationModelTest(unittest.TestCase):
@@ -81,10 +82,19 @@ class DeclarationModelTest(unittest.TestCase):
         self.assertEqual(declarations.SCHEMA_VERSIONS, {
             "codist/drawing@1": 1,
             "codist/drawing@2": 2,
+            "codist/drawing@3": 3,
+            "codist/drawing@4": 4,
+            "codist/drawing@5": 5,
+            "codist/drawing@6": 6,
+            "codist/drawing@7": 7,
         })
         self.assertEqual(declarations.schema_version("codist/drawing@1"), 1)
         self.assertEqual(declarations.schema_version("codist/drawing@2"), 2)
-        self.assertIsNone(declarations.schema_version("codist/drawing@3"))
+        self.assertEqual(declarations.schema_version("codist/drawing@3"), 3)
+        self.assertEqual(declarations.schema_version("codist/drawing@4"), 4)
+        self.assertEqual(declarations.schema_version("codist/drawing@5"), 5)
+        self.assertEqual(declarations.schema_version("codist/drawing@6"), 6)
+        self.assertEqual(declarations.schema_version("codist/drawing@7"), 7)
 
     def test_at2_rejects_unregistered_key(self) -> None:
         block = minimal_drawing(schema="codist/drawing@2")

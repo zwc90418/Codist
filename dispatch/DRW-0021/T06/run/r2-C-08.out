@@ -1,0 +1,12 @@
+py -m codist.doctor --skills
+skills 清单（五片 skill + 一片路由；每片 <=200 行，路由 <=50 行）：
+  slice  codist-requirements    45 行（上限 200）  记需求
+  slice  codist-prd             90 行（上限 200）  出 PRD
+  slice  codist-drawing        153 行（上限 200）  出图
+  slice  codist-review         124 行（上限 200）  评审
+  slice  codist-supervisor      58 行（上限 200）  督导
+  router codist-router          36 行（上限 50）  路由
+一次只加载一片：加载两片以上视为阶段判断错误。
+命令核对：32 条 {python} -m codist.* 引用全部被工具支持。
+worker 模块：channel_probe submit activation dry_run teaching
+exit=0

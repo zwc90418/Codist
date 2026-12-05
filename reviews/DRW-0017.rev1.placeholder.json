@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+    "id": "DRW-0017",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-11-09T20:45:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0017 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0017.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "DRW-0017 rev1：M5B 七条新静态规则（REQ-117…123 / AC-142…148）；施工前先占位，评审结论另落 reviews/DRW-0017.rev1.review.json。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M5B"
+}

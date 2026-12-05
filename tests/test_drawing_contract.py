@@ -6,50 +6,57 @@ import contextlib
 import io
 import json
 import re
-import sys
 import tempfile
-import types
 import unittest
+from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from unittest import mock
 
-from codist import drawing, prd
+from codist import clock, drawing, prd
 from codist.canonical import sha256_hex
-from codist.drawing_registry import artifact_bytes
+from codist.drawing_registry import artifact_bytes, write_registry
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger, LedgerBusy, LedgerError
 from codist.ledger_core import verify_events
 
-from tests.drawing_support import drawing_markdown, minimal_drawing, signed_drawing
+from tests.drawing_support import (
+    drawing_markdown,
+    minimal_drawing,
+    signed_compliant,
+    signed_drawing,
+    stub_checker_functions,
+    upgrade_to_v7,
+)
 from tests.support import ROOT, codes_of, sample_block, sample_markdown, signed_sample
+from tests import arch_support
+from tests.registration_support import fixture_append
+from tests.test_run_debt import item as run_debt_item, write_debt
 
 
-@contextlib.contextmanager
 def fake_checkers():
     """首次注册要求六项检查器齐全；T02–T09 尚未交付，用空实现只证明门禁形状。"""
-    names = {
+    return stub_checker_functions({
         "checklist": "check",
         "decision": "check",
         "drawing_relations": "check_relations",
         "prd_revision": "check_milestone",
         "ownership": "check_registration",
-    }
-    stubs = {}
-    for module_name, attribute in names.items():
-        module = types.ModuleType(f"codist.{module_name}")
-        setattr(module, attribute, lambda block, findings, root=None: None)
-        stubs[f"codist.{module_name}"] = module
-    with mock.patch.dict(sys.modules, stubs):
-        yield
+    })
 
 
-def at2_signed(prd_block: dict | None = None) -> dict:
-    return signed_drawing(prd_block, schema="codist/drawing@2")
+def at3_signed(prd_block: dict | None = None) -> dict:
+    """``@7`` 起首次注册要过严判层、ARCH pin 与三条 @7 规则：用能过全部的最小图纸。"""
+    block = signed_compliant(prd_block)
+    arch_support.pin(block)
+    upgrade_to_v7(block)
+    block["confirmation"]["drawing_hash"] = drawing_hash(block)
+    return block
 
 
 def full_check(path: Path, root: Path) -> list[dict[str, str]]:
     with fake_checkers():
-        return drawing.check_file(path, root=root)
+        return drawing.check_file(path, root=root, today=date(2026, 11, 19))
 
 
 def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, **kwargs):
@@ -59,17 +66,19 @@ def validate(block: dict, *, stage: str = "list", entries=None, prd_block=None, 
         prd_block=sample_block() if prd_block is None else prd_block,
         registry_entries=entries,
         **kwargs,
+        today=date(2026, 11, 19),
     )
 
 
 def prepare_root(root: Path) -> Path:
-    """注册样例 PRD，再写一份已签名的 @2 最小图纸。"""
+    """注册样例 PRD 与测试 ARCH，再写一份已签名的 ``@7`` 最小图纸。"""
     (root / "prd").mkdir()
     (root / "prd" / "PRD-0001.md").write_text(sample_markdown(signed_sample()), encoding="utf-8")
-    assert prd.register_file(root / "prd" / "PRD-0001.md", root=root)["ok"]
+    assert prd.register_file(root / "prd" / "PRD-0001.md", root=root, today=date(2026, 11, 19))["ok"]
+    arch_support.install(root)
     (root / "drawings").mkdir()
     path = root / "drawings" / "DRW-0001.md"
-    path.write_text(drawing_markdown(at2_signed()), encoding="utf-8")
+    path.write_text(drawing_markdown(at3_signed()), encoding="utf-8")
     return path
 
 
@@ -93,7 +102,7 @@ class ContractValidationTest(unittest.TestCase):
             (root / "drawings").mkdir()
             path = root / "drawings" / "DRW-0001.md"
             path.write_text(drawing_markdown(minimal_drawing()), encoding="utf-8")
-            findings = drawing.check_file(path, stage="list", root=root)
+            findings = drawing.check_file(path, stage="list", root=root, today=date(2026, 11, 19))
             self.assertIn("E_TRACE_UNKNOWN", codes_of(findings))
 
     def test_full_check_writes_event_artifact_registry(self) -> None:
@@ -102,7 +111,7 @@ class ContractValidationTest(unittest.TestCase):
             path = prepare_root(root)
             self.assertEqual(full_check(path, root), [])
 
-            expected = artifact_bytes(at2_signed())
+            expected = artifact_bytes(at3_signed())
             artifact = root / "drawings" / "DRW-0001.rev1.json"
             self.assertEqual(artifact.read_bytes(), expected)
             document = json.loads(artifact.read_text(encoding="utf-8"))
@@ -112,25 +121,33 @@ class ContractValidationTest(unittest.TestCase):
             self.assertEqual([task["task_id"] for task in document["tasks"]], ["T01"])
 
             events = Ledger(root).events()
-            self.assertEqual([event["type"] for event in events], ["prd.registered", "drawing.validated"])
+            self.assertEqual(
+                [event["type"] for event in events],
+                ["prd.registered", "arch.registered", "drawing.validated"],
+            )
             event = events[-1]
-            self.assertEqual(event["actor"], {"role": "validator", "id": "codist.drawing"})
+            self.assertEqual(event["actor"], {
+                "role": "validator", "id": "codist.drawing", "document_review_policy": "pre-effective",
+            })
             self.assertEqual(event["object"], {"kind": "drawing", "id": "DRW-0001", "rev": 1})
             payload = event["payload"]
             self.assertEqual(
                 set(payload),
-                {"drawing_id", "revision", "drawing_hash", "json_hash", "prd", "task_ids"},
+                {"drawing_id", "revision", "drawing_hash", "json_hash", "prd",
+                 "task_ids", "milestone"},
+                "REQ-34/35：milestone 是可核验的差集比较面，随事件一起进链",
             )
-            self.assertEqual(payload["drawing_hash"], drawing_hash(at2_signed()))
+            self.assertEqual(payload["drawing_hash"], drawing_hash(at3_signed()))
             self.assertEqual(payload["json_hash"], sha256_hex(expected))
             self.assertEqual(payload["task_ids"], ["T01"])
-            self.assertEqual(payload["prd"], at2_signed()["prd"])
+            self.assertEqual(payload["prd"], at3_signed()["prd"])
+            self.assertEqual(payload["milestone"], at3_signed()["milestone"])
 
             registry = json.loads((root / "drawings" / "REGISTRY.json").read_text(encoding="utf-8"))
             self.assertEqual(registry["schema"], "codist/drawing-registry@1")
             self.assertEqual(len(registry["entries"]), 1)
             self.assertEqual(registry["entries"][0]["at"], event["at"])
-            self.assertEqual(registry["entries"][0]["prd_hash"], at2_signed()["prd"]["hash"])
+            self.assertEqual(registry["entries"][0]["prd_hash"], at3_signed()["prd"]["hash"])
 
     def test_repeated_full_is_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -151,7 +168,7 @@ class ContractValidationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = prepare_root(root)
-            block = at2_signed()
+            block = at3_signed()
             del block["confirmation"]
             path.write_text(drawing_markdown(block), encoding="utf-8")
 
@@ -159,7 +176,28 @@ class ContractValidationTest(unittest.TestCase):
             self.assertIn("E_CONFIRMATION_MISSING", codes_of(findings))
             self.assertFalse((root / "drawings" / "DRW-0001.rev1.json").exists())
             self.assertFalse((root / "drawings" / "REGISTRY.json").exists())
-            self.assertEqual([event["type"] for event in Ledger(root).events()], ["prd.registered"])
+            self.assertEqual(
+                [event["type"] for event in Ledger(root).events()],
+                ["prd.registered", "arch.registered"],
+            )
+
+    def test_first_registration_requires_latest_schema(self) -> None:
+        """首次注册必须是最新 schema：降回 ``@3`` 并重算 hash 仍报 ``E_CHECK_MISSING``。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = prepare_root(root)
+            block = at3_signed()
+            block["schema"] = "codist/drawing@3"
+            block["architecture"].pop("arch", None)  # 真实的 @3 块没有 @6 的 pin
+            for task in block["tasks"]:
+                for step in task["steps"]:
+                    step.pop("do", None)  # ``do`` 是 @7 才登记的新键
+            block["confirmation"]["drawing_hash"] = drawing_hash(block)
+            path.write_text(drawing_markdown(block), encoding="utf-8")
+
+            findings = full_check(path, root)
+            self.assertEqual(codes_of(findings), ["E_CHECK_MISSING"])
+            self.assertFalse((root / "drawings" / "DRW-0001.rev1.json").exists())
 
     def test_documented_drawing_hash_is_reproducible(self) -> None:
         text = (ROOT / "reqdiscuss" / "codist" / "DRAWING.draft.md").read_text(encoding="utf-8")
@@ -309,6 +347,14 @@ class TaskKindTest(unittest.TestCase):
         block["tasks"][0]["kind"] = "yellow"
         self.assertIn("E_TYPE_MISMATCH", codes_of(validate(block)))
 
+    def test_repair_and_fix_only_kinds_are_accepted(self) -> None:
+        """REQ-74：重开后的任务类别必须能在机器块里表达。"""
+        for kind in ("repair", "fix-only"):
+            with self.subTest(kind=kind):
+                block = minimal_drawing()
+                block["tasks"][0]["kind"] = kind
+                self.assertEqual(validate(block), [])
+
 
 class ScopeTest(unittest.TestCase):
     def test_missing_scope(self) -> None:
@@ -370,10 +416,44 @@ class CliTest(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertTrue(json.loads(out))
 
+    def test_register_uses_locked_day_for_run_debt(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        caller_at = datetime(2026, 11, 18, 12).astimezone()
+        today = caller_at.date()
+        with mock.patch.object(clock, "utc_now", return_value=datetime.fromisoformat("2026-11-18T12:00:00+00:00")):
+            path = prepare_root(root)
+        write_registry(root, [])
+        block = at3_signed()
+        run = block["tasks"][0]["steps"][0]["run"]
+        write_debt(root, [run_debt_item(drawing=block["drawing_id"], rev=block["revision"],
+                                       run=run["id"], cmd=run["cmd"])], due="2026-11-19")
+
+        def snapshot() -> dict[Path, bytes]:
+            return {p.relative_to(root): p.read_bytes() for p in root.rglob("*")
+                    if p.is_file() and p.name != ".lock"}
+
+        before = snapshot()
+        event_count = len(Ledger(root).verified_events())
+        check_with_today = partial(drawing.check_file, today=today)
+        locked_at = datetime.fromisoformat("2026-11-20T12:00:00+00:00")
+        with (fake_checkers(), mock.patch.object(clock, "utc_now", return_value=locked_at),
+              mock.patch.object(drawing, "check_file", side_effect=check_with_today)):
+            args = [str(path), "--root", str(root), "--json", "--now", caller_at.isoformat()]
+            code, out, err = self._run(["check", *args])
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(json.loads(out), [])
+            code, out, err = self._run(["register", *args])
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(("E_RUN_DEBT_EXPIRED", "block"),
+                      [(f["code"], f["severity"]) for f in json.loads(out)])
+        self.assertEqual(len(Ledger(root).verified_events()), event_count)
+        self.assertEqual(snapshot(), before)
+
     def test_missing_file_returns_3(self) -> None:
         code, _, err = self._run(["check", "no-such-drawing.md"])
         self.assertEqual(code, 3)
-        self.assertIn("内部错误", err)
+        self.assertIn("E_INPUT", err)
 
     def test_bad_stage_returns_3(self) -> None:
         code, _, _ = self._run(["check", "x.md", "--stage", "bogus"])
@@ -398,7 +478,7 @@ class LedgerPayloadTest(unittest.TestCase):
         }
 
     def _append(self, root: Path, payload: dict) -> None:
-        Ledger(root).append(
+        fixture_append(Ledger(root),
             "drawing.validated",
             {"role": "validator", "id": "codist.drawing"},
             {"kind": "drawing", "id": "DRW-0001", "rev": 1},

@@ -1,0 +1,16 @@
+﻿{
+  "ok": true,
+  "problems": [],
+  "canonical_bytes": 3372,
+  "artifact_sha256": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+  "artifact_bytes": 89193,
+  "axes": {
+    "type": "arch",
+    "mode": "delta",
+    "stage": "已完工"
+  },
+  "legacy_placeholder_gate_findings": [
+    "E_REVIEW_RECORD_INCOMPLETE",
+    "E_REVIEW_RECORD_INCOMPLETE"
+  ]
+}

@@ -1,0 +1,12 @@
+=== CMD 1: py -X utf8 -m unittest tests.test_review_debt tests.test_review_debt_retro ===
+....................................................
+----------------------------------------------------------------------
+Ran 52 tests in 3.058s
+
+OK
+exit=0
+
+=== CMD 2: py -X utf8 -m codist.review_debt check ===
+评审债务清单可用：37 条，未清 11 条
+补审绑定：verified 2 条、superseded 12 条、unconsumed 0 条
+exit=0

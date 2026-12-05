@@ -1,0 +1,6 @@
+{
+  "verdict": "pass",
+  "counts": {"P0": 0, "P1": 0, "P2": 0},
+  "findings": [],
+  "summary": "R9 is closed: a legacy unowned resume consumes at most one earlier unowned defer for the same task, without assigning it to a drawing or clearing a scoped skip. A later pinned orphan resume raises SkipStateError. The earlier findings remain closed in the rev8 T06 diff against 91608ae, including the working-tree corrections. W-07 validates both task IDs against the same registered drawing revision before append. Historical ledger reads remain shape-only; L1/L2 derive hints from facts without writing new state. Receipt hashes for runs 80–85 match gates.log: run 80 reproduced the defect for both drawings; the green receipts record passing c1/c2, 12 focused tests, 202 regression tests, and an architecture check with warnings only. No tests were run or files written during this review."
+}

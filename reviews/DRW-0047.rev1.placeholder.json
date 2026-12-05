@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0047",
+    "rev": 1,
+    "hash": "0737f403c3757e5be39ac578aa6e8b910124145ea42b334a0636907a511357db"
+  },
+  "reason": "M9 收口：宿主评审桥 5 条 + 督导面 8 条 P2 收尾（REQ-182/AC-208 与督导面 AC）。占位文件 reviews/DRW-0047.rev1.placeholder.json。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0047 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0047.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T06:03:26+08:00"
+}

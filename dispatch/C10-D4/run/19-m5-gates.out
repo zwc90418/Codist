@@ -1,0 +1,13 @@
+$ {python} -m unittest tests.test_m5_gates -v
+Exit code: 0
+
+test_arch_check (tests.test_m5_gates.GatesTest.test_arch_check) ... ok
+test_ledger_verify_full (tests.test_m5_gates.GatesTest.test_ledger_verify_full) ... ok
+test_milestones_check (tests.test_m5_gates.GatesTest.test_milestones_check) ... ok
+test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check) ... ok
+test_real_prd_default_exit_zero (tests.test_m5_gates.GatesTest.test_real_prd_default_exit_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.720s
+
+OK

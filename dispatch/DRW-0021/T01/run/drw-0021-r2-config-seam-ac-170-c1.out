@@ -1,0 +1,10 @@
+$ python -m unittest -v tests.test_worker_contract.Channels.test_c1
+sys.version.split()[0]='3.12.9'
+PYTHONPATH=src
+test_c1 (tests.test_worker_contract.Channels.test_c1) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.148s
+
+OK
+exit_code=0

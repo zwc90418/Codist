@@ -1,0 +1,77 @@
+{
+  "affected": {
+    "components": [
+      "gates",
+      "review",
+      "spec-sources"
+    ],
+    "drawings": [
+      "DRW-0007"
+    ],
+    "milestones": [
+      "M3",
+      "M6",
+      "M7"
+    ],
+    "modules": [
+      "anchor_claims",
+      "checklist_inputs",
+      "claims",
+      "claims_check",
+      "claims_store",
+      "prd_duplicates",
+      "review_inputs",
+      "sources_inputs",
+      "sources_model"
+    ]
+  },
+  "at": "2026-11-20T05:25:00+08:00",
+  "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "1462f57565f80976a344d0c82b5567d46d18fa517d85b12184c946a32f42e50b",
+        "revision": 21
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "d11e39559a9c83db0daf370fb41361dee89ba02ad29cb08d6a4f3dab900841b6",
+        "revision": 22
+      },
+      "modules": {
+        "added": [
+          "checklist_inputs",
+          "review_inputs",
+          "sources_inputs"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "5a0884c6f55fdc8904e8f67ccbaed04367bb699da06d8a212fec2f180ddc3be9",
+    "summary": "ARCH rev22：三模块读盘清零 + §2.1 补到 106 行",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 22,
+    "prd_id": "PRD-0001",
+    "prd_rev": 34
+  },
+  "rationale": "新增三个 io 模块并归层，服务已收口的 M3/M6 能力与施工中的 M7；按 PRD 候选集加宽 affected；不新增需求、不删模块/组件/ADR、层图不变",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

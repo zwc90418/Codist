@@ -1,0 +1,9 @@
+CMD: {python} -m codist.plan --check
+EXIT: 0
+
+STDOUT:
+docs\PROGRESS.md 与派生结果一致
+
+
+STDERR:
+

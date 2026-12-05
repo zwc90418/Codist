@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_confirmation
+[exit 0]
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.061s
+
+OK

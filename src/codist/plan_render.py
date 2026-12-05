@@ -6,9 +6,71 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
 from typing import Any
 
+from .ledger_core import ENVELOPE_KEYS, LedgerError, _validate_milestone_payload, envelope_hash
 from .plan_model import compress
+
+HEX64 = re.compile(r"[0-9a-f]{64}")
+
+
+def render_closed_milestone(
+    row: Mapping[str, Any],
+    closed_event: Mapping[str, Any] | None = None,
+    *,
+    chain_valid: bool = True,
+) -> str:
+    """校验并渲染里程碑状态；仅已验证的 ``milestone.closed`` 可显示「已收口」。"""
+    status = str(row.get("status") or "")
+    milestone_id = row.get("id")
+    if closed_event is None:
+        if status == "已收口":
+            raise LedgerError(
+                f"里程碑 {milestone_id!r} 缺少已验证的 milestone.closed 事件，不得显示已收口",
+                code="E_FIELD_OUT_OF_RANGE",
+            )
+        return status
+    if not chain_valid:
+        raise LedgerError("无效 milestone.closed：前序事件哈希链校验失败", code="E_FIELD_OUT_OF_RANGE")
+    if not isinstance(closed_event, Mapping) or closed_event.get("type") != "milestone.closed":
+        raise LedgerError("无效 milestone.closed：事件类型不匹配", code="E_FIELD_OUT_OF_RANGE")
+    if set(closed_event) != ENVELOPE_KEYS or closed_event.get("v") != 1:
+        raise LedgerError("无效 milestone.closed：事件封套字段或版本不合法", code="E_FIELD_OUT_OF_RANGE")
+    event_id, at_val, cause_seq = closed_event.get("event_id"), closed_event.get("at"), closed_event.get("cause_seq")
+    if not isinstance(event_id, str) or not event_id.strip() or not isinstance(at_val, str) or not at_val.strip():
+        raise LedgerError("无效 milestone.closed：event_id 或 at 非法", code="E_FIELD_OUT_OF_RANGE")
+    if cause_seq is not None and (type(cause_seq) is not int or cause_seq < 1):
+        raise LedgerError("无效 milestone.closed：cause_seq 必须是正整数或 null", code="E_FIELD_OUT_OF_RANGE")
+    actor = closed_event.get("actor")
+    if not isinstance(actor, Mapping) or actor.get("role") != "validator":
+        raise LedgerError("无效 milestone.closed：发起角色必须为 validator", code="E_FIELD_OUT_OF_RANGE")
+    payload = closed_event.get("payload")
+    if not isinstance(payload, dict):
+        raise LedgerError("无效 milestone.closed：payload 必须是对象", code="E_FIELD_OUT_OF_RANGE")
+    try:
+        _validate_milestone_payload(payload)
+    except LedgerError as exc:
+        raise LedgerError(exc.detail, code="E_FIELD_OUT_OF_RANGE") from exc
+    if milestone_id is not None and payload["milestone_id"] != milestone_id:
+        raise LedgerError(
+            f"无效 milestone.closed：事件里程碑 {payload['milestone_id']!r} 与行 {milestone_id!r} 不一致",
+            code="E_FIELD_OUT_OF_RANGE",
+        )
+    obj = closed_event.get("object")
+    if not isinstance(obj, Mapping) or obj.get("kind") != "milestone" or obj.get("id") != payload["milestone_id"]:
+        raise LedgerError("无效 milestone.closed：object 必须指向同一里程碑", code="E_FIELD_OUT_OF_RANGE")
+    seq = closed_event.get("seq")
+    if type(seq) is not int or seq < 1:
+        raise LedgerError("无效 milestone.closed：seq 必须是正整数", code="E_FIELD_OUT_OF_RANGE")
+    prev = closed_event.get("prev_hash")
+    if not isinstance(prev, str) or HEX64.fullmatch(prev) is None:
+        raise LedgerError("无效 milestone.closed：prev_hash 必须是 64 位十六进制", code="E_FIELD_OUT_OF_RANGE")
+    ev_hash = closed_event.get("hash")
+    if not isinstance(ev_hash, str) or envelope_hash(dict(closed_event)) != ev_hash:
+        raise LedgerError("无效 milestone.closed：事件封套哈希校验失败", code="E_FIELD_OUT_OF_RANGE")
+    return "已收口"
 
 
 def _cell(ids: list[str], *, min_run: int = 4, separator: str = " … ") -> str:
@@ -79,10 +141,14 @@ def _section_overview(state: dict[str, Any]) -> list[str]:
         "| 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |",
         "|---|---|---|---|---|---|",
     ]
+    for bad_event, chain_ok in state.get("invalid_closed") or ():
+        render_closed_milestone({}, bad_event, chain_valid=chain_ok)
+    closed = state.get("closed_milestones") or {}
     for row in state["milestones"]:
+        status = render_closed_milestone(row, closed.get(row["id"]))
         lines.append(
             f"| {row['id']} | {row['scope']} | {row['drawing']} | "
-            f"{row['reqs']} / {total_req} | {row['acs']} / {total_ac} | {row['status']} |"
+            f"{row['reqs']} / {total_req} | {row['acs']} / {total_ac} | {status} |"
         )
     lines += [
         "",
@@ -112,7 +178,6 @@ def _section_requirements(state: dict[str, Any]) -> list[str]:
 
 
 def _section_drawings(state: dict[str, Any]) -> list[str]:
-    accepted = state["accepted"]
     lines = [
         "## 4. 图纸",
         "",
@@ -127,7 +192,7 @@ def _section_drawings(state: dict[str, Any]) -> list[str]:
         lines.append(
             f"| {row['id']} | {row['milestone']} | rev{row['revision']} | {status} | "
             f"{_span(_drawing_reqs(row))} | "
-            f"{len(row['tasks'])} 个，{_task_phrase(row, accepted)} | {row['entry']} |"
+            f"{len(row['tasks'])} 个，{_task_phrase(row, row.get('accepted') or set())} | {row['entry']} |"
         )
     if any(row["id"] in effects for row in state["drawings"]):
         lines += ["", "**做完这张图会得到什么**", ""]

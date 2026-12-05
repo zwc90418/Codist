@@ -1,0 +1,85 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0011",
+      "rev": 2,
+      "label": "DRW-0011 M3 施工闭环：状态机、失败四档、派工与 note",
+      "sha256": "41d794626245ca659cd4fdc0dd0912ed2ccfc16f39188d2a7c7459e3d545170f",
+      "bytes_len": 48542,
+      "path": "drawings/DRW-0011.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0011.md": "41d794626245ca659cd4fdc0dd0912ed2ccfc16f39188d2a7c7459e3d545170f",
+      "dispatch/DRW-0011/dry-run.md": "18e91c7c69e96e7b59977b5bfb80956a1dff3a1e6694a636da0c695177a01f6c",
+      "dispatch/A1-DRW-0011/review-task-r1.md": "8dfbcb903de4c811b42def1ade7e251f10b33ded0a453f90b2ee31bc41f2cfc9",
+      "dispatch/A1-DRW-0011/codex-r1.md": "1b9da1551b13a627cc55d408ba9a5c9b8af9097c1f787f388764fa91c44ce2d0",
+      "dispatch/A1-DRW-0011/review-task-r2.md": "1e73599fae342e15493359fedbcc62fde1636142287aab95514c6141983973d1",
+      "dispatch/A1-DRW-0011/codex-r2.md": "cb5c0e4fe9eb4ccc18af07ed35cda28551ebd3087b580a0ee9d353931fff8cff",
+      "reviews/DRW-0011.rev1.review.json": "ac43dbf7ea3593c3511253ca322c55e82903c4060d5ebc5d4e76bac9de74a4d1",
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-06",
+      "REQ-07",
+      "REQ-09",
+      "REQ-10"
+    ],
+    "ac_refs": [
+      "AC-10",
+      "AC-11",
+      "AC-12",
+      "AC-14",
+      "AC-15"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0011/codex-r1.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0011/codex-r2.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-18T03:16:30+08:00",
+  "brief": "DRW-0011 rev2 独立评审（codex gpt-6-astra，high，只读）两轮：r1 结论 pass-with-notes（P0/P1/P2=0，2 条 P3 都是证据路径与并行会话工作区噪声），r2 复核后结论 pass、P0/P1/P2/P3 全清。5 条 rev1 findings 逐条真修：F-01 13 条 wiring 负例绑 error_code 且内部边改行为负例、F-02 T02 增 C-03 闭集外码 CLI 反例、F-03 T04 must_not 拆成 post 队列与督导 poll 两条、F-04 service 只依赖 domain、F-05 原子发布统一 os.link。@7 迁移 17 步do/intent/expect、8 个交付物生产索引、2 个既有夹具覆盖、PRD rev33/ARCH rev19 重钉；干跑 17/17 步与 13/13 条负例实跑匹配。flow/note 真码不在 code_registry 的登记项已在negative_case 与 report.md 写明。"
+}

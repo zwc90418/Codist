@@ -1,0 +1,11 @@
+CMD: {python} -m unittest tests.test_req_architecture_fit.ProductionCallTest.test_report_consumes_fit_warnings
+EXIT: 0
+--- stdout ---
+
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.067s
+
+OK
+

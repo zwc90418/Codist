@@ -1,0 +1,46 @@
+{
+  "schema": "codist/arch-gate-probe@1",
+  "command": "py dispatch/MILESTONES-REV23/work/arch_gate_probe.py",
+  "note": "arch_gate_report 的原始返回（findings/gate 原样），本脚本以 UTF-8 直接写盘；两个 case 的区别只在注入的 now，未改任何仓库文件。now_2026_11_16T02_30 只是示例时点，正式确认必须用真实确认时点重判。",
+  "runs": [
+    {
+      "case": "no_now",
+      "now": null,
+      "findings": [
+        {
+          "code": "E_MS_ARCH_HOLD",
+          "severity": "block",
+          "path": "/arch",
+          "message": "PRD-0001.rev32__ARCH-0001.rev18 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行",
+          "fix": "当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认"
+        },
+        {
+          "code": "E_MS_ARCH_HOLD",
+          "severity": "block",
+          "path": "/arch",
+          "message": "授权未命中（不是「没有授权」）：目标里程碑 ['M1', 'M2', 'M3', 'M4', 'M5', 'M5B', 'M5C', 'M6', 'M7', 'M8', 'M9'] 没有一条授权覆盖它 —— GRANT-M5C-M6-2026-11-12 未注入时钟，过期不可判定（授权按不可用处理）",
+          "fix": "当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认"
+        }
+      ],
+      "gate": null
+    },
+    {
+      "case": "now_2026_11_16T02_30",
+      "now": "2026-11-16T02:30:00+08:00",
+      "findings": [],
+      "gate": {
+        "kind": "grant",
+        "impact": "major",
+        "grant_id": "GRANT-M5C-M6-2026-11-12",
+        "task": "M5C 收口与 M6 首派",
+        "owner": "operator",
+        "source": "operator@2026-11-12T18:12+08:00:选 A —— 按 REQ-98 通道④，放行 M5C 收口与 DRW-0016 rev2 注册、M6 派工（有效期到 2026-11-30）",
+        "expires_at": "2026-11-30T23:59:59+08:00",
+        "milestones": [
+          "M5C",
+          "M6"
+        ]
+      }
+    }
+  ]
+}

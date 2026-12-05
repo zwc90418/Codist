@@ -1,0 +1,8 @@
+PYTHONPATH=.;src
+command: python -m unittest tests.test_owner_handover.OwnerHandoverTest.test_materialized_table_matches_the_drawing -v
+exit: 0
+
+test_materialized_table_matches_the_drawing (tests.test_owner_handover.OwnerHandoverTest.test_materialized_table_matches_the_drawing) ... ok
+----------------------------------------------------------------------
+Ran 1 test in 0.528s
+OK

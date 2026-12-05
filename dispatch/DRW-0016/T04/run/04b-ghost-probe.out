@@ -1,0 +1,10 @@
+test_covered_but_not_declared_rejected (tests.drawing_selfproof.check_selfproof.ghost.probe.GhostEntryProbe.test_covered_but_not_declared_rejected) ... ok
+test_declared_and_produced_passes (tests.drawing_selfproof.check_selfproof.ghost.probe.GhostEntryProbe.test_declared_and_produced_passes) ... ok
+test_declared_but_not_produced_rejected (tests.drawing_selfproof.check_selfproof.ghost.probe.GhostEntryProbe.test_declared_but_not_produced_rejected) ... ok
+test_is_new_file_does_not_exempt_owner_check (tests.drawing_selfproof.check_selfproof.ghost.probe.GhostEntryProbe.test_is_new_file_does_not_exempt_owner_check)
+AC-137/c4：新建文件仍走属主派生，不能被 ``is_new`` 整段放行。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.493s
+
+OK

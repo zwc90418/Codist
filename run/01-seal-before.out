@@ -1,0 +1,103 @@
+﻿original: 0
+one byte: 0
+constant return: 0
+default argument clock read: 0
+added docstring: 0
+duplicate function: 1
+  E_ARCH_CLOCK_STRUCTURE src/codist/clock.py 只允许模块文档、指定导入和三个不重名、无装饰器、仅含 return 的普通时钟函数
+function renamed: 1
+  E_ARCH_CLOCK_STRUCTURE src/codist/clock.py 只允许模块文档、指定导入和三个不重名、无装饰器、仅含 return 的普通时钟函数
+missing import time: 0
+missing clock.py: 0
+clock renamed to Clock.PY: 0
+clock directory and package: 0
+case-insensitive stub: 0
+case-insensitive bytecode: 0
+clock.py symlink (mocked stat): 0
+clock.py junction (mocked stat): 1
+  E_ARCH_CLOCK_READ src/codist/clock.py 目录是链接，静态扫描不跟随；请移出链接或登记人工核对
+nested helper.PY: 0
+repository rev20: 0
+repository rev21: 8
+  E_ARCH_CLOCK_READ src/codist/arch_impact.py:88 datetime.now() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+  E_ARCH_CLOCK_READ src/codist/checklist.py:1209 date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+  E_ARCH_CLOCK_READ src/codist/checklist.py:1228 date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+  E_ARCH_CLOCK_READ src/codist/drawing_task.py:61 date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+  E_ARCH_CLOCK_READ src/codist/drawing_task.py:379 date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+  E_ARCH_CLOCK_READ src/codist/portability.py:119 date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+  E_ARCH_CLOCK_READ src/codist/prd.py:210 date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+  E_ARCH_CLOCK_READ src/codist/prd.py:777 date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev20）
+probe_exit=0
+{
+  "findings": [
+    {
+      "code": "E_ARCH_PRD_NOT_LATEST",
+      "severity": "block",
+      "path": "/prd/rev",
+      "message": "PRD-0001 已登记到 rev34；pin 必须钉最新（当前 pin rev33）"
+    },
+    {
+      "code": "E_ARCH_MODULE_UNMAPPED",
+      "severity": "block",
+      "path": "/modules",
+      "message": "src/codist/clock.py 未映射为 existing"
+    },
+    {
+      "code": "E_ARCH_RATCHET_GROWTH",
+      "severity": "block",
+      "path": "/ratchet/src/codist/drawing_codes.py",
+      "message": "src/codist/drawing_codes.py 从 768 增到 812，无足额增长审批"
+    },
+    {
+      "code": "E_ARCH_LAYER_IMPORT_INPUT",
+      "severity": "block",
+      "path": "dsh_bridge → clock",
+      "message": "src/codist/dsh_bridge.py:20：模块未在 ARCH 归层：clock"
+    },
+    {
+      "code": "E_ARCH_LAYER_IMPORT_INPUT",
+      "severity": "block",
+      "path": "ledger_store → clock",
+      "message": "src/codist/ledger_store.py:14：模块未在 ARCH 归层：clock"
+    },
+    {
+      "code": "E_ARCH_LAYER_IMPORT_INPUT",
+      "severity": "block",
+      "path": "prd → clock",
+      "message": "src/codist/prd.py:45：模块未在 ARCH 归层：clock"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py 从 470 增到 477，审批上限 493。复核审批依据与行数上限"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_schema.py",
+      "message": "src/codist/arch_schema.py 从 482 增到 489，审批上限 489。复核审批依据与行数上限"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727。复核审批依据与行数上限"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/milestones.py",
+      "message": "src/codist/milestones.py 从 947 增到 948，审批上限 948。复核审批依据与行数上限"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "预算尚未校准"
+    }
+  ]
+}
+arch_exit=2

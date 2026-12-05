@@ -1,0 +1,4 @@
+[cmd] python -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad
+E_PRD_HASH_MISMATCH /prd: DRW-9002 钉 PRD-9001 rev1，rev1→rev2 的变更命中本图 scope：AC-901、REQ-901；需升 revision 重钉 rev2
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+[exit 2]

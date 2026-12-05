@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_layers_declared.DeclaredLayersTest.test_extension_layer_needs_definition_rejects_and_role
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

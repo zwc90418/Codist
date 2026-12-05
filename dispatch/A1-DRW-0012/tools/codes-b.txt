@@ -1,0 +1,64 @@
+﻿==============================================================================
+tests\test_skip_resume.py
+  SkipFoldTest
+    test_superseded_is_retargeted_not_resumed: 
+    test_superseded_without_replacement_is_refused: 
+    test_deferred_resumes_to_pending_with_same_id: 
+    test_resume_without_a_skip_record_is_refused: 
+    test_missing_authorisation_is_refused: 
+    test_bad_kind_is_refused: 
+    test_superseded_cannot_be_downgraded_to_deferred: 
+    test_ready_tasks_excludes_skipped_nodes: 
+  SkipLedgerShapeTest
+    test_task_resumed_is_registered: 
+    test_valid_skip_and_resume_round_trip: 
+    test_missing_capability_ref_is_refused: 
+    test_missing_reason_is_refused: 
+    test_superseded_requires_superseded_by: 
+    test_deferred_must_not_carry_superseded_by: 
+    test_resume_must_not_carry_kind: 
+    test_worker_cannot_skip: 
+  SkippedDependencyTest
+    test_deferred_dependency_is_refused: E_DEPEND_SKIPPED
+    test_resumed_dependency_is_accepted: 
+    test_superseded_replacement_that_creates_a_self_loop_is_refused: E_DEPEND_SKIPPED
+    test_superseded_replacement_in_another_task_is_accepted: 
+    test_superseded_with_unknown_replacement_is_refused: E_DEPEND_SKIPPED
+    test_resuming_a_superseded_task_is_refused: E_DEPEND_SKIPPED
+  CrossDrawingSkipTest
+    test_retarget_uses_the_target_drawing: 
+    test_cross_dependency_on_a_superseded_task_is_not_refused: 
+    test_cross_dependency_with_missing_replacement_is_refused: E_DEPEND_SKIPPED
+    test_cross_drawing_replacement_cycle_is_refused: E_DEPEND_SKIPPED
+    test_multi_hop_cross_retarget_cycle_is_refused_from_either_side: E_DEPEND_SKIPPED
+    test_pre_existing_cycle_is_not_reported_as_a_retarget_cycle: E_DEPENDS_CYCLE,E_DEPEND_SKIPPED
+    test_retargeted_self_loop_is_reported_once: E_DEPEND_SKIPPED
+  ResumeOrderTest
+    test_resumed_task_waits_for_its_dependency: 
+    test_superseded_dependency_is_retargeted_before_ordering: 
+==============================================================================
+tests\test_drawing_amend.py
+  AmendRepairTest
+    test_repair_produces_a_new_revision: 
+    test_accepted_task_id_and_traces_survive: 
+    test_amend_is_idempotent: 
+    test_wrong_of_is_refused: E_REVISION_NOT_MONOTONIC
+    test_scope_change_under_repair_is_refused: E_SCOPE_FROZEN
+    test_milestone_change_under_repair_is_refused: E_SCOPE_FROZEN
+    test_build_task_under_repair_is_refused: E_SCOPE_FROZEN
+    test_repair_traces_outside_scope_is_refused: E_AMEND_OUT_OF_SCOPE
+    test_changed_accepted_task_is_refused: E_REVISION_DROPS_ACCEPTED
+    test_unknown_previous_revision_is_refused: E_REVISION_NOT_MONOTONIC
+  PriorRevisionTest
+    test_registry_tampering_does_not_move_the_milestone: 
+    test_tampered_absence_of_milestone_fails_closed: 
+    test_legacy_event_reads_milestone_from_the_registered_markdown: 
+  CommitAtomicityTest
+    test_artifact_failure_leaves_nothing: 
+    test_registry_failure_leaves_nothing: 
+    test_event_failure_leaves_nothing: 
+    test_artifact_replace_failure_is_recoverable_by_rerun: 
+    test_registry_replace_failure_is_recoverable_by_rerun: 
+  AmendCliTest
+    test_cli_exit_codes: 
+    test_bad_reason_is_an_input_error: 

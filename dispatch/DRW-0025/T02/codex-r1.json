@@ -1,0 +1,54 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:305",
+      "evidence": "信号处理器调用 Event.set()，可能重入被同一主线程持有的 Event 非重入条件锁，导致停机永久阻塞。50 ms 分片不能消除此窗口。",
+      "fix": "信号处理器只记录停止标记，由普通循环在短等待边界检查。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:212",
+      "evidence": "Windows 普通日志读句柄与 os.replace 轮转冲突，未处理的 PermissionError 会使督导退出；读取侧也存在轮转期间检查与打开之间的竞态。",
+      "fix": "使日志读取与轮转共享语义兼容，处理文件切换窗口，补充并发查询时督导仍存活的验证。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:140",
+      "evidence": "路径检查与打开不是同一操作，后续截断对象未绑定到已检查对象；祖先目录的 Windows junction 及日志读取的祖先链接也未被拒绝。",
+      "fix": "绑定可信目录与文件句柄，拒绝 symlink 和 reparse point，仅操作身份已验证的对象。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_supervisor_loop.py:158",
+      "evidence": "强杀前的就绪检查可被上一实例遗留的三个文件满足，无法证明被杀进程已经取得锁。",
+      "fix": "等待与 proc4.pid 绑定的本轮就绪证据后再强杀；首轮稳定快照也应等待首个 tick 写完。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:211",
+      "evidence": "单条记录大于 max_bytes 时，直接写入或轮转后写入均会使当前日志超限。",
+      "fix": "在轮转或写入之前处理超限单条，并检查两个日志文件的大小上界。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor.py:56",
+      "evidence": "超长 ASCII 数字通过字面检查后，int(raw) 可抛未捕获的 ValueError，破坏 --tail 和 --max-ticks 的退 2 错误契约。",
+      "fix": "在公共解析处将转换失败映射为 E_FIELD_OUT_OF_RANGE，验证退出码与日志不变。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:147",
+      "evidence": "全部锁系统调用 OSError 都被报告为已有实例，包括非竞争性的系统故障。",
+      "fix": "仅映射平台明确的锁竞争错误；其他错误走既有系统故障路径。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:278",
+      "evidence": "按字段与方法合计，SupervisorLoop 有 16 个实例字段和 9 个直接声明方法，共 25 个成员，超过 24。",
+      "fix": "去除冗余停机状态或减少成员，并以明确的字段加方法口径复核。"
+    }
+  ],
+  "summary": "P0=0，P1=3，P2=5，P3=0。16 份输出哈希全部匹配，最终 C-02/C-03/C-04、05d 和架构检查记录为绿，但不能覆盖上述并发、边界和取证缺口。05e 的唯一失败来自既有 REVIEW-PATH 改动，不归责 T02；R1 要求的五模块退出 0 仍未满足。仅只读核查，未修改文件，未运行测试套件。"
+}

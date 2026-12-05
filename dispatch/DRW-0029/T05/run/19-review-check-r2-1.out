@@ -1,0 +1,7 @@
+﻿[
+  {
+    "code": "E_FIELD_MISSING",
+    "message": "argument --report: not allowed with argument report_path",
+    "path": "/argv"
+  }
+]

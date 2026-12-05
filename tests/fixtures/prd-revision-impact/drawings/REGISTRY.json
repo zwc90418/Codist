@@ -1,0 +1,12 @@
+{
+  "schema": "codist/drawing-registry@1",
+  "entries": [
+    {
+      "drawing_id": "DRW-9001",
+      "revision": 1,
+      "drawing_hash": "f4b2acbab6c7ac27f304a5ab93d15d277709bc36753f058f8b5ed65ea50ee696",
+      "prd_hash": "bc659e53c070e7a71008653614911481bbe7ba534a5312855b07cad82dcbe542",
+      "at": "2026-11-01T00:00:00.000Z"
+    }
+  ]
+}

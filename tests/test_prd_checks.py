@@ -8,6 +8,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -129,6 +130,20 @@ class IdentifierTest(unittest.TestCase):
         block = sample_block()
         block["requirements"][1]["req_id"] = "REQ-01"
         self.assertIn("E_ID_DUPLICATE", codes_of(validate(block)))
+
+    def test_three_digit_acceptance_id_allowed(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["ac_id"] = "AC-100"
+        findings: list[dict[str, str]] = []
+        prd.check_ids(block, findings)
+        self.assertNotIn("E_ID_FORMAT", codes_of(findings))
+
+    def test_four_digit_acceptance_id_rejected(self) -> None:
+        block = sample_block()
+        block["acceptance"][0]["ac_id"] = "AC-1000"
+        findings: list[dict[str, str]] = []
+        prd.check_ids(block, findings)
+        self.assertIn("E_ID_FORMAT", codes_of(findings))
 
     def test_revision_out_of_range(self) -> None:
         block = sample_block()
@@ -312,17 +327,17 @@ class FileTest(unittest.TestCase):
             path = root / "prd" / "PRD-0001.md"
             path.parent.mkdir()
             path.write_text(sample_markdown(), encoding="utf-8")
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
-            result = prd.register_file(path, root=root)
+            result = prd.register_file(path, root=root, today=date(2026, 11, 19))
             self.assertTrue(result["ok"])
-            self.assertEqual(prd.check_file(path, root=root), [])
+            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
 
     def test_check_file_rejects_bom(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_bytes(("\ufeff" + sample_markdown()).encode("utf-8"))
-            findings = prd.check_file(path, root=tmp)
+            findings = prd.check_file(path, root=tmp, today=date(2026, 11, 19))
             self.assertIn("E_DOC_BOM", codes_of(findings))
 
     def test_bad_registry_is_internal_error(self) -> None:
@@ -332,7 +347,7 @@ class FileTest(unittest.TestCase):
             (root / "prd" / "REGISTRY.json").write_text("{broken", encoding="utf-8")
             (root / "prd" / "PRD-0001.md").write_text(sample_markdown(), encoding="utf-8")
             with self.assertRaises(RuntimeError):
-                prd.check_file(root / "prd" / "PRD-0001.md", root=root)
+                prd.check_file(root / "prd" / "PRD-0001.md", root=root, today=date(2026, 11, 19))
 
 
 class CliTest(unittest.TestCase):
@@ -363,7 +378,7 @@ class CliTest(unittest.TestCase):
     def test_missing_file_returns_3(self) -> None:
         code, _, err = self._run(["check", "no-such-prd.md"])
         self.assertEqual(code, 3)
-        self.assertIn("内部错误", err)
+        self.assertIn("E_INPUT", err)
 
     def test_bad_stage_returns_3(self) -> None:
         code, _, err = self._run(["check", "x.md", "--stage", "bogus"])
@@ -567,7 +582,7 @@ class GlossaryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_text(text, encoding="utf-8")
-            findings = prd.check_file(path, root=tmp)
+            findings = prd.check_file(path, root=tmp, today=date(2026, 11, 19))
         self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
         self.assertTrue(any(item["path"] == "/requirements/0/statement" for item in findings))
 
@@ -634,14 +649,14 @@ class GlossaryWiringTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_text(sample_markdown(self._block()), encoding="utf-8")
-            findings = prd.check_file(path, stage="list", root=tmp)
+            findings = prd.check_file(path, stage="list", root=tmp, today=date(2026, 11, 19))
         self.assertIn("E_TERM_UNDEFINED", codes_of(findings))
 
     def test_register_runs_block_glossary(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "PRD-0001.md"
             path.write_text(sample_markdown(self._block()), encoding="utf-8")
-            result = prd.register_file(path, root=tmp)
+            result = prd.register_file(path, root=tmp, today=date(2026, 11, 19))
         self.assertFalse(result["ok"])
         self.assertIn("E_TERM_UNDEFINED", codes_of(result["findings"]))
 
@@ -672,8 +687,10 @@ class ReceiptBehaviorTest(unittest.TestCase):
         self.assertTrue(all(item["severity"] == "warn" for item in findings))
         self.assertIn("E_REQ_REF_UNKNOWN", codes_of(findings))
 
-    def test_unreachable_module_is_only_a_warning(self) -> None:
+    def test_unreachable_module_is_warn_plus_policy_block(self) -> None:
         block = sample_block()
+        # 未登记为只读的模块：unreachable 仍是 warning，但 AC-141/c4 的只读能力表
+        # 会另报 block（fail-closed）。本测试同时钉住两件事，避免把 block 吞掉。
         block["acceptance"][0]["verify"] = {
             "kind": "command",
             "cmd": "{python} -m codist.no_such_module",
@@ -683,9 +700,11 @@ class ReceiptBehaviorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = self._write(Path(tmp), block)
             code, findings = self._run(["check", str(path), "--root", tmp])
-        self.assertEqual(code, 0)
-        self.assertTrue(all(item["severity"] == "warn" for item in findings))
-        self.assertIn("E_AC_UNREACHABLE", codes_of(findings))
+        self.assertEqual(code, 2)
+        unreachable = [item for item in findings if item["code"] == "E_AC_UNREACHABLE"]
+        self.assertTrue(unreachable)
+        self.assertTrue(all(item["severity"] == "warn" for item in unreachable))
+        self.assertIn("E_AC_UNVERIFIABLE", codes_of(findings))
 
     def test_unreachable_test_module_is_only_a_warning(self) -> None:
         block = sample_block()

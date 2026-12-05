@@ -1,0 +1,23 @@
+{
+  "schema": "codist/repair-order@1",
+  "order": "REPAIR-02",
+  "task": "REPAIR-02/R03",
+  "issued_by": "supervisor",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+  "at": "2026-11-24T16:20:00+08:00",
+  "spec": "dispatch/M8/REPAIR-02/R03/prompt.md",
+  "write": [
+    "tests/fixtures/emitted-codes.json"
+  ],
+  "no_write": [
+    "src/**",
+    "prd/**",
+    "ledger/**",
+    "arch/**",
+    "drawings/**",
+    "reviews/**",
+    "tests/test_gate_liveness.py",
+    "tests/gate_remedies.py",
+    "dispatch/M8/OPS-LOG.md"
+  ]
+}

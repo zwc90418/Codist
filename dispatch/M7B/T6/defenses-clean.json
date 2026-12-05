@@ -1,0 +1,1 @@
+{"contract_break": [], "scope_drift": "M7B T6 only flips six modules to existing; REQ-153..157 / AC-179..183 scope unchanged", "silent_degrade": "impact@2 cone.inputs recomputed on PRD36 x ARCH28; any unreadable input fails closed"}

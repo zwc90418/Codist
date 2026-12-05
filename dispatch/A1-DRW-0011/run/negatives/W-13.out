@@ -1,0 +1,11 @@
+cmd: {python} -m unittest tests.test_note_inbox.NotePollTest.test_bad_max_bytes_is_rejected
+expect_exit: 0
+error_code: E_FIELD_OUT_OF_RANGE
+exit: 0
+--- stdout ---
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+OK

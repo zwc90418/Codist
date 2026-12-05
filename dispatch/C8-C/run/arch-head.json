@@ -1,0 +1,55 @@
+{
+ "revision": 20,
+ "prd": {
+  "id": "PRD-0001",
+  "rev": 33,
+  "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+ },
+ "confirmation": {
+  "by": "supervisor",
+  "at": "2026-11-18T22:34:41+08:00",
+  "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue",
+  "reason": "C4：ARCH 升 codist/arch@4（目标/差距/迁移/边界反例/证据 kind/模块 status/mode 与 minimal 豁免），并把驱动、文件集完整性、规模棘轮、静态时钟、组件边界接进 check/register 共享入口；rev20 只补新字段与如实上提 rev19 正文的 V1–V12、G-2/G-3、S1–S6，组件/层/模块/ADR 语义不变。"
+ },
+ "layers": [
+  [
+   "domain",
+   []
+  ],
+  [
+   "service",
+   [
+    "domain"
+   ]
+  ],
+  [
+   "io",
+   [
+    "domain"
+   ]
+  ],
+  [
+   "cli",
+   [
+    "service",
+    "domain",
+    "io"
+   ]
+  ],
+  [
+   "adapter",
+   [
+    "io",
+    "domain"
+   ]
+  ],
+  [
+   "agent",
+   [
+    "cli",
+    "service"
+   ]
+  ]
+ ],
+ "modules": 107
+}

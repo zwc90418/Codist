@@ -1,0 +1,152 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0001",
+      "rev": 28,
+      "label": "M1 地基：跨段读取面、消费者出口与 DSH 会话通道",
+      "sha256": "ee442c1b18bd65242ca33fd064f6ca990668974bcd7d73f2457039965ec931b9",
+      "bytes_len": 137253,
+      "path": "drawings/DRW-0001.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 18,
+        "hash": "fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0001.md": "ee442c1b18bd65242ca33fd064f6ca990668974bcd7d73f2457039965ec931b9",
+      "drawings/DRW-0001.rev28.json": "8facc3576255e2ffec61b23f688c2b3349fb5e3979cd7fd54bf82bed6e67f0c1",
+      "arch/ARCH-0001.md": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "dispatch/DEBT-REVIEW-A/prompts/DRW-0001.r1.md": "a46bb3907528bdec1dd013573586630c31837a66ac99f8cea768602b855b7654"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-01",
+      "REQ-03",
+      "REQ-04",
+      "REQ-20",
+      "REQ-47",
+      "REQ-48",
+      "REQ-50",
+      "REQ-51",
+      "REQ-54",
+      "REQ-55"
+    ],
+    "ac_refs": [
+      "AC-01",
+      "AC-05",
+      "AC-06",
+      "AC-07",
+      "AC-63",
+      "AC-64",
+      "AC-66",
+      "AC-67",
+      "AC-70",
+      "AC-71",
+      "AC-29"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T03"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "summary": "T01/D-17 声明 REQ-48，但本任务 traces 缺少该需求。",
+      "path": "drawings/DRW-0001.md#codist-drawing.tasks[0].traces.req_refs",
+      "code": "REVIEW-FINDING",
+      "message": "T01/D-17 声明 REQ-48，但本任务 traces 缺少该需求。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-02",
+      "severity": "P1",
+      "summary": "T05 要求未声明空新文件放行，所指测试却以拒绝为通过条件。",
+      "path": "drawings/DRW-0001.md:1955",
+      "code": "REVIEW-FINDING",
+      "message": "T05 要求未声明空新文件放行，所指测试却以拒绝为通过条件。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-03",
+      "severity": "P1",
+      "summary": "C-17 允许两条已知历史越界，不能证明 X-10 要求的逐条零越界。",
+      "path": "drawings/DRW-0001.md:2593",
+      "code": "REVIEW-FINDING",
+      "message": "C-17 允许两条已知历史越界，不能证明 X-10 要求的逐条零越界。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-04",
+      "severity": "P1",
+      "summary": "C-19 接受 validator actor，不能证明 REQ-03 要求的发起角色 actor。",
+      "path": "drawings/DRW-0001.md:2599",
+      "code": "REVIEW-FINDING",
+      "message": "C-19 接受 validator actor，不能证明 REQ-03 要求的发起角色 actor。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-05",
+      "severity": "P2",
+      "summary": "plan_model、scope_drift、milestones 的 layer 与当前 ARCH 不同，并影响层依赖一致性。",
+      "path": "drawings/DRW-0001.md#codist-drawing.architecture.modules",
+      "code": "REVIEW-FINDING",
+      "message": "plan_model、scope_drift、milestones 的 layer 与当前 ARCH 不同，并影响层依赖一致性。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-06",
+      "severity": "P2",
+      "summary": "plan --check 共锁要求与当前 ARCH“读侧不加锁”相反。",
+      "path": "drawings/DRW-0001.md:138",
+      "code": "REVIEW-FINDING",
+      "message": "plan --check 共锁要求与当前 ARCH“读侧不加锁”相反。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <path> -o dispatch/DEBT-REVIEW-A/reviews/DRW-0001.rev28.r1.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:42:16+08:00",
+  "brief": "DRW-0001 rev28 独立评审（codex gpt-6-astra，reasoning_effort=high，只读）。结论 fail；p0=0 p1=4 p2=2 p3=0。评审时 ARCH 为 rev18（尚未注册，按当前正文机器块）。该图只读，findings 登记不修。"
+}

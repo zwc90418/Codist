@@ -1,0 +1,15 @@
+test_c1 (tests.test_m6_review.DrawingReview.test_c1)
+c1：AC 未被 ac_verdicts 覆盖被拒（AC 集合从图纸 scope 读）。 ... ok
+test_c2 (tests.test_m6_review.DrawingReview.test_c2)
+c2：weak/unverifiable 没有替代验证被拒。 ... ok
+test_c3 (tests.test_m6_review.DrawingReview.test_c3)
+c3：无实现沙箱（N4）却要求 AST/运行证据被拒。 ... ok
+test_c4 (tests.test_m6_review.DrawingReview.test_c4)
+c4：违背 ARCH 组件或分层被拒。 ... ok
+test_c5 (tests.test_m6_review.DrawingReview.test_c5)
+c5：声明完整、AC 全覆盖且替代验证齐全时通过；@6 只记债。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.004s
+
+OK

@@ -1,0 +1,3 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01
+[exit 0] [0.2s]
+

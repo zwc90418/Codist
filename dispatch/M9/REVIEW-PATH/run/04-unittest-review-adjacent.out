@@ -1,0 +1,9 @@
+.....................................................................................
+----------------------------------------------------------------------
+Ran 85 tests in 23.262s
+
+OK
+example.py: review run=2, accept_code=refused, both E_REVIEW_RECORD_STALE
+dispatch/DRW-9901/T01/task.diff: review run=2, accept_code=refused, both E_REVIEW_RECORD_STALE
+bundle_sha256=ffafc5d6ecb302a6742f243761e996c8860d24e3397f01ee973d737cb2639683 rebuilt_sha256=ffafc5d6ecb302a6742f243761e996c8860d24e3397f01ee973d737cb2639683
+--artifact == --task DRW-9901/T01: dispatch/DRW-9901/T01/code-bundle.json diff_hash=a6a167c828a53b28f1fb8b7e05315a89db1ac0e488bd014a047659cb1449f3df

@@ -1,0 +1,13 @@
+test_c1 (tests.test_m6_review.PrdBaseline.test_c1)
+c1：六问缺一问被拒，且点名缺的题面与固定码。 ... ok
+test_c2 (tests.test_m6_review.PrdBaseline.test_c2)
+c2：finding 无锚点/REQ 证据被拒（答案证据同样要可解析）。 ... ok
+test_c3 (tests.test_m6_review.PrdBaseline.test_c3)
+c3：声称遗漏但机器候选集里没有 → 降级 P2；在候选集里 → 真缺口。 ... ok
+test_c4 (tests.test_m6_review.PrdBaseline.test_c4)
+c4：六问齐全且证据可解析 → 放行（题面段仍是合法 @2 报告）。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.042s
+
+OK

@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_multi_drawing
+exit=0
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 1.148s
+
+OK

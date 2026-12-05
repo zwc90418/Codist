@@ -1,0 +1,5 @@
+command: & $python -m codist.arch check arch/ARCH-0001.md
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/closure.py: src/codist/closure.py 从 1211 增到 1218，审批上限 1440。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/doctor.py: src/codist/doctor.py 从 1029 增到 1041，审批上限 1120。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=0

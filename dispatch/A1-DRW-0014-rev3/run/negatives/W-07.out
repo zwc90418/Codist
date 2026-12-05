@@ -1,0 +1,3 @@
+[cmd] python -m codist.plan --check --root tests/fixtures/plan/bom
+E_DOC_BOM: docs\PROGRESS.md 以 UTF-8 BOM 开头；坏编码不能当成“未过期”放行
+[exit 2]

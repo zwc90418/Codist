@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "15c6c5c9027c1589be8cb5bde7cf6ef0f1fbcdd68359fe426d3b563321f41f44",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 30
+  },
+  "at": "2026-11-25T05:22:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev30 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev30.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "PRD 定稿 rev40（REQ-172…REQ-181 / AC-198…AC-207 过独立评审 r1–r4，P0/P1/P2 全 0）与 ARCH rev34（纯钉版，架构内容与 rev33 逐字节相同）落地后重确认计划：prd pin 39→40、arch pin 33→34。12 个里程碑、M1–M8 各行与 req_refs、M9 行范围一字未动——本版只换上游钉。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

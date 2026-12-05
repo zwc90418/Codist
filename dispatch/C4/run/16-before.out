@@ -1,0 +1,897 @@
+python.exe : test_every_new_code_is_documented (tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_documente
+d) ... ok
+所在位置 行:2 字符: 26
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_every_new_...umented) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_every_new_code_is_emitted_by_a_gate (tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_emitted_by_a_ga
+te)
+�벻��װ�Σ�ÿ�����붼��ĳ���ŵ�Դ������ֹ��� ... ok
+test_every_new_code_is_registered_with_a_fix (tests.test_impact_matrix.CodeTableTest.test_every_new_code_is_registered_
+with_a_fix) ... ok
+test_four_artifact_types_each_have_a_contract (tests.test_impact_matrix.MatrixTest.test_four_artifact_types_each_have_a
+_contract)
+������Ʒ��ע�������һ����Լ/�ţ�PRD/ARCH �������ţ���̱�/ͼֽ�� hold�� ... ok
+test_grant_scope_does_not_leak (tests.test_impact_matrix.MatrixTest.test_grant_scope_does_not_leak) ... ok
+test_prd_and_arch_registration_are_never_gated (tests.test_impact_matrix.MatrixTest.test_prd_and_arch_registration_are_
+never_gated)
+PRD �� ARCH �����ע�᲻����������Ӱ�죺������ռ���û�����ǡ� ... ok
+test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registrat
+ion_in_every_cell) ... 
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='none', channel='\u2205', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='none', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='none', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='none', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='none', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='minor', channel='\u2205', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='minor', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='minor', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='minor', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='minor', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='major', channel='\u2205', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='major', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='major', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='major', channel='��', artifact='arch') ... FAIL
+  test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_registr
+ation_in_every_cell) (level='major', channel='��', artifact='arch') ... FAIL
+test_three_levels_four_channels_two_gated_artifacts (tests.test_impact_matrix.MatrixTest.test_three_levels_four_channel
+s_two_gated_artifacts) ... ok
+test_broken_ledger_refuses_dispatch (tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_dispatch) ... ok
+test_broken_ledger_refuses_milestone_close (tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_milestone_cl
+ose) ... ok
+test_broken_ledger_refuses_milestone_close_entry (tests.test_impact_matrix.WiringTest.test_broken_ledger_refuses_milest
+one_close_entry)
+����ʵ��� ``closure.confirm``�����˱�������֤���ռ�֮ǰ�� 2�� ... ok
+test_dispatch_cannot_read_the_drawing_modules (tests.test_impact_matrix.WiringTest.test_dispatch_cannot_read_the_drawin
+g_modules)
+Ŀ��ͼ�����Ķ�������minor �²���֤������Ӱ�� �� ��ס�����ǵ���"û��ģ��"���� ... ok
+test_dispatch_minor_blocks_on_the_drawing_modules (tests.test_impact_matrix.WiringTest.test_dispatch_minor_blocks_on_th
+e_drawing_modules)
+``affected.drawings`` Ϊ�ա���Ŀ��ͼ��������Ӱ��ģ��ʱ���ɹ�Ҳ���뵲�� ... ok
+test_dispatch_refuses_a_malformed_module_declaration (tests.test_impact_matrix.WiringTest.test_dispatch_refuses_a_malfo
+rmed_module_declaration)
+ͼֽ�ܽ����� modules �����Ƿ���ȱʧ/���ʹ�/��Ŀȱ id������δ֪�ܾ��� ... ok
+test_dispatch_request_is_blocked (tests.test_impact_matrix.WiringTest.test_dispatch_request_is_blocked) ... ok
+test_drawing_check_runs_the_gate (tests.test_impact_matrix.WiringTest.test_drawing_check_runs_the_gate) ... ok
+test_milestone_close_runs_the_gate_before_collecting_evidence (tests.test_impact_matrix.WiringTest.test_milestone_close
+_runs_the_gate_before_collecting_evidence) ... E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 ��Ӱ������
+ major��major �ж���δ�깤��Ʒ�����ض�/��ȷ�ϣ�������һ�ɲ�����
+ok
+test_tampered_ledger_cannot_erase_the_adoption_point (tests.test_impact_matrix.WiringTest.test_tampered_ledger_cannot_e
+rase_the_adoption_point)
+ֻ�� seq �Ķ�ȡ��ᱻ"��һ�� payload �ֽ�"ƭ�����ű������֤�����¼��� ... ok
+test_arch_req_uncovered_is_a_registered_warning (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_arch_re
+q_uncovered_is_a_registered_warning)
+RV-13����ʵ emit �� ``W_ARCH_REQ_UNCOVERED`` ������������ͬ�ھ��Ǽǡ� ... ok
+test_block_and_warn_codes_are_separated (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_block_and_warn_
+codes_are_separated) ... ok
+test_count_matches_contract (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_count_matches_contract) ...
+ ok
+test_document_is_a_projection_of_the_constants (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_document
+_is_a_projection_of_the_constants) ... FAIL
+test_every_code_has_fix (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_has_fix) ... ok
+test_every_code_is_in_the_contract_doc (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_is_in
+_the_contract_doc) ... ok
+test_existing_block_codes_keep_block_severity (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_existing_
+block_codes_keep_block_severity) ... ok
+test_expired_portability_exemption_code_has_fix_and_a_row (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.te
+st_expired_portability_exemption_code_has_fix_and_a_row)
+W2�����ڻ�������� E_PORT_* ͬ���Ǽǣ��Ҵ���ִ�� fix�� ... ok
+test_finding_has_documented_shape (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_finding_has_documente
+d_shape) ... ok
+test_registry_mismatch_is_pre_registered (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_registry_misma
+tch_is_pre_registered) ... ok
+test_unknown_code_rejected (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_unknown_code_rejected) ... o
+k
+test_warning_finding_keeps_warn_severity (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_warning_findin
+g_keeps_warn_severity) ... ok
+test_complete_coverage_accepted (tests.test_m5b_checks.ComponentReqRefs.test_complete_coverage_accepted) ... ok
+test_missing_req_refs_rejected (tests.test_m5b_checks.ComponentReqRefs.test_missing_req_refs_rejected) ... FAIL
+test_uncovered_req_warned (tests.test_m5b_checks.ComponentReqRefs.test_uncovered_req_warned) ... FAIL
+test_unknown_req_rejected (tests.test_m5b_checks.ComponentReqRefs.test_unknown_req_rejected) ... FAIL
+test_authority_only_rejected (tests.test_m5b_checks.CreatedCoverage.test_authority_only_rejected) ... ok
+test_created_future_test_method_accepted (tests.test_m5b_checks.CreatedCoverage.test_created_future_test_method_accepte
+d) ... ok
+test_earlier_created_accepted (tests.test_m5b_checks.CreatedCoverage.test_earlier_created_accepted) ... ok
+test_existing_declared_file_accepted (tests.test_m5b_checks.CreatedCoverage.test_existing_declared_file_accepted) ... o
+k
+test_later_created_rejected (tests.test_m5b_checks.CreatedCoverage.test_later_created_rejected) ... ok
+test_missing_test_method_rejected (tests.test_m5b_checks.CreatedCoverage.test_missing_test_method_rejected) ... ok
+test_no_creator_rejected (tests.test_m5b_checks.CreatedCoverage.test_no_creator_rejected) ... ok
+test_same_task_created_accepted (tests.test_m5b_checks.CreatedCoverage.test_same_task_created_accepted) ... ok
+test_complete_index_accepted (tests.test_m5b_checks.DeliverableIndex.test_complete_index_accepted) ... ok
+test_infrastructure_without_owner_rejected (tests.test_m5b_checks.DeliverableIndex.test_infrastructure_without_owner_re
+jected) ... ok
+test_missing_both_rejected (tests.test_m5b_checks.DeliverableIndex.test_missing_both_rejected) ... ok
+test_test_created_covering_future_file_accepted (tests.test_m5b_checks.DeliverableIndex.test_test_created_covering_futu
+re_file_accepted)
+RV-06 �þ� a��``kind=test`` �ɱ�ͼ created ���ǡ��ļ��в����� �� ͨ���� ... ok
+test_test_existing_file_without_method_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_existing_file_without
+_method_rejected)
+RV-06 �þ� b���ļ����ڹ����������ʱ�����õķ������밴 AST ���ڡ� ... ok
+test_test_ref_malformed_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_malformed_rejected)
+RV-18�����ַ��� / ȱʧ ref ����ṹ���ܾ��������� AttributeError�� ... ok
+test_test_ref_outside_tests_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_outside_tests_rejected)
+RV-06 r3��``kind=test`` ֻ�� tests/ ���ޣ�``src/`` ·��һ�ɾܡ� ... ok
+test_test_ref_through_directory_link_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_through_directory_l
+ink_rejected)
+RV-16��``tests/alias`` Ŀ¼����ָ�� ``src/``��Ŀ���ļ��в�����Ҳ���ܷ��С� ... ok
+test_test_ref_with_dot_parent_segment_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_dot_parent_se
+gment_rejected)
+RV-15��``tests/./../src/...`` �۵� ``.`` ���Դ� ``..``��ͬ������ܡ� ... ok
+test_test_ref_with_parent_segment_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_parent_segment_re
+jected)
+RV-15��``tests/../src/...`` �ַ���ǰ׺�� tests/��������ȴ�� src/�� ... ok
+test_test_ref_with_tests_root_link_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_tests_root_link_
+rejected)
+RV-17��``tests`` ��Ŀ¼������ָ�� ``src/codist`` ������ʱҲ����ܡ� ... ok
+test_unknown_symbol_rejected (tests.test_m5b_checks.DeliverableIndex.test_unknown_symbol_rejected) ... ok
+test_arch_check_warning_does_not_exit_2 (tests.test_m5b_checks.Legacy.test_arch_check_warning_does_not_exit_2)
+δ���� REQ ֻ�澯��`arch check` ���˳��밴 is_blocking �У������� 2�� ... FAIL
+test_arch_register_path_uses_component_reqs (tests.test_m5b_checks.Legacy.test_arch_register_path_uses_component_reqs)
+��ʵ `arch_register.check_file` ·����δע���°汾���������ᴥ���� ... FAIL
+test_at6_do_field_is_unknown (tests.test_m5b_checks.Legacy.test_at6_do_field_is_unknown) ... ok
+test_at6_step_intent_is_not_judged (tests.test_m5b_checks.Legacy.test_at6_step_intent_is_not_judged) ... ok
+test_latest_registered_drawings_are_not_backscanned (tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_n
+ot_backscanned) ... ok
+test_complete_manual_accepted (tests.test_m5b_checks.ManualPolicy.test_complete_manual_accepted) ... ok
+test_missing_judge_or_due_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_judge_or_due_rejected) ... ok
+test_missing_why_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_why_rejected) ... ok
+test_single_readonly_command_accepted (tests.test_m5b_checks.ManualPolicy.test_single_readonly_command_accepted) ... ok
+test_two_criteria_rejected (tests.test_m5b_checks.ManualPolicy.test_two_criteria_rejected) ... ok
+test_green_backtick_word_rejected (tests.test_m5b_checks.StepIntent.test_green_backtick_word_rejected)
+RV-05 r3����������ĵ��ʣ�``ok``�����ǿɹ۲� token�� ... ok
+test_green_complete_step_accepted (tests.test_m5b_checks.StepIntent.test_green_complete_step_accepted)
+RV-11 c4������ ``fake_checkers``����ʵ ``check_file(stage='full')`` 0 block�� ... ok
+test_invalid_intent_rejected (tests.test_m5b_checks.StepIntent.test_invalid_intent_rejected) ... ok
+test_missing_intent_rejected (tests.test_m5b_checks.StepIntent.test_missing_intent_rejected) ... ok
+test_red_edge_forged_by_command_comment_rejected (tests.test_m5b_checks.StepIntent.test_red_edge_forged_by_command_comm
+ent_rejected)
+RV-05 r2��``run.cmd`` ע�������������㡰�ߵ��������ߡ��� ... ok
+test_red_with_real_edge_accepted (tests.test_m5b_checks.StepIntent.test_red_with_real_edge_accepted) ... ok
+test_red_without_real_edge_rejected (tests.test_m5b_checks.StepIntent.test_red_without_real_edge_rejected) ... ok
+test_red_zero_exit_reports_step_intent (tests.test_m5b_checks.StepIntent.test_red_zero_exit_reports_step_intent)
+RV-05 r3��``intent=red`` �� ``expect_exit=0`` ���뱨 ``E_STEP_INTENT``�� ... ok
+test_run_only_step_rejected (tests.test_m5b_checks.StepIntent.test_run_only_step_rejected) ... ok
+test_vague_observable_rejected_at_real_entry (tests.test_m5b_checks.StepIntent.test_vague_observable_rejected_at_real_e
+ntry)
+RV-05 r2��``expect='maybe'`` ��������ʵ ``check_file(stage='full')`` Ҳ�ܡ� ... ok
+test_arch_updated_with_decision_accepted (tests.test_m5b_checks.TechSubset.test_arch_updated_with_decision_accepted)
+RV-11 c4�����ע��һ�ݴ� decision �� ARCH���ٰ���ס revision ��ȡ�� ... ok
+test_chosen_object_id_accepted (tests.test_m5b_checks.TechSubset.test_chosen_object_id_accepted) ... ok
+test_registered_decision_accepted (tests.test_m5b_checks.TechSubset.test_registered_decision_accepted) ... ok
+test_two_implementations_rejected (tests.test_m5b_checks.TechSubset.test_two_implementations_rejected) ... ok
+test_unregistered_library_rejected (tests.test_m5b_checks.TechSubset.test_unregistered_library_rejected) ... ok
+test_closed_words_accepted (tests.test_m5b_checks.Triggers.test_closed_words_accepted) ... ok
+test_empty_touches_accepted (tests.test_m5b_checks.Triggers.test_empty_touches_accepted) ... ok
+test_module_name_as_trigger_rejected (tests.test_m5b_checks.Triggers.test_module_name_as_trigger_rejected) ... ok
+test_non_closed_word_rejected (tests.test_m5b_checks.Triggers.test_non_closed_word_rejected) ... ok
+test_complete_path_accepted (tests.test_m5b_checks.WiringReachability.test_complete_path_accepted) ... ok
+test_isolated_entry_rejected (tests.test_m5b_checks.WiringReachability.test_isolated_entry_rejected) ... ok
+test_missing_path_rejected (tests.test_m5b_checks.WiringReachability.test_missing_path_rejected) ... ok
+test_shared_edge_per_entrypoint_accepted (tests.test_m5b_checks.WiringReachability.test_shared_edge_per_entrypoint_acce
+pted) ... ok
+test_unknown_node_rejected (tests.test_m5b_checks.WiringReachability.test_unknown_node_rejected) ... ok
+test_c1 (tests.test_m6_review.ArchReview.test_c1)
+c1��coverage ȱ macro �� micro ���ܣ������߸��Զ�����ڡ� ... ok
+test_c2 (tests.test_m6_review.ArchReview.test_c2)
+c2��˫�߽��۲�һ��ȴ����һ���۱��ܡ� ... ok
+test_c3 (tests.test_m6_review.ArchReview.test_c3)
+c3����ѡ�����ȱ��δ�����м����ܣ��������㣬���������У��� ... ok
+test_c4 (tests.test_m6_review.ArchReview.test_c4)
+c4��fundamental ������ P2 ծ���ܣ����� fail + P0 + operator ���ߡ� ... ok
+test_c5 (tests.test_m6_review.ArchReview.test_c5)
+c5��˫����ȫ�Һ�ѡ�������м�ʱͨ���� ... ok
+test_c1 (tests.test_m6_review.DrawingReview.test_c1)
+c1��AC δ�� ac_verdicts ���Ǳ��ܣ�AC ���ϴ�ͼֽ scope ������ ... ok
+test_c2 (tests.test_m6_review.DrawingReview.test_c2)
+c2��weak/unverifiable û�������֤���ܡ� ... ok
+test_c3 (tests.test_m6_review.DrawingReview.test_c3)
+c3����ʵ��ɳ�䣨N4��ȴҪ�� AST/����֤�ݱ��ܡ� ... ok
+test_c4 (tests.test_m6_review.DrawingReview.test_c4)
+c4��Υ�� ARCH �����ֲ㱻�ܡ� ... ok
+test_c5 (tests.test_m6_review.DrawingReview.test_c5)
+c5������������AC ȫ�����������֤��ȫʱͨ����@6 ֻ��ծ�� ... ok
+test_c1 (tests.test_m6_review.MilestoneReview.test_c1)
+c1��to_state �޷����տ�֤�����ܣ�ֻ�������������տ������ ... ok
+test_c2 (tests.test_m6_review.MilestoneReview.test_c2)
+c2��delta ȱ�ṹ�� drawing_advice ���ܡ� ... ok
+test_c3 (tests.test_m6_review.MilestoneReview.test_c3)
+c3������δ��д after ��δ������ȷ�ϱ��ܣ�������ͼҪ�� impact�� ... ok
+test_c4 (tests.test_m6_review.MilestoneReview.test_c4)
+c4����ģʽ����ȴ�޶�Ӧ�뱻�ܣ�δ����ȴ���ָ���Ҳ�ܡ� ... ok
+test_c5 (tests.test_m6_review.MilestoneReview.test_c5)
+c5��to_state ��֤�� delta �� drawing_advice ʱͨ���� ... ok
+test_c1 (tests.test_m6_review.PrdBaseline.test_c1)
+c1������ȱһ�ʱ��ܣ��ҵ���ȱ��������̶��롣 ... ok
+test_c2 (tests.test_m6_review.PrdBaseline.test_c2)
+c2��finding ��ê��/REQ ֤�ݱ��ܣ���֤��ͬ��Ҫ�ɽ������� ... ok
+test_c3 (tests.test_m6_review.PrdBaseline.test_c3)
+c3��������©��������ѡ����û�� �� ���� P2���ں�ѡ���� �� ��ȱ�ڡ� ... ok
+test_c4 (tests.test_m6_review.PrdBaseline.test_c4)
+c4��������ȫ��֤�ݿɽ��� �� ���У���������ǺϷ� @2 ���棩�� ... ok
+test_c1 (tests.test_m6_review.PrdDelta.test_c1)
+c1��delta ����ȱ diff �α��ܡ� ... ok
+test_c2 (tests.test_m6_review.PrdDelta.test_c2)
+c2��ɾ�� REQ δ��ͼֽ/����/ARCH �������δ��ñ��ܡ� ... ok
+test_c3 (tests.test_m6_review.PrdDelta.test_c3)
+c3�����������ĵ�λ���˱���ʵ�������ܡ� ... ok
+test_c4 (tests.test_m6_review.PrdDelta.test_c4)
+c4�������뵵λ��ƥ�䣨�ѿ���ȴֻ�����ļܹ��������ܡ� ... ok
+test_c5 (tests.test_m6_review.PrdDelta.test_c5)
+c5���Ϸ� delta������һ�桢��λ�����ƥ�䣩ͨ���� ... ok
+test_c1 (tests.test_m6_review.ReviewArgue.test_c1)
+c1��ȱ���ɻ�ȱ֤�����ü��ܣ��Ҳ�д�¼�������״̬�� ... ok
+test_c2 (tests.test_m6_review.ReviewArgue.test_c2)
+c2��argue ���԰�δ�崦����ɹ�/�տڶ���������������������塣 ... ok
+test_c3 (tests.test_m6_review.ReviewArgue.test_c3)
+c3������δ�þ�ֻת�տ�ծ������ԭ severity / owner / ���ڣ��������塣 ... ok
+test_c4 (tests.test_m6_review.ReviewArgue.test_c4)
+c4��M6 ���Ի��ѻ�þ� �� ԽȨ�ܾ���argue ֻ�� finding.disputed�� ... ok
+test_cli_requires_evidence_ref (tests.test_m6_review.ReviewArgue.test_cli_requires_evidence_ref)
+�ѵǼ� finding �� T07 ������ argue ʱ������������֤�����ã������²������� ... ok
+test_c1 (tests.test_m6_review.ReviewAxes.test_c1)
+c1��û����ע����һ��ȴ���� mode=delta �� �ܣ��װ���� baseline���� ... ok
+test_c2 (tests.test_m6_review.ReviewAxes.test_c2)
+c2�������� stage ���˱����� �� �ܣ�����ֵ�������渲�ǣ��� ... ok
+test_c3 (tests.test_m6_review.ReviewAxes.test_c3)
+c3����������������뱨������һ�� �� ���У�mode=delta ����һ��������� ... ok
+test_c4 (tests.test_m6_review.ReviewAxes.test_c4)
+c4������ȱ mode �� stage �� �ܣ����ܿ�Ĭ��ֵ���룩�� ... ok
+test_c1 (tests.test_m6_review.ReviewEntry.test_c1)
+c1��type=custom ����֧�ֲ������˳���δֵ֪Ҳ���䵽Ĭ�� type�� ... ok
+test_c2 (tests.test_m6_review.ReviewEntry.test_c2)
+c2��prd / arch / milestones / drawing / code ����Ϸ� type �������顣 ... ok
+test_c3 (tests.test_m6_review.ReviewEntry.test_c3)
+c3������ֻ������д��Ʒ/�˱����ܣ�ԽȨ��ɫ���ܣ�������ֻ��һ�š� ... ok
+test_c4 (tests.test_m6_review.ReviewEntry.test_c4)
+c4��skill ����ֵ�ÿ�������ʵ���ڣ�doctor ��Ư�ƣ����߸�������ɽ����� ... ok
+test_c1 (tests.test_m6_review.ReviewGates.test_c1)
+c1���� P1 δ�� �� �ɹ��ܣ�P1 ���������� P2�� ... ok
+test_c10_claimed_binding_is_checked (tests.test_m6_review.ReviewGates.test_c10_claimed_binding_is_checked)
+ע���ź�ʵ�ʰ󶨣��������ֽ��� stale��coverage © scope ��ܡ� ... ok
+test_c11_plan_arch_pin_deleted_is_rejected (tests.test_m6_review.ReviewGates.test_c11_plan_arch_pin_deleted_is_rejected
+)
+ȷ���¼��� ARCH pin ʱ���ƻ�ɾ�� ARCH ���ܱ��������Ƚϡ����С� ... ok
+test_c12_required_pins_cannot_be_omitted (tests.test_m6_review.ReviewGates.test_c12_required_pins_cannot_be_omitted)
+�������� pin ����ע����Ʒ���������治д pins �����������μ�顣 ... ok
+test_c2 (tests.test_m6_review.ReviewGates.test_c2)
+c2��P2 δ�� �� �ɹ����С��տڱ��ܣ�P2 �������տڷ��С� ... ok
+test_c3 (tests.test_m6_review.ReviewGates.test_c3)
+c3��pass-with-notes + �� owner/���ڵ� P2 ծ��ע�᣻ȱ owner/���ڼ��ܡ� ... ok
+test_c4 (tests.test_m6_review.ReviewGates.test_c4)
+c4��fail ��ȱ��ֻ�ܵǼ�Ϊծ������ע�ᡣ ... ok
+test_c5_plan_digest_tamper_is_stale (tests.test_m6_review.ReviewGates.test_c5_plan_digest_tamper_is_stale)
+P1 �޸����� plan_digest ʱ��ͬ������ after/to_state ���� stale�� ... ok
+test_c6_plan_digest_missing_is_visible_degradation (tests.test_m6_review.ReviewGates.test_c6_plan_digest_missing_is_vis
+ible_degradation)
+��ʷ�¼�ȱ plan_digest���ɼ����� + P2 ծ�������Ǿ�Ĭ���л�Ӳ�ܡ� ... ok
+test_c7_confirm_appends_plan_digest (tests.test_m6_review.ReviewGates.test_c7_confirm_appends_plan_digest)
+�����ࣺ``milestones confirm`` ��İѼƻ�����ժҪд��ȷ���¼��� ... ok
+test_c8_operator_waiver_clears_closure (tests.test_m6_review.ReviewGates.test_c8_operator_waiver_clears_closure)
+operator ��ʽ�����������տ��ŵ�Ψһ������ڣ�����Ȩ/���ڼ��ܡ� ... ok
+test_c9_repeat_registration_cannot_lower_severity (tests.test_m6_review.ReviewGates.test_c9_repeat_registration_cannot_
+lower_severity)
+ͬ ID �ظ��Ǽ�ֻ��ȡ�ߣ�P2 ���ܱ������� P3 �н����� ... ok
+test_c1 (tests.test_m6_review.ReviewGatesConsumers.test_c1)
+dispatch.once��P1 δ����ɹ��Ҳ�д requested��P2 δ���ճ��ɹ��� ... ok
+test_c2 (tests.test_m6_review.ReviewGatesConsumers.test_c2)
+prd_registration.write_confirmation��pass-with-notes ע�Ტ��ծ��fail �ܡ� ... ok
+test_c2b_missing_review_in_review_aware_root_is_refused (tests.test_m6_review.ReviewGatesConsumers.test_c2b_missing_rev
+iew_in_review_aware_root_is_refused)
+review-aware ����û�б��ζ���������¼ = ȱ�����ֱ��д confirmation�� ... ok
+test_c3 (tests.test_m6_review.ReviewGatesConsumers.test_c3)
+closure.run_cases��P2 δ��ʱ�����ź���֤�ݣ�ִ��������ã��� ... ok
+test_c4 (tests.test_m6_review.ReviewGatesConsumers.test_c4)
+���������߶����� review_checks.gates��û�еڶ����ж����� ... ok
+test_c1 (tests.test_m6_review.ReviewHistory.test_c1)
+c1��@1 ��¼������Ϊע�����ݣ��ܶ����ܲ飬���ܷ��У��� ... ok
+test_c2 (tests.test_m6_review.ReviewHistory.test_c2)
+c2������ծȱ owner ���ڼ��ܣ��տ��� fail���� ... ok
+test_c3 (tests.test_m6_review.ReviewHistory.test_c3)
+c3����ֽ���δ�þ����տڣ�accept/reject/defer ��ŷ��У��ɰ潨�鲻��Ĩ��� ... ok
+test_c4 (tests.test_m6_review.ReviewHistory.test_c4)
+c4����ʷ��¼�Կɶ����Ҳ�ð����ɡ� ... ok
+test_c1 (tests.test_m6_review.ReviewInput.test_c1)
+c1������ȱ input ��ϣ����ȱ�ֽڹ�ϣ���� �ܡ� ... ok
+test_c2 (tests.test_m6_review.ReviewInput.test_c2)
+c2����������Ʒ/���� �� stale �Ҿܣ��������� warning�� ... ok
+test_c3 (tests.test_m6_review.ReviewInput.test_c3)
+c3��coverage ȱ scope ���һ�� AC �� �ܣ����ñ�����֤���ǣ��� ... ok
+test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4��coverage �������� scope �� ���У��ҹ�ϣ�뵱ǰע��汾һ�£��� ... FAIL
+test_c1 (tests.test_m6_review.ReviewReport.test_c1)
+c1��41 �� findings �򳬹� 64 KB �� �ܣ��Ҳ���ɾ��Ŀ/�ضϡ� ... ok
+test_c2 (tests.test_m6_review.ReviewReport.test_c2)
+c2��ȱ brief �� brief �� 600 �� �� �ܣ����ضϣ��� ... ok
+test_c3 (tests.test_m6_review.ReviewReport.test_c3)
+c3��ͬһ���������У�������л����ֽڿɸ��֣����б����򣩡� ... ok
+test_c4 (tests.test_m6_review.ReviewReport.test_c4)
+c4��``@1`` �ܶ��ܲ飬��������Ϊע��/�ɹ�/�������ݡ� ... ok
+test_arch1_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch1_cannot_be_registered) ... ok
+test_arch2_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch2_cannot_be_registered) ... ok
+test_bad_mapping_is_rejected_without_event (tests.test_arch_register.RegisterTest.test_bad_mapping_is_rejected_without_
+event) ... ok
+test_missing_evidence_is_rejected (tests.test_arch_register.RegisterTest.test_missing_evidence_is_rejected) ... ok
+test_register_then_idempotent (tests.test_arch_register.RegisterTest.test_register_then_idempotent) ... ok
+test_registration_requires_review_placeholder (tests.test_arch_register.RegisterTest.test_registration_requires_review_
+placeholder) ... ok
+test_reregister_does_not_rewrite_the_snapshot (tests.test_arch_register.RegisterTest.test_reregister_does_not_rewrite_t
+he_snapshot)
+�ݵ��طŲ���д���գ�ֻ�� confirmation ʱ���� hash ��ͬ�����ֽڱ��ˡ� ... ok
+test_same_revision_with_a_different_hash_is_refused (tests.test_arch_register.RegisterTest.test_same_revision_with_a_di
+fferent_hash_is_refused)
+ͬһ (arch_id, revision) �����ݺ�����ע�ᣨ����·����ͬ����򻵾��¼����� ... ok
+test_stale_prd_pin_is_rejected (tests.test_arch_register.RegisterTest.test_stale_prd_pin_is_rejected) ... ok
+test_unreadable_ledger_blocks_unregistered_arch (tests.test_arch_register.RegisterTest.test_unreadable_ledger_blocks_un
+registered_arch)
+RV-03 r2���˱�������֤ʱ�����˻ء���������򡱵ľ�·���� ... ok
+test_wrong_prd_hash_is_rejected (tests.test_arch_register.RegisterTest.test_wrong_prd_hash_is_rejected) ... ok
+test_t12_review2_path_calls_the_single_gate_once (tests.test_review_record_gate.ArchRegisterGateTest.test_t12_review2_p
+ath_calls_the_single_gate_once)
+t12��``@2`` ·���� ``review_checks.gates`` ǡ�ñ�����һ�Ρ� ... FAIL
+test_t1_review2_pass_registers_an_unregistered_revision (tests.test_review_record_gate.ArchRegisterGateTest.test_t1_rev
+iew2_pass_registers_an_unregistered_revision)
+t1�������޸�����rev2 δע�ᡢ``@2`` pass �� ע��ɹ���ǡ�ö�һ���¼��� ... FAIL
+test_t1b_crlf_source_bytes_are_the_reviewed_bytes (tests.test_review_record_gate.ArchRegisterGateTest.test_t1b_crlf_sou
+rce_bytes_are_the_reviewed_bytes)
+P2�������� r1����CRLF Դ�ļ�������Ϊ���й�һ���� stale�� ... FAIL
+test_t1c_tampered_previous_snapshot_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t1c_tampered_pr
+evious_snapshot_is_refused)
+P1�������� r1������ġ���һ�桱�����ȶ���ע�����ݡ� ... ok
+test_t1d_projection_only_revision_cannot_shrink_the_scope (tests.test_review_record_gate.ArchRegisterGateTest.test_t1d_
+projection_only_revision_cannot_shrink_the_scope)
+P1�������� r2������һ����������˱��¼���ͶӰ���ܲ���ע����ʵ�� ... ok
+test_t1e_conflicting_registration_events_are_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t1e_confl
+icting_registration_events_are_refused)
+P1�������� r3����ͬһ rev �ĳ�ͻע���¼����ð����һ����Ĭȡʤ�� ... ok
+test_t2_review2_open_p1_is_refused_by_the_gate (tests.test_review_record_gate.ArchRegisterGateTest.test_t2_review2_open
+_p1_is_refused_by_the_gate)
+t2��``@2`` ��δ�ջ� P1 �� �ܣ������� gates������ legacy ��״�� ... ok
+test_t2b_review2_open_p0_is_refused_by_the_gate (tests.test_review_record_gate.ArchRegisterGateTest.test_t2b_review2_op
+en_p0_is_refused_by_the_gate)
+t2b��``@2`` ��δ�ջ� P0 �� ͬһ�ŵ�λ��ܾ������¼��� ... ok
+test_t3_review2_stale_sha256_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t3_review2_stale_sha25
+6_is_refused)
+t3��``@2`` �� ``input.artifact.sha256`` ���ļ��ֽڲ��� �� �ܣ����¼��� ... ok
+test_t4_required_prd_pin_is_enforced (tests.test_review_record_gate.ArchRegisterGateTest.test_t4_required_prd_pin_is_en
+forced)
+t4������ȱ prd pin / hash ����ע�� PRD ���� �� �ܾ������� pin �ж��� ... ok
+test_t4b_explicit_required_pin_shape_is_validated (tests.test_review_record_gate.ArchRegisterGateTest.test_t4b_explicit
+_required_pin_shape_is_validated)
+P2�������� r1������ʽ���� pin �Ļ���״����©����Ҳ������ TypeError�� ... ok
+test_t4c_report_side_bad_pin_shape_does_not_crash (tests.test_review_record_gate.ArchRegisterGateTest.test_t4c_report_s
+ide_bad_pin_shape_does_not_crash)
+P2�������� r2��������໵ pin �����ڱ��� pin ƥ��ʱ�� TypeError�� ... ok
+test_t4d_projection_only_upstream_pin_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4d_projectio
+n_only_upstream_pin_is_refused)
+P1�������� r3����û���˱�ע���¼��ġ���ע��汾�����ܵ����� pin�� ... ok
+test_t4e_projection_pin_for_another_id_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t4e_projecti
+on_pin_for_another_id_is_refused)
+P1�������� r4����ͬ�������¼�ʱ����һ�� id �Ĵ�ͶӰ�汾���ܵ����Ρ� ... ok
+test_t4f_conflicting_events_on_the_artifact_itself_are_refused (tests.test_review_record_gate.ArchRegisterGateTest.test
+_t4f_conflicting_events_on_the_artifact_itself_are_refused)
+P1�������� r4����������Ʒ�Լ��ĳ�ͻ�¼�Ҳ���� last-wins�� ... ok
+test_t4g_registration_requires_an_event_for_every_upstream_pin (tests.test_review_record_gate.ArchRegisterGateTest.test
+_t4g_registration_requires_an_event_for_every_upstream_pin)
+P1�������� r5����ע����Ҫ������ pin ���˱��¼����������¼�Ҳ���Ź��� ... ok
+test_t5_empty_artifact_scope_is_refused (tests.test_review_record_gate.ArchRegisterGateTest.test_t5_empty_artifact_scop
+e_is_refused)
+t5������û������ REQ��scope.req_refs �գ��� �� ``/artifact/scope``�� ... ok
+test_t8_review2_pass_opens_an_unregistered_drawing (tests.test_review_record_gate.DrawingReviewGateTest.test_t8_review2
+_pass_opens_an_unregistered_drawing)
+t8����ͼδע�� + ``@2`` pass �� ע���ŷ��У��� findings���� ... ok
+test_t8b_submitted_block_must_match_the_reviewed_file (tests.test_review_record_gate.DrawingReviewGateTest.test_t8b_sub
+mitted_block_must_match_the_reviewed_file)
+P1�������� r1�������� A ȴ�ύ���ݲ�ͬ�� B �� �ܣ������� A ���ֽڷ��С� ... ok
+test_t9_missing_arch_pin_is_refused (tests.test_review_record_gate.DrawingReviewGateTest.test_t9_missing_arch_pin_is_re
+fused)
+t9������ȱ ARCH pin �� �ܾ��������� pin �ж��� ... ok
+test_t10_legacy_review_record_still_passes (tests.test_review_record_gate.LegacyReviewGateTest.test_t10_legacy_review_r
+ecord_still_passes) ... ok
+test_t10_placeholder_only_still_passes (tests.test_review_record_gate.LegacyReviewGateTest.test_t10_placeholder_only_st
+ill_passes) ... ok
+test_t6_review2_pass_confirms_an_unregistered_plan (tests.test_review_record_gate.MilestonesReviewGateTest.test_t6_revi
+ew2_pass_confirms_an_unregistered_plan)
+t6���� plan rev δע�� + ``@2`` pass �� ȷ�ϳɹ���д�¼����� ... ok
+test_t7_wrong_arch_pin_hash_is_refused (tests.test_review_record_gate.MilestonesReviewGateTest.test_t7_wrong_arch_pin_h
+ash_is_refused)
+t7������ pin �� arch hash ����ע�� ARCH ���� �� �ܾ�����д�¼��� ... ok
+test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_
+check_adds_no_prd_resigned_to_copy_ledger) ... FAIL
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='none', channel='\u2205', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='none', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='none', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='none', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='none', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='minor', channel='\u2205', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='minor', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='minor', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='minor', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='minor', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='major', channel='\u2205', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='major', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='major', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='major', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_real_prd_and_arch_registration_in_every_cell (tests.test_impact_matrix.MatrixTest.test_real_prd_and_arch_reg
+istration_in_every_cell) (level='major', channel='��', artifact='arch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_impact_matrix.py", line 155, in test_real_prd_and_arch_registration_in_every_cell
+    self.assertTrue(result["ok"], result)
+AssertionError: False is not true : {'ok': False, 'findings': [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block'
+, 'path': '/modules', 'message': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', '
+path': '/', 'message': '�޷����� src/codist��FileNotFoundError��'}], 'warnings': []}
+
+======================================================================
+FAIL: test_document_is_a_projection_of_the_constants (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_do
+cument_is_a_projection_of_the_constants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_drawing_codes_have_fix.py", line 80, in test_document_is_a_projection_of_the_constants
+    self.assertEqual(set(rows), set(terminal_rows()))
+AssertionError: Items in the second set but not the first:
+'E_ARCH_PRD_HASH'
+'E_ARCH_BOUNDARY_MISSING'
+'E_ARCH_GAP_MISSING'
+'E_ARCH_MIGRATION_ORDER'
+'E_ARCH_EVIDENCE_MISSING'
+'W_ARCH_BUDGET_UNCALIBRATED'
+'E_ARCH_COMPONENT_UNKNOWN'
+'E_ARCH_PRIORITY'
+'E_ARCH_EVIDENCE_KIND'
+'E_ARCH_RATCHET_OVERDUE'
+'E_ARCH_MODULE_DUPLICATE'
+'E_ARCH_RATCHET'
+'W_ARCH_RATCHET_APPROVED'
+'E_ARCH_MODULE_STATUS'
+'E_ARCH_DRIVER'
+'E_ARCH_MODULE_UNMAPPED'
+'E_ARCH_MIGRATION_STEP'
+'E_ARCH_MODE'
+'E_ARCH_PLAN_ONLY_CLAIM'
+'E_ARCH_TARGET_MISSING'
+'E_ARCH_MODULE_GHOST'
+'E_ARCH_TYPE'
+'E_ARCH_MINIMAL_WAIVER'
+'E_ARCH_RATCHET_GROWTH'
+'E_ARCH_CLOCK_READ'
+'E_ARCH_GAP_INCOMPLETE'
+'E_ARCH_RATCHET_NEW'
+'E_ARCH_MINIMAL_LIMIT'
+'E_ARCH_EVIDENCE_UNKNOWN'
+'E_ARCH_MODULE_MISSING_FILE'
+'E_ARCH_MODULE'
+'E_ARCH_MODULE_UNREADABLE'
+
+======================================================================
+FAIL: test_missing_req_refs_rejected (tests.test_m5b_checks.ComponentReqRefs.test_missing_req_refs_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_m5b_checks.py", line 418, in test_missing_req_refs_rejected
+    self.assertIn("E_ARCH_FIELD_MISSING", codes_of(findings))
+AssertionError: 'E_ARCH_FIELD_MISSING' not found in []
+
+======================================================================
+FAIL: test_uncovered_req_warned (tests.test_m5b_checks.ComponentReqRefs.test_uncovered_req_warned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_m5b_checks.py", line 451, in test_uncovered_req_warned
+    self.assertEqual(len(warnings), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_unknown_req_rejected (tests.test_m5b_checks.ComponentReqRefs.test_unknown_req_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_m5b_checks.py", line 440, in test_unknown_req_rejected
+    self.assertIn("E_ARCH_REF_UNKNOWN", codes_of(findings))
+AssertionError: 'E_ARCH_REF_UNKNOWN' not found in []
+
+======================================================================
+FAIL: test_arch_check_warning_does_not_exit_2 (tests.test_m5b_checks.Legacy.test_arch_check_warning_does_not_exit_2)
+δ���� REQ ֻ�澯��`arch check` ���˳��밴 is_blocking �У������� 2��
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_m5b_checks.py", line 1602, in test_arch_check_warning_does_not_exit_2
+    self.assertFalse(
+AssertionError: [{'code': 'E_ARCH_BOUNDARY_MISSING', 'severity': 'block', 'path': '/components/0/rejects', 'message': '
+ÿ���������д����һ���߽練��'}] is not false : [{'code': 'E_ARCH_BOUNDARY_MISSING', 'severity': 'block', 'path': '/component
+s/0/rejects', 'message': 'ÿ���������д����һ���߽練��'}, {'code': 'W_ARCH_REQ_UNCOVERED', 'severity': 'warn', 'path': '/com
+ponents', 'message': 'REQ REQ-02 û�б��κ�������أ�����ĳ������� req_refs ��������'}]
+
+======================================================================
+FAIL: test_arch_register_path_uses_component_reqs (tests.test_m5b_checks.Legacy.test_arch_register_path_uses_component_
+reqs)
+��ʵ `arch_register.check_file` ·����δע���°汾���������ᴥ����
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_m5b_checks.py", line 1644, in test_arch_register_path_uses_component_reqs
+    self.assertIn(
+AssertionError: '/components/0/req_refs' not found in ['/title', '/layers', '/modules', '/drivers', '/adrs']
+
+======================================================================
+FAIL: test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4��coverage �������� scope �� ���У��ҹ�ϣ�뵱ǰע��汾һ�£���
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_m6_review.py", line 1684, in test_c4
+    self.assertEqual(real_arch_rev, plan_arch["rev"])
+AssertionError: 20 != 19
+
+======================================================================
+FAIL: test_t12_review2_path_calls_the_single_gate_once (tests.test_review_record_gate.ArchRegisterGateTest.test_t12_rev
+iew2_path_calls_the_single_gate_once)
+t12��``@2`` ·���� ``review_checks.gates`` ǡ�ñ�����һ�Ρ�
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_review_record_gate.py", line 639, in test_t12_review2_path_calls_the_single_gate_once
+    self.assertTrue(result["ok"], result.get("findings"))
+AssertionError: False is not true : [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block', 'path': '/modules', 'mes
+sage': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', 'path': '/', 'message': '�޷
+����� src/codist��FileNotFoundError��'}]
+
+======================================================================
+FAIL: test_t1_review2_pass_registers_an_unregistered_revision (tests.test_review_record_gate.ArchRegisterGateTest.test_
+t1_review2_pass_registers_an_unregistered_revision)
+t1�������޸�����rev2 δע�ᡢ``@2`` pass �� ע��ɹ���ǡ�ö�һ���¼���
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_review_record_gate.py", line 244, in test_t1_review2_pass_registers_an_unregistered_revisi
+on
+    self.assertTrue(result["ok"], result.get("findings"))
+AssertionError: False is not true : [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block', 'path': '/modules', 'mes
+sage': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', 'path': '/', 'message': '�޷
+����� src/codist��FileNotFoundError��'}]
+
+======================================================================
+FAIL: test_t1b_crlf_source_bytes_are_the_reviewed_bytes (tests.test_review_record_gate.ArchRegisterGateTest.test_t1b_cr
+lf_source_bytes_are_the_reviewed_bytes)
+P2�������� r1����CRLF Դ�ļ�������Ϊ���й�һ���� stale��
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_review_record_gate.py", line 538, in test_t1b_crlf_source_bytes_are_the_reviewed_bytes
+    self.assertTrue(result["ok"], result.get("findings"))
+AssertionError: False is not true : [{'code': 'E_ARCH_MODULE_UNREADABLE', 'severity': 'block', 'path': '/modules', 'mes
+sage': 'src/codist �޿�ȷ�ϵ� Python ģ��'}, {'code': 'E_ARCH_CLOCK_READ', 'severity': 'block', 'path': '/', 'message': '�޷
+����� src/codist��FileNotFoundError��'}]
+
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.te
+st_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_t12fix2_write_isolation.py", line 460, in test_m6_check_adds_no_prd_resigned_to_copy_ledge
+r
+    self.assertEqual(code, 0, output.getvalue()[-4000:])
+AssertionError: 2 != 0 : 3b96630bafdfa18",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-73",
+      "kind": "command",
+      "output_sha256": "a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3",
+      "scope": "ac"
+    }
+  ],
+  "findings": [
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 ʵ���˳� 1������ 0��AC-154 ��ͨ��",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-154/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "DRW-0016/T09/C-02 ʵ���˳� 1������ 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "DRW-0016/T09/C-02"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T07/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T08/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T09/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T10/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-05",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-05",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T11/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-08",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-08",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T12/C-01"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 ʵ���˳� 1������ 0��AC-154 ��ͨ��",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-154/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "DRW-0016/T09/C-02 ʵ���˳� 1������ 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "DRW-0016/T09/C-02"
+    }
+  ],
+  "idempotent": false,
+  "milestone": "M6",
+  "ok": false,
+  "red_control_flipped": [
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T07/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T08/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T09/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T10/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-05",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-05",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T11/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "��ת�̿��ƣ���ǰ expect=1���޺�ʵ�� 0������̵� C-08",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-08",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T12/C-01"
+    }
+  ],
+  "self_skipped": []
+}
+
+
+----------------------------------------------------------------------
+Ran 190 tests in 129.587s
+
+FAILED (failures=26)

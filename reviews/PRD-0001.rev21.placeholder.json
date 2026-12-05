@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "e3570cc6ad51c21d0fc42e71cf8c67be9a988e142dae2a3c6d063f32d85ec4a5",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 21
+  },
+  "at": "2026-11-07T14:42:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev21 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev21.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "评审机器化（review.jsonl / 17 码 / p0–p3）按 D4 顺延到 M6。rev21 相对 rev20 只做减法：撤销 rev20 对六条既有验收的改写（会命中四张已收口图的 scope，而那些图证明不了新判据），新需求与锚点判定不变；内容已与操作员逐条确认，制品评审按占位处理，不冒充已评审。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

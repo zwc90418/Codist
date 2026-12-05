@@ -1,0 +1,11 @@
+{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "预算尚未校准"
+    }
+  ]
+}

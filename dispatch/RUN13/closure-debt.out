@@ -1,0 +1,159 @@
+$ -m codist.closure_debt --milestone M10A --now 2026-12-01
+exit=2
+--- stdout ---
+{
+  "dispositions": {
+    "reviews/REVIEW-DEBT.json#[\"drawing\",\"DRW-0048\",1]": {
+      "debt_sha256": "7a3f43a6c6be5ca45d70077005aff102d21a24350e74a3eb4d7d99dcc29aba17",
+      "status": "blocked"
+    },
+    "reviews/REVIEW-DEBT.json#[\"drawing\",\"DRW-0049\",20]": {
+      "debt_sha256": "3801be1a6bb3e804c11c83169db6fadd9d0043d31a3edd6845ea6871f52c0ce3",
+      "status": "blocked"
+    },
+    "reviews/REVIEW-DEBT.json#[\"drawing\",\"DRW-0057\",1]": {
+      "debt_sha256": "5a72724754680e8759e2d960fce8f32ede80ad27916b32c0ae2bfe51480c5b3f",
+      "status": "blocked"
+    }
+  },
+  "findings": [
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "缺独立操作员授权、理由和 M10 到期目标",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-40\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "逐笔前件不齐或无效：缺逐笔处置；顺延与未提交的凭证都不算清偿",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-40\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "缺独立操作员授权、理由和 M10 到期目标",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-43\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "逐笔前件不齐或无效：缺逐笔处置；顺延与未提交的凭证都不算清偿",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-43\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "缺独立操作员授权、理由和 M10 到期目标",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-46\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "逐笔前件不齐或无效：缺逐笔处置；顺延与未提交的凭证都不算清偿",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-46\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "缺独立操作员授权、理由和 M10 到期目标",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-47\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "逐笔前件不齐或无效：缺逐笔处置；顺延与未提交的凭证都不算清偿",
+      "subject": "docs/prd-contract-baseline.json#[\"AC-47\",\"manual_fields\"]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "逐笔前件不齐或无效：缺逐笔处置；顺延与未提交的凭证都不算清偿",
+      "subject": "reviews/REVIEW-DEBT.json#[\"drawing\",\"DRW-0048\",1]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "逐笔前件不齐或无效：缺逐笔处置；顺延与未提交的凭证都不算清偿",
+      "subject": "reviews/REVIEW-DEBT.json#[\"drawing\",\"DRW-0049\",20]"
+    },
+    {
+      "code": "E_FIELD_MISSING",
+      "detail": "逐笔前件不齐或无效：缺逐笔处置；顺延与未提交的凭证都不算清偿",
+      "subject": "reviews/REVIEW-DEBT.json#[\"drawing\",\"DRW-0057\",1]"
+    }
+  ],
+  "milestone": "M10A",
+  "now": "2026-12-01",
+  "ok": false,
+  "prd_check_exit": 0,
+  "tables": {
+    "arch/clock-allowlist.json": {
+      "current": 1,
+      "historical_placeholders": 0,
+      "original": 0
+    },
+    "arch/layers-allowlist.json": {
+      "current": 0,
+      "historical_placeholders": 0,
+      "original": 0
+    },
+    "arch/ratchet.json": {
+      "current": 51,
+      "historical_placeholders": 0,
+      "original": 46
+    },
+    "dispatch/M1/manual.jsonl": {
+      "current": 12,
+      "historical_placeholders": 0,
+      "original": 12
+    },
+    "docs/capability-baseline.json": {
+      "current": 508,
+      "historical_placeholders": 0,
+      "original": 508
+    },
+    "docs/prd-contract-baseline.json": {
+      "current": 53,
+      "historical_placeholders": 0,
+      "original": 53
+    },
+    "drawings/RUN-DEBT.json": {
+      "current": 3,
+      "historical_placeholders": 0,
+      "original": 3
+    },
+    "reviews/REVIEW-DEBT.json": {
+      "current": 81,
+      "historical_placeholders": 46,
+      "original": 76
+    }
+  },
+  "urgent": {
+    "AC-40": {
+      "authorization_error": "缺独立操作员授权、理由和 M10 到期目标",
+      "debt": "docs/prd-contract-baseline.json#[\"AC-40\",\"manual_fields\"]",
+      "debt_sha256": "be88d25d0b2172ffbf7234bab4caae957960d1a098375bb1d797f41d494bb4d5",
+      "frozen_due": "2026-12-31",
+      "original_sha256": "be88d25d0b2172ffbf7234bab4caae957960d1a098375bb1d797f41d494bb4d5",
+      "status": "blocked"
+    },
+    "AC-43": {
+      "authorization_error": "缺独立操作员授权、理由和 M10 到期目标",
+      "debt": "docs/prd-contract-baseline.json#[\"AC-43\",\"manual_fields\"]",
+      "debt_sha256": "f1562edb10d37a16eefb23ac934f710b34fe25fe99d807e6b80c870648a0c4a8",
+      "frozen_due": "2026-12-31",
+      "original_sha256": "f1562edb10d37a16eefb23ac934f710b34fe25fe99d807e6b80c870648a0c4a8",
+      "status": "blocked"
+    },
+    "AC-46": {
+      "authorization_error": "缺独立操作员授权、理由和 M10 到期目标",
+      "debt": "docs/prd-contract-baseline.json#[\"AC-46\",\"manual_fields\"]",
+      "debt_sha256": "3847508c783991ba90febb41df9ae393f79e869cee4731f60693a1648cdb3f93",
+      "frozen_due": "2026-12-31",
+      "original_sha256": "3847508c783991ba90febb41df9ae393f79e869cee4731f60693a1648cdb3f93",
+      "status": "blocked"
+    },
+    "AC-47": {
+      "authorization_error": "缺独立操作员授权、理由和 M10 到期目标",
+      "debt": "docs/prd-contract-baseline.json#[\"AC-47\",\"manual_fields\"]",
+      "debt_sha256": "56b10c64f5d691f839f5d7dce36a4dec0ba8d8c37d117d9517fdcfe4124cba63",
+      "frozen_due": "2026-12-31",
+      "original_sha256": "56b10c64f5d691f839f5d7dce36a4dec0ba8d8c37d117d9517fdcfe4124cba63",
+      "status": "blocked"
+    }
+  }
+}
+
+--- stderr ---
+

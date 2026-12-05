@@ -1,0 +1,11 @@
+﻿command=py -m codist.ledger view --tier 1 --help
+usage: python -m codist.ledger view [-h] --tier {1,2} [--root ROOT]
+                                    [--self-review-round SELF_REVIEW_ROUND]
+
+options:
+  -h, --help            show this help message and exit
+  --tier {1,2}
+  --root ROOT
+  --self-review-round SELF_REVIEW_ROUND
+                        L1 调用方已知的当前自审轮次（默认 0：未注入轮次）
+exit=0

@@ -1,0 +1,34 @@
+{
+  "conclusion": "pass",
+  "brief": "rev37 pin 已登记；13 个 planned 模块、六组件覆盖 M8，REQ-169 留 M9，棘轮留 rev30。ADR-019 不改非代码报告绑定。arch check 仅既有告警；无需回退 PRD 或重分层。",
+  "findings": [
+    {
+      "code": "ARCH-LAYER-DIRECTION",
+      "path": "/layers/4/definition；arch/ARCH-0001.md 第 450–452、1255–1258 行",
+      "severity": "P3",
+      "message": "r3 指出的 DSH 示例已改为 io 的例子，但新定义把方向写反了：“只可被 io/domain 依赖”表示 io/domain → adapter。实际允许的是 adapter → io/domain；按 arch_layers.py 第 332–335 行，反向导入会被拒。13 个 M8 模块均不在 adapter 层，不阻塞本次装配。",
+      "fix": "改为“adapter 层可依赖 io/domain；当前其他层均未声明对 adapter 的依赖”。把“由 CLI 构造后注入”明确限定为归在 io 层的真实通道实现。"
+    },
+    {
+      "code": "ARCH-AGENT-LAYER-SUMMARY",
+      "path": "arch/ARCH-0001.md 第 443–454 行；/layers/5/definition；/layers/5/depends_on",
+      "severity": "P3",
+      "message": "r3 指出的依赖规则已修好：第 453–454 行区分外部进程与仓内 agent 层，后者可依赖 cli/service。但同节第 444 行的层总览仍只把 agent 定义为“外部进程边界”，漏掉机器块声明的仓内交互面。",
+      "fix": "将第 444 行改为“agent（仓内提示词、note 等交互面；外部 agent 进程边界另见下文）”，保留现有 depends_on。"
+    },
+    {
+      "code": "ARCH-MODULE-COUNT-PROSE",
+      "path": "arch/ARCH-0001.md 第 321–328 行；/modules",
+      "severity": "P3",
+      "message": "第 323 行仍称 107 existing、8 planned 是“本版机器块”的计数；rev29 实为 121 existing、13 planned。第 327 行标明明细表来自 rev23，但没有消除前一句对本版的错误指称。",
+      "fix": "把第 321–328 行的合计和明细统一标为 rev23 快照；说明 rev29 的现行清单以 /modules 和 /target_state/3/modules 为准。"
+    },
+    {
+      "code": "ARCH-MILESTONE-SCOPE-NOTE",
+      "path": "docs/MILESTONES.draft.md 第 7–9、64–71、373–411 行；arch/ARCH-0001.md 第 631、702–708、801–806、823–826 行",
+      "severity": "P3",
+      "message": "r3 的两处定位已修好，ARCH 内的替代说明与里程碑机器行也一致：代码评审归 M8，自动 tick 归 M9。但里程碑草案第 8–9 行仍把 rev23 散文与机器块并列为现行依据；按第 64–71 行排图会把两者排反。",
+      "fix": "在里程碑草案开头明确 M8/M9 的现行范围只取文末同名机器行；保留 rev23 原文并标为历史，不改 ARCH 的 M8 认领。"
+    }
+  ]
+}

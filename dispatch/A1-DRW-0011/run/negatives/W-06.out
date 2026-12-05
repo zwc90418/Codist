@@ -1,0 +1,11 @@
+cmd: {python} -m unittest tests.test_flow_model.LadderInjectionTest.test_missing_code_is_rejected
+expect_exit: 0
+error_code: E_USAGE
+exit: 0
+--- stdout ---
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

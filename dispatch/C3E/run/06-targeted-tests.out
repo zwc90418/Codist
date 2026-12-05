@@ -1,0 +1,48 @@
+﻿test_registry_matches_all_registered_revisions (tests.test_arch_registry_complete.ArchRegistryCompleteTest.test_registry_matches_all_registered_revisions) ... ok
+test_removing_the_verifier_removes_the_code (tests.test_arch_snapshot.SnapshotMutationTest.test_removing_the_verifier_removes_the_code) ... ok
+test_at3_event_without_snapshot_is_refused (tests.test_arch_snapshot.SnapshotTest.test_at3_event_without_snapshot_is_refused)
+``schema=@3`` 却没有 snapshot：不是 legacy，是残缺事件（不许当历史放过）。 ... ok
+test_body_for_falls_back_to_the_current_body (tests.test_arch_snapshot.SnapshotTest.test_body_for_falls_back_to_the_current_body) ... ok
+test_dry_run_does_not_write (tests.test_arch_snapshot.SnapshotTest.test_dry_run_does_not_write) ... ok
+test_empty_legacy_body_is_refused (tests.test_arch_snapshot.SnapshotTest.test_empty_legacy_body_is_refused)
+物化正文存在但是空文件：不能因为"没有内容"就跳过核验。 ... ok
+test_legacy_events_without_snapshot_are_tolerated (tests.test_arch_snapshot.SnapshotTest.test_legacy_events_without_snapshot_are_tolerated) ... ok
+test_missing_snapshot_refuses_to_rebuild (tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild) ... ok
+test_orphan_snapshots_are_reported_not_deleted (tests.test_arch_snapshot.SnapshotTest.test_orphan_snapshots_are_reported_not_deleted) ... ok
+test_rebuild_from_events_and_snapshot (tests.test_arch_snapshot.SnapshotTest.test_rebuild_from_events_and_snapshot) ... ok
+test_register_writes_the_full_body_snapshot (tests.test_arch_snapshot.SnapshotTest.test_register_writes_the_full_body_snapshot) ... ok
+test_snapshot_must_be_the_registered_content (tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content)
+字节一致但内容 hash 对不上：同样是篡改（不是只比 sha256）。 ... ok
+test_tampered_legacy_body_is_refused (tests.test_arch_snapshot.SnapshotTest.test_tampered_legacy_body_is_refused)
+物化的历史正文（事件里没有 snapshot 字段）被改过：rebuild 必须拒。 ... ok
+test_tampered_snapshot_refuses_to_rebuild (tests.test_arch_snapshot.SnapshotTest.test_tampered_snapshot_refuses_to_rebuild) ... ok
+test_arch1_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch1_cannot_be_registered) ... ok
+test_arch2_cannot_be_registered (tests.test_arch_register.RegisterTest.test_arch2_cannot_be_registered) ... ok
+test_bad_mapping_is_rejected_without_event (tests.test_arch_register.RegisterTest.test_bad_mapping_is_rejected_without_event) ... ok
+test_missing_evidence_is_rejected (tests.test_arch_register.RegisterTest.test_missing_evidence_is_rejected) ... ok
+test_register_then_idempotent (tests.test_arch_register.RegisterTest.test_register_then_idempotent) ... ok
+test_registration_requires_review_placeholder (tests.test_arch_register.RegisterTest.test_registration_requires_review_placeholder) ... ok
+test_reregister_does_not_rewrite_the_snapshot (tests.test_arch_register.RegisterTest.test_reregister_does_not_rewrite_the_snapshot)
+幂等重放不重写快照：只改 confirmation 时内容 hash 相同，但字节变了。 ... ok
+test_same_revision_with_a_different_hash_is_refused (tests.test_arch_register.RegisterTest.test_same_revision_with_a_different_hash_is_refused)
+同一 (arch_id, revision) 改内容后不许再注册（快照路径相同，会打坏旧事件）。 ... ok
+test_stale_prd_pin_is_rejected (tests.test_arch_register.RegisterTest.test_stale_prd_pin_is_rejected) ... ok
+test_unreadable_ledger_blocks_unregistered_arch (tests.test_arch_register.RegisterTest.test_unreadable_ledger_blocks_unregistered_arch)
+RV-03 r2：账本不可验证时不许退回“无组件规则”的旧路径。 ... ok
+test_wrong_prd_hash_is_rejected (tests.test_arch_register.RegisterTest.test_wrong_prd_hash_is_rejected) ... ok
+test_cli_clean_root_then_missing_current_has_coded_refusal (tests.test_plan_segments.PlanSegmentsTest.test_cli_clean_root_then_missing_current_has_coded_refusal) ... ok
+test_cli_empty_ledger_is_missing_input (tests.test_plan_segments.PlanSegmentsTest.test_cli_empty_ledger_is_missing_input) ... ok
+test_cli_no_ledger_fixture_is_missing_input (tests.test_plan_segments.PlanSegmentsTest.test_cli_no_ledger_fixture_is_missing_input) ... ok
+test_cli_stale_fixture_reaches_staleness_instead_of_missing_input (tests.test_plan_segments.PlanSegmentsTest.test_cli_stale_fixture_reaches_staleness_instead_of_missing_input) ... ok
+test_cli_structural_damage_is_coded_and_read_only (tests.test_plan_segments.PlanSegmentsTest.test_cli_structural_damage_is_coded_and_read_only) ... ok
+test_cli_valid_inputs_without_ledger_are_missing_input (tests.test_plan_segments.PlanSegmentsTest.test_cli_valid_inputs_without_ledger_are_missing_input) ... ok
+test_current_segment_references_have_explicit_repository_allowlist (tests.test_plan_segments.PlanSegmentsTest.test_current_segment_references_have_explicit_repository_allowlist) ... ok
+test_derive_is_byte_identical_before_and_after_rotation (tests.test_plan_segments.PlanSegmentsTest.test_derive_is_byte_identical_before_and_after_rotation) ... ok
+test_event_reading_does_not_validate_hash_chain (tests.test_plan_segments.PlanSegmentsTest.test_event_reading_does_not_validate_hash_chain) ... ok
+test_load_events_keeps_archived_and_current_events_in_sequence (tests.test_plan_segments.PlanSegmentsTest.test_load_events_keeps_archived_and_current_events_in_sequence) ... ok
+test_stale_fixture_has_valid_prd_and_one_registered_event (tests.test_plan_segments.PlanSegmentsTest.test_stale_fixture_has_valid_prd_and_one_registered_event) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 36 tests in 2.776s
+System.Management.Automation.RemoteException
+OK

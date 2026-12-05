@@ -1,0 +1,82 @@
+{
+  "artifact_id": "ARCH-0001",
+  "declared_revision": null,
+  "evidence": {
+    "declared_revision": null,
+    "ledger_event_counts": {
+      "arch.registered": 17,
+      "drawing.validated": 111,
+      "milestone.closed": 17,
+      "milestones.confirmed": 34,
+      "operator.override": 26,
+      "prd.registered": 33,
+      "prd.resigned": 10
+    },
+    "ledger_event_types": [
+      "arch.registered",
+      "drawing.validated",
+      "milestone.closed",
+      "milestones.confirmed",
+      "operator.override",
+      "prd.registered",
+      "prd.resigned"
+    ],
+    "plan_milestones": [
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M5B",
+      "M5C",
+      "M6",
+      "M7",
+      "M8",
+      "M9"
+    ],
+    "registered_revisions": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "revision_source": "snapshot"
+  },
+  "kind": "arch",
+  "mode": "delta",
+  "previous_revisions": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "revision": 19,
+  "revision_source": "snapshot",
+  "stage": "已完工",
+  "type": "arch"
+}

@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-24T05:39:37+00:00",
+  "effort": "high",
+  "elapsed_s": 279,
+  "exit": 0,
+  "log": "dispatch/DRW-0024/dry-run.rev3b.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=3422",
+  "out_bytes": 3422,
+  "preflight": {
+    "reason": "干跑第二轮：只读评审（--sandbox read-only），不消费图纸任务路由、不写任何文件",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/M8/M8B/dryrun-rev3-prompt.md",
+  "prompt_sha256": "3fe5cf2d9c05310678c382233d66f7dab415ea28470e9bd66bfe6966f23e479d",
+  "report": "dispatch/DRW-0024/dry-run.rev3b.md",
+  "sandbox": "read-only",
+  "schema": "codist/worker-run@1"
+}

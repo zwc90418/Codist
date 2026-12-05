@@ -1,0 +1,3 @@
+$ {python} -m codist.drawing reopen tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --approved-by operator --capability-ref e2e --scope T01 --root tests/fixtures/close-cycle
+exit=0
+drawing.reopened DRW-9001 rev1 seq=7

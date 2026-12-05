@@ -1,0 +1,4 @@
+$ {python} -m codist.drawing check --stage full tests/fixtures/multi-drawing/bad-skipped/drawings/DRW-9005.md --root tests/fixtures/multi-drawing/bad-skipped
+exit=2
+E_DEPEND_SKIPPED /tasks/1/depends_on/1: DRW-9006/T01 是 skipped（deferred）；skipped 任务不是已清账的依赖，要等它 resume 或改用承接任务
+  fix: 把 depends_on 改成 skipped 任务的接手任务（superseded_by），或删掉这条边；superseded 不会复活，deferred 未 resume 前不是已清账的依赖；skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码

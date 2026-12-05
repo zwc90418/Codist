@@ -1,0 +1,27 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change",
+    "exit_code": 1,
+    "output": "gate-C-01-red.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change",
+    "exit_code": 0,
+    "output": "gate-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_first_attempt_not_blocked",
+    "exit_code": 0,
+    "output": "gate-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_preview_unknown_drawing_rejected",
+    "exit_code": 0,
+    "output": "gate-C-04.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_contract_override_rejected",
+    "exit_code": 0,
+    "output": "gate-C-05.out"
+  }
+]

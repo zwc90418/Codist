@@ -1,0 +1,76 @@
+............FFF..................................................................................................
+======================================================================
+FAIL: test_real_debt_document_is_valid (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_document_is_valid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt.py", line 44, in test_real_debt_document_is_valid
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_COVERAGE', 'sever[461 chars]评审'}] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_COVERAGE', 'severity': 'block', 'path': '/items', 'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审'}
+
++ []
+- [{'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'},
+-  {'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'},
+-  {'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'},
+-  {'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0032 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_real_debt_enumerates_every_drawing (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_enumerates_every_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt.py", line 54, in test_real_debt_enumerates_every_drawing
+    self.assertEqual(drawings, expected, "债务清单必须覆盖每张已注册图纸")
+AssertionError: Items in the second set but not the first:
+'DRW-0032'
+'DRW-0031' : 债务清单必须覆盖每张已注册图纸
+
+======================================================================
+FAIL: test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRetroGateTest.test_historical_records_are_consumed_under_the_reviewed_semantics)
+2026-11-16 的 12 条历史补审记录：绑工作稿、pin 指向已注册上游、结论可 fail。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_debt_retro.py", line 1099, in test_historical_records_are_consumed_under_the_reviewed_semantics
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_COVERAGE', 'sever[461 chars]评审'}] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_COVERAGE', 'severity': 'block', 'path': '/items', 'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审'}
+
++ []
+- [{'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'},
+-  {'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'},
+-  {'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0031 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'},
+-  {'code': 'E_REVIEW_DEBT_COVERAGE',
+-   'message': '已注册图纸 DRW-0032 不在债务清单里：要么登记债务，要么写明已评审',
+-   'path': '/items',
+-   'severity': 'block'}]
+
+----------------------------------------------------------------------
+Ran 113 tests in 74.593s
+
+FAILED (failures=3)

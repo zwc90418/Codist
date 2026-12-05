@@ -9,6 +9,7 @@ import copy
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from codist import ownership
 from codist.drawing_parse import parse_document
 from codist.ownership import OwnerEntry
 from codist.scope_drift import ChangedLine, FileDiff, judge
+
+from tests.support import copy_unclosed_root
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
@@ -42,12 +45,12 @@ class ScopeDriftOwnersTest(unittest.TestCase):
                      owners=self.owners, repo=self.repo, **kwargs)
 
     def test_module_path_is_owned_by_module_declaration(self) -> None:
-        self.assertEqual(self.check(file_diff("src/codist/ownership.py", 1)), [])
+        self.assertEqual(self.check(file_diff("src/codist/ownership.py", 1), "T11"), [])
         finding, = self.check(file_diff("src/codist/drawing.py", 1))
         self.assertEqual(finding["code"], "E_SCOPE_DRIFT")
 
     def test_module_test_follows_the_module_and_not_the_name(self) -> None:
-        self.assertEqual(self.check(file_diff("tests/test_ownership.py", 1)), [])
+        self.assertEqual(self.check(file_diff("tests/test_ownership.py", 1), "T11"), [])
         # OWNERS 里的入口级测试不按名字派生：改它需要 writes/modified 声明。
         finding, = self.check(file_diff("tests/test_owner_handover.py", 1))
         self.assertEqual(finding["code"], "E_SCOPE_DRIFT")
@@ -161,11 +164,13 @@ class ScopeDriftCliTest(unittest.TestCase):
     def test_owner_conflict_fixture_is_refused_by_registration(self) -> None:
         environment = dict(os.environ, PYTHONPATH="src", PYTHONIOENCODING="utf-8",
                            PYTHONDONTWRITEBYTECODE="1")
-        result = subprocess.run(
-            [sys.executable, "-m", "codist.drawing", "check",
-             "tests/fixtures/owners/owner-conflict.md"],
-            cwd=ROOT, env=environment, capture_output=True, timeout=30, check=False,
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            result = subprocess.run(
+                [sys.executable, "-m", "codist.drawing", "check",
+                 "tests/fixtures/owners/owner-conflict.md", "--root", str(root)],
+                cwd=ROOT, env=environment, capture_output=True, timeout=30, check=False,
+            )
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"E_OWNER_DUPLICATE", result.stdout.splitlines()[0])
 

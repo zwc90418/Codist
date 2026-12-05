@@ -1,0 +1,104 @@
+﻿[
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/0/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/1/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/2/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/3/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/4/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/5/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_MILESTONE_UNKNOWN",
+    "severity": "block",
+    "path": "/milestone",
+    "message": "milestone 'M7B' ������ȷ�ϻ����M1��M2��M3��M4��M5��M5B��M5C��M6��M7��M8��M9��"
+  },
+  {
+    "code": "E_OWNER_DUPLICATE",
+    "severity": "block",
+    "path": "/architecture/modules/arch_clock",
+    "message": "ģ�� arch_clock ͬʱ�� DRW-0008 �� DRW-0022 ��������û���ƽ���Ŀ"
+  },
+  {
+    "code": "E_OWNER_DUPLICATE",
+    "severity": "block",
+    "path": "/architecture/modules/arch_evidence",
+    "message": "ģ�� arch_evidence ͬʱ�� DRW-0008 �� DRW-0022 ��������û���ƽ���Ŀ"
+  },
+  {
+    "code": "E_OWNER_DUPLICATE",
+    "severity": "block",
+    "path": "/architecture/modules/arch_register",
+    "message": "ģ�� arch_register ͬʱ�� DRW-0008 �� DRW-0022 ��������û���ƽ���Ŀ"
+  },
+  {
+    "code": "E_OWNER_DUPLICATE",
+    "severity": "block",
+    "path": "/architecture/modules/review_checks",
+    "message": "ģ�� review_checks ͬʱ�� DRW-0016 �� DRW-0022 ��������û���ƽ���Ŀ"
+  },
+  {
+    "code": "E_ARCH_PIN_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/arch/revision",
+    "message": "�˱�û�� ARCH-0001 rev26 �� arch.registered �¼�����ע�� ARCH����� pin �ĳ���ע��汾"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0022 rev1 ��û��ռλ��DRW-0022.rev1.placeholder.json��Ҳû�������¼��DRW-0022.rev1.review.json����ע��ǰ������һ��"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd/hash",
+    "message": "prd/REGISTRY.json û�� PRD-0001 rev35 �ĵǼ�"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "�˱�û�� PRD-0001 rev35 �� prd.registered �¼�"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "������ PRD ���� PRD-0001.rev35.json������ prd register ����"
+  },
+  {
+    "code": "E_CONFIRMATION_MISSING",
+    "severity": "block",
+    "path": "/confirmation",
+    "message": "��ʽУ������ confirmation��operator �� supervisor ��ǩ��"
+  }
+]

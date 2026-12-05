@@ -1,0 +1,6 @@
+﻿{
+    "archived_at":  "2026-11-28T23:27:56.8225333+08:00",
+    "packet_sha256":  "93b435f7858d094be1b8a71290b232b5fba31f6698adc44ffb13facace8fea9c",
+    "trigger":  "stage=close",
+    "verdict":  "假 stage=close（missing_projection REQ-169）：DRW-0042/T01 已在 seq 1109 task.accepted，督导未写 drawing.closed、队列仍有 DRW-0043/0044 待办；按坑 1 处理：先核账本最后一条是 task.accepted，再手动 drawing close。"
+}

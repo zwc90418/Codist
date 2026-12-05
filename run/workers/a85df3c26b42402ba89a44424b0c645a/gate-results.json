@@ -1,0 +1,17 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_recorded_native_channel_argv_workspace_root_and_terminal_state",
+    "exit_code": 0,
+    "output": "gate-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_agy_false_green_denial_stream_json_and_prompt_guard",
+    "exit_code": 0,
+    "output": "gate-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_unsafe_placeholder_and_budget_free_backoff",
+    "exit_code": 0,
+    "output": "gate-C-03.out"
+  }
+]

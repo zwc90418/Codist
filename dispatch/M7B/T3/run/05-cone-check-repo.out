@@ -1,0 +1,2 @@
+﻿E_IMPACT_CONE_MISMATCH /cone/inputs: arch:ARCH-0001.rev26(631fe301a787) 在账本无匹配注册事件；prd:PRD-0001.rev35(5cdc9d622095) 在账本无匹配注册事件
+EXIT=2

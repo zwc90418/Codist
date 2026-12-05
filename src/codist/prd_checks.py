@@ -9,12 +9,22 @@ from .canonical import canonical_bytes, prd_digest
 from .codes import CODES
 from .ledger_core import EVENT_TYPES
 from .prd_parse import parse_document
-from .prd_schema import add, is_int
+from .prd_schema import add, check_cases_contract, is_int
 
 VERIFY_FIELDS: dict[str, tuple[str, ...]] = {
     "command": ("cmd", "expect_exit"),
     "file": ("path", "contains"),
     "manual": ("steps",),
+    "cases": ("cases",),
+}
+
+#: 每种 ``kind`` 允许出现的**可选**字段：``cases`` 的 ``setup`` 写在验收级，
+#: 先于全部 case 执行一次（REQ-116）。``manual`` 的 ``why`` / ``judge`` / ``due``
+#: 是 REQ-115 / AC-141 要求的“为什么判不了、谁判、何时判”，形状由
+#: ``closure_model.case_and_manual_policy`` 判，这里只允许它们出现。
+VERIFY_OPTIONAL: dict[str, tuple[str, ...]] = {
+    "cases": ("setup",),
+    "manual": ("why", "judge", "due"),
 }
 
 
@@ -336,24 +346,49 @@ def _check_acceptance_refs(
         ac_id = item.get("ac_id")
         if isinstance(ac_id, str) and ac_id not in referenced:
             add(findings, "E_AC_ORPHAN", f"/acceptance/{i}", f"验收 {ac_id} 没有被任何需求引用")
-        _check_verify(item.get("verify"), f"/acceptance/{i}/verify", findings)
+        _check_verify(
+            item.get("verify"),
+            f"/acceptance/{i}/verify",
+            findings,
+            criterion=item.get("criterion"),
+        )
+        # AC-141：command/manual 边界与 verify 形状在同一遍遍历里判，避免“测试里调了、
+        # 默认门禁没调”的第二套判据。
+        check_cases_contract(item, f"/acceptance/{i}/verify", findings)
 
 
-def _check_verify(verify: Any, path: str, findings: list[dict[str, str]]) -> None:
+def _check_verify(
+    verify: Any,
+    path: str,
+    findings: list[dict[str, str]],
+    criterion: Any = None,
+) -> None:
+    """校验 verify 形状；``cases`` 的 criterion 绑定也在这里做。
+
+    ``criterion`` 由 :func:`_check_acceptance_refs` 从同一个 AC 传进来，而不是在校验完
+    verify 后另起一次遍历：case id 的“有效集合”只在这一处解析，形状检查与
+    ``E_AC_CASE_UNBOUND`` 不会出现“哪些 id 算数”的两套口径。
+    """
     if not isinstance(verify, dict):
         return
     kind = verify.get("kind")
     if kind not in VERIFY_FIELDS:
-        add(findings, "E_AC_UNVERIFIABLE", f"{path}/kind", "kind 必须是 command / file / manual")
+        add(
+            findings,
+            "E_AC_UNVERIFIABLE",
+            f"{path}/kind",
+            "kind 必须是 command / file / manual / cases",
+        )
         return
     required = VERIFY_FIELDS[kind]
+    optional = VERIFY_OPTIONAL.get(kind, ())
     complete = True
     for key in required:
         if key not in verify:
             add(findings, "E_AC_UNVERIFIABLE", f"{path}/{key}", f"{kind} 验收缺 {key}")
             complete = False
     for key in verify:
-        if key != "kind" and key not in required:
+        if key != "kind" and key not in required and key not in optional:
             add(findings, "E_FIELD_UNKNOWN", f"{path}/{key}", f"{kind} 验收不接受字段 {key}")
     if not complete:
         return
@@ -365,7 +400,7 @@ def _check_verify(verify: Any, path: str, findings: list[dict[str, str]]) -> Non
             value = verify.get(key)
             if not isinstance(value, str) or not value.strip():
                 add(findings, "E_AC_UNVERIFIABLE", f"{path}/{key}", f"{key} 必须是非空字符串")
-    else:
+    elif kind == "manual":
         steps = verify.get("steps")
         if not isinstance(steps, list) or not steps:
             add(findings, "E_AC_UNVERIFIABLE", f"{path}/steps", "steps 必须是至少 1 条的数组")
@@ -375,6 +410,159 @@ def _check_verify(verify: Any, path: str, findings: list[dict[str, str]]) -> Non
                 "E_AC_UNVERIFIABLE",
                 f"{path}/steps",
                 "steps 每一条都必须是非空字符串",
+            )
+    else:
+        _check_cases(verify, path, findings, criterion)
+
+
+#: case id 只允许 ``c1`` / ``c2`` 这种稳定形状（不许 ``c0``、``c01``、``x1``）。
+_CASE_ID = re.compile(r"c[1-9][0-9]*")
+#: case 对象的字段闭集：``id`` / ``cmd`` / ``expect_exit`` 三个必填且只有这三个；
+#: ``setup`` 只写在验收级（``verify.setup``），留在 case 里按 ``E_AC_UNVERIFIABLE`` 点名。
+_CASE_KEYS = frozenset({"id", "cmd", "expect_exit"})
+_NOT_PORTABLE = "命令必须以 {python} 开头，且不含绝对路径、盘符或 ~"
+
+
+def _check_cases(
+    verify: dict[str, Any],
+    path: str,
+    findings: list[dict[str, str]],
+    criterion: Any = None,
+) -> None:
+    """``cases`` 验收：每条 case 各自有 id / cmd / expect_exit，criterion 必须逐条点名。
+
+    - ``cases`` 必须是非空数组，每项是字段闭集为 ``{id, cmd, expect_exit}`` 的对象；
+      ``setup`` 只能写在验收级（``verify.setup``），写在 case 里被点名拒绝；
+    - ``id`` 形如 ``c1`` 且本 AC 内唯一；``cmd`` 与 ``setup[*]`` 都必须是
+      ``is_portable_command()`` 认可的机器无关命令；
+    - ``criterion`` 必须按整词逐个出现每个合法 case id，缺一个报一条
+      ``E_AC_CASE_UNBOUND``；整词边界让 ``c1`` 不会误匹配 ``c10``。
+    """
+    cases_path = f"{path}/cases"
+    cases = verify.get("cases")
+    if not isinstance(cases, list) or not cases:
+        add(findings, "E_AC_UNVERIFIABLE", cases_path, "cases 必须是至少 1 条的数组")
+        return
+
+    seen: set[str] = set()
+    valid_ids: list[str] = []
+    for index, item in enumerate(cases):
+        item_path = f"{cases_path}/{index}"
+        if not isinstance(item, dict):
+            add(findings, "E_AC_UNVERIFIABLE", item_path, "case 必须是对象")
+            continue
+        for key in item:
+            if key not in _CASE_KEYS:
+                add(
+                    findings,
+                    "E_AC_UNVERIFIABLE",
+                    f"{item_path}/{key}",
+                    f"cases 验收不接受字段 {key}",
+                )
+        for key in ("id", "cmd", "expect_exit"):
+            if key not in item:
+                add(findings, "E_AC_UNVERIFIABLE", f"{item_path}/{key}", f"case 缺 {key}")
+
+        if "id" in item:
+            case_id = item["id"]
+            if not isinstance(case_id, str) or not case_id.strip():
+                add(findings, "E_AC_UNVERIFIABLE", f"{item_path}/id", "id 必须是非空字符串")
+            elif not _CASE_ID.fullmatch(case_id):
+                add(
+                    findings,
+                    "E_AC_UNVERIFIABLE",
+                    f"{item_path}/id",
+                    "id 必须是 c1 / c2 形式",
+                )
+            elif case_id in seen:
+                add(
+                    findings,
+                    "E_AC_UNVERIFIABLE",
+                    f"{item_path}/id",
+                    f"case id 重复：{case_id}",
+                )
+            else:
+                seen.add(case_id)
+                valid_ids.append(case_id)
+
+        if "cmd" in item:
+            cmd = item["cmd"]
+            if not isinstance(cmd, str) or not cmd.strip():
+                add(findings, "E_AC_UNVERIFIABLE", f"{item_path}/cmd", "cmd 必须是非空字符串")
+            elif not is_portable_command(cmd):
+                add(findings, "E_CMD_NOT_PORTABLE", f"{item_path}/cmd", _NOT_PORTABLE)
+
+        if "expect_exit" in item and not is_int(item["expect_exit"]):
+            add(
+                findings,
+                "E_AC_UNVERIFIABLE",
+                f"{item_path}/expect_exit",
+                "expect_exit 必须是整数",
+            )
+
+        if "setup" in item:
+            add(
+                findings,
+                "E_AC_UNVERIFIABLE",
+                f"{item_path}/setup",
+                "setup 写在验收级（verify.setup），不写在 case 里",
+            )
+
+    setup = verify.get("setup")
+    if "setup" in verify:
+        # 显式 ``setup: null`` 不是“0 条命令”：0 条是 ``[]``。null 判不了类型，
+        # 按 fail-closed 拒绝（audit reviewer5 的 setup_null_observation）。
+        _check_case_setup(setup, f"{path}/setup", findings)
+
+    _check_case_binding(criterion, valid_ids, path, findings)
+
+
+def _check_case_setup(
+    setup: Any, path: str, findings: list[dict[str, str]]
+) -> None:
+    """``setup`` 是可选的 0 条以上可移植命令；不接受对象或别的嵌套结构。"""
+    if not isinstance(setup, list):
+        add(findings, "E_AC_UNVERIFIABLE", path, "setup 必须是数组")
+        return
+    for index, step in enumerate(setup):
+        step_path = f"{path}/{index}"
+        if not isinstance(step, str) or not step.strip():
+            add(
+                findings,
+                "E_AC_UNVERIFIABLE",
+                step_path,
+                "setup 每一条都必须是非空字符串",
+            )
+        elif not is_portable_command(step):
+            add(findings, "E_CMD_NOT_PORTABLE", step_path, _NOT_PORTABLE)
+
+
+def _check_case_binding(
+    criterion: Any,
+    case_ids: list[str],
+    path: str,
+    findings: list[dict[str, str]],
+) -> None:
+    """criterion 逐字点名每个 case id；整词匹配，``c1`` 不匹配 ``c10``。
+
+    ``criterion`` 不是字符串时留给 ``prd_schema`` 报类型/缺失，这里不重复报，
+    避免同一处错误在结构检查与语义检查各报一次。
+    """
+    if not isinstance(criterion, str):
+        return
+    criterion_path = (
+        f"{path[:-len('/verify')]}/criterion" if path.endswith("/verify") else path
+    )
+    for case_id in case_ids:
+        pattern = re.compile(
+            rf"(?<![A-Za-z0-9_]){re.escape(case_id)}(?![A-Za-z0-9_])"
+        )
+        if pattern.search(criterion) is None:
+            add(
+                findings,
+                "E_AC_CASE_UNBOUND",
+                criterion_path,
+                f"criterion 没有点名 case id {case_id}；每条 case 都必须在 criterion 里逐个出现",
             )
 
 
@@ -420,12 +608,14 @@ def check_consistency(block: dict[str, Any], findings: list[dict[str, str]]) -> 
             "正式校验必须带操作员确认",
         )
         return
-    if confirmation.get("by") != "operator":
+    if confirmation.get("by") not in ("agent", "operator"):
         add(
             findings,
             "E_FIELD_OUT_OF_RANGE",
             "/confirmation/by",
-            "PRD 只能由 operator 确认（图纸才可由 supervisor 代签）",
+            "PRD 只能由 operator 本人签（须带 authorization 授权来源），"
+            "或 agent 经显式授权代签（--by agent --authorized-by operator@…）；"
+            "supervisor 之类非本人身份不得签 PRD",
         )
     digest = confirmation.get("digest")
     if not isinstance(digest, str):

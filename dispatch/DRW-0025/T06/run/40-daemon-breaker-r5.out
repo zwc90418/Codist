@@ -1,0 +1,6 @@
+test_daemon_duty_breaker_pause_and_continue (tests.test_supervisor_budget.Breaker.test_daemon_duty_breaker_pause_and_continue) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.542s
+
+OK

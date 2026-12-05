@@ -1,0 +1,22 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 2, "P2": 0},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R11",
+      "path": "src/codist/plan_model.py",
+      "line": 124,
+      "detail": "Extend the rev8 upgrade fixture by appending a second pinned A/T01 resume, with no intervening skip. Both resumes are ignored by the fold: the one historical bare defer puts T01 in ambiguous_deferrals, and that entry is never consumed. One defer cannot explain two resumes. The historical record therefore disables the existing orphan-resume check indefinitely, including for other drawings that reuse T01.",
+      "fix": "Track unmatched historical deferrals by occurrence. Allow one unmatched pinned resume to consume one ambiguity without assigning the old event a drawing or clearing an owned skip. Add a regression proving the first resume leaves both folds empty and the second raises SkipStateError."
+    },
+    {
+      "severity": "P1",
+      "rule": "R3",
+      "path": "src/codist/deferred_resume.py",
+      "line": 34,
+      "detail": "With A active, defer A/T01 until A/T02 and accept A/T02. Append task.resumed with object {\"kind\":\"drawing\",\"id\":\"\"}, task_id T01, valid authorization, and no payload drawing_id. The empty explicit drawing ID becomes the same sentinel as a bare task. Admission substitutes A and appends the resume, so the fold clears A/T01 and both tiers remove its hint. An invalid drawing coordinate can thus retire an independently owned deferral. The same fallback lets a skip with resume_after pass W-07 against A's task list.",
+      "fix": "Reject an empty explicit drawing object ID in task_fact_drawing. Reserve active-owner fallback for a valid bare task identity. Cover both skip and resume with real-writer assertions for E_FIELD_OUT_OF_RANGE, unchanged ledger bytes, and an unchanged hint."
+    }
+  ],
+  "summary": "The three exact R6 reproductions are fixed, and the earlier review regressions remain covered. Receipt hashes for runs 61–67 match gates.log: the three real-writer probes were red before correction; both AC-191 cases, 11 focused tests, and 201 regression tests subsequently passed. The final architecture gate exited 0 with warnings. Historical SKIP_EVENT verification remains shape-only, and hints add no state write. The two findings are static reproductions outside those fixtures. No tests or workers were launched, and no files or Git state were written."}

@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_ledger_head
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.256s
+
+OK
+

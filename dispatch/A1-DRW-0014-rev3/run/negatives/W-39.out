@@ -1,0 +1,6 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py dispatch hold
+[cli] python -m codist.flow dispatch --once --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-dispatch-_c4e_0ed
+dispatch conflict: 派工被影响面 hold 挡住：E_IMPACT_HOLD /dispatch_request: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+[cli exit 2]
+initial_events=2 first_added=[]
+[exit 2]

@@ -1,0 +1,14 @@
+R2 轮评审 fail 留证；督导软预算改 60 分钟
+
+结论：DRW-0028/T01 修轮 2 以 fail 收尾（P1×1 N01、P2×2 N02/N03），证据与运行态已落盘提交；
+督导的 code 类软预算由 30 分钟调到 60 分钟，今日三次软唤醒全是 extend，30 分钟阈值无判别力。
+
+- reviews/D-9d1bb5ec…（T01 修轮 2 官方 @2，fail）、D-b4f3d11…（修轮 1）、D-8049272c…（T03）
+- dispatch/DRW-0028/T01/：report.md、codex-r1..r4、review-task-r1..r4、task.diff、code-bundle.json、
+  run/ 与 review-runs/ 证据、task_guidance.md（R3 裁定：N01–N03）
+- dispatch/M9/：SUPERVISOR-STATE.md（D-CH41 等台账）、STATUS-SUBCOMMAND/（T05 规格）、
+  probe_*.py、wake-*.json、supervisor-runtime-archive/20261126-*、doctor-after-budget.out
+- .codist/agents.json：supervisor.task_budget_s = {default:1800, code:3600}
+- docs/DISPATCH-TEMPLATE.md：文档债 C（红证据 6 列行格式）
+
+未提交：src/、tests/、docs/capability-baseline.json —— T01 未验收，代码随验收一起提交。

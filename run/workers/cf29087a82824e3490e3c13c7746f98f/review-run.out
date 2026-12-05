@@ -1,0 +1,9 @@
+﻿[
+  {
+    "code": "E_REVIEW_RECORD_STALE",
+    "message": "reviewed bytes changed: src/codist/supervisor_preview.py",
+    "path": "/input/materials",
+    "severity": "block"
+  }
+]
+E_REVIEW_RECORD_STALE: /input/materials: reviewed bytes changed: src/codist/supervisor_preview.py

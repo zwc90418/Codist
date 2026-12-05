@@ -1,0 +1,101 @@
+py : test_binding_views_agree_on_the_same_unconsumed_result 
+(tests.test_review_debt_retro.RetroDebtTest.test_binding_views_agree_on_the_same_unconsumed_result)
+所在位置 行:1 字符: 129
++ ... ew($false); py -m unittest tests.test_review_debt_retro.RetroDebtTest ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_binding_vi...onsumed_result):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+check / binding_of / binding_report / list --json �������ͬһ�����ۡ� ... ok
+test_correct_pin_plus_unregistered_pin_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_correct_pin_plus_unregistered_pin_is_refused) ... ok
+test_corrupt_ledger_hash_chain_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_corrupt_ledger_hash_chain_is_refused) ... ok
+test_empty_coverage_is_refused_when_scope_is_nonempty 
+(tests.test_review_debt_retro.RetroDebtTest.test_empty_coverage_is_refused_when_scope_is_nonempty) ... ok
+test_empty_debt_list_coverage_error_reaches_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_empty_debt_list_coverage_error_reaches_the_retro_chain) ... ok
+test_fail_conclusion_still_consumes_the_debt 
+(tests.test_review_debt_retro.RetroDebtTest.test_fail_conclusion_still_consumes_the_debt) ... ok
+test_identifiable_artifact_shape_error_reaches_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_identifiable_artifact_shape_error_reaches_the_retro_chain) ... ok
+test_legacy_at1_at_standard_path_falls_back_to_evidence 
+(tests.test_review_debt_retro.RetroDebtTest.test_legacy_at1_at_standard_path_falls_back_to_evidence) ... ok
+test_list_json_reports_binding_for_every_debt 
+(tests.test_review_debt_retro.RetroDebtTest.test_list_json_reports_binding_for_every_debt)
+``list --json`` ��ÿ��ծ�񶼴� binding��û�� @2 ��¼����ĿΪ null�� ... ok
+test_malformed_artifact_reference_reaches_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_malformed_artifact_reference_reaches_the_retro_chain) ... ok
+test_malformed_pin_is_not_silently_dropped 
+(tests.test_review_debt_retro.RetroDebtTest.test_malformed_pin_is_not_silently_dropped) ... ok
+test_missing_artifact_in_a_mixed_debt_list_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_missing_artifact_in_a_mixed_debt_list_blocks_closure) ... ok
+test_non_object_artifact_reference_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_non_object_artifact_reference_blocks_closure) ... ok
+test_nonempty_items_coverage_error_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_nonempty_items_coverage_error_blocks_closure) ... ok
+test_null_artifact_reference_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_null_artifact_reference_blocks_closure) ... ok
+test_pin_may_point_to_another_registered_upstream_version 
+(tests.test_review_debt_retro.RetroDebtTest.test_pin_may_point_to_another_registered_upstream_version)
+�������������ģ�pin ���Զ���ǰ��ע��汾����Ҫ�����ע��ʱ pin�� ... ok
+test_pin_must_point_to_a_registered_upstream_version 
+(tests.test_review_debt_retro.RetroDebtTest.test_pin_must_point_to_a_registered_upstream_version) ... ok
+test_pin_only_empty_scope_is_allowed (tests.test_review_debt_retro.RetroDebtTest.test_pin_only_empty_scope_is_allowed) 
+... ok
+test_placeholder_status_requires_a_valid_placeholder 
+(tests.test_review_debt_retro.RetroDebtTest.test_placeholder_status_requires_a_valid_placeholder) ... ok
+test_prd_retro_review_must_cover_the_prd_scope 
+(tests.test_review_debt_retro.RetroDebtTest.test_prd_retro_review_must_cover_the_prd_scope) ... ok
+test_prose_entry_requires_an_existing_evidence_path 
+(tests.test_review_debt_retro.RetroDebtTest.test_prose_entry_requires_an_existing_evidence_path) ... ok
+test_prose_entry_with_existing_evidence_path_is_allowed 
+(tests.test_review_debt_retro.RetroDebtTest.test_prose_entry_with_existing_evidence_path_is_allowed) ... ok
+test_reviewed_entry_with_only_a_placeholder_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_reviewed_entry_with_only_a_placeholder_is_refused) ... ok
+test_sha256_must_match_registered_snapshot_bytes 
+(tests.test_review_debt_retro.RetroDebtTest.test_sha256_must_match_registered_snapshot_bytes) ... ok
+test_shape_invalid_at2_record_is_not_consumed 
+(tests.test_review_debt_retro.RetroDebtTest.test_shape_invalid_at2_record_is_not_consumed) ... ok
+test_superseded_binding_consumes_when_draft_moved_on_and_hashes_agree 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_binding_consumes_when_draft_moved_on_and_hashes_agree)
+������ rev2 + ע���¼�/��Ŀ���ϣһ�� + coverage ���� �� superseded ���С� ... ok
+test_superseded_rejects_invalid_record_sha256 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_invalid_record_sha256) ... ok
+test_superseded_rejects_item_hash_that_disagrees_with_registration 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_item_hash_that_disagrees_with_registration)
+��Ŀ���ϣ��ע���¼����� �� �Ծܣ�fail-closed���������ɡ��ֽڲ��ɺˡ����� ... ok
+test_superseded_rejects_record_revision_mismatch 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_record_revision_mismatch)
+��¼ input.artifact.rev ����Ŀ rev ���� �� �ܣ���ʹ superseded ������������ ... ok
+test_superseded_rejects_zero_bytes_len 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_zero_bytes_len) ... ok
+test_superseded_still_requires_registration_snapshot_coverage 
+(tests.test_review_debt_retro.RetroDebtTest.test_superseded_still_requires_registration_snapshot_coverage)
+coverage ȱע����յ� scope �� �ܣ����� superseded ���ſ�� ... ok
+test_tampered_prd_snapshot_content_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_tampered_prd_snapshot_content_is_refused) ... ok
+test_tampered_previous_arch_snapshot_is_refused 
+(tests.test_review_debt_retro.RetroDebtTest.test_tampered_previous_arch_snapshot_is_refused) ... ok
+test_top_level_schema_error_blocks_closure 
+(tests.test_review_debt_retro.RetroDebtTest.test_top_level_schema_error_blocks_closure) ... ok
+test_unconsumed_when_working_draft_identity_does_not_match 
+(tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_identity_does_not_match) ... ok
+test_unconsumed_when_working_draft_is_missing 
+(tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_is_missing) ... ok
+test_unconsumed_when_working_draft_revision_is_lower 
+(tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_revision_is_lower) ... ok
+test_unknown_artifact_is_not_filtered_out_of_the_retro_chain 
+(tests.test_review_debt_retro.RetroDebtTest.test_unknown_artifact_is_not_filtered_out_of_the_retro_chain) ... ok
+test_verified_binding_accepts_the_current_working_draft_bytes 
+(tests.test_review_debt_retro.RetroDebtTest.test_verified_binding_accepts_the_current_working_draft_bytes)
+������δ�������ֽ�һ��ʱ��ԭ�� verified ·������ superseded Ӱ�졣 ... ok
+test_verified_binding_still_checks_bytes_when_draft_not_bumped 
+(tests.test_review_debt_retro.RetroDebtTest.test_verified_binding_still_checks_bytes_when_draft_not_bumped)
+������������Ŀ rev ʱ�� verified���ֽڲ����Ծܡ� ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 2.068s
+
+OK
+exit=0

@@ -1,0 +1,19 @@
+{
+  "conclusion": "pass",
+  "brief": "PRD rev37 pin 与登记一致；13 个 planned 模块覆盖 M8 条款，六组件归属与依赖方向成立。REQ-94 层与模块变更已审；REQ-169 的 L3/L4 只归 M9。ADR-019 可复议，棘轮留待 rev30，无须回退或重分层。",
+  "findings": [
+    {
+      "code": "ARCH-PROSE-DRIFT",
+      "path": "arch/ARCH-0001.md:555",
+      "severity": "P3",
+      "message": "§5 真值表仍写「M4 迁 jsonl」，未标明这是历史口径。rev36 的 REQ-14 确曾以 review.jsonl 为真值，但本版钉住的 rev37 明确废止它；按该表验收 M8，会把 AC-20 要求不存在的文件当成交付物。",
+      "fix": "在第 555 行旁注明旧迁移说明已被 PRD rev37 取代：五类评审均以 codist/review@2 单文件 JSON 为唯一真值，review.md 可删除重建，不验收 review.jsonl。"
+    }
+  ],
+  "coverage_req_refs": [
+    "REQ-94", "REQ-169",
+    "REQ-12", "REQ-13", "REQ-14", "REQ-16", "REQ-17",
+    "REQ-158", "REQ-159", "REQ-160", "REQ-161", "REQ-162", "REQ-163",
+    "REQ-164", "REQ-165", "REQ-166", "REQ-167", "REQ-168"
+  ]
+}

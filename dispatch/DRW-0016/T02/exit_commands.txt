@@ -1,0 +1,97 @@
+=== CMD1 ===
+$ py -3 -m unittest tests.test_audit_fixes.ReviewRecord tests.test_audit_fixes.SignIdentity -v
+test_c1_complete_record_accepted (tests.test_audit_fixes.ReviewRecord.test_c1_complete_record_accepted) ... ok
+test_c2_stub_record_rejected (tests.test_audit_fixes.ReviewRecord.test_c2_stub_record_rejected) ... ok
+test_c3_fail_conclusion_not_releasing (tests.test_audit_fixes.ReviewRecord.test_c3_fail_conclusion_not_releasing) ... ok
+test_c4_naive_timestamp_rejected (tests.test_audit_fixes.ReviewRecord.test_c4_naive_timestamp_rejected) ... ok
+test_c1_default_by_agent (tests.test_audit_fixes.SignIdentity.test_c1_default_by_agent) ... ok
+test_c2_no_impersonation (tests.test_audit_fixes.SignIdentity.test_c2_no_impersonation) ... ok
+test_c3_unauthorized_substitution_rejected (tests.test_audit_fixes.SignIdentity.test_c3_unauthorized_substitution_rejected) ... ok
+test_c4_delegated_with_grant (tests.test_audit_fixes.SignIdentity.test_c4_delegated_with_grant) ... ok
+test_c5_readonly_verifiable (tests.test_audit_fixes.SignIdentity.test_c5_readonly_verifiable) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.457s
+
+OK
+CMD1_EXIT=0
+
+=== CMD2 ===
+$ py -3 -m unittest tests.test_prd_checks tests.test_prd_consistency tests.test_prd_cases_contract
+....................................................................................................................
+----------------------------------------------------------------------
+Ran 116 tests in 0.177s
+
+OK
+CMD2_EXIT=0
+
+=== CMD3 ===
+$ py -3 -m codist.prd check prd/PRD-0001.md
+[
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/12/verify/cmd",
+    "message": "AC-13 的 `-m codist.supervisor` 解析不到 src/codist/supervisor.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/15/verify/cmd",
+    "message": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件，本图也没有声明它"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/17/verify/cmd",
+    "message": "AC-18 的 `-m codist.review` 解析不到 src/codist/review.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/20/verify/cmd",
+    "message": "AC-21 的 `-m codist.review` 解析不到 src/codist/review.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/22/verify/cmd",
+    "message": "AC-23 的 `-m codist.review` 解析不到 src/codist/review.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/23/verify/cmd",
+    "message": "AC-24 的 unittest 目标 tests.test_review_codes_have_fix 解析不到对应的测试模块或文件，本图也没有声明它"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/25/verify/cmd",
+    "message": "AC-26 的 `-m codist.findings` 解析不到 src/codist/findings.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/27/verify/cmd",
+    "message": "AC-28 的 `-m codist.review` 解析不到 src/codist/review.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/40/verify/cmd",
+    "message": "AC-41 的 `-m codist.rules` 解析不到 src/codist/rules.py，本图也没有声明该模块"
+  },
+  {
+    "code": "E_AC_UNREACHABLE",
+    "severity": "warn",
+    "path": "/acceptance/72/verify/cmd",
+    "message": "AC-73 的 unittest 目标 tests.test_review_closure 解析不到对应的测试模块或文件，本图也没有声明它"
+  }
+]
+CMD3_EXIT=0
+
+=== CMD4 ===
+$ py -3 -m codist.drawing check drawings/DRW-0016.md --stage list
+pass
+CMD4_EXIT=0

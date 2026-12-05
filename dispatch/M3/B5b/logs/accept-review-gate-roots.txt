@@ -1,0 +1,9 @@
+$ py -m unittest tests.test_review_gate_roots
+EXIT=0
+
+[stderr]
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.027s
+
+OK

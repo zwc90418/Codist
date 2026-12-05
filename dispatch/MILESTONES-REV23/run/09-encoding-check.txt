@@ -1,0 +1,13 @@
+# 中文证据的 U+FFFD 复核（控制台转码会造替换字符，这里逐个文件数）
+
+docs/MILESTONES.draft.md: U+FFFD=0 chars=11319
+reviews/MILESTONES.rev23.review.json: U+FFFD=0 chars=7945
+dispatch/MILESTONES-REV23/prompt.md: U+FFFD=0 chars=8338
+dispatch/MILESTONES-REV23/review-task-r1.md: U+FFFD=0 chars=4042
+dispatch/MILESTONES-REV23/review-task-r2.md: U+FFFD=0 chars=2753
+dispatch/MILESTONES-REV23/review-task-r3.md: U+FFFD=0 chars=2753
+dispatch/MILESTONES-REV23/codex-r1.md: U+FFFD=0 chars=5817
+dispatch/MILESTONES-REV23/codex-r2.md: U+FFFD=0 chars=4086
+dispatch/MILESTONES-REV23/codex-r3.md: U+FFFD=0 chars=3621
+dispatch/MILESTONES-REV23/run/05-arch-gate.txt: U+FFFD=0 chars=401
+dispatch/MILESTONES-REV23/work/summary.txt: U+FFFD=0 chars=1035

@@ -691,6 +691,26 @@
       "title": "影响",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-01-drawing-lifecycle#01": {
+      "target": "REQ-73",
+      "title": "L1 一张图的最后一步是收口并移交",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#02": {
+      "target": "REQ-74",
+      "title": "L2 已收口的图可以重开做 repair",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#03": {
+      "target": "REQ-75",
+      "title": "L3 证据要能判失败码",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#04": {
+      "reason": "索引与取舍：不做事件驱动的失效扫描（归 REQ-66）、不做重开历史视图（归 M6 汇报）；本节只是落点对照，不作为需求的来路",
+      "title": "取舍与索引",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-11-01-glossary#01": {
       "reason": "决定本身已落成 PRD rev12 的 glossary[]，并入术语表需求 REQ-41 的讨论",
       "target": "codist/2026-10-22-drawing-refine#03",
@@ -702,6 +722,1075 @@
       "target": "codist/2026-10-22-drawing-refine#03",
       "title": "决定：AC-57 代签与验收口径",
       "verdict": "merged"
+    },
+    "codist/2026-11-01-m2-executability#01": {
+      "target": "REQ-62",
+      "title": "P1 交付物与 AC 必须被认领任务真跑",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#02": {
+      "target": "REQ-63",
+      "title": "P2 公开码、开关、子命令反向追溯",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#03": {
+      "target": "REQ-64",
+      "title": "P3 不可达 AC 在出图与收口是硬门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#04": {
+      "target": "REQ-65",
+      "title": "P4 里程碑覆盖闭包由计算得出",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#05": {
+      "target": "REQ-66",
+      "title": "P5 PRD 升版的影响面",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#06": {
+      "target": "REQ-67",
+      "title": "P6 骨架生成器与注册门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#07": {
+      "target": "REQ-68",
+      "title": "P7 评估器：机器通过率与待评审清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#08": {
+      "target": "REQ-69",
+      "title": "P8 图纸自证一致性",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#09": {
+      "target": "REQ-70",
+      "title": "P9 锚点内容哈希",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#10": {
+      "target": "REQ-71",
+      "title": "P10 产物闭包：先产后用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#11": {
+      "target": "REQ-72",
+      "title": "P11 制品评审：机器校验之后再过一遍",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#12": {
+      "target": "REQ-35",
+      "title": "P12 范围变更账并入 REQ-35",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#13": {
+      "reason": "取舍记录：capabilities[]/prd@3、子句 id、术语闭环、步骤级产物、符号类产物本轮都不做，理由见本节；落点已在 P1–P12 与 REQ-72 里，本节不作为需求的来路",
+      "title": "不做与暂缓的取舍",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-01-m2-executability#14": {
+      "reason": "索引：锚点到 REQ/AC 的对照表，落点已写进各条需求的 source_refs，本节只是给读者查",
+      "title": "落点索引",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#01": {
+      "reason": "原始诉求与背景：说明为什么要现在做架构、为什么用两份样例评审；具体需求在 #03–#10",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#02": {
+      "reason": "评审证据与教训，不是需求；它约束 #03–#10 的写法（现状必须有代码/迁移证据），本身不单独成条",
+      "title": "评审事实：为什么架构必须\"代码接地\"",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#03": {
+      "target": "REQ-82",
+      "title": "架构阶段与产物（REQ-82）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#04": {
+      "target": "REQ-83",
+      "title": "现状证据与差距（REQ-83）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#05": {
+      "target": "REQ-84",
+      "title": "驱动、优先级与时钟（REQ-84）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#06": {
+      "target": "REQ-85",
+      "title": "分解、层与检查器契约（REQ-85）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#07": {
+      "target": "REQ-86",
+      "title": "真值与提交顺序（REQ-86）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#08": {
+      "target": "REQ-87",
+      "title": "并发与写者（REQ-87）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#09": {
+      "target": "REQ-88",
+      "title": "ADR、评审与演进（REQ-88）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#10": {
+      "target": "REQ-89",
+      "title": "非专家默认与 minimal（REQ-89）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#11": {
+      "reason": "明确不做的取舍：UML/图形化、自动生成架构、M2 重写模块、未校准预算当门禁、搬 DF 的 df_app、九任务压一图",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#01": {
+      "reason": "原始诉求与背景：说明这七类检查为什么被提出，具体需求在 #04–#09，不单独成为可验收需求",
+      "title": "原始诉求",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#02": {
+      "target": "codist/2026-11-02-prd-validation#04",
+      "title": "裁决总表",
+      "verdict": "merged"
+    },
+    "codist/2026-11-02-prd-validation#03": {
+      "reason": "计数与影响说明，不是需求；具体条款见 #04–#09，里程碑归属由 plan.milestones.json 承载",
+      "title": "计数与影响",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#04": {
+      "target": "REQ-76",
+      "title": "条款级覆盖（REQ-76）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#05": {
+      "target": "REQ-77",
+      "title": "结构重复与近似重复（REQ-77）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#06": {
+      "target": "REQ-78",
+      "title": "需求原子性（REQ-78）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#07": {
+      "target": "REQ-79",
+      "title": "架构承载（REQ-79）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#08": {
+      "target": "REQ-80",
+      "title": "中间能力（REQ-80）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#09": {
+      "target": "REQ-81",
+      "title": "独立抽取复核（REQ-81）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#10": {
+      "reason": "明确不做的取舍：不做向量/模型判重、不改 L0 口径、不重写既有 REQ、78–81 不进 M2、不做一次性全量豁免",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#01": {
+      "reason": "背景叙述：复盘四张图卡在双属主上限的实测事实，不是需求",
+      "title": "01 背景：M2 四张图卡在“双属主上限”",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#02": {
+      "target": "REQ-90",
+      "title": "02 operator 的决定：选 A，升需求 + 契约",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#03": {
+      "target": "REQ-90",
+      "title": "03 口径：有序数组、逐跳校验、只失败不放行",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#04": {
+      "reason": "本轮明确不做：不改 @1–@4 既有语义、不放宽无主符号、不动 M1/claims/其它 PRD 条目",
+      "title": "04 本轮不做与边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#05": {
+      "reason": "保留欠账的登记，不是本轮需求：DRW-0001 重签与 claims 条款级细判仍归后续维护轮",
+      "title": "05 任务之外的保留欠账",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#01": {
+      "reason": "背景与范围说明，不是需求；本轮只记讨论与判定",
+      "title": "背景与范围",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#02": {
+      "target": "REQ-91",
+      "title": "架构阶段与顺序",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#03": {
+      "target": "REQ-92",
+      "title": "技术选型与设计点齐全清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#04": {
+      "target": "REQ-93",
+      "title": "建 vs 买与开源复用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#05": {
+      "target": "REQ-94",
+      "title": "层集合与项目自确认",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#06": {
+      "target": "REQ-95",
+      "title": "架构签字与代签",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#07": {
+      "target": "REQ-96",
+      "title": "架构版本、回滚与内容快照",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#08": {
+      "target": "REQ-97",
+      "title": "影响面判定：成对记录、三级、证据、生效点",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#09": {
+      "target": "REQ-98",
+      "title": "影响面处置：阻塞点、四条通道、独立任务豁免",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#10": {
+      "target": "REQ-91",
+      "title": "里程碑架构门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#11": {
+      "target": "REQ-99",
+      "title": "里程碑规模提示与推导",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#12": {
+      "target": "REQ-100",
+      "title": "评审占位与历史评审债务",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#13": {
+      "target": "REQ-101",
+      "title": "记录、事件与 schema 版本化",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#14": {
+      "target": "REQ-101",
+      "title": "测试矩阵与码表",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#15": {
+      "reason": "本轮明确不做，逐条列在第 15 节",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#16": {
+      "reason": "里程碑归属与收口判据属计划变更，记录在 MILESTONES.draft/plan，不是产品需求",
+      "title": "与 M5 的边界与里程碑归属",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#01": {
+      "target": "REQ-102",
+      "title": "实验暴露的问题清单",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#02": {
+      "reason": "D1 的机器化（技术选型必须写复用判定）要改 AC-111 的判据，会命中 DRW-0014 的 scope，而该图没有复用判定的字段校验——重钉等于假绿。收紧随 M5 一起落：M5 加字段校验 → 改 AC-111 → 重钉 DRW-0014。清单见 docs/TODO.md「随 M5 一起落的六处 AC 收紧」。",
+      "title": "D1 复用优先是判断义务，不是硬门",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#03": {
+      "target": "REQ-102",
+      "title": "D2 评审严格性不变，但要让 agent 看见流程",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#04": {
+      "reason": "D3 的留痕（声明替换、过解析门、账本记录替换条数）要改 AC-81 的判据，会命中 DRW-0005 与 REQ-62 的 scope，而该图没有替换声明机制——重钉等于假绿。收紧随 M5 一起落：M5 加替换声明 → 改 AC-81 → 重钉 DRW-0005。清单见 docs/TODO.md 同一节。",
+      "title": "D3 AC 命令允许规范化等价，但必须留痕",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#05": {
+      "target": "REQ-17",
+      "title": "D4 评审机器顺延 M6，实验发现不进基线",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#06": {
+      "target": "REQ-107",
+      "title": "D5 PRD 侧影响候选：不能只有 ARCH 的 diff",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#07": {
+      "target": "REQ-106",
+      "title": "新 M5 的范围：从一个空目录走到第一张图纸",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#08": {
+      "reason": "明确不做：不提供绕门开关、不放松评审早于注册、不做依赖准入白名单、不把实验的 68 项发现当产品基线、不为升版新增评审债、不把 next 做成猜阶段的黑盒",
+      "title": "明确不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#09": {
+      "target": "REQ-103",
+      "title": "空目录开工：init 生成骨架",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#10": {
+      "target": "REQ-104",
+      "title": "统一入口：子命令与模块入口等价",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#11": {
+      "target": "REQ-105",
+      "title": "升版重签：prd confirm 重算摘要",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#01": {
+      "reason": "背景与病因归并：说明第二轮评审 8 项的归并结论，本身不是需求",
+      "title": "第二轮独立评审的事实",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#02": {
+      "target": "REQ-115",
+      "title": "AC 契约增加 cases：一条 AC 由若干条各自有期望的 case 组成",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#03": {
+      "target": "REQ-116",
+      "title": "收口与出图按 case 逐条执行，逐条留痕",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#04": {
+      "target": "REQ-114",
+      "title": "与 REQ-37 的冲突收口：下游认的是「它自己钉住的那一版」",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#05": {
+      "reason": "明确不做：评分、p0–p3 分级与 accepted 状态机留到 M6 重新设计",
+      "title": "本轮不做：评分、p0–p3 与 accepted 状态机",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#06": {
+      "reason": "明确不做：不引入 pytest 或其它第三方 runner，验收的可执行面只用标准库",
+      "title": "本轮不做：不引入 pytest 或其它第三方 runner",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#01": {
+      "reason": "背景与判定过程：说明三路审查与操作员的取舍，本身不是需求",
+      "title": "审查来源与判定",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#02": {
+      "target": "REQ-108",
+      "title": "评审记录必须可核",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03": {
+      "target": "REQ-109",
+      "title": "签名身份必须绑定",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#04": {
+      "target": "REQ-110",
+      "title": "豁免与占位必须入账",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05": {
+      "target": "REQ-111",
+      "title": "升版重签必须可用",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#06": {
+      "target": "REQ-112",
+      "title": "AC 可解析门不得因缺源码树关闭",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#07": {
+      "target": "REQ-113",
+      "title": "入口必须有生产者",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#08": {
+      "target": "REQ-114",
+      "title": "上游事实只认已注册版本",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#09": {
+      "reason": "明确取舍：评审细节能力留 M6 重新设计；批 2/批 3 条目本轮不做，理由见正文",
+      "title": "本轮不做",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#01": {
+      "reason": "来源与用法说明，不是需求",
+      "title": "来源与用法（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#02": {
+      "target": "REQ-115",
+      "title": "验收必须用 cases 表达成对判据",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#03": {
+      "target": "REQ-117",
+      "title": "图纸的每一步必须写清红绿意图",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#04": {
+      "target": "REQ-118",
+      "title": "组件必须标出它承载的需求",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#05": {
+      "target": "REQ-119",
+      "title": "图纸必须给出每条中间能力的生产索引",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#06": {
+      "reason": "review 侧语义（评审必须早于注册），按 2026-11-09 裁定移 M6，不在 M5B 升版",
+      "title": "评审必须早于它放行的那个版本注册",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#07": {
+      "target": "REQ-120",
+      "title": "步骤不能引用比它更晚才存在的文件",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#08": {
+      "target": "REQ-121",
+      "title": "图纸的技术选型不得超出架构已定的范围",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#09": {
+      "reason": "常量单一权威需要 ARCH 的 arch@4 常量登记表；rev29 不含它，归 M6",
+      "title": "同一常量只能有一个权威",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#10": {
+      "target": "REQ-120",
+      "title": "被引用的测试与夹具必须有生产者",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#11": {
+      "target": "REQ-122",
+      "title": "接线图必须能从入口走到端口",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#12": {
+      "target": "REQ-123",
+      "title": "任务的触发器必须如实写",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#01": {
+      "reason": "来源说明与边界，不是需求",
+      "title": "来源与不做的部分（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#02": {
+      "target": "REQ-124",
+      "title": "图纸技术选型的判据只认显式声明",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#03": {
+      "target": "REQ-125",
+      "title": "本图创建的测试文件不做方法级 AST",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#04": {
+      "target": "REQ-126",
+      "title": "`@7` 的生效点提升为强制注册",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#01": {
+      "reason": "来源说明与里程碑拆分，不是需求",
+      "title": "来源、拆分与不做的部分（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m6-review#02": {
+      "target": "REQ-127",
+      "title": "评审工具与类型闭集",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#03": {
+      "target": "REQ-128",
+      "title": "三轴：类型 × 模式 × 档位由机器判定",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#04": {
+      "target": "REQ-129",
+      "title": "输入包、哈希绑定与覆盖声明",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#05": {
+      "target": "REQ-130",
+      "title": "报告契约 `codist/review@2`",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#06": {
+      "target": "REQ-131",
+      "title": "findings 分级 P0–P3 与三道门",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#07": {
+      "target": "REQ-132",
+      "title": "PRD 评审：baseline 六问",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#08": {
+      "target": "REQ-133",
+      "title": "PRD 评审：delta、影响面与档位出口",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#09": {
+      "target": "REQ-134",
+      "title": "ARCH 评审：宏观与微观双线",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#10": {
+      "target": "REQ-135",
+      "title": "里程碑评审：反模式与图纸最小改动",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#11": {
+      "target": "REQ-136",
+      "title": "图纸评审：四问与逐 AC 可验证性",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#12": {
+      "target": "REQ-137",
+      "title": "argue 占位：写事件、给提示词、不裁决",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#13": {
+      "target": "REQ-19",
+      "title": "全局 reviewer 通道：1–5 组、探针、退避",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#14": {
+      "target": "REQ-138",
+      "title": "历史评审记录与债务归属",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#15": {
+      "target": "REQ-139",
+      "title": "争议裁决合同（M6 只落合同，M7 实现）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#01": {
+      "reason": "本轮取舍与影响面清单，不是需求",
+      "title": "来源与取舍（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#02": {
+      "reason": "操作员 2026-11-15 取消：人类不直接 CLI 发起，避免多角色权限分支",
+      "title": "不做：人类用户绕过督导直接用 CLI 发起 worker",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#03": {
+      "target": "REQ-140",
+      "title": "worker 类型闭集与制品映射",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#04": {
+      "target": "REQ-141",
+      "title": "三轴分离：类型、制品、阶段",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05": {
+      "target": "REQ-142",
+      "title": "每类的生命周期与提交合同",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#06": {
+      "target": "REQ-143",
+      "title": "提交门与评审处理条件",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07": {
+      "target": "REQ-144",
+      "title": "派工前置门：干跑与图纸激活",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#08": {
+      "target": "REQ-145",
+      "title": "agent 通道：多组优先级、探针与退避",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#09": {
+      "target": "REQ-146",
+      "title": "三层预算口径",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#10": {
+      "target": "REQ-147",
+      "title": "类型 md 注入与提示词优先级",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#11": {
+      "target": "REQ-148",
+      "title": "收据契约 codist/worker-receipt@1",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#12": {
+      "target": "REQ-149",
+      "title": "worker 的权限边界与自评审约束",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#13": {
+      "target": "REQ-152",
+      "title": "教学升级随每个里程碑收口（操作员 2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#14": {
+      "target": "REQ-150",
+      "title": "激活合同与派发前置（2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#15": {
+      "target": "REQ-151",
+      "title": "自评审边界（2026-11-15 补充）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#01": {
+      "target": "REQ-153",
+      "title": "冲击锥钉死输入与 impact@2",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#02": {
+      "target": "REQ-154",
+      "title": "上游切片等价与订阅集来源",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#03": {
+      "target": "REQ-155",
+      "title": "无自锁对齐流与 kind:align",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#04": {
+      "target": "REQ-156",
+      "title": "双锚债务到期与收口门禁",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#05": {
+      "target": "REQ-157",
+      "title": "旧图 amend 显式 legacy_schema 与在建模块 CLI 放行",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#01": {
+      "reason": "来源与里程碑双向置换说明（不是需求）：置换由 plan.milestones.json 承担，三条明确不做与暂缓项不产生新 REQ。",
+      "title": "来源、里程碑重排与明确不做的部分（不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#02": {
+      "target": "REQ-158",
+      "title": "架构评审护城河升级：面向薄弱基础用户的五条实质判据",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#03": {
+      "target": "REQ-12",
+      "title": "代码评审高效化：零 Token 机器预筛、单次三透镜必答与增量锁焦复审",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#04": {
+      "target": "REQ-14",
+      "title": "代码评审报告契约与结论门统一",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#05": {
+      "target": "REQ-142",
+      "title": "代码 Worker 轮内标准自审闭环与可配置上限",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#06": {
+      "target": "REQ-160",
+      "title": "Worker 标准工具化与阶段最小上下文切片",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#07": {
+      "target": "REQ-162",
+      "title": "低代价 Worker 进度监听与完工通知督导占位",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#08": {
+      "target": "REQ-164",
+      "title": "四层机器账本投影视图：极省上下文的按需读取面",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#09": {
+      "target": "REQ-166",
+      "title": "Worker 精巧教学引导：合法骨架预填、60 行作战卡与防误导安全阀",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#10": {
+      "target": "REQ-167",
+      "title": "全局统一 Agent 配置、串行探针退避与可扩展薄适配器（含 agy）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#11": {
+      "reason": "与 rev36 的冲突处置映射与编号草案（不是独立需求）：逐条语义已由 #03/#04/#05 的原地修订条款与 #02/#06/#07/#08/#09/#10 的新增条款承载；旧机制退役口径并入 REQ-167。",
+      "title": "与现行 PRD（rev36）冲突修订与防重复映射说明（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#12": {
+      "target": "REQ-159",
+      "title": "补充：code-bundle 受审清单（承载 `REQ-159`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#13": {
+      "target": "REQ-161",
+      "title": "补充：只守禁止写集（承载 `REQ-161`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#14": {
+      "target": "REQ-163",
+      "title": "补充：完工通知与督导回调（承载 `REQ-163`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#15": {
+      "target": "REQ-165",
+      "title": "补充：跳过任务的恢复提示（承载 `REQ-165`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#16": {
+      "target": "REQ-167",
+      "title": "补充：统一 Agent 配置入口（承载 `REQ-167`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#17": {
+      "target": "REQ-169",
+      "title": "补充：L3/L4 账本检索与收口清债（承载 `REQ-169`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#18": {
+      "target": "REQ-168",
+      "title": "补充：薄通道适配器与统一探针退避（承载 `REQ-168`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-23-m8-worker-review-channels#19": {
+      "target": "REQ-142",
+      "title": "补充：修复轮增量评审的前报口径（操作员 2026-11-27 裁定 A，承载 `REQ-142`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#01": {
+      "target": "REQ-170",
+      "title": "agy 生产通道适配器（`REQ-170`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#02": {
+      "target": "REQ-171",
+      "title": "图纸注册前隔离、干跑时序与 ADR 编号等价（`REQ-171`）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m8c-convergence#03": {
+      "reason": "四条明确不做的取舍：不为干跑扩事件/CLI/签名表、不引入允许写集、不放宽 teaching registered 门槛、不单设 M8C 里程碑（并入 M9 收口）。",
+      "title": "明确不做（`out_of_scope`，不是需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#01": {
+      "reason": "非独立需求：本节是来源与排期边界，内含 5 条『明确不做』（逐单唤醒督导复核提示词、把四层账本落成四份可写状态文件、软预算到点盲目强杀、旧督导失联时死等旧督导澄清、允许 Worker/Reviewer 调督导管理接口或督导亲自写码自审）。『M1–M8 条款一字不改』由 rev39 的实际差集承担，不单列 REQ。",
+      "title": "来源、排期边界与明确不做的部分（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#02": {
+      "target": "REQ-172",
+      "title": "机器督导常驻单实例守护、崩溃在途对账与双层运行日志",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#03": {
+      "target": "REQ-173",
+      "title": "有序图纸队列（1 激活 + 多 Pending）、抢占式修复压栈与全链委派推进",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#04": {
+      "target": "REQ-174",
+      "title": "终态信箱秒级分流、双栈唤醒机制与运行期假死自愈",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#05": {
+      "target": "REQ-175",
+      "title": "开工前整图提示词一次性预检微调与非常规派工督导直写",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#06": {
+      "target": "REQ-176",
+      "title": "持久化督导运行配置：单任务软预算督导介入与过夜总轮次熔断器",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#07": {
+      "target": "REQ-177",
+      "title": "手机一屏晨报与停机简报固定目录按日期归档",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#08": {
+      "target": "REQ-178",
+      "title": "Agent 督导最高代决权限、四条机器硬禁区与禁止亲自下场红线",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#09": {
+      "target": "REQ-179",
+      "title": "反复返工与评审不收敛的阶梯熔断、Repair 路由与择机记债",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#10": {
+      "target": "REQ-180",
+      "title": "会话交接班双模机制（温交接核查与冷接管对账）与仓外租约防伪",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#11": {
+      "target": "REQ-181",
+      "title": "用户临时单独任务支持与工作区读写排他协调",
+      "verdict": "prd"
+    },
+    "codist/2026-11-24-m9-supervisor#12": {
+      "reason": "映射说明：规定 rev39 怎么改 rev37 的条款（原地细化 REQ-08/11/169、完全不动 M1–M8、新增 M9 专属 REQ），本身不是需求；兑现由 rev39 机器块的 diff 与 REQ-172…REQ-181 的 source_refs 承担。",
+      "title": "与现行 PRD（rev37）映射关系与零冲击升版对齐说明（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-24-m9-supervisor#13": {
+      "reason": "决策记录（8 项拍板），非独立需求；各项承接处逐一指明：队列载体→REQ-173；PRD 代签口径→REQ-178（并与 REQ-72 同口径）；ARCH 硬拦窄口径→REQ-178；Push 仅 DSH→REQ-174；claims 不退役改机械迁移→OPS-LOG §36.1 与 scripts/claims_migrate.py（不进 PRD 条款）；零行为抽模块→ARCH rev33 已登记的 4 个 existing 模块（process_tree/worker_prompt/worker_budget/drawing_archive，见 OPS-LOG §34）；治理税→ARCH rev33 的 supervisor.handover 事件与后续施工轮的新错误码，其中 docs/capability-baseline.json 的重冻由 M9 施工首轮（新增 supervisor CLI 与错误码时按 test_code_capability_trace 重冻）承接；提交时机→OPS-LOG §36.4。",
+      "title": "本轮拍板补充：载体、授权口径与落地前置（2026-11-24 决策记录，非独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-m10-release#01": {
+      "reason": "非独立需求：本节是来源、排期边界与「明确不做」清单（重跑存量、§17 样例项目、无人值守关图等），本身不产生 REQ。",
+      "title": "01 来源、排期边界与明确不做的部分（不是独立需求）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-m10-release#02": {
+      "reason": "简易修订通道 fastlane@1：授权、一次影响面评审、批量事务注册、退役、插队",
+      "target": "REQ-183",
+      "title": "02 简易修订通道：人工授权、一次影响面评审、批量注册、允许插队",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#03": {
+      "reason": "棘轮增长额度：常设授权 50%、单次升至 100%、行限进配置、临时模块映射与拆分债",
+      "target": "REQ-184",
+      "title": "03 棘轮增长额度：一次授权、督导自行分配、二次升额须单次人工授权、封顶 100%",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#04": {
+      "reason": "证据缺失的性质评审与永久豁免：discipline_only/affects_project、不可豁免清单、三栏报告",
+      "target": "REQ-185",
+      "title": "04 证据缺失的性质评审与豁免：做完且达标的图纸必须有合法关闭渠道",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#05": {
+      "reason": "图纸终态三种依据：accepted_task / superseded_chain / historical_pre_ledger",
+      "target": "REQ-186",
+      "title": "05 图纸终态：三种关图依据（收口任务受理 / 替代链 / 前账本历史）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#06": {
+      "reason": "文档类评审走宿主桥：请求加 artifact、按 type 分流、注册门按 findings 判、存量按时序豁免",
+      "target": "REQ-187",
+      "title": "06 文档类评审统一走宿主评审桥，新注册不再接受占位",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#07": {
+      "reason": "门禁与评审冲突的裁决：扩展 finding.adjudicated（source/code/artifact），不新开事件",
+      "target": "REQ-188",
+      "title": "07 门禁与评审冲突时的操作员裁决",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#08": {
+      "reason": "督导按阶段自动派设计类 worker：走 adhoc 通道、PRD 需 operator 授权串、ARCH/图纸可代签",
+      "target": "REQ-189",
+      "title": "08 督导按阶段自动派设计类 worker",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#09": {
+      "reason": "已收口里程碑中未受理任务的显式重派：--dispatch-target 与 BLOCK_NO_ROUTE",
+      "target": "REQ-190",
+      "title": "09 已收口里程碑中未受理任务的显式重派路由",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#10": {
+      "reason": "教学一：统一错误封套（code/message/fix/cmd/doc/retryable）与 fix 质量门",
+      "target": "REQ-191",
+      "title": "10 教学一：所有拒绝都带可执行的补救（错误封套）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#11": {
+      "reason": "教学二：doctor --preflight 拦住环境坑，派工器自动设仓外 TEMP",
+      "target": "REQ-192",
+      "title": "11 教学二：一条预检命令挡住环境坑",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#12": {
+      "reason": "教学三：仪式改命令或拒绝（amend --apply、拒未来 at、rebind 三类、wait 有界、check 去注册副作用）",
+      "target": "REQ-193",
+      "title": "12 教学三：把靠人记的仪式改成命令或拒绝",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#13": {
+      "reason": "教学四：撞墙遥测闭环、按阶段提示包、教学门按 Top 码与 wall_hits 判",
+      "target": "REQ-194",
+      "title": "13 教学四：撞墙遥测闭环与按阶段提示包",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#14": {
+      "reason": "门禁一致性正解 A1–A4/A6：受理版钉 basis、收口按 policy_id 两栏、红绿配对单元、负例编写期阻断",
+      "target": "REQ-195",
+      "title": "14 门禁一致性正解（BACKLOG A1–A4、A6）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#15": {
+      "reason": "运行期缺陷清偿 D1–D12 与 G 表：摘要可复跑、用例隔离、假 close 去谎言、D6 只诊不修",
+      "target": "REQ-196",
+      "title": "15 运行期缺陷清偿（BACKLOG D1–D12 与 G 表）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#16": {
+      "reason": "到期债务清偿：真会翻红 vs 只是记账、Q5 单条顺延、禁批量改期",
+      "target": "REQ-197",
+      "title": "16 到期债务清偿（发布前不得有已知时间炸弹）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#17": {
+      "reason": "操作员 2026-11-29 决定移出 M10：外部样例项目全链无人值守是唯一不可控项（要另起项目、时长无上界），0.1.0 发布后作为 0.1.1 首图；0.1.0 的发布判据相应改为本仓自举 + 无已记档 P1 + 三绿。",
+      "title": "17 发布验收：外部样例项目全链无人值守跑通（`out_of_scope`，2026-11-29 移出 M10）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-m10-release#18": {
+      "reason": "发布卫生：M9 成果入 Git、LICENSE/CHANGELOG/README、清理临时物、PROGRESS 与 TODO 对账",
+      "target": "REQ-198",
+      "title": "18 发布卫生",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#19": {
+      "reason": "人话决策收件箱 codist inbox：背景/选项/后果/确认命令，简报附摘要",
+      "target": "REQ-199",
+      "title": "19 面向非专业用户的「人话」进度与决策收件箱",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#20": {
+      "reason": "需求访谈引导 skill：产出合规讨论记录并通过 sources check",
+      "target": "REQ-200",
+      "title": "20 需求访谈引导：把「说不清」变成可判定的讨论记录",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#21": {
+      "reason": "操作员决定记录（Q1–Q7 拍板 + 六项追加决定），不是需求；它约束的是 §02–§22 的写法，已落进各节正文。",
+      "title": "21 操作员决定（2026-11-29 已拍板，替代 v1 的「待拍板」）",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-m10-release#22": {
+      "reason": "统一授权命令 codist grant record/list/revoke：六类授权的共同前件",
+      "target": "REQ-201",
+      "title": "22 统一的授权命令（新增，六类授权的共同前件）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#23": {
+      "target": "REQ-187",
+      "title": "23. M10A 注册门切点归属（2026-11-29 操作员决定）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-m10-release#24": {
+      "target": "REQ-202",
+      "title": "24. 跨派发取前报另立需求（2026-11-29 操作员决定）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#01": {
+      "reason": "背景叙述：记录实测证据与调查结论，不是可执行需求",
+      "title": "01 背景与实测",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#02": {
+      "group": "G182",
+      "target": "REQ-182",
+      "title": "02 决策：执行位置移到宿主",
+      "verdict": "prd"
+    },
+    "codist/2026-11-29-review-execution-bridge#03": {
+      "reason": "边界叙述：明确不做的事与 M10 顺延，不构成新需求",
+      "title": "03 边界与顺延",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-29-review-execution-bridge#04": {
+      "reason": "取舍记录：操作员拒绝为 manual 验收新增「忽略 codist 规则的跳过态」，理由（全局放宽门禁、自证利益冲突、需自带 REQ/用例/图纸）已冻结，不再重议；不构成新需求",
+      "title": "04 拒绝的选项：新增「忽略 codist 规则的跳过态」",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-30-reopen-after-close#01": {
+      "target": "REQ-206",
+      "title": "01 操作员原话与需求（REQ-206 / AC-232）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-reopen-after-close#02": {
+      "target": "REQ-206",
+      "title": "02 验收缺陷的重开预算另立（2026-12-01 决定）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-reopen-after-close#03": {
+      "reason": "缺陷事实与修复任务落点的具体形状留给 REQ-206 施工图决定，PRD 不预造实现细节",
+      "title": "03 本轮不做的取舍",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-30-reopen-after-close#04": {
+      "reason": "独立预算的计数对象与扣账时点：按图纸计、上限 3 次、逐次记账，第 4 次拒绝；不再计入 REQ-39 的每图变更次数，两个旧上限一字不改；窄例外只覆盖验收缺陷重开。",
+      "target": "REQ-206",
+      "title": "04 独立预算的计数对象与扣账时点（2026-12-01T08:40 澄清）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#01": {
+      "reason": "背景与授权出处，非可执行需求；落地由同文 #02–#04 承接（REQ-203/204/205）",
+      "title": "01 操作员原话与调查授权",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-30-supervisor-dispatch#02": {
+      "target": "REQ-203",
+      "title": "02 受审清单必须由宿主确定性生成（REQ-203 / AC-229）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#03": {
+      "target": "REQ-204",
+      "title": "03 评审未通过后的暂停必须能恢复（REQ-204 / AC-230）",
+      "verdict": "prd"
+    },
+    "codist/2026-11-30-supervisor-dispatch#04": {
+      "target": "REQ-205",
+      "title": "04 常驻督导必须消费显式重派与预检入口（REQ-205 / AC-231）",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#01": {
+      "reason": "授权与起因：记录操作员 2026-12-01T08:15 对 A 方案的批准与该调查的三条事实，不承载单独 REQ。",
+      "title": "01 授权、起因与边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-01-m10b-doc-review#02": {
+      "reason": "文档评审必须真执行并按该类型 rubric 验答：正文与机器事实入只读执行请求、取结构化答卷、仅探针/空答卷不得放行、真实退出记入版本化收据。",
+      "target": "REQ-207",
+      "title": "02 文档评审必须真执行并按该类型 rubric 验答",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#03": {
+      "reason": "逐项覆盖由宿主本地判定、收据可重放：模型只答给定键、未知/重复/漏答/伪造位置均拒、delta 继承需前版独立收据、分片后主报告仍受 64 KB 上限。",
+      "target": "REQ-208",
+      "title": "03 逐项覆盖由宿主本地判定，收据可重放",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#04": {
+      "reason": "生产者失败 fail-closed、独立性由宿主证明并在消费端复核、探针不充当执行证据、新规则只对受信生效点之后的对象生效、旧探针路径退役。",
+      "target": "REQ-209",
+      "title": "04 执行失败、独立性与旧路径退役",
+      "verdict": "prd"
+    },
+    "codist/2026-12-01-m10b-doc-review#05": {
+      "reason": "明确不做的取舍：不改 code 三栏语义、不重开 M6/M8、不回填历史占位、不含评估器集成与授权种类变更。",
+      "title": "05 本轮不做的取舍",
+      "verdict": "out_of_scope"
     },
     "codist/DRAWING.draft#01": {
       "group": "G21",

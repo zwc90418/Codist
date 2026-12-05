@@ -1,0 +1,8 @@
+﻿[cmd] py -3 dispatch/M4/A2/tools/rebuild_after_delete.py
+deleted arch/REGISTRY.json
+rebuild ok True written True
+archs [('ARCH-0001', 3, True), ('ARCH-0001', 4, False)]
+rev4 snapshot {'path': 'arch/ARCH-0001.rev4.md', 'sha256': '6ed8ee07e1aedc2f60f28ac59c47eef95c94acc69b83b885899eda8474f3613f'}
+orphans []
+
+[exit] 0

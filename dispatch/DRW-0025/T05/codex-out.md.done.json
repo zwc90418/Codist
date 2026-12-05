@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T11:58:43+00:00",
+  "effort": "high",
+  "elapsed_s": 253,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T05/codex-out.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=679",
+  "out_bytes": 679,
+  "preflight": {
+    "reason": "T05 首步是新建 tests/test_supervisor_wake.py 的 red 探针，预检要求模块已存在与流程冲突",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T05/prompt.md",
+  "prompt_sha256": "87c311058613755c18287a835efa65a27186ea72e815eb714d17aa09a32d1e3b",
+  "report": "dispatch/DRW-0025/T05/codex-out.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

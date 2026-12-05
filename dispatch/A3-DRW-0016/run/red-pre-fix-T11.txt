@@ -1,0 +1,15 @@
+cmd: py -m unittest tests.review_rubric.arch_macro.probe
+exit: 1
+F
+======================================================================
+FAIL: test_c1 (tests.review_rubric.arch_macro.probe.Probe.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<path>", line 91, in test_c1
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待 coverage 缺 macro 被拒，review_rubric#arch_macro 尚未实现，AC-159/c1
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.020s
+System.Management.Automation.RemoteException
+FAILED (failures=1)

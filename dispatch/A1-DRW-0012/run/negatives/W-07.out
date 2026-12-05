@@ -1,0 +1,6 @@
+$ {python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-unknown-drawing/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-unknown-drawing
+exit=2
+E_DEPEND_UNKNOWN_DRAWING /tasks/1/depends_on/1: 依赖了未注册的图：DRW-9999（DRW-9999/T01）；先把那张图注册，或改用已注册的图
+  fix: 把 DRW-xxxx/Txx 改成已注册图纸里真实存在的任务，或改用本图的 Txx；跨图依赖不能指向本图，也不能指向未注册的图/任务
+E_DEPEND_SKIPPED /tasks/1/depends_on/1: DRW-9999/T01 的承接任务 DRW-9999/T01 不存在；改指必须落到真实任务
+  fix: 把 depends_on 改成 skipped 任务的接手任务（superseded_by），或删掉这条边；superseded 不会复活，deferred 未 resume 前不是已清账的依赖；skip/resume 事件本身 fold 不了（复活 superseded、缺授权字段）也报这个码

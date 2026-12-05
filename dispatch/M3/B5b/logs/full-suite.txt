@@ -1,0 +1,62 @@
+$ py -m unittest discover -s tests
+EXIT=0
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=1
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=1
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=2
+已写入 docs\PROGRESS.md
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmpj83vkola\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpum9vr9q8\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmp0yj2rd0d\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmp_xt1f210\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpdgbxn26_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp5dqxktab\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmp4eyy8k82\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmp_2pivjj0\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpbslgn_e6\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpiym7j922\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpv_lkpniu\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp777br7lg\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpdj1ay_cj\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+
+[stderr]
+.........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................usage: {python} -m codist.drawing [-h] {check,audit,close,reopen,amend} ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致；跑 --write 重新生成
+..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................reqdiscuss/ 下没有项目目录：nope
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+......................................................
+----------------------------------------------------------------------
+Ran 1797 tests in 232.455s
+
+OK

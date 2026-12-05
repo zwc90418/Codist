@@ -1,0 +1,6 @@
+codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only -C . -o dispatch\C10-M7\T06\run\content-review.md -
+exit: 1
+
+WARNING: failed to clean up stale arg0 temp dirs: Access is denied (os error 5)
+WARNING: proceeding, even though we could not create PATH aliases: Access is denied (os error 5) at path <Codex temporary directory>
+Error: failed to initialize in-process app-server client: Access is denied (os error 5)

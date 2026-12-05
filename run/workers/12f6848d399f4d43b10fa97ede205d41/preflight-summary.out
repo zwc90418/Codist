@@ -1,0 +1,1 @@
+preflight OK: 16 declared / 15 changed paths, 16 bindings, 5 gates; bundle=c2da5a89ce7435300ccd7f19c1c2742ea9ca8fd347b34b2edc37e0eba959d60d; diff=164102e900ca772df74831eafdab65d7fc68c28dbb8ac68760e8c06fa395bfcf; worker_run_id=12f6848d399f4d43b10fa97ede205d41 (source=run/workers/12f6848d399f4d43b10fa97ede205d41/11-preflight.out)

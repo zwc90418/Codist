@@ -1,0 +1,7 @@
+serialize complete.json in two fresh Python processes
+PYTHONHASHSEED=1 order=original exit=0 sha256=bb983a872c108b7fcabe2af7095ccac63e81780d8796d11de962046795cf3309
+PYTHONHASHSEED=2 order=reverse exit=0 sha256=bb983a872c108b7fcabe2af7095ccac63e81780d8796d11de962046795cf3309
+byte_equal=true bytes=1075
+missing_fields=["at", "by", "schema"] code=E_FIELD_MISSING
+src/codist/worker_receipt.py sha256=87e02babd2bb897657f7ac12b580dfd0f13c986d043efbbd835564cca17acd0d
+canonical_utf8={"artifact":{"hash":"2df82084f623bd87e27766e1bf37cc94b35396de23bf6d7a3686aa70baaa94e6","id":"fixture-arch","kind":"arch","rev":1},"at":"2026-11-20T01:25:01.250+00:00","budget":{"duration_s":1.25,"ended_at":"2026-11-20T01:25:01.250+00:00","started_at":"2026-11-20T01:25:00.000Z"},"by":"fixture-worker","config":{"config_digest":"c4936af12f16a0aba8c1dad878ba55eea5cc65510c3f610e078ce68004f941ba","group_id":"offline-primary","prompt_sha256":"f13e1ab362793270a81e32ac6db86919622e322ca34079a019b5190add7e6140","worker_md_sha256":"1f04e655cccc6da4b7d476848163714d698dae6b77ce52e70cedcf7cab734b6e"},"gates":[{"cmd":"python -m unittest tests.test_worker_contract.Receipt","exit_code":0,"output_sha256":"1e2f00608a512e8f9d59046cf58f7e2f6b262e10d02127daf2065a280f41948b"}],"propose":[{"kind":"continue","reason":"离线夹具"}],"review":{"conclusion":"pass-with-notes","counts":{"P0":0,"P1":0,"P2":1,"P3":0},"handoff":["F-001"],"report_sha256":"ff5b5ab849bc822eb6bc7de95244bac7f89fb3b33d782eebf30cb5c159f9a9e3"},"schema":"codist/worker-receipt@1","stage":"arch","worker_type":"arch"}

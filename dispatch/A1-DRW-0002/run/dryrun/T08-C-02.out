@@ -1,0 +1,9 @@
+CMD: {python} -m codist.sources baseline --write
+EXIT: 0
+
+STDOUT:
+docs/anchors.baseline.json：368 个锚点，已写入
+
+
+STDERR:
+

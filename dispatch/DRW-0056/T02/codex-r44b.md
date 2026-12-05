@@ -1,0 +1,3 @@
+**R44 卡在自评审。** C-1 至 C-5 全绿，三组测试分别通过 38、66、93 项，七个文件均符合行数预算。新证据已写入 `run/r44/11`–`16`，旧证据 `02`–`10` 原样保留。[门禁证据](F:/codist/run/r44) · [阻塞回执](F:/codist/dispatch/DRW-0056/T02/blocked-r44b.md)
+
+Astra 两次尝试均在 300 秒超时，脚本退出码为 2，评审文件为空。P0/P1/P2 计数仍缺，因此未写 `STATUS: done`。进程内复核还确认，部分旧负例先触发了新绑定门，未到达原定判据，详情已记入回执。本轮未改施工代码或测试，未提交。[首次评审日志](F:/codist/dispatch/DRW-0056/T02/astra-r44.attempt1.log) · [第二次评审日志](F:/codist/dispatch/DRW-0056/T02/astra-r44.attempt2.log)

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 66,
+    "hash": "719079b834fe03566f4121e73aef1ca4b760ce1804502d895a69daa460cdfaac"
+  },
+  "reason": "REQ-100：ARCH rev66 把 gate_adjudication 转正 existing（AC-214 消费接线完成），待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev66 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev66.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-02T05:12:19+08:00"
+}

@@ -1,0 +1,59 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10A"
+    ],
+    "modules": [
+      "waiver_manifest"
+    ]
+  },
+  "at": "2026-12-01T23:24:10+08:00",
+  "capability_ref": "operator@2026-12-01T13:39+08:00:ac223-contract-forward",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "50495480804ccdf2b04ac4ac1b390571377fd4d14daa92a59c5d606c25141945",
+        "revision": 61
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "e189b4273c0753fb8cdd07af90c77770c29e5696707f74c41744d7eaa9a5587d",
+        "revision": 62
+      },
+      "modules": {
+        "added": [
+          "waiver_manifest"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "c413e159c7718735305d911d6d676c110dcb0f93b9afd02e89243d50356c04d6",
+    "summary": "ARCH rev62：按 T11 复审结论预登记 planned 模块 waiver_manifest（domain，豁免输入清单的存在/缺失与工作区分离），并把已落盘的 waiver_receipt_model 转正为 existing；层、层间边、ADR、技术选型与既有模块归属未动",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 62,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "新模块是 planned、尚未落盘也无已注册图纸引用；转正只改已落盘文件的状态；受影响集合里没有既有组件，按 minor 处理，收口时由 M10A 自身重钉覆盖",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

@@ -1,0 +1,9 @@
+﻿local tz: �й���׼ʱ�� offset: 8:00:00
+fromisoformat(naive).astimezone(): 2026-11-18 20:00:00+08:00
+local-date interpretation: 2026-11-18
+UTC interpretation: 2026-11-19
+check  naive: exit=0 first='M1 �оݣ�L0 2 REQ / 4 AC��L1 3 ����֤�� / 4 AC ֤��' events=0->0
+confirm naive: exit=0 first='M1 �оݣ�L0 2 REQ / 4 AC��L1 3 ����֤�� / 4 AC ֤��' events=0->1
+check  aware+08: exit=0 first='M1 �оݣ�L0 2 REQ / 4 AC��L1 3 ����֤�� / 4 AC ֤��' events=0->0
+confirm aware+08: exit=0 first='M1 �оݣ�L0 2 REQ / 4 AC��L1 3 ����֤�� / 4 AC ֤��' events=0->1
+done

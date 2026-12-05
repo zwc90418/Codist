@@ -1,0 +1,8 @@
+test_resign_keeps_identity_and_authorization_checks (tests.test_t12fix_resign_gate.ResignRegistrationGateTest.test_resign_keeps_identity_and_authorization_checks)
+跳过的是注册门；operator 无授权、越权身份仍照旧拒且不写盘。 ... ok
+test_resign_passes_without_review_record_and_plain_register_still_refused (tests.test_t12fix_resign_gate.ResignRegistrationGateTest.test_resign_passes_without_review_record_and_plain_register_still_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.060s
+
+OK

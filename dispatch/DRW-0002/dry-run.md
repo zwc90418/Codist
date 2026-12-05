@@ -1,4 +1,4 @@
-# DRW-0002 干跑记录（rev14）
+﻿# DRW-0002 干跑记录（rev14）
 
 > 对象：`drawings/DRW-0002.md` **rev14**（签署前候选稿），最终 `drawing_hash = 953991a67afbe233a59d71fc13601a82f07255663434110d73bc982c7fba8c12`，3974 行，钉 PRD rev11。
 > 干跑方：独立只读 worker `be5c81d0-0668-4b28-ac47-fa2376ea501f`（无出图上下文；全程只读）。首轮读 rev10 候选、报 13 条；督导处置后逐轮复核到 rev14，本记录保留**报告原文 + 13 条处置 + 八轮复核原文 + 评审 delta 确认原文**。
@@ -263,7 +263,7 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 
 - 轮 8 与 delta 确认都指出：rev13 的 T08 D-03 被 anchors 夹具描述覆盖（p1），rev14 已恢复「AC 命令可达」、anchors 内容移到 D-04/D-05、三份 `tests/fixtures/anchors/*` 进 `created`；T05 X-07 不再写死版本。
 - 版本字面统一为 rev14（`rev1…rev14`、`rev14 先注册`）；grep `rev1…rev13` / `rev13 先注册` 均为 0。
-- 自检脚本（`F:\codist-dryrun\check_consistency.py`，不进库）：75 C / 56 X / 33 OWNERS / 22 DEC / 10 符号；编号、计数、命令名三样无残留。
+- 自检脚本（`<仓库根>-dryrun\check_consistency.py`，不进库）：75 C / 56 X / 33 OWNERS / 22 DEC / 10 符号；编号、计数、命令名三样无残留。
 
 ## 六、签署对象
 
@@ -272,7 +272,7 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 
 ## 七、rev15 干跑（对象：rev15 候选稿）
 
-> 干跑方：独立只读评审（codex，无出图上下文，`F:\codist-dryrun\rev15-dryrun-codex.log`）。
+> 干跑方：独立只读评审（codex，无出图上下文，`<仓库根>-dryrun\rev15-dryrun-codex.log`）。
 > 对象：`drawings/DRW-0002.md` **rev15** 候选稿（`revision: 15`），最终 `drawing_hash = 3e0cc28cdeb65ac312fd7c3eb487e94c150538a5a664f225d61a7847b744e336`，PRD 仍 rev11。
 > 时序：本记录写盘 → 签署（`confirmation.at`）→ 注册。
 
@@ -312,3 +312,295 @@ T03 记录数 22（机器 decisions=22）；D-01（:1562）有“无移交 + 两
 - `--stage list` 只剩「干跑记录不是这一稿」（预期，本记录写入后消失）。
 - 未改 PRD、未新增任务、未改任何实现代码。
 
+
+## rev16 干跑：ledger_core 移交（2026-11-01）
+
+范围只有一件事：把 `ledger_core` 的写权从本图 T09 移交给 `DRW-0003/T01`，并把本图钉到 PRD rev13。干跑由督导按 `drawing check --stage list` 的机器结果自查（不新增 worker 派工），下面四条是真实报出来的缺口。
+
+### 缺口
+
+25. 每条任务的 `traces.prd` 仍钉 rev11，与新 revision 的 rev13 不一致（`E_PRD_HASH_MISMATCH` ×10）。
+26. T11 的 `authority_of` 用 `ownership#HANDOVER`，但没有任何 wiring 指向它（`E_ORPHAN_AUTHORITY`）。
+27. T02 让出 `ownership` 后，两条以 `ownership#owner_of` 为 `to` 的 wiring 变成悬挂（`E_WIRING_DANGLING`）。
+28. 集成任务 T10 没有直接依赖 T11（`E_INTEGRATION_NOT_LAST`）。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 25 | 已改：rev16 里 11 条任务的 `traces.prd` 统一重钉 rev13；这是机械重钉，不改 req_refs/ac_refs（REQ-37） |
+| 26 | 已改：T11 的 `authority_of` 改用 `ownership#owner_of`，复用既有 wiring，不新增孤立符号 |
+| 27 | 已改：T11 复用 `ownership#owner_of` 后，两条 wiring 的 `to` 仍解析到已声明模块符号，不再悬挂 |
+| 28 | 已改：T10 的 `depends_on` 追加 T11，集成任务在最后 |
+
+复核：`rev16` 的块哈希 `b8b0a4b65fa6fb7a86442276a083442da9e80c9e64397321d70d2d628d0b81d5`；`drawing check --stage list` 已经 pass，下面跑 full。
+
+
+## rev17 干跑：移交变数据 + 夹具自足化（rev17）
+
+范围两件事：把写权移交从源码常量改成注册产物里的 `handover[]`，并把 `milestone-not-ready.md` 夹具改成自足 root。干跑按 `drawing check --stage list` 的真实报错逐条走，下面五条是这一稿报出来的缺口。
+
+### 缺口
+
+29. `handover` 是新增的顶层键，`drawing_schema` 的白名单不认它（`E_FIELD_UNKNOWN`）；而白名单本身归 T01 的 `drawing_schema` 模块。
+30. 承接图 `DRW-0003` 还没注册，条目本身不能提前生效，否则 T11 自己就改不了 `ownership`（自锁换个位置而已）。
+31. 同一模块要写两条（先自持、后交出）：一条说“这模块现在归 0002”，一条说“注册后归 0003”，先写的会被误当成最终态。
+32. T11 的 `touches` 含 persistence，却没写 `idempotency` 声明（`E_ARCH_DECL_MISSING`）。
+33. T12 只换夹具、不动实现，`kind: fix` 会被要求至少一条 `authority_of`（`E_AUTHORITY_EMPTY`），硬凑一条就会和 T07 抢模块。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 29 | 已改：`drawing_schema` 顶层白名单加 `handover`（数组），语义校验放 `ownership.handover_issues`，schema 里不重复一份规则；写权随 T01 的模块声明临时移到 T11，rev17 的 DEC-01 记明理由 |
+| 30 | 已改：生效条件写成“承接图在已注册集合里（或就是本次注册的候选图）”；未注册时条目只是记录，属主派生不变 |
+| 31 | 已改：同一模块多条按后写覆盖先写，`ownership` 文档串与 rev17 正文都写明这条顺序 |
+| 32 | 已改：T11 补 `idempotency{key,unique,transaction}`：只读派生，重复算出同一属主，不写任何文件 |
+| 33 | 已改：T12 改成 `kind: baseline`（换夹具不改实现），`must_not` 写明“不得改实现”，不再硬凑 authority |
+
+复核：`rev17` 的 `handover` 共 13 条（6 条自持 + 7 条交出），`drawing check --stage list` 通过后跑 full。
+
+
+## rev18 干跑：T12 缩到最小稳定机制（rev18）
+
+范围只有一件事：把 T12 从“自足 root”改成“夹具 milestone 改指 M6”。这一版是评审逼出来的：
+rev17 的 T12 救不了 M1 的 C-05，还会随 PRD 升版漂。
+
+### 缺口
+
+34. T12 说“自足 root”，但 M1 的 C-05 命令指的还是旧夹具路径，换路径等于让已受理的断言失效。
+35. 自足 root 要自带 PRD、plan 与账本：PRD 每版都会涨，复制一份就是制造第二个会漂的真相。
+
+### 处置
+
+| # | 处置 |
+|---|---|
+| 34 | 已改：不动路径，只把夹具的 `milestone` 从 M2 改指 M6（前置 M5，M1–M4 期间永远未收口）；C-05 一个字不改 |
+| 35 | 已改：自足 root 顺延为 G-10，理由与替代方案写进 `dispatch/DRW-0002/T12/receipt.md` |
+
+复核：`rev18` 的块哈希 `299a9bd7…`；`drawing check --stage list` 通过后跑 full。
+
+
+## DRW-0002 rev19（handover-only）
+
+rev19 只加 handover[]（prd → DRW-0004/T04）并释放 docs/DRAWING-CODES.md 的属主给 DRW-0008；无新增编号缺口。
+
+
+## DRW-0002 rev20（handover-only）
+
+rev20 只删 docs/DRAWING-CODES.md 的 owners 条目，把该路径转交 DRW-0008/T03；无新增编号缺口。
+
+
+## DRW-0002 rev21（handover-only）
+
+只加 handover[]；无新增编号缺口。
+
+
+## DRW-0002 rev22 缺口（升 codist/drawing@5，第 10 轮）
+
+范围：把本图从 `codist/drawing@2` rev21 升到 `@5` rev22，体检 126 → 0。落盘快照是
+`dispatch/M2/audit/DRW-0002.r10-before.json`（126 条）；本轮开工时实测 104 条——其中 22 条
+`E_STEP_CMD_UNRESOLVED` 已被判定实现修复（`path_prefix` 为单文件时解析成点号模块名）消化，
+下面记的是仍需改图纸的八类（A–H）。
+
+36. **A 版本与追溯**：`schema` 仍是 `codist/drawing@2`、`revision` 21；顶层 `prd` 与 12 条任务的 `traces.prd` 仍钉 PRD rev16、`prerequisite` 仍写 `prd_registered(PRD-0001,11)`。新 revision 必须钉最新已注册 PRD（否则 `E_PRD_HASH_MISMATCH` 逐条报）。
+37. **B 认领了不属于本图的职责**：T11 认领 REQ-73 / AC-92（收口任务、冻结、重开、移交生效这些**生命周期强制**），但这两条已在 M2 的 `DRW-0004` rev3 由 T01/T03/T05 认领；本图 T11 的真实职责是 handover 数据模型与属主派生规则①的**数据来源**（REQ-61 / AC-78）。
+38. **C handover 指错需求**：`{"module":"prd_checks","to_drawing":"DRW-0005","to_task":"T03"}` 的 `capability_ref` 结尾是 `#REQ-62`，应为 `#REQ-70`。
+39. **D 交付物不回指需求**：81 条 `E_DELIVERABLE_NO_REQ`——12 个任务的 47 个交付物全都没有 `req_refs`（47 条），加上 34 条 `traces.req_refs` 没有交付物回指（34 条），合计 81 条。
+40. **E 认领的 AC 没人执行**：5 条 `E_AC_NOT_EXECUTED`——AC-32 / AC-65 / AC-08 / AC-38 / AC-92 的 `verify.cmd` 不在认领任务的任何 step 里。
+41. **F 入口调用链穿外部属主**：7 条 `E_ENTRY_CROSS_AUTHORITY`——EP-01 的链依次穿 T11 / T04 / T03 / T05 / T07，EP-07 的链穿 T11；`@2` 的 `resolution_by` 只能写单个字符串，表达不了有序多跳。
+42. **G e2e 与 wiring 走不通**：3 条 `E_E2E_MISMATCH`（EP-02 / EP-03 / EP-07 的 `e2e.cmd` 与 `invoke` 不是同一签名）+ 3 条 `E_WIRING_UNWALKED`（W-09 / W-14 / W-11 的入口由本图任务创建，创建者及其下游却没人执行它的 invoke）。
+43. **H 步骤命令解析不到**：5 条 `E_STEP_CMD_UNRESOLVED`——`codist.plan --write` / `--check`（T01 两步、T10 两步）与 `codist.milestones check`（T05 一步）；`plan` / `milestones` 的模块已随 DRW-0001 移交给 DRW-0004，在本图声明模块会触发 `E_MODULE_UNREACHABLE` 与属主账。
+
+## DRW-0002 rev22 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 36 | A 版本与追溯 | `schema` 改 `codist/drawing@5`、`revision` 改 22；顶层 `prd` 与 12 条任务的 `traces.prd` 重钉 `PRD-0001` rev17（hash `fbf19548…`，与 `prd/PRD-0001.md`、`prd/REGISTRY.json`、账本事件、产物四方实测一致）；2 条 `prerequisite` 同步成 `prd_registered(PRD-0001,17)`（原值是 11，也是已注册版本，改成 17 是为了与钉版一致） |
+| 37 | B 缩范围 | 只删 `scope.req_refs` 的 `REQ-73` 与 `scope.ac_refs` 的 `AC-92`；T11 的 `traces` 改成 `["REQ-61"]` / `["AC-78"]`，三个交付物各补 `req_refs:["REQ-61"]`。AC-78 的 `verify.cmd`（`{python} -m unittest tests.test_ownership`）已由 T11 C-02 原样执行，不新增步骤。授权与落点见 `reviews/DRW-0002.rev22.md` |
+| 38 | C handover | 只把该条 `capability_ref` 结尾的 `#REQ-62` 改成 `#REQ-70`，其余文字未动 |
+| 39 | D 交付物回指 | 47 个交付物按实际承载各补 `req_refs`（T01: D-01→21–27、D-02→22/45、D-03→22/23、D-04→25/26、D-05→27/45/61；T04→42/49/61；T05→20/37/46；T07→43/44；T08→28/41/52/53/60；T09→01/02；T10→02/05/37/61；T12→43/44；T02/T03/T06/T11 各取本任务 traces 的 REQ-61/61/05/61）。12 个任务的每条 `traces.req_refs` 都有交付物回指，未用 `infrastructure` 豁免 |
+| 40 | E AC 执行 | T01 追加 C-12（AC-32 的 `verify.cmd` 原样）、T04 追加 C-05（AC-65）、T06 追加 C-07（AC-08）、T08 追加 C-07（AC-38），四步都进各自 `done_when.evidence`，四条命令都已实测 exit 0；AC-92 已随第 37 条移出 scope，不再需要执行 |
+| 41 | F 有序解析链 | EP-01 加 `resolution_by:["T11","T04","T03","T05","T07"]`、EP-07 加 `["T11"]`；两串都由 `entry_authority.analyze` + `ordered_owners` 实测（首次触达、去重、去掉 `created_by` T01 / T02），本图复算一致 |
+| 42 | G e2e 与 walk | EP-02 的 `e2e.cmd` 收敛成 `{python} -m codist.prd_revision scan`（与 `invoke` 同签名），T05 C-02 与 T10 C-04 同步去掉 `--root .`（默认 root 就是仓库根，行为不变）；EP-03 的 `invoke` 与 `e2e.cmd` 都收敛成 `{python} -m codist.doctor --json`；EP-07 的 `invoke` 与 `e2e.cmd` 都改成 T10 C-09 那条具体命令。wiring 的 `from` / `to` 与全部负例未动 |
+| 43 | H 步骤命令 | 新增三个不带 wiring 的入口：EP-09（`created_by` T01，`{python} -m codist.plan --write`）、EP-10（T01，`{python} -m codist.plan --check`）、EP-11（T05，`{python} -m codist.milestones check`），`kind:cli`、`auth:none`、`limits.timeout_s:300`、`invoke` 与 `e2e.cmd` 同字符串。步骤命令的语义与 `expect_exit` 未改，也不在本图新增 `plan` / `milestones` 模块 |
+
+补记（第 42、43 条的连带改动，同一台门禁逼出来的）：入口的 `e2e` 一旦收敛成具体命令，
+`E_INTEGRATION_NOT_LAST` 要求集成任务 T10 的步骤**原样**跑每一条入口的 e2e，所以 T10 追加
+C-18（`{python} -m codist.doctor --json`，EP-03 的 e2e）与 C-19（`{python} -m codist.milestones check`，
+EP-11 的 e2e），C-04 与 T05 C-02 一样收敛成 `scan`。T10 的 `traces`、`depends_on` 与
+`done_when.fail` 未动，原有 C-01…C-17 的 `run.id` 与语义也未动。
+
+复核：`rev22` 的体检是 `schema=codist/drawing@5`、`revision=22`；`drawing audit` 0 条、
+`drawing check --stage list` 为空；钉 PRD-0001 rev17；未删别的 AC/REQ、未改负例与任务依赖。
+
+
+## DRW-0002 rev23 缺口（codex round10 P1-1：引用更早/同里程碑的已注册入口）
+
+44. EP-10 的 `invoke` 与 `DRW-0001` rev25 EP-04 逐字同签名（`{python} -m codist.plan --check`），却记成 `created_by:"T01"` 且没有 wiring：这不是本图创建的入口，新码 `E_ENTRY_RELABELED` 报一条。
+45. EP-09 的 `invoke`（`{python} -m codist.plan --write`）是既有 `codist.plan` CLI 的另一种调用形态，`plan` 模块已在 M2 移交给 `DRW-0004`；本图没有 plan 的承载符号，`created_by` 同样把既有命令记成本图创建。
+46. EP-09/EP-10 的消费关系没有 handover 边（本图 handover 里没有指向 `DRW-0001` 的条目），`@4` 的 `E_ENTRY_REF_NO_DEPENDENCY` 会拒；按 operator 2026-11-04T19:18 的 A 授权，`@5` 允许引用更早/同里程碑入口并记录 `ref.reason`。
+47. 引用形式没有本图的承载符号（EP-09/EP-10 都没有 wiring），`@4` 的 `resolution_by` 要求“非空且覆盖 wiring.to 属主”无从满足：纯消费入口需要一条只靠 `ref.reason` 成立的形式。
+48. T01 C-01 与 T10 C-01 的 `{python} -m codist.plan --write` 在 EP-09 改成引用 EP-04（`--check`）之后不再能解析到任何入口；这两步的写盘语义没有任何 AC 依赖它（AC-42/AC-65 都是 `--check`）。
+49. EP-11（`{python} -m codist.milestones check`）与已注册的 `DRW-0001` rev25 EP-09（`milestones confirm docs/MILESTONES.draft.md`）**不是同一命令**，`audit` 搜遍 84 个已登记 revision 也找不到逐字同签名的孪生入口；但它被 AC-30/AC-62 原样要求（`verify.cmd` 就是这条），且 T10 C-19 是 EP-11 的 e2e。
+
+## DRW-0002 rev23 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 44 | EP-10 同签名换属主 | 已改：EP-10 改成 `ref{drawing_id:"DRW-0001",revision:25,entrypoint:"EP-04",reason:"…"}`，删掉 `created_by`/`invoke`，创建者从原图读（T04）；`e2e.cmd` 收敛成 `{python} -m codist.plan --check`（与引用链最终 invoke 同签名），步骤 T01 C-02/T04 C-05/T10 C-02 原样解析 |
+| 45 | EP-09 同 CLI 换属主 | 已改：EP-09 同样改成 `ref{DRW-0001,25,EP-04}` 并写 `ref.reason`；原 `--write` 步骤（T01 C-01、T10 C-01）换成 `{python} -m unittest tests.test_plan`——`tests.test_plan` 的 `CommandTest` 覆盖 `--write` 生成、`--check` 过期与缺失三条，写盘能力仍有可执行收据 |
+| 46 | 跨里程碑引用没有 handover 边 | 已改：`ref.reason` 写清“只消费既有 plan 入口、本图没有承载符号”，`@5` 口径允许同/更早里程碑的无依赖边引用；`DRW-0001` 与 `DRW-0002` 的机器块都没有新增 handover（不动 0001 红线） |
+| 47 | 纯消费入口没有 resolution_by | 已改：`@5` 的引用形式在“本图没有该入口的 wiring”时不再要求 `resolution_by`，改为要求非空 `ref.reason`；有 wiring 的引用入口仍按原口径判（`DRW-0005` rev5 三条不受影响） |
+| 48 | 写盘步骤解析不到 | 已改：T01 C-01 与 T10 C-01 的 `run.cmd` 换成 `{python} -m unittest tests.test_plan`，`run.id`、`expect_exit`、`done_when.evidence`、任务依赖与 wiring 的 from/to 全部未动 |
+| 49 | EP-11 没有可引用的孪生入口 | 保留 EP-11（`created_by:"T05"`、`invoke`/`e2e` 仍为 `{python} -m codist.milestones check`）。理由与唯一出路写在 `dispatch/M2/round-2026-11-04d-blocked.md`：改成 `ref{DRW-0001,25,EP-09}` 会把 EP-11 的最终 invoke 变成 `milestones confirm docs/MILESTONES.draft.md`（写账本事件），T10 的集成自检要原样执行它，同时 AC-30/AC-62 的 `check` 步骤立刻变成 `E_STEP_CMD_UNRESOLVED` + `E_AC_NOT_EXECUTED`。本轮新码按“逐字同签名”判，不含这条 |
+
+复核：rev23 的块哈希 `7da7d75e…`（`drawing_hash` 全文见 `confirmation`）；只改 EP-09/EP-10 与两条步骤命令，未改 scope、wiring、负例、任务依赖、交付物与 traces。
+
+
+## DRW-0002 rev24 缺口（第 12 轮：EP-11 改成引用 DRW-0004 的入口，关 P1-1 最后一条）
+
+范围：`DRW-0002` rev24，`drawing_hash` 前 8 位 `641481f1`。授权是 operator 2026-11-04T20:35
+（“派吧，彻底收口M2”）的 A 方案第 2 条：EP-11 改成 `ref{DRW-0004,4,EP-05}` + 非空
+`ref.reason`，删掉 `created_by`/`invoke`。下面四条是先跑 `audit`/`--stage list` 实测出来的。
+
+50. `DRW-0004` rev4 的 EP-05 一注册，本图 EP-11 立刻被新码抓成“给既有入口换属主”：`audit` 实测 **1 条** `E_ENTRY_RELABELED`（入口 EP-11 的 invoke 与 `DRW-0004` rev4/EP-05 逐字同签名，本图没有 `milestones` 模块、这条入口也没有本图 wiring）。
+51. 改 `ref` 之后，`T05/C-08` 的步骤命令与 `AC-30`/`AC-62` 的 `verify.cmd`（都是 `{python} -m codist.milestones check`）必须仍能解析、仍算“被执行”；`_covers` 是逐参数相等，不放宽。
+52. 被引用的 `DRW-0004` 是 **M2**，本图 `milestone` 是 **M1**：`@5` 的 `ref.reason` 放宽只覆盖“更早或同里程碑”，直接照字面写会撞 `E_ENTRY_REF_NO_DEPENDENCY`（`_milestone_order_problem`），除非本图与目标之间**已有依赖边**。
+53. `T10/C-19` 是集成自检，必须**原样**执行 EP-11 的 `e2e`；改 `ref` 时如果顺手把 `e2e` 换成别的签名，会连带 `E_INTEGRATION_NOT_LAST` 与 `E_E2E_MISMATCH`。
+
+## DRW-0002 rev24 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 50 | EP-11 被新码判成换属主 | 已改：EP-11 换成 `ref{drawing_id:"DRW-0004",revision:4,entrypoint:"EP-05",reason:"…"}`，删掉 `created_by`/`invoke`；创建者从原图读（`DRW-0004` T04）。`audit` 由 **1 → 0**（复跑实测）。 |
+| 51 | 步骤/AC 命令要仍解析 | 引用链最终 `invoke` 与 EP-11 的 `e2e`、`T05/C-08`、`T10/C-19`、`AC-30`/`AC-62` 的 `verify.cmd` **逐字相同**（`{python} -m codist.milestones check`），`_covers` 与 `E_STEP_CMD_UNRESOLVED` 都按最终 invoke 认；没有改任何一条 AC 的 `verify.cmd`，也没有放宽 `_covers`。 |
+| 52 | 目标里程碑比本图晚 | 不靠“放宽”绕：本图 `handover[]` 本来就有 `{module:"prd", to_drawing:"DRW-0004", to_task:"T04"}`（rev19 起），`check_references` 因此走**有依赖边**分支，不触发 `_milestone_order_problem`；`ref.reason` 仍如实写清“只读消费、本图没有承载符号”。实测 `--stage full` 0。 |
+| 53 | 集成自检要原样跑 e2e | `e2e` 一字未改（`{python} -m codist.milestones check`，exit 0，**只读**，不写 `milestone.closed`）；`T10/C-19` 的 `run.cmd`/`expect_exit`/`n` 全未动。实测 full `[]`。 |
+
+复核：rev24 的块哈希 `641481f1…`；只改 EP-11 一项，未改 scope、wiring、负例、任务依赖、交付物、其它入口与 traces。
+
+## DRW-0002 rev25 缺口（A6b：`@6` + ref rev28）
+
+> 对象：`dispatch/M3/A6b/DRW-0002.rev25.candidate.md`，`revision=25`、`schema=codist/drawing@6`、钉 `ARCH-0001` rev3（`42e3bd4f…`，账本 seq152）。
+> 基线：`drawings/DRW-0002.md` rev24（`@5`，`drawing_hash=641481f1…`）。
+
+54. `@6` 首次注册要求 `architecture.arch{arch_id,revision,hash}`；本图仍是 `@5`。
+55. EP-09/EP-10 的 `ref{DRW-0001,25,EP-04}` 落后于 DRW-0001 的下一版（rev28）；EP-11 的 `ref{DRW-0004,4,EP-05}` 也落后于已注册的 rev5。
+56. T11 的 `declarations.created[0].reason` 仍写“REQ-73 的收据”；REQ-73 是图生命周期的需求，不是本测试数据的当前来源。
+
+## DRW-0002 rev25 处置
+
+| # | 缺口 | 处置 |
+|---|---|---|
+| 54 | 缺 ARCH pin | `schema` 升 `codist/drawing@6`，`architecture.arch` 钉 `ARCH-0001` rev3（`42e3bd4f…`）；模块/层集合不变，全部在 ARCH rev3 内。 |
+| 55 | 入口引用落后 | EP-09/EP-10 升 `ref{DRW-0001,28,EP-04}`；EP-11 升 `ref{DRW-0004,5,EP-05}`（rev4/rev5 都已注册，EP-05 逐字相同，取最新已注册版本）。`entrypoint` 与 e2e 不变。 |
+| 56 | T11 历史文字 | `created[0].reason` 改为“REQ-61/AC-78 的数据来源：读机器块的 handover[] 判生效条件，不对应任何代码模块”；变量结构不变。 |
+
+## 干跑结论（rev25）
+
+- 最终候选按 `ref.revision=28` 交付；DRW-0001 rev28 注册前，`check --stage list` 会报 `E_ENTRY_REF_UNKNOWN_REVISION`（EP-09/EP-10）及由此派生的 `E_STEP_CMD_UNRESOLVED`，属预期。
+- 用 `ref.revision=25` 的临时副本（`%TEMP%\a6b\DRW-0002.rev25.ref25.md`）验证其余改动：`check --stage list` → `pass`，exit 0。
+- scope / tasks / steps / wiring / 交付物一条未删；`confirmation` 留空。注册顺序：先 0001 rev28，再本图。
+
+## rev26 干跑
+
+对象：`drawings/DRW-0002.md` **rev26**（`codist/drawing@7`，钉 PRD rev33 / ARCH rev19）。
+干跑方：本轮施工 worker。逐任务、逐步骤真跑；整仓 full check 与写入类命令（`drawing check` 全量、`sources baseline --write`）在 `%TEMP%` 副本执行，其余在真仓库只读执行。
+结果表在下一节；逐命令完整输出落 `dispatch/A1-DRW-0002/run/dryrun/`。
+### 逐步骤结果（86/86，副本 `%TEMP%\codist-drw002-dry5`）
+
+全部 86 步在 `%TEMP%\codist-drw002-dry5` 副本执行；每步前先 `py -m codist.plan --write` 刷新 `docs/PROGRESS.md`（副本生成物，不回流真仓库）。副本里先跑一次 `drawing check --stage full`（占位记录）→ `pass`，随后逐步骤重复校验。
+
+失败与处置：T01 C-09 / T10 C-17 首次跑出 `test_cli_exit.test_clean_copy_commands_succeed` 失败（`copy_root` 只复制 prd/drawings/docs/ledger/arch，@7 的 `E_CREATED_COVERAGE` 需要 `tests/` 与 `src/`）；已把两目录加进副本并复跑，`Ran 3030 tests ... OK`，两条都记 exit 0。其余外部状态：DRW-0001 rev30 与 DRW-0014 rev1 争 `ledger`（`E_OWNER_DUPLICATE`）由 `test_cli_exit` 的当前态断言容忍；`reviews/DRW-0001.rev29/rev30` 与 `reviews/DRW-0003.rev17` 仍有盘符，EP-04 `portability` 退 2 由 `test_contract_e2e` 的 `expected_exits` 与外部文件/码集合断言记录。
+
+| 任务 | 步骤 | 命令 | 期望 | 实测 | 摘要 |
+|---|---|---|---:|---:|---|
+| T01 | C-01 | {python} -m unittest tests.test_plan | 0 | 0 | 已写入 docs\PROGRESS.md / 已写入 docs\PROGRESS.md / docs\PROGRESS.md 与派生结果一致 |
+| T01 | C-02 | {python} -m codist.plan --check | 0 | 0 | docs\PROGRESS.md 与派生结果一致 |
+| T01 | C-03 | {python} -m unittest tests.test_declaration_model | 0 | 0 | ........ / ---------------------------------------------------------------------- / Ran 8 tests in 0.265s |
+| T01 | C-04 | {python} -m unittest tests.test_declaration_at2 | 0 | 0 | ..... / ---------------------------------------------------------------------- / Ran 5 tests in 2.174s |
+| T01 | C-05 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T01 | C-06 | {python} -m codist.drawing check drawings/DRW-0001.md | 0 | 0 | W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明 /   fix: 给 depends_on  |
+| T01 | C-07 | {python} -m unittest tests.test_drawing_codes_have_fix | 0 | 0 | ............ / ---------------------------------------------------------------------- / Ran 12 tests in 1.343s |
+| T01 | C-08 | {python} -m unittest tests.test_drawing_contract | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 3.263s |
+| T01 | C-09 | {python} -m unittest discover -s tests -t . | 0 | 0 | OK (rerun after cli_exit fixture update) |
+| T01 | C-10 | {python} -m unittest tests.test_check_registry | 0 | 0 | ........ / ---------------------------------------------------------------------- / Ran 8 tests in 2.090s |
+| T01 | C-11 | {python} -m unittest tests.test_registration_idempotent | 0 | 0 | .. / ---------------------------------------------------------------------- / Ran 2 tests in 0.402s |
+| T01 | C-12 | {python} -m codist.drawing check --stage list drawings/DRW-0001.md | 0 | 0 | W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明 /   fix: 给 depends_on  |
+| T02 | C-01 | {python} -m unittest tests.test_ownership | 0 | 0 | ...................................... / ---------------------------------------------------------------------- / Ran 38 tests in 0.216s |
+| T02 | C-02 | {python} -m unittest tests.test_scope_drift_owners | 0 | 0 | .............. / ---------------------------------------------------------------------- / Ran 14 tests in 2.940s |
+| T02 | C-03 | {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 | 0 | 0 |  |
+| T02 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_other_task_path_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.249s |
+| T02 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_illegal_writes_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.223s |
+| T02 | C-06 | {python} -m unittest tests.test_scope_drift | 0 | 0 | .............................. / ---------------------------------------------------------------------- / Ran 30 tests in 2.748s |
+| T02 | C-07 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T02 | C-08 | {python} -m unittest tests.test_owner_handover | 0 | 0 | ......... / ---------------------------------------------------------------------- / Ran 9 tests in 1.957s |
+| T03 | C-01 | {python} -m unittest tests.test_decision_record | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 2.512s |
+| T03 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T03 | C-03 | {python} -m codist.drawing check --stage list drawings/DRW-0002.md | 0 | 0 | pass |
+| T03 | C-04 | {python} -m unittest tests.test_declaration_model tests.test_decision_record | 0 | 0 | ............................... / ---------------------------------------------------------------------- / Ran 31 tests in 2.952s |
+| T04 | C-01 | {python} -m unittest tests.test_contract_checklist | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 5.133s |
+| T04 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T04 | C-03 | {python} -m unittest tests.test_drawing_contract | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 3.615s |
+| T04 | C-04 | {python} -m unittest tests.test_contract_checklist tests.test_drawing_contract | 0 | 0 | ................................................................................ / --------------------------------------------------------- |
+| T04 | C-05 | {python} -m codist.plan --check | 0 | 0 | docs\PROGRESS.md 与派生结果一致 |
+| T05 | C-01 | {python} -m unittest tests.test_prd_revision | 0 | 0 | .................................................... / ---------------------------------------------------------------------- / Ran 52 tests |
+| T05 | C-02 | {python} -m codist.prd_revision scan | 0 | 0 | pass / historical: 2 张已收口图不追溯（REQ-37 / A5 D4） /   DRW-0011 rev1 钉 PRD-0001 rev17（最新 rev33） milestone=M3 closure=milestone.closed changed=AC- |
+| T05 | C-03 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_stale_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.198s |
+| T05 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_early_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.186s |
+| T05 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_unknown_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.213s |
+| T05 | C-06 | {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap | 0 | 0 | pass |
+| T05 | C-07 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T05 | C-08 | {python} -m codist.milestones check | 0 | 0 |  |
+| T06 | C-01 | {python} -m unittest tests.test_doctor | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 0.434s |
+| T06 | C-02 | {python} -m unittest tests.test_portability | 0 | 0 | ............................... / ---------------------------------------------------------------------- / Ran 31 tests in 3.295s |
+| T06 | C-03 | {python} -m unittest tests.test_doctor | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 0.110s |
+| T06 | C-04 | {python} -m codist.portability check --all | 0 | 0 | 清理 0 处，冻结 74 处 |
+| T06 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_portability_leaky_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.158s |
+| T06 | C-06 | {python} -m unittest tests.test_portability tests.test_doctor | 0 | 0 | ...................................................... / ---------------------------------------------------------------------- / Ran 54 tes |
+| T06 | C-07 | {python} -m codist.doctor --json | 0 | 0 | {"interpreter": "ok", "package": "ok", "repository": "ok", "credentials": "set", "host": "ok", "missing": [], "skipped": []} |
+| T07 | C-01 | {python} -m unittest tests.test_drawing_relations | 0 | 0 | ................................. / ---------------------------------------------------------------------- / Ran 33 tests in 0.215s |
+| T07 | C-02 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T07 | C-03 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_step_uses_later_entrypoint_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.507s |
+| T07 | C-04 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_baseline_without_mustnot_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.392s |
+| T07 | C-05 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.207s |
+| T07 | C-06 | {python} -m unittest tests.test_drawing_contract | 0 | 0 | ........................................ / ---------------------------------------------------------------------- / Ran 40 tests in 3.456s |
+| T08 | C-01 | {python} -m unittest tests.test_anchor_baseline | 0 | 0 | ............................. / ---------------------------------------------------------------------- / Ran 29 tests in 0.373s |
+| T08 | C-02 | {python} -m codist.sources baseline --write | 0 | 0 | docs/anchors.baseline.json：368 个锚点，已写入 |
+| T08 | C-03 | {python} -m codist.sources check --prd prd/PRD-0001.md | 0 | 0 | codist：全部章节都有判定 |
+| T08 | C-04 | {python} -m unittest tests.test_prd_checks | 0 | 0 | ................................................................................... / ------------------------------------------------------ |
+| T08 | C-05 | {python} -m unittest tests.test_sources | 0 | 0 | C:\Users\cui\AppData\Local\Temp\tmpoqkexyfv\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定 / demo：全部章节都有判定 / C:\Users\cui\AppData\Local\Tem |
+| T08 | C-06 | {python} -m codist.prd check prd/PRD-0001.md | 0 | 0 | [ /   { /     "code": "E_PRD_CONTRACT_DEBT", |
+| T08 | C-07 | {python} -m codist.sources check | 0 | 0 | codist：全部章节都有判定 |
+| T09 | C-01 | {python} -m unittest tests.test_ledger_schema | 0 | 0 | ............ / ---------------------------------------------------------------------- / Ran 12 tests in 0.048s |
+| T09 | C-02 | {python} -m codist.ledger verify --schema | 0 | 0 | 封套 11 字段 / 39 类 / 264 事件 |
+| T09 | C-03 | {python} -m codist.ledger verify --payload-limit | 0 | 0 | 封套 11 字段 / 39 类 / 264 事件；payload 上限 4096 字节 |
+| T09 | C-04 | {python} -m unittest tests.test_ledger_head | 0 | 0 | ... / ---------------------------------------------------------------------- / Ran 3 tests in 0.256s |
+| T09 | C-05 | {python} -m codist.ledger verify --full | 0 | 0 |  |
+| T10 | C-01 | {python} -m unittest tests.test_plan | 0 | 0 | 已写入 docs\PROGRESS.md / 已写入 docs\PROGRESS.md / docs\PROGRESS.md 与派生结果一致 |
+| T10 | C-02 | {python} -m codist.plan --check | 0 | 0 | docs\PROGRESS.md 与派生结果一致 |
+| T10 | C-03 | {python} -m codist.drawing check drawings/DRW-0002.md | 0 | 0 | pass |
+| T10 | C-04 | {python} -m codist.prd_revision scan | 0 | 0 | pass / historical: 2 张已收口图不追溯（REQ-37 / A5 D4） /   DRW-0011 rev1 钉 PRD-0001 rev17（最新 rev33） milestone=M3 closure=milestone.closed changed=AC- |
+| T10 | C-05 | {python} -m unittest tests.test_doctor | 0 | 0 | ....................... / ---------------------------------------------------------------------- / Ran 23 tests in 0.110s |
+| T10 | C-06 | {python} -m codist.portability check --all | 0 | 0 | 清理 0 处，冻结 74 处 |
+| T10 | C-07 | {python} -m codist.sources check --prd prd/PRD-0001.md | 0 | 0 | codist：全部章节都有判定 |
+| T10 | C-08 | {python} -m codist.ledger verify --schema | 0 | 0 | 封套 11 字段 / 39 类 / 264 事件 |
+| T10 | C-09 | {python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01 | 0 | 0 |  |
+| T10 | C-10 | {python} -m codist.prd check prd/PRD-0001.md | 0 | 0 | [ /   { /     "code": "E_PRD_CONTRACT_DEBT", |
+| T10 | C-11 | {python} -m codist.drawing check --require-checks drawings/DRW-0002.md | 0 | 0 | pass |
+| T10 | C-12 | {python} -m unittest tests.test_contract_e2e | 0 | 0 | .............. / ---------------------------------------------------------------------- / Ran 14 tests in 49.915s |
+| T10 | C-13 | {python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist | 0 | 0 | .................................................................................................................. / ----------------------- |
+| T10 | C-14 | {python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability | 0 | 0 | ...........................................................................................................................................  |
+| T10 | C-15 | {python} -m unittest tests.test_ledger_schema tests.test_ledger_head tests.test_prd_checks tests.test_sources tests.test_anchor_baseline | 0 | 0 | C:\Users\cui\AppData\Local\Temp\tmpspke1bjg\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定 / demo：全部章节都有判定 / C:\Users\cui\AppData\Local\Tem |
+| T10 | C-16 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_install_clean_env_has_no_skips | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 22.597s |
+| T10 | C-17 | {python} -m unittest discover -s tests -t . | 0 | 0 | OK (rerun after cli_exit fixture update) |
+| T10 | C-18 | {python} -m codist.doctor --json | 0 | 0 | {"interpreter": "ok", "package": "ok", "repository": "ok", "credentials": "set", "host": "ok", "missing": [], "skipped": []} |
+| T10 | C-19 | {python} -m codist.milestones check | 0 | 0 |  |
+| T11 | C-01 | {python} -m unittest tests.test_owner_handover_data | 0 | 0 | ........ / ---------------------------------------------------------------------- / Ran 8 tests in 1.320s |
+| T11 | C-02 | {python} -m unittest tests.test_ownership tests.test_owner_handover tests.test_scope_drift_owners tests.test_drawing_schema | 0 | 0 | ................................................................. / ---------------------------------------------------------------------- / |
+| T11 | C-03 | {python} -m codist.drawing check drawings/DRW-0002.md --require-checks | 0 | 0 | pass |
+| T12 | C-01 | {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded | 0 | 0 | . / ---------------------------------------------------------------------- / Ran 1 test in 0.310s |
+| T12 | C-02 | {python} -m unittest tests.test_drawing_relations | 0 | 0 | ................................. / ---------------------------------------------------------------------- / Ran 33 tests in 0.276s |
+
+结尾：本稿 **rev26** `drawing_hash = 89c02af6a951a370c2d8b2e083148669d12188ead46cd1f5146956cbedfec4fa`（前 8 位 `89c02af6`）；逐命令完整输出在 `dispatch/A1-DRW-0002/run/dryrun/*.out`。

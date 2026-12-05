@@ -1,0 +1,146 @@
+test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) ... 
+  test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.drawing', 'check', 'drawings/DRW-0001.md')) ... FAIL
+test_clean_copy_prd_check_reports_contract_debt (tests.test_cli_exit.CliExitTest.test_clean_copy_prd_check_reports_contract_debt)
+干净副本上 ``prd check`` exit 0：契约债是逐条可枚举的 warn，不是豁免。 ... ok
+test_confirm_on_current_draft_refuses_until_arch_is_pinned (tests.test_cli_exit.CliExitTest.test_confirm_on_current_draft_refuses_until_arch_is_pinned)
+M4.2 起 ``milestones confirm`` 必须有 ``@2`` 草案 + 已注册 ARCH（REQ-91）。 ... ok
+test_confirm_refusal_does_not_create_missing_plan (tests.test_cli_exit.CliExitTest.test_confirm_refusal_does_not_create_missing_plan) ... ok
+test_confirm_refusal_preserves_existing_plan_bytes (tests.test_cli_exit.CliExitTest.test_confirm_refusal_preserves_existing_plan_bytes) ... ok
+test_half_ledger_commands_have_coded_refusal (tests.test_cli_exit.CliExitTest.test_half_ledger_commands_have_coded_refusal) ... ok
+test_half_ledger_rebuilds_missing_ignored_head (tests.test_cli_exit.CliExitTest.test_half_ledger_rebuilds_missing_ignored_head) ... ok
+test_milestones_check_reads_the_registered_pin (tests.test_cli_exit.CliExitTest.test_milestones_check_reads_the_registered_pin)
+REQ-114：``check`` 只读但**必须读账本**——上游 pin 的权威在账本里。 ... ok
+test_drawing_0001_rev24_has_six_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_rev24_has_six_complete_records) ... FAIL
+test_drawing_0001_without_records_is_not_rejected (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_without_records_is_not_rejected)
+@1、0 条记录：没有缺口就不需要记录，旧图必须仍然 pass。 ... ok
+test_drawing_0002_has_28_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0002_has_28_complete_records) ... ok
+test_incomplete_fixture_is_rejected_by_the_registration_cli (tests.test_decision_record.DecisionDrawingReceiptTest.test_incomplete_fixture_is_rejected_by_the_registration_cli) ... ok
+test_can_transition_helper_matches_the_machine (tests.test_decision_record.DecisionImmutabilityTest.test_can_transition_helper_matches_the_machine) ... ok
+test_decision_section_cannot_be_rewritten (tests.test_decision_record.DecisionImmutabilityTest.test_decision_section_cannot_be_rewritten) ... ok
+test_duplicate_id_is_reopened (tests.test_decision_record.DecisionImmutabilityTest.test_duplicate_id_is_reopened) ... ok
+test_same_gap_twice_is_reopened_in_one_block (tests.test_decision_record.DecisionImmutabilityTest.test_same_gap_twice_is_reopened_in_one_block) ... ok
+test_same_gap_under_new_id_is_reopened_across_revisions (tests.test_decision_record.DecisionImmutabilityTest.test_same_gap_under_new_id_is_reopened_across_revisions) ... ok
+test_status_only_moves_forward (tests.test_decision_record.DecisionImmutabilityTest.test_status_only_moves_forward) ... ok
+test_untouched_record_is_not_reopened (tests.test_decision_record.DecisionImmutabilityTest.test_untouched_record_is_not_reopened) ... ok
+test_proposed_gap_must_be_referenced (tests.test_decision_record.DecisionReferenceTest.test_proposed_gap_must_be_referenced)
+未覆盖缺口（proposed）必须被 decision_refs 指到。 ... ok
+test_reference_items_must_be_dec_ids (tests.test_decision_record.DecisionReferenceTest.test_reference_items_must_be_dec_ids) ... ok
+test_reference_to_record_in_another_task_is_accepted (tests.test_decision_record.DecisionReferenceTest.test_reference_to_record_in_another_task_is_accepted)
+引用放行：记录定义在 T01，T02 只写 decision_refs。 ... ok
+test_reference_without_record_is_missing (tests.test_decision_record.DecisionReferenceTest.test_reference_without_record_is_missing) ... ok
+test_blank_section_is_rejected (tests.test_decision_record.DecisionShapeTest.test_blank_section_is_rejected) ... ok
+test_complete_record_passes (tests.test_decision_record.DecisionShapeTest.test_complete_record_passes) ... ok
+test_decisions_must_be_a_list (tests.test_decision_record.DecisionShapeTest.test_decisions_must_be_a_list) ... ok
+test_every_section_is_required (tests.test_decision_record.DecisionShapeTest.test_every_section_is_required) ... ok
+test_id_shape_is_checked (tests.test_decision_record.DecisionShapeTest.test_id_shape_is_checked) ... ok
+test_options_must_not_be_a_copy_of_decision (tests.test_decision_record.DecisionShapeTest.test_options_must_not_be_a_copy_of_decision) ... ok
+test_owner_must_be_a_known_role (tests.test_decision_record.DecisionShapeTest.test_owner_must_be_a_known_role)
+空字符串之外的形状也判：owner 不是 operator/supervisor 即拒。 ... ok
+test_status_is_a_closed_set (tests.test_decision_record.DecisionShapeTest.test_status_is_a_closed_set) ... ok
+test_complete_coverage_accepted (tests.test_m5b_checks.ComponentReqRefs.test_complete_coverage_accepted) ... ok
+test_missing_req_refs_rejected (tests.test_m5b_checks.ComponentReqRefs.test_missing_req_refs_rejected) ... ok
+test_uncovered_req_warned (tests.test_m5b_checks.ComponentReqRefs.test_uncovered_req_warned) ... ok
+test_unknown_req_rejected (tests.test_m5b_checks.ComponentReqRefs.test_unknown_req_rejected) ... ok
+test_authority_only_rejected (tests.test_m5b_checks.CreatedCoverage.test_authority_only_rejected) ... ok
+test_created_future_test_method_accepted (tests.test_m5b_checks.CreatedCoverage.test_created_future_test_method_accepted) ... ok
+test_earlier_created_accepted (tests.test_m5b_checks.CreatedCoverage.test_earlier_created_accepted) ... ok
+test_existing_declared_file_accepted (tests.test_m5b_checks.CreatedCoverage.test_existing_declared_file_accepted) ... ok
+test_later_created_rejected (tests.test_m5b_checks.CreatedCoverage.test_later_created_rejected) ... ok
+test_missing_test_method_rejected (tests.test_m5b_checks.CreatedCoverage.test_missing_test_method_rejected) ... ok
+test_no_creator_rejected (tests.test_m5b_checks.CreatedCoverage.test_no_creator_rejected) ... ok
+test_same_task_created_accepted (tests.test_m5b_checks.CreatedCoverage.test_same_task_created_accepted) ... ok
+test_complete_index_accepted (tests.test_m5b_checks.DeliverableIndex.test_complete_index_accepted) ... ok
+test_infrastructure_without_owner_rejected (tests.test_m5b_checks.DeliverableIndex.test_infrastructure_without_owner_rejected) ... ok
+test_missing_both_rejected (tests.test_m5b_checks.DeliverableIndex.test_missing_both_rejected) ... ok
+test_test_created_covering_future_file_accepted (tests.test_m5b_checks.DeliverableIndex.test_test_created_covering_future_file_accepted)
+RV-06 裁决 a：``kind=test`` 由本图 created 覆盖、文件尚不存在 → 通过。 ... ok
+test_test_existing_file_without_method_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_existing_file_without_method_rejected)
+RV-06 裁决 b：文件已在工作树里存在时，引用的方法必须按 AST 存在。 ... ok
+test_test_ref_malformed_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_malformed_rejected)
+RV-18：非字符串 / 缺失 ref 必须结构化拒绝，不能抛 AttributeError。 ... ok
+test_test_ref_outside_tests_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_outside_tests_rejected)
+RV-06 r3：``kind=test`` 只认 tests/ 归宿，``src/`` 路径一律拒。 ... ok
+test_test_ref_through_directory_link_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_through_directory_link_rejected)
+RV-16：``tests/alias`` 目录链接指向 ``src/``，目标文件尚不存在也不能放行。 ... ok
+test_test_ref_with_dot_parent_segment_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_dot_parent_segment_rejected)
+RV-15：``tests/./../src/...`` 折叠 ``.`` 后仍带 ``..``，同样必须拒。 ... ok
+test_test_ref_with_parent_segment_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_parent_segment_rejected)
+RV-15：``tests/../src/...`` 字符串前缀是 tests/，解析后却在 src/。 ... ok
+test_test_ref_with_tests_root_link_rejected (tests.test_m5b_checks.DeliverableIndex.test_test_ref_with_tests_root_link_rejected)
+RV-17：``tests`` 根目录自身是指向 ``src/codist`` 的链接时也必须拒。 ... ok
+test_unknown_symbol_rejected (tests.test_m5b_checks.DeliverableIndex.test_unknown_symbol_rejected) ... ok
+test_arch_check_warning_does_not_exit_2 (tests.test_m5b_checks.Legacy.test_arch_check_warning_does_not_exit_2)
+未承载 REQ 只告警：`arch check` 的退出码按 is_blocking 判，不能退 2。 ... ok
+test_arch_register_path_uses_component_reqs (tests.test_m5b_checks.Legacy.test_arch_register_path_uses_component_reqs)
+真实 `arch_register.check_file` 路径：未注册新版本的组件规则会触发。 ... ok
+test_at6_do_field_is_unknown (tests.test_m5b_checks.Legacy.test_at6_do_field_is_unknown) ... ok
+test_at6_step_intent_is_not_judged (tests.test_m5b_checks.Legacy.test_at6_step_intent_is_not_judged) ... ok
+test_latest_registered_drawings_are_not_backscanned (tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned) ... ok
+test_complete_manual_accepted (tests.test_m5b_checks.ManualPolicy.test_complete_manual_accepted) ... ok
+test_missing_judge_or_due_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_judge_or_due_rejected) ... ok
+test_missing_why_rejected (tests.test_m5b_checks.ManualPolicy.test_missing_why_rejected) ... ok
+test_single_readonly_command_accepted (tests.test_m5b_checks.ManualPolicy.test_single_readonly_command_accepted) ... ok
+test_two_criteria_rejected (tests.test_m5b_checks.ManualPolicy.test_two_criteria_rejected) ... ok
+test_green_backtick_word_rejected (tests.test_m5b_checks.StepIntent.test_green_backtick_word_rejected)
+RV-05 r3：反引号里的单词（``ok``）不是可观察 token。 ... ok
+test_green_complete_step_accepted (tests.test_m5b_checks.StepIntent.test_green_complete_step_accepted)
+RV-11 c4：不走 ``fake_checkers``，真实 ``check_file(stage='full')`` 0 block。 ... ok
+test_invalid_intent_rejected (tests.test_m5b_checks.StepIntent.test_invalid_intent_rejected) ... ok
+test_missing_intent_rejected (tests.test_m5b_checks.StepIntent.test_missing_intent_rejected) ... ok
+test_red_edge_forged_by_command_comment_rejected (tests.test_m5b_checks.StepIntent.test_red_edge_forged_by_command_comment_rejected)
+RV-05 r2：``run.cmd`` 注释里的入口名不算“走到了这条边”。 ... ok
+test_red_with_real_edge_accepted (tests.test_m5b_checks.StepIntent.test_red_with_real_edge_accepted) ... ok
+test_red_without_real_edge_rejected (tests.test_m5b_checks.StepIntent.test_red_without_real_edge_rejected) ... ok
+test_red_zero_exit_reports_step_intent (tests.test_m5b_checks.StepIntent.test_red_zero_exit_reports_step_intent)
+RV-05 r3：``intent=red`` 的 ``expect_exit=0`` 必须报 ``E_STEP_INTENT``。 ... ok
+test_run_only_step_rejected (tests.test_m5b_checks.StepIntent.test_run_only_step_rejected) ... ok
+test_vague_observable_rejected_at_real_entry (tests.test_m5b_checks.StepIntent.test_vague_observable_rejected_at_real_entry)
+RV-05 r2：``expect='maybe'`` 必须在真实 ``check_file(stage='full')`` 也拒。 ... ok
+test_arch_updated_with_decision_accepted (tests.test_m5b_checks.TechSubset.test_arch_updated_with_decision_accepted)
+RV-11 c4：真的注册一份带 decision 的 ARCH，再按钉住 revision 读取。 ... ok
+test_chosen_object_id_accepted (tests.test_m5b_checks.TechSubset.test_chosen_object_id_accepted) ... ok
+test_registered_decision_accepted (tests.test_m5b_checks.TechSubset.test_registered_decision_accepted) ... ok
+test_two_implementations_rejected (tests.test_m5b_checks.TechSubset.test_two_implementations_rejected) ... ok
+test_unregistered_library_rejected (tests.test_m5b_checks.TechSubset.test_unregistered_library_rejected) ... ok
+test_closed_words_accepted (tests.test_m5b_checks.Triggers.test_closed_words_accepted) ... ok
+test_empty_touches_accepted (tests.test_m5b_checks.Triggers.test_empty_touches_accepted) ... ok
+test_module_name_as_trigger_rejected (tests.test_m5b_checks.Triggers.test_module_name_as_trigger_rejected) ... ok
+test_non_closed_word_rejected (tests.test_m5b_checks.Triggers.test_non_closed_word_rejected) ... ok
+test_complete_path_accepted (tests.test_m5b_checks.WiringReachability.test_complete_path_accepted) ... ok
+test_isolated_entry_rejected (tests.test_m5b_checks.WiringReachability.test_isolated_entry_rejected) ... ok
+test_missing_path_rejected (tests.test_m5b_checks.WiringReachability.test_missing_path_rejected) ... ok
+test_shared_edge_per_entrypoint_accepted (tests.test_m5b_checks.WiringReachability.test_shared_edge_per_entrypoint_accepted) ... ok
+test_unknown_node_rejected (tests.test_m5b_checks.WiringReachability.test_unknown_node_rejected) ... ok
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.drawing', 'check', 'drawings/DRW-0001.md'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_cli_exit.py", line 103, in test_clean_copy_commands_succeed
+    self.assertEqual(codes, set(), result.stdout + result.stderr)
+AssertionError: Items in the first set but not the second:
+'W_ORDER_DECLARED_ONLY' : W_ORDER_DECLARED_ONLY /tasks/3/depends_on/0: 任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+W_ORDER_DECLARED_ONLY /tasks/5/depends_on/0: 任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明
+  fix: 给 depends_on 的这条边补一条 consumes（消费被依赖任务的产物），或在评审里说明为什么只能按声明排序
+
+
+======================================================================
+FAIL: test_drawing_0001_rev24_has_six_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_rev24_has_six_complete_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_decision_record.py", line 259, in test_drawing_0001_rev24_has_six_complete_records
+    self.assertEqual(codes_of(findings), [], findings)
+AssertionError: Lists differ: ['W_ORDER_DECLARED_ONLY', 'W_ORDER_DECLARED_ONLY'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'W_ORDER_DECLARED_ONLY'
+
+- ['W_ORDER_DECLARED_ONLY', 'W_ORDER_DECLARED_ONLY']
++ [] : [{'code': 'W_ORDER_DECLARED_ONLY', 'severity': 'warn', 'path': '/tasks/3/depends_on/0', 'message': '任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明'}, {'code': 'W_ORDER_DECLARED_ONLY', 'severity': 'warn', 'path': '/tasks/5/depends_on/0', 'message': '任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明'}]
+
+----------------------------------------------------------------------
+Ran 89 tests in 105.327s
+
+FAILED (failures=2)

@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_doctor
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 0.434s
+
+OK
+

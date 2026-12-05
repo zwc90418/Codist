@@ -1,0 +1,768 @@
+......................................................................................................s...............s........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F...........................................................................................................................................................F.........F................................................................................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope, align)
+.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................example.py: review run=2, accept_code=refused, both E_REVIEW_RECORD_STALE
+dispatch/DRW-9901/T01/task.diff: review run=2, accept_code=refused, both E_REVIEW_RECORD_STALE
+bundle_sha256=ffafc5d6ecb302a6742f243761e996c8860d24e3397f01ee973d737cb2639683 rebuilt_sha256=ffafc5d6ecb302a6742f243761e996c8860d24e3397f01ee973d737cb2639683
+--artifact == --task DRW-9901/T01: dispatch/DRW-9901/T01/code-bundle.json diff_hash=a6a167c828a53b28f1fb8b7e05315a89db1ac0e488bd014a047659cb1449f3df
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+............................................................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+....................FF.........................................................................................................................................................................................F........F.......................................................................................................................................................................................................已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+CLI_PROOF tier=1 exit=0 bytes=506 {"active_drawing":{"id":"DRW-0001","rev":1},"blocked_codes":[],"current_task":{"attempt":1,"goal":"实现账本只读投影","id":"T01","state":"current"},"forbidden":["**/REGISTRY.json","ledger/**"],"milestone":"M8A","pins":{"arch":{"arch_id":"ARCH-0001","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","revision":25},"prd":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"PRD-0001","rev":37}},"self_review":{"limit":3,"rounds":2},"stage":"build"}
+CLI_PROOF tier=2 exit=0 bytes=111 {"notes":[{"affects_current":true,"kind":"risk","note_id":"CLI active note","seq":9,"text":"CLI active note"}]}
+CLI_PROOF empty tier=2 exit=0 bytes=0; help exit=0; missing tier exit=3
+AC-190/c3 provider L1=503 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+AC-190/c1 canonical L1=666 bytes, L2=847 bytes; no writes, cacheless replay identical
+.E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+.......影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+........................................................E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+..E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+.影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+................................................F.............................................................................................................................................影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpy3qk2hhn\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmptdoveuef\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmptdoveuef\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpc8whlol4\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmp820nhgo5\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmp820nhgo5\dispatch\report.md.done.json
+[worker] offline elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpdrgh6eg9\dispatch\report.md.done.json
+E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.已写入 docs\PROGRESS.md
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+...已写入 docs\PROGRESS.md
+............................................F......F.................................................................................................................................................................................................................................................................................................................................................................................................................................[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_file_receipt_mismatch: bytes=43 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='receipt_hash_mismatch expected=ffffffffffff'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): stdout_encoding_error: bytes=35 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='invalid_unicode_surrogate_in_stdout'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=1444 答案结构不合格(/findings/code: 未知代码评审 finding 码：'UNKNOWN_BAD_CODE') preview='Preface: {"lenses": {"biz": {"coverage": [{"req": "RE
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=1449 答案结构不合格(/findings/code: 未知代码评审 finding 码：'UNKNOWN_BAD_CODE') preview='Preface: {"l\\u0065nses": {"biz": {"coverage": [{"req
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=1474 最新候选 JSON 未闭合（截断） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "evidence": "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=731 最新候选 JSON 未闭合（截断） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "evidence": "ex
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=730 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=739 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=746 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=747 最新候选缺少 lenses 三栏（biz/break/arch） preview='Format example: ```json {"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "e
+[review_channel] fallback to priority=2 codex/gpt-6.2-astra after 1 failed channel(s): agy_session_failed: bytes=19 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='agy_terminal_failed'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=887 答案结构不合格(/findings/rule: rule 不在项目已确认清单) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "eviden
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=885 答案结构不合格(/findings/code: 未知代码评审 finding 码：'UNKNOWN_CUSTOM_CODE') preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", 
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=638 答案结构不合格(/findings: delta 遗漏旧未结 finding：OLD-1) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "eviden
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=804 答案结构不合格(/findings/line: delta 在未改旧行新增阻塞 finding：N1) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "A
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=5025 最新候选 JSON 解析失败：Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_digits() t
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=487 答案结构不合格(/lenses/biz/coverage: 缺合法 REQ/AC 或覆盖证据) preview='{"lenses": {"biz": {"coverage": [{}]}, "break": {"diff": "reviewed 
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=485 答案结构不合格(/lenses/biz/coverage: biz 必须逐条回答适用的 REQ/AC) preview='{"lenses": {"biz": {"coverage": []}, "break": {"diff": "revie
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=817 答案结构不合格(/findings/rule: rule 不在项目已确认清单) preview='{"lenses": {"biz": {"coverage": [{"req": "REQ-12", "ac": "AC-18", "eviden
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=9 非合法 JSON 且未找到包含 biz/break/arch 三栏的对象 preview='retracted'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): output_receipt: bytes=48 答案结构不合格(/findings: findings 必须是数组（无发现也须写 []）) preview='{"lenses": {"biz": {}, "break": {}, "arch": {}}}'
+[review_channel] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): 无通道输出且未写入 lens-answer.json(0B)
+.................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................docs\PROGRESS.md 与派生结果一致
+AC-86 temporary registration: drawing.validated DRW-9002 rev1 drawing_hash=22aa360141191726f458047c8daef290a9a94b3109d9aedc92e9c3da18186413 json_hash=40e43cb3816ff7210ced129a7d3ebf574d935da8a0ad00275f8a7f776d974665
+AC-86 temporary registration refused: {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}
+{"affected_tasks": 23, "missing_dependency": {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}, "repaired_graph": []}
+AC-86 M2: stdout sha256=f5af348a85223994d61e998a2939d4b4ac7cf719db48c32808d7e3f356c59dae; checked 364 registered-artifact tree files and plan for byte changes
+AC-86 M2: raw stdout deliverables for REQ-67: tests/test_scaffold_gate.py
+C:\Users\cui\AppData\Local\Temp\tmppcop__n2\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpulnpg7lp\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.C:\Users\cui\AppData\Local\Temp\tmpa94r4ziy\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmp_msbdsn_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmpsbsxlvqu\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.C:\Users\cui\AppData\Local\Temp\tmphso7zdpk\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp9s81e1p_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmppc6toe3l\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.alpha：全部章节都有判定
+reqdiscuss/ 下没有项目目录：nope
+.C:\Users\cui\AppData\Local\Temp\tmpqva0cehy\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+......................C:\Users\cui\AppData\Local\Temp\tmpks2d058s\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.C:\Users\cui\AppData\Local\Temp\tmp96b51uzz\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+...C:\Users\cui\AppData\Local\Temp\tmp29zzc4ol\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.C:\Users\cui\AppData\Local\Temp\tmph98hn3vu\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.................................................................................................................................F....................................................C:\Users\cui\AppData\Local\Temp\tmpmbpd4gy7\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+scaffold skeleton exit=0
+drawing check --stage list exit=0: []
+.skeleton prefill: envelope['mode']='baseline', envelope['stage']='milestones', candidate['schema']='codist/drawing@7', candidate['prd']={'hash': '3b3c6d1a7292eb3b798259a23e44924fc66cd4dde4f39f745d08d16078676766', 'id': 'PRD-9001', 'rev': 1}, candidate['architecture']['arch']={'arch_id': 'ARCH-9001', 'hash': '777d48c2e31447e30a89a5b404cb8254d6fcc2569e8c3070b332243bfeecd181', 'revision': 1}
+--- generated.skeleton:drawing
++++ minimal-fill
+@@ -8,6 +8,103 @@
+-    "ceilings": {},
+-    "entrypoints": [],
+-    "forbidden_edges": [],
+-    "layers": [],
+-    "modules": [],
+-    "wiring": []
++    "ceilings": {
++      "file_lines": 400,
++      "method_lines": 60,
++      "type_members": 15
++    },
++    "entrypoints": [
++      {
++        "auth": "none",
++        "created_by": "T01",
++        "e2e": {
++          "cmd": "{python} -m codist.demo run",
++          "expect_exit": 0
++        },
++        "id": "EP-01",
++        "invoke": "{python} -m codist.demo run",
++        "kind": "cli",
++        "limits": {
++          "timeout_s": 30
++        }
++      }
++    ],
++    "forbidden_edges": [
++      {
++        "from": "domain",
++        "reason": "纯函数层不碰入口",
++        "to": "cli"
++      }
++    ],
++    "layers": [
++      {
++        "id": "domain",
++        "may_depend_on": [],
++        "must_not_depend_on": [
++          "io",
++          "cli"
++        ]
++      },
++      {
++        "id": "io",
++        "may_depend_on": [
++          "domain"
++        ],
++        "must_not_depend_on": [
++          "cli"
++        ]
++      },
++      {
++        "id": "cli",
++        "may_depend_on": [
++          "domain",
++          "io"
++        ],
++        "must_not_depend_on": []
++      }
++    ],
++    "modules": [
++      {
++        "change_reason": "语义变化",
++        "id": "demo.domain",
++        "layer": "domain",
++        "path_prefix": "src/codist/demo",
++        "responsibility": "纯函数"
++      },
++      {
++        "change_reason": "命令面变化",
++        "id": "demo.cli",
++        "layer": "cli",
++        "path_prefix": "src/codist/demo",
++        "responsibility": "入口"
++      }
++    ],
++    "wiring": [
++      {
++        "e2e": {
++          "cmd": "{python} -m codist.demo run",
++          "expect_exit": 0
++        },
++        "from": "entrypoint:EP-01",
++        "id": "W-01",
++        "negative": {
++          "cmd": "{python} -m codist.demo run --bad",
++          "error_code": "E_CMD_NOT_PORTABLE",
++          "expect_exit": 2
++        },
++        "negative_case": "坏参数返回 2",
++        "to": "demo.domain#run"
++      },
++      {
++        "e2e": {
++          "cmd": "{python} -m codist.demo run",
++          "expect_exit": 0
++        },
++        "from": "entrypoint:EP-01",
++        "id": "W-02",
++        "negative": {
++          "cmd": "{python} -m codist.demo run --bad demo.cli",
++          "error_code": "E_CMD_NOT_PORTABLE",
++          "expect_exit": 2
++        },
++        "negative_case": "只打到 demo.cli#run 的坏输入返回 2",
++        "to": "demo.cli#run"
++      }
++    ]
+@@ -16,2 +113,4 @@
+-  "entry": "",
+-  "forbidden": [],
++  "entry": "T01",
++  "forbidden": [
++    ".git/**"
++  ],
+@@ -27,2 +126,6 @@
+-    "ac_refs": [],
+-    "req_refs": []
++    "ac_refs": [
++      "AC-01"
++    ],
++    "req_refs": [
++      "REQ-01"
++    ]
+@@ -32,2 +135,27 @@
+-      "declarations": {},
+-      "deliverables": [],
++      "declarations": {
++        "authority_of": [
++          "demo.domain#run",
++          "demo.cli#run"
++        ],
++        "created": [
++          {
++            "path": "tests/test_demo.py",
++            "reason": "夹具测试文件，由首个任务创建"
++          }
++        ]
++      },
++      "deliverables": [
++        {
++          "id": "D-01",
++          "infrastructure": {
++            "owner": "T01",
++            "reason": "夹具交付物由该任务装配"
++          },
++          "kind": "api",
++          "name": "demo.run",
++          "req_refs": [
++            "REQ-01"
++          ],
++          "shape": "run(args) -> int；非法参数返回 2"
++        }
++      ],
+@@ -35,8 +163,53 @@
+-      "done_when": {},
+-      "expected": null,
+-      "kind": "",
+-      "must_not": null,
+-      "prerequisite": [],
+-      "steps": [],
+-      "task_id": "",
+-      "title": "",
++      "done_when": {
++        "evidence": [
++          "C-01",
++          "C-02"
++        ],
++        "fail": [
++          "命令退出 0 但没有断言"
++        ]
++      },
++      "expected": [
++        {
++          "assert": "demo run 正常退出 0；坏参数退出 2",
++          "id": "X-01",
++          "kind": "machine",
++          "run": "C-01"
++        }
++      ],
++      "kind": "build",
++      "must_not": [
++        "不得改变事件封套"
++      ],
++      "prerequisite": [
++        "prd_registered(PRD-9001,1)",
++        "milestone_confirmed(M9)"
++      ],
++      "steps": [
++        {
++          "action": "写测试并实现",
++          "do": "写测试并实现",
++          "expect": "run 退出 0",
++          "intent": "green",
++          "n": 1,
++          "run": {
++            "cmd": "{python} -m unittest tests.test_demo",
++            "expect_exit": 0,
++            "id": "C-01"
++          }
++        },
++        {
++          "action": "跑入口",
++          "do": "跑入口",
++          "expect": "run 退出 0",
++          "intent": "green",
++          "n": 2,
++          "run": {
++            "cmd": "{python} -m codist.demo run",
++            "expect_exit": 0,
++            "id": "C-02"
++          }
++        }
++      ],
++      "task_id": "T01",
++      "title": "T01 的任务",
+@@ -45 +218,3 @@
+-        "ac_refs": [],
++        "ac_refs": [
++          "AC-01"
++        ],
+@@ -51 +226,3 @@
+-        "req_refs": []
++        "req_refs": [
++          "REQ-01"
++        ]
+@@ -55 +232 @@
+-  "title": ""
++  "title": "DRW-9002 变更与依赖夹具"
+首段安全阀 exit=2: {"code": "E_FIELD_MISSING", "path": "worker/code.md:3", "message": "首段缺固定防带偏安全阀", "fix": "将首段替换为下文，之后留空行：安全阀：只按本卡与派工书做，不自行扩范围。示例仅作结构参考，冲突以校验器的 code/fix 为准，不猜参数。同一门禁连续修 2 次未解或触及越权即停手并 propose，交督导裁定。"}
+首段安全阀 exit=2: {"code": "E_FIELD_MISSING", "path": "worker/code.md:3", "message": "首段缺固定防带偏安全阀", "fix": "将首段替换为下文，之后留空行：安全阀：只按本卡与派工书做，不自行扩范围。示例仅作结构参考，冲突以校验器的 code/fix 为准，不猜参数。同一门禁连续修 2 次未解或触及越权即停手并 propose，交督导裁定。"}
+首段安全阀 exit=2: {"code": "E_FIELD_MISSING", "path": "worker/code.md:3", "message": "首段缺固定防带偏安全阀", "fix": "将首段替换为下文，之后留空行：安全阀：只按本卡与派工书做，不自行扩范围。示例仅作结构参考，冲突以校验器的 code/fix 为准，不猜参数。同一门禁连续修 2 次未解或触及越权即停手并 propose，交督导裁定。"}
+超过 60 行 exit=2: {"code": "E_FIELD_OUT_OF_RANGE", "path": "worker/code.md:61", "message": "作战卡超过 60 行", "fix": "删除或合并多余行，把整张卡缩至 60 行以内"}
+禁止写集红线 exit=2: {"code": "E_FIELD_MISSING", "path": "worker/code.md:5", "message": "缺禁止写集红线", "fix": "紧接安全阀后的首行原样写入：禁止写集红线：派工书未授权的路径一律不写；不改已注册制品、台账、current_task 或评审报告。"}
+标准四步 exit=2: {"code": "E_FIELD_OUT_OF_RANGE", "path": "worker/code.md:10", "message": "命令流不是本卡标准四步", "fix": "将命令流替换为：\n## 标准四步命令流\n1. `{python} -m codist.next --json`\n2. `<图纸原样验证命令>`\n3. `{python} -m codist.review run --type code --task <图纸ID/任务ID>`\n4. `{python} -m codist.review check <评审报告>`"}.............................................................................................................................................................................
+标准四步 exit=2: {"code": "E_FIELD_OUT_OF_RANGE", "path": "worker/code.md:10", "message": "作战卡不允许用 HTML 或围栏包裹内容", "fix": "去掉注释、HTML 或围栏；尖括号只用于标准命令中的占位符"}
+标准四步 exit=2: {"code": "E_FIELD_OUT_OF_RANGE", "path": "worker/code.md:8", "message": "作战卡不允许用 HTML 或围栏包裹内容", "fix": "去掉注释、HTML 或围栏；尖括号只用于标准命令中的占位符"}
+标准四步 exit=2: {"code": "E_FIELD_OUT_OF_RANGE", "path": "worker/code.md:6", "message": "作战卡不允许用 HTML 或围栏包裹内容", "fix": "去掉注释、HTML 或围栏；尖括号只用于标准命令中的占位符"}
+超过 5 条实证坑 exit=2: {"code": "E_FIELD_OUT_OF_RANGE", "path": "worker/code.md:22", "message": "实证坑不是不超过 5 条的列表", "fix": "把实证坑放在末节，每行一条以 - 开头；只保留最有用的 5 条"}
+first_seq=2 second_seq=2 same_segment_bytes=True archive_replay=True
+rev1=active rev2_before=E_DRAWING_NOT_ACTIVE rev2_after=active dispatch_exit=0
+manual_tick_diff={"at": ["2026-11-20T00:00:00+08:00", "2026-11-20T00:00:01+08:00"], "hash": ["cb678fbb5b363922e8988c38b992f034526d777e8ebb1317f7354abd224f26fe", "7aca4d3781e6934c7ba57afc36d3f4d64bbcb4e0da0ade42f445068e34328942"]}
+real_root_hashes_unchanged=True scratch_removed=True E_DRY_RUN_WROTE_REPO: changed in temporary workspace: arch/runner-write.txt, drawings/runner-write.txt, ledger/runner-write.txt, prd/runner-write.txt, prompts/runner-write.txt, reviews/runner-write.txt, src/runner-write.txt, tests/runner-write.txt, worker/runner-write.txt
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+changed=['dispatch/DRW-9910/dry-run.md']
+# DRW-9910 rev1 dry run
+
+drawing_id: DRW-9910
+revision: 1
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+
+## task_boundaries
+
+- {"depends_on": [], "task_id": "T01", "title": "dry-run task"}
+- {"depends_on": ["T01"], "task_id": "T02", "title": "second dry-run task"}
+
+## criteria_map
+
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T01"}
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T02"}
+
+## gaps
+
+1. T01 has no declared evidence
+
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+request.seq=4 artifact.A={'path': 'dispatch/DRW-9901/T01/code-bundle.json', 'sha256': '15cff89ea203b9ee27c07bb9cb69942ea9d6f7898a17348fc4642b38ba3ac865'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'dispatch/DRW-9901/T01/replacement.json', 'sha256': '15cff89ea203b9ee27c07bb9cb69942ea9d6f7898a17348fc4642b38ba3ac865'}
+request.seq=4 artifact.B={'path': 'dispatch/DRW-9901/T01/code-bundle.json', 'sha256': 'cd51a06f4890f9a750884080bca866afe6624637deb44496ee9b31653516cdc6'}
+request.seq=4 artifact.B={'path': 'dispatch/DRW-9901/T01/replacement.json', 'sha256': 'cd51a06f4890f9a750884080bca866afe6624637deb44496ee9b31653516cdc6'}
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T02:00:00+00:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086
+fresh_adjudication_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086 at=2026-11-20T02:00:00+00:00
+p3 dispute arch.json seq=5 closed by arch seq=7
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+rows_bytes=7443 full_note_closed_bytes=662 limit=4096
+rows_a=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason={"path":"reviews/P2-DEBT.json","rows_sha256":"417328044acbe7653d65b1ee2d84060ee15f244a5cb954f46ecfec74ff4a6bba"}
+damaged_items=[]
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+severity=p0 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING.........s........
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+M7 rerun: {'run_id': 'RUN10', 'wall_hits': 3, 'baseline': True, 'record': {'path': 'dispatch/RUN10/run.json', 'sha256': 'd8a6f2b6cd742325b6d7a4b6794ee25c530550d529832cb4c16ba683022763d3'}}
+T-01 open: rejected
+T-01 debt: rejected
+T-01 argued: rejected
+T-01 unknown: rejected
+......................................
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_cli_exit.py", line 110, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-04')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 256, in test_each_entrypoint_exits_expected
+    self.assertEqual(
+AssertionError: 2 != 0 : EP-04 exit=2
+stdout:
+清理 17 处，冻结 80 处
+E_PORT_PATH drawings/DRW-0028.rev2.json:1 POSIX absolute path
+E_PORT_PATH drawings/DRW-0028.rev3.json:1 POSIX absolute path
+E_PORT_PATH drawings/DRW-0028.rev4.json:1 POSIX absolute path
+E_PORT_PATH drawings/DRW-0028.rev5.json:1 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev2.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev2.md:970 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev3.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev3.md:978 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev4.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev4.md:986 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev5.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev5.md:998 POSIX absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:1713 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2559 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2560 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2626 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2627 drive or absolute path
+
+stderr:
+
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 413, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_editable_install_then_plan_write_and_check (tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_install_clean_env.py", line 110, in test_editable_install_then_plan_write_and_check
+    self.assertEqual(generated.read_bytes(),
+AssertionError: b'# \[287071 chars]| rev5 | \xe5\xb7\xb2\xe6\xb3\xa8\xe5\x86\x8c\[17961 chars] |\n' != b'# \[287071 chars]| rev1 | \xe5\xb7\xb2\xe6\xb3\xa8\xe5\x86\x8c\[17961 chars] |\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_install_clean_env.py", line 64, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5_gates.py", line 52, in test_plan_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_write_then_check_matches_real_progress (tests.test_m5_progress.ProgressRegenerationTest.test_write_then_check_matches_real_progress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5_progress.py", line 65, in test_write_then_check_matches_real_progress
+    self.assertEqual(generated.read_bytes(), (ROOT / "docs" / "PROGRESS.md").read_bytes())
+AssertionError: b'# \[287071 chars]| rev5 | \xe5\xb7\xb2\xe6\xb3\xa8\xe5\x86\x8c\[17961 chars] |\n' != b'# \[287071 chars]| rev1 | \xe5\xb7\xb2\xe6\xb3\xa8\xe5\x86\x8c\[17961 chars] |\n'
+
+======================================================================
+FAIL: test_install_clean_env_has_no_skips (tests.test_negative_cli.NegativeCliTest.test_install_clean_env_has_no_skips)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_negative_cli.py", line 166, in test_install_clean_env_has_no_skips
+    self.assertEqual(result.returncode, 0, out)
+AssertionError: 1 != 0 : test_editable_install_then_plan_write_and_check (tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check) ... FAIL
+test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green) ... FAIL
+
+======================================================================
+FAIL: test_editable_install_then_plan_write_and_check (tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_install_clean_env.py", line 110, in test_editable_install_then_plan_write_and_check
+    self.assertEqual(generated.read_bytes(),
+AssertionError: b'# \[287071 chars]| rev5 | \xe5\xb7\xb2\xe6\xb3\xa8\xe5\x86\x8c\[17961 chars] |\n' != b'# \[287071 chars]| rev1 | \xe5\xb7\xb2\xe6\xb3\xa8\xe5\x86\x8c\[17961 chars] |\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_install_clean_env.py", line 64, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md �����������һ�£����ֽڱȶԣ����� --write ��������
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 20.598s
+
+FAILED (failures=2)
+
+
+======================================================================
+FAIL: test_current_segment_references_have_explicit_repository_allowlist (tests.test_plan_segments.PlanSegmentsTest.test_current_segment_references_have_explicit_repository_allowlist)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_plan_segments.py", line 251, in test_current_segment_references_have_explicit_repository_allowlist
+    self.assertEqual(unexpected, [], "未登记的 current.jsonl 代码引用")
+AssertionError: Lists differ: ['tests/test_supervisor_preview.py:934: ("[156 chars]"),'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'tests/test_supervisor_preview.py:934: ("a/b/../../ledger/current.jsonl", "ledger/current.jsonl"),'
+
++ []
+- ['tests/test_supervisor_preview.py:934: ("a/b/../../ledger/current.jsonl", '
+-  '"ledger/current.jsonl"),',
+-  'tests/test_supervisor_preview.py:2467: ("a/b/../../ledger/current.jsonl", '
+-  '"ledger/current.jsonl"),'] : 未登记的 current.jsonl 代码引用
+
+======================================================================
+FAIL: test_all_is_clean_and_frozen_count_is_not_zero (tests.test_portability.PortabilityTest.test_all_is_clean_and_frozen_count_is_not_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_portability.py", line 68, in test_all_is_clean_and_frozen_count_is_not_zero
+    self.assertEqual(code, 0, err)
+AssertionError: 3 != 0 : codist.portability: 输入不可用：file is unreadable: run/supervisor/wake_packet.json
+
+
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_t12fix2_write_isolation.py", line 460, in test_m6_check_adds_no_prd_resigned_to_copy_ledger
+    self.assertEqual(code, 0, output.getvalue()[-4000:])
+AssertionError: 2 != 0 : eview.py 未映射为 existing",
+      "gap": true,
+      "level": "L0",
+      "subject": "/modules"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-42 实际退出 2，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-42"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "DRW-0019/T03/C-07 实际退出 2，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "DRW-0019/T03/C-07"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T07/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T08/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T09/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T10/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-05",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-05",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T11/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-08",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-08",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T12/C-01"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "E_ARCH_MODULE_UNMAPPED",
+      "detail": "src/codist/supervisor_preview.py 未映射为 existing",
+      "gap": true,
+      "level": "L0",
+      "subject": "/modules"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-42 实际退出 2，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-42"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "DRW-0019/T03/C-07 实际退出 2，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "DRW-0019/T03/C-07"
+    }
+  ],
+  "idempotent": false,
+  "milestone": "M6",
+  "ok": false,
+  "red_control_flipped": [
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T07/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T08/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T09/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-04",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-04",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T10/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-05",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-05",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T11/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-08",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-08",
+      "red_control_flipped": true,
+      "subject": "DRW-0016/T12/C-01"
+    }
+  ],
+  "self_skipped": []
+}
+
+
+----------------------------------------------------------------------
+Ran 3835 tests in 1107.723s
+
+FAILED (failures=11, skipped=3)
+L1=457 UTF-8 bytes; L2 absent/active/absent
+W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={"drawings/DRW-0001.md": "modified", "ledger/added.txt": "added", "ledger/replace-me.txt": "modified", "nested/project/REGISTRY.json": "deleted", "other/REGISTRY.json": "added"}

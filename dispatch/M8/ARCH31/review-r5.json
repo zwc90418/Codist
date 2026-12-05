@@ -1,0 +1,14 @@
+{
+  "conclusion": "fail",
+  "brief": "approval 与 due 的说明已核准。剩一处措辞：22 行下降的是有效额度，不是裸 lines；后者仅 13 行下降。",
+  "coverage_req_refs": ["REQ-94", "REQ-12", "REQ-13", "REQ-14", "REQ-16", "REQ-17", "REQ-158", "REQ-159", "REQ-160", "REQ-161", "REQ-162", "REQ-163", "REQ-164", "REQ-165", "REQ-166", "REQ-167", "REQ-168"],
+  "findings": [
+    {
+      "code": "LINES-VS-CAP",
+      "path": "arch/ARCH-0001.md:64",
+      "severity": "P2",
+      "message": "22 行有效额度均下降，但 lines 字段为 13 降、5 升、4 平。例如 drawing.py 的 lines 从 1473 升至 1519，有效额度却从 1533 降至 1519。",
+      "fix": "改为：“撤销到期锚本身不收紧额度；收紧的是 22 个路径的有效额度，均从旧上限降至实测行数。”"
+    }
+  ]
+}

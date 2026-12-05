@@ -1,0 +1,101 @@
+.FFE.FFFFF.
+======================================================================
+ERROR: test_bare_task_uses_the_active_registered_drawing (tests.test_deferred_resume.DeferredResume.test_bare_task_uses_the_active_registered_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 160, in test_bare_task_uses_the_active_registered_drawing
+    self.assertEqual(skip["payload"]["drawing_id"], DRAWING_ID)
+                     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'drawing_id'
+
+======================================================================
+FAIL: test_as_of_does_not_reassign_a_backdated_skip (tests.test_deferred_resume.DeferredResume.test_as_of_does_not_reassign_a_backdated_skip) (tier=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 190, in test_as_of_does_not_reassign_a_backdated_skip
+    self.assertEqual(self.hints(tier, now=datetime.fromisoformat(skip["at"])), [])
+AssertionError: Lists differ: [{'accepted_seq': 4, 'drawing_id': 'DRW-00[89 chars]01'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'accepted_seq': 4, 'drawing_id': 'DRW-0001', 'hint': '待恢复原任务', 'resume_after': 'T02', 'revision': 1, 'skip_seq': 7, 'task_id': 'T01'}
+
++ []
+- [{'accepted_seq': 4,
+-   'drawing_id': 'DRW-0001',
+-   'hint': '待恢复原任务',
+-   'resume_after': 'T02',
+-   'revision': 1,
+-   'skip_seq': 7,
+-   'task_id': 'T01'}]
+
+======================================================================
+FAIL: test_as_of_does_not_reassign_a_backdated_skip (tests.test_deferred_resume.DeferredResume.test_as_of_does_not_reassign_a_backdated_skip) (tier=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 190, in test_as_of_does_not_reassign_a_backdated_skip
+    self.assertEqual(self.hints(tier, now=datetime.fromisoformat(skip["at"])), [])
+AssertionError: Lists differ: [{'accepted_seq': 4, 'drawing_id': 'DRW-00[89 chars]01'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'accepted_seq': 4, 'drawing_id': 'DRW-0001', 'hint': '待恢复原任务', 'resume_after': 'T02', 'revision': 1, 'skip_seq': 7, 'task_id': 'T01'}
+
++ []
+- [{'accepted_seq': 4,
+-   'drawing_id': 'DRW-0001',
+-   'hint': '待恢复原任务',
+-   'resume_after': 'T02',
+-   'revision': 1,
+-   'skip_seq': 7,
+-   'task_id': 'T01'}]
+
+======================================================================
+FAIL: test_historical_expiry_fails_closed_without_an_authentic_contract (tests.test_deferred_resume.DeferredResume.test_historical_expiry_fails_closed_without_an_authentic_contract) (tier=1, problem='hash mismatch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 209, in test_historical_expiry_fails_closed_without_an_authentic_contract
+    with self.assertRaisesRegex(ValueError, rf"cannot verify registered drawing {DRAWING_ID} rev1"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_historical_expiry_fails_closed_without_an_authentic_contract (tests.test_deferred_resume.DeferredResume.test_historical_expiry_fails_closed_without_an_authentic_contract) (tier=2, problem='hash mismatch')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 209, in test_historical_expiry_fails_closed_without_an_authentic_contract
+    with self.assertRaisesRegex(ValueError, rf"cannot verify registered drawing {DRAWING_ID} rev1"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_historical_expiry_fails_closed_without_an_authentic_contract (tests.test_deferred_resume.DeferredResume.test_historical_expiry_fails_closed_without_an_authentic_contract) (tier=1, problem='missing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 209, in test_historical_expiry_fails_closed_without_an_authentic_contract
+    with self.assertRaisesRegex(ValueError, rf"cannot verify registered drawing {DRAWING_ID} rev1"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_historical_expiry_fails_closed_without_an_authentic_contract (tests.test_deferred_resume.DeferredResume.test_historical_expiry_fails_closed_without_an_authentic_contract) (tier=2, problem='missing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 209, in test_historical_expiry_fails_closed_without_an_authentic_contract
+    with self.assertRaisesRegex(ValueError, rf"cannot verify registered drawing {DRAWING_ID} rev1"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_no_early_or_retired_resume_hint (tests.test_deferred_resume.DeferredResume.test_no_early_or_retired_resume_hint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 116, in test_no_early_or_retired_resume_hint
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.957s
+
+FAILED (failures=7, errors=1)

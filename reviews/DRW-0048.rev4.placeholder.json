@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0048",
+    "rev": 4,
+    "hash": "fdcb2b3467eb0f86757b97db118b961f0fadfd7bb2cb43aad77dc349d55f5699"
+  },
+  "reason": "DRW-0048 rev4：T04 受保护路径扫描须跳过 run/ 运行时临时目录（sandbox 临时目录 ACL 不可读会拒派）",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0048 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0048.rev4.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T01:32:48+08:00"
+}

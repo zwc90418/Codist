@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_early_is_coded
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.186s
+
+OK
+

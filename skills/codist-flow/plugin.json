@@ -1,0 +1,36 @@
+﻿{
+  "name": "codist",
+  "version": "0.4.0",
+  "description": "鐢?codist 鏂藉伐閾炬妸闇€姹傝璁哄仛鎴愪竴鏁存潯鍙墽琛岄摼锛歩nit 绌洪鏋?-> next 鐪嬮樁娈?-> PRD锛堥獙鏀剁敤 cases 琛ㄨ揪姝ｅ弽涓や緥锛?> ARCH -> 閲岀▼纰?-> 鏂藉伐鍥剧焊 -> 娉ㄥ唽鍓嶈瘎瀹¤褰曘€傛瘡涓€姝ラ兘杩囨満鍣ㄩ棬绂併€?,
+  "author": {
+    "name": "codist"
+  },
+  "license": "MIT",
+  "keywords": [
+    "prd",
+    "requirements",
+    "architecture",
+    "milestones",
+    "drawing",
+    "traceability",
+    "ledger",
+    "coding-agent"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "codist",
+    "shortDescription": "闇€姹?-> PRD -> 鏋舵瀯 -> 閲岀▼纰?-> 鍥剧焊",
+    "longDescription": "鎶婁竴浠介渶姹傝璁鸿褰曞仛鎴愬彲鎵ц鐨勬柦宸ラ摼锛氫粠绌虹洰褰?init 鍑洪鏋讹紝鐢?next 鐪嬪綋鍓嶉樁娈典笌缂哄彛锛岀敓鎴愬苟娉ㄥ唽 PRD锛堥獙鏀舵敮鎸?cases锛氭瘡鏉?case 涓€涓紪鍙枫€佷竴涓湡鏈涢€€鍑虹爜锛屽垽鎹枃瀛楀繀椤荤偣鍚嶅叏閮ㄧ紪鍙凤級锛屼骇鍑烘灦鏋勮璁″苟娉ㄥ唽锛屽垝鍒嗛噷绋嬬骞剁‘璁わ紝鏈€鍚庡啓鍑哄甫璇佹嵁鍛戒护涓庢柇瑷€鐨勭涓€寮犳柦宸ュ浘绾搞€傛瘡涓敞鍐岄棬閮借姹備竴鏉¤瘎瀹¤褰曪紙鍥涗簨瀹?+ 缁撹 pass锛夛紝娌℃湁灏辫惤鍗犱綅骞跺綋鍊哄姟澶勭悊銆?,
+    "developerName": "codist",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "鐢?codist 浠庣┖鐩綍寮€濮嬶紝鎶?reqdiscuss/ 閲岀殑闇€姹傚仛鎴?PRD 骞舵敞鍐?,
+      "鐢ㄥ凡娉ㄥ唽鐨?PRD 浜у嚭鏋舵瀯璁捐骞舵敞鍐?,
+      "鍒掑垎閲岀▼纰戝苟纭锛岀劧鍚庡啓绗竴寮犳柦宸ュ浘绾?
+    ]
+  }
+}

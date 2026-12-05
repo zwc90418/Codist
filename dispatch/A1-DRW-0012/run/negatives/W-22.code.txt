@@ -1,0 +1,2 @@
+exit=2
+E_SCOPE_FROZEN: 只能收口已注册的图与 revision（当前内容未注册或已被改写）

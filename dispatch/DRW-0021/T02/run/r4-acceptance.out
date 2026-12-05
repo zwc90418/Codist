@@ -1,0 +1,282 @@
+﻿Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle
+test_c1 (tests.test_worker_contract.Lifecycle.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Lifecycle.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Lifecycle.test_c3) ... ok
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+test_c4 (tests.test_worker_contract.Lifecycle.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Lifecycle.test_c5) ... ok
+test_c6 (tests.test_worker_contract.Lifecycle.test_c6) ... ok
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ok
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) ... ok
+test_discussion_signature_binds_only_artifact (tests.test_worker_contract.Lifecycle.test_discussion_signature_binds_only_artifact) ... ok
+test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) ... ok
+test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) ... ok
+test_signature_cannot_move_to_replacement_report (tests.test_worker_contract.Lifecycle.test_signature_cannot_move_to_replacement_report) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 12 tests in 1.411s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) ... ok
+test_c1 (tests.test_worker_contract.Submit.test_c1) ... ok
+test_c10 (tests.test_worker_contract.Submit.test_c10) ... ok
+test_c11 (tests.test_worker_contract.Submit.test_c11) ... ok
+test_c2 (tests.test_worker_contract.Submit.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Submit.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Submit.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Submit.test_c5) ... ok
+test_c6 (tests.test_worker_contract.Submit.test_c6) ... ok
+test_c7 (tests.test_worker_contract.Submit.test_c7) ... ok
+test_c8 (tests.test_worker_contract.Submit.test_c8) ... ok
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+test_c9 (tests.test_worker_contract.Submit.test_c9) ... ok
+test_closed_external_p2_still_requires_request_and_acceptance (tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance) ... ok
+test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) ... ok
+test_missing_receipt (tests.test_worker_contract.Submit.test_missing_receipt) ... ok
+test_p2_acceptance_binds_report_and_finding (tests.test_worker_contract.Submit.test_p2_acceptance_binds_report_and_finding) ... ok
+test_p2_acceptance_repairs_either_half_write (tests.test_worker_contract.Submit.test_p2_acceptance_repairs_either_half_write) ... ok
+test_p2_debt_waiver_exempts_only_matching_finding_until_expiry (tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry) ... ok
+test_p2_rejects_mismatched_request_and_ambiguous_id (tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id) ... ok
+test_p2_report_waiver_exempts_handoff_until_expiry (tests.test_worker_contract.Submit.test_p2_report_waiver_exempts_handoff_until_expiry) ... ok
+test_p2_waiver_exempts_only_matching_id_until_expiry (tests.test_worker_contract.Submit.test_p2_waiver_exempts_only_matching_id_until_expiry) ... ok
+test_receipt_refusal_is_delegated (tests.test_worker_contract.Submit.test_receipt_refusal_is_delegated) ... ok
+test_release_matrix (tests.test_worker_contract.Submit.test_release_matrix) ... ok
+test_report_path_binds_raw_bytes_and_ignores_inline_report (tests.test_worker_contract.Submit.test_report_path_binds_raw_bytes_and_ignores_inline_report) ... ok
+test_requested_config_mismatch (tests.test_worker_contract.Submit.test_requested_config_mismatch) ... ok
+test_review_type_mismatch (tests.test_worker_contract.Submit.test_review_type_mismatch) ... ok
+test_worker_cannot_append_p2_acceptance (tests.test_worker_contract.Submit.test_worker_cannot_append_p2_acceptance) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 27 tests in 3.062s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Final r4 verification
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle
+test_c1 (tests.test_worker_contract.Lifecycle.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Lifecycle.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Lifecycle.test_c3) ... ok
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+test_c4 (tests.test_worker_contract.Lifecycle.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Lifecycle.test_c5) ... ok
+test_c6 (tests.test_worker_contract.Lifecycle.test_c6) ... ok
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ok
+request.seq=4 artifact.A={'path': 'draft.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842'}
+request.seq=4 artifact.B={'path': 'draft.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+request.seq=4 artifact.B={'path': 'replacement.txt', 'sha256': 'fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2'}
+test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) ... ok
+test_discussion_signature_binds_only_artifact (tests.test_worker_contract.Lifecycle.test_discussion_signature_binds_only_artifact) ... ok
+test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) ... ok
+test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) ... ok
+test_signature_cannot_move_to_replacement_report (tests.test_worker_contract.Lifecycle.test_signature_cannot_move_to_replacement_report) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 12 tests in 1.139s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) ... ok
+test_c1 (tests.test_worker_contract.Submit.test_c1) ... ok
+test_c10 (tests.test_worker_contract.Submit.test_c10) ... ok
+test_c11 (tests.test_worker_contract.Submit.test_c11) ... ok
+test_c2 (tests.test_worker_contract.Submit.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Submit.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Submit.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Submit.test_c5) ... ok
+test_c6 (tests.test_worker_contract.Submit.test_c6) ... ok
+test_c7 (tests.test_worker_contract.Submit.test_c7) ... ok
+test_c8 (tests.test_worker_contract.Submit.test_c8) ... ok
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+test_c9 (tests.test_worker_contract.Submit.test_c9) ... ok
+test_closed_external_p2_still_requires_request_and_acceptance (tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance) ... ok
+test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) ... ok
+test_missing_receipt (tests.test_worker_contract.Submit.test_missing_receipt) ... ok
+test_p2_acceptance_binds_report_and_finding (tests.test_worker_contract.Submit.test_p2_acceptance_binds_report_and_finding) ... ok
+test_p2_acceptance_repairs_either_half_write (tests.test_worker_contract.Submit.test_p2_acceptance_repairs_either_half_write) ... ok
+test_p2_debt_waiver_exempts_only_matching_finding_until_expiry (tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry) ... ok
+test_p2_rejects_mismatched_request_and_ambiguous_id (tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id) ... ok
+test_p2_report_waiver_exempts_handoff_until_expiry (tests.test_worker_contract.Submit.test_p2_report_waiver_exempts_handoff_until_expiry) ... ok
+test_p2_waiver_exempts_only_matching_id_until_expiry (tests.test_worker_contract.Submit.test_p2_waiver_exempts_only_matching_id_until_expiry) ... ok
+test_receipt_refusal_is_delegated (tests.test_worker_contract.Submit.test_receipt_refusal_is_delegated) ... ok
+test_release_matrix (tests.test_worker_contract.Submit.test_release_matrix) ... ok
+test_report_path_binds_raw_bytes_and_ignores_inline_report (tests.test_worker_contract.Submit.test_report_path_binds_raw_bytes_and_ignores_inline_report) ... ok
+test_requested_config_mismatch (tests.test_worker_contract.Submit.test_requested_config_mismatch) ... ok
+test_review_type_mismatch (tests.test_worker_contract.Submit.test_review_type_mismatch) ... ok
+test_worker_cannot_append_p2_acceptance (tests.test_worker_contract.Submit.test_worker_cannot_append_p2_acceptance) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 27 tests in 2.202s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_c1
+test_c1 (tests.test_worker_contract.Lifecycle.test_c1) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.054s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_c2
+test_c2 (tests.test_worker_contract.Lifecycle.test_c2) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.097s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_c3
+test_c3 (tests.test_worker_contract.Lifecycle.test_c3) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.106s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_c4
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+test_c4 (tests.test_worker_contract.Lifecycle.test_c4) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.103s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_c5
+test_c5 (tests.test_worker_contract.Lifecycle.test_c5) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.093s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_c6
+test_c6 (tests.test_worker_contract.Lifecycle.test_c6) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.147s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Lifecycle.test_c7
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.172s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c1
+test_c1 (tests.test_worker_contract.Submit.test_c1) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.075s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c2
+test_c2 (tests.test_worker_contract.Submit.test_c2) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.108s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c3
+test_c3 (tests.test_worker_contract.Submit.test_c3) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.058s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c4
+test_c4 (tests.test_worker_contract.Submit.test_c4) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.110s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c5
+test_c5 (tests.test_worker_contract.Submit.test_c5) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.132s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c6
+test_c6 (tests.test_worker_contract.Submit.test_c6) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.102s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c7
+test_c7 (tests.test_worker_contract.Submit.test_c7) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.085s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c8
+test_c8 (tests.test_worker_contract.Submit.test_c8) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.079s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c9
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+test_c9 (tests.test_worker_contract.Submit.test_c9) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.109s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c10
+test_c10 (tests.test_worker_contract.Submit.test_c10) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.073s
+System.Management.Automation.RemoteException
+OK
+exit=0
+Python 3.12.9 -u -m unittest -v tests.test_worker_contract.Submit.test_c11
+test_c11 (tests.test_worker_contract.Submit.test_c11) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.086s
+System.Management.Automation.RemoteException
+OK
+exit=0

@@ -1,0 +1,12 @@
+py -m unittest tests.test_worker_contract.Teaching
+M7 rerun: {'run_id': 'RUN10', 'wall_hits': 12, 'baseline': True}
+T-01 open: rejected
+T-01 debt: rejected
+T-01 argued: rejected
+T-01 unknown: rejected
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.392s
+
+OK
+exit=0

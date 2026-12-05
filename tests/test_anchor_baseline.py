@@ -205,6 +205,71 @@ class CheckBaselineTest(unittest.TestCase):
         self.assertIn(A4, findings[0]["message"])
 
 
+class VerdictRankTest(unittest.TestCase):
+    """REQ-114 / AC-138 c4：判定只许升不许降（``prd`` → ``to_prd`` / ``out_of_scope`` 都拒）。
+
+    ``check_baseline`` 是**唯一**判据：``sources check --prd``、``sources baseline --write``
+    与 ``prd register`` 都读它（B4：以前注册门根本没接上）。
+    """
+
+    ANCHORS = [{"id": A1}, {"id": A2}]
+
+    def _baseline(self, verdict: str) -> dict:
+        return {A1: {"verdict": verdict, "target": "REQ-01"},
+                A2: {"verdict": "out_of_scope", "target": ""}}
+
+    def _coverage(self, verdict: str, **extra: object) -> dict:
+        entry: dict = {"verdict": verdict}
+        entry.update(extra)
+        return {A1: entry, A2: {"verdict": "out_of_scope", "reason": "无未决"}}
+
+    def _assert_downgrade(self, old: str, new: str, **extra: object) -> None:
+        findings = check_baseline(self._baseline(old), self.ANCHORS,
+                                  self._coverage(new, **extra))
+        self.assertEqual([item["code"] for item in findings], ["E_ANCHOR_MISSING"])
+        self.assertIn("降级", findings[0]["message"])
+        self.assertIn(f"{old} 降级为 {new}", findings[0]["message"])
+
+    def test_prd_downgraded_to_out_of_scope_is_rejected(self) -> None:
+        self._assert_downgrade("prd", "out_of_scope", reason="改主意了")
+
+    def test_prd_downgraded_to_to_prd_is_rejected(self) -> None:
+        self._assert_downgrade("prd", "to_prd", group="G07")
+
+    def test_prd_downgraded_to_merged_is_rejected(self) -> None:
+        self._assert_downgrade("prd", "merged", target=A2)
+
+    def test_to_prd_downgraded_to_out_of_scope_is_rejected(self) -> None:
+        self._assert_downgrade("to_prd", "out_of_scope", reason="改主意了")
+
+    def test_upgrade_is_allowed(self) -> None:
+        findings = check_baseline(
+            self._baseline("out_of_scope"),
+            self.ANCHORS,
+            {A1: {"verdict": "prd", "target": "REQ-01"},
+             A2: {"verdict": "merged", "target": A1}},
+        )
+        self.assertEqual(findings, [], "out_of_scope → prd / merged 是升级，不是降级")
+
+    def test_same_verdict_with_a_new_target_is_allowed(self) -> None:
+        findings = check_baseline(
+            self._baseline("prd"),
+            self.ANCHORS,
+            {A1: {"verdict": "prd", "target": "REQ-09"},
+             A2: {"verdict": "out_of_scope", "reason": "无未决"}},
+        )
+        self.assertEqual(findings, [], "PRD 升版会移动 target，target 变化不算降级")
+
+    def test_baseline_entry_without_a_verdict_does_not_constrain(self) -> None:
+        findings = check_baseline(
+            {A1: {"target": "REQ-01"}, A2: {"verdict": "out_of_scope", "target": ""}},
+            self.ANCHORS,
+            {A1: {"verdict": "out_of_scope", "reason": "无未决"},
+             A2: {"verdict": "out_of_scope", "reason": "无未决"}},
+        )
+        self.assertEqual(findings, [], "旧基线没有 verdict 时没有可比的强度")
+
+
 class CheckCommandTest(unittest.TestCase):
     def test_missing_baseline_is_a_hard_reject(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

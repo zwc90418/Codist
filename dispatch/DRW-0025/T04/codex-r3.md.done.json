@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T10:38:01+00:00",
+  "effort": "high",
+  "elapsed_s": 740,
+  "exit": 0,
+  "log": "dispatch/DRW-0025/T04/codex-r3.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=896",
+  "out_bytes": 896,
+  "preflight": {
+    "reason": "T04 修轮：按独立评审 review-r1 处置 7 条 findings，测试模块已存在",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/DRW-0025/T04/fix-prompt-1.md",
+  "prompt_sha256": "bae63479a3818694efd6655c57311441ec07ce0e43b9fbbe54c50facff1f2c46",
+  "report": "dispatch/DRW-0025/T04/codex-r3.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

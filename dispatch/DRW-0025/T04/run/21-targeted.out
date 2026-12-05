@@ -1,0 +1,8 @@
+cmd=py -X utf8 -m unittest tests.test_supervisor_queue tests.test_gate_decoupling
+runtime=Python 3.12.9 direct (py launcher exit=112: No installed Python found!; workspace TEMP/TMP)
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 3.506s
+System.Management.Automation.RemoteException
+OK
+exit=0

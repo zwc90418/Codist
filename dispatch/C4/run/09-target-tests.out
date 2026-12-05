@@ -1,0 +1,7 @@
+python -m unittest tests.test_arch_cli_json tests.test_arch_register tests.test_arch_v4_gates
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 3.096s
+
+OK
+[exit 0]

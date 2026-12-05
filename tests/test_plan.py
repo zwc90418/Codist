@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 
 from codist.plan import main
-from codist.plan_model import compress, derive
+from codist.plan_inputs import derive
+from codist.plan_model import compress, fold
 from codist.plan_render import render
 
 PRD = {
@@ -142,6 +143,16 @@ class DeriveTest(unittest.TestCase):
         self.assertTrue(state["prd_registered"])
         self.assertEqual(state["active"]["id"], "DRW-9001")
 
+    def test_fold_uses_loaded_facts(self) -> None:
+        events = [
+            _event(1, "prd.registered", {"prd_id": "PRD-9001", "revision": 1}),
+            _event(2, "drawing.validated", {"drawing_id": "DRW-9001", "revision": 1}),
+        ]
+        result = fold(events, PRD, [DRAWING], (MILESTONES, GAPS))
+        self.assertTrue(result["prd_registered"])
+        self.assertEqual(result["current_task"], "T01")
+        self.assertEqual(result["gaps"], GAPS)
+
     def test_current_task_is_first_without_dependencies(self) -> None:
         state = derive(self.root)
         self.assertEqual(state["current_task"], "T01")
@@ -176,6 +187,21 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual(state["current_task"], "T02")
         self.assertEqual(states["REQ-02"], "当前任务")
         self.assertIn("，1 个已完成，", render(state))
+
+    def test_accepted_task_is_attributed_to_its_own_drawing(self) -> None:
+        other = dict(DRAWING, drawing_id="DRW-9002")
+        events = [
+            _event(1, "prd.registered", {"prd_id": "PRD-9001", "revision": 1}),
+            _event(2, "drawing.validated", {"drawing_id": "DRW-9001", "revision": 1}),
+            _event(3, "drawing.validated", {"drawing_id": "DRW-9002", "revision": 1}),
+            _event(4, "task.accepted", {"task_id": "T01", "drawing_id": "DRW-9002"}),
+        ]
+        result = fold(events, PRD, [DRAWING, other], (MILESTONES, GAPS))
+        rows = {row["id"]: row for row in result["drawings"]}
+        self.assertEqual(rows["DRW-9001"]["accepted"], set())
+        self.assertEqual(rows["DRW-9002"]["accepted"], {"T01"})
+        self.assertEqual(result["active"]["id"], "DRW-9001")
+        self.assertEqual(result["current_task"], "T01")
 
     def test_cold_start_without_ledger_degrades_to_prd_only(self) -> None:
         build_repo(self.root, with_ledger=False)

@@ -1,0 +1,7 @@
+$ python -m unittest tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_worker_contract.Stage tests.test_worker_contract.Events tests.test_worker_contract.Budget tests.test_worker_contract.Receipt tests.test_worker_contract.Authority tests.test_worker_contract.SelfReview tests.test_worker_contract.Docs tests.test_dispatch_events tests.test_skills_inventory tests.test_m6_review
+exit: 0
+..............................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 238 tests in 14.238s
+
+OK

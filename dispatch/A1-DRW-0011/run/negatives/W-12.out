@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow note poll --bogus
+expect_exit: 2
+error_code: E_USAGE
+exit: 2
+--- stdout ---
+--- stderr ---
+E_USAGE: the following arguments are required: --once

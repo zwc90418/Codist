@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0058",
+    "rev": 1,
+    "hash": "e69a31194aae6be20f4c15332e8255ed6a73790f52a7fb33816a77d697439bdc"
+  },
+  "reason": "REQ-100：DRW-0058 rev1 以占位注册，评审随施工轮落盘",
+  "target_milestone": "M10B",
+  "prompt": "此处待开发：图纸 DRW-0058 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0058.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-02T09:55:31+08:00"
+}

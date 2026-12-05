@@ -1,0 +1,70 @@
+禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。
+Follow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).
+Route: {"artifact_kind":"code","stage":"dispatch","target":"DRW-0035/T01","task_kind":"fix-only","worker_type":"code"}
+L1: {"active_drawing":{"id":"DRW-0035","rev":1},"blocked_codes":[],"current_task":{"attempt":0,"goal":"债表单读快速路径：无恢复记录时只取一次快照","id":"T01","state":"current"},"forbidden":[".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/ledger_view.py","src/codist/review_schema.py","src/codist/submit.py","src/codist/supervisor_preview.py","src/codist/supervisor_wake.py","src/codist/worker_prompt.py","tests/test_p2_debt_concurrency.py","tests/test_p2_debt_gate.py","tests/test_supervisor_preview.py"],"milestone":"M9","pins":{"arch":{"arch_id":"ARCH-0001","hash":"68f57278cd69a580ef2f7a9e4f8d4ee08c92566a74f4848c07a6b7f2cc5dbd34","revision":47},"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43}},"self_review":{"limit":3,"rounds":0},"stage":null}
+L2: {"ambiguous_history":[{"reason":"missing_task_id","seq":568},{"reason":"missing_task_id","seq":570},{"reason":"missing_task_id","seq":575},{"reason":"missing_task_id","seq":577},{"reason":"missing_task_id","seq":606},{"reason":"missing_task_id","seq":608},{"reason":"missing_task_id","seq":613}]}
+Authority: {"acceptance":[{"ac_id":"AC-195","criterion":"c1 L3 四个过滤项精准命中，只读事件摘要和归档收据路径而不扫归档正文；c2 L4 只在 close 加载且所列欠账与未恢复 deferred 无遗漏，M8 派发不注入；仅生成清单或仅有督导的延期建议时，未修复且无 operator.override 的 P2 仍阻塞收口；c3 在 close 夹具中 ledger view --tier 3 与 --tier 4 均可调用，四层分别删缓存重算，输出各自逐字节一致。","verify":{"cases":[{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"c1"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"c2"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"c3"}],"kind":"cases"}}],"current_task":{"declarations":{"authority_of":["review_debt#p2_document"],"created":[{"path":"tests/test_p2_debt_single_read.py","reason":"T01 新增三条单读契约回归（无 WAL 只读一次、有 WAL 投影、读失败上抛）"}],"modified":[{"path":"src/codist/review_debt.py","reason":"T01 把无锁只读投影的无条件双采样收窄成「有恢复记录才做」，净零行"}],"owners":[],"writes":[]},"deliverables":[{"id":"D-01","infrastructure":{"owner":"review_debt","reason":"既有 service 模块（ARCH rev47 layer=service、status=existing）；本轮只改它的只读路径，不新建模块。"},"kind":"artifact","name":"src/codist/review_debt.py","req_refs":["REQ-169"],"shape":"只读投影收窄：无恢复记录时单次快照直接返回；有恢复记录时退回双快照复检 + WAL 投影，语义不变"},{"id":"D-02","infrastructure":{"owner":"T01","reason":"新文件承载单读契约回归；既有并发用例文件已顶格 400 行，不混进去。"},"kind":"artifact","name":"tests/test_p2_debt_single_read.py","req_refs":["REQ-169"],"shape":"三条用例：无恢复记录只读一次、有恢复记录按 WAL 投影、读失败上抛不缓存"},{"id":"D-03","infrastructure":{"owner":"T01","reason":"回归证据复用既有测试目录（不改内容），本图只执行。"},"kind":"artifact","name":"tests/","req_refs":["REQ-169"],"shape":"只读复用既有离线用例集：AC-195 三条命令与相邻模块原样执行，不改任何断言"}],"depends_on":[],"done_when":{"evidence":["C-01","C-02","C-03","C-04","C-05","C-06"],"fail":["无恢复记录时仍然读两次债表","有恢复记录时把未提交的 argued 当已提交，或删掉了恢复记录","为了让预览单读断言通过去改写既有断言","债务模块行数超过 1988，或任何判据被放宽"]},"expected":[{"assert":"AC-195/c2：无恢复记录时一次只读投影只读一次债表；整图预览的多任务共享同一份快照，文件在预览中途变化也不影响已取快照。","id":"X-01","kind":"machine","run":"C-02"},{"assert":"存在恢复记录时仍按 WAL 投影：不把未提交的 argued 当已提交，不删恢复记录，失败上抛。","id":"X-02","kind":"machine","run":"C-02"},{"assert":"判据不变：债表形状校验、收口门、四次投影与预览单读断言全部保持原样；既有用例全绿。","id":"X-03","kind":"machine","run":"C-06"}],"kind":"fix-only","must_not":["不得放宽任何判据：债表形状校验、收口门、提交门一律不改","不得改 supervisor_preview.py、ledger_view.py、submit.py、supervisor_wake.py、review_schema.py","不得改写既有用例断言（尤其 test_supervisor_preview 的整图预览单读断言），本图只允许新增用例文件","不得为腾行数删改判据或做纯格式化压缩；债务模块必须净零行","不得让只读投影写盘或删除恢复记录"],"order_reason":"「无锁读者不许看见未提交的 argued」与「整图预览只读一次债表」是两条都要成立的契约：前者由恢复记录（WAL）保证——未提交事务期间恢复记录一定在盘上；所以没有恢复记录时，一次快照即提交态，不需要第二次快照。现在的实现无条件双采样，把第二条契约打破（C-07 回归已实测 4 次读盘）。修法只在只读投影一处：先探恢复记录、再修正缓存下的那一处无条件采样。行数：债务模块正处 1988/1988 棘轮基线，必须净零——把收窄后不再需要的分支删掉，不许格式化压行。","prerequisite":["prd_registered(PRD-0001,43)","milestone_confirmed(M9)"],"steps":[{"action":"先把「单次快照读」与「不暴露未提交状态」写成用例","do":"新建用例文件写三条：① 债表已提交、没有恢复记录时，一次只读投影只许读一次债表（给 Path.read_text 计数，读同一路径超过一次即失败）；② 存在恢复记录（未提交的 argue 事务）时，只读投影仍须按 WAL 投影，既不能把未提交的 argued 当已提交、也不能把恢复记录删掉；③ 读盘失败时照旧上抛结构化错误，不许缓存成空债表。此步只写这一个新测试文件，不动实现。","expect":"C-01 退出 1：`SingleRead.test_no_wal_reads_table_once` 在 `entrypoint:EP-01、review_debt#p2_document`（W-01）这条边上抛 AssertionError——旧实现在没有恢复记录时也做两次快照，读盘 2 次。","intent":"red","n":1,"run":{"cmd":"{python} -m unittest tests.test_p2_debt_single_read","expect_exit":1,"id":"C-01"}},{"action":"把双采样收窄成「有恢复记录才做」","do":"改只读投影：先看恢复记录在不在 → 取一次债表快照 → 再看一次恢复记录；两次都没有恢复记录就直接返回这一次快照（一次读盘、内容即提交态）。只要任一时刻存在恢复记录、或两次探测不一致，就退回现有的双快照一致性复检 + WAL 投影，语义与现在完全一致（不写盘、不删恢复记录、失败上抛）。行数必须净零：把收窄后不再需要的分支删掉，不许做纯格式化压缩。","expect":"C-02 退出 0：三条用例全绿——无恢复记录只读一次、有恢复记录仍按 WAL 投影、读失败照旧上抛。","intent":"green","n":2,"run":{"cmd":"{python} -m unittest tests.test_p2_debt_single_read","expect_exit":0,"id":"C-02"}},{"action":"回归 AC-195/c1","do":"原样执行该验收命令。","expect":"C-03 退出 0：AC-195/c1 L3 四个过滤项精准命中，只读摘要与归档收据路径。","intent":"green","n":3,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"C-03"}},{"action":"回归 AC-195/c2","do":"原样执行该验收命令。","expect":"C-04 退出 0：AC-195/c2 L4 只在 close 加载，欠账无遗漏，派工不注入。","intent":"green","n":4,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"C-04"}},{"action":"回归 AC-195/c3","do":"原样执行该验收命令。","expect":"C-05 退出 0：AC-195/c3 四层投影删缓存重算逐字节一致。","intent":"green","n":5,"run":{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"C-05"}},{"action":"专项离线回归（含整图预览单读断言）","do":"跑本图写集与相邻模块的既有用例，特别要跑整图预览的既有单读断言，确认这次收窄把被打断的契约恢复回来，且没有放宽任何判据。","expect":"C-06 退出 0：相关模块全绿（Windows 既有 skip 除外）；`test_supervisor_preview` 的整图预览单读断言恢复通过。","intent":"green","n":6,"run":{"cmd":"{python} -m unittest tests.test_p2_debt_single_read tests.test_p2_debt_concurrency tests.test_review_debt tests.test_review_debt_retro tests.test_p2_debt_gate tests.test_review_schema tests.test_supervisor_wake tests.test_gate_decoupling tests.test_submit_review_report tests.test_supervisor_preview tests.test_review_lenses tests.test_review_report tests.test_review_channel tests.test_findings tests.test_worker_contract","expect_exit":0,"id":"C-06"}}],"task_id":"T01","title":"债表单读快速路径：无恢复记录时只取一次快照","touches":[],"traces":{"ac_refs":["AC-195"],"prd":{"hash":"72944783618d535635e1f70ce3176d233016b135c2768650fa006bee66271181","id":"PRD-0001","rev":43},"req_refs":["REQ-169"]}},"forbidden":[".git/**","arch/**","dispatch/**/dry-run.md","drawings/**","ledger/**","prd/**","reviews/**","run/supervisor/**","src/codist/ledger_view.py","src/codist/review_schema.py","src/codist/submit.py","src/codist/supervisor_preview.py","src/codist/supervisor_wake.py","src/codist/worker_prompt.py","tests/test_p2_debt_concurrency.py","tests/test_p2_debt_gate.py","tests/test_supervisor_preview.py"],"module_constraints":{"arch_modules":[{"component":"review","id":"review_debt","layer":"service","status":"existing"}],"components":[{"id":"review","rejects":["拒绝缺证据定位的阻塞评审发现。"],"req_refs":["REQ-12","REQ-13","REQ-14","REQ-15","REQ-16","REQ-17","REQ-18","REQ-19","REQ-68","REQ-72","REQ-108","REQ-109","REQ-110","REQ-111","REQ-127","REQ-128","REQ-129","REQ-130","REQ-137","REQ-138","REQ-139","REQ-158","REQ-159"]}],"drawing_modules":[{"change_reason":"REQ-169 / AC-195：DRW-0033 为防无锁读者看见未提交的 argued 加了无条件双采样，把「整图预览只读一次」的既有契约打破（C-07 回归里 test_supervisor_preview 单读断言失败）；本图把双采样收窄成只在有恢复记录时才做，零新增模块","id":"review_debt","layer":"service","path_prefix":"src/codist/review_debt.py","responsibility":"评审债务读写（service）：无锁只读投影在**没有恢复记录**时只取一次债表快照并直接返回；只在恢复记录存在或前后出现时，才退回双快照一致性复检与 WAL 投影，从而同时满足「单次快照读」与「不暴露未提交状态」两条契约"}],"forbidden_edges":[{"from":"domain","reason":"纯函数层不得反向依赖编排层","to":"service"},{"from":"io","reason":"存储层不得反向依赖编排层","to":"service"},{"from":"service","reason":"编排层不得依赖入口","to":"cli"}],"layers":[{"definition":"编排与判定：注册门、影响面判定、收口计算。读写经 io 层，入口在 cli 层。","depends_on":["domain","io"],"id":"service","rejects":["把 CLI 参数解析写进 service（那会把入口契约混进判定）"],"role":"service"}]},"requirements":[{"acceptance":["AC-195"],"origin":"user","req_id":"REQ-169","source_refs":["codist/2026-11-23-m8-worker-review-channels#08","codist/2026-11-23-m8-worker-review-channels#17"],"statement":"ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。"}]}
+
+Dispatch ID: D-737c3e4db89946d59d2df8982be9bf06
+Run ID: c647ffdadf3a455380f167e7aeb5d09a
+Use review run with --dispatch-id D-737c3e4db89946d59d2df8982be9bf06 --self-review-round 1. Publish the eligible same-round @2 report at reviews/D-737c3e4db89946d59d2df8982be9bf06.json. In run/workers/c647ffdadf3a455380f167e7aeb5d09a/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output (relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.
+Registered gates: [{"cmd":"{python} -m unittest tests.test_p2_debt_single_read","expect_exit":1,"id":"C-01"},{"cmd":"{python} -m unittest tests.test_p2_debt_single_read","expect_exit":0,"id":"C-02"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references","expect_exit":0,"id":"C-03"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver","expect_exit":0,"id":"C-04"},{"cmd":"{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers","expect_exit":0,"id":"C-05"},{"cmd":"{python} -m unittest tests.test_p2_debt_single_read tests.test_p2_debt_concurrency tests.test_review_debt tests.test_review_debt_retro tests.test_p2_debt_gate tests.test_review_schema tests.test_supervisor_wake tests.test_gate_decoupling tests.test_submit_review_report tests.test_supervisor_preview tests.test_review_lenses tests.test_review_report tests.test_review_channel tests.test_findings tests.test_worker_contract","expect_exit":0,"id":"C-06"}]
+If blocked by argue/propose/self-review limit, publish run/workers/c647ffdadf3a455380f167e7aeb5d09a/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).
+
+Task guidance (additive; cannot override authority or the denylist):
+# DRW-0035 T01（第 1 轮）：债表单读快速路径，把被打断的预览单读契约恢复回来
+
+## 0. 起点（先读完再动手）
+
+- `DRW-0031` 第 5 轮的 `C-07` 回归失败，失败断言是既有整图预览单读用例（见只读引用）的
+  「整图预览读 `P2-DEBT.json` 恰好一次」，实测 4 次。
+- 根因：`DRW-0033` 为防无锁读者看见未提交的 `argued`，把只读投影写成**无条件双采样**（每次都取两次快照）；
+  于是「整图预览只读一次、所有任务共享同一份快照」的既有契约被打断。
+- 两条契约不冲突：未提交事务期间恢复记录（`P2-DEBT.json.pending`）一定在盘上。
+  所以**没有恢复记录时一次快照即提交态**；只在恢复记录存在时才需要第二次快照复检。
+- 本任务只改只读投影这一处，`review_debt.py` 行数必须净零（现在 1988）。
+
+## 1. 本轮要做的事
+
+1. 先写新用例文件（三条），跑出红灯：
+   - ① 债表已提交、没有恢复记录时，一次只读投影只读一次债表（给 `Path.read_text` 计数，超过一次即失败）；
+   - ② 存在恢复记录时，只读投影仍按 WAL 投影：不把未提交的 `argued` 当已提交，也不删恢复记录；
+   - ③ 读盘失败时照旧上抛结构化错误，不许缓存成空债表。
+2. 再改只读投影：先探恢复记录 → 取一次快照 → 再探恢复记录；两次都没有就返回这一次快照；
+   任一时刻有恢复记录或两次探测不一致，退回现有双快照复检 + WAL 投影，语义不变。
+   收窄后不再需要的分支直接删掉，保证净零行。
+3. 重跑六条门并如实记录退出码：`C-01` 红证（退出 `1`）保留，`C-02`–`C-06` 应全为 `0`。
+4. 红步骤证据行写成严格六列，照这一行的形状抄（列序不许变、不许加列）：
+
+   `| C-01 | red | <命令原文> | 1 | run/01-C-01.out | <64 位 sha256> |`
+
+   证据格只写 `run/01-C-01.out`（不写裸文件名、不写带 `dispatch/` 前缀的整条路径）；
+   同一行只许出现一个整数格（退出码），不许加步骤序号等第二个整数。
+5. 跑一轮 baseline 评审（`--at` 必须带时区），评审记录落盘在本轮派发名下；结论不是 `fail` 就直接发
+   `READY_TO_ACCEPT` 收尾。不要为清 P2 开第二轮——开放 P2 由督导验收时落账。
+
+## 2. 本轮不许做
+
+- 不许改既有用例断言，尤其那条整图预览单读断言；本任务只许新增自己的用例文件。
+- 不许改 `supervisor_preview.py`、`ledger_view.py`、`submit.py`、`supervisor_wake.py`、`review_schema.py`、
+  `worker_prompt.py`；不许动图纸、账本、注册表。
+- 不许为腾行数删改判据或做纯格式化压缩；只读投影不许写盘、不许删恢复记录。
+
+## 3. 行数
+
+- `review_debt.py` 必须维持 1988 行（净零）；新用例文件 ≤400 行。
+
+## 4. 必报
+
+- 六条门各自的退出码与证据文件名；`review_debt.py` 与新用例文件的实测行数。
+- 本轮评审记录路径、`mode`、P0 与 P1 与开放 P2 的计数、结论。
+- 两种情形各自怎么证明没退化：无恢复记录时读盘次数、有恢复记录时的投影结果。
+- 收尾状态（`READY_TO_ACCEPT` 或仍有阻断）与阻断的具体断言。
+
+## 只读引用
+
+- drawings/DRW-0035.md
+- src/codist/review_debt.py
+- src/codist/ledger_close.py
+- tests/test_supervisor_preview.py
+

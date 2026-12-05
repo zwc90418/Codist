@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "a9ee91d312f1e7609ed16d94ad9cba28e287dcbe7f42dac2fe3fa34fc75c11c1",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 33
+  },
+  "at": "2026-11-25T02:42:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev33 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev33.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev33 钉 PRD rev39 并登记 supervisor 组件 + 12 个 planned 模块，零删层/零删边/零 ADR 改动/零 technology 增删（不命中四条 ARCH 禁区）；另把 supervisor.handover 登记进事件闭集。独立复核并入 M9 收口前一次性 astra 批次。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

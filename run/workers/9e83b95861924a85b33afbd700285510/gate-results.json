@@ -1,0 +1,42 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_lease_guard",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_lease_guard",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected",
+    "exit_code": 0,
+    "output": "04-C-04.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_queue.RepairStack.test_pop_back_to_main",
+    "exit_code": 0,
+    "output": "05-C-05.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm",
+    "exit_code": 0,
+    "output": "06-C-06.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close",
+    "exit_code": 0,
+    "output": "07-C-07.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_budget",
+    "exit_code": 0,
+    "output": "08-C-08.out"
+  }
+]

@@ -1,0 +1,7 @@
+﻿PYTHONPATH=.;src
+command: python -m codist.prd_revision scan --root .
+exit: 0
+
+pass
+historical: 1 张已收口图不追溯（REQ-37 / A5 D4）
+  DRW-0007 rev3 钉 PRD-0001 rev17（最新 rev34） milestone=M2 closure=milestone.closed changed=REQ-77

@@ -1,0 +1,3 @@
+﻿Get-Content Count: 639
+Get-Content -Encoding UTF8 Count: 641
+Python UTF-8 splitlines: 641

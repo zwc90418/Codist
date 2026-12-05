@@ -1,0 +1,12 @@
+[cmd] python -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad
+E_DELIVERABLE_NO_REQ /tasks/0/deliverables/0/capability: REQ-63：code:E_NOT_IN_BASELINE 既不在基线，也不是本图入口引入的能力；补 REQ/AC 认领或改指真实能力
+  fix: 给交付物补 req_refs:["REQ-xx"]，或登记 infrastructure{owner,reason}；任务的 traces.req_refs 每条都要有交付物认领
+E_DRY_RUN_MISSING tests\fixtures\capability-trace\bad\dispatch\DRW-9001\dry-run.md: 没有干跑记录 tests\fixtures\capability-trace\bad\dispatch\DRW-9001\dry-run.md；首次注册必须先干跑并逐条处置缺口
+  fix: 先写 dispatch/<图纸>/dry-run.md 再首次注册
+E_DECISION_MISSING /prd: REQ-78/79/80/81：PRD-9000 rev1 还没有任何已注册图钉它，但没有独立评审记录 reviews/PRD-9000.rev1.review.json；缺记录不得注册。fix（二选一）：① 补 @2 报告 reviews/PRD-9000.rev1.review.json：coverage.req_refs / coverage.ac_refs 覆盖 PRD-9000 rev1 的全部 REQ/AC，conclusion 为 pass 或 pass-with-notes，input.artifact 绑定 prd/PRD-9000.md 的当前字节（sha256 + bytes_len）；② 或补 legacy 记录 reviews/PRD-9000.rev1.review.json：顶层 artifact{kind,id,rev,hash}，且含 atomicity / architecture / architecture_novice / capabilities / blind_extraction 段，reviewer.read_prd / read_first_extraction 为 false
+  fix: 给每个未被声明覆盖的缺口补一条 DEC-nn 记录，并让 decision_refs 指到它
+E_AC_UNREACHABLE /acceptance/0/verify/cmd: AC-901 的 unittest 目标 tests.test_code_capability_trace 解析不到对应的测试模块或文件，本图也没有声明它
+  fix: 把验收命令指向已存在的模块或测试文件；测试还没交付就先交付它
+E_PRD_HASH_MISMATCH /prd: 账本没有 PRD-9000 rev1 的 prd.registered 事件
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+[exit 2]

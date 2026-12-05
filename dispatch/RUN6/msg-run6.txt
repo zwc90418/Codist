@@ -1,0 +1,14 @@
+RUN6: @7 冷启动复跑通过（REQ-126 收据），暴露 1 个真缺陷 + 合同缺口清单
+
+同一前缀、同一提示词，只把工具（T01–T03）与 skill 换成 HEAD：沙箱 agent 从零写出
+`codist/drawing@7` 图纸，`--stage list` / `full` 均 exit 0 并完成注册（ledger seq5–seq8，
+当前 rev4 `6306d928…`）。RUN5 挡死冷启动的 `E_CREATED_COVERAGE 79` + `E_TECH_SUBSET 143`
+归零。
+
+- 构建脚本 `build6.py`（可复跑）、冻结摘要 `sandbox/00-freeze-run6.txt`、图纸与注册事实
+  `sandbox/DRW-0001.md`、`sandbox/REGISTRY.json`、门禁日志 `sandbox/gates.log`。
+- 督导判定 `analysis.md`：实验变量只有工具与 skill；结果对照；11 条暴露问题及处置
+  （1 条 P1 已由 b1005ec 修、2 条合同缺口 + 若干 P2 记录给 M6）。
+- worker 自述 `worker-report.md`、`receipt.md`；作者发起的只读自评审 `codex-r1..r3.md`。
+- 未证明：沙箱无 src/tests，30 个 steps 一条未执行；无 operator 亲签、无正式 review.json；
+  门禁日志是出图后补录，不能当自动审计流水。

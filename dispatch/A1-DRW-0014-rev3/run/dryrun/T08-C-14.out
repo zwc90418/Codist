@@ -1,0 +1,28 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_findings
+[cli] python -m codist.findings --severity p0
+p0 共 0 条
+[cli exit 0]
+[cli] python -m codist.findings --severity p1
+p1 共 0 条
+[cli exit 0]
+[cli] python -m codist.findings --severity p2
+ARCH-REV19-P2-01	p2	closed	supervisor	2026-12-31	dispatch/ARCH-REV19/report.md
+GAP-AC152-C5	p2	closed	supervisor	2026-12-31	src/codist/review_schema.py
+GAP-PRD-STALE-CLOSED	p2	closed	supervisor	2026-12-31	src/codist/prd_revision.py
+HIST-P2-01	p2	closed	supervisor	2026-12-31	src/codist/review_checks.py
+RUN9-P2-04	p2	closed	supervisor	2026-12-31	dispatch/RUN9/codex-r1.md
+RUN9-P2-05	p2	closed	supervisor	2026-12-31	skills/codist-flow/SKILL.md
+RUN9-P2-06	p2	closed	supervisor	2026-12-31	skills/codist-flow/SKILL.md
+RUN9-P2-07	p2	closed	supervisor	2026-12-31	skills/codist-flow/SKILL.md
+p2 共 8 条
+[cli exit 0]
+[cli] python -m codist.findings --severity p3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.532s
+
+OK
+p3 共 0 条
+[cli exit 0]
+{"p0": 0, "p1": 0, "p2": 8, "p3": 0}
+[exit 0]

@@ -1,0 +1,20 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/channel_adapter.py",
+      "line": 353,
+      "issue": "A returned timeout defers correctly, but a runner that raises subprocess.TimeoutExpired after invoking the bridge takes a different path. The exception is not caught here; it propagates through future.result() and worker.main exits without delivering a channel_deferred inbox envelope.",
+      "fix": "Normalize subprocess.TimeoutExpired at the DSH runner boundary to terminal_state_unverifiable when launch cannot be ruled out. Add a worker.main case with an injected runner that raises this exception and successful prompt cleanup; assert a delivered channel_deferred envelope, a null receipt path, and no final audit."
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py",
+      "line": 348,
+      "issue": "bridge_invoked is set before entering the runner, not when the bridge can actually have started. The default run_process can fail while resolving the executable or opening local input/output files at lines 188–192, before creating any process. Those known pre-launch failures are reported as terminal_state_unverifiable rather than process_launch_failed.",
+      "fix": "Give provably pre-launch runner failures a distinct exception or result and map it to process_launch_failed. Keep ambiguous runner failures and post-invocation cleanup failures deferred. Cover a local file-open failure before process creation without changing the DSH bridge."
+    }
+  ],
+  "summary": "The R3 cleanup regression exercises the actual adapter through worker.main, reads the delivered channel_deferred envelope, and checks that no final audit receipt exists. Returned DSH timeouts defer; non-DSH returned timeouts retain their separate handling. Normal and preflight actions use the executable target in both the multiple-ready and later-validated-drawing cases. With no active task, the ready task is labeled an activation candidate and target is null. No other regression was identified in the R1/R2 findings. Rulings 3 and 4 and the known HEAD real-root assertion exclusion were preserved. Static review only; no files were written, tests run, or worker dispatched."
+}

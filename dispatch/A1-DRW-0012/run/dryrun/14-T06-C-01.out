@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_change_dependency_e2e
+exit=0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 4.067s
+
+OK

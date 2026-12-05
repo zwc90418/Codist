@@ -1,0 +1,342 @@
+{
+  "schema": "codist/debt-sweep@1",
+  "group": "A",
+  "items": [
+    {
+      "drawing": "DRW-0001",
+      "rev": 28,
+      "review": "reviews/DRW-0001.rev28.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 4,
+        "p2": 2,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "T01/D-17 声明 REQ-48，但本任务 traces 缺少该需求。",
+          "path": "drawings/DRW-0001.md#codist-drawing.tasks[0].traces.req_refs",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T05 要求未声明空新文件放行，所指测试却以拒绝为通过条件。",
+          "path": "drawings/DRW-0001.md:1955",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "C-17 允许两条已知历史越界，不能证明 X-10 要求的逐条零越界。",
+          "path": "drawings/DRW-0001.md:2593",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "C-19 接受 validator actor，不能证明 REQ-03 要求的发起角色 actor。",
+          "path": "drawings/DRW-0001.md:2599",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "plan_model、scope_drift、milestones 的 layer 与当前 ARCH 不同，并影响层依赖一致性。",
+          "path": "drawings/DRW-0001.md#codist-drawing.architecture.modules",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "plan --check 共锁要求与当前 ARCH“读侧不加锁”相反。",
+          "path": "drawings/DRW-0001.md:138",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0002",
+      "rev": 25,
+      "review": "reviews/DRW-0002.rev25.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 3,
+        "p2": 3,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "里程碑负例的首行拒绝码未被自动验收，同为退出 2 的错误原因可假绿；T07/C-05 同受影响。",
+          "path": "drawings/DRW-0002.md#codist-drawing.tasks[11].expected[0]",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "干净安装测试可跳过关键验证并返回 0，步骤未拒绝 skip。",
+          "path": "drawings/DRW-0002.md#codist-drawing.tasks[9].steps[15]",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T10 交付 AC-65 收据，但任务追溯缺 REQ-49／AC-65，D-03 仅引用 REQ-05。",
+          "path": "drawings/DRW-0002.md#codist-drawing.tasks[9].traces",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "正文仍要求真仓库 plan --write，机器步骤已换成临时根单测；任务概览也未同步新增任务。",
+          "path": "drawings/DRW-0002.md:274",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "T12 已改为读取当前根的 M6 夹具方案，仍保留禁止读取本仓账本/PRD 的旧约束。",
+          "path": "drawings/DRW-0002.md:4583",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "ownership、scope_drift、prd_revision、sources 的 layer 与当前 ARCH 登记不一致。",
+          "path": "drawings/DRW-0002.md#codist-drawing.architecture.modules",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0003",
+      "rev": 16,
+      "review": "reviews/DRW-0003.rev16.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 4,
+        "p2": 4,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "W-07 引用不存在的 tests.test_closure_event，预期成功会假红。",
+          "path": "drawings/DRW-0003.md:426",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T03 以码表测试证明收口拒绝输出有码及 fix，实际未覆盖该行为，会假绿。",
+          "path": "drawings/DRW-0003.md:890",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T07 全量回归判据只运行一个测试模块，无法证明 1000+ 用例全绿。",
+          "path": "drawings/DRW-0003.md:1372",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T07 缺少本仓账本前后比较；合法误追加仍能通过链校验。",
+          "path": "drawings/DRW-0003.md:1326",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "页首仍声称另收 REQ-73/AC-92，与正文修订说明及机器 scope 不一致。",
+          "path": "drawings/DRW-0003.md:3",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "T01 禁止事件类型字面量的表述过宽，与自身事件契约矛盾。",
+          "path": "drawings/DRW-0003.md:563",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "W-05 用参数错误负例验证业务缺口拒绝，场景及退出码与描述不对应。",
+          "path": "drawings/DRW-0003.md:398",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "closure、drawing、checklist、prd_revision 的 layer 与当前 ARCH 登记不同。",
+          "path": "drawings/DRW-0003.md#codist-drawing.architecture.modules",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0004",
+      "rev": 5,
+      "review": "reviews/DRW-0004.rev5.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 4,
+        "p2": 1,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "多条接线命令的预期退出码错误或互斥，参数解析拒绝也被误当作接线证据。",
+          "path": "drawings/DRW-0004.md#codist-drawing.architecture.wiring",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "AC-92 指定测试未验证移交、属主变化及收口后拒派工，关键行为失效仍可能通过。",
+          "path": "drawings/DRW-0004.md#codist-drawing.tasks[0].steps[1]",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "AC-94 仅检查缺输入时的首行正则，未验证 expect_code、退出码及半账本场景，存在假绿。",
+          "path": "drawings/DRW-0004.md#codist-drawing.tasks[2].expected[0]",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T05 引用 AC-55，但任务及收据产出物均缺少其对应 REQ-39 的回指。",
+          "path": "drawings/DRW-0004.md#codist-drawing.tasks[3].traces",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "plan_model、drawing、milestones 的层标记与当前 ARCH 不同，属于历史文档漂移。",
+          "path": "drawings/DRW-0004.md#codist-drawing.architecture.modules",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0011",
+      "rev": 1,
+      "review": "reviews/DRW-0011.rev1.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 2,
+        "p2": 3,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "W-01～W-13 用参数错误代替断线负例，内部接线未被检验也可通过。",
+          "path": "drawings/DRW-0011.md:219",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T02 收口命令未执行真实闭集外码拒绝反例，该拒绝能力回归时判据可假绿。",
+          "path": "drawings/DRW-0011.md:704",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "真值 note 禁止进入本轮队列的限制未区分 post 与督导 poll，与唤醒接手合同存在歧义。",
+          "path": "drawings/DRW-0011.md:981",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "图纸允许 service→io，与当前 ARCH 机器层依赖集合不一致；ARCH 正文又允许该边。",
+          "path": "drawings/DRW-0011.md:58",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "T04 将原子发布验收写成 rename，实际实现及测试验证的是 os.link，机制描述漂移。",
+          "path": "drawings/DRW-0011.md:960",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0012",
+      "rev": 1,
+      "review": "reviews/DRW-0012.rev1.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 3,
+        "p2": 2,
+        "p3": 1
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "W-11～W-14 将业务拒绝退出码误写为 3，且未约束拒绝码，存在假红及无关错误假绿。",
+          "path": "drawings/DRW-0012.md:417",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T04 要求拒绝全部 n−1/n/n+1，与合法上一版 --of 正例冲突，绑定测试也未证明该断言。",
+          "path": "drawings/DRW-0012.md:1088",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "T05 C-03 指向通用封套测试，目标字段断言实际在 C-01 已包含的 SkipLedgerShapeTest，属于证据映射漂移。",
+          "path": "drawings/DRW-0012.md:1298",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T06 close/reopen 直接复用持久夹具，重复验收耗尽重开预算后会假红。",
+          "path": "drawings/DRW-0012.md:1486",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "T04 事件先于产物的提交合同违反当前 ARCH ADR-009，且失败三处均不变的描述未区分提交阶段。",
+          "path": "drawings/DRW-0012.md:1176",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p3",
+          "summary": "W-16～W-20 的 negative_case 文本仍引用旧编号 W-18～W-22。",
+          "path": "drawings/DRW-0012.md:480",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    }
+  ]
+}

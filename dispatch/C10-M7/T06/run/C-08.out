@@ -1,0 +1,9 @@
+Python 3.12.9, PYTHONPATH=src
+python -m unittest tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_worker_contract.Stage tests.test_worker_contract.Budget tests.test_worker_contract.Events tests.test_worker_contract.Receipt tests.test_worker_contract.Authority tests.test_worker_contract.SelfReview
+exit: 0
+
+.......................................................................
+----------------------------------------------------------------------
+Ran 71 tests in 6.477s
+
+OK

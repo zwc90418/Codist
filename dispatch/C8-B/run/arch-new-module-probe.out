@@ -1,0 +1,21 @@
+E_ARCH_PRD_NOT_LATEST /prd/rev: PRD-0001 已登记到 rev34；pin 必须钉最新（当前 pin rev33）
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/clock.py 未映射为 existing
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/drawing_inputs.py 未映射为 existing
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/plan_inputs.py 未映射为 existing
+E_ARCH_LAYER_IMPORT_INPUT closure → clock: src/codist/closure.py:26：模块未在 ARCH 归层：clock
+E_ARCH_LAYER_IMPORT_INPUT drawing → clock: src/codist/drawing.py:27：模块未在 ARCH 归层：clock
+E_ARCH_LAYER_IMPORT_INPUT drawing_audit → drawing_inputs: src/codist/drawing_audit.py:256：模块未在 ARCH 归层：drawing_inputs
+E_ARCH_LAYER_IMPORT_INPUT drawing_inputs → drawing_registry: src/codist/drawing_inputs.py:1：模块未在 ARCH 归层：drawing_inputs
+E_ARCH_LAYER_IMPORT_INPUT dsh_bridge → clock: src/codist/dsh_bridge.py:20：模块未在 ARCH 归层：clock
+E_ARCH_LAYER_IMPORT_INPUT impact → clock: src/codist/impact.py:22：模块未在 ARCH 归层：clock
+E_ARCH_LAYER_IMPORT_INPUT ledger_store → clock: src/codist/ledger_store.py:14：模块未在 ARCH 归层：clock
+E_ARCH_LAYER_IMPORT_INPUT plan → plan_inputs: src/codist/plan.py:177：模块未在 ARCH 归层：plan_inputs
+E_ARCH_LAYER_IMPORT_INPUT plan_inputs → ledger_store: src/codist/plan_inputs.py:1：模块未在 ARCH 归层：plan_inputs
+E_ARCH_LAYER_IMPORT_INPUT portability → clock: src/codist/portability.py:25：模块未在 ARCH 归层：clock
+E_ARCH_LAYER_IMPORT_INPUT prd → clock: src/codist/prd.py:45：模块未在 ARCH 归层：clock
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 470 增到 477，审批上限 493。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_schema.py: src/codist/arch_schema.py 从 482 增到 489，审批上限 489。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_arch_pin.py: src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_codes.py: src/codist/drawing_codes.py 从 768 增到 808，审批上限 808。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/milestones.py: src/codist/milestones.py 从 947 增到 948，审批上限 948。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准

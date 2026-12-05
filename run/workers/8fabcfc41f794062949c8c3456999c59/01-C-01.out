@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_invalid_capability_ref_does_not_raise_budget (tests.test_supervisor_amend_budget.BudgetAuthority.test_invalid_capability_ref_does_not_raise_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_amend_budget.py", line 197, in test_invalid_capability_ref_does_not_raise_budget
+    self.assertEqual(
+AssertionError: 9 != 3 : invalid capability_ref must not raise amend budget (got 9)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

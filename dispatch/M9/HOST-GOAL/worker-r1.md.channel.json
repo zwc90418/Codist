@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-26T03:31:22+08:00",
+  "channel": "agy",
+  "model": "gemini-4-neon-high",
+  "exit": 0,
+  "probe_attempts": [
+    {
+      "channel": "agy",
+      "attempt": 1,
+      "ok": true,
+      "detail": "[agy] ok out_bytes=3 elapsed=9s model=gemini-4-neon-high done=C:/Users/cui/AppData/Local/Temp/tmppkkv2xt5/probe.out.done.json"
+    }
+  ],
+  "prompt_file": "dispatch/M9/HOST-GOAL/prompt.md",
+  "out": "dispatch/M9/HOST-GOAL/worker-r1.md",
+  "schema": "codist/worker-dispatch@1"
+}

@@ -1,0 +1,38 @@
+{
+  "at": "2026-11-08T18:22:12.2971382+08:00",
+  "reviewer": "codex-gpt-6-astra-r6",
+  "independence_declared": true,
+  "read_prd": false,
+  "read_first_extraction": false,
+  "method": "本快照在读取 PRD、历史评审及其提炼、源码之前完成；只从以下三份材料提炼。已看到任务提示中的 rev27 两处修改摘要，因此不是对修订目标完全盲；未以该摘要替代原文证据。",
+  "sources": [
+    {"path": "reqdiscuss/codist/2026-11-08-ac-contract.md", "sha256": "fa5d0512599175334a861fb64e0ee4ed7c9b8e8096ac4ac7fc9f41904e02f030"},
+    {"path": "reqdiscuss/codist/2026-11-08-audit-gaps.md", "sha256": "3c53d5034d02b8e05ecb0cffe7129a16722d0dc037b326bf85930d17c25c3e31"},
+    {"path": "dispatch/AUDIT-2026-11-08/MERGED.md", "sha256": "3d11d1bf62270493f9ad432d82090a892690edc226e743439e8f7b24340ba0f2"}
+  ],
+  "requirements": [
+    {"id": "BX-01", "source": "2026-11-08-ac-contract.md#02", "requirement": "verify 增加 cases；setup 为可选命令序列，case 有唯一 id、可移植 cmd、整数 expect_exit；criterion 逐字绑定所有 case id，漏绑报 E_AC_CASE_UNBOUND。"},
+    {"id": "BX-02", "source": "2026-11-08-ac-contract.md#02", "requirement": "case 与 setup 和 command 共用可移植性及可解析性检查；一个 case 判一件事，不能以单次成功退出代表正反两个判据。manual 只容纳当前机器不能判且明确谁何时判的事。"},
+    {"id": "BX-03", "source": "2026-11-08-ac-contract.md#03", "requirement": "收口先跑 setup，再按声明顺序执行各 case，比对各自退出码；结果逐条记 id、实际码、期望码与结论。任一 case 未跑、结果缺失、退出码不符，AC 均不得通过。"},
+    {"id": "BX-04", "source": "2026-11-08-ac-contract.md#03", "requirement": "相同成品重复收口结论相同；除时间戳外收据字节一致。标题包含出图，正文执行判据明确针对收口；需要核实出图与实际执行职责。"},
+    {"id": "BX-05", "source": "2026-11-08-ac-contract.md#04", "requirement": "下游消费自身钉住的已注册版本，历史图纸允许引用历史注册版；禁止用未注册工作稿作上游。PRD 自身新版本注册检查历史锚点存在及判定不降级。"},
+    {"id": "BX-06", "source": "2026-11-08-audit-gaps.md#02; MERGED.md/A1", "requirement": "评审记录机器核结论、评审者身份及独立性、时点与范围摘要；非 pass 不可放行注册，仅作债务。空壳记录不能通过。"},
+    {"id": "BX-07", "source": "2026-11-08-audit-gaps.md#03; MERGED.md/A2,A3", "requirement": "签署身份绑定真实写入者；默认不能冒称 operator；operator 仅本人以人工步骤或令牌签；越权拒绝且留痕。涵盖 PRD 与图纸。"},
+    {"id": "BX-08", "source": "2026-11-08-audit-gaps.md#04; MERGED.md/A4", "requirement": "waiver 与 grant 各有可核账本事件，记录对象、版本、理由、到期及授权来源；能区分评审通过和豁免。"},
+    {"id": "BX-09", "source": "2026-11-08-audit-gaps.md#05; MERGED.md/B3", "requirement": "升版重签可用，重算摘要及新签名、保留旧历史，同内容幂等，不要求手改机器块。"},
+    {"id": "BX-10", "source": "2026-11-08-audit-gaps.md#06; MERGED.md/B1", "requirement": "缺源码树也不能关闭 AC 可解析门；按声明模块与路径判定，不可确定即拒。"},
+    {"id": "BX-11", "source": "2026-11-08-audit-gaps.md#07; MERGED.md/B2", "requirement": "入口 CLI 模块必须被 modules 声明且有任务 created/authority 生产者；is_new 不免属主检查。"},
+    {"id": "BX-12", "source": "MERGED.md/每批的收据", "requirement": "每条修复要有移除判据后对应错误码消失的变异测试；批 1 完成后同源材料、禁用工具源码重跑冷启动，四制品注册并得到独立 pass 或 pass-with-notes。"}
+  ],
+  "interpretation_notes": [
+    "指定原文没有直接规定任务认领 cases 时每个 case 都必须在任务步骤出现；这是后续 PRD 需要核对其与旧步骤覆盖合同关系的具体化，不能伪称原文已有该句。",
+    "原文先 setup 再逐 case 支持一次前置 setup 的理解，但没有明确写 setup 只一次，也未明确要求 setup 结果入收据；评审应区分要求具体化与原文逐字提炼。",
+    "AC 合同新讨论明确保留标准库 unittest 白名单，覆盖早期讨论将白名单项目可登记及 pytest 留批 3 的建议，不按旧建议判本轮遗漏。",
+    "AC 合同新讨论明确自身 pin 的已注册版本，收窄早期上游只认已注册版本的歧义。"
+  ],
+  "out_of_scope": [
+    "评分、p0–p3、accepted 状态机、争议机制留 M6 重新设计。",
+    "计划快照、DRW-0003 自举、next 状态、ARCH 注册并发、declarations、owners/checklist、fail 结构化、negative/evidence 强制执行及 AC 生产依赖闭包为批 2。",
+    "统一入口、退出码及文案归批 3；本轮不引入 pytest 或第三方 runner。"
+  ]
+}

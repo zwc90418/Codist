@@ -1,0 +1,99 @@
+cmd=py -X utf8 -V
+No installed Python found!
+exit=112
+
+cmd=Python 3.12 -X utf8 -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis (default TEMP/TMP)
+FF
+======================================================================
+FAIL: test_supervisor_section_roundtrip (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 157, in test_supervisor_section_roundtrip
+    return self.test_supervisor_section_roundtrip_and_worker_type_axis()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'E_INTERNAL: /agents.json: cannot write configuration\n') != (0, '')
+
+First differing element 0:
+3
+0
+
+- (3, 'E_INTERNAL: /agents.json: cannot write configuration\n')
++ (0, '')
+
+======================================================================
+FAIL: test_supervisor_section_roundtrip_and_worker_type_axis (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'E_INTERNAL: /agents.json: cannot write configuration\n') != (0, '')
+
+First differing element 0:
+3
+0
+
+- (3, 'E_INTERNAL: /agents.json: cannot write configuration\n')
++ (0, '')
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.022s
+
+FAILED (failures=2)
+exit=1
+
+Diagnostic rerun: print the original OSError before ConfigError masks it; default TEMP/TMP
+FF
+======================================================================
+FAIL: test_supervisor_section_roundtrip (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 157, in test_supervisor_section_roundtrip
+    return self.test_supervisor_section_roundtrip_and_worker_type_axis()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'config directory operation: Permissio[133 chars]n\n') != (0, '')
+
+First differing element 0:
+3
+0
+
++ (0, '')
+- (3,
+-  'config directory operation: PermissionError, winerror=5, errno=13; tempfile '
+-  'base=C:\\Users\\cui\\AppData\\Local\\Temp\n'
+-  'E_INTERNAL: /agents.json: cannot write configuration\n')
+
+======================================================================
+FAIL: test_supervisor_section_roundtrip_and_worker_type_axis (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'config directory operation: Permissio[133 chars]n\n') != (0, '')
+
+First differing element 0:
+3
+0
+
++ (0, '')
+- (3,
+-  'config directory operation: PermissionError, winerror=5, errno=13; tempfile '
+-  'base=C:\\Users\\cui\\AppData\\Local\\Temp\n'
+-  'E_INTERNAL: /agents.json: cannot write configuration\n')
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.037s
+
+FAILED (failures=2)
+exit=1
+
+cmd=Python 3.12 -X utf8 -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis (TEMP/TMP=run/t04-test-tmp)
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.055s
+
+OK
+exit=0

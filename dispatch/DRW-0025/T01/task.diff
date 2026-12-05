@@ -1,0 +1,954 @@
+diff --git a/docs/DRAWING-CODES.md b/docs/DRAWING-CODES.md
+index b29c956..6408e76 100644
+--- a/docs/DRAWING-CODES.md
++++ b/docs/DRAWING-CODES.md
+@@ -608,5 +608,15 @@ hash 最新、规模提示推导一致；影响面侧是 `impact@1` 记录与四
+ | `E_REVIEW_SEVERITY_INVALID` | 评审报告 | 按真实影响将 finding 的 severity 填为 P0、P1、P2 或 P3 | T04 |
+ | `E_REVIEW_VERDICT_MISMATCH` | 评审报告 | 用现有放行规则重算结论；未解决的阻断项不得判通过 | T04 |
+ 
++## 9.9 机器督导（M9a T01）
++
++| 码 | 组 | fix | 归属任务 |
++|---|---|---|---|
++| `E_SUPERVISOR_ALREADY_RUNNING` | 9.9 机器督导 | 确认已有 supervisor run 持有 run/supervisor/supervisor.lock；不要删锁文件，等旧实例退出或先优雅停机再重试 | T01 |
++| `E_SUPERVISOR_QUEUE_INVALID` | 9.9 机器督导 | 按 codist/supervisor-queue@1 修正 run/supervisor/queue.json；损坏文件先备份再用 queue add/list 重建，不要手改账本 | T01 |
++| `E_SUPERVISOR_QUEUE_CYCLE` | 9.9 机器督导 | 检查 queue.json 的 depends_on 与 pending 链，删掉回指边或调整入队顺序，保证 DAG 无环后重新 queue add | T01 |
++| `E_SUPERVISOR_WAKE_INVALID` | 9.9 机器督导 | 按 wake_packet.json 契约补齐 trigger/reason/actions 与证据路径；异常分支先落合法唤醒包再继续 | T01 |
++| `E_SUPERVISOR_BUDGET_ACTION` | 9.9 机器督导 | 人工 --action kill 立即回收进程树；--action extend 必须带正整数 --extra-seconds；只有无人响应时的自动回收才须同时满足失联宽限与 timeout_s | T01 |
++
+ 
+ 
+diff --git a/docs/capability-baseline.json b/docs/capability-baseline.json
+index a732884..ae01bd2 100644
+--- a/docs/capability-baseline.json
++++ b/docs/capability-baseline.json
+@@ -1800,6 +1800,34 @@
+       "kind": "cli",
+       "owner": "supervisor"
+     },
++    {
++      "capability": "cli:codist.supervisor",
++      "claimed_by": "REQ-172",
++      "due": "2026-12-31",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
++      "capability": "cli:codist.supervisor#opt:--json",
++      "claimed_by": "REQ-172",
++      "due": "2026-12-31",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
++      "capability": "cli:codist.supervisor#opt:--project",
++      "claimed_by": "REQ-172",
++      "due": "2026-12-31",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
++    {
++      "capability": "cli:codist.supervisor#opt:--root",
++      "claimed_by": "REQ-172",
++      "due": "2026-12-31",
++      "kind": "cli",
++      "owner": "supervisor"
++    },
+     {
+       "capability": "cli:codist.worker",
+       "claimed_by": "REQ-160",
+@@ -3216,7 +3244,7 @@
+     }
+   ],
+   "ratchet": {
+-    "total": 459
++    "total": 463
+   },
+   "schema": "codist/capability-baseline@1"
+ }
+diff --git a/src/codist/agents_config.py b/src/codist/agents_config.py
+index d1a43c2..96052a0 100644
+--- a/src/codist/agents_config.py
++++ b/src/codist/agents_config.py
+@@ -14,7 +14,7 @@ from secrets import token_hex
+ from types import MappingProxyType
+ from typing import Any
+ 
+-from . import channel_probe, review_lenses, review_schema, worker_config
++from . import channel_probe, review_lenses, review_schema, supervisor_config, worker_config
+ from .canonical import canonical_bytes, content_hash, sha256_hex
+ 
+ REVIEW_TYPES = review_schema.TYPES
+@@ -31,39 +31,30 @@ _UUID_IDENTITY = re.compile(r"(?<![a-f0-9])[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-
+ _BOOTSTRAP_IDENTITY = re.compile(r"(?<![a-z0-9])[a-z0-9]{6}\.[a-z0-9]{16}(?![a-z0-9])", re.IGNORECASE)
+ _CHANNELS = channel_probe.CHANNELS | {"agy", "custom-cli", "fake"}
+ _GROUP_FIELDS = {*_IDENTITY_FIELDS, "project", "timeout_s", "priority", "argv", "read_only"}
+-_SECTIONS = {"defaults", "review", "worker", "max_self_review_rounds"}
+-
++_SECTIONS = {"defaults", "review", "worker", "supervisor", "max_self_review_rounds"}
+ 
+ class ConfigError(ValueError):
+     def __init__(self, code: str, path: str, message: str) -> None:
+-        self.code = code
+-        self.path = path
+-        self.message = message
++        self.code, self.path, self.message = code, path, message
+         super().__init__(f"{code}: {path}: {message}")
+ 
+-
+ class ConfigWriteConflict(ConfigError):
+     def __init__(self) -> None:
+         super().__init__("E_CONFIG_WRITE_CONFLICT", "/agents.json",
+                          "replacement completed in the original directory, but the configured directory moved")
+-
+-
+ @dataclass(frozen=True, slots=True)
+ class ResolvedConfig:
+     review: Mapping[str, tuple[channel_probe.Group, ...]]
+     worker: Mapping[str, tuple[channel_probe.Group, ...]]
+     max_self_review_rounds: int
++    supervisor: supervisor_config.SupervisorConfig
+     config_digest: str
+ 
+     def receipt(self, group: channel_probe.Group) -> dict[str, Any]:
+         return {"config_digest": self.config_digest, "actual": _identity(group)}
+ 
+-
+ def _identity(group: channel_probe.Group) -> dict[str, str]:
+-    return {
+-        field: _public_identity(group[field]) for field in _IDENTITY_FIELDS
+-    }
+-
++    return {field: _public_identity(group[field]) for field in _IDENTITY_FIELDS}
+ 
+ def _public_identity(value: str) -> str:
+     """Export public identifier syntax, never known credential or opaque identifier forms."""
+@@ -75,19 +66,28 @@ def _public_identity(value: str) -> str:
+         return value
+     return "[redacted]"
+ 
+-
+ def _digest_view(group: channel_probe.Group) -> dict[str, Any]:
+     return {**_identity(group), "timeout_s": group["timeout_s"], "priority": group["priority"]}
+ 
+-
+ def global_path() -> Path:
+     home = os.environ.get("CODIST_HOME")
+     return (Path(home) if home else Path.home() / ".codist") / "agents.json"
+ 
+-
+ def project_path(root: Path) -> Path:
+     return root / ".codist" / "agents.json"
+ 
++def project_root(project: str, root: Path | None) -> Path:
++    if project != "current" or root is not None:
++        explicit = Path(project) if project != "current" else root
++        if explicit.is_dir():
++            return explicit.resolve()
++        raise ConfigError("E_FIELD_OUT_OF_RANGE", "/project", "expected an existing project directory")
++    start, global_directory = Path.cwd().resolve(), global_path().parent.resolve()
++    for candidate in (start, *start.parents):
++        marker = candidate / ".codist"
++        if (candidate / ".git").exists() or (marker.is_dir() and marker.resolve() != global_directory):
++            return candidate
++    raise ConfigError("E_FIELD_MISSING", "/project", "project root not found; pass --root")
+ 
+ def _read(path: Path, label: str) -> dict[str, Any]:
+     try:
+@@ -100,7 +100,6 @@ def _read(path: Path, label: str) -> dict[str, Any]:
+         raise ConfigError("E_INTERNAL", label, "cannot read configuration") from None
+     return parse(raw, label)
+ 
+-
+ def parse(raw: str, label: str = "agents.json") -> dict[str, Any]:
+     try:
+         data = json.loads(raw)
+@@ -110,7 +109,6 @@ def parse(raw: str, label: str = "agents.json") -> dict[str, Any]:
+         raise ConfigError("E_TYPE_MISMATCH", label, "expected a JSON object")
+     return data
+ 
+-
+ def _positive(value: object, path: str) -> int:
+     if type(value) is not int:
+         raise ConfigError("E_TYPE_MISMATCH", path, "expected an integer")
+@@ -118,7 +116,6 @@ def _positive(value: object, path: str) -> int:
+         raise ConfigError("E_FIELD_OUT_OF_RANGE", path, "expected a positive integer")
+     return value
+ 
+-
+ def _string(value: object, path: str) -> str:
+     if not isinstance(value, str) or not value.strip():
+         raise ConfigError("E_TYPE_MISMATCH", path, "expected a nonempty string")
+@@ -177,6 +174,8 @@ def _layer(data: dict[str, Any], root: Path, label: str) -> dict[str, Any]:
+             role: _groups(workers[role], root, f"{label}/worker/{role}")
+             for role in WORKER_TYPES if role in workers
+         }
++    if "supervisor" in data:
++        parsed["supervisor"] = supervisor_config.parse_layer(data["supervisor"], f"{label}/supervisor", error=ConfigError)
+     if "max_self_review_rounds" in data:
+         parsed["max_self_review_rounds"] = _positive(
+             data["max_self_review_rounds"], f"{label}/max_self_review_rounds",
+@@ -261,12 +260,13 @@ def resolve(
+     if include_legacy:
+         worker = {role: groups or _legacy_worker(root, role) for role, groups in worker.items()}
+     limit = effective.get("max_self_review_rounds", 3)
++    supervisor = supervisor_config.resolve_layers(base.get("supervisor"), project.get("supervisor"))
+     digest = content_hash({
+         "review": {role: [_digest_view(group) for group in groups] for role, groups in review.items()},
+         "worker": {role: [_digest_view(group) for group in groups] for role, groups in worker.items()},
+         "max_self_review_rounds": limit,
+-    })
+-    return ResolvedConfig(MappingProxyType(review), MappingProxyType(worker), limit, digest)
++    } | ({"supervisor": supervisor.view()} if supervisor.present else {}))
++    return ResolvedConfig(MappingProxyType(review), MappingProxyType(worker), limit, supervisor, digest)
+ 
+ 
+ def _linked(info: os.stat_result) -> bool:
+diff --git a/src/codist/codes.py b/src/codist/codes.py
+index 6d384f8..47cdb54 100644
+--- a/src/codist/codes.py
++++ b/src/codist/codes.py
+@@ -245,4 +245,24 @@ OTHER_CODES: dict[str, dict[str, str]] = {
+         "group": "9.4 越界", "owner": "T02",
+         "fix": "按声明的形状修正：路径用仓库相对 POSIX、目录条目以 / 结尾、目标不得在禁区",
+     },
++    "E_SUPERVISOR_ALREADY_RUNNING": {
++        "group": "9.9 机器督导", "owner": "T01",
++        "fix": "确认已有 supervisor run 持有 run/supervisor/supervisor.lock；不要删锁文件，等旧实例退出或先优雅停机再重试",
++    },
++    "E_SUPERVISOR_QUEUE_INVALID": {
++        "group": "9.9 机器督导", "owner": "T01",
++        "fix": "按 codist/supervisor-queue@1 修正 run/supervisor/queue.json；损坏文件先备份再用 queue add/list 重建，不要手改账本",
++    },
++    "E_SUPERVISOR_QUEUE_CYCLE": {
++        "group": "9.9 机器督导", "owner": "T01",
++        "fix": "检查 queue.json 的 depends_on 与 pending 链，删掉回指边或调整入队顺序，保证 DAG 无环后重新 queue add",
++    },
++    "E_SUPERVISOR_WAKE_INVALID": {
++        "group": "9.9 机器督导", "owner": "T01",
++        "fix": "按 wake_packet.json 契约补齐 trigger/reason/actions 与证据路径；异常分支先落合法唤醒包再继续",
++    },
++    "E_SUPERVISOR_BUDGET_ACTION": {
++        "group": "9.9 机器督导", "owner": "T01",
++        "fix": "人工 --action kill 立即回收进程树；--action extend 必须带正整数 --extra-seconds；只有无人响应时的自动回收才须同时满足失联宽限与 timeout_s",
++    },
+ }
+diff --git a/src/codist/config.py b/src/codist/config.py
+index 1f05d91..0637a17 100644
+--- a/src/codist/config.py
++++ b/src/codist/config.py
+@@ -12,21 +12,6 @@ from . import agents_config, channel_probe, review_channel
+ from .canonical import content_hash
+ 
+ 
+-def _project_root(project: str, root: Path | None) -> Path:
+-    if project != "current" or root is not None:
+-        explicit = Path(project) if project != "current" else root
+-        if explicit.is_dir():
+-            return explicit.resolve()
+-        raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/project", "expected an existing project directory")
+-    start = Path.cwd().resolve()
+-    global_directory = agents_config.global_path().parent.resolve()
+-    for candidate in (start, *start.parents):
+-        marker = candidate / ".codist"
+-        if (candidate / ".git").exists() or (marker.is_dir() and marker.resolve() != global_directory):
+-            return candidate
+-    raise agents_config.ConfigError("E_FIELD_MISSING", "/project", "project root not found; pass --root")
+-
+-
+ def _parser() -> argparse.ArgumentParser:
+     parser = argparse.ArgumentParser(prog="python -m codist.config")
+     commands = parser.add_subparsers(dest="command", required=True)
+@@ -58,6 +43,7 @@ def _read_view(resolved: agents_config.ResolvedConfig) -> dict:
+     return {
+         "review": visible_roles(resolved.review), "worker": visible_roles(resolved.worker),
+         "max_self_review_rounds": resolved.max_self_review_rounds,
++        "supervisor": resolved.supervisor.view(),
+     }
+ 
+ 
+@@ -84,7 +70,7 @@ def _probe(resolved: agents_config.ResolvedConfig, args: argparse.Namespace, tra
+ def main(argv: Sequence[str] | None = None, *, transport: channel_probe.Transport = _probe_transport) -> int:
+     args = _parser().parse_args(argv)
+     try:
+-        root = _project_root(args.project, args.root)
++        root = agents_config.project_root(args.project, args.root)
+         if args.command == "write":
+             resolved = agents_config.write(root, args.scope, agents_config.parse(sys.stdin.read()))
+         else:
+diff --git a/src/codist/supervisor.py b/src/codist/supervisor.py
+new file mode 100644
+index 0000000..d143bc0
+--- /dev/null
++++ b/src/codist/supervisor.py
+@@ -0,0 +1,87 @@
++"""python -m codist.supervisor：机器督导 CLI 骨架（T01 只实现 check-config）。"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import sys
++from collections.abc import Sequence
++from pathlib import Path
++
++from . import agents_config
++
++COMMANDS = ("check-config", "run", "logs", "queue", "wait", "intervene")
++USAGE = "usage: python -m codist.supervisor {" + ",".join(COMMANDS) + "} ..."
++
++
++class _ParserError(ValueError):
++    pass
++
++
++class _Parser(argparse.ArgumentParser):
++    def error(self, message: str) -> None:
++        raise _ParserError(message)
++
++
++def _parser() -> argparse.ArgumentParser:
++    parser = _Parser(prog="python -m codist.supervisor", allow_abbrev=False)
++    parser.add_argument("command", nargs="?", choices=COMMANDS)
++    parser.add_argument("--json", action="store_true")
++    parser.add_argument("--root", type=Path)
++    parser.add_argument("--project", default="current")
++    return parser
++
++
++class SupervisorCli:
++    def __init__(self, argv: Sequence[str] | None = None) -> None:
++        self.argv = list(sys.argv[1:] if argv is None else argv)
++
++    def run(self) -> int:
++        parser = _parser()
++        if not self.argv:
++            parser.parse_args([])
++            print(USAGE, file=sys.stderr)
++            return 2
++        command = self.argv[0]
++        if command in ("-h", "--help"):
++            try:
++                parser.parse_args(self.argv)
++            except SystemExit as exc:
++                return int(exc.code or 0)
++            return 0
++        if command not in COMMANDS:
++            print(f"E_FIELD_OUT_OF_RANGE: /command: unknown subcommand {command!r}", file=sys.stderr)
++            return 2
++        try:
++            args = parser.parse_args(self.argv)
++        except _ParserError as exc:
++            print(f"E_FIELD_OUT_OF_RANGE: /args: {exc}", file=sys.stderr)
++            return 2
++        except SystemExit as exc:
++            return int(exc.code or 0)
++        if command != "check-config":
++            print(f"E_FIELD_OUT_OF_RANGE: /command: subcommand {command!r} is not implemented in T01", file=sys.stderr)
++            return 2
++        return self._check_config(args)
++
++    def _check_config(self, args: argparse.Namespace) -> int:
++        try:
++            root = agents_config.project_root(args.project, args.root)
++            resolved = agents_config.resolve(root)
++        except agents_config.ConfigError as exc:
++            print(exc, file=sys.stderr)
++            return 3 if exc.code == "E_INTERNAL" else 2
++        print(json.dumps({
++            "ok": True,
++            "config_digest": resolved.config_digest,
++            "supervisor": resolved.supervisor.view(),
++        }, ensure_ascii=False, sort_keys=True))
++        return 0
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    return SupervisorCli(argv).run()
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/codist/supervisor_config.py b/src/codist/supervisor_config.py
+new file mode 100644
+index 0000000..4b2264c
+--- /dev/null
++++ b/src/codist/supervisor_config.py
+@@ -0,0 +1,131 @@
++"""agents.json 可选 supervisor 段的纯域模型、默认值与严格校验。"""
++
++from __future__ import annotations
++
++from collections.abc import Mapping
++from dataclasses import dataclass
++from types import MappingProxyType
++from typing import Any
++
++#: 与 worker_config._TYPE_MAP 的四个 worker_type 对齐（domain 不得 import io；接缝测试在 tests/test_supervisor_budget.py）。
++WORKER_TYPES = ("requirements", "arch", "management", "code")
++TASK_BUDGET_KEYS = ("default", *WORKER_TYPES)
++FIELDS = frozenset({
++    "task_budget_s", "max_duty_dispatches", "on_breaker", "stall_timeout_s", "tick_s", "heartbeat_s",
++})
++DEFAULT_TASK_BUDGET_S = 1800
++DEFAULT_STALL_TIMEOUT_S = 300
++DEFAULT_TICK_S = 2
++DEFAULT_HEARTBEAT_S = 5
++DEFAULT_ON_BREAKER = "pause"
++BREAKER_ACTIONS = ("pause", "continue")
++
++
++class SupervisorConfigError(ValueError):
++    def __init__(self, code: str, path: str, message: str) -> None:
++        self.code, self.path, self.message = code, path, message
++        super().__init__(f"{code}: {path}: {message}")
++
++
++@dataclass(frozen=True, slots=True)
++class SupervisorConfig:
++    task_budget_s: Mapping[str, int]
++    max_duty_dispatches: int | None
++    on_breaker: str
++    stall_timeout_s: int
++    tick_s: int
++    heartbeat_s: int
++    present: bool = False
++
++    def budget_for(self, worker_type: str) -> int:
++        if worker_type not in WORKER_TYPES:
++            raise SupervisorConfigError(
++                "E_FIELD_OUT_OF_RANGE", "/supervisor/worker_type", f"unknown worker_type {worker_type!r}",
++            )
++        return self.task_budget_s[worker_type]
++
++    def view(self) -> dict[str, Any]:
++        return {
++            "task_budget_s": dict(self.task_budget_s),
++            "max_duty_dispatches": self.max_duty_dispatches,
++            "on_breaker": self.on_breaker,
++            "stall_timeout_s": self.stall_timeout_s,
++            "tick_s": self.tick_s,
++            "heartbeat_s": self.heartbeat_s,
++        }
++
++
++def _positive(value: object, path: str, error: Any) -> int:
++    if type(value) is not int:
++        raise error("E_TYPE_MISMATCH", path, "expected an integer")
++    if value < 1:
++        raise error("E_FIELD_OUT_OF_RANGE", path, "expected a positive integer")
++    return value
++
++
++def _budget(value: object, path: str, error: Any) -> dict[str, int]:
++    if type(value) is int:
++        return {"default": _positive(value, path, error)}
++    if not isinstance(value, dict):
++        raise error("E_TYPE_MISMATCH", path, "expected a positive integer or an object")
++    unknown = value.keys() - set(TASK_BUDGET_KEYS)
++    if unknown:
++        raise error("E_FIELD_OUT_OF_RANGE", path, f"unrecognized task_budget_s key: {', '.join(sorted(unknown))}")
++    return {key: _positive(raw, f"{path}/{key}", error) for key, raw in value.items()}
++
++
++def parse_layer(value: object, label: str = "supervisor", *, error: Any = SupervisorConfigError) -> dict[str, Any]:
++    """解析单个 agents.json 层的 supervisor 段，只保留出现的字段。"""
++    if not isinstance(value, dict):
++        raise error("E_TYPE_MISMATCH", label, "expected a supervisor object")
++    unknown = value.keys() - FIELDS
++    if unknown:
++        raise error("E_FIELD_OUT_OF_RANGE", label, f"unrecognized supervisor field: {', '.join(sorted(unknown))}")
++    parsed: dict[str, Any] = {}
++    if "task_budget_s" in value:
++        parsed["task_budget_s"] = _budget(value["task_budget_s"], f"{label}/task_budget_s", error)
++    if "max_duty_dispatches" in value:
++        raw = value["max_duty_dispatches"]
++        parsed["max_duty_dispatches"] = None if raw is None else _positive(
++            raw, f"{label}/max_duty_dispatches", error,
++        )
++    if "on_breaker" in value:
++        raw = value["on_breaker"]
++        if raw not in BREAKER_ACTIONS:
++            raise error("E_FIELD_OUT_OF_RANGE", f"{label}/on_breaker", "expected pause or continue")
++        parsed["on_breaker"] = raw
++    for key in ("stall_timeout_s", "tick_s", "heartbeat_s"):
++        if key in value:
++            parsed[key] = _positive(value[key], f"{label}/{key}", error)
++    return parsed
++
++
++def resolve_layers(base: dict[str, Any] | None = None, project: dict[str, Any] | None = None) -> SupervisorConfig:
++    """合并全局与项目级 supervisor 段并套用默认值。"""
++    present = base is not None or project is not None
++    base, project = base or {}, project or {}
++    budget = dict(base.get("task_budget_s") or {})
++    budget.update(project.get("task_budget_s") or {})
++    default = budget.pop("default", DEFAULT_TASK_BUDGET_S)
++    effective = {"default": default} | {worker: budget.get(worker, default) for worker in WORKER_TYPES}
++
++    def choose(key: str, default_value: Any) -> Any:
++        if key in project:
++            return project[key]
++        if key in base:
++            return base[key]
++        return default_value
++
++    return SupervisorConfig(
++        MappingProxyType(effective),
++        choose("max_duty_dispatches", None),
++        choose("on_breaker", DEFAULT_ON_BREAKER),
++        choose("stall_timeout_s", DEFAULT_STALL_TIMEOUT_S),
++        choose("tick_s", DEFAULT_TICK_S),
++        choose("heartbeat_s", DEFAULT_HEARTBEAT_S),
++        present,
++    )
++
++
++def defaults() -> SupervisorConfig:
++    return resolve_layers()
+diff --git a/tests/fixtures/emitted-codes.json b/tests/fixtures/emitted-codes.json
+index 952a6a2..e959143 100644
+--- a/tests/fixtures/emitted-codes.json
++++ b/tests/fixtures/emitted-codes.json
+@@ -362,6 +362,11 @@
+     "E_SUBMIT_DISPUTED",
+     "E_SUBMIT_NO_REVIEW",
+     "E_SUBMIT_OPEN_FINDING",
++    "E_SUPERVISOR_ALREADY_RUNNING",
++    "E_SUPERVISOR_BUDGET_ACTION",
++    "E_SUPERVISOR_QUEUE_CYCLE",
++    "E_SUPERVISOR_QUEUE_INVALID",
++    "E_SUPERVISOR_WAKE_INVALID",
+     "E_TEACHING_MISSING",
+     "E_TECH_SUBSET",
+     "E_TERM_NO_SOURCE",
+diff --git a/tests/test_capability_claim_binding.py b/tests/test_capability_claim_binding.py
+index eb62943..3a5a50d 100644
+--- a/tests/test_capability_claim_binding.py
++++ b/tests/test_capability_claim_binding.py
+@@ -55,8 +55,9 @@ class MigratedBaselineRatchetTest(unittest.TestCase):
+         # M7B/T1 再加 3 个公开码（E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED /
+         # W_ARCH_PLANNED_MATERIALIZED），能力基线 399 → 402；两边必须同步。
+         # M8 收口：+31 条（config/worker/ledger view/scaffold skeleton/review delta 开关/preflight 码），基线 428→459，摘要同步。
+-        self.assertEqual(len(inventory), 459)
+-        self.assertEqual(len(baseline), 459)
++        # M9a T01：+4 条 supervisor CLI 能力（模块 + --json/--project/--root），基线 459→463。
++        self.assertEqual(len(inventory), 463)
++        self.assertEqual(len(baseline), 463)
+         claims = checklist.repo_capability_claims(ROOT)
+         self.assertEqual(
+             checklist.unclaimed_capabilities(inventory, baseline, claims), []
+diff --git a/tests/test_code_capability_trace.py b/tests/test_code_capability_trace.py
+index 905bad1..c57c0a6 100644
+--- a/tests/test_code_capability_trace.py
++++ b/tests/test_code_capability_trace.py
+@@ -43,7 +43,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "capability-trace"
+ #: 这样“新增能力 + 同步追加基线”不可能悄悄通过，至少会在测试 diff 里留下第二处修改。
+ #: M7B T1 新增 E_DEBT_DUE_BINDS_REV / E_LEGACY_TASK_MODIFIED / W_ARCH_PLANNED_MATERIALIZED。
+ #: M8 收口新增 31 条（428 → 459）。
+-FROZEN_BASELINE_DIGEST = "dbee30d8386c41a51a1f004abc8ce79cbbc2ea2571577591e5359379cbab115b"
++#: M9a T01 新增 4 条 supervisor CLI 能力（459 → 463）。
++FROZEN_BASELINE_DIGEST = "df545863f9f655a4a566a6be11a349f47114143d0d362d61e1dcb4ec860bcbf7"
+ 
+ 
+ def _json(path: Path) -> dict:
+diff --git a/tests/test_gate_decoupling.py b/tests/test_gate_decoupling.py
+index 1edcc63..c473913 100644
+--- a/tests/test_gate_decoupling.py
++++ b/tests/test_gate_decoupling.py
+@@ -114,6 +114,14 @@ M8_OTHER_ADDITIONS = frozenset({
+     "E_PREFLIGHT_TEST_MISSING",
+     "E_PREFLIGHT_WRITE_UNAUTHORIZED",
+ })
++# M9a T01：五个督导码进本批增量集，PRE_T1_* 基线常量保持不变。
++M9_SUPERVISOR_CODES = frozenset({
++    "E_SUPERVISOR_ALREADY_RUNNING",
++    "E_SUPERVISOR_QUEUE_INVALID",
++    "E_SUPERVISOR_QUEUE_CYCLE",
++    "E_SUPERVISOR_WAKE_INVALID",
++    "E_SUPERVISOR_BUDGET_ACTION",
++})
+ 
+ 
+ def _codes(rows: list[dict[str, str]]) -> set[str]:
+@@ -862,10 +870,10 @@ class LegacyAndPlanned(unittest.TestCase):
+ 
+         # 4) P2-3：固定迁移前集合排序摘要；仅扣除逐条登记的增量，删任何旧码必红（W-11 / W-31）。
+         self.assertIs(drawing_codes.OTHER_CODES, codes.OTHER_CODES)
+-        added_codes = T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS
++        added_codes = T1_NEW_CODES | T0_M7B_CODES | M8_REPORT_CODES | M8_OTHER_ADDITIONS | M9_SUPERVISOR_CODES
+         self.assertTrue(added_codes <= code_registry.KNOWN_REJECT_CODES)
+         self.assertTrue(M8_REPORT_CODES <= codes.OTHER_CODES.keys())
+-        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES)
++        other_sorted = sorted(codes.OTHER_CODES.keys() - M8_REPORT_CODES - M9_SUPERVISOR_CODES)
+         self.assertEqual(len(other_sorted), PRE_T1_OTHER_COUNT)
+         self.assertEqual(
+             hashlib.sha256(json.dumps(other_sorted).encode("utf-8")).hexdigest(),
+diff --git a/tests/test_supervisor_budget.py b/tests/test_supervisor_budget.py
+new file mode 100644
+index 0000000..dc81c65
+--- /dev/null
++++ b/tests/test_supervisor_budget.py
+@@ -0,0 +1,362 @@
++"""Offline acceptance for the supervisor config section and the T01 CLI skeleton."""
++
++from __future__ import annotations
++
++import io
++import json
++import os
++import re
++import unittest
++from contextlib import redirect_stderr, redirect_stdout
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from unittest.mock import patch
++
++from codist import agents_config, codes, config
++from codist.drawing_codes import terminal_rows
++
++DOC = Path(__file__).resolve().parents[1] / "docs" / "DRAWING-CODES.md"
++ROW = re.compile(r"^\| `([EW]_[A-Z0-9_]+)` \| ([^|]+?) \| ([^|]+?) \| ([^|]+?) \|$")
++NEW_CODES = (
++    "E_SUPERVISOR_ALREADY_RUNNING",
++    "E_SUPERVISOR_QUEUE_INVALID",
++    "E_SUPERVISOR_QUEUE_CYCLE",
++    "E_SUPERVISOR_WAKE_INVALID",
++    "E_SUPERVISOR_BUDGET_ACTION",
++)
++
++
++class Config(unittest.TestCase):
++    def setUp(self) -> None:
++        temporary = self.enterContext(TemporaryDirectory())
++        base = Path(temporary).resolve()
++        self.home = base / "home"
++        self.root = base / "project"
++        self.root.mkdir()
++        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
++        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
++
++    @staticmethod
++    def write_json(path: Path, data: object) -> None:
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
++
++    def cli(self, *argv: str, stdin: str | None = None) -> tuple[int, str, str]:
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            if stdin is None:
++                code = config.main(list(argv))
++            else:
++                with patch("sys.stdin", io.StringIO(stdin)):
++                    code = config.main(list(argv))
++        return code, stdout.getvalue(), stderr.getvalue()
++
++    def snapshot(self) -> dict[str, tuple[bool, bytes]]:
++        return {path.relative_to(self.root).as_posix(): (path.is_dir(), path.read_bytes() if path.is_file() else b"")
++                for path in self.root.rglob("*")}
++
++    def test_supervisor_section_roundtrip_and_worker_type_axis(self) -> None:
++        global_data = {
++            "max_self_review_rounds": 4,
++            "supervisor": {
++                "task_budget_s": {"default": 900, "management": 1200},
++                "max_duty_dispatches": 7,
++                "on_breaker": "continue",
++                "stall_timeout_s": 240,
++                "tick_s": 3,
++                "heartbeat_s": 6,
++            },
++        }
++        self.write_json(self.home / "agents.json", global_data)
++        try:
++            resolved = agents_config.resolve(self.root)
++        except agents_config.ConfigError as exc:
++            self.fail(f"supervisor section rejected: {exc}")
++        supervisor = resolved.supervisor
++        self.assertTrue(supervisor.present)
++        self.assertEqual(dict(supervisor.task_budget_s), {
++            "default": 900, "requirements": 900, "arch": 900,
++            "management": 1200, "code": 900,
++        })
++        self.assertEqual(supervisor.budget_for("management"), 1200)
++        self.assertEqual(supervisor.budget_for("code"), 900)
++        self.assertEqual(supervisor.max_duty_dispatches, 7)
++        self.assertEqual(supervisor.on_breaker, "continue")
++        self.assertEqual((supervisor.stall_timeout_s, supervisor.tick_s, supervisor.heartbeat_s), (240, 3, 6))
++
++        code, output, error = self.cli("read", "--root", str(self.root))
++        self.assertEqual((code, error), (0, ""))
++        view = json.loads(output)
++        self.assertEqual(view["supervisor"], supervisor.view())
++        self.assertEqual(view["max_self_review_rounds"], 4)
++        self.assertEqual(view["config_digest"], resolved.config_digest)
++        code, output, error = self.cli("validate", "--root", str(self.root))
++        self.assertEqual((code, error), (0, ""))
++        self.assertTrue(json.loads(output)["ok"])
++
++        code, output, error = self.cli(
++            "write", "--scope", "global", "--root", str(self.root), stdin=json.dumps(global_data),
++        )
++        self.assertEqual((code, error), (0, ""))
++        self.assertTrue(json.loads(output)["ok"])
++        self.assertEqual(json.loads((self.home / "agents.json").read_text(encoding="utf-8")), global_data)
++
++        self.write_json(self.root / ".codist" / "agents.json", {"supervisor": {
++            "task_budget_s": {"management": 1500, "code": 600},
++            "max_duty_dispatches": 9,
++        }})
++        merged = agents_config.resolve(self.root).supervisor
++        self.assertEqual(dict(merged.task_budget_s), {
++            "default": 900, "requirements": 900, "arch": 900,
++            "management": 1500, "code": 600,
++        })
++        self.assertEqual(merged.max_duty_dispatches, 9)
++        self.assertEqual(merged.on_breaker, "continue")
++        self.assertEqual((merged.stall_timeout_s, merged.tick_s, merged.heartbeat_s), (240, 3, 6))
++        self.assertEqual(merged.budget_for("management"), 1500)
++        self.assertEqual(merged.budget_for("code"), 600)
++        self.assertEqual(set(merged.task_budget_s) - {"default"}, set(agents_config.WORKER_TYPES))
++        from codist import supervisor_config
++        self.assertEqual(set(supervisor_config.WORKER_TYPES), set(agents_config.WORKER_TYPES))
++        for stage in ("milestones", "drawing"):
++            self.assertEqual(merged.budget_for("management"), 1500, stage)
++            self.assertNotIn(stage, merged.task_budget_s)
++
++        self.write_json(self.root / ".codist" / "agents.json", {"supervisor": {"max_duty_dispatches": None}})
++        unlimited = agents_config.resolve(self.root).supervisor
++        self.assertIsNone(unlimited.max_duty_dispatches)
++        self.assertEqual(unlimited.on_breaker, "continue")
++        self.assertEqual(unlimited.budget_for("management"), 1200)
++
++        self.write_json(self.root / ".codist" / "agents.json", {})
++        self.write_json(self.home / "agents.json", {"max_self_review_rounds": 4})
++        old = agents_config.resolve(self.root)
++        old_digest = old.config_digest
++        self.assertEqual(old_digest, "22b00b7b31865e11df0182b888becf81695c798d65a8b83b56426d2746161313")
++        self.assertFalse(old.supervisor.present)
++        self.assertEqual(dict(old.supervisor.task_budget_s), {
++            "default": 1800, "requirements": 1800, "arch": 1800,
++            "management": 1800, "code": 1800,
++        })
++        self.assertEqual((old.supervisor.max_duty_dispatches, old.supervisor.on_breaker,
++                          old.supervisor.stall_timeout_s, old.supervisor.tick_s, old.supervisor.heartbeat_s),
++                         (None, "pause", 300, 2, 5))
++        self.write_json(self.home / "agents.json", global_data)
++        self.assertNotEqual(agents_config.resolve(self.root).config_digest, old_digest)
++        self.write_json(self.home / "agents.json", {"max_self_review_rounds": 4})
++        self.assertEqual(agents_config.resolve(self.root).config_digest, old_digest)
++        self.write_json(self.root / ".codist" / "agents.json", {"supervisor": {}})
++        empty = agents_config.resolve(self.root)
++        self.assertTrue(empty.supervisor.present)
++        self.assertEqual(empty.supervisor.view(), old.supervisor.view())
++        self.assertNotEqual(empty.config_digest, old_digest)
++        self.write_json(self.root / ".codist" / "agents.json", {})
++        self.assertEqual(agents_config.resolve(self.root).config_digest, old_digest)
++
++    def test_supervisor_section_roundtrip(self) -> None:
++        return self.test_supervisor_section_roundtrip_and_worker_type_axis()
++
++    def test_invalid_supervisor_section_rejected(self) -> None:
++        config_file = self.home / "agents.json"
++        bad = (
++            {"task_budget_s": 0},
++            {"task_budget_s": -1},
++            {"task_budget_s": {"default": 0}},
++            {"task_budget_s": {"management": -1}},
++            {"task_budget_s": {"bogus": 10}},
++            {"max_duty_dispatches": 0},
++            {"on_breaker": "halt"},
++            {"stall_timeout_s": 0},
++            {"tick_s": 0},
++            {"heartbeat_s": 0},
++            {"unknown_key": 1},
++        )
++        for section in bad:
++            with self.subTest(section=section):
++                self.write_json(config_file, {"supervisor": section})
++                before = (config_file.read_bytes(), config_file.stat().st_mtime_ns)
++                with self.assertRaises(agents_config.ConfigError) as rejected:
++                    agents_config.resolve(self.root)
++                self.assertEqual(rejected.exception.code, "E_FIELD_OUT_OF_RANGE")
++                self.assertTrue(rejected.exception.path.startswith("global/supervisor"), rejected.exception)
++                self.assertEqual((config_file.read_bytes(), config_file.stat().st_mtime_ns), before)
++                code, output, error = self.cli("validate", "--root", str(self.root))
++                self.assertEqual((code, output), (2, ""))
++                self.assertTrue(error.startswith("E_FIELD_OUT_OF_RANGE:"), error)
++                code, output, error = self.cli(
++                    "write", "--scope", "global", "--root", str(self.root),
++                    stdin=json.dumps({"supervisor": section}),
++                )
++                self.assertEqual((code, output), (2, ""))
++                self.assertTrue(error.startswith("E_FIELD_OUT_OF_RANGE:"), error)
++                self.assertEqual((config_file.read_bytes(), config_file.stat().st_mtime_ns), before)
++
++        for section in ({"task_budget_s": True}, {"task_budget_s": "3"},
++                        {"task_budget_s": 2.5}, {"task_budget_s": []},
++                        {"max_duty_dispatches": "7"}, {"stall_timeout_s": True}):
++            with self.subTest(section=section):
++                self.write_json(config_file, {"supervisor": section})
++                with self.assertRaises(agents_config.ConfigError) as rejected:
++                    agents_config.resolve(self.root)
++                self.assertEqual(rejected.exception.code, "E_TYPE_MISMATCH")
++                code, output, error = self.cli("validate", "--root", str(self.root))
++                self.assertEqual((code, output), (2, ""))
++                self.assertTrue(error.startswith("E_TYPE_MISMATCH:"), error)
++
++
++class SupervisorCli(unittest.TestCase):
++    def setUp(self) -> None:
++        temporary = self.enterContext(TemporaryDirectory())
++        base = Path(temporary).resolve()
++        self.home = base / "home"
++        self.root = base / "project"
++        self.root.mkdir()
++        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
++        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
++        self.write_json(self.home / "agents.json", {"supervisor": {
++            "task_budget_s": 900, "max_duty_dispatches": 3, "on_breaker": "pause",
++        }})
++
++    @staticmethod
++    def write_json(path: Path, data: object) -> None:
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
++
++    def snapshot(self) -> dict[str, tuple[bool, bytes]]:
++        return {path.relative_to(self.root).as_posix(): (path.is_dir(), path.read_bytes() if path.is_file() else b"")
++                for path in self.root.rglob("*")}
++
++    def test_unknown_subcommand_rejected(self) -> None:
++        from codist import supervisor
++
++        self.addCleanup(os.chdir, Path.cwd())
++        os.chdir(self.root)
++        before = self.snapshot()
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(["bogus"])
++        self.assertEqual(code, 2)
++        self.assertEqual(stdout.getvalue(), "")
++        self.assertIn("E_FIELD_OUT_OF_RANGE", stderr.getvalue())
++        self.assertEqual(self.snapshot(), before)
++
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(["check-config", "--json", "--root", str(self.root)])
++        self.assertEqual(code, 0, stderr.getvalue())
++        payload = json.loads(stdout.getvalue())
++        self.assertTrue(payload["ok"])
++        self.assertEqual(payload["supervisor"], agents_config.resolve(self.root).supervisor.view())
++        self.assertEqual(payload["supervisor"]["task_budget_s"]["default"], 900)
++        self.assertEqual(payload["supervisor"]["max_duty_dispatches"], 3)
++        self.assertEqual(payload["config_digest"], agents_config.resolve(self.root).config_digest)
++        self.assertEqual(self.snapshot(), before)
++
++        for command in ("run", "logs", "queue", "wait", "intervene"):
++            with self.subTest(command=command):
++                stdout, stderr = io.StringIO(), io.StringIO()
++                with redirect_stdout(stdout), redirect_stderr(stderr):
++                    code = supervisor.main([command])
++                self.assertEqual(code, 2)
++                self.assertEqual(stdout.getvalue(), "")
++                self.assertIn("not implemented", stderr.getvalue())
++        self.assertEqual(self.snapshot(), before)
++
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(["check-config", "--root"])
++        self.assertEqual(code, 2)
++        self.assertEqual(stdout.getvalue(), "")
++        self.assertTrue(stderr.getvalue().startswith("E_FIELD_OUT_OF_RANGE:"), stderr.getvalue())
++
++        for bad_argv in (["check-config", "--he"], ["run", "--he"]):
++            with self.subTest(argv=bad_argv):
++                stdout, stderr = io.StringIO(), io.StringIO()
++                with redirect_stdout(stdout), redirect_stderr(stderr):
++                    code = supervisor.main(bad_argv)
++                self.assertEqual(code, 2)
++                self.assertEqual(stdout.getvalue(), "")
++                self.assertIn("E_FIELD_OUT_OF_RANGE", stderr.getvalue())
++        self.assertEqual(self.snapshot(), before)
++
++        from codist import doctor
++        parser = doctor._capture_parser("codist.supervisor", ["check-config", "--json"])
++        self.assertIsNotNone(parser)
++        assert parser is not None
++        _known, extras = parser.parse_known_args(["check-config", "--json"])
++        self.assertEqual(extras, [])
++        help_parser = doctor._capture_parser("codist.supervisor", ["--help"])
++        self.assertIsNotNone(help_parser)
++        for argv in (["--help"], ["check-config", "--help"]):
++            stdout, stderr = io.StringIO(), io.StringIO()
++            with redirect_stdout(stdout), redirect_stderr(stderr):
++                code = supervisor.main(argv)
++            self.assertEqual(code, 0)
++            self.assertTrue(stdout.getvalue().strip())
++            self.assertEqual(stderr.getvalue(), "")
++
++        self.write_json(self.home / "agents.json", {"supervisor": {"on_breaker": "halt"}})
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(["check-config", "--json", "--root", str(self.root)])
++        self.assertEqual(code, 2)
++        self.assertTrue(stderr.getvalue().startswith("E_FIELD_OUT_OF_RANGE:"), stderr.getvalue())
++
++        document = DOC.read_text(encoding="utf-8")
++        rows = {match.group(1): match.groups()[1:]
++                for line in document.splitlines() if (match := ROW.match(line))}
++        for name in NEW_CODES:
++            with self.subTest(code=name):
++                spec = codes.OTHER_CODES[name]
++                self.assertEqual(spec["group"], "9.9 机器督导")
++                self.assertEqual(spec["owner"], "T01")
++                self.assertTrue(spec["fix"].strip())
++                self.assertEqual(rows[name], (spec["group"], spec["fix"], spec["owner"]))
++                self.assertEqual(terminal_rows()[name], spec)
++
++    def test_check_config_uses_project_root_from_nested_directory(self) -> None:
++        from codist import supervisor
++
++        (self.root / ".git").mkdir()
++        self.write_json(self.root / ".codist" / "agents.json", {"supervisor": {
++            "task_budget_s": {"management": 1500, "code": 600}, "max_duty_dispatches": 5,
++        }})
++        nested = self.root / "nested" / "launch"
++        nested.mkdir(parents=True)
++        self.addCleanup(os.chdir, Path.cwd())
++        os.chdir(nested)
++        expected = agents_config.resolve(self.root).supervisor.view()
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(["check-config", "--json"])
++        self.assertEqual(code, 0, stderr.getvalue())
++        payload = json.loads(stdout.getvalue())
++        self.assertEqual(payload["supervisor"], expected)
++        self.assertEqual(payload["supervisor"]["task_budget_s"]["default"], 900)
++        self.assertEqual(payload["supervisor"]["task_budget_s"]["management"], 1500)
++        self.assertEqual(payload["supervisor"]["max_duty_dispatches"], 5)
++        self.assertEqual(payload["config_digest"], agents_config.resolve(self.root).config_digest)
++
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = config.main(["read"])
++        self.assertEqual(code, 0, stderr.getvalue())
++        self.assertEqual(json.loads(stdout.getvalue())["supervisor"], expected)
++
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(["check-config", "--json", "--root", str(self.root / "missing")])
++        self.assertEqual(code, 2)
++        self.assertTrue(stderr.getvalue().startswith("E_FIELD_OUT_OF_RANGE:"), stderr.getvalue())
++
++        self.write_json(self.root / ".codist" / "agents.json", {"supervisor": {"on_breaker": "halt"}})
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with redirect_stdout(stdout), redirect_stderr(stderr):
++            code = supervisor.main(["check-config", "--json"])
++        self.assertEqual(code, 2)
++        self.assertEqual(stdout.getvalue(), "")
++        self.assertTrue(stderr.getvalue().startswith("E_FIELD_OUT_OF_RANGE:"), stderr.getvalue())
++
++
++if __name__ == "__main__":  # pragma: no cover
++    unittest.main()

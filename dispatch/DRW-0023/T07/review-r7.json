@@ -1,0 +1,5 @@
+{
+  "verdict": "pass",
+  "findings": [],
+  "summary": "Both platform runners end pre-launch classification before invoking Popen and keep cleanup outside it. A DSH OSError at Popen therefore defers the worker and skips the final audit. The worker.main regression asserts Popen was called once, reads the delivered inbox envelope, verifies channel_deferred and a null receipt_path, and checks that denylist.json is absent. The R5 regressions still distinguish known setup failures with no Popen call from a retry timeout that must defer despite its exception context. No earlier T07 contract regression was identified within the scope of rulings 3 and 4. Static review only; no files changed, tests run, or work dispatched."
+}

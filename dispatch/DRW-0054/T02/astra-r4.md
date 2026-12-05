@@ -1,0 +1,7 @@
+**reject — P0：0，P1：0，P2：1。** 单独换 `prefix` 已被拦住，但 `execute` 核对的是两个当前值是否匹配，不是前缀是否属于创建时的轮次。
+
+1. **fail｜原 P2 未关闭。** `src/codist/channel_adapter.py:51` 的 `kind` 属性没有 setter，但其后备字段可写；`tests/test_channel_adapter.py:175` 已用真实轮次对象改写该字段。静态反例：同一 probe 对象的后备 `kind` 和 `prefix` 若一起变为合法的 dispatch 配对，`src/codist/channel_adapter.py:288` 查表成功，`:289` 等值检查也通过，随后可在 `:302` 创建 dispatch 前缀目录并在 `:312` 调 runner。普通同形映射不会被当作轮次，而 `:287` 的 `isinstance` 接受子类，覆盖 `kind` 也不能证明原始身份。**两项局部修复成立**：未知 `kind` 在创建前经 `:294` 返回原码 `E_FIELD_OUT_OF_RANGE`；两个单向互换是独立测试，回执 `dispatch/DRW-0054/T02/report-r4.md:14` 记录删掉等值守卫后两例各自变红，均为一次创建、一次 runner 调用。
+2. **pass｜r3 已通过项未见回归。** 正常轮次仍在仓外按固定前缀创建，spool 仍取轮次目录的父目录；见 `src/codist/channel_adapter.py:55`、`src/codist/channel_adapter.py:291`，双前缀断言仍在 `tests/test_m10_preflight.py:507`。启动失败仍用 `xb` 补建日志（`src/codist/channel_adapter.py:315`）；内存与文件限界对照断言仍在 `tests/test_channel_adapter.py:229`；C-06 仍是真 `def`（`tests/test_m10_dispatch_wiring.py:1191`）。未见回归反例。
+3. **pass｜容量与断言。** 两种只读计数一致：adapter **475/475**、adapter 测试 **826**、接缝测试 **1259/1264**。本轮测试改动是在既有用例前插入三例及共用断言；原非法前缀的拒绝码和零调用断言仍在 `tests/test_channel_adapter.py:165`，未见为容量删除断言或降级错误码。
+
+**收口条件：** 用不受传入对象字段或子类属性控制的创建时记录核对轮次，并补一例“真实 probe 对象同时换成合法 dispatch 配对”，要求原拒绝码、零创建、零 runner 调用。本次只读，未改文件、未运行测试。

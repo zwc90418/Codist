@@ -1,0 +1,262 @@
+{
+  "python": "3.12.9",
+  "hash": {
+    "expected": "7b6cda073dbb4f1e0bc72891fb942e5edecd142f4ae010f2c8dc5df5cbea93c4",
+    "actual": "7b6cda073dbb4f1e0bc72891fb942e5edecd142f4ae010f2c8dc5df5cbea93c4",
+    "stored": "7b6cda073dbb4f1e0bc72891fb942e5edecd142f4ae010f2c8dc5df5cbea93c4"
+  },
+  "version_comparison": {
+    "requirements": {
+      "total": 116,
+      "changed": [
+        "REQ-116"
+      ],
+      "unchanged": 115,
+      "removed": [],
+      "added": [],
+      "details": {
+        "REQ-116": {
+          "before": {
+            "acceptance": [
+              "AC-140"
+            ],
+            "origin": "user",
+            "req_id": "REQ-116",
+            "source_refs": [
+              "codist/2026-11-08-ac-contract#03"
+            ],
+            "statement": "**收口**按 case 逐条执行并逐条留痕：先跑验收级 setup（结果也进收据），再按声明顺序逐条跑 case 并比对退出码；每条 case 的编号、实际退出码、期望退出码与结论进收口收据。setup 失败则不跑任何 case 且该验收不通过。任何未被合法延期的 case 未执行或与期望不符即不通过，不得因多数通过而放行；合法 ac_deferred 优先：记 deferred、不计已验证、本轮不算缺口。**出图校验不执行 case**，只判声明完整与可解析（REQ-64 严格门照旧）。同一成品两次收口的收据除时间字段外逐字相同。"
+          },
+          "after": {
+            "acceptance": [
+              "AC-140"
+            ],
+            "origin": "user",
+            "req_id": "REQ-116",
+            "source_refs": [
+              "codist/2026-11-08-ac-contract#03"
+            ],
+            "statement": "**收口**按 case 逐条执行：setup 只跑一次且在所有 case 之前（结果入收据），case 按声明顺序逐条跑并比对退出码，失败点名是哪条。任何未被合法延期的 case 未执行或与期望不符即不通过，不得因多数通过而放行；合法 ac_deferred 优先（记 deferred、不计已验证）。**出图不执行 case**，只判声明完整与可解析。**任务认领 cases 验收时，每个 case 必须由某条步骤的执行入口覆盖，少一条即缺覆盖。**"
+          }
+        }
+      }
+    },
+    "acceptance": {
+      "total": 140,
+      "changed": [
+        "AC-140"
+      ],
+      "unchanged": 139,
+      "removed": [],
+      "added": [],
+      "details": {
+        "AC-140": {
+          "before": {
+            "ac_id": "AC-140",
+            "criterion": "收口按 case 逐条执行并逐条留痕：c1 全部 case 符合期望时通过且收据逐条有记录；c2 有 case 没被执行、收据里没有它时不通过；c3 有 case 退出码不符时不通过且失败点名是哪条；c4 同一成品两次收口的收据除时间字段外逐字相同；c5 setup 失败时不执行任何 case 且该验收不通过；c6 setup 成功时它的每条命令与其退出码也进收据；c7 任务只认领其中一条 case 时被判缺覆盖（整条验收没有认领人）。",
+            "verify": {
+              "cases": [
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass",
+                  "expect_exit": 0,
+                  "id": "c1"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected",
+                  "expect_exit": 0,
+                  "id": "c2"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected",
+                  "expect_exit": 0,
+                  "id": "c3"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic",
+                  "expect_exit": 0,
+                  "id": "c4"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases",
+                  "expect_exit": 0,
+                  "id": "c5"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c6_setup_result_in_receipt",
+                  "expect_exit": 0,
+                  "id": "c6"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c7_task_must_claim_whole_ac",
+                  "expect_exit": 0,
+                  "id": "c7"
+                }
+              ],
+              "kind": "cases"
+            }
+          },
+          "after": {
+            "ac_id": "AC-140",
+            "criterion": "收口按 case 逐条执行并逐条留痕：c1 全部 case 符合期望时通过且收据逐条有记录；c2 有 case 没被执行、收据里没有它时不通过；c3 有 case 退出码不符时不通过且失败点名是哪条；c4 同一成品两次收口的收据除时间字段外逐字相同；c5 setup 失败时不执行任何 case 且该验收不通过；c6 setup 成功时它的每条命令与其退出码也进收据；c7 任务步骤只覆盖部分 case 时被判缺覆盖；c8 setup 只执行一次且在所有 case 之前，收据里的 case 顺序与声明一致。",
+            "verify": {
+              "cases": [
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass",
+                  "expect_exit": 0,
+                  "id": "c1"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected",
+                  "expect_exit": 0,
+                  "id": "c2"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected",
+                  "expect_exit": 0,
+                  "id": "c3"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic",
+                  "expect_exit": 0,
+                  "id": "c4"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases",
+                  "expect_exit": 0,
+                  "id": "c5"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c6_setup_result_in_receipt",
+                  "expect_exit": 0,
+                  "id": "c6"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c7_partial_case_coverage_rejected",
+                  "expect_exit": 0,
+                  "id": "c7"
+                },
+                {
+                  "cmd": "{python} -m unittest tests.test_audit_fixes.CasesExecution.test_c8_setup_once_before_cases",
+                  "expect_exit": 0,
+                  "id": "c8"
+                }
+              ],
+              "kind": "cases"
+            }
+          }
+        }
+      }
+    },
+    "other_changed_machine_keys": [
+      "confirmation",
+      "revision"
+    ]
+  },
+  "snapshot_sha256": "57ee7b51fadba5f61b797a8e3f692f34071c70f550ad5584abd6b079a0bae63e",
+  "current_implementation_probes": {
+    "partial_case_coverage": {
+      "l0": [],
+      "static_findings": [],
+      "command_control_findings": [
+        {
+          "code": "E_AC_NOT_EXECUTED",
+          "severity": "block",
+          "path": "/tasks/0/traces/ac_refs/0",
+          "message": "任务 T01 认领了 AC-01，但没有任何步骤执行它的验收命令 {python} -m unittest tests.test_x.Example.test_c2"
+        }
+      ]
+    },
+    "l1_cases_not_implemented": [
+      {
+        "level": "L1",
+        "gap": true,
+        "code": "E_MILESTONE_NOT_READY",
+        "subject": "AC-01",
+        "detail": "AC-01 的证据种类 'cases' 不可判定"
+      }
+    ],
+    "l1_deferred_still_precedes_kind": [
+      {
+        "level": "L1",
+        "gap": false,
+        "deferred": true,
+        "kind": "ac",
+        "subject": "AC-01",
+        "owner": "review-fixture",
+        "due_milestone": "M2",
+        "destination": "next milestone",
+        "detail": "AC-01 由 ac_deferred 计入覆盖，未验证"
+      }
+    ]
+  },
+  "contract_feasibility_example": {
+    "note": "枚举每个 case 并复用既有命令覆盖函数的可判性演示，不是声称生产 checker 已实现。",
+    "missing_case_ids": [
+      "c2"
+    ],
+    "execution_oracle": "非空 setup S1,S2 和声明 c2,c1：执行轨迹必须 S1,S2,c2,c1；拒绝 S1,S2,c2,S1,S2,c1、c2,S1,S2,c1、S1,S2,c1,c2；收据 case 顺序必须 c2,c1。"
+  },
+  "red_fixture": {
+    "targets": 41,
+    "tests_run": 41,
+    "errors": 41,
+    "failures": 0,
+    "skipped": 0,
+    "all_errors_not_implemented": true,
+    "error_test_ids": [
+      "tests.test_audit_fixes.ReviewRecord.test_c1_complete_record_accepted",
+      "tests.test_audit_fixes.ReviewRecord.test_c2_stub_record_rejected",
+      "tests.test_audit_fixes.ReviewRecord.test_c3_fail_conclusion_not_releasing",
+      "tests.test_audit_fixes.ReviewRecord.test_c4_naive_timestamp_rejected",
+      "tests.test_audit_fixes.SignIdentity.test_c1_default_by_agent",
+      "tests.test_audit_fixes.SignIdentity.test_c2_no_impersonation",
+      "tests.test_audit_fixes.SignIdentity.test_c3_unauthorized_substitution_rejected",
+      "tests.test_audit_fixes.SignIdentity.test_c4_delegated_with_grant",
+      "tests.test_audit_fixes.SignIdentity.test_c5_readonly_verifiable",
+      "tests.test_audit_fixes.WaiverGrant.test_c1_waiver_event",
+      "tests.test_audit_fixes.WaiverGrant.test_c2_grant_event",
+      "tests.test_audit_fixes.WaiverGrant.test_c3_ledger_distinguishes",
+      "tests.test_audit_fixes.Resign.test_c1_resign_updates_digest",
+      "tests.test_audit_fixes.Resign.test_c2_history_kept",
+      "tests.test_audit_fixes.Resign.test_c3_idempotent",
+      "tests.test_audit_fixes.Resign.test_c4_no_manual_edit",
+      "tests.test_audit_fixes.AcResolvability.test_c1_declared_module_suffices",
+      "tests.test_audit_fixes.AcResolvability.test_c2_unresolvable_rejected",
+      "tests.test_audit_fixes.EntryProducer.test_c1_declared_owner_ok",
+      "tests.test_audit_fixes.EntryProducer.test_c2_covered_but_not_declared",
+      "tests.test_audit_fixes.EntryProducer.test_c3_declared_but_not_covered",
+      "tests.test_audit_fixes.EntryProducer.test_c4_is_new_not_bypass",
+      "tests.test_audit_fixes.UpstreamPin.test_c1_pinned_revision_accepted",
+      "tests.test_audit_fixes.UpstreamPin.test_c2_draft_mismatch_rejected",
+      "tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin",
+      "tests.test_audit_fixes.UpstreamPin.test_c4_anchor_baseline_enforced",
+      "tests.test_audit_fixes.UpstreamPin.test_c5_milestone_confirm_reads_pin",
+      "tests.test_audit_fixes.UpstreamPin.test_c6_three_way_pin_mismatch",
+      "tests.test_audit_fixes.CasesContract.test_c1_valid_cases_accepted",
+      "tests.test_audit_fixes.CasesContract.test_c2_missing_case_id_rejected",
+      "tests.test_audit_fixes.CasesContract.test_c3_duplicate_id_rejected",
+      "tests.test_audit_fixes.CasesContract.test_c4_nonportable_cmd_rejected",
+      "tests.test_audit_fixes.CasesContract.test_c5_setup_must_be_verify_level",
+      "tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass",
+      "tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected",
+      "tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected",
+      "tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic",
+      "tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases",
+      "tests.test_audit_fixes.CasesExecution.test_c6_setup_result_in_receipt",
+      "tests.test_audit_fixes.CasesExecution.test_c7_partial_case_coverage_rejected",
+      "tests.test_audit_fixes.CasesExecution.test_c8_setup_once_before_cases"
+    ]
+  },
+  "reviewed_file_sha256": {
+    "prd/PRD-0001.rev26.json": "d96d84ff10daf5eeb609025f4cef96575718edc8ca1d835e887063837d408178",
+    "prd/PRD-0001.rev27.json": "992b1cfce666ca75839025aba6dab2bef01e89fab4cec166a2851f0235e7e148",
+    "src/codist/closure_model.py": "fb2b4429611630bb8b50b7fbe9cb346b5b0a2406425c428618e4db5d8856800f",
+    "src/codist/drawing_selfproof.py": "96d82e0ed5a6a7c280b76b8d2426cf170ef5a4c05030ba9f14af631c546d6f82",
+    "tests/test_audit_fixes.py": "4fd260e4bcfc4856f41b8a05f3d55441d1e7435dde3f0fd4ef5867e475636f51"
+  },
+  "limits": [
+    "纯函数探针不证明整图注册成功；L0 输入假定已由调用方筛过注册事实。",
+    "仅运行已读明为 _pending 的 41 个测试，未运行注册、确认或实际收口。",
+    "当前 cases 未施工与 PRD 可实现性分别判定；红夹具沿用 RV-24 p2。"
+  ]
+}

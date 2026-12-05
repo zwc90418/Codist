@@ -1,0 +1,9 @@
+﻿PYTHONPATH=.;src
+command: python -m unittest tests.test_audit_fixes.UpstreamPin
+exit: 0
+
+......
+----------------------------------------------------------------------
+Ran 6 tests in 2.184s
+
+OK

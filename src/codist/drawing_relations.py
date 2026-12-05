@@ -20,20 +20,83 @@ REQ-58's cross-owner traversal rules belong to M2 and are deliberately absent.
 from __future__ import annotations
 
 import re
+from datetime import date, datetime, time
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from .drawing_codes import drawing_finding
-from .drawing_parse import parse_document
+from . import drawing_inputs
 from .drawing_registry import load_registry
 from .drawing_schema import drawing_hash, is_dict, is_str
+from .dry_run import _gaps, reports_open_gaps, unresolved_gaps
 from .ledger_store import Ledger, LedgerError
+from .worker_runtime import DispatchError, parse_event_at
 
 _TASK_ACCEPTED = re.compile(r"task_accepted\(\s*([^)]+?)\s*\)")
-_GAP_HEADING = re.compile(r"^#{1,6}\s*(.*)$")
-_GAP_ITEM = re.compile(r"^\s*(\d+)[.、)]\s+\S")
 _OPTIONAL_SEGMENT = re.compile(r"\[[^\]]*\]")
-_OPEN_WORDS = ("未处置", "待定", "TODO", "open")
+_DRY_RUN_HASH = re.compile(r"^drawing_hash:[ \t]*(.*?)[ \t]*\Z")
+_DRY_RUN_AT = re.compile(r"^at:[ \t]*(.*?)[ \t]*\Z")
+
+
+def _frac_digits(part: str) -> str | None:
+    sep = max(part.find("."), part.find(","))
+    frac = "" if sep < 0 else part[sep + 1:]
+    return None if sep >= 0 and not (frac and frac.isascii() and frac.isdigit()) else frac
+
+
+def _combine_sub(clock_sub: str, tz_sub: str, tz_sign: int) -> tuple[int, str]:
+    if not tz_sub:
+        return 0, clock_sub
+    width = max(len(clock_sub), len(tz_sub))
+    carry, out = 0, []
+    for x, y in zip(reversed(clock_sub.ljust(width, "0")), reversed(tz_sub.ljust(width, "0"))):
+        carry, digit = divmod(int(x) - tz_sign * int(y) + carry, 10)
+        out.append(str(digit))
+    return carry, "".join(reversed(out)).rstrip("0")
+
+
+def _moment(value: Any) -> tuple[int, str] | None:
+    """Return a single total-order key ``(utc_us, sub_usec_tail)`` or ``None``."""
+    try:
+        parsed = parse_event_at(value, "at")
+    except DispatchError:
+        return None
+    offset, tpart = parsed.utcoffset(), None
+    for pos in (10, 8, 7):
+        if pos < len(value):
+            try:
+                if date.fromisoformat(value[:pos]) == parsed.date() and time.fromisoformat(value[pos + 1:]) == parsed.timetz():
+                    tpart = value[pos + 1:]
+                    break
+            except ValueError:
+                continue
+    if tpart is None or offset is None:
+        return None
+    tz_idx = max(tpart.rfind("+"), tpart.rfind("-"), tpart.rfind("Z"))
+    clock_frac, tz_frac = _frac_digits(tpart[:tz_idx]), _frac_digits(tpart[tz_idx + 1:])
+    if clock_frac is None or tz_frac is None:
+        return None
+    tz_sign = -1 if tpart[tz_idx] == "-" else 1
+    offset_us = (offset.days * 86_400 + offset.seconds) * 1_000_000 + offset.microseconds
+    if offset_us == 0 and tz_frac:
+        offset_us = tz_sign * int(tz_frac[:6].ljust(6, "0"))
+    local_us = ((parsed.toordinal() * 86_400 + parsed.hour * 3_600 + parsed.minute * 60 + parsed.second) * 1_000_000
+                + parsed.microsecond)
+    carry, sub = _combine_sub(clock_frac[6:].rstrip("0"), tz_frac[6:].rstrip("0"), tz_sign)
+    return local_us - offset_us + carry, sub
+
+
+def _registration_at(block: dict[str, Any], now: str | None) -> tuple[tuple[int, str] | None, bool]:
+    if now is not None:
+        moment = _moment(now)
+        if moment is None:
+            raise ValueError(f"now 必须是带时区 ISO-8601 字符串：{now!r}")
+        return moment, False
+    confirmation = block.get("confirmation")
+    if confirmation is None:
+        return None, False
+    moment = _moment(confirmation.get("at")) if is_dict(confirmation) else None
+    return moment, moment is None
 
 
 def _items(value: Any) -> list[dict[str, Any]]:
@@ -77,7 +140,10 @@ def _closure(task_id: str, tasks: dict[str, dict[str, Any]]) -> set[str]:
 
 
 def _command_signature(command: Any) -> tuple[str, ...]:
-    """Normalize a command per the contract: strip ``{python} -m`` and ``[...]``."""
+    """Strip ``{python} -m`` and optional ``[...]`` segments, then keep token order.
+
+    The same subcommand with different flags does not represent the same edge.
+    """
     if not is_str(command):
         return ()
     tokens = _OPTIONAL_SEGMENT.sub(" ", command).split()
@@ -85,13 +151,7 @@ def _command_signature(command: Any) -> tuple[str, ...]:
         tokens = tokens[1:]
     if tokens and tokens[0] == "-m":
         tokens = tokens[1:]
-    if not tokens:
-        return ()
-    module = tokens[0]
-    for token in tokens[1:]:
-        if not token.startswith("-"):
-            return (module, token)
-    return (module,)
+    return tuple(tokens)
 
 
 def _entrypoint_signatures(block: dict[str, Any]) -> dict[tuple[str, ...], list[dict[str, Any]]]:
@@ -129,7 +189,11 @@ def _check_steps(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
             for entrypoint in entries.get(signature, []):
                 entry_id = entrypoint.get("id")
                 creator = entrypoint.get("created_by")
-                if not is_str(entry_id) or not is_str(creator) or creator in allowed:
+                if not is_str(entry_id) or not is_str(creator):
+                    continue
+                if creator not in by_id:
+                    continue  # 未知创建者由 E_ENTRY_CREATOR_UNKNOWN 报，不重复算“后置”
+                if creator in allowed:
                     continue
                 marker = (task_id, task_position, step_position, entry_id)
                 if marker in seen:
@@ -258,52 +322,6 @@ def _registered(block: dict[str, Any], root: str | Path) -> bool:
     return False
 
 
-def _gaps(text: str) -> list[int]:
-    numbers: list[int] = []
-    in_gap_section = False
-    for raw in text.splitlines():
-        heading = _GAP_HEADING.match(raw)
-        if heading:
-            title = heading.group(1)
-            in_gap_section = "缺口" in title or "gap" in title.lower()
-            continue
-        if not in_gap_section:
-            continue
-        item = _GAP_ITEM.match(raw)
-        if item:
-            numbers.append(int(item.group(1)))
-    return numbers
-
-
-def _dispositions(text: str) -> dict[int, list[str]]:
-    """Collect every disposition table; duplicate numbers stay as separate rows."""
-    lines = text.splitlines()
-    result: dict[int, list[str]] = {}
-    for position, line in enumerate(lines):
-        if not line.strip().startswith("|"):
-            continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        column = next((index for index, cell in enumerate(cells)
-                       if "处置" in cell or cell.lower() == "disposition"), None)
-        if column is None:
-            continue
-        # A data row also contains 处置; only a non-numeric first cell is a header.
-        if cells and re.fullmatch(r"\d+", cells[0]):
-            continue
-        for row in lines[position + 1:]:
-            if not row.strip().startswith("|"):
-                break
-            row_cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
-            if row_cells and all(set(cell) <= set("-: ") for cell in row_cells):
-                continue
-            number = re.search(r"\d+", row_cells[0]) if row_cells else None
-            if number is None:
-                continue
-            disposition = row_cells[column] if column < len(row_cells) else ""
-            result.setdefault(int(number.group()), []).append(disposition)
-    return result
-
-
 def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
     """Dry-run gate applies only to a real ``drawings/<id>.md`` of this block (R1/F1).
 
@@ -312,12 +330,8 @@ def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):
         return False
-    path = Path(root) / "drawings" / f"{drawing_id}.md"
-    try:
-        disk, errors = parse_document(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError):
-        return False
-    if disk is None or errors:
+    disk = drawing_inputs.read_repo_drawing(root, drawing_id)
+    if disk is None:
         return False
     try:
         return drawing_hash(disk) == drawing_hash(block)
@@ -325,75 +339,57 @@ def _is_repo_drawing(block: dict[str, Any], root: str | Path) -> bool:
         return False
 
 
-def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]],
-                   root: str | Path) -> None:
+def _check_dry_run(block: dict[str, Any], findings: list[dict[str, str]], root: str | Path,
+                   path: Path, text: str | None, *, now: str | None = None) -> None:
+    drawing_id = block.get("drawing_id")
+    if not is_str(drawing_id):
+        return
+    if text is None:
+        # DEC-08: already-registered revisions skip missing-record / timestamp re-checks.
+        if not _registered(block, root):
+            findings.append(drawing_finding("E_DRY_RUN_MISSING", str(path), f"没有干跑记录 {path}；首次注册必须先干跑并逐条处置缺口"))
+        return
+
+    if not _registered(block, root):
+        try:
+            digest = drawing_hash(block).lower()
+        except (TypeError, ValueError, KeyError):
+            digest = ""
+        lines = [line.removesuffix("\r") for line in text.split("\n")]
+        hashes = [m.group(1) for line in lines if (m := _DRY_RUN_HASH.match(line))]
+        if not digest or not hashes or any(h.lower() != digest for h in hashes):
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑记录不是这一稿（需完整 64 位 drawing_hash: 行）"))
+        moments = [_moment(m.group(1)) for line in lines if (m := _DRY_RUN_AT.match(line))]
+        if not moments or any(item is None for item in moments):
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑记录缺少合法带时区 at: 行"))
+        registered_at, bad_confirmation = _registration_at(block, now)
+        if bad_confirmation:
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "图纸 confirmation.at 缺少合法带时区时间，无法校验干跑早于注册时刻"))
+        elif registered_at is not None and any(item is not None and item > registered_at for item in moments):
+            findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑记录 at 晚于注册时刻"))
+
+    numbers = _gaps(text)
+    if not numbers and reports_open_gaps(text):
+        findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑结论说有缺口，但没有可解析的缺口清单"))
+    if len(numbers) != len(set(numbers)):
+        findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), "干跑缺口编号重复，无法判定逐条处置"))
+    for gap in unresolved_gaps(text, numbers):
+        findings.append(drawing_finding("E_DRY_RUN_OPEN", str(path), f"干跑缺口 {gap} 没有有效处置"))
+
+
+def check_relations(block: dict[str, Any], findings: list[dict[str, str]],
+                    root: str | Path = ".", *, now: str | None = None) -> None:
+    """Append relation, dry-run and baseline findings; read-only and cwd-free."""
+    if now is not None and _moment(now) is None:
+        raise ValueError(f"now 必须是带时区 ISO-8601 字符串：{now!r}")
+    _check_steps(block, findings)
+    _check_entrypoint_creators(block, findings)
+    _check_modules(block, findings)
+    _check_baseline(block, findings)
     if not _is_repo_drawing(block, root):
         return
     drawing_id = block.get("drawing_id")
     if not is_str(drawing_id):
         return
-    path = Path(root) / "dispatch" / drawing_id / "dry-run.md"
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        # DEC-08: an already registered revision is a repeat validation; it does not
-        # re-judge the draft or its timestamp. No file also means no gap status to
-        # re-judge, so only a first registration reports E_DRY_RUN_MISSING.
-        if _registered(block, root):
-            return
-        findings.append(drawing_finding(
-            "E_DRY_RUN_MISSING",
-            str(path),
-            f"没有干跑记录 {path}；首次注册必须先干跑并逐条处置缺口",
-        ))
-        return
-
-    if not _registered(block, root):
-        revision = block.get("revision")
-        try:
-            prefix = drawing_hash(block)[:8]
-        except (TypeError, ValueError, KeyError):
-            prefix = ""
-        fresh = False
-        if isinstance(revision, int):
-            # ``rev1`` must not match ``rev10``/``rev12``. A token boundary is
-            # required on both sides of the revision number.
-            fresh = re.search(rf"(?<![0-9A-Za-z])rev{revision}(?![0-9])", text) is not None
-        fresh = fresh or (bool(prefix) and prefix in text)
-        if not fresh:
-            findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN",
-                str(path),
-                "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）",
-            ))
-
-    numbers = _gaps(text)
-    if len(numbers) != len(set(numbers)):
-        findings.append(drawing_finding(
-            "E_DRY_RUN_OPEN",
-            str(path),
-            "干跑缺口编号重复，无法判定逐条处置",
-        ))
-    dispositions = _dispositions(text)
-    for gap in dict.fromkeys(numbers):
-        rows = dispositions.get(gap, [])
-        invalid = not rows or any(
-            not row or any(word.lower() in row.lower() for word in _OPEN_WORDS)
-            for row in rows
-        )
-        if invalid:
-            findings.append(drawing_finding(
-                "E_DRY_RUN_OPEN",
-                str(path),
-                f"干跑缺口 {gap} 没有有效处置",
-            ))
-
-
-def check_relations(block: dict[str, Any], findings: list[dict[str, str]],
-                    root: str | Path = ".") -> None:
-    """Append relation, dry-run and baseline findings; read-only and cwd-free."""
-    _check_steps(block, findings)
-    _check_entrypoint_creators(block, findings)
-    _check_modules(block, findings)
-    _check_baseline(block, findings)
-    _check_dry_run(block, findings, root)
+    path, text = drawing_inputs.dry_run_input(root, drawing_id)
+    _check_dry_run(block, findings, root, path, text, now=now)

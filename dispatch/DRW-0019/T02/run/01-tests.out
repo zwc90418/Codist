@@ -1,0 +1,57 @@
+test_c1_config_change_gets_new_dispatch_id (tests.test_review_channel.Backoff.test_c1_config_change_gets_new_dispatch_id)
+旧配置的 .a1 已派发，不能吞掉新配置失败链的 .a1。 ... ok
+test_c1_next_attempt_not_swallowed_by_previous_tick (tests.test_review_channel.Backoff.test_c1_next_attempt_not_swallowed_by_previous_tick)
+派发→同一时点失败→下一段到期：旧请求不得吞掉 attempt 2。 ... ok
+test_c1_retry_after_schedule (tests.test_review_channel.Backoff.test_c1_retry_after_schedule)
+AC-28/c1：全失败写 15m / 1h / 3h；三段都真按 attempt 推进。 ... ok
+test_c2_retry_before_due_rejected (tests.test_review_channel.Backoff.test_c2_retry_before_due_rejected)
+AC-28/c2：未到点的重复发起被拒；tick 不发起、probe 不跑。 ... ok
+test_c1_group_bounds (tests.test_review_channel.Channel.test_c1_group_bounds)
+AC-27/c1：0 组与 6 组在探针之前被拒（``E_FIELD_OUT_OF_RANGE``）。 ... ok
+test_c2_probe_failed_no_request (tests.test_review_channel.Channel.test_c2_probe_failed_no_request)
+AC-27/c2：探针失败不发起评审（不写报告），但仍逐组探完。 ... ok
+test_c3_all_failed_not_released (tests.test_review_channel.Channel.test_c3_all_failed_not_released)
+AC-27/c3：全失败落 ``review.failed`` 且不放行；记录形状取自 M6 §4.3。 ... ok
+test_c4_actual_group_recorded (tests.test_review_channel.Channel.test_c4_actual_group_recorded)
+AC-27/c4：报告记录实际使用的组与提示词哈希；首个成功即用。 ... ok
+test_c4_probe_before_request (tests.test_review_channel.Channel.test_c4_probe_before_request)
+AC-28/c4：探针成功之前不发起评审（失败时没有报告、没有 review.requested）。 ... ok
+test_all_reject_codes_registered (tests.test_review_channel.Negatives.test_all_reject_codes_registered) ... ok
+test_bom_rejected (tests.test_review_channel.Negatives.test_bom_rejected) ... ok
+test_cli_config_type_first_line (tests.test_review_channel.Negatives.test_cli_config_type_first_line)
+W-04：priority 字符串 → E_TYPE_MISMATCH，不写报告。 ... ok
+test_cli_retry_missing_first_line (tests.test_review_channel.Negatives.test_cli_retry_missing_first_line)
+W-05：退避记录缺一段 → E_FIELD_MISSING，不继续发起。 ... ok
+test_cli_six_groups_first_line (tests.test_review_channel.Negatives.test_cli_six_groups_first_line)
+W-03：6 组在探针前被拒，CLI 首行码 E_FIELD_OUT_OF_RANGE。 ... ok
+test_directory_lease_holds_identity (tests.test_review_channel.Negatives.test_directory_lease_holds_identity)
+租约必须绑定已验证目录：Windows 持句柄，POSIX 用 O_NOFOLLOW + fstat。 ... ok
+test_failure_record_cannot_release (tests.test_review_channel.Negatives.test_failure_record_cannot_release) ... ok
+test_failure_record_retry_after_must_be_canonical (tests.test_review_channel.Negatives.test_failure_record_retry_after_must_be_canonical)
+记录里的三段不能改写成 0 秒来绕过 15m/1h/3h 冷却。 ... ok
+test_failure_write_blocks_external_junction_replacement (tests.test_review_channel.Negatives.test_failure_write_blocks_external_junction_replacement)
+租约持有期间把 reviews/ 换成指向外部的 junction：外部目录不得新增文件。 ... ok
+test_failure_write_does_not_create_after_directory_swap (tests.test_review_channel.Negatives.test_failure_write_does_not_create_after_directory_swap)
+写入前目录 identity 变化：不创建失败记录，也不清理任何路径。 ... ok
+test_failure_write_does_not_overwrite_target_appearing_at_publish (tests.test_review_channel.Negatives.test_failure_write_does_not_overwrite_target_appearing_at_publish)
+最后检查之后目标才出现（同名、不同内容）：O_EXCL 只拒，不覆盖。 ... ok
+test_failure_write_rechecks_identity_after_publish (tests.test_review_channel.Negatives.test_failure_write_rechecks_identity_after_publish)
+发布后目录 identity 变化：记录已写但结果不可信，返回 problem。 ... ok
+test_failure_write_rejects_hardlinked_target (tests.test_review_channel.Negatives.test_failure_write_rejects_hardlinked_target)
+目标已有硬链接：不得借共享 inode 覆盖另一份文件。 ... ok
+test_failure_write_rejects_linked_reviews_dir (tests.test_review_channel.Negatives.test_failure_write_rejects_linked_reviews_dir)
+reviews/ 被换成链接/junction：失败记录不得写进链接目标。 ... ok
+test_missing_clock_fails_closed_without_record (tests.test_review_channel.Negatives.test_missing_clock_fails_closed_without_record)
+没有注入时钟就不写 at="" 的不可读记录；全失败仍不放行。 ... ok
+test_missing_config_and_bad_schema (tests.test_review_channel.Negatives.test_missing_config_and_bad_schema) ... ok
+test_no_network_call (tests.test_review_channel.Negatives.test_no_network_call)
+默认传输只读夹具声明：探针成功过程中创建 socket 即失败。 ... ok
+test_same_stem_distinct_artifacts_do_not_collide (tests.test_review_channel.Negatives.test_same_stem_distinct_artifacts_do_not_collide)
+幂等键含完整 artifact 路径：a/drawing.md 与 b/drawing.md 不互相覆盖。 ... ok
+test_c3_code_review_reuses_config (tests.test_review_channel.Reuse.test_c3_code_review_reuses_config)
+AC-28/c3：代码评审复用制品评审的同一份配置与探针摘要；漂移即拒。 ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.510s
+
+OK

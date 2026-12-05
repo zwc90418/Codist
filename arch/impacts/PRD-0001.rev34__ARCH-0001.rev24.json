@@ -1,0 +1,69 @@
+{
+  "affected": {
+    "components": [
+      "spec-arch",
+      "spec-sources",
+      "worker-runtime"
+    ],
+    "drawings": [
+      "DRW-0007"
+    ],
+    "milestones": [
+      "M3",
+      "M6",
+      "M7"
+    ],
+    "modules": [
+      "anchor_claims",
+      "claims",
+      "claims_check",
+      "claims_store",
+      "prd_duplicates",
+      "sources_model",
+      "worker_config"
+    ]
+  },
+  "at": "2026-11-20T13:30:00+08:00",
+  "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "941e1a7863ea0880a1c3c6dd87f8f83e8a4569c08207b6e9205778d67f9ce63d",
+        "revision": 23
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "712f2bf96a9eb455885072489ffdd2b43f8f9e0be246541eaba6fde078afd8df",
+        "revision": 24
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "92bd00b6c0820118bd3cddbbebbcbfe5ae1f07d3e18b95c3e69dfd5219684648",
+    "summary": "ARCH rev24：worker_config 落地 + M7 容量审批",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 24,
+    "prd_id": "PRD-0001",
+    "prd_rev": 34
+  },
+  "rationale": "T01 把 worker_config 从 planned 改为 existing 并补证据；为 M7 实际交付物覆盖的五个模块登记容量审批；按 PRD 候选集加宽 affected；不新增需求、不删模块/组件/ADR",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

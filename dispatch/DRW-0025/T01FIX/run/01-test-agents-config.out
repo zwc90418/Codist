@@ -1,0 +1,16 @@
+CMD: py -X utf8 -m unittest tests.test_agents_config -v
+EXIT: 0
+HOME_CONFIG_BEFORE: 2026-11-25T02:46:55.7993917Z len=29
+HOME_CONFIG_AFTER:  2026-11-25T02:46:55.7993917Z len=29
+---
+test_config_cli_resolves_current_to_project_root_from_other_cwd (tests.test_agents_config.AgentsConfig.test_config_cli_resolves_current_to_project_root_from_other_cwd) ... ok
+test_configured_review_limit_blocks_next_run_before_channel (tests.test_agents_config.AgentsConfig.test_configured_review_limit_blocks_next_run_before_channel) ... ok
+test_global_project_and_default_inheritance_with_isolated_home (tests.test_agents_config.AgentsConfig.test_global_project_and_default_inheritance_with_isolated_home) ... ok
+test_legacy_layout_readonly_unchanged_after_write (tests.test_agents_config.AgentsConfig.test_legacy_layout_readonly_unchanged_after_write) ... ok
+test_rejects_zero_and_negative_review_limits (tests.test_agents_config.AgentsConfig.test_rejects_zero_and_negative_review_limits) ... ok
+test_validation_and_receipt_redaction (tests.test_agents_config.AgentsConfig.test_validation_and_receipt_redaction) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.601s
+
+OK

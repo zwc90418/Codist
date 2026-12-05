@@ -1,0 +1,27 @@
+{
+  "schema": "codist/repair-order@1",
+  "order": "REPAIR-03",
+  "task": "REPAIR-03/R05B",
+  "issued_by": "supervisor",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签",
+  "at": "2026-11-24T21:55:00+08:00",
+  "spec": "dispatch/M8/REPAIR-03/R05B/prompt.md",
+  "debt": "M8-AGY-ADAPTER-ARGV",
+  "write": [
+    "src/codist/channel_adapter.py",
+    "tests/test_channel_adapter.py",
+    "dispatch/M8/REPAIR-03/R05B/"
+  ],
+  "no_write": [
+    "src/codist/worker.py",
+    "src/codist/review_channel.py",
+    "src/codist/agents_config.py",
+    "dispatch/M8/tools/run_worker_agy.py",
+    "prd/**",
+    "arch/**",
+    "ledger/**",
+    "drawings/**",
+    "docs/**",
+    "dispatch/M8/OPS-LOG.md"
+  ]
+}

@@ -1,0 +1,18 @@
+T07 施工（rev10）：worker 标准入口 + 三轴 next + BLOCK_ROUTE_MISMATCH；空骨架=零事件；禁止写集三类核查
+
+交付（9 个文件，与 rev10 授权一致）：
+- src/codist/worker.py：python -m codist.worker run|status|watch；四类最小权威依据；内联 L1（不传 stage 覆盖）、
+  按需 L2；只守禁止写集（新增/删除/修改三类留痕）；终态经 worker_notifier 落 inbox；
+- src/codist/codes.py：登记 BLOCK_ROUTE_MISMATCH / BLOCK_WORKER_DENYLIST / BLOCK_WORKER_CONTEXT，每条带 fix，不删旧码；
+- src/codist/next.py + next_model.py：三轴（worker_type/artifact_kind/stage）+ 可执行目标；目标取已激活 revision
+  的 current_task，候选无执行权；普通与 --preflight 共用同一投影；
+- src/codist/ledger_view.py：仅 2 行——合法空骨架按零事件（用 ledger_store.empty_skeleton），损坏照旧拒；
+- src/codist/channel_adapter.py：已知未启动与“已启动但终态不可证”分开；后者返回 terminal_state_unverifiable，
+  不改桥接能力；
+- tests/test_worker_entry.py（新，25 例）+ tests/test_ledger_view.py + tests/test_channel_adapter.py。
+
+自评审 7 轮（R1 6P1+3P2 → R7 pass/0 findings），九条 finding 逐条处置见 report.md §3。
+督导独立复验：WorkerEntry 25 例绿；空骨架/损坏账本另跑独立脚本；next 在全新临时仓给出
+stage=prd/worker_type=requirements；arch check 0 错 8 告警；12 道门禁全 0；
+全量 3542 例 18 红（均为施工期已红的真实仓状态断言，另有 1 条新红——T07 新测试的 current.jsonl
+引用未登记白名单，督导已补登后转绿）。worker 未写 Git、未写账本。

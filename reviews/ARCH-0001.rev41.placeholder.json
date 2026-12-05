@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 41,
+    "hash": "faddc8a8ceb15d7dd8498230c62e292a7dd53ee1566316e2c11b5dbf5bf910f4"
+  },
+  "reason": "rev41 新增 planned 模块 supervisor_judge / supervisor_authority / supervisor_converge（无落盘文件）；占位文件 reviews/ARCH-0001.rev41.placeholder.json",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev41 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev41.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-26T02:55:58+08:00"
+}

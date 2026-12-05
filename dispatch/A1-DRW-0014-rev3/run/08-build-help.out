@@ -1,0 +1,8 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/build_rev3.py --help
+usage: build_rev3.py [-h] [--confirm-at CONFIRM_AT] [--pending PENDING]
+
+options:
+  -h, --help            show this help message and exit
+  --confirm-at CONFIRM_AT
+  --pending PENDING
+[exit 0]

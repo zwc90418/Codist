@@ -548,6 +548,22 @@
       "target": "",
       "verdict": "out_of_scope"
     },
+    "codist/2026-11-01-drawing-lifecycle#01": {
+      "target": "REQ-73",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#02": {
+      "target": "REQ-74",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#03": {
+      "target": "REQ-75",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-drawing-lifecycle#04": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
     "codist/2026-11-01-glossary#01": {
       "target": "codist/2026-10-22-drawing-refine#03",
       "verdict": "merged"
@@ -555,6 +571,538 @@
     "codist/2026-11-01-glossary#02": {
       "target": "codist/2026-10-22-drawing-refine#03",
       "verdict": "merged"
+    },
+    "codist/2026-11-01-m2-executability#01": {
+      "target": "REQ-62",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#02": {
+      "target": "REQ-63",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#03": {
+      "target": "REQ-64",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#04": {
+      "target": "REQ-65",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#05": {
+      "target": "REQ-66",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#06": {
+      "target": "REQ-67",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#07": {
+      "target": "REQ-68",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#08": {
+      "target": "REQ-69",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#09": {
+      "target": "REQ-70",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#10": {
+      "target": "REQ-71",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#11": {
+      "target": "REQ-72",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#12": {
+      "target": "REQ-35",
+      "verdict": "prd"
+    },
+    "codist/2026-11-01-m2-executability#13": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-01-m2-executability#14": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-architecture#03": {
+      "target": "REQ-82",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#04": {
+      "target": "REQ-83",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#05": {
+      "target": "REQ-84",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#06": {
+      "target": "REQ-85",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#07": {
+      "target": "REQ-86",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#08": {
+      "target": "REQ-87",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#09": {
+      "target": "REQ-88",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#10": {
+      "target": "REQ-89",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-architecture#11": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#02": {
+      "target": "codist/2026-11-02-prd-validation#04",
+      "verdict": "merged"
+    },
+    "codist/2026-11-02-prd-validation#03": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-02-prd-validation#04": {
+      "target": "REQ-76",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#05": {
+      "target": "REQ-77",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#06": {
+      "target": "REQ-78",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#07": {
+      "target": "REQ-79",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#08": {
+      "target": "REQ-80",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#09": {
+      "target": "REQ-81",
+      "verdict": "prd"
+    },
+    "codist/2026-11-02-prd-validation#10": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#02": {
+      "target": "REQ-90",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#03": {
+      "target": "REQ-90",
+      "verdict": "prd"
+    },
+    "codist/2026-11-04-multihop#04": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-04-multihop#05": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#02": {
+      "target": "REQ-91",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#03": {
+      "target": "REQ-92",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#04": {
+      "target": "REQ-93",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#05": {
+      "target": "REQ-94",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#06": {
+      "target": "REQ-95",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#07": {
+      "target": "REQ-96",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#08": {
+      "target": "REQ-97",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#09": {
+      "target": "REQ-98",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#10": {
+      "target": "REQ-91",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#11": {
+      "target": "REQ-99",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#12": {
+      "target": "REQ-100",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#13": {
+      "target": "REQ-101",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#14": {
+      "target": "REQ-101",
+      "verdict": "prd"
+    },
+    "codist/2026-11-05-architecture-milestones#15": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-05-architecture-milestones#16": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#01": {
+      "target": "REQ-102",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#03": {
+      "target": "REQ-102",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#04": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#05": {
+      "target": "REQ-17",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#06": {
+      "target": "REQ-107",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#07": {
+      "target": "REQ-106",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#08": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-07-coldstart-gaps#09": {
+      "target": "REQ-103",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#10": {
+      "target": "REQ-104",
+      "verdict": "prd"
+    },
+    "codist/2026-11-07-coldstart-gaps#11": {
+      "target": "REQ-105",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#02": {
+      "target": "REQ-115",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#03": {
+      "target": "REQ-116",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#04": {
+      "target": "REQ-114",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-ac-contract#05": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-ac-contract#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-08-audit-gaps#02": {
+      "target": "REQ-108",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#03": {
+      "target": "REQ-109",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#04": {
+      "target": "REQ-110",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#05": {
+      "target": "REQ-111",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#06": {
+      "target": "REQ-112",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#07": {
+      "target": "REQ-113",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#08": {
+      "target": "REQ-114",
+      "verdict": "prd"
+    },
+    "codist/2026-11-08-audit-gaps#09": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#02": {
+      "target": "REQ-115",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#03": {
+      "target": "REQ-117",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#04": {
+      "target": "REQ-118",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#05": {
+      "target": "REQ-119",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#06": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#07": {
+      "target": "REQ-120",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#08": {
+      "target": "REQ-121",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#09": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-09-review-reqs#10": {
+      "target": "REQ-120",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#11": {
+      "target": "REQ-122",
+      "verdict": "prd"
+    },
+    "codist/2026-11-09-review-reqs#12": {
+      "target": "REQ-123",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#02": {
+      "target": "REQ-124",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#03": {
+      "target": "REQ-125",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m5c-drawing-contract#04": {
+      "target": "REQ-126",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-11-m6-review#02": {
+      "target": "REQ-127",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#03": {
+      "target": "REQ-128",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#04": {
+      "target": "REQ-129",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#05": {
+      "target": "REQ-130",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#06": {
+      "target": "REQ-131",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#07": {
+      "target": "REQ-132",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#08": {
+      "target": "REQ-133",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#09": {
+      "target": "REQ-134",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#10": {
+      "target": "REQ-135",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#11": {
+      "target": "REQ-136",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#12": {
+      "target": "REQ-137",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#13": {
+      "target": "REQ-19",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#14": {
+      "target": "REQ-138",
+      "verdict": "prd"
+    },
+    "codist/2026-11-11-m6-review#15": {
+      "target": "REQ-139",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#01": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#02": {
+      "target": "",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-11-15-m7-worker#03": {
+      "target": "REQ-140",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#04": {
+      "target": "REQ-141",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#05": {
+      "target": "REQ-142",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#06": {
+      "target": "REQ-143",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#07": {
+      "target": "REQ-144",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#08": {
+      "target": "REQ-145",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#09": {
+      "target": "REQ-146",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#10": {
+      "target": "REQ-147",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#11": {
+      "target": "REQ-148",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#12": {
+      "target": "REQ-149",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#13": {
+      "target": "REQ-152",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#14": {
+      "target": "REQ-150",
+      "verdict": "prd"
+    },
+    "codist/2026-11-15-m7-worker#15": {
+      "target": "REQ-151",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#01": {
+      "target": "REQ-153",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#02": {
+      "target": "REQ-154",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#03": {
+      "target": "REQ-155",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#04": {
+      "target": "REQ-156",
+      "verdict": "prd"
+    },
+    "codist/2026-11-21-m7b-impact-alignment#05": {
+      "target": "REQ-157",
+      "verdict": "prd"
     },
     "codist/DRAWING.draft#01": {
       "target": "REQ-21",

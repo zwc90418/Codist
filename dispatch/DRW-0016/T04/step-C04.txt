@@ -1,0 +1,2 @@
+E_TRACE_UNKNOWN /prd: 读不到 prd/PRD-9002.md，无法核对 req/ac id
+  fix: 把引用改成 PRD 里存在的 REQ-xx / AC-xx，或先在 PRD 里补该条

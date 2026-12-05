@@ -1,0 +1,7 @@
+py -m unittest tests.test_ledger_schema tests.test_ledger_core tests.test_ledger tests.test_dispatch_events tests.test_agents_config tests.test_review_record tests.test_review_channel
+....................................................................................................................................
+----------------------------------------------------------------------
+Ran 132 tests in 5.172s
+System.Management.Automation.RemoteException
+OK
+exit=0

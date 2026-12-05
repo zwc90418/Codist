@@ -1,0 +1,321 @@
+$ python -m unittest -v tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_worker_contract.Stage tests.test_worker_contract.Events tests.test_worker_contract.Budget tests.test_worker_contract.Authority tests.test_worker_contract.SelfReview tests.test_worker_contract.Docs tests.test_dispatch_events tests.test_skills_inventory tests.test_m6_review
+Python 3.12.14
+PYTHONPATH=src
+test_artifact_kind_not_string_rejected (tests.test_worker_contract.Types.test_artifact_kind_not_string_rejected) ... ok
+test_c1 (tests.test_worker_contract.Types.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Types.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Types.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Types.test_c4) ... ok
+test_skill_drift_missing_worker_or_prd_skill (tests.test_worker_contract.Types.test_skill_drift_missing_worker_or_prd_skill) ... ok
+test_skill_drift_reported (tests.test_worker_contract.Types.test_skill_drift_reported) ... ok
+test_worker_type_not_string_rejected (tests.test_worker_contract.Types.test_worker_type_not_string_rejected) ... ok
+test_c1 (tests.test_worker_contract.PromptDocs.test_c1) ... ok
+test_c2 (tests.test_worker_contract.PromptDocs.test_c2) ... ok
+test_c3 (tests.test_worker_contract.PromptDocs.test_c3) ... ok
+test_c4 (tests.test_worker_contract.PromptDocs.test_c4) ... ok
+test_md_hash_binding_tampered (tests.test_worker_contract.PromptDocs.test_md_hash_binding_tampered) ... ok
+test_request_fields_shape_and_fingerprint (tests.test_worker_contract.PromptDocs.test_request_fields_shape_and_fingerprint) ... ok
+test_request_rejects_disallowed_fields_without_appending (tests.test_worker_contract.PromptDocs.test_request_rejects_disallowed_fields_without_appending) ... ok
+test_artifacts_not_list_rejected (tests.test_worker_contract.Stage.test_artifacts_not_list_rejected) ... ok
+test_c1 (tests.test_worker_contract.Stage.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Stage.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Stage.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Stage.test_c4) ... ok
+test_operator_cli_denial_is_audited (tests.test_worker_contract.Stage.test_operator_cli_denial_is_audited) ... ok
+test_stage_not_string_rejected (tests.test_worker_contract.Stage.test_stage_not_string_rejected) ... ok
+test_stage_out_of_closed_set_rejected (tests.test_worker_contract.Stage.test_stage_out_of_closed_set_rejected) ... ok
+test_supervisor_stage_and_legacy_spec (tests.test_worker_contract.Stage.test_supervisor_stage_and_legacy_spec) ... ok
+test_supervisor_worker_kind_mismatch_blocks_runner (tests.test_worker_contract.Stage.test_supervisor_worker_kind_mismatch_blocks_runner) ... ok
+test_deferred_cannot_follow_started_or_ended (tests.test_worker_contract.Events.test_deferred_cannot_follow_started_or_ended) ... ok
+test_direct_writes_require_matching_dispatch_identity (tests.test_worker_contract.Events.test_direct_writes_require_matching_dispatch_identity) ... ok
+test_duplicate_end_in_archive_is_rejected_without_writing (tests.test_worker_contract.Events.test_duplicate_end_in_archive_is_rejected_without_writing) ... ok
+test_duplicate_start_in_archive_is_rejected_without_writing (tests.test_worker_contract.Events.test_duplicate_start_in_archive_is_rejected_without_writing) ... ok
+test_end_cannot_use_an_unverified_start (tests.test_worker_contract.Events.test_end_cannot_use_an_unverified_start) ... ok
+test_end_rejects_missing_start_at_dispatch_boundary (tests.test_worker_contract.Events.test_end_rejects_missing_start_at_dispatch_boundary) ... ok
+test_ended_optional_references_are_typed (tests.test_worker_contract.Events.test_ended_optional_references_are_typed) ... ok
+test_only_supervisor_can_append_dispatch_events (tests.test_worker_contract.Events.test_only_supervisor_can_append_dispatch_events) ... ok
+test_real_once_writes_started_before_runner (tests.test_worker_contract.Events.test_real_once_writes_started_before_runner) ... ok
+test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types) ... ok
+test_runner_exception_writes_ended_and_timeout_exhausts_round (tests.test_worker_contract.Events.test_runner_exception_writes_ended_and_timeout_exhausts_round) ... ok
+test_running_id_cannot_launch_a_second_runner (tests.test_worker_contract.Events.test_running_id_cannot_launch_a_second_runner) ... ok
+test_start_requires_a_request_for_the_same_dispatch (tests.test_worker_contract.Events.test_start_requires_a_request_for_the_same_dispatch) ... ok
+test_started_and_deferred_shapes (tests.test_worker_contract.Events.test_started_and_deferred_shapes) ... ok
+test_c1 (tests.test_worker_contract.Budget.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Budget.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Budget.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Budget.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Budget.test_c5) ... ok
+test_ended_payload_missing_key_rejected (tests.test_worker_contract.Budget.test_ended_payload_missing_key_rejected) ... ok
+test_timeout_outcome_out_of_set (tests.test_worker_contract.Budget.test_timeout_outcome_out_of_set) ... ok
+test_allowed_worker_event_appended (tests.test_worker_contract.Authority.test_allowed_worker_event_appended) ... ok
+test_c1 (tests.test_worker_contract.Authority.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Authority.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Authority.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Authority.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Authority.test_c5) ... ok
+test_coverage_candidates_are_not_final_judgments (tests.test_worker_contract.Authority.test_coverage_candidates_are_not_final_judgments) ... ok
+test_non_current_task_rejected (tests.test_worker_contract.Authority.test_non_current_task_rejected) ... ok
+test_worker_register_event_denied (tests.test_worker_contract.Authority.test_worker_register_event_denied) ... ok
+test_c1 (tests.test_worker_contract.SelfReview.test_c1) ... ok
+test_c2 (tests.test_worker_contract.SelfReview.test_c2) ... ok
+test_c3 (tests.test_worker_contract.SelfReview.test_c3) ... ok
+test_c4 (tests.test_worker_contract.SelfReview.test_c4) ... ok
+test_worker_waive_denied (tests.test_worker_contract.SelfReview.test_worker_waive_denied) ... ok
+test_cross_drawing_rows_and_commands (tests.test_worker_contract.Docs.test_cross_drawing_rows_and_commands) ... ok
+test_worker_sections_and_commands (tests.test_worker_contract.Docs.test_worker_sections_and_commands) ... ok
+test_declared_authorities_are_real_symbols (tests.test_dispatch_events.DispatchAuthorityTest.test_declared_authorities_are_real_symbols) ... ok
+test_bad_flag_and_missing_spec_are_usage_or_input_errors (tests.test_dispatch_events.DispatchCliTest.test_bad_flag_and_missing_spec_are_usage_or_input_errors) ... ok
+test_dispatch_failure_has_its_own_exit_code (tests.test_dispatch_events.DispatchCliTest.test_dispatch_failure_has_its_own_exit_code) ... ok
+test_dispatch_once_denies_operator_and_audits_attempt (tests.test_dispatch_events.DispatchCliTest.test_dispatch_once_denies_operator_and_audits_attempt) ... ok
+test_operator_denial_precedes_multi_artifact_validation (tests.test_dispatch_events.DispatchCliTest.test_operator_denial_precedes_multi_artifact_validation) ... ok
+test_relative_root_matches_drawing_e2e (tests.test_dispatch_events.DispatchCliTest.test_relative_root_matches_drawing_e2e) ... ok
+test_auth_failure_is_tier_four_and_uses_closed_code (tests.test_dispatch_events.DispatchFailureTest.test_auth_failure_is_tier_four_and_uses_closed_code) ... ok
+test_crash_is_tier_two (tests.test_dispatch_events.DispatchFailureTest.test_crash_is_tier_two) ... ok
+test_only_tier_four_carries_a_blocked_code (tests.test_dispatch_events.DispatchFailureTest.test_only_tier_four_carries_a_blocked_code) ... ok
+test_provider_overload_is_tier_three (tests.test_dispatch_events.DispatchFailureTest.test_provider_overload_is_tier_three) ... ok
+test_timeout_is_tier_one_without_blocked_code (tests.test_dispatch_events.DispatchFailureTest.test_timeout_is_tier_one_without_blocked_code) ... ok
+test_unknown_error_class_is_rejected (tests.test_dispatch_events.DispatchFailureTest.test_unknown_error_class_is_rejected) ... ok
+test_half_pair_is_conflict_and_not_repaired (tests.test_dispatch_events.DispatchIdempotencyTest.test_half_pair_is_conflict_and_not_repaired) ... ok
+test_lock_recheck_blocks_a_second_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_lock_recheck_blocks_a_second_pair) ... ok
+test_new_dispatch_id_writes_a_new_pair (tests.test_dispatch_events.DispatchIdempotencyTest.test_new_dispatch_id_writes_a_new_pair) ... ok
+test_same_id_with_different_classify_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_classify_is_conflict) ... ok
+test_same_id_with_different_command_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_command_is_conflict) ... ok
+test_same_id_with_different_request_is_conflict (tests.test_dispatch_events.DispatchIdempotencyTest.test_same_id_with_different_request_is_conflict) ... ok
+test_second_once_is_noop_and_does_not_run_runner (tests.test_dispatch_events.DispatchIdempotencyTest.test_second_once_is_noop_and_does_not_run_runner) ... ok
+test_backwards_clock_records_no_events (tests.test_dispatch_events.DispatchPairTest.test_backwards_clock_records_no_events) ... ok
+test_different_dispatch_ids_are_not_paired (tests.test_dispatch_events.DispatchPairTest.test_different_dispatch_ids_are_not_paired) ... ok
+test_duration_is_derived_from_event_at (tests.test_dispatch_events.DispatchPairTest.test_duration_is_derived_from_event_at) ... ok
+test_ended_payload_has_outcome_and_no_duration (tests.test_dispatch_events.DispatchPairTest.test_ended_payload_has_outcome_and_no_duration) ... ok
+test_excerpt_is_truncated_to_100_lines_and_hashed (tests.test_dispatch_events.DispatchPairTest.test_excerpt_is_truncated_to_100_lines_and_hashed) ... ok
+test_once_records_exactly_one_pair (tests.test_dispatch_events.DispatchPairTest.test_once_records_exactly_one_pair) ... ok
+test_pair_passes_ledger_chain_verification (tests.test_dispatch_events.DispatchPairTest.test_pair_passes_ledger_chain_verification) ... ok
+test_pair_shares_dispatch_id_in_payload_and_object (tests.test_dispatch_events.DispatchPairTest.test_pair_shares_dispatch_id_in_payload_and_object) ... ok
+test_requested_payload_has_required_fields (tests.test_dispatch_events.DispatchPairTest.test_requested_payload_has_required_fields) ... ok
+test_reversed_pair_is_rejected (tests.test_dispatch_events.DispatchPairTest.test_reversed_pair_is_rejected) ... ok
+test_absolute_prompt_path_is_rejected (tests.test_dispatch_events.DispatchSpecTest.test_absolute_prompt_path_is_rejected) ... ok
+test_bad_classify_is_rejected (tests.test_dispatch_events.DispatchSpecTest.test_bad_classify_is_rejected) ... ok
+test_bad_kind_and_timeout_are_rejected (tests.test_dispatch_events.DispatchSpecTest.test_bad_kind_and_timeout_are_rejected) ... ok
+test_missing_prompt_file_is_rejected (tests.test_dispatch_events.DispatchSpecTest.test_missing_prompt_file_is_rejected) ... ok
+test_missing_required_field_is_rejected (tests.test_dispatch_events.DispatchSpecTest.test_missing_required_field_is_rejected) ... ok
+test_spec_without_command_needs_injected_runner (tests.test_dispatch_events.DispatchSpecTest.test_spec_without_command_needs_injected_runner) ... ok
+test_unknown_fields_are_rejected (tests.test_dispatch_events.DispatchSpecTest.test_unknown_fields_are_rejected) ... ok
+test_c10_missing_required_subcommand_is_drift (tests.test_skills_inventory.SkillDrift.test_c10_missing_required_subcommand_is_drift) ... ok
+test_c11_contract_body_detector_catches_a_hand_written_sample (tests.test_skills_inventory.SkillDrift.test_c11_contract_body_detector_catches_a_hand_written_sample) ... ok
+test_c12_real_slices_have_no_contract_patterns_independently (tests.test_skills_inventory.SkillDrift.test_c12_real_slices_have_no_contract_patterns_independently)
+测试自带一份独立正则，不复用 ``doctor`` 的实现。 ... ok
+test_c13_conditional_flag_in_a_loop_is_per_subcommand (tests.test_skills_inventory.SkillDrift.test_c13_conditional_flag_in_a_loop_is_per_subcommand) ... ok
+test_c14_nested_subcommand_path_is_kept (tests.test_skills_inventory.SkillDrift.test_c14_nested_subcommand_path_is_kept) ... ok
+test_c15_unified_entry_matches_the_module_entry (tests.test_skills_inventory.SkillDrift.test_c15_unified_entry_matches_the_module_entry) ... ok
+test_c16_check_skills_uses_the_real_parser (tests.test_skills_inventory.SkillDrift.test_c16_check_skills_uses_the_real_parser)
+正式入口 ``check_skills`` 也走真实 parser（不是只看单元级 helper）。 ... ok
+test_c17_flags_before_the_subcommand_do_not_hide_it (tests.test_skills_inventory.SkillDrift.test_c17_flags_before_the_subcommand_do_not_hide_it) ... ok
+test_c18_every_cli_module_yields_a_parser (tests.test_skills_inventory.SkillDrift.test_c18_every_cli_module_yields_a_parser)
+每个 CLI 模块都能被截获 parser（否则漂移判据会误报整片）。 ... ok
+test_c19_helper_built_parser_is_captured (tests.test_skills_inventory.SkillDrift.test_c19_helper_built_parser_is_captured)
+``dsh_bridge`` 的 parser 建在 ``_arguments(argv)`` 里。 ... ok
+test_c1_unknown_module_is_drift_and_blocks (tests.test_skills_inventory.SkillDrift.test_c1_unknown_module_is_drift_and_blocks) ... ok
+test_c20_boolean_optional_action_and_help_are_supported (tests.test_skills_inventory.SkillDrift.test_c20_boolean_optional_action_and_help_are_supported) ... ok
+test_c21_flag_arity_decides_what_is_a_value (tests.test_skills_inventory.SkillDrift.test_c21_flag_arity_decides_what_is_a_value) ... ok
+test_c22_parent_level_help_is_supported (tests.test_skills_inventory.SkillDrift.test_c22_parent_level_help_is_supported) ... ok
+test_c23_missing_value_before_an_unknown_flag_is_still_checked (tests.test_skills_inventory.SkillDrift.test_c23_missing_value_before_an_unknown_flag_is_still_checked) ... ok
+test_c24_short_flags_are_checked_and_h_is_help (tests.test_skills_inventory.SkillDrift.test_c24_short_flags_are_checked_and_h_is_help) ... ok
+test_c25_flag_level_must_match_its_parser (tests.test_skills_inventory.SkillDrift.test_c25_flag_level_must_match_its_parser) ... ok
+test_c26_quoted_argument_is_one_token (tests.test_skills_inventory.SkillDrift.test_c26_quoted_argument_is_one_token) ... ok
+test_c27_unique_prefix_abbreviation_follows_argparse (tests.test_skills_inventory.SkillDrift.test_c27_unique_prefix_abbreviation_follows_argparse) ... ok
+test_c28_inline_value_does_not_consume_the_next_token (tests.test_skills_inventory.SkillDrift.test_c28_inline_value_does_not_consume_the_next_token) ... ok
+test_c29_quoted_values_are_not_comments (tests.test_skills_inventory.SkillDrift.test_c29_quoted_values_are_not_comments) ... ok
+test_c2_unknown_positional_is_drift (tests.test_skills_inventory.SkillDrift.test_c2_unknown_positional_is_drift) ... ok
+test_c30_help_abbreviation_is_supported (tests.test_skills_inventory.SkillDrift.test_c30_help_abbreviation_is_supported) ... ok
+test_c31_double_dash_ends_options (tests.test_skills_inventory.SkillDrift.test_c31_double_dash_ends_options) ... ok
+test_c32_inline_quoted_value_is_one_token (tests.test_skills_inventory.SkillDrift.test_c32_inline_quoted_value_is_one_token) ... ok
+test_c33_quoted_punctuation_is_kept (tests.test_skills_inventory.SkillDrift.test_c33_quoted_punctuation_is_kept) ... ok
+test_c34_double_dash_before_a_subcommand (tests.test_skills_inventory.SkillDrift.test_c34_double_dash_before_a_subcommand) ... ok
+test_c35_negative_value_is_a_value (tests.test_skills_inventory.SkillDrift.test_c35_negative_value_is_a_value) ... ok
+test_c36_flag_value_count_is_checked (tests.test_skills_inventory.SkillDrift.test_c36_flag_value_count_is_checked) ... ok
+test_c37_escaped_quote_inside_double_quotes (tests.test_skills_inventory.SkillDrift.test_c37_escaped_quote_inside_double_quotes)
+双引号里的 ``\"`` 是字面引号；引号外的转义按“不支持改写”拒绝。 ... ok
+test_c38_backtick_inside_quotes_is_literal (tests.test_skills_inventory.SkillDrift.test_c38_backtick_inside_quotes_is_literal)
+围栏里 ``--root '`'`` 的反引号是实参，不许截断（codex r9 P1）。 ... ok
+test_c39_fenced_tokens_keep_their_punctuation (tests.test_skills_inventory.SkillDrift.test_c39_fenced_tokens_keep_their_punctuation)
+围栏里 ``check]`` 就是 ``check]``，不许裁成合法子命令（codex r9 P1）。 ... ok
+test_c3_unknown_flag_is_drift (tests.test_skills_inventory.SkillDrift.test_c3_unknown_flag_is_drift) ... ok
+test_c40_unified_entry_help_is_supported (tests.test_skills_inventory.SkillDrift.test_c40_unified_entry_help_is_supported)
+``{python} -m codist --help`` 在 parse_args 之前就退 0（codex r9 P2）。 ... ok
+test_c41_shell_syntax_is_refused_not_simulated (tests.test_skills_inventory.SkillDrift.test_c41_shell_syntax_is_refused_not_simulated)
+doctor 不模拟 shell：控制符/重定向/续行/未闭合引号一律判漂移（codex r9/r10）。 ... ok
+test_c42_tilde_fences_and_inline_spans_keep_punctuation (tests.test_skills_inventory.SkillDrift.test_c42_tilde_fences_and_inline_spans_keep_punctuation)
+``~~~`` 围栏与任意长度行内 span 都是代码范围（codex r10 P1）。 ... ok
+test_c43_hash_in_a_code_range_is_an_argument (tests.test_skills_inventory.SkillDrift.test_c43_hash_in_a_code_range_is_an_argument)
+代码范围里的 ``#`` 是实参，不是注释（codex r11 P1）。 ... ok
+test_c44_inline_span_may_have_spaces_around_the_command (tests.test_skills_inventory.SkillDrift.test_c44_inline_span_may_have_spaces_around_the_command)
+``  ` {python} … check] ` `` 也是行内代码（codex r11 P1）。 ... ok
+test_c45_fence_type_and_length_are_tracked (tests.test_skills_inventory.SkillDrift.test_c45_fence_type_and_length_are_tracked)
+``~~~`` 围栏里的 ``` 不关闭围栏；四反引号里的三反引号同样（codex r11 P1）。 ... ok
+test_c46_single_quotes_keep_backslashes (tests.test_skills_inventory.SkillDrift.test_c46_single_quotes_keep_backslashes)
+单引号里反斜杠是字面量，合法 plain 命令不许误拒（codex r11 P2）。 ... ok
+test_c47_backtick_fence_info_cannot_contain_backticks (tests.test_skills_inventory.SkillDrift.test_c47_backtick_fence_info_cannot_contain_backticks)
+`` ```{python} … ``` `` 是行内代码，不是开围栏（codex r12 P1）。 ... ok
+test_c48_unmatched_backtick_does_not_swallow_a_later_span (tests.test_skills_inventory.SkillDrift.test_c48_unmatched_backtick_does_not_swallow_a_later_span)
+行首孤立反引号是普通文本，后面的双反引号 span 仍然成立（codex r13 P2）。 ... ok
+test_c49_escaped_backtick_is_not_a_code_delimiter (tests.test_skills_inventory.SkillDrift.test_c49_escaped_backtick_is_not_a_code_delimiter)
+被反斜杠转义的反引号不是代码分隔符（codex r14 P1）。 ... ok
+test_c4_real_commands_are_supported (tests.test_skills_inventory.SkillDrift.test_c4_real_commands_are_supported) ... ok
+test_c50_backslash_inside_a_span_is_literal (tests.test_skills_inventory.SkillDrift.test_c50_backslash_inside_a_span_is_literal)
+代码 span 内不处理转义：闭合反引号照常闭合（codex r15 P1）。 ... ok
+test_c5_every_command_in_the_real_slices_is_supported (tests.test_skills_inventory.SkillDrift.test_c5_every_command_in_the_real_slices_is_supported) ... ok
+test_c6_prose_after_an_inline_command_is_not_arguments (tests.test_skills_inventory.SkillDrift.test_c6_prose_after_an_inline_command_is_not_arguments) ... ok
+test_c7_fenced_command_keeps_all_tokens (tests.test_skills_inventory.SkillDrift.test_c7_fenced_command_keeps_all_tokens) ... ok
+test_c8_flag_after_a_value_is_still_checked (tests.test_skills_inventory.SkillDrift.test_c8_flag_after_a_value_is_still_checked) ... ok
+test_c9_flag_is_bound_to_its_own_subcommand (tests.test_skills_inventory.SkillDrift.test_c9_flag_is_bound_to_its_own_subcommand) ... ok
+test_c10_cli_lists_the_six_pieces (tests.test_skills_inventory.SkillInventory.test_c10_cli_lists_the_six_pieces) ... ok
+test_c1_real_repo_lists_five_slices_and_one_router (tests.test_skills_inventory.SkillInventory.test_c1_real_repo_lists_five_slices_and_one_router) ... ok
+test_c2_real_pieces_are_within_the_line_limits (tests.test_skills_inventory.SkillInventory.test_c2_real_pieces_are_within_the_line_limits) ... ok
+test_c3_every_piece_says_one_slice_at_a_time (tests.test_skills_inventory.SkillInventory.test_c3_every_piece_says_one_slice_at_a_time) ... ok
+test_c4_real_pieces_do_not_copy_contract_bodies (tests.test_skills_inventory.SkillInventory.test_c4_real_pieces_do_not_copy_contract_bodies) ... ok
+test_c5_real_repo_passes_the_whole_skills_check (tests.test_skills_inventory.SkillInventory.test_c5_real_repo_passes_the_whole_skills_check) ... ok
+test_c6_complete_fixture_passes (tests.test_skills_inventory.SkillInventory.test_c6_complete_fixture_passes) ... ok
+test_c7_missing_piece_is_field_missing (tests.test_skills_inventory.SkillInventory.test_c7_missing_piece_is_field_missing) ... ok
+test_c8_over_limit_router_is_out_of_range (tests.test_skills_inventory.SkillInventory.test_c8_over_limit_router_is_out_of_range) ... ok
+test_c9_every_slice_points_at_the_contract_owner (tests.test_skills_inventory.SkillInventory.test_c9_every_slice_points_at_the_contract_owner) ... ok
+test_c1_real_prd_slice_teaches_submit_and_permissions (tests.test_skills_inventory.SkillTeaching.test_c1_real_prd_slice_teaches_submit_and_permissions) ... ok
+test_c2_missing_p2_and_waive_is_rejected (tests.test_skills_inventory.SkillTeaching.test_c2_missing_p2_and_waive_is_rejected) ... ok
+test_c3_no_teaching_terms_at_all_is_rejected (tests.test_skills_inventory.SkillTeaching.test_c3_no_teaching_terms_at_all_is_rejected) ... ok
+test_c1 (tests.test_m6_review.ArchReview.test_c1)
+c1：coverage 缺 macro 或 micro 被拒；两条线各自独立入口。 ... ok
+test_c2 (tests.test_m6_review.ArchReview.test_c2)
+c2：双线结论不一致却给单一结论被拒。 ... ok
+test_c3 (tests.test_m6_review.ArchReview.test_c3)
+c3：候选集里的缺口未逐条判级被拒（机器先算，评审逐条判）。 ... ok
+test_c4 (tests.test_m6_review.ArchReview.test_c4)
+c4：fundamental 被降成 P2 债被拒；必须 fail + P0 + operator 决策。 ... ok
+test_c5 (tests.test_m6_review.ArchReview.test_c5)
+c5：双线齐全且候选集逐条判级时通过。 ... ok
+test_c1 (tests.test_m6_review.DrawingReview.test_c1)
+c1：AC 未被 ac_verdicts 覆盖被拒（AC 集合从图纸 scope 读）。 ... ok
+test_c2 (tests.test_m6_review.DrawingReview.test_c2)
+c2：weak/unverifiable 没有替代验证被拒。 ... ok
+test_c3 (tests.test_m6_review.DrawingReview.test_c3)
+c3：无实现沙箱（N4）却要求 AST/运行证据被拒。 ... ok
+test_c4 (tests.test_m6_review.DrawingReview.test_c4)
+c4：违背 ARCH 组件或分层被拒。 ... ok
+test_c5 (tests.test_m6_review.DrawingReview.test_c5)
+c5：声明完整、AC 全覆盖且替代验证齐全时通过；@6 只记债。 ... ok
+test_c1 (tests.test_m6_review.MilestoneReview.test_c1)
+c1：to_state 无法被收口证明被拒（只读评估，不跑收口命令）。 ... ok
+test_c2 (tests.test_m6_review.MilestoneReview.test_c2)
+c2：delta 缺结构化 drawing_advice 被拒。 ... ok
+test_c3 (tests.test_m6_review.MilestoneReview.test_c3)
+c3：插入未重写 after 或未下游重确认被拒；下游有图要落 impact。 ... ok
+test_c4 (tests.test_m6_review.MilestoneReview.test_c4)
+c4：反模式命中却无对应码被拒；未命中却出现该码也拒。 ... ok
+test_c5 (tests.test_m6_review.MilestoneReview.test_c5)
+c5：to_state 可证且 delta 带 drawing_advice 时通过。 ... ok
+test_c1 (tests.test_m6_review.PrdBaseline.test_c1)
+c1：六问缺一问被拒，且点名缺的题面与固定码。 ... ok
+test_c2 (tests.test_m6_review.PrdBaseline.test_c2)
+c2：finding 无锚点/REQ 证据被拒（答案证据同样要可解析）。 ... ok
+test_c3 (tests.test_m6_review.PrdBaseline.test_c3)
+c3：声称遗漏但机器候选集里没有 → 降级 P2；在候选集里 → 真缺口。 ... ok
+test_c4 (tests.test_m6_review.PrdBaseline.test_c4)
+c4：六问齐全且证据可解析 → 放行（题面段仍是合法 @2 报告）。 ... ok
+test_c1 (tests.test_m6_review.PrdDelta.test_c1)
+c1：delta 报告缺 diff 段被拒。 ... ok
+test_c2 (tests.test_m6_review.PrdDelta.test_c2)
+c2：删除 REQ 未给图纸/代码/ARCH 三处下游处置被拒。 ... ok
+test_c3 (tests.test_m6_review.PrdDelta.test_c3)
+c3：报告声明的档位与账本事实不符被拒。 ... ok
+test_c4 (tests.test_m6_review.PrdDelta.test_c4)
+c4：出口与档位不匹配（已开工却只给“改架构”）被拒。 ... ok
+test_c5 (tests.test_m6_review.PrdDelta.test_c5)
+c5：合法 delta（有上一版、档位与出口匹配）通过。 ... ok
+test_c1 (tests.test_m6_review.ReviewArgue.test_c1)
+c1：缺理由或缺证据引用即拒，且不写事件、不改状态。 ... ok
+test_c2 (tests.test_m6_review.ReviewArgue.test_c2)
+c2：argue 后仍按未清处理（派工/收口都还挡），核销后才算已清。 ... ok
+test_c3 (tests.test_m6_review.ReviewArgue.test_c3)
+c3：超期未裁决只转收口债：保留原 severity / owner / 到期，不计已清。 ... ok
+test_c4 (tests.test_m6_review.ReviewArgue.test_c4)
+c4：M6 尝试唤醒或裁决 → 越权拒绝；argue 只落 finding.disputed。 ... ok
+test_cli_requires_evidence_ref (tests.test_m6_review.ReviewArgue.test_cli_requires_evidence_ref)
+已登记 finding 经 T07 子命令 argue 时，理由里必须带证据引用（不加新参数）。 ... ok
+test_c1 (tests.test_m6_review.ReviewAxes.test_c1)
+c1：没有已注册上一版却声明 mode=delta → 拒（首版必须 baseline）。 ... ok
+test_c2 (tests.test_m6_review.ReviewAxes.test_c2)
+c2：声明的 stage 与账本不符 → 拒（机器值不被报告覆盖）。 ... ok
+test_c3 (tests.test_m6_review.ReviewAxes.test_c3)
+c3：机器算出的三轴与报告声明一致 → 放行（mode=delta 由上一版决定）。 ... ok
+test_c4 (tests.test_m6_review.ReviewAxes.test_c4)
+c4：报告缺 mode 或 stage → 拒（不能靠默认值补齐）。 ... ok
+test_c1 (tests.test_m6_review.ReviewEntry.test_c1)
+c1：type=custom 报不支持并非零退出；未知值也不落到默认 type。 ... ok
+test_c2 (tests.test_m6_review.ReviewEntry.test_c2)
+c2：prd / arch / milestones / drawing / code 五个合法 type 都进入检查。 ... ok
+test_c3 (tests.test_m6_review.ReviewEntry.test_c3)
+c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。 ... ok
+test_c4 (tests.test_m6_review.ReviewEntry.test_c4)
+c4：skill 里出现的每个命令都真实存在（doctor 无漂移），七个子命令可解析。 ... ok
+test_c1 (tests.test_m6_review.ReviewGates.test_c1)
+c1：有 P1 未清 → 派工拒；P1 不被降级成 P2。 ... ok
+test_c10_claimed_binding_is_checked (tests.test_m6_review.ReviewGates.test_c10_claimed_binding_is_checked)
+注册门核实际绑定：改盘上字节判 stale；coverage 漏 scope 项即拒。 ... ok
+test_c11_plan_arch_pin_deleted_is_rejected (tests.test_m6_review.ReviewGates.test_c11_plan_arch_pin_deleted_is_rejected)
+确认事件带 ARCH pin 时，计划删掉 ARCH 不能被“跳过比较”放行。 ... ok
+test_c12_required_pins_cannot_be_omitted (tests.test_m6_review.ReviewGates.test_c12_required_pins_cannot_be_omitted)
+必需上游 pin 由已注册制品决定：报告不写 pins 不能跳过上游检查。 ... ok
+test_c2 (tests.test_m6_review.ReviewGates.test_c2)
+c2：P2 未清 → 派工放行、收口被拒；P2 核销后收口放行。 ... ok
+test_c3 (tests.test_m6_review.ReviewGates.test_c3)
+c3：pass-with-notes + 带 owner/到期的 P2 债可注册；缺 owner/到期即拒。 ... ok
+test_c4 (tests.test_m6_review.ReviewGates.test_c4)
+c4：fail 或缺项只能登记为债，不得注册。 ... ok
+test_c5_plan_digest_tamper_is_stale (tests.test_m6_review.ReviewGates.test_c5_plan_digest_tamper_is_stale)
+P1 修复：有 plan_digest 时，同计数改 after/to_state 被判 stale。 ... ok
+test_c6_plan_digest_missing_is_visible_degradation (tests.test_m6_review.ReviewGates.test_c6_plan_digest_missing_is_visible_degradation)
+历史事件缺 plan_digest：可见降级 + P2 债，而不是静默放行或硬拒。 ... ok
+test_c7_confirm_appends_plan_digest (tests.test_m6_review.ReviewGates.test_c7_confirm_appends_plan_digest)
+生产侧：``milestones confirm`` 真的把计划正文摘要写进确认事件。 ... ok
+test_c8_operator_waiver_clears_closure (tests.test_m6_review.ReviewGates.test_c8_operator_waiver_clears_closure)
+operator 显式豁免入账是收口门的唯一豁免出口；无授权/到期即拒。 ... ok
+test_c9_repeat_registration_cannot_lower_severity (tests.test_m6_review.ReviewGates.test_c9_repeat_registration_cannot_lower_severity)
+同 ID 重复登记只能取高：P2 不能被后来的 P3 行降级。 ... ok
+test_c1 (tests.test_m6_review.ReviewGatesConsumers.test_c1)
+dispatch.once：P1 未清拒派工且不写 requested；P2 未清照常派工。 ... ok
+test_c2 (tests.test_m6_review.ReviewGatesConsumers.test_c2)
+prd_registration.write_confirmation：pass-with-notes 注册并落债；fail 拒。 ... ok
+test_c2b_missing_review_in_review_aware_root_is_refused (tests.test_m6_review.ReviewGatesConsumers.test_c2b_missing_review_in_review_aware_root_is_refused)
+review-aware 根里没有本次对象的评审记录 = 缺项：不得直接写 confirmation。 ... ok
+test_c3 (tests.test_m6_review.ReviewGatesConsumers.test_c3)
+closure.run_cases：P2 未清时先判门后跑证据（执行器零调用）。 ... ok
+test_c4 (tests.test_m6_review.ReviewGatesConsumers.test_c4)
+三个消费者都调用 review_checks.gates（没有第二套判定）。 ... ok
+test_c1 (tests.test_m6_review.ReviewHistory.test_c1)
+c1：@1 记录不得作为注册依据（能读、能查，不能放行）。 ... ok
+test_c2 (tests.test_m6_review.ReviewHistory.test_c2)
+c2：存量债缺 owner 或到期即拒（收口门 fail）。 ... ok
+test_c3 (tests.test_m6_review.ReviewHistory.test_c3)
+c3：拆分建议未裁决挡收口；accept/reject/defer 后才放行，旧版建议不被抹掉。 ... ok
+test_c4 (tests.test_m6_review.ReviewHistory.test_c4)
+c4：历史记录仍可读，且不冒充许可。 ... ok
+test_c1 (tests.test_m6_review.ReviewInput.test_c1)
+c1：报告缺 input 哈希（或缺字节哈希）→ 拒。 ... ok
+test_c2 (tests.test_m6_review.ReviewInput.test_c2)
+c2：评审后改制品/上游 → stale 且拒，不降级成 warning。 ... ok
+test_c3 (tests.test_m6_review.ReviewInput.test_c3)
+c3：coverage 缺 scope 里的一条 AC → 拒（不用报告自证覆盖）。 ... ok
+test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4：coverage 完整覆盖 scope → 放行（且哈希与当前注册版本一致）。 ... ok
+test_c1 (tests.test_m6_review.ReviewReport.test_c1)
+c1：41 条 findings 或超过 64 KB → 拒，且不许删条目/截断。 ... ok
+test_c2 (tests.test_m6_review.ReviewReport.test_c2)
+c2：缺 brief 或 brief 超 600 字 → 拒（不截断）。 ... ok
+test_c3 (tests.test_m6_review.ReviewReport.test_c3)
+c3：同一输入快照下校验与序列化逐字节可复现（含列表排序）。 ... ok
+test_c4 (tests.test_m6_review.ReviewReport.test_c4)
+c4：``@1`` 能读能查，但不得作为注册/派工/放行依据。 ... ok
+
+----------------------------------------------------------------------
+Ran 227 tests in 12.994s
+
+OK
+
+exit=0

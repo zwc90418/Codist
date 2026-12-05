@@ -1,0 +1,228 @@
+[
+  {
+    "cmd": "{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad",
+    "codes": [
+      "E_AC_UNREACHABLE",
+      "E_DECISION_MISSING",
+      "E_DELIVERABLE_NO_REQ",
+      "E_DRY_RUN_MISSING",
+      "E_NOT_IN_BASELINE",
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "declared_code": null,
+    "edge": "W-01",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "E_DELIVERABLE_NO_REQ /tasks/0/deliverables/0/capability: REQ-63：code:E_NOT_IN_BASELINE 既不在基线，也不是本图入口引入的能力；补 REQ/AC 认领或改指真实能力",
+    "to": "checklist#check_capabilities"
+  },
+  {
+    "cmd": "{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad",
+    "codes": [
+      "E_AC_UNREACHABLE",
+      "E_DECISION_MISSING",
+      "E_DELIVERABLE_NO_REQ",
+      "E_DRY_RUN_MISSING",
+      "E_NOT_IN_BASELINE",
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "declared_code": null,
+    "edge": "W-02",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "E_DELIVERABLE_NO_REQ /tasks/0/deliverables/0/capability: REQ-63：code:E_NOT_IN_BASELINE 既不在基线，也不是本图入口引入的能力；补 REQ/AC 认领或改指真实能力",
+    "to": "checklist#capability_ratchet"
+  },
+  {
+    "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad",
+    "codes": [
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "declared_code": null,
+    "edge": "W-03",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "E_PRD_HASH_MISMATCH /prd: DRW-9002 钉 PRD-9001 rev1，rev1→rev2 的变更命中本图 scope：AC-901、REQ-901；需升 revision 重钉 rev2",
+    "to": "prd_revision#scan_impact"
+  },
+  {
+    "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad",
+    "codes": [
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "declared_code": null,
+    "edge": "W-04",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "E_PRD_HASH_MISMATCH /prd: DRW-9002 钉 PRD-9001 rev1，rev1→rev2 的变更命中本图 scope：AC-901、REQ-901；需升 revision 重钉 rev2",
+    "to": "prd_revision#impact_report"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/evaluate/bad --json",
+    "codes": [],
+    "declared_code": null,
+    "edge": "W-05",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：产物根缺 drawings/ 目录",
+    "to": "evaluate#run_chain"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/evaluate/bad --json",
+    "codes": [],
+    "declared_code": null,
+    "edge": "W-06",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：产物根缺 drawings/ 目录",
+    "to": "evaluate#machine_pass_rate"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/evaluate/bad --json",
+    "codes": [],
+    "declared_code": null,
+    "edge": "W-07",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：产物根缺 drawings/ 目录",
+    "to": "evaluate#report_json"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/prd-review/bad --record tests/fixtures/prd-review/bad/record.json --json",
+    "codes": [
+      "E_DECISION_INCOMPLETE"
+    ],
+    "declared_code": null,
+    "edge": "W-08",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_INCOMPLETE /atomicity/candidates/0/conclusion: REQ-78：候选结论只能是 split / merge / keep）",
+    "to": "evaluate#review_gate_atomicity"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/prd-review/bad --record tests/fixtures/prd-review/bad/record.json --json",
+    "codes": [
+      "E_DECISION_INCOMPLETE"
+    ],
+    "declared_code": null,
+    "edge": "W-09",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_INCOMPLETE /atomicity/candidates/0/conclusion: REQ-78：候选结论只能是 split / merge / keep）",
+    "to": "checklist#review_record_atomicity"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_req_atomicity.ProductionCallTest.test_wrapper_calls_candidate_generator_and_conclusion_gate",
+    "codes": [],
+    "declared_code": null,
+    "edge": "W-10",
+    "exit": 0,
+    "expect_exit": 0,
+    "first_line": ".",
+    "to": "prd_duplicates#atomicity_candidates"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/prd-review/bad --record tests/fixtures/prd-review/bad/arch-fit/record.json --json",
+    "codes": [
+      "E_DECISION_INCOMPLETE"
+    ],
+    "declared_code": null,
+    "edge": "W-11",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_INCOMPLETE /architecture/verdicts/0/rules: REQ-79：每条 REQ 必须给 rule 编号（本仓 R1–R22））",
+    "to": "checklist#review_record_arch_fit"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_req_architecture_fit.ProductionCallTest.test_report_consumes_fit_warnings",
+    "codes": [],
+    "declared_code": null,
+    "edge": "W-12",
+    "exit": 0,
+    "expect_exit": 0,
+    "first_line": ".",
+    "to": "arch_review#fit_findings"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/hidden-review/bad --record tests/fixtures/hidden-review/bad/record.json --json",
+    "codes": [
+      "E_DELIVERABLE_NO_REQ"
+    ],
+    "declared_code": null,
+    "edge": "W-13",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 queue 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里）",
+    "to": "evaluate#review_gate_capabilities"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/hidden-review/bad --record tests/fixtures/hidden-review/bad/record.json --json",
+    "codes": [
+      "E_DELIVERABLE_NO_REQ"
+    ],
+    "declared_code": null,
+    "edge": "W-14",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 queue 无人生产，也未出现在任何图的 produces[] 或 infrastructure 里）",
+    "to": "checklist#review_record_capabilities"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/hidden-review/bad --record tests/fixtures/hidden-review/bad/blind/record.json --json",
+    "codes": [
+      "E_DECISION_INCOMPLETE"
+    ],
+    "declared_code": null,
+    "edge": "W-15",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_INCOMPLETE /blind_extraction/diff/0/disposition: REQ-81：处置 'pending' 不在闭集里；只能是 fixed / merged / added / out_of_scope / kept。pending/todo/open/空串都算未处置，不得注册）",
+    "to": "checklist#review_record_blind_extraction"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_blind_extraction.ExtractionDiffReportTest.test_report_contains_the_wrapper_extraction_diff",
+    "codes": [],
+    "declared_code": null,
+    "edge": "W-16",
+    "exit": 0,
+    "expect_exit": 0,
+    "first_line": ".",
+    "to": "prd_duplicates#extraction_diff"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/record.json --json",
+    "codes": [
+      "E_DECISION_MISSING"
+    ],
+    "declared_code": null,
+    "edge": "W-17",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_MISSING /architecture_novice/cost_card: REQ-89：必须给成本卡（容易什么/难什么/何时推翻））",
+    "to": "evaluate#review_gate_architecture"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/novice/record.json --json",
+    "codes": [
+      "E_FIELD_OUT_OF_RANGE"
+    ],
+    "declared_code": null,
+    "edge": "W-18",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_FIELD_OUT_OF_RANGE /architecture_novice/questions/5: REQ-89：领域问题最多 5 个，实际 6 个）",
+    "to": "arch_review#novice_choice"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/minimal/record.json --json",
+    "codes": [
+      "E_DECISION_MISSING"
+    ],
+    "declared_code": null,
+    "edge": "W-19",
+    "exit": 2,
+    "expect_exit": 2,
+    "first_line": "codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_MISSING /architecture_novice/minimal/concurrency: REQ-89：minimal 必须显式写 concurrency（无并发写 false / 0 / single / none），缺字段不等于无并发）",
+    "to": "arch_review#minimal_mode"
+  }
+]

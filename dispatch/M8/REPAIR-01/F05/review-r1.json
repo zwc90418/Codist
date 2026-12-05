@@ -1,0 +1,45 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/next.py",
+      "line": 535,
+      "finding": "A repair order can launch a worker on a terminal route. At `close` or `done`, the recommendation has no worker type or target. An order header naming that same stage passes because this condition checks only stage equality in order mode. `worker._run` would reject the route.",
+      "fix": "Reject routes with no worker type, except for the explicitly supported repair-order case at `dispatch` without an activated drawing task. Add paired tests: an unactivated dispatch order passes; a matching `close` or `done` order blocks without launching."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/next.py",
+      "line": 484,
+      "finding": "The order loader validates the shape of `no_write` and then discards it. If an order accidentally lists a file in `write` that is also forbidden by an exact entry or glob in `no_write`, preflight approves the file and the launcher proceeds.",
+      "fix": "Reject contradictory orders before returning their write authority. Test both an exact denial and a denial such as `ledger/**`, and verify that neither reaches the channel."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/next.py",
+      "line": 463,
+      "finding": "The leading Unicode word boundary narrows the required full-prompt test scan. For example, `运行tests.test_missing` contains the specified module pattern, but the scanner misses it because both `行` and `t` are word characters. A missing regression module can therefore pass preflight.",
+      "fix": "Use the contract's `tests\\.(test_[A-Za-z0-9_]+)` pattern without the leading boundary and add a Chinese-prose regression case."
+    },
+    {
+      "severity": "P2",
+      "path": "dispatch/M8/tools/run_worker.py",
+      "line": 124,
+      "finding": "A missing, unreadable, or non-UTF-8 prompt raises before the launcher constructs a preflight receipt. No worker starts, but the invocation produces neither the promised exit-2 block receipt nor its log entry; an earlier success receipt can remain visible.",
+      "fix": "Handle prompt read and decode failures as structured input blocks, write the log and terminal receipt, and return 2 without launching. Keep the single-read guarantee for valid prompts and only record a hash when bytes were available."
+    },
+    {
+      "severity": "P2",
+      "path": "dispatch/M8/tools/run_worker.py",
+      "line": 129,
+      "finding": "On a rerun using the same output paths, the launcher removes the old report but leaves the old `.done.json` in place until the new attempt finishes. A supervisor polling during a long run can see a terminal success for the previous invocation while the current one is still running.",
+      "fix": "Invalidate the previous terminal marker before preflight or launch, or use invocation-specific receipt paths. Add a launcher test that seeds an old receipt and checks that it is not visible as current from inside the mocked attempt."
+    }
+  ],
+  "notes": [
+    "Spec conflict, not a defect: translating header `build` to `dispatch` at the input boundary satisfies both mandatory examples without changing `next_model.STAGES` or legacy route output.",
+    "Spec conflict, not a separate executable finding: both paths already use `next_tool.recommendation(facts)` as the route authority. The legacy rejection predicate is inline in `worker._run`; genuinely extracting it for both callers requires an authorized edit to `worker.py`. Keep that file untouched in F05, cover common decisions with parity tests, and defer extraction. The terminal-route false pass is independently fixable within F05.",
+    "Static inspection found no explicit repository writes in `preflight()` itself. For an ordinary block, the launcher skips `_attempt`; for an explicit skip, it rejects a blank reason and includes a nonblank reason in the log and terminal receipt. No files were edited and no tests were run."
+  ]
+}

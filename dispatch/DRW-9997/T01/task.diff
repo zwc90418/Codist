@@ -1,0 +1,8 @@
+--- /dev/null
++++ b/dispatch/DRW-9997/T01/sample.py
+@@ -0,0 +1,5 @@
++"""RV-0007 夹具：受审样例。"""
++
++
++def answer() -> int:
++    return 42

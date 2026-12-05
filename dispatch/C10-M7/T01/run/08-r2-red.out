@@ -1,0 +1,8 @@
+$ python -m unittest tests.worker_config.type_map.probe
+Python: 3.12.9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.015s
+
+OK
+exit: 0

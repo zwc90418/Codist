@@ -1,0 +1,6 @@
+PYTHONPATH=.;src
+cwd: isolated repository copy
+command: python -m codist.drawing check drawings/DRW-0015.md --stage full --root .
+exit: 0
+
+pass

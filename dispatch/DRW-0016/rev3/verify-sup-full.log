@@ -1,0 +1,3 @@
+﻿FAIL: test_g1_record_is_the_union_of_r1_and_prd_candidates (tests.test_arch_unblock.WidenedRepoRecordTest.test_g1_record_is_the_union_of_r1_and_prd_candidates)
+Ran 2530 tests in 283.677s
+FAILED (failures=1)

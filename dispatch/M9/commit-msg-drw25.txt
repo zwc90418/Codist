@@ -1,0 +1,13 @@
+M9a 出图：DRW-0025 注册（6 任务 / 19 个 AC case 对齐 / 干跑 4 缺口全处置）
+
+- 图纸 rev1 注册（drawing.validated seq 425，drawing_hash=bfc7db20…）：机器督导运行时地基 6 任务
+  （supervisor CLI 骨架 + supervisor_config、supervisor_loop、supervisor_reconcile、supervisor_queue、
+  supervisor_wake、supervisor_budget），钉 PRD rev40 / ARCH rev34
+- 草稿照 rev39 写的 AC 已被 rev40 重写（30→46 案），干跑抓出 11 条 E_AC_CASE_UNPROVEN + 17 条 E_AC_NOT_EXECUTED；
+  派 DRAW-M9A-FIX worker 按 AC 文本重排归属（AC-198 主责 T03、AC-202 主责 T06），19 个 case 的命令逐字对齐，两类归零
+- worker 诚实反驳「一 AC 一 task」不可行（每 task 至少 1 ac_ref，6 任务 4 AC ⇒ 至少两组双认领），
+  改为「双认领 + 证全责任唯一落到下游」，未写假步骤
+- 干跑记录 dispatch/DRW-0025/dry-run.md：drawing_hash 全 64 hex + 带时区 at + 4 条缺口逐条处置
+- 注册连锁：评审债 33→34（DRW-0025 rev1 占位）；impact 记录按「只能加宽」重记为 r2
+  （affected 增 drawings=[DRW-0025]、modules 7 个 supervisor_*）；docs/PROGRESS.md 重生成
+- 全量套件 3663 tests OK；12 门禁全绿；OPS-LOG §40

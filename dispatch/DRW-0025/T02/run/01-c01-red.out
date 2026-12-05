@@ -1,0 +1,15 @@
+F
+======================================================================
+FAIL: test_second_instance_rejected (tests.test_supervisor_loop.SingleInstance.test_second_instance_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_loop.py", line 92, in test_second_instance_rejected
+    self._wait_ready(proc1)
+  File "F:\codist\tests\test_supervisor_loop.py", line 78, in _wait_ready
+    self.fail(
+AssertionError: first supervisor run exited early (code=2): stdout='' stderr="E_FIELD_OUT_OF_RANGE: /command: subcommand 'run' is not implemented in T01\n"
+
+----------------------------------------------------------------------
+Ran 1 test in 0.243s
+
+FAILED (failures=1)

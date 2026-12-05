@@ -1,0 +1,2084 @@
+﻿{
+  "DRW-0013": {
+    "path": "drawings/DRW-0013.md",
+    "sha256": "1059522037703bbb93ee39c68ed08bacb5e86679378b0f07441c6208fc12c807",
+    "bytes_len": 74925,
+    "title": "DRW-0013 M3 治理与评审判据：能力棘轮、升版影响面、评估器与评审门",
+    "schema": "codist/drawing@6",
+    "revision": 1,
+    "milestone": "M3",
+    "prd_pin": {
+      "hash": "fbf195483a3acf31a07f2e26c83204926a7fa480eea503932d7ba02649b1c447",
+      "id": "PRD-0001",
+      "rev": 17
+    },
+    "arch_pin": {
+      "arch_id": "ARCH-0001",
+      "hash": "42e3bd4fedbabed54f88930ecc1fb9856e445ee4866349c7a27f9e3fa9d3eeab",
+      "revision": 3
+    },
+    "scope": {
+      "ac_refs": [
+        "AC-82",
+        "AC-85",
+        "AC-87",
+        "AC-97",
+        "AC-98",
+        "AC-99",
+        "AC-100",
+        "AC-108"
+      ],
+      "req_refs": [
+        "REQ-63",
+        "REQ-66",
+        "REQ-68",
+        "REQ-78",
+        "REQ-79",
+        "REQ-80",
+        "REQ-81",
+        "REQ-89"
+      ]
+    },
+    "trace_req_union": [
+      "REQ-63",
+      "REQ-66",
+      "REQ-68",
+      "REQ-78",
+      "REQ-79",
+      "REQ-80",
+      "REQ-81",
+      "REQ-89"
+    ],
+    "trace_ac_union": [
+      "AC-82",
+      "AC-85",
+      "AC-87",
+      "AC-97",
+      "AC-98",
+      "AC-99",
+      "AC-100",
+      "AC-108"
+    ],
+    "task_ids": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07"
+    ],
+    "task_count": 7,
+    "per_task": [
+      {
+        "task_id": "T01",
+        "title": "公共能力覆盖棘轮：认领或 infrastructure，存量只判新增",
+        "depends_on": [],
+        "req_refs": [
+          "REQ-63"
+        ],
+        "ac_refs": [
+          "AC-82"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02"
+        ]
+      },
+      {
+        "task_id": "T02",
+        "title": "PRD 升版影响面七类与受影响图失效",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-66"
+        ],
+        "ac_refs": [
+          "AC-85"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T03",
+        "title": "评估器：只读产物、确定性 JSON 与 review.pending[]",
+        "depends_on": [
+          "T02"
+        ],
+        "req_refs": [
+          "REQ-68"
+        ],
+        "ac_refs": [
+          "AC-87"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02"
+        ]
+      },
+      {
+        "task_id": "T04",
+        "title": "PRD 评审门（一）：原子性候选与架构契合",
+        "depends_on": [
+          "T03"
+        ],
+        "req_refs": [
+          "REQ-78",
+          "REQ-79"
+        ],
+        "ac_refs": [
+          "AC-97",
+          "AC-98"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T05",
+        "title": "中间能力清单与独立抽取复核",
+        "depends_on": [
+          "T04"
+        ],
+        "req_refs": [
+          "REQ-80",
+          "REQ-81"
+        ],
+        "ac_refs": [
+          "AC-99",
+          "AC-100"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T06",
+        "title": "非专家架构问答：≤5 问、成本卡、minimal 门槛",
+        "depends_on": [
+          "T05"
+        ],
+        "req_refs": [
+          "REQ-89"
+        ],
+        "ac_refs": [
+          "AC-108"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02"
+        ]
+      },
+      {
+        "task_id": "T07",
+        "title": "治理与评审判据集成自检与 M3 评审记录",
+        "depends_on": [
+          "T01",
+          "T02",
+          "T03",
+          "T04",
+          "T05",
+          "T06"
+        ],
+        "req_refs": [
+          "REQ-63",
+          "REQ-66",
+          "REQ-68",
+          "REQ-78",
+          "REQ-79",
+          "REQ-80",
+          "REQ-81",
+          "REQ-89"
+        ],
+        "ac_refs": [
+          "AC-82",
+          "AC-85",
+          "AC-87",
+          "AC-97",
+          "AC-98",
+          "AC-99",
+          "AC-100",
+          "AC-108"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06",
+          "C-07",
+          "C-08",
+          "C-09",
+          "C-10",
+          "C-11",
+          "C-12",
+          "C-13",
+          "C-14"
+        ]
+      }
+    ],
+    "modules": [
+      {
+        "id": "checklist",
+        "layer": "domain",
+        "path_prefix": "src/codist/checklist.py"
+      },
+      {
+        "id": "prd_revision",
+        "layer": "service",
+        "path_prefix": "src/codist/prd_revision.py"
+      },
+      {
+        "id": "evaluate",
+        "layer": "service",
+        "path_prefix": "src/codist/evaluate.py"
+      },
+      {
+        "id": "prd_duplicates",
+        "layer": "domain",
+        "path_prefix": "src/codist/prd_duplicates.py"
+      },
+      {
+        "id": "arch_review",
+        "layer": "domain",
+        "path_prefix": "src/codist/arch_review.py"
+      }
+    ],
+    "module_count": 5,
+    "entrypoint_count": 6,
+    "wiring_count": 19,
+    "block_lines": [
+      152,
+      1923
+    ],
+    "total_lines": 1923,
+    "confirmation": {
+      "by": "supervisor",
+      "at": "2026-11-05T11:18:00+08:00",
+      "capability_ref": "operator@2026-11-05T02:40+08:00:authorize-M3-B1#delegated-sign",
+      "drawing_hash": "1c0887e6430ab1c49301ce8c09ee89ffe702e8ad9758e9f268b162c758d5a9ef"
+    },
+    "handover": [
+      {
+        "capability_ref": "dispatch/M3/B1c/prompt.md#2",
+        "module": "checklist",
+        "to_drawing": "DRW-0013",
+        "to_task": "T01"
+      },
+      {
+        "capability_ref": "dispatch/M3/B1c/prompt.md#2",
+        "module": "prd_revision",
+        "to_drawing": "DRW-0013",
+        "to_task": "T02"
+      },
+      {
+        "capability_ref": "dispatch/M3/B1c/prompt.md#2",
+        "module": "evaluate",
+        "to_drawing": "DRW-0013",
+        "to_task": "T03"
+      },
+      {
+        "capability_ref": "dispatch/M3/B1c/prompt.md#2",
+        "module": "prd_duplicates",
+        "to_drawing": "DRW-0013",
+        "to_task": "T04"
+      },
+      {
+        "capability_ref": "dispatch/M3/B1c/prompt.md#2",
+        "module": "arch_review",
+        "to_drawing": "DRW-0013",
+        "to_task": "T06"
+      }
+    ]
+  },
+  "DRW-0014": {
+    "path": "drawings/DRW-0014.md",
+    "sha256": "08bf7224bfe77aafd5c9b8ee1a85394a3158f63d192fce85c0fbddc0d78c0f23",
+    "bytes_len": 95180,
+    "title": "M4 设计链架构门与评审占位（追溯合同）",
+    "schema": "codist/drawing@6",
+    "revision": 1,
+    "milestone": "M4",
+    "prd_pin": {
+      "hash": "8cca728b31a0fecb08fd4f937350571430bb69eb4e004ed33e2e774d5b55ea41",
+      "id": "PRD-0001",
+      "rev": 19
+    },
+    "arch_pin": {
+      "arch_id": "ARCH-0001",
+      "hash": "14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0",
+      "revision": 4
+    },
+    "scope": {
+      "ac_refs": [
+        "AC-91",
+        "AC-110",
+        "AC-111",
+        "AC-112",
+        "AC-113",
+        "AC-114",
+        "AC-115",
+        "AC-116",
+        "AC-117",
+        "AC-118",
+        "AC-119",
+        "AC-120",
+        "AC-121",
+        "AC-122",
+        "AC-123",
+        "AC-124",
+        "AC-125"
+      ],
+      "req_refs": [
+        "REQ-72",
+        "REQ-91",
+        "REQ-92",
+        "REQ-93",
+        "REQ-94",
+        "REQ-95",
+        "REQ-96",
+        "REQ-97",
+        "REQ-98",
+        "REQ-99",
+        "REQ-100",
+        "REQ-101"
+      ]
+    },
+    "trace_req_union": [
+      "REQ-95",
+      "REQ-96",
+      "REQ-92",
+      "REQ-93",
+      "REQ-94",
+      "REQ-91",
+      "REQ-99",
+      "REQ-97",
+      "REQ-98",
+      "REQ-72",
+      "REQ-100",
+      "REQ-101"
+    ],
+    "trace_ac_union": [
+      "AC-114",
+      "AC-115",
+      "AC-116",
+      "AC-111",
+      "AC-112",
+      "AC-113",
+      "AC-110",
+      "AC-121",
+      "AC-117",
+      "AC-118",
+      "AC-119",
+      "AC-120",
+      "AC-91",
+      "AC-122",
+      "AC-123",
+      "AC-124",
+      "AC-125"
+    ],
+    "task_ids": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08"
+    ],
+    "task_count": 8,
+    "per_task": [
+      {
+        "task_id": "T01",
+        "title": "ARCH 契约：签字、回滚、内容快照",
+        "depends_on": [],
+        "req_refs": [
+          "REQ-95",
+          "REQ-96"
+        ],
+        "ac_refs": [
+          "AC-114",
+          "AC-115",
+          "AC-116"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05"
+        ]
+      },
+      {
+        "task_id": "T02",
+        "title": "技术选型、造/买、层声明",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-92",
+          "REQ-93",
+          "REQ-94"
+        ],
+        "ac_refs": [
+          "AC-111",
+          "AC-112",
+          "AC-113"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04"
+        ]
+      },
+      {
+        "task_id": "T03",
+        "title": "里程碑 ARCH 门与规模提示",
+        "depends_on": [
+          "T02"
+        ],
+        "req_refs": [
+          "REQ-91",
+          "REQ-99"
+        ],
+        "ac_refs": [
+          "AC-110",
+          "AC-121"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04"
+        ]
+      },
+      {
+        "task_id": "T04",
+        "title": "影响面记录与确定性 diff",
+        "depends_on": [
+          "T03"
+        ],
+        "req_refs": [
+          "REQ-97"
+        ],
+        "ac_refs": [
+          "AC-117",
+          "AC-118"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T05",
+        "title": "影响面处置、四通道、复验债务与四个阻塞点",
+        "depends_on": [
+          "T04"
+        ],
+        "req_refs": [
+          "REQ-98"
+        ],
+        "ac_refs": [
+          "AC-119",
+          "AC-120"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04"
+        ]
+      },
+      {
+        "task_id": "T06",
+        "title": "评审占位、历史债务、制品评审（REQ-72）",
+        "depends_on": [
+          "T05"
+        ],
+        "req_refs": [
+          "REQ-72",
+          "REQ-100"
+        ],
+        "ac_refs": [
+          "AC-91",
+          "AC-122",
+          "AC-123"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05"
+        ]
+      },
+      {
+        "task_id": "T07",
+        "title": "契约版本化、码表与矩阵",
+        "depends_on": [
+          "T06"
+        ],
+        "req_refs": [
+          "REQ-101"
+        ],
+        "ac_refs": [
+          "AC-124",
+          "AC-125"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02"
+        ]
+      },
+      {
+        "task_id": "T08",
+        "title": "集成门禁与离线复跑",
+        "depends_on": [
+          "T01",
+          "T02",
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07"
+        ],
+        "req_refs": [
+          "REQ-101"
+        ],
+        "ac_refs": [
+          "AC-125"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06",
+          "C-07",
+          "C-08",
+          "C-09",
+          "C-10",
+          "C-11",
+          "C-12",
+          "C-13",
+          "C-14",
+          "C-15"
+        ]
+      }
+    ],
+    "modules": [
+      {
+        "id": "arch_schema",
+        "layer": "domain",
+        "path_prefix": "src/codist/arch_schema.py"
+      },
+      {
+        "id": "arch_model",
+        "layer": "domain",
+        "path_prefix": "src/codist/arch_model.py"
+      },
+      {
+        "id": "arch_layers",
+        "layer": "domain",
+        "path_prefix": "src/codist/arch_layers.py"
+      },
+      {
+        "id": "arch_snapshot",
+        "layer": "io",
+        "path_prefix": "src/codist/arch_snapshot.py"
+      },
+      {
+        "id": "arch",
+        "layer": "cli",
+        "path_prefix": "src/codist/arch.py"
+      },
+      {
+        "id": "milestones",
+        "layer": "service",
+        "path_prefix": "src/codist/milestones.py"
+      },
+      {
+        "id": "plan_model",
+        "layer": "domain",
+        "path_prefix": "src/codist/plan_model.py"
+      },
+      {
+        "id": "plan",
+        "layer": "cli",
+        "path_prefix": "src/codist/plan.py"
+      },
+      {
+        "id": "arch_impact",
+        "layer": "service",
+        "path_prefix": "src/codist/arch_impact.py"
+      },
+      {
+        "id": "impact",
+        "layer": "cli",
+        "path_prefix": "src/codist/impact.py"
+      },
+      {
+        "id": "dispatch",
+        "layer": "service",
+        "path_prefix": "src/codist/dispatch.py"
+      },
+      {
+        "id": "closure",
+        "layer": "service",
+        "path_prefix": "src/codist/closure.py"
+      },
+      {
+        "id": "review_placeholder",
+        "layer": "service",
+        "path_prefix": "src/codist/review_placeholder.py"
+      },
+      {
+        "id": "review_debt",
+        "layer": "service",
+        "path_prefix": "src/codist/review_debt.py"
+      },
+      {
+        "id": "prd",
+        "layer": "cli",
+        "path_prefix": "src/codist/prd.py"
+      },
+      {
+        "id": "ledger_core",
+        "layer": "domain",
+        "path_prefix": "src/codist/ledger_core.py"
+      },
+      {
+        "id": "drawing_codes",
+        "layer": "domain",
+        "path_prefix": "src/codist/drawing_codes.py"
+      },
+      {
+        "id": "prd_revision",
+        "layer": "service",
+        "path_prefix": "src/codist/prd_revision.py"
+      },
+      {
+        "id": "claims",
+        "layer": "cli",
+        "path_prefix": "src/codist/claims.py"
+      },
+      {
+        "id": "sources",
+        "layer": "cli",
+        "path_prefix": "src/codist/sources.py"
+      },
+      {
+        "id": "ledger",
+        "layer": "cli",
+        "path_prefix": "src/codist/ledger.py"
+      },
+      {
+        "id": "drawing",
+        "layer": "cli",
+        "path_prefix": "src/codist/drawing.py"
+      }
+    ],
+    "module_count": 22,
+    "entrypoint_count": 13,
+    "wiring_count": 37,
+    "block_lines": [
+      145,
+      3026
+    ],
+    "total_lines": 3027,
+    "confirmation": {
+      "at": "2026-11-06T03:40:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-06T00:35+08:00:authorize-M4-close#delegate-sign",
+      "drawing_hash": "16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6"
+    },
+    "handover": [
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "arch_schema",
+        "to_drawing": "DRW-0014",
+        "to_task": "T01"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "arch_model",
+        "to_drawing": "DRW-0014",
+        "to_task": "T02"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "arch_layers",
+        "to_drawing": "DRW-0014",
+        "to_task": "T02"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "arch",
+        "to_drawing": "DRW-0014",
+        "to_task": "T01"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "milestones",
+        "to_drawing": "DRW-0014",
+        "to_task": "T03"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "plan_model",
+        "to_drawing": "DRW-0014",
+        "to_task": "T03"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "plan",
+        "to_drawing": "DRW-0014",
+        "to_task": "T03"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "arch_impact",
+        "to_drawing": "DRW-0014",
+        "to_task": "T04"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "impact",
+        "to_drawing": "DRW-0014",
+        "to_task": "T04"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "prd_revision",
+        "to_drawing": "DRW-0014",
+        "to_task": "T04"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "dispatch",
+        "to_drawing": "DRW-0014",
+        "to_task": "T05"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "closure",
+        "to_drawing": "DRW-0014",
+        "to_task": "T05"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "prd",
+        "to_drawing": "DRW-0014",
+        "to_task": "T06"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "ledger_core",
+        "to_drawing": "DRW-0014",
+        "to_task": "T07"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "drawing_codes",
+        "to_drawing": "DRW-0014",
+        "to_task": "T07"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "claims",
+        "to_drawing": "DRW-0014",
+        "to_task": "T08"
+      },
+      {
+        "capability_ref": "dispatch/M4/A4/prompt.md#3",
+        "module": "sources",
+        "to_drawing": "DRW-0014",
+        "to_task": "T08"
+      }
+    ]
+  },
+  "DRW-0015": {
+    "path": "drawings/DRW-0015.md",
+    "sha256": "e3e81f18977f643724a1423eb40788645d07dc1e7b0d6853b4e3356bb5a7a072",
+    "bytes_len": 69046,
+    "title": "M5 冷启动入口：next/init/统一入口/PRD 确认/claims 合并/影响候选",
+    "schema": "codist/drawing@6",
+    "revision": 2,
+    "milestone": "M5",
+    "prd_pin": {
+      "id": "PRD-0001",
+      "rev": 22,
+      "hash": "82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de"
+    },
+    "arch_pin": {
+      "arch_id": "ARCH-0001",
+      "revision": 8,
+      "hash": "07b8869f80ce68d4242e98669f4c981d0f5a4319224fc14ecd96f96e85d9db06"
+    },
+    "scope": {
+      "req_refs": [
+        "REQ-32",
+        "REQ-102",
+        "REQ-103",
+        "REQ-104",
+        "REQ-105",
+        "REQ-106",
+        "REQ-107"
+      ],
+      "ac_refs": [
+        "AC-49",
+        "AC-126",
+        "AC-127",
+        "AC-128",
+        "AC-129",
+        "AC-130",
+        "AC-131"
+      ]
+    },
+    "trace_req_union": [
+      "REQ-32",
+      "REQ-102",
+      "REQ-103",
+      "REQ-104",
+      "REQ-105",
+      "REQ-106",
+      "REQ-107"
+    ],
+    "trace_ac_union": [
+      "AC-49",
+      "AC-126",
+      "AC-127",
+      "AC-128",
+      "AC-129",
+      "AC-130",
+      "AC-131"
+    ],
+    "task_ids": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08"
+    ],
+    "task_count": 8,
+    "per_task": [
+      {
+        "task_id": "T01",
+        "title": "next 阶段判定与唯一建议动作",
+        "depends_on": [],
+        "req_refs": [
+          "REQ-32"
+        ],
+        "ac_refs": [
+          "AC-49"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T02",
+        "title": "next --preflight 阶段缺口预检",
+        "depends_on": [
+          "T04"
+        ],
+        "req_refs": [
+          "REQ-102"
+        ],
+        "ac_refs": [
+          "AC-126"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T03",
+        "title": "init 空目录骨架与幂等",
+        "depends_on": [
+          "T04"
+        ],
+        "req_refs": [
+          "REQ-103"
+        ],
+        "ac_refs": [
+          "AC-127"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T04",
+        "title": "统一入口与 --help 可发现性",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-104"
+        ],
+        "ac_refs": [
+          "AC-128"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05"
+        ]
+      },
+      {
+        "task_id": "T05",
+        "title": "prd confirm 摘要重算与拒收",
+        "depends_on": [
+          "T04"
+        ],
+        "req_refs": [
+          "REQ-105"
+        ],
+        "ac_refs": [
+          "AC-129"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04"
+        ]
+      },
+      {
+        "task_id": "T06",
+        "title": "claims init --write 增量合并",
+        "depends_on": [
+          "T04"
+        ],
+        "req_refs": [
+          "REQ-106"
+        ],
+        "ac_refs": [
+          "AC-130"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04"
+        ]
+      },
+      {
+        "task_id": "T07",
+        "title": "impact prd-candidates 差异与 scope 映射",
+        "depends_on": [
+          "T04"
+        ],
+        "req_refs": [
+          "REQ-107"
+        ],
+        "ac_refs": [
+          "AC-131"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06"
+        ]
+      },
+      {
+        "task_id": "T08",
+        "title": "M5 集成验证与计划再生一致性",
+        "depends_on": [
+          "T01",
+          "T02",
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07"
+        ],
+        "req_refs": [
+          "REQ-102"
+        ],
+        "ac_refs": [
+          "AC-126"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06",
+          "C-07",
+          "C-08",
+          "C-09",
+          "C-10"
+        ]
+      }
+    ],
+    "modules": [
+      {
+        "id": "next",
+        "layer": "cli",
+        "path_prefix": "src/codist/next.py"
+      },
+      {
+        "id": "next_model",
+        "layer": "domain",
+        "path_prefix": "src/codist/next_model.py"
+      },
+      {
+        "id": "bootstrap",
+        "layer": "io",
+        "path_prefix": "src/codist/bootstrap.py"
+      },
+      {
+        "id": "impact_prd",
+        "layer": "domain",
+        "path_prefix": "src/codist/impact_prd.py"
+      },
+      {
+        "id": "__main__",
+        "layer": "cli",
+        "path_prefix": "src/codist/__main__.py"
+      },
+      {
+        "id": "prd",
+        "layer": "cli",
+        "path_prefix": "src/codist/prd.py"
+      },
+      {
+        "id": "prd_registration",
+        "layer": "service",
+        "path_prefix": "src/codist/prd_registration.py"
+      },
+      {
+        "id": "prd_schema",
+        "layer": "domain",
+        "path_prefix": "src/codist/prd_schema.py"
+      },
+      {
+        "id": "claims",
+        "layer": "cli",
+        "path_prefix": "src/codist/claims.py"
+      },
+      {
+        "id": "claims_store",
+        "layer": "io",
+        "path_prefix": "src/codist/claims_store.py"
+      },
+      {
+        "id": "impact",
+        "layer": "cli",
+        "path_prefix": "src/codist/impact.py"
+      },
+      {
+        "id": "drawing_registry",
+        "layer": "io",
+        "path_prefix": "src/codist/drawing_registry.py"
+      }
+    ],
+    "module_count": 12,
+    "entrypoint_count": 7,
+    "wiring_count": 15,
+    "block_lines": [
+      95,
+      2308
+    ],
+    "total_lines": 2308,
+    "confirmation": {
+      "by": "supervisor",
+      "at": "2026-11-07T19:55:00+08:00",
+      "capability_ref": "operator@2026-11-07:choose-A#m5-drw0015-rev2-handover",
+      "drawing_hash": "3a2117ba349e10a8de46c9fb2ced27e3424ad421646b2c9028c8efac37b1b975"
+    },
+    "handover": [
+      {
+        "module": "prd",
+        "to_drawing": "DRW-0015",
+        "to_task": "T05",
+        "capability_ref": "dispatch/M5/D1/prompt.md#3"
+      },
+      {
+        "module": "prd_schema",
+        "to_drawing": "DRW-0015",
+        "to_task": "T05",
+        "capability_ref": "dispatch/M5/D1/prompt.md#3"
+      },
+      {
+        "module": "prd_registration",
+        "to_drawing": "DRW-0015",
+        "to_task": "T05",
+        "capability_ref": "dispatch/M5/D1/prompt.md#3"
+      },
+      {
+        "module": "claims",
+        "to_drawing": "DRW-0015",
+        "to_task": "T06",
+        "capability_ref": "dispatch/M5/D1/prompt.md#3"
+      },
+      {
+        "module": "claims_store",
+        "to_drawing": "DRW-0015",
+        "to_task": "T06",
+        "capability_ref": "dispatch/M5/D1/prompt.md#3"
+      },
+      {
+        "module": "impact",
+        "to_drawing": "DRW-0015",
+        "to_task": "T07",
+        "capability_ref": "dispatch/M5/D1/prompt.md#3"
+      },
+      {
+        "module": "drawing_registry",
+        "to_drawing": "DRW-0015",
+        "to_task": "T07",
+        "capability_ref": "dispatch/M5/D1/prompt.md#3"
+      }
+    ]
+  },
+  "DRW-0016": {
+    "path": "drawings/DRW-0016.md",
+    "sha256": "ccede0be85e43a58e11bd9885820ab673a6e0675661da73e18ff001805f00173",
+    "bytes_len": 155242,
+    "title": "M6 评审工具与审计缺口修复：@7 迁移、review@2 三轴/绑定/门、REQ-127…139",
+    "schema": "codist/drawing@7",
+    "revision": 4,
+    "milestone": "M6",
+    "prd_pin": {
+      "id": "PRD-0001",
+      "rev": 31,
+      "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d"
+    },
+    "arch_pin": {
+      "arch_id": "ARCH-0001",
+      "revision": 17,
+      "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
+    },
+    "scope": {
+      "req_refs": [
+        "REQ-108",
+        "REQ-109",
+        "REQ-110",
+        "REQ-111",
+        "REQ-112",
+        "REQ-113",
+        "REQ-114",
+        "REQ-115",
+        "REQ-116",
+        "REQ-127",
+        "REQ-128",
+        "REQ-129",
+        "REQ-130",
+        "REQ-131",
+        "REQ-132",
+        "REQ-133",
+        "REQ-134",
+        "REQ-135",
+        "REQ-136",
+        "REQ-137",
+        "REQ-138",
+        "REQ-139"
+      ],
+      "ac_refs": [
+        "AC-132",
+        "AC-133",
+        "AC-134",
+        "AC-135",
+        "AC-136",
+        "AC-137",
+        "AC-138",
+        "AC-139",
+        "AC-140",
+        "AC-141",
+        "AC-152",
+        "AC-153",
+        "AC-154",
+        "AC-155",
+        "AC-156",
+        "AC-157",
+        "AC-158",
+        "AC-159",
+        "AC-160",
+        "AC-161",
+        "AC-162",
+        "AC-163",
+        "AC-164"
+      ]
+    },
+    "trace_req_union": [
+      "REQ-115",
+      "REQ-116",
+      "REQ-108",
+      "REQ-109",
+      "REQ-110",
+      "REQ-111",
+      "REQ-112",
+      "REQ-113",
+      "REQ-114",
+      "REQ-127",
+      "REQ-128",
+      "REQ-130",
+      "REQ-129",
+      "REQ-132",
+      "REQ-133",
+      "REQ-134",
+      "REQ-135",
+      "REQ-136",
+      "REQ-131",
+      "REQ-137",
+      "REQ-138",
+      "REQ-139"
+    ],
+    "trace_ac_union": [
+      "AC-139",
+      "AC-140",
+      "AC-141",
+      "AC-132",
+      "AC-133",
+      "AC-134",
+      "AC-135",
+      "AC-136",
+      "AC-137",
+      "AC-138",
+      "AC-152",
+      "AC-153",
+      "AC-155",
+      "AC-154",
+      "AC-157",
+      "AC-158",
+      "AC-159",
+      "AC-160",
+      "AC-161",
+      "AC-156",
+      "AC-162",
+      "AC-163",
+      "AC-164"
+    ],
+    "task_ids": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T11",
+      "T12"
+    ],
+    "task_count": 12,
+    "per_task": [
+      {
+        "task_id": "T01",
+        "title": "cases 契约与 command/manual 边界落地：逐条执行、逐条入收据、setup 阻断、整条认领",
+        "depends_on": [],
+        "req_refs": [
+          "REQ-115",
+          "REQ-116"
+        ],
+        "ac_refs": [
+          "AC-139",
+          "AC-140",
+          "AC-141"
+        ],
+        "evidence": [
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05"
+        ]
+      },
+      {
+        "task_id": "T02",
+        "title": "评审记录可核 + 签名身份绑定（by 默认 agent，代签要授权）",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-108",
+          "REQ-109"
+        ],
+        "ac_refs": [
+          "AC-132",
+          "AC-133"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05"
+        ]
+      },
+      {
+        "task_id": "T03",
+        "title": "豁免/授权入账 + 升版重签（REQ-110 / REQ-111）",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-110",
+          "REQ-111"
+        ],
+        "ac_refs": [
+          "AC-134",
+          "AC-135"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T04",
+        "title": "AC 可解析门 fail-closed + 入口生产者（REQ-112 / REQ-113）",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-112",
+          "REQ-113"
+        ],
+        "ac_refs": [
+          "AC-136",
+          "AC-137"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04"
+        ]
+      },
+      {
+        "task_id": "T05",
+        "title": "上游只认已注册版本 + 三方 pin 核对（REQ-114 / AC-138 c1…c6）",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-114"
+        ],
+        "ac_refs": [
+          "AC-138"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T06",
+        "title": "影响面通道④在 milestone_confirm 可达（N1，基础设施）",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-110"
+        ],
+        "ac_refs": [
+          "AC-134"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T07",
+        "title": "codist.review 唯一入口、type 闭集与能力表（REQ-127）",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-127"
+        ],
+        "ac_refs": [
+          "AC-152"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T08",
+        "title": "报告三轴由机器算 + codist/review@2 契约（REQ-128 / REQ-130）",
+        "depends_on": [
+          "T07"
+        ],
+        "req_refs": [
+          "REQ-128",
+          "REQ-130"
+        ],
+        "ac_refs": [
+          "AC-153",
+          "AC-155"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T09",
+        "title": "报告输入绑定、coverage 与 stale（REQ-129）",
+        "depends_on": [
+          "T07"
+        ],
+        "req_refs": [
+          "REQ-129"
+        ],
+        "ac_refs": [
+          "AC-154"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02"
+        ]
+      },
+      {
+        "task_id": "T10",
+        "title": "PRD 评审：baseline 六问 + delta 档位与出口（REQ-132 / REQ-133）",
+        "depends_on": [
+          "T08",
+          "T09"
+        ],
+        "req_refs": [
+          "REQ-132",
+          "REQ-133"
+        ],
+        "ac_refs": [
+          "AC-157",
+          "AC-158"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03"
+        ]
+      },
+      {
+        "task_id": "T11",
+        "title": "ARCH 双线 + 里程碑四反模式 + 图纸四问（REQ-134…REQ-136）",
+        "depends_on": [
+          "T08",
+          "T09"
+        ],
+        "req_refs": [
+          "REQ-134",
+          "REQ-135",
+          "REQ-136"
+        ],
+        "ac_refs": [
+          "AC-159",
+          "AC-160",
+          "AC-161"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04"
+        ]
+      },
+      {
+        "task_id": "T12",
+        "title": "P0–P3 门与收口债 + argue + 争议三段 + 历史只读（REQ-131/137/138/139）",
+        "depends_on": [
+          "T08",
+          "T09"
+        ],
+        "req_refs": [
+          "REQ-131",
+          "REQ-137",
+          "REQ-138",
+          "REQ-139"
+        ],
+        "ac_refs": [
+          "AC-156",
+          "AC-162",
+          "AC-163",
+          "AC-164"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06",
+          "C-07"
+        ]
+      }
+    ],
+    "modules": [
+      {
+        "id": "closure",
+        "layer": "service",
+        "path_prefix": "src/codist/closure.py"
+      },
+      {
+        "id": "closure_model",
+        "layer": "domain",
+        "path_prefix": "src/codist/closure_model.py"
+      },
+      {
+        "id": "prd_schema",
+        "layer": "domain",
+        "path_prefix": "src/codist/prd_schema.py"
+      },
+      {
+        "id": "drawing_selfproof",
+        "layer": "domain",
+        "path_prefix": "src/codist/drawing_selfproof.py"
+      },
+      {
+        "id": "review_placeholder",
+        "layer": "service",
+        "path_prefix": "src/codist/review_placeholder.py"
+      },
+      {
+        "id": "prd",
+        "layer": "cli",
+        "path_prefix": "src/codist/prd.py"
+      },
+      {
+        "id": "prd_registration",
+        "layer": "service",
+        "path_prefix": "src/codist/prd_registration.py"
+      },
+      {
+        "id": "ledger_core",
+        "layer": "domain",
+        "path_prefix": "src/codist/ledger_core.py"
+      },
+      {
+        "id": "drawing",
+        "layer": "cli",
+        "path_prefix": "src/codist/drawing.py"
+      },
+      {
+        "id": "milestones",
+        "layer": "service",
+        "path_prefix": "src/codist/milestones.py"
+      },
+      {
+        "id": "arch_impact",
+        "layer": "service",
+        "path_prefix": "src/codist/arch_impact.py"
+      },
+      {
+        "id": "review",
+        "layer": "cli",
+        "path_prefix": "src/codist/review.py"
+      },
+      {
+        "id": "review_schema",
+        "layer": "domain",
+        "path_prefix": "src/codist/review_schema.py"
+      },
+      {
+        "id": "review_model",
+        "layer": "domain",
+        "path_prefix": "src/codist/review_model.py"
+      },
+      {
+        "id": "review_rubric",
+        "layer": "domain",
+        "path_prefix": "src/codist/review_rubric.py"
+      },
+      {
+        "id": "review_checks",
+        "layer": "service",
+        "path_prefix": "src/codist/review_checks.py"
+      },
+      {
+        "id": "review_store",
+        "layer": "io",
+        "path_prefix": "src/codist/review_store.py"
+      },
+      {
+        "id": "review_channel",
+        "layer": "io",
+        "path_prefix": "src/codist/review_channel.py"
+      },
+      {
+        "id": "dispatch",
+        "layer": "service",
+        "path_prefix": "src/codist/dispatch.py"
+      }
+    ],
+    "module_count": 19,
+    "entrypoint_count": 9,
+    "wiring_count": 35,
+    "block_lines": [
+      116,
+      3840
+    ],
+    "total_lines": 3840,
+    "confirmation": {
+      "by": "supervisor",
+      "at": "2026-11-12T23:00:00+08:00",
+      "capability_ref": "arch/grants/GRANT-M5C-M6-2026-11-12.json#grant_id",
+      "drawing_hash": "17433b5f00a88fb1d331c3b0abe482ce83f82ee2aad081f5de5e41e74238423c"
+    },
+    "handover": [
+      {
+        "module": "closure",
+        "to_drawing": "DRW-0016",
+        "to_task": "T01",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T01"
+      },
+      {
+        "module": "closure_model",
+        "to_drawing": "DRW-0016",
+        "to_task": "T01",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T01"
+      },
+      {
+        "module": "prd_schema",
+        "to_drawing": "DRW-0016",
+        "to_task": "T01",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T01"
+      },
+      {
+        "module": "drawing_selfproof",
+        "to_drawing": "DRW-0016",
+        "to_task": "T01",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T01"
+      },
+      {
+        "module": "review_placeholder",
+        "to_drawing": "DRW-0016",
+        "to_task": "T02",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T02"
+      },
+      {
+        "module": "prd",
+        "to_drawing": "DRW-0016",
+        "to_task": "T02",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T02"
+      },
+      {
+        "module": "prd_registration",
+        "to_drawing": "DRW-0016",
+        "to_task": "T02",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T02"
+      },
+      {
+        "module": "ledger_core",
+        "to_drawing": "DRW-0016",
+        "to_task": "T03",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T03"
+      },
+      {
+        "module": "drawing",
+        "to_drawing": "DRW-0016",
+        "to_task": "T04",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T04"
+      },
+      {
+        "module": "milestones",
+        "to_drawing": "DRW-0016",
+        "to_task": "T05",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T05"
+      },
+      {
+        "module": "arch_impact",
+        "to_drawing": "DRW-0016",
+        "to_task": "T06",
+        "capability_ref": "dispatch/DRW-0016/notes.md#T06"
+      }
+    ]
+  },
+  "DRW-0018": {
+    "path": "drawings/DRW-0018.md",
+    "sha256": "179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a",
+    "bytes_len": 18719,
+    "title": "M5C：图纸契约提升",
+    "schema": "codist/drawing@6",
+    "revision": 3,
+    "milestone": "M5C",
+    "prd_pin": {
+      "id": "PRD-0001",
+      "rev": 30,
+      "hash": "c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458"
+    },
+    "arch_pin": {
+      "arch_id": "ARCH-0001",
+      "revision": 16,
+      "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd"
+    },
+    "scope": {
+      "req_refs": [
+        "REQ-124",
+        "REQ-125",
+        "REQ-126"
+      ],
+      "ac_refs": [
+        "AC-149",
+        "AC-150",
+        "AC-151"
+      ]
+    },
+    "trace_req_union": [
+      "REQ-124",
+      "REQ-125",
+      "REQ-126"
+    ],
+    "trace_ac_union": [
+      "AC-149",
+      "AC-150",
+      "AC-151"
+    ],
+    "task_ids": [
+      "T01",
+      "T02",
+      "T03"
+    ],
+    "task_count": 3,
+    "per_task": [
+      {
+        "task_id": "T01",
+        "title": "技术选型判据改为显式声明",
+        "depends_on": [],
+        "req_refs": [
+          "REQ-124"
+        ],
+        "ac_refs": [
+          "AC-149"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05"
+        ]
+      },
+      {
+        "task_id": "T02",
+        "title": "本图创建的测试文件免方法级 AST",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-125"
+        ],
+        "ac_refs": [
+          "AC-150"
+        ],
+        "evidence": [
+          "C-06",
+          "C-07",
+          "C-08",
+          "C-09"
+        ]
+      },
+      {
+        "task_id": "T03",
+        "title": "@7 升为首次注册强制版本",
+        "depends_on": [
+          "T02"
+        ],
+        "req_refs": [
+          "REQ-126"
+        ],
+        "ac_refs": [
+          "AC-151"
+        ],
+        "evidence": [
+          "C-11",
+          "C-12",
+          "C-13",
+          "C-14",
+          "C-15"
+        ]
+      }
+    ],
+    "modules": [
+      {
+        "id": "declarations",
+        "layer": "domain",
+        "path_prefix": "src/codist/declarations.py"
+      },
+      {
+        "id": "drawing_checks",
+        "layer": "service",
+        "path_prefix": "src/codist/drawing_checks.py"
+      },
+      {
+        "id": "drawing_schema",
+        "layer": "domain",
+        "path_prefix": "src/codist/drawing_schema.py"
+      }
+    ],
+    "module_count": 3,
+    "entrypoint_count": 1,
+    "wiring_count": 4,
+    "block_lines": [
+      3,
+      690
+    ],
+    "total_lines": 690,
+    "confirmation": {
+      "by": "supervisor",
+      "at": "2026-11-11T22:20:00+08:00",
+      "capability_ref": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）",
+      "drawing_hash": "48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a"
+    },
+    "handover": null
+  },
+  "DRW-0019": {
+    "path": "drawings/DRW-0019.md",
+    "sha256": "8e0acff6d609771ca17902d2b4ca68dfff07fb874368be7f9613b43e41935895",
+    "bytes_len": 90632,
+    "title": "M6 横切 AC：P0–P3 债务、通道探针、规则注入与进度报告",
+    "schema": "codist/drawing@7",
+    "revision": 4,
+    "milestone": "M6",
+    "prd_pin": {
+      "id": "PRD-0001",
+      "rev": 31,
+      "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d"
+    },
+    "arch_pin": {
+      "arch_id": "ARCH-0001",
+      "revision": 17,
+      "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
+    },
+    "scope": {
+      "req_refs": [
+        "REQ-15",
+        "REQ-18",
+        "REQ-19",
+        "REQ-29",
+        "REQ-30",
+        "REQ-31",
+        "REQ-33",
+        "REQ-57"
+      ],
+      "ac_refs": [
+        "AC-22",
+        "AC-26",
+        "AC-27",
+        "AC-28",
+        "AC-40",
+        "AC-41",
+        "AC-42",
+        "AC-43",
+        "AC-46",
+        "AC-47",
+        "AC-48",
+        "AC-73"
+      ]
+    },
+    "trace_req_union": [
+      "REQ-15",
+      "REQ-18",
+      "REQ-57",
+      "REQ-19",
+      "REQ-29",
+      "REQ-30",
+      "REQ-31",
+      "REQ-33"
+    ],
+    "trace_ac_union": [
+      "AC-22",
+      "AC-26",
+      "AC-73",
+      "AC-27",
+      "AC-28",
+      "AC-40",
+      "AC-41",
+      "AC-42",
+      "AC-43",
+      "AC-46",
+      "AC-47",
+      "AC-48"
+    ],
+    "task_ids": [
+      "T01",
+      "T02",
+      "T03"
+    ],
+    "task_count": 3,
+    "per_task": [
+      {
+        "task_id": "T01",
+        "title": "评审策略与 P0–P3 债务：p2 清单、收口门、提示词口径",
+        "depends_on": [],
+        "req_refs": [
+          "REQ-15",
+          "REQ-18",
+          "REQ-57"
+        ],
+        "ac_refs": [
+          "AC-22",
+          "AC-26",
+          "AC-73"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06",
+          "C-07"
+        ]
+      },
+      {
+        "task_id": "T02",
+        "title": "reviewer 通道：1–5 组串行探针、退避与代码评审复用",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-19"
+        ],
+        "ac_refs": [
+          "AC-27",
+          "AC-28"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06",
+          "C-07",
+          "C-08"
+        ]
+      },
+      {
+        "task_id": "T03",
+        "title": "规则注入与 skill 漂移自检 + 进度报告派生",
+        "depends_on": [
+          "T01"
+        ],
+        "req_refs": [
+          "REQ-29",
+          "REQ-30",
+          "REQ-31",
+          "REQ-33"
+        ],
+        "ac_refs": [
+          "AC-40",
+          "AC-41",
+          "AC-42",
+          "AC-43",
+          "AC-46",
+          "AC-47",
+          "AC-48"
+        ],
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05",
+          "C-06",
+          "C-07",
+          "C-08",
+          "C-09",
+          "C-10",
+          "C-11",
+          "C-12"
+        ]
+      }
+    ],
+    "modules": [
+      {
+        "id": "review_debt",
+        "layer": "service",
+        "path_prefix": "src/codist/review_debt.py"
+      },
+      {
+        "id": "review_channel",
+        "layer": "io",
+        "path_prefix": "src/codist/review_channel.py"
+      },
+      {
+        "id": "doctor",
+        "layer": "cli",
+        "path_prefix": "src/codist/doctor.py"
+      },
+      {
+        "id": "plan",
+        "layer": "cli",
+        "path_prefix": "src/codist/plan.py"
+      }
+    ],
+    "module_count": 4,
+    "entrypoint_count": 7,
+    "wiring_count": 8,
+    "block_lines": [
+      306,
+      1980
+    ],
+    "total_lines": 1980,
+    "confirmation": {
+      "by": "supervisor",
+      "at": "2026-11-14T09:05:00+08:00",
+      "capability_ref": "arch/grants/GRANT-M5C-M6-2026-11-12.json#grant_id",
+      "drawing_hash": "6ad867735236f3cdfc03efefc25f201e8b5aa1ed2db272af8b8d7dec091b5272"
+    },
+    "handover": [
+      {
+        "module": "review_debt",
+        "to_drawing": "DRW-0019",
+        "to_task": "T01",
+        "capability_ref": "dispatch/DRW-0019/prompt.md#产出要求（operator 派发本图）"
+      },
+      {
+        "module": "review_channel",
+        "to_drawing": "DRW-0019",
+        "to_task": "T02",
+        "capability_ref": "dispatch/DRW-0019/prompt.md#产出要求（operator 派发本图）"
+      },
+      {
+        "module": "doctor",
+        "to_drawing": "DRW-0019",
+        "to_task": "T03",
+        "capability_ref": "dispatch/DRW-0019/prompt.md#产出要求（operator 派发本图）"
+      }
+    ]
+  }
+}

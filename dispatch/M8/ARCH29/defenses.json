@@ -1,0 +1,454 @@
+{
+  "contract_break": [
+    {
+      "kind": "adr",
+      "target": "ADR-019",
+      "verdict": "no_break",
+      "rationale": "ADR-019 是本版新增的架构决策，没有任何旧决定被它取代或改写；既有 ADR-001..018 逐字未动。",
+      "evidence": "arch/ARCH-0001.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0001",
+      "verdict": "align_required",
+      "rationale": "DRW-0001 的契约面直接引用了 rev37 原地修订过的 REQ-06，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+      "evidence": "drawings/DRW-0001.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0002",
+      "verdict": "align_required",
+      "rationale": "DRW-0002 的契约面直接引用了 rev37 原地修订过的 REQ-06，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+      "evidence": "drawings/DRW-0002.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0003",
+      "verdict": "no_break",
+      "rationale": "DRW-0003 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0003.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0004",
+      "verdict": "no_break",
+      "rationale": "DRW-0004 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0004.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0005",
+      "verdict": "no_break",
+      "rationale": "DRW-0005 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0005.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0008",
+      "verdict": "no_break",
+      "rationale": "DRW-0008 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0008.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0010",
+      "verdict": "no_break",
+      "rationale": "DRW-0010 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0010.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0012",
+      "verdict": "no_break",
+      "rationale": "DRW-0012 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0012.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0013",
+      "verdict": "align_required",
+      "rationale": "DRW-0013 的契约面直接引用了 rev37 原地修订过的 REQ-14, REQ-17，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+      "evidence": "drawings/DRW-0013.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0014",
+      "verdict": "no_break",
+      "rationale": "DRW-0014 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0014.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0015",
+      "verdict": "no_break",
+      "rationale": "DRW-0015 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0015.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0017",
+      "verdict": "no_break",
+      "rationale": "DRW-0017 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0017.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0018",
+      "verdict": "no_break",
+      "rationale": "DRW-0018 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0018.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0019",
+      "verdict": "align_required",
+      "rationale": "DRW-0019 的契约面直接引用了 rev37 原地修订过的 REQ-142，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+      "evidence": "drawings/DRW-0019.md"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0022",
+      "verdict": "no_break",
+      "rationale": "DRW-0022 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+      "evidence": "drawings/DRW-0022.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0001/T03",
+      "verdict": "align_required",
+      "rationale": "DRW-0001/T03 属 DRW-0001，随图同口径：DRW-0001 引用修订过的 REQ-06，任务需随图复核。",
+      "evidence": "drawings/DRW-0001.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0011/T02",
+      "verdict": "align_required",
+      "rationale": "DRW-0011/T02 属 DRW-0011，随图同口径：DRW-0011 引用修订过的 REQ-06，任务需随图复核。",
+      "evidence": "drawings/DRW-0011.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0011/T03",
+      "verdict": "align_required",
+      "rationale": "DRW-0011/T03 属 DRW-0011，随图同口径：DRW-0011 引用修订过的 REQ-06，任务需随图复核。",
+      "evidence": "drawings/DRW-0011.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0011/T04",
+      "verdict": "align_required",
+      "rationale": "DRW-0011/T04 属 DRW-0011，随图同口径：DRW-0011 引用修订过的 REQ-06，任务需随图复核。",
+      "evidence": "drawings/DRW-0011.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0015/T02",
+      "verdict": "no_break",
+      "rationale": "DRW-0015/T02 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0015.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0015/T03",
+      "verdict": "no_break",
+      "rationale": "DRW-0015/T03 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0015.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0015/T05",
+      "verdict": "no_break",
+      "rationale": "DRW-0015/T05 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0015.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0015/T06",
+      "verdict": "no_break",
+      "rationale": "DRW-0015/T06 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0015.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0015/T07",
+      "verdict": "no_break",
+      "rationale": "DRW-0015/T07 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0015.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0015/T08",
+      "verdict": "no_break",
+      "rationale": "DRW-0015/T08 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0015.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0021/T06",
+      "verdict": "align_required",
+      "rationale": "DRW-0021/T06 属 DRW-0021，随图同口径：DRW-0021 引用修订过的 REQ-142, REQ-143，任务需随图复核。",
+      "evidence": "drawings/DRW-0021.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0022/T03",
+      "verdict": "no_break",
+      "rationale": "DRW-0022/T03 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0022.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0022/T04",
+      "verdict": "no_break",
+      "rationale": "DRW-0022/T04 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0022.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0022/T05",
+      "verdict": "no_break",
+      "rationale": "DRW-0022/T05 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0022.md"
+    },
+    {
+      "kind": "task",
+      "target": "DRW-0022/T06",
+      "verdict": "no_break",
+      "rationale": "DRW-0022/T06 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+      "evidence": "drawings/DRW-0022.md"
+    },
+    {
+      "kind": "module",
+      "target": "__main__",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 __main__ 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/__main__.py"
+    },
+    {
+      "kind": "module",
+      "target": "activation",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 activation 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/activation.py"
+    },
+    {
+      "kind": "module",
+      "target": "alignment",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 alignment 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/alignment.py"
+    },
+    {
+      "kind": "module",
+      "target": "arch",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 arch 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/arch.py"
+    },
+    {
+      "kind": "module",
+      "target": "arch_cas",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 arch_cas 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/arch_cas.py"
+    },
+    {
+      "kind": "module",
+      "target": "arch_cli",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 arch_cli 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/arch_cli.py"
+    },
+    {
+      "kind": "module",
+      "target": "arch_register",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 arch_register 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/arch_register.py"
+    },
+    {
+      "kind": "module",
+      "target": "arch_rubric",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 arch_rubric 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "arch/ARCH-0001.md"
+    },
+    {
+      "kind": "module",
+      "target": "checklist",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 checklist 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/checklist.py"
+    },
+    {
+      "kind": "module",
+      "target": "checklist_inputs",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 checklist_inputs 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/checklist_inputs.py"
+    },
+    {
+      "kind": "module",
+      "target": "code_bundle",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 code_bundle 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "arch/ARCH-0001.md"
+    },
+    {
+      "kind": "module",
+      "target": "decision",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 decision 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/decision.py"
+    },
+    {
+      "kind": "module",
+      "target": "declarations",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 declarations 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/declarations.py"
+    },
+    {
+      "kind": "module",
+      "target": "drawing",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 drawing 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/drawing.py"
+    },
+    {
+      "kind": "module",
+      "target": "drawing_checks",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 drawing_checks 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/drawing_checks.py"
+    },
+    {
+      "kind": "module",
+      "target": "drawing_registry",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 drawing_registry 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/drawing_registry.py"
+    },
+    {
+      "kind": "module",
+      "target": "drawing_schema",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 drawing_schema 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/drawing_schema.py"
+    },
+    {
+      "kind": "module",
+      "target": "evaluate",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 evaluate 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/evaluate.py"
+    },
+    {
+      "kind": "module",
+      "target": "findings",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 findings 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/findings.py"
+    },
+    {
+      "kind": "module",
+      "target": "impact",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 impact 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/impact.py"
+    },
+    {
+      "kind": "module",
+      "target": "milestones",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 milestones 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/milestones.py"
+    },
+    {
+      "kind": "module",
+      "target": "ownership",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 ownership 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/ownership.py"
+    },
+    {
+      "kind": "module",
+      "target": "prd_registry",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 prd_registry 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/prd_registry.py"
+    },
+    {
+      "kind": "module",
+      "target": "review_debt",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_debt 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/review_debt.py"
+    },
+    {
+      "kind": "module",
+      "target": "review_inputs",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_inputs 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/review_inputs.py"
+    },
+    {
+      "kind": "module",
+      "target": "review_lenses",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_lenses 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "arch/ARCH-0001.md"
+    },
+    {
+      "kind": "module",
+      "target": "review_model",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_model 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/review_model.py"
+    },
+    {
+      "kind": "module",
+      "target": "review_record_gate",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_record_gate 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/review_record_gate.py"
+    },
+    {
+      "kind": "module",
+      "target": "review_report",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_report 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "arch/ARCH-0001.md"
+    },
+    {
+      "kind": "module",
+      "target": "review_rubric",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_rubric 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/review_rubric.py"
+    },
+    {
+      "kind": "module",
+      "target": "review_schema",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 review_schema 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/review_schema.py"
+    },
+    {
+      "kind": "module",
+      "target": "scope_drift",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 scope_drift 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/scope_drift.py"
+    },
+    {
+      "kind": "module",
+      "target": "slice_digest",
+      "verdict": "no_break",
+      "rationale": "ARCH rev29 未改 slice_digest 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+      "evidence": "src/codist/slice_digest.py"
+    }
+  ],
+  "scope_drift": "本版范围只在 M8：ARCH 只新增 13 个 planned 模块、六组件补 req_refs、改 layers 措辞；PRD rev37 只新增 REQ-158..169 与 AC-184..195、原地修订 REQ-06/12/14/17/142/143 与 AC-18/19/20/21/24/25/167。不进 M8 的 L3/L4 投影（REQ-169）已由里程碑与 ARCH 双处写明归 M9，本记录不替 M9 认领任何交付；也无一处把 M9 的督导自动 tick 写成 M8 缺件。",
+  "silent_degrade": "cone.inputs[] 钉死了本记录时刻的已注册 PRD rev37、ARCH rev29 与全部已注册图纸的最新版，按字典序排序后算 sha256；后续改源码或注册无关图纸都不改这个哈希。任一侧再注册新版本时切片比对不成立即 fail-closed 重判影响面，不沿用旧结论；本记录同时把 13 个新增模块写进 affected.modules，后续图与任务只要能触及它们就必须重核，不存在「只加计划所以没人受影响」的静默降级。"
+}

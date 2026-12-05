@@ -1,0 +1,382 @@
+[
+  {
+    "task": "T01",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist.next",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T01-01-C-01.out",
+    "summary": "阶段: dispatch / 建议动作: 派工 DRW-0021/T01「通道配置与串行探针：按 worker_type 的组、优先级探针、全失败落 dispatch.deferred」"
+  },
+  {
+    "task": "T01",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_next",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T01-02-C-02.out",
+    "summary": "....... / ---------------------------------------------------------------------- / Ran 7 tests in 1.652s / OK"
+  },
+  {
+    "task": "T01",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_next_stage",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T01-03-C-03.out",
+    "summary": "............. / ---------------------------------------------------------------------- / Ran 13 tests in 0.128s / OK"
+  },
+  {
+    "task": "T02",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist next --preflight --json",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T02-01-C-01.out",
+    "summary": "{ / \"action\": \"派工 DRW-0021/T01「通道配置与串行探针：按 worker_type 的组、优先级探针、全失败落 dispatch.deferred」\","
+  },
+  {
+    "task": "T02",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_next_model_preflight",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T02-02-C-02.out",
+    "summary": "........ / ---------------------------------------------------------------------- / Ran 8 tests in 0.015s / OK"
+  },
+  {
+    "task": "T02",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_next_model_preflight_readonly",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T02-03-C-03.out",
+    "summary": ".. / ---------------------------------------------------------------------- / Ran 2 tests in 0.028s / OK"
+  },
+  {
+    "task": "T03",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist init demo",
+    "exit": 0,
+    "where": "empty-temp-dir",
+    "out": "run/dryrun/T03-01-C-01.out",
+    "summary": "已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo / OWNERS.json: 已创建"
+  },
+  {
+    "task": "T03",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_bootstrap",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T03-02-C-02.out",
+    "summary": ".... / ---------------------------------------------------------------------- / Ran 4 tests in 0.023s / OK"
+  },
+  {
+    "task": "T03",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_init_idempotent",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T03-03-C-03.out",
+    "summary": "已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo / OWNERS.json: 已创建 / Ran 4 tests in 0.041s / OK"
+  },
+  {
+    "task": "T04",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist --help",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T04-01-C-01.out",
+    "summary": "usage: codist [-h] / {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,review,findings,portability,doctor} / {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,review,findings,portability,doctor}"
+  },
+  {
+    "task": "T04",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_cli_entry",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T04-02-C-02.out",
+    "summary": "....... / ---------------------------------------------------------------------- / Ran 7 tests in 2.925s / OK"
+  },
+  {
+    "task": "T04",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_cli_help",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T04-03-C-03.out",
+    "summary": "... / ---------------------------------------------------------------------- / Ran 3 tests in 0.309s / OK"
+  },
+  {
+    "task": "T04",
+    "n": 4,
+    "run": "C-04",
+    "cmd": "{python} -m unittest tests.test_cli_install",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T04-04-C-04.out",
+    "summary": ".. / ---------------------------------------------------------------------- / Ran 2 tests in 18.025s / OK"
+  },
+  {
+    "task": "T04",
+    "n": 5,
+    "run": "C-05",
+    "cmd": "{python} -m unittest tests.test_cli_errors",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T04-05-C-05.out",
+    "summary": "......... / ---------------------------------------------------------------------- / Ran 9 tests in 2.637s / OK"
+  },
+  {
+    "task": "T05",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist prd confirm prd/PRD-0001.md",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T05-01-C-01.out",
+    "summary": "PRD-0001 rev33 已确认（未改动）：digest=aec1957b3b33f3356aa10b2ff5c40578e099c460d7b8596cc7080b8ae8432fc8 prd_hash=133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+  },
+  {
+    "task": "T05",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_prd_confirm",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T05-02-C-02.out",
+    "summary": "..... / ---------------------------------------------------------------------- / Ran 5 tests in 0.325s / OK"
+  },
+  {
+    "task": "T05",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_prd_confirm_mismatch",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T05-03-C-03.out",
+    "summary": "... / ---------------------------------------------------------------------- / Ran 3 tests in 0.156s / OK"
+  },
+  {
+    "task": "T05",
+    "n": 4,
+    "run": "C-04",
+    "cmd": "{python} -m unittest tests.test_prd_confirm_idempotent",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T05-04-C-04.out",
+    "summary": ".. / ---------------------------------------------------------------------- / Ran 2 tests in 0.438s / OK"
+  },
+  {
+    "task": "T06",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist.claims init --write",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T06-01-C-01.out",
+    "summary": "reqdiscuss/codist/claims.json：未改动（新增 0 条，保留 1335 条，共 1335 条）"
+  },
+  {
+    "task": "T06",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_claims_init_merge",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T06-02-C-02.out",
+    "summary": ".... / ---------------------------------------------------------------------- / Ran 4 tests in 0.266s / OK"
+  },
+  {
+    "task": "T06",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_claims_init_reset_gate",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T06-03-C-03.out",
+    "summary": "...... / ---------------------------------------------------------------------- / Ran 6 tests in 0.432s / OK"
+  },
+  {
+    "task": "T06",
+    "n": 4,
+    "run": "C-04",
+    "cmd": "{python} -m unittest tests.test_claims_init_idempotent",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T06-04-C-04.out",
+    "summary": "... / ---------------------------------------------------------------------- / Ran 3 tests in 0.026s / OK"
+  },
+  {
+    "task": "T07",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist.impact prd-candidates prd/PRD-0001.md",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T07-01-C-01.out",
+    "summary": "PRD 候选集：requirements=0 acceptance=0 / requirements: added=[] removed=[] changed=[]"
+  },
+  {
+    "task": "T07",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_impact_prd_candidates",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T07-02-C-02.out",
+    "summary": "......... / ---------------------------------------------------------------------- / Ran 9 tests in 0.002s / OK"
+  },
+  {
+    "task": "T07",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_impact_prd_no_mapping",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T07-03-C-03.out",
+    "summary": ".... / ---------------------------------------------------------------------- / Ran 4 tests in 0.515s / OK"
+  },
+  {
+    "task": "T07",
+    "n": 4,
+    "run": "C-04",
+    "cmd": "{python} -m unittest tests.test_impact_prd_readonly",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T07-04-C-04.out",
+    "summary": ". / ---------------------------------------------------------------------- / Ran 1 test in 0.153s / OK"
+  },
+  {
+    "task": "T07",
+    "n": 5,
+    "run": "C-05",
+    "cmd": "{python} -m unittest tests.test_impact_affected_lower_bound",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T07-05-C-05.out",
+    "summary": "........ / ---------------------------------------------------------------------- / Ran 8 tests in 1.281s / OK"
+  },
+  {
+    "task": "T07",
+    "n": 6,
+    "run": "C-06",
+    "cmd": "{python} -m codist.impact check",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T07-06-C-06.out",
+    "summary": "记录可用：arch/impacts/PRD-0001.rev33__ARCH-0001.rev19.json（等级 none）"
+  },
+  {
+    "task": "T08",
+    "n": 1,
+    "run": "C-01",
+    "cmd": "{python} -m codist.next",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-01-C-01.out",
+    "summary": "阶段: dispatch / 建议动作: 派工 DRW-0021/T01「通道配置与串行探针：按 worker_type 的组、优先级探针、全失败落 dispatch.deferred」"
+  },
+  {
+    "task": "T08",
+    "n": 2,
+    "run": "C-02",
+    "cmd": "{python} -m codist next --preflight --json",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-02-C-02.out",
+    "summary": "{ / \"action\": \"派工 DRW-0021/T01「通道配置与串行探针：按 worker_type 的组、优先级探针、全失败落 dispatch.deferred」\","
+  },
+  {
+    "task": "T08",
+    "n": 3,
+    "run": "C-03",
+    "cmd": "{python} -m codist init demo",
+    "exit": 0,
+    "where": "empty-temp-dir",
+    "out": "run/dryrun/T08-03-C-03.out",
+    "summary": "已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo / OWNERS.json: 已创建"
+  },
+  {
+    "task": "T08",
+    "n": 4,
+    "run": "C-04",
+    "cmd": "{python} -m codist --help",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-04-C-04.out",
+    "summary": "usage: codist [-h] / {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,review,findings,portability,doctor} / {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,review,findings,portability,doctor}"
+  },
+  {
+    "task": "T08",
+    "n": 5,
+    "run": "C-05",
+    "cmd": "{python} -m codist prd confirm prd/PRD-0001.md",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-05-C-05.out",
+    "summary": "PRD-0001 rev33 已确认（未改动）：digest=aec1957b3b33f3356aa10b2ff5c40578e099c460d7b8596cc7080b8ae8432fc8 prd_hash=133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+  },
+  {
+    "task": "T08",
+    "n": 6,
+    "run": "C-06",
+    "cmd": "{python} -m codist.claims init --write",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-06-C-06.out",
+    "summary": "reqdiscuss/codist/claims.json：未改动（新增 0 条，保留 1335 条，共 1335 条）"
+  },
+  {
+    "task": "T08",
+    "n": 7,
+    "run": "C-07",
+    "cmd": "{python} -m codist.impact prd-candidates prd/PRD-0001.md",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-07-C-07.out",
+    "summary": "PRD 候选集：requirements=0 acceptance=0 / requirements: added=[] removed=[] changed=[]"
+  },
+  {
+    "task": "T08",
+    "n": 8,
+    "run": "C-08",
+    "cmd": "{python} -m unittest tests.test_next tests.test_next_stage tests.test_next_model_preflight tests.test_next_model_preflight_readonly tests.test_bootstrap tests.test_init_idempotent tests.test_cli_entry tests.test_cli_help tests.test_cli_install tests.test_cli_errors tests.test_prd_confirm tests.test_prd_confirm_mismatch tests.test_prd_confirm_idempotent tests.test_claims_init_merge tests.test_claims_init_reset_gate tests.test_claims_init_idempotent tests.test_impact_prd_candidates tests.test_impact_prd_no_mapping tests.test_impact_prd_readonly tests.test_impact_affected_lower_bound tests.test_m5_integration tests.test_m5_gates tests.test_m5_progress",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-08-C-08.out",
+    "summary": "已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo / OWNERS.json: 已创建 / Ran 117 tests in 31.765s / OK"
+  },
+  {
+    "task": "T08",
+    "n": 9,
+    "run": "C-09",
+    "cmd": "{python} -m unittest tests.test_m5_gates",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-09-C-09.out",
+    "summary": "..... / ---------------------------------------------------------------------- / Ran 5 tests in 1.012s / OK"
+  },
+  {
+    "task": "T08",
+    "n": 10,
+    "run": "C-10",
+    "cmd": "{python} -m unittest tests.test_m5_progress",
+    "exit": 0,
+    "where": "registered-temp-copy",
+    "out": "run/dryrun/T08-10-C-10.out",
+    "summary": ". / ---------------------------------------------------------------------- / Ran 1 test in 0.803s / OK"
+  }
+]

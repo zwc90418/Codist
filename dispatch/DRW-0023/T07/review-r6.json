@@ -1,0 +1,13 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/channel_adapter.py",
+      "line": 208,
+      "issue": "The Linux `_before_spawn()` block includes `Popen` itself. An `OSError` during parent-side bookkeeping after the owner has forked is therefore converted to `_ProcessNotStarted`. The owner may already be running the bridge, but the worker receives `process_launch_failed` and performs a final audit. The Windows block at line 110 also includes `Popen`, rather than ending at job configuration.",
+      "fix": "End `_before_spawn()` after Linux status-stream setup and Windows job configuration, before calling `Popen`. Keep descriptor and job cleanup in place. Defer DSH on a `Popen` error unless there is separate proof that launch did not occur. Add a mocked spawn-boundary error case that asserts `channel_deferred`, a null inbox receipt, and no final audit."
+    }
+  ],
+  "summary": "The retry `TimeoutExpired` is no longer classified from its exception context. The regression enters `worker.main`, reads the delivered `channel_deferred` envelope, and checks for a null receipt and no final audit file. Prompt cleanup does not inspect exception chaining. The Linux pipe/status and Windows job creation/configuration tests each assert `process_launch_failed` and that `Popen` was not called. The enqueue-only bridge is unchanged. No other R1–R4 regression was identified in scope. Static review only; no files written, tests run, or dispatches started."
+}

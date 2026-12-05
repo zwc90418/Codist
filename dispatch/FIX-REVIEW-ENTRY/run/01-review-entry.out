@@ -1,0 +1,9 @@
+test_build_argv_keeps_option_and_add_dir_order (tests.test_review_sandbox.ReviewSandboxTests.test_build_argv_keeps_option_and_add_dir_order) ... ok
+test_dry_run_only_prints_argv (tests.test_review_sandbox.ReviewSandboxTests.test_dry_run_only_prints_argv) ... ok
+test_validate_rejects_file_in_output_parent_chain (tests.test_review_sandbox.ReviewSandboxTests.test_validate_rejects_file_in_output_parent_chain) ... ok
+test_validate_rejects_missing_or_wrong_type_root_and_prompt (tests.test_review_sandbox.ReviewSandboxTests.test_validate_rejects_missing_or_wrong_type_root_and_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.027s
+
+OK

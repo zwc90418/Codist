@@ -1,0 +1,29 @@
+files=100 hits=12 allowlist_rows=12 exact_position_counts=true
+src/codist/arch_impact.py:88 hits=1 registrations=1 calls=datetime.now()
+src/codist/checklist.py:1209 hits=1 registrations=1 calls=date.today()
+src/codist/checklist.py:1228 hits=1 registrations=1 calls=date.today()
+src/codist/drawing_task.py:61 hits=1 registrations=1 calls=date.today()
+src/codist/drawing_task.py:379 hits=1 registrations=1 calls=date.today()
+src/codist/dsh_bridge.py:81 hits=1 registrations=1 calls=time.time()
+src/codist/ledger_store.py:26 hits=1 registrations=1 calls=datetime.now()
+src/codist/ledger_store.py:32 hits=1 registrations=1 calls=time.time()
+src/codist/portability.py:119 hits=1 registrations=1 calls=date.today()
+src/codist/prd.py:210 hits=1 registrations=1 calls=date.today()
+src/codist/prd.py:641 hits=1 registrations=1 calls=datetime.now()
+src/codist/prd.py:777 hits=1 registrations=1 calls=date.today()
+unimported-new-call: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/namespace/nested/leaf.py:2 messages=['date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单']
+one-hit-one-registration: exit=0 findings=[] messages=[]
+two-hits-one-registration: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/namespace/nested/leaf.py:2 messages=['date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：同一行第 2 次调用，未登记']
+one-hit-two-registrations: exit=2 findings=E_ARCH_CLOCK_READ@/clock-allowlist/1 messages=['同一 (src/codist/namespace/nested/leaf.py,2) 登记了 2 条但只命中 1 次：多余登记会给未来调用留后门']
+zero-hits-one-registration: exit=2 findings=E_ARCH_CLOCK_READ@/clock-allowlist/0 messages=['同一 (src/codist/namespace/nested/leaf.py,2) 登记了 1 条但只命中 0 次：多余登记会给未来调用留后门']
+expired-exception: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/namespace/nested/leaf.py:2 messages=['date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：例外已到期（rev1）']
+non-clock-shapes: exit=0 findings=[] messages=[]
+clock-shapes: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/namespace/nested/leaf.py:1,E_ARCH_CLOCK_READ@src/codist/namespace/nested/leaf.py:2,E_ARCH_CLOCK_READ@src/codist/namespace/nested/leaf.py:3,E_ARCH_CLOCK_READ@src/codist/namespace/nested/leaf.py:4 messages=['date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单', 'clock.now() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单', 'time.time() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单', 'time() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单']
+missing-source-root: exit=2 findings=E_ARCH_MODULE_UNREADABLE@/modules,E_ARCH_CLOCK_READ@/ messages=['无法遍历 src/codist（FileNotFoundError）']
+zero-python-files: exit=2 findings=E_ARCH_MODULE_UNREADABLE@/modules,E_ARCH_CLOCK_READ@/ messages=['src/codist 下没有 .py 文件']
+directory-symlink: SKIP (WinError 1314: 客户端没有所需的特权。)
+directory-junction: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/probe_dir messages=['目录是链接，静态扫描不跟随；请移出链接或登记人工核对']
+plain-directory: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/probe_dir/leaf.py:2 messages=['date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单']
+declared-unicode-escape: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/probe_dir/leaf.py:3 messages=['date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单']
+plain-utf8: exit=2 findings=E_ARCH_CLOCK_READ@src/codist/probe_dir/leaf.py:2 messages=['date.today() 形似系统时钟读取（按调用形态判，误报请登记限期例外）：未列入允许清单']
+allowlist_sha256=149428cdec4f4dc34d238a869776c163a7a904f45b310ea19034cc261ae9b4b9

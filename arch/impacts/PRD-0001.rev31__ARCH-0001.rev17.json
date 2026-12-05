@@ -1,0 +1,90 @@
+{
+  "affected": {
+    "components": [
+      "adapters",
+      "closure",
+      "dispatch",
+      "gates",
+      "ledger",
+      "ownership",
+      "review",
+      "spec-arch",
+      "spec-drawing",
+      "spec-prd"
+    ],
+    "drawings": [
+      "DRW-0016"
+    ],
+    "milestones": [
+      "M5C",
+      "M6"
+    ],
+    "modules": [
+      "arch_impact",
+      "closure",
+      "closure_model",
+      "declarations",
+      "dispatch",
+      "drawing",
+      "drawing_checks",
+      "drawing_schema",
+      "drawing_selfproof",
+      "ledger_core",
+      "milestones",
+      "prd",
+      "prd_registration",
+      "prd_schema",
+      "review",
+      "review_channel",
+      "review_checks",
+      "review_model",
+      "review_placeholder",
+      "review_rubric",
+      "review_schema",
+      "review_store"
+    ]
+  },
+  "at": "2026-11-12T22:25:00+08:00",
+  "capability_ref": "operator@2026-11-12T21:55+08:00:PRD rev31（AC-132/c5 判据与命令对齐、RV-11/RV-12 措辞）由督导代签（操作员本会话明确授权：第一件，你代我签）",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "68dbb6234694166da8610796688039aba2cad3d1a8fc05123a70a0e91f1f4fcd",
+        "revision": 16
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c",
+        "revision": 17
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "575a3b8bc6e9c73a5fc5e20bce4c538ff24140ae23ee64dab0e2eabd30794ad4",
+    "summary": "PRD rev31 x ARCH rev17：ARCH 只把上游 pin 从 rev30 换到 rev31，组件/层/模块集合零变化",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 17,
+    "prd_id": "PRD-0001",
+    "prd_rev": 31
+  },
+  "rationale": "机械重钉：ARCH rev16->rev17 的确定性 diff 为空（无模块增删/换层、无组件增删、无改动图引用）；affected 沿用 rev31 x rev16 的保守集合（只加宽不减，且不低于 PRD 候选集），等级 minor。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

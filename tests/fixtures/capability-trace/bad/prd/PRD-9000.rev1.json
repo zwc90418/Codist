@@ -1,0 +1,39 @@
+{
+  "machine": {
+    "acceptance": [
+      {
+        "ac_id": "AC-901",
+        "criterion": "夹具验收。",
+        "verify": {
+          "cmd": "{python} -m unittest tests.test_code_capability_trace",
+          "expect_exit": 0,
+          "kind": "command"
+        }
+      }
+    ],
+    "goal": "夹具",
+    "out_of_scope": [],
+    "prd_id": "PRD-9000",
+    "requirements": [
+      {
+        "acceptance": [
+          "AC-901"
+        ],
+        "origin": "user",
+        "req_id": "REQ-901",
+        "source_refs": [
+          "demo/cap#01"
+        ],
+        "statement": "夹具需求。"
+      }
+    ],
+    "revision": 1,
+    "schema": "codist/prd@2",
+    "title": "能力棘轮夹具",
+    "undecided": []
+  },
+  "prd_hash": "1e4a4be06d905ff9365a3163b5dd27bd3b746a46950d2b98817c394d46ae43be",
+  "prd_id": "PRD-9000",
+  "revision": 1,
+  "schema": "codist/prd-artifact@1"
+}

@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-12-02T09:35:00+08:00",
+  "capability_ref": "operator@2026-12-02T09:35+08:00:m10b-succession#ratchet-rev67",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "719079b834fe03566f4121e73aef1ca4b760ce1804502d895a69daa460cdfaac",
+        "revision": 66
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "9006e740ed1d41a857faa2bce5ce052db52104061e7a653adf8da5de0d106133",
+        "revision": 67
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "ba142b10c2e94574fc695c9bc2ddeeae9f94c52574a84c61044a425f472099a5",
+    "summary": "M10A 收口后按承继授权把 R1 棘轮重钉到实测（8 条变更，全部是 M10A 已受理交付的实际增长；closure_debt 与 supervisor_brief 首批入基线），不改层、层间边、ADR、技术选型、模块归属与 PRD pin",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 67,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "只改规模基线，无组件增删、无层变化；M10A 的 ratchet.allocated 随收口失效，rev66 之后的 T13-T19 落地必须由新基线接住；单文件增量均远低于操作员授权的 +50% 上限",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "milestones",
+    "id": "MILESTONES",
+    "rev": 13,
+    "hash": "9866a5c0c00b5756f08aef1f4c5511e1df9c9baabef1858090fef6e9909e75ac"
+  },
+  "reason": "rev13 只把 PRD/ARCH pin 从 (rev21, rev7) 跟到 (rev22, rev8)：rev22 是零内容改动的重落版，ARCH rev8 只跟 pin；REQ 归属与里程碑切分未动。评审机器化按 D4 归 M6。",
+  "target_milestone": "M6",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev13 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev13.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-07T19:20:00+08:00"
+}

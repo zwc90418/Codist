@@ -1,0 +1,12 @@
+{
+  "conclusion": "pass-with-notes",
+  "findings": [
+    {
+      "severity": "P3",
+      "path": "tests/test_m6_review.py",
+      "line": 1931,
+      "message": "现有调用方均未传入 lenses，因此没有旧负例被掩盖。但 _arch_report 会用合法默认值覆盖调用方显式传入的 lenses，使今后通过该参数构造的空栏或缺栏负例失真。最小修复：先复制 rubric，再用 setdefault 仅在 lenses 键不存在时补默认值。"
+    }
+  ],
+  "summary": "T03 迁移未发现可行动的 P0/P1/P2。三处 ARCH 夹具均补齐 biz、break 和 arch；五项架构回答各有模块或设计点及具体观察。既有覆盖、裁决和断言均保留，没有删除或跳过负例。前后回执列出相同的 48 项测试：迁移前 13 项失败（exit 1），迁移后 48 项全部通过（exit 0）。arch check 的运行记录为 exit 0，输出只有警告，没有 E_ARCH_RATCHET*。本轮仅静态核对，未重跑测试或写文件。"
+}

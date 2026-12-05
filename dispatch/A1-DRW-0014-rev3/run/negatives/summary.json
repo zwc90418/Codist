@@ -1,0 +1,397 @@
+{
+  "W-01": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_snapshot.SnapshotTest.test_missing_snapshot_refuses_to_rebuild",
+    "declared_code": "E_ARCH_SNAPSHOT_MISSING",
+    "observed_code": "E_ARCH_SNAPSHOT_MISSING",
+    "observed_codes": [
+      "E_ARCH_SNAPSHOT_MISSING"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-02": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_confirmation.ConfirmationTest.test_missing_signature_is_rejected",
+    "declared_code": "E_ARCH_CONFIRMATION_MISSING",
+    "observed_code": "E_ARCH_CONFIRMATION_MISSING",
+    "observed_codes": [
+      "E_ARCH_CONFIRMATION_MISSING"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-03": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_impact.RecordShapeTest.test_level_is_a_closed_set",
+    "declared_code": "E_IMPACT_LEVEL",
+    "observed_code": "E_IMPACT_LEVEL",
+    "observed_codes": [
+      "E_IMPACT_LEVEL"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-04": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_review_placeholder.PlaceholderShapeTest.test_missing_field_is_rejected",
+    "declared_code": "E_PLACEHOLDER_SHAPE",
+    "observed_code": "E_PLACEHOLDER_SHAPE",
+    "observed_codes": [
+      "E_PLACEHOLDER_SHAPE"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-05": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_review_debt.DebtShapeTest.test_drawing_must_be_covered",
+    "declared_code": "E_REVIEW_DEBT_COVERAGE",
+    "observed_code": "E_REVIEW_DEBT_COVERAGE",
+    "observed_codes": [
+      "E_REVIEW_DEBT_COVERAGE"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-06": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_milestone_arch_gate.GateTest.test_unresolved_hold_blocks_confirmation",
+    "declared_code": "E_MS_ARCH_HOLD",
+    "observed_code": "E_MS_ARCH_HOLD",
+    "observed_codes": [
+      "E_MS_ARCH_HOLD"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-07": {
+    "cmd": "{python} -m codist.plan --check --root tests/fixtures/plan/bom",
+    "declared_code": "E_DOC_BOM",
+    "observed_code": "E_DOC_BOM",
+    "observed_codes": [
+      "E_DOC_BOM"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-08": {
+    "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad",
+    "declared_code": "E_PRD_HASH_MISMATCH",
+    "observed_code": "E_PRD_HASH_MISMATCH",
+    "observed_codes": [
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-09": {
+    "cmd": "{python} -m codist.claims check --strict --claims dispatch/A1-DRW-0014-rev3/run/missing-claims.json",
+    "declared_code": "E_CLAIM_SHAPE",
+    "observed_code": "E_CLAIM_SHAPE",
+    "observed_codes": [
+      "E_CLAIM_SHAPE"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-10": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_sources.CheckTest.test_silence_is_an_error",
+    "declared_code": "E_SRC_NO_DISPOSITION",
+    "observed_code": "E_SRC_NO_DISPOSITION",
+    "observed_codes": [
+      "E_SRC_NO_DISPOSITION"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-12": {
+    "cmd": "{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad",
+    "declared_code": "E_DELIVERABLE_NO_REQ",
+    "observed_code": "E_DELIVERABLE_NO_REQ",
+    "observed_codes": [
+      "E_AC_UNREACHABLE",
+      "E_DECISION_MISSING",
+      "E_DELIVERABLE_NO_REQ",
+      "E_DRY_RUN_MISSING",
+      "E_NOT_IN_BASELINE",
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-13": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_prd_checks.SemanticTest.test_req_without_ac",
+    "declared_code": "E_REQ_NO_AC",
+    "observed_code": "E_REQ_NO_AC",
+    "observed_codes": [
+      "E_REQ_NO_AC"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-14": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_confirmation.ConfirmationTest.test_bad_signer_is_rejected",
+    "declared_code": "E_ARCH_CONFIRMATION_BY_INVALID",
+    "observed_code": "E_ARCH_CONFIRMATION_BY_INVALID",
+    "observed_codes": [
+      "E_ARCH_CONFIRMATION_BY_INVALID"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-15": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_snapshot.SnapshotTest.test_tampered_snapshot_refuses_to_rebuild",
+    "declared_code": "E_ARCH_SNAPSHOT_HASH",
+    "observed_code": "E_ARCH_SNAPSHOT_HASH",
+    "observed_codes": [
+      "E_ARCH_SNAPSHOT_HASH"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-16": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_layers_declared.DeclaredLayersTest.test_module_in_undeclared_layer_is_rejected",
+    "declared_code": "E_ARCH_LAYER_UNKNOWN",
+    "observed_code": "E_ARCH_LAYER_UNKNOWN",
+    "observed_codes": [
+      "E_ARCH_LAYER_UNKNOWN"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-17": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_layers_declared.DeclaredLayersTest.test_extension_layer_needs_definition_rejects_and_role",
+    "declared_code": "E_ARCH_LAYER_DEFINITION",
+    "observed_code": "E_ARCH_LAYER_DEFINITION",
+    "observed_codes": [
+      "E_ARCH_LAYER_DEFINITION"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-18": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_snapshot.SnapshotTest.test_snapshot_must_be_the_registered_content",
+    "declared_code": "E_ARCH_SNAPSHOT_HASH",
+    "observed_code": "E_ARCH_SNAPSHOT_HASH",
+    "observed_codes": [
+      "E_ARCH_SNAPSHOT_HASH"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-19": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_layers_declared.DeclaredLayersTest.test_module_in_undeclared_layer_is_rejected",
+    "declared_code": "E_ARCH_LAYER_UNKNOWN",
+    "observed_code": "E_ARCH_LAYER_UNKNOWN",
+    "observed_codes": [
+      "E_ARCH_LAYER_UNKNOWN"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-20": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_layers_declared.DeclaredLayersTest.test_bad_role_is_rejected",
+    "declared_code": "E_ARCH_LAYER_ROLE",
+    "observed_code": "E_ARCH_LAYER_ROLE",
+    "observed_codes": [
+      "E_ARCH_LAYER_ROLE"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-21": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_milestone_arch_gate.GateTest.test_unresolved_hold_blocks_confirmation",
+    "declared_code": "E_MS_ARCH_HOLD",
+    "observed_code": "E_MS_ARCH_HOLD",
+    "observed_codes": [
+      "E_MS_ARCH_HOLD"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-22": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_milestone_scale.ScaleMutationTest.test_removing_the_checker_removes_the_code",
+    "declared_code": "E_MS_SCALE_MISMATCH",
+    "observed_code": "E_MS_SCALE_MISMATCH",
+    "observed_codes": [
+      "E_MS_SCALE_MISMATCH"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-23": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py impact-status",
+    "declared_code": "E_IMPACT_SHAPE",
+    "observed_code": "E_IMPACT_SHAPE",
+    "observed_codes": [
+      "E_IMPACT_SHAPE"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-25": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py dispatch hold",
+    "declared_code": "E_IMPACT_HOLD",
+    "observed_code": "E_IMPACT_HOLD",
+    "observed_codes": [
+      "E_IMPACT_HOLD"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-26": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py closure hold",
+    "declared_code": "E_IMPACT_HOLD",
+    "observed_code": "E_IMPACT_HOLD",
+    "observed_codes": [
+      "E_IMPACT_HOLD"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-27": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_review_placeholder.PrdRegisterGateTest.test_prd_register_refuses_missing_review",
+    "declared_code": "E_PLACEHOLDER_MISSING",
+    "observed_code": "E_PLACEHOLDER_MISSING",
+    "observed_codes": [
+      "E_PLACEHOLDER_MISSING"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-28": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_review_placeholder.PrdRegisterGateTest.test_prd_register_refuses_stale_review",
+    "declared_code": "E_REVIEW_RECORD_STALE",
+    "observed_code": "E_REVIEW_RECORD_STALE",
+    "observed_codes": [
+      "E_REVIEW_RECORD_STALE"
+    ],
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true
+  },
+  "W-31": {
+    "cmd": "{python} -m codist.ledger verify --full --root tests/fixtures/tampered",
+    "declared_code": "E_SEGMENT_TAMPERED",
+    "observed_code": "E_SEGMENT_TAMPERED",
+    "observed_codes": [
+      "E_SEGMENT_TAMPERED"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-33": {
+    "cmd": "{python} -m codist.drawing check --stage list tests/fixtures/capability-trace/bad/drawings/DRW-9001.md --root tests/fixtures/capability-trace/bad",
+    "declared_code": "E_DELIVERABLE_NO_REQ",
+    "observed_code": "E_DELIVERABLE_NO_REQ",
+    "observed_codes": [
+      "E_AC_UNREACHABLE",
+      "E_DECISION_MISSING",
+      "E_DELIVERABLE_NO_REQ",
+      "E_DRY_RUN_MISSING",
+      "E_NOT_IN_BASELINE",
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-34": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py closure hold",
+    "declared_code": "E_IMPACT_HOLD",
+    "observed_code": "E_IMPACT_HOLD",
+    "observed_codes": [
+      "E_IMPACT_HOLD"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-35": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py stale-plan",
+    "declared_code": "E_PROGRESS_STALE",
+    "observed_code": "E_PROGRESS_STALE",
+    "observed_codes": [
+      "E_PROGRESS_STALE"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-36": {
+    "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad --json",
+    "declared_code": "E_PRD_HASH_MISMATCH",
+    "observed_code": "E_PRD_HASH_MISMATCH",
+    "observed_codes": [
+      "E_PRD_HASH_MISMATCH"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-38": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py dispatch hold",
+    "declared_code": "E_IMPACT_HOLD",
+    "observed_code": "E_IMPACT_HOLD",
+    "observed_codes": [
+      "E_IMPACT_HOLD"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-39": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py dispatch hold",
+    "declared_code": "E_IMPACT_HOLD",
+    "observed_code": "E_IMPACT_HOLD",
+    "observed_codes": [
+      "E_IMPACT_HOLD"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-40": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py closure hold",
+    "declared_code": "E_IMPACT_HOLD",
+    "observed_code": "E_IMPACT_HOLD",
+    "observed_codes": [
+      "E_IMPACT_HOLD"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  },
+  "W-41": {
+    "cmd": "{python} dispatch/A1-DRW-0014-rev3/run/probe.py closure hold",
+    "declared_code": "E_IMPACT_HOLD",
+    "observed_code": "E_IMPACT_HOLD",
+    "observed_codes": [
+      "E_IMPACT_HOLD"
+    ],
+    "exit": 2,
+    "expect_exit": 2,
+    "ok": true
+  }
+}

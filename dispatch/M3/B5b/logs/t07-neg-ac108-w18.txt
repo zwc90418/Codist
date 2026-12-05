@@ -1,0 +1,5 @@
+$ py -m codist.evaluate --root tests/fixtures/arch-novice/bad --record tests/fixtures/arch-novice/bad/novice/record.json --json
+EXIT=2
+
+[stderr]
+codist.evaluate: 输入不可用：评审记录不合法（E_FIELD_OUT_OF_RANGE /architecture_novice/questions/5: REQ-89：领域问题最多 5 个，实际 6 个）

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0024",
+    "rev": 2,
+    "hash": "1640c8b1bd3d86f691ca8e1165b349c223bfb054fb81df2137651dc1032a3247"
+  },
+  "reason": "M8b 图纸 rev2：不是新增范围，而是把「图上写的」对齐「实际发生的」——重钉 ARCH rev31、回登 T01–T05 的真实写集、删掉 domain→service 的假消费边（改挂 EP-02.consumes）、把纪律契约 codist/discipline@1 写进 T02 的 shape。范围与验收条款（AC-18/19/20/21/23/24/25/184/185/192）一字未改，因此按 REQ-64 走占位 + 到期评审；正式图纸评审与 DRW-0023 一起在 M8 收口批补（due 2026-12-31）。",
+  "target_milestone": "M8",
+  "prompt": "此处待开发：图纸 DRW-0024 rev2 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0024.rev2.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-24T10:45:00+08:00"
+}

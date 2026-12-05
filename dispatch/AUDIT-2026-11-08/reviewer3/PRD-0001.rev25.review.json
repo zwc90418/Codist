@@ -1,0 +1,223 @@
+{
+  "artifact": {
+    "kind": "prd",
+    "id": "PRD-0001",
+    "rev": 25,
+    "hash": "fa9722df070d8ed2c377a9cea826d8e8daff63bffa27dff681bb289819555218",
+    "hash_verified": true,
+    "hash_basis": "codist.canonical.prd_hash：机器块去 confirmation 后规范 JSON 的 SHA-256"
+  },
+  "reviewer": {
+    "id": "codex-gpt-6-astra-r3",
+    "read_prd": false,
+    "read_first_extraction": false,
+    "independence_declared": true,
+    "declaration_scope": "两个 read_* 字段指盲提取快照形成之前；快照保存之后已读取 rev25、rev24 注册快照与源码作对照。未读作者首次提取结果。",
+    "prior_exposure": "盲提取前已看到用户的变更摘要及 RV-11…18 列表；不声称对这些提示不知情。"
+  },
+  "review": {
+    "role": "independent-reviewer",
+    "at": "2026-11-08T18:01:24+08:00",
+    "conclusion": "fail",
+    "unresolved_count": 8,
+    "severity_counts": {"p0": 3, "p1": 4, "p2": 1},
+    "scope": {
+      "requirements": ["REQ-108", "REQ-109", "REQ-110", "REQ-111", "REQ-112", "REQ-113", "REQ-114", "REQ-115", "REQ-116"],
+      "acceptance": ["AC-132", "AC-133", "AC-134", "AC-135", "AC-136", "AC-137", "AC-138", "AC-139", "AC-140"],
+      "cross_contracts": ["REQ-37", "REQ-56/AC-72", "REQ-62", "REQ-64", "REQ-81", "closure_model.py", "closure.py", "docs/DRAWING-CODES.md", "ARCH-0001.rev10"]
+    },
+    "summary": "旧项 5 项在 PRD 验收契约层关闭，3 项未关。新增 setup 层级/失败语义、出图执行时机、延期例外和 manual 适用范围缺口。红夹具诚实地未实现，不把未施工本身判作 P0；其未来断言充分性列 P2 待施工后独立核验。",
+    "closure_meaning": "closed 只表示上一轮指出的 PRD 契约缺口已补足，不表示实现已完成或红测试已通过。8 个 unresolved 是 issues 中独立问题的条数，不重复计算它们在 diff 和旧项表中的引用。",
+    "registration_eligible": false
+  },
+  "blind_extraction": {
+    "at": "2026-11-08T17:53:37+08:00",
+    "independence_declared": true,
+    "snapshot": "extraction.json",
+    "sources": ["reqdiscuss/codist/2026-11-08-ac-contract.md", "reqdiscuss/codist/2026-11-08-audit-gaps.md", "dispatch/AUDIT-2026-11-08/MERGED.md"],
+    "sequence": "先完整读取三份来源并写入 extraction.json，之后首次读取 PRD；快照未随对照结果改写。",
+    "diff": [
+      {
+        "kind": "missed", "anchor": "codist/2026-11-08-ac-contract#02", "target": "REQ-115 / manual",
+        "note": "X08 提取了 manual 仅用于机器当下无法判且写明谁在何时判的限制；REQ-115 未承载，既有 AC-72 只约束人工记录，不限制可执行项冒用 manual。",
+        "disposition": "pending", "action": "补进已注册需求及验收，或先在来源作显式延期裁决；见 RV-23。"
+      },
+      {
+        "kind": "misread", "anchor": "codist/2026-11-08-ac-contract#02", "target": "REQ-115 / AC-139 / setup",
+        "note": "X08 按来源提取为验收级 setup 加 case 列表；现有校验器拒绝 verify.setup，却接受 verify.cases[i].setup。PRD 无完整形状示例，AC-139 不验 setup 层级，AC-140 不验 setup 执行和失败。",
+        "disposition": "pending", "action": "统一 setup 层级、次数、失败出口、共享状态与收据字段；见 RV-20。"
+      },
+      {
+        "kind": "misread", "anchor": "codist/2026-11-08-ac-contract#03", "target": "REQ-116 / 出图与收口",
+        "note": "来源小节标题含出图，但正文执行主体明确是收口；X09 提取为收口运行。REQ-116 将出图校验也规定为实际运行，形成施工前必须跑绿施工后测试的循环。与既有静态出图、L1 复跑边界冲突；延期分支也未交代。",
+        "disposition": "pending", "action": "明确出图逐 case 静态解析/步骤覆盖、收口逐 case 复跑；保留 ac_deferred 的未验证状态；见 RV-21、RV-22。"
+      },
+      {
+        "kind": "misread", "anchor": "codist/2026-11-08-audit-gaps#03", "target": "AC-133/c1",
+        "note": "X02 将签署身份与 validator 写账身份分开；REQ-109 也这样写，但 AC-133/c1 要求实际写账者是 agent，夹具提示却只要求 confirmation.by 和 confirmed_by 是 agent。三者不一致。",
+        "disposition": "pending", "action": "明确 actor.role=validator、actor 身份为工具，签署 payload 为实际签署者；见 RV-11。"
+      },
+      {
+        "kind": "missed", "anchor": "codist/2026-11-08-audit-gaps#07", "target": "AC-137",
+        "note": "X06 要求两个独立反向：声明有覆盖无、覆盖有声明无。AC-137 只有覆盖缺失的反例；c2 方法名 undeclared 与实际判据也不同。",
+        "disposition": "pending", "action": "新增覆盖存在但 modules 声明不存在的独立 case；见 RV-16。"
+      },
+      {
+        "kind": "missed", "anchor": "codist/2026-11-08-audit-gaps#08", "target": "AC-138",
+        "note": "X07 包含里程碑确认真实消费链和 PRD/ARCH/计划三方 pin 核对。AC-138 的泛称下游正反例未钉该消费路径，也无 ARCH pin 单独错误的反例。换测试方法名未证明原 RV-17 被命中。",
+        "disposition": "pending", "action": "指定 milestones confirm 的隔离夹具、真实退出码与确认事件副作用，并拆分三方 pin 反例；见 RV-17。"
+      },
+      {
+        "kind": "missed", "anchor": "dispatch/AUDIT-2026-11-08/MERGED.md#每批的收据", "target": "AC-132…AC-140 / 施工后证据",
+        "note": "X10 提取了逐项变异检查及批 1 后 run3 的独立复核。它们不是新增产品能力；rev25 没有把它们编码成验收 case。夹具注释已要求真实断言和独立比对，但方法尚未实现，无法判断是否满足。",
+        "disposition": "pending", "action": "作为施工终验义务记录，不虚报已完成，也不把整个批 2/3 纳入本轮；见 RV-24。"
+      }
+    ],
+    "disposition_note": "pending 是本次 fail 评审的真实未处置状态，故意不伪造 fixed/added/kept 来骗过 REQ-81 注册门；本报告不是放行记录。"
+  },
+  "previous_issues": [
+    {
+      "id": "RV-11", "severity": "p1", "status": "open", "target": "REQ-109 / AC-133",
+      "case_mapping": {"c1": "默认签署身份，但错误地将实际写账者也称为 agent", "c2": "无授权冒称 operator 拒绝留痕", "c3": "无授权代签拒绝", "c4": "实际签署者和授权来源入账", "c5": "只读复核"},
+      "reason": "四角色名称齐全，但 c1 与 REQ-109 冲突；没有独立断言 validator 的 actor 与签署 payload 是不同事实。"
+    },
+    {
+      "id": "RV-12", "severity": "p0", "status": "closed", "target": "AC-132",
+      "case_mapping": {"c1": "完整 pass 可放行", "c2": "stub 被注册门拒绝", "c3": "fail 不放行", "c4": "无时区被拒"},
+      "reason": "移除了不调用评审门的 prd check；c2 直接约束注册门，并明确拒绝必须断到真实非零退出码及账本副作用。结合夹具文件头的跑命令/独立比对义务，已不是验收一个无关 check 的合同。施工后仍须验证实际注册链；仅调用 schema helper 或 mock 注册门不能满足本判据。"
+    },
+    {
+      "id": "RV-13", "severity": "p0", "status": "closed", "target": "AC-134",
+      "case_mapping": {"c1": "占位放行实际写一条 waiver 事件并核字段", "c2": "授权实际写一条 grant 事件并核字段", "c3": "评审与豁免的 fold 结果不同"},
+      "reason": "明确要求事件被产生，且有读侧区分，已超出既有账本形状检查。预填账本再 verify 不能满足写出一条的判据。"
+    },
+    {
+      "id": "RV-14", "severity": "p1", "status": "closed", "target": "AC-135",
+      "case_mapping": {"c1": "重签摘要与内容一致", "c2": "旧签名历史可读", "c3": "同内容文件字节不变且无新增事件", "c4": "无需手改机器块"},
+      "reason": "四个缺失的观察面已成为独立 case；实际命令仍由 REQ-111 的 prd confirm --resign 约束。"
+    },
+    {
+      "id": "RV-15", "severity": "p0", "status": "closed", "target": "AC-136",
+      "case_mapping": {"c1": "无源码树而声明充分时通过", "c2": "无源码树而声明不足时拒绝"},
+      "reason": "正例与反例都进入 PRD 验收面；必须保持两例均无 src，避免正例借助已有源码通过。"
+    },
+    {
+      "id": "RV-16", "severity": "p0", "status": "open", "target": "AC-137",
+      "case_mapping": {"c1": "声明和覆盖均存在时通过", "c2": "没有任务覆盖时拒绝", "c3": "is_new 仍核属主", "missing": "已有 created/authority 覆盖但缺 modules 声明时拒绝"},
+      "reason": "只补上了 is_new 与正例，未覆盖第二个独立必要条件的反向。c2 名叫 undeclared，但 criterion 和 _pending 内容都是没有任务覆盖，不能用名字补判据。"
+    },
+    {
+      "id": "RV-17", "severity": "p0", "status": "open", "target": "AC-138/c1,c2",
+      "case_mapping": {"c1": "泛称下游版本一致通过", "c2": "工作稿与登记不一致拒绝", "c3": "历史 pin 可读", "c4": "PRD 注册锚点单调"},
+      "reason": "移除了 milestones check，但没有将原问题对应的 milestones confirm、读取真实登记与 ARCH/计划/PRD 三方 pin 纳入可观察验收。可以实现为孤立的两值比较测试而四条全绿，原确认入口仍吃工作稿；这不是因方法尚红而推定实现错误，而是验收对象仍未钉牢。"
+    },
+    {
+      "id": "RV-18", "severity": "p0", "status": "closed", "target": "REQ-114 / AC-138/c3",
+      "case_mapping": {"c3": "历史图纸按原 pin 取登记 hash，当前 PRD 升版不强制同版"},
+      "reason": "明确改为自己引用的已注册版本，且保留 REQ-37，原有强制跟当前工作稿一致的冲突已解。这里的不因升版失效只可理解为不因版本号变化本身失效；REQ-37 后半的 scope 与变更 REQ/AC 求交、命中则修订仍然有效，不能据 c3 取消该影响面规则。"
+    }
+  ],
+  "issues": [
+    {
+      "id": "RV-11", "severity": "p1", "status": "open", "target": "REQ-109 / AC-133/c1",
+      "note": "AC-133 写无授权时签署者与实际写账者都是 agent；REQ-109 明定写账 validator 是 codist.<module>，而 SignIdentity.test_c1_default_by_agent 只要求 confirmation.by 与 confirmed_by 是 agent。照 AC 写会混淆 actor 与签署者；照夹具写又没有验证第四角色边界。",
+      "evidence": ["prd/PRD-0001.md:1396", "prd/PRD-0001.md:2799", "tests/test_audit_fixes.py:39"],
+      "fix": "c1 明确签署者/confirmed_by=agent、事件 actor.role=validator 且工具身份可核；c4 同时核实际代签者、operator 授权来源和 validator actor，确认被代签主体不得冒充实际签署者。"
+    },
+    {
+      "id": "RV-16", "severity": "p0", "status": "open", "target": "REQ-113 / AC-137",
+      "note": "缺少覆盖存在但 modules 声明缺失的反例。只实现任务覆盖检查、不实现模块声明检查，也能符合 c1/c2/c3。c2 的方法名 undeclared 与文字判据没有任务覆盖不一致。",
+      "evidence": ["prd/PRD-0001.md:1440", "prd/PRD-0001.md:2905", "tests/test_audit_fixes.py:101"],
+      "fix": "保留双全正例；将声明有/覆盖无与声明无/覆盖有拆成独立 case，再保留 is_new 负例；每例只破坏一个条件并断实际拒绝。"
+    },
+    {
+      "id": "RV-17", "severity": "p0", "status": "open", "target": "REQ-114 / AC-138/c1,c2",
+      "note": "从错误 CLI 换成空测试名尚未在 criterion 中规定正确消费入口。AC-138 不点名里程碑确认，也不覆盖计划 pin 与 ARCH 所钉 PRD hash 不同而两者各自有登记的情形。仅测一个登记查询 helper 就可符合现有泛称，原 milestones.confirm 漏核可继续存在。",
+      "evidence": ["prd/PRD-0001.md:2929", "src/codist/milestones.py:408", "src/codist/milestones.py:498", "reqdiscuss/codist/2026-11-08-audit-gaps.md#上游事实只认已注册版本"],
+      "fix": "写明隔离账本上的真实 milestones confirm：一致时退出 0 并有确认事件；工作稿冒用、缺登记、计划/ARCH/登记三方不一致分别拒绝且不新增确认事件。PRD 锚点注册另测，不与确认门混为一条。"
+    },
+    {
+      "id": "RV-20", "severity": "p1", "status": "open", "target": "REQ-115 / REQ-116 / AC-139 / AC-140",
+      "note": "setup 契约未收敛。讨论及需求描述为可选 setup 加若干 case、先 setup 后逐 case；prd_checks 却把 setup 放在 case 内，verify.setup 报 E_FIELD_UNKNOWN。也没有规定 setup 的成功退出码、失败/超时后是否阻断 case、setup 是否计入收据、共享状态与重跑如何复位。setup 失败而后续 case 碰巧退 0，现有 AC-140 无法断住。",
+      "evidence": ["src/codist/prd_checks.py:374", "src/codist/prd_checks.py:406", "src/codist/prd_checks.py:491", "src/codist/prd_consistency.py:74", "probe-results.json#shape_probes"],
+      "fix": "给出权威 JSON 形状并选择验收级或 case 级 setup；规定执行次数、依赖环境、成功标准及失败后的未执行记录。AC-139 增加 setup 层级/类型/解析测试，AC-140 增加先后次序、失败不放行和重复初始化测试。"
+    },
+    {
+      "id": "RV-21", "severity": "p0", "status": "open", "target": "REQ-116 / AC-140",
+      "note": "REQ-116 要求出图校验也逐 case 实际执行，改变了施工前静态出图与施工后 L1 复跑的边界。当前 33 个 case 都是施工后才应变绿的红夹具：若出图必须按期望退出码通过，施工图便无法先注册，形成先实现才能获准施工的循环。若实现者仅做静态检查，又违反新条文；AC-140 四条只测收口，不能消除这个分歧。",
+      "evidence": ["prd/PRD-0001.md:1474", "prd/PRD-0001.md:2987", "tests/test_audit_fixes.py:1", "src/codist/drawing.py:909", "src/codist/drawing_selfproof.py:448", "docs/DRAWING-CODES.md:164", "probe-results.json#red_fixture"],
+      "fix": "明确出图阶段逐 case 做形状、解析及认领任务步骤覆盖；运行与逐条收据归施工/收口 L1，出图不要求尚未实现的产品行为跑绿。扩展 REQ-62/E_AC_NOT_EXECUTED 的 case 覆盖语义，并补出图静态可过但红实现不得收口的验收。若确实要改为出图执行，必须先明确 baseline 红例豁免与执行阶段，不能留给实现猜。"
+    },
+    {
+      "id": "RV-22", "severity": "p1", "status": "open", "target": "REQ-116 / AC-140 / AC-72",
+      "note": "REQ-116 无条件规定任何 case 未执行即不通过，未说明合法 ac_deferred 的优先级。既有 AC-72 与 closure_model 允许合法延期 AC 计覆盖但不计已验证，且不作为本轮缺口。若对 deferred cases 仍逐 case 拒绝，会让原本可收口的里程碑永久阻塞；若直接跳过又与新条文无条件表述冲突。",
+      "evidence": ["prd/PRD-0001.md:2230", "src/codist/closure_model.py:159", "src/codist/closure_model.py:275", "src/codist/closure.py:212", "probe-results.json#deferred_cases_l1"],
+      "fix": "将逐条执行限定为本轮应验证且未合法延期的 cases AC；合法延期保持 deferred/未验证而非 passed，不伪造 case 结果；增加合法延期、删延期记录、到期后未跑三组相反验收。L0 仍判覆盖，L1 判本轮执行事实。"
+    },
+    {
+      "id": "RV-23", "severity": "p1", "status": "open", "target": "REQ-115 / manual 验收适用范围",
+      "note": "ac-contract#02 明确 manual 只用于机器当下无法判且写明谁在什么时候判，不得给可执行项兜底；rev25 新增需求和验收没有承载这一条。现有 manual.steps 非空检查及 AC-72 的人工记录有效性不能阻止把本来可运行的 cases 改成 manual 来规避逐条执行。",
+      "evidence": ["reqdiscuss/codist/2026-11-08-ac-contract.md#AC 契约增加 cases", "prd/PRD-0001.md:1463", "src/codist/prd_checks.py:390", "src/codist/closure_model.py:302"],
+      "fix": "把 manual 的适用理由、判定责任人和判定时点写入权威契约；机器检查字段，是否确实不可机器判由独立评审确认。保留合法人工记录与延期路径，并明确存量 manual 的迁移范围，不能静默把历史条目一律判错。"
+    },
+    {
+      "id": "RV-24", "severity": "p2", "status": "open", "target": "AC-132…AC-140 / 施工后断言证据",
+      "note": "安排本身不是作者自判通过的漏洞：夹具文件头已要求构造夹具、跑命令、断真实退出码和副作用、施工后独立逐条比对，且禁止 skip/空断言；33 条均诚实报红。但机器绑定只证明编号出现，unittest 空方法或 skip 仍可返回成功，不能由 expect_exit=0 推导业务成立。目前方法体未实现，无法核验这些约束是否真正落实，故列 p2 待施工而非据此推定造假或另立 P0。",
+      "evidence": ["tests/test_audit_fixes.py:1", "src/codist/prd_checks.py:514", "probe-results.json#shape_probes/bare_case_id_no_business_criterion", "probe-results.json#runner_semantics", "dispatch/AUDIT-2026-11-08/MERGED.md#每批的收据"],
+      "fix": "施工终验逐 case 固定 criterion→方法→真实被测入口→退出码/事件增量/摘要历史的证据映射；独立评审核测试体与产品代码，禁止跳过、零测试、只测 mock/预填账本。对拒绝分支同时核无非法成功事件及所需拒绝留痕；关键门用变异检查证明移除生产判据会使测试失败。收口不得仅凭 unittest 退出 0 宣称这些语义已复核。"
+    }
+  ],
+  "cases_contract_assessment": {
+    "decidable_parts": [
+      "每 AC 内编号唯一，正则 c[1-9][0-9]* 排除 c0/c01/x1；跨 AC 可复用 c1，收据必须以 AC id 加 case id 定位。",
+      "整数 expect_exit 排除 bool；非空 cases、必需字段和 case 字段闭集可机器判。",
+      "criterion 的匹配使用 ASCII 标识符边界，c1 不会借 c10 通过；中文紧邻编号仍可识别。",
+      "cmd 和现有 case 级 setup 复用 command 可移植检查与 unreachable_acs；注册侧 warning、出图/收口侧 strict 的 REQ-64 边界不能改成注册即要求实现完成。"
+    ],
+    "limits": [
+      "编号出现只是一向文字绑定：criterion='c1' 即通过局部门，不证明有谓词、正反场景或断言；多写不存在编号也未被反向检查。不能把绑定成功报告为语义验证成功。",
+      "单个 unittest 命令最终退 0 是测试进程成功，业务反例的非零退出码须在方法体内断言；所有 case 的 expect_exit=0 本身合理。",
+      "现有解析器只证明 unittest 目标前缀有模块文件，不证明方法存在、被收集且未 skip；终验须检查实际 case 运行事实。",
+      "既有可移植检查有继承缺口：--root=/tmp/absolute 可通过，因为只检查 token 起始绝对路径。不是 cases 新引入的冲突，不能把复用旧检查宣称为完整可移植性证明；施工应一并测试嵌入选项、引号及解析边界。",
+      "AC-139 尚未单独验空 cases、非整数退出码、合法/失败 setup 与不可解析命令；AC-140 尚未验非零业务期望的通过、setup 次序/失败与真实执行记录和输入 case 集的精确匹配。需随对应问题修订，不能只依赖四个宽泛方法名。"
+    ],
+    "setup": "不充分，见 RV-20。",
+    "no_op": "结构门留下无业务断言仍退出 0 的可能；已有测试注释和独立评审义务在语义上禁止它，施工后是否落实尚不可判，见 RV-24。"
+  },
+  "red_fixture_assessment": {
+    "observed": {"tests_run": 33, "errors": 33, "failures": 0, "skipped": 0, "all_errors": "NotImplementedError"},
+    "legitimate_as_preconstruction_contract": true,
+    "is_implementation_acceptance_evidence": false,
+    "self_exam_verdict": "作者编写测试不是问题；作者同时定义成功含义并自行宣布通过才是。当前 criterion 已由独立评审核查，夹具要求施工后再独立比对，故这种流程有正当性。不能将此次 PRD 评审替代后续实现评审，也不能允许施工者为迁就实现更改已确认 criterion。",
+    "binding_constraints": [
+      "方法调用真实生产消费路径；真实退出码、正确事件增量/无非法事件、内容摘要与历史由断言观察，不能预填预期结果。",
+      "每个 case 的测试目标真实执行，skip、expectedFailure、零收集、空断言不得冒充业务通过；结构检查不能代替这一证据。",
+      "独立施工评审逐条比较 criterion 与测试体，连同产品实现和失败/变异控制证据；所有必要条件的反向独立覆盖。",
+      "PRD 契约改动必须走新版本及复核；施工者不能自行删 case 或降低失败判据。"
+    ]
+  },
+  "cross_contract_assessment": [
+    {"contract": "closure_model.py 的 L0/L1", "verdict": "cases 扩展应进入 L1；L0 保留 REQ/AC 覆盖概念，不能用有 case 清单冒充执行过。当前 L1 未实现 cases 是计划内施工差额，不因这一事实单独判 PRD fail。出图提前执行的规范冲突见 RV-21。"},
+    {"contract": "manual / ac_deferred", "verdict": "已有有效人工记录和合法延期分支必须保留，延期不是通过。新条文没有说明与这两类路径的关系；分别见 RV-22、RV-23。"},
+    {"contract": "docs/DRAWING-CODES.md", "verdict": "E_AC_NOT_EXECUTED 及 discover 覆盖口径仍按 command/verify.cmd 写，drawing_selfproof._ac_command 对 cases 返回 None；需要扩展 case 级静态覆盖及错误路径，不能把静态关系解释为出图已实际执行。E_AC_UNREACHABLE 可复用并定位具体 case/setup。E_AC_CASE_UNBOUND 是 PRD 侧码，已登记在 codes.py 与 docs/PRD.draft.md，不因未出现在 DRAWING-CODES.md 就认定码冲突或要求重复注册。"},
+    {"contract": "ARCH-0001 rev10", "verdict": "机器块钉 PRD rev24，hash=c49bb2aa0e73013c31ba6ca7c07b102bc9951ce38c87c05f4acf92c7c02fbb79；不能宣称已覆盖 rev25 pin。现有 spec-prd/closure/gates 组件可承载 cases，未发现必须新增重复组件或第二份状态真值。rev25 获准后需按既有链升 ARCH 并核影响面，再进入新的下游施工；历史 rev10 本身无需被改写或因新 PRD 自动失效。"},
+    {"contract": "REQ-56 / REQ-62 / REQ-64", "verdict": "REQ-115 是验收格式扩展、REQ-116 是 cases 执行细化，与既有收口和可解析性要求原则上互补，不应另造一套收口状态机。需将 command 的任务步骤覆盖推广到 case，并保留注册 warning、出图/收口 strict 的阶段差异；不能只增加解析分支而漏掉消费者。"},
+    {"contract": "REQ-37", "verdict": "原 pin 冲突已关闭；新增 AC-138/c3 的夹具必须选 scope 不受变更影响的历史图，以免把仍有效的 scope 影响面规则误删。"}
+  ],
+  "verification": {
+    "probe_script": "review_probes.py",
+    "probe_results": "probe-results.json",
+    "command": "{python} -B -X utf8 review_probes.py",
+    "python": "3.12.9",
+    "source_access": "读取源码并调用纯校验函数；仅将 tests/test_audit_fixes.py 载入内存运行其红占位方法。未调用生产注册、确认、出图或收口写路径。禁用 bytecode，产物只写 reviewer3。",
+    "revision_diff": {
+      "changed_existing_requirements": ["REQ-114"],
+      "added_requirements": ["REQ-115", "REQ-116"],
+      "changed_existing_acceptance": ["AC-132", "AC-133", "AC-134", "AC-135", "AC-136", "AC-137", "AC-138"],
+      "added_acceptance": ["AC-139", "AC-140"],
+      "removed": [],
+      "note": "已对比 rev24 注册快照，除声明的 REQ-114 调整外旧需求未改；REQ-109 的四角色文字本来就在 rev24，不能将其当作本轮新补的关闭证据。"
+    },
+    "limitations": ["未实施产品修复；无法评价尚不存在的测试方法体是否完整断言业务。", "未运行会写主仓的真实注册/确认/收口；相关消费路径根据只读源码和契约审查，未将其伪称端到端通过。"]
+  }
+}

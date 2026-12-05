@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "c9b986559bb1eb06fc5c32fe43381ae03c6de7be1f385c941482ae54b1fffaec",
+    "id": "DRW-0048",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-11-29T23:53:55.107+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0048 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0048.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M10A 首图 rev1 候选随机器块更新的评审占位，并非评审结论。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10A"
+}

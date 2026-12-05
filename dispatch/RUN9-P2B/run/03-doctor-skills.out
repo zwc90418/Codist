@@ -1,0 +1,8 @@
+py.exe : <path> can't open file '<path>': [Errno 2] 
+No such file or directory
+所在位置 行:6 字符: 3
++   & py @argv *> $out
++   ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (<path> or directory:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

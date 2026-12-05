@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_layers_declared.DeclaredLayersTest.test_extension_layer_needs_definition_rejects_and_role
+test_extension_layer_needs_definition_rejects_and_role (tests.test_arch_layers_declared.DeclaredLayersTest.test_extension_layer_needs_definition_rejects_and_role) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+[asserted actual] E_ARCH_LAYER_DEFINITION
+[exit 0]

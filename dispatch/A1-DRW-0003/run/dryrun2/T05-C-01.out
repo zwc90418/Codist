@@ -1,0 +1,11 @@
+$ {python} -m unittest tests.test_manual_milestone tests.test_contract_checklist
+exit=0  seconds=3.2
+--- stdout ---
+
+--- stderr ---
+........................................................
+----------------------------------------------------------------------
+Ran 56 tests in 3.013s
+
+OK
+

@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.WakePacket.test_cold_start_does_not_use_local_pid_as_remote_termination
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+test_cold_start_does_not_use_local_pid_as_remote_termination (tests.test_supervisor_wake.WakePacket.test_cold_start_does_not_use_local_pid_as_remote_termination) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.524s
+System.Management.Automation.RemoteException
+OK
+

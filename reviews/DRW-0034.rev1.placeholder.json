@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0034",
+    "rev": 1,
+    "hash": "711abcfbedbb97011870aab940273ac903cba259e2e37f807673389a355bc9a5"
+  },
+  "reason": "rev1 首次注册：独立 repair 图，修选报工具 bug（多轮派发固定绑第一份报告，连续三次触发 E_REVIEW_RECORD_STALE），按 REQ-142 改成按发布序取最近一份。评审在 T01 施工时发起。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0034 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0034.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-27T18:29:00+08:00"
+}

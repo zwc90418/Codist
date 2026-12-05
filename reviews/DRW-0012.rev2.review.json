@@ -1,0 +1,92 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0012",
+      "rev": 2,
+      "label": "DRW-0012 M3 变更与依赖：冻结、scope、跨图依赖、amend 与 skip/resume",
+      "sha256": "4da3d3350d91e4285eb3275215f3e9440d580f5d3effa273342025ddef71dc5c",
+      "bytes_len": 75964,
+      "path": "drawings/DRW-0012.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0012.md": "4da3d3350d91e4285eb3275215f3e9440d580f5d3effa273342025ddef71dc5c",
+      "dispatch/DRW-0012/dry-run.md": "df86508c8cafab557dab2e2eb3500ebc43c9841862ec6829ec5a75a171de99bf",
+      "dispatch/A1-DRW-0012/review-task-r1.md": "8e90b4982b3784d6ea7cc3596ec3b502616af8bcb7802b5b3b70f21d50eb71e2",
+      "dispatch/A1-DRW-0012/codex-r1.md": "5c18c2bc34d512f69b9f5b8f5ca4fa129789a4a4c0cf92e934094020bbcc1f8e",
+      "dispatch/A1-DRW-0012/review-task-r2.md": "30026e021fb30350348c9bdad051bfdffedd66f049d5693effe3442223418d47",
+      "dispatch/A1-DRW-0012/codex-r2.md": "513eacd18b414e6f067297adf7f8468e336146b1c6ca2874966a288c5198f930",
+      "dispatch/A1-DRW-0012/DRW-0012.rev1.md": "dd4d67fa7833c7e5946686babd0877209e7437b8492607827ab9b9a57ce3a59c",
+      "dispatch/A1-DRW-0012/run/dryrun/summary.json": "a4019810c7181c75748f47652adaaa5a250908f20bab783c4ef41cdda2b69787",
+      "dispatch/A1-DRW-0012/run/dryrun/second-acceptance.out": "f25aeaca95bad72e51da1437ccee9433795eccf48c042c2a205e20a4c422108f",
+      "dispatch/A1-DRW-0012/run/workspace-scope.out": "82282e9d5fed119798a26018cdce046a8ad440da39ae7e607510e92d689f5472",
+      "reviews/DRW-0012.rev1.review.json": "f3f3ec0f8525be8cb4c6025cbf02adc5a7da15f348c22418d284cf3273687697",
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-34",
+      "REQ-35",
+      "REQ-36",
+      "REQ-38",
+      "REQ-40"
+    ],
+    "ac_refs": [
+      "AC-44",
+      "AC-50",
+      "AC-51",
+      "AC-52",
+      "AC-53",
+      "AC-56"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0012/codex-r1.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0012/codex-r2.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "pass-with-notes",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-18T04:58:12+08:00",
+  "brief": "DRW-0012 rev2 独立评审（codex gpt-6-astra，high，只读）两轮，均在最终字节上判 pass-with-notes，P0/P1/P2 全 0。6 条 rev1 findings 逐条真修：F-01 23 条 wiring 负例绑已登记 error_code、W-11～W-15 退出码改实测 2；F-02 --of 只接受上一版，0/2/9 都被 E_REVISION_NOT_MONOTONIC 拒，C-03 改绑 test_wrong_of_is_refused + CommitAtomicityTest；F-03 T05/C-03 改指 SkipLedgerShapeTest；F-04 close/reopen 改判单次入口 e2e + 复位前置、可重复证据在 C-01；F-05 提交合同按 ADR-009 改产物→事件→索引并拆两段；F-06 编号回指自身。@7：19 步三件套、29 交付物索引、3 个既有测试/夹具覆盖、六层按 ARCH rev19、EP-03/04 重指 rev6 并补出边与 resolution_by、PRD33/ARCH19 重钉。干跑 19/19 步 + 23/23 负例实跑匹配；E_PAYLOAD_SCHEMA/E_INPUT 两个真码未登记已单列。"
+}

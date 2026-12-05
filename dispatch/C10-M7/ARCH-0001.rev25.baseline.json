@@ -1,0 +1,258 @@
+{
+  "src/codist/arch_impact.py": {
+    "lines": 1768,
+    "owner": "supervisor"
+  },
+  "src/codist/arch_register.py": {
+    "approval": {
+      "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 493
+    },
+    "lines": 476,
+    "owner": "supervisor"
+  },
+  "src/codist/arch_schema.py": {
+    "approval": {
+      "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 489
+    },
+    "lines": 489,
+    "owner": "supervisor"
+  },
+  "src/codist/checklist.py": {
+    "lines": 1222,
+    "owner": "supervisor"
+  },
+  "src/codist/closure.py": {
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 1440
+    },
+    "lines": 1211,
+    "owner": "supervisor"
+  },
+  "src/codist/closure_model.py": {
+    "lines": 906,
+    "owner": "supervisor"
+  },
+  "src/codist/dispatch.py": {
+    "approval": {
+      "at": "2026-11-20T18:00:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 800
+    },
+    "lines": 791,
+    "owner": "supervisor"
+  },
+  "src/codist/doctor.py": {
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 1120
+    },
+    "lines": 1029,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing.py": {
+    "lines": 1473,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_arch_pin.py": {
+    "approval": {
+      "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 727
+    },
+    "lines": 715,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_artifact.py": {
+    "lines": 601,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_checks.py": {
+    "lines": 2362,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_codes.py": {
+    "approval": {
+      "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 808
+    },
+    "lines": 808,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_graph.py": {
+    "lines": 641,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_registry.py": {
+    "lines": 537,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_schema.py": {
+    "lines": 1011,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_selfproof.py": {
+    "lines": 2004,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_task.py": {
+    "lines": 536,
+    "owner": "supervisor"
+  },
+  "src/codist/evaluate.py": {
+    "lines": 644,
+    "owner": "supervisor"
+  },
+  "src/codist/impact.py": {
+    "lines": 613,
+    "owner": "supervisor"
+  },
+  "src/codist/ledger_core.py": {
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 1120
+    },
+    "lines": 981,
+    "owner": "supervisor"
+  },
+  "src/codist/ledger_shapes.py": {
+    "approval": {
+      "at": "2026-11-20T13:30:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 520
+    },
+    "lines": 443,
+    "owner": "supervisor"
+  },
+  "src/codist/ledger_store.py": {
+    "approval": {
+      "at": "2026-11-20T18:00:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 800
+    },
+    "lines": 499,
+    "owner": "supervisor"
+  },
+  "src/codist/milestones.py": {
+    "approval": {
+      "at": "2026-11-18T19:35+08:00",
+      "by": "operator",
+      "capability_ref": "operator@2026-11-18T19:35+08:00:C4-arch-continue#ratchet-growth",
+      "lines": 948
+    },
+    "lines": 948,
+    "owner": "supervisor"
+  },
+  "src/codist/next.py": {
+    "lines": 658,
+    "owner": "supervisor"
+  },
+  "src/codist/next_model.py": {
+    "lines": 414,
+    "owner": "supervisor"
+  },
+  "src/codist/ownership.py": {
+    "lines": 1207,
+    "owner": "supervisor"
+  },
+  "src/codist/plan_model.py": {
+    "lines": 547,
+    "owner": "supervisor"
+  },
+  "src/codist/prd.py": {
+    "lines": 816,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_checks.py": {
+    "lines": 694,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_consistency.py": {
+    "lines": 471,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_registration.py": {
+    "lines": 616,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_revision.py": {
+    "lines": 1559,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_schema.py": {
+    "lines": 427,
+    "owner": "supervisor"
+  },
+  "src/codist/review.py": {
+    "lines": 2052,
+    "owner": "supervisor"
+  },
+  "src/codist/review_channel.py": {
+    "lines": 1373,
+    "owner": "supervisor"
+  },
+  "src/codist/review_checks.py": {
+    "lines": 1831,
+    "owner": "supervisor"
+  },
+  "src/codist/review_debt.py": {
+    "lines": 1988,
+    "owner": "supervisor"
+  },
+  "src/codist/review_model.py": {
+    "lines": 617,
+    "owner": "supervisor"
+  },
+  "src/codist/review_placeholder.py": {
+    "lines": 554,
+    "owner": "supervisor"
+  },
+  "src/codist/review_rubric.py": {
+    "lines": 1658,
+    "owner": "supervisor"
+  },
+  "src/codist/review_schema.py": {
+    "lines": 976,
+    "owner": "supervisor"
+  },
+  "src/codist/review_store.py": {
+    "lines": 1293,
+    "owner": "supervisor"
+  },
+  "src/codist/sources.py": {
+    "lines": 439,
+    "owner": "supervisor"
+  },
+  "src/codist/sources_model.py": {
+    "lines": 448,
+    "owner": "supervisor"
+  },
+  "src/codist/submit.py": {
+    "approval": {
+      "at": "2026-11-20T18:00:00+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-20T00:45+08:00:C10-clear-debt#m7-capacity",
+      "lines": 800
+    },
+    "lines": 690,
+    "owner": "supervisor"
+  }
+}

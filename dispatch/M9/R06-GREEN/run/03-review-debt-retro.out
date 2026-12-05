@@ -1,0 +1,56 @@
+test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRetroGateTest.test_historical_records_are_consumed_under_the_reviewed_semantics)
+2026-11-16 的 12 条历史补审记录：绑工作稿、pin 指向已注册上游、结论可 fail。 ... ok
+test_binding_views_agree_on_the_same_unconsumed_result (tests.test_review_debt_retro.RetroDebtTest.test_binding_views_agree_on_the_same_unconsumed_result)
+check / binding_of / binding_report / list --json 必须给出同一个结论。 ... ok
+test_correct_pin_plus_unregistered_pin_is_refused (tests.test_review_debt_retro.RetroDebtTest.test_correct_pin_plus_unregistered_pin_is_refused) ... ok
+test_corrupt_ledger_hash_chain_is_refused (tests.test_review_debt_retro.RetroDebtTest.test_corrupt_ledger_hash_chain_is_refused) ... ok
+test_empty_coverage_is_refused_when_scope_is_nonempty (tests.test_review_debt_retro.RetroDebtTest.test_empty_coverage_is_refused_when_scope_is_nonempty) ... ok
+test_empty_debt_list_coverage_error_reaches_the_retro_chain (tests.test_review_debt_retro.RetroDebtTest.test_empty_debt_list_coverage_error_reaches_the_retro_chain) ... ok
+test_fail_conclusion_still_consumes_the_debt (tests.test_review_debt_retro.RetroDebtTest.test_fail_conclusion_still_consumes_the_debt) ... ok
+test_identifiable_artifact_shape_error_reaches_the_retro_chain (tests.test_review_debt_retro.RetroDebtTest.test_identifiable_artifact_shape_error_reaches_the_retro_chain) ... ok
+test_legacy_at1_at_standard_path_falls_back_to_evidence (tests.test_review_debt_retro.RetroDebtTest.test_legacy_at1_at_standard_path_falls_back_to_evidence) ... ok
+test_list_json_reports_binding_for_every_debt (tests.test_review_debt_retro.RetroDebtTest.test_list_json_reports_binding_for_every_debt)
+``list --json`` 的每条债务都带 binding；没有 @2 记录的条目为 null。 ... ok
+test_malformed_artifact_reference_reaches_the_retro_chain (tests.test_review_debt_retro.RetroDebtTest.test_malformed_artifact_reference_reaches_the_retro_chain) ... ok
+test_malformed_pin_is_not_silently_dropped (tests.test_review_debt_retro.RetroDebtTest.test_malformed_pin_is_not_silently_dropped) ... ok
+test_missing_artifact_in_a_mixed_debt_list_blocks_closure (tests.test_review_debt_retro.RetroDebtTest.test_missing_artifact_in_a_mixed_debt_list_blocks_closure) ... ok
+test_non_object_artifact_reference_blocks_closure (tests.test_review_debt_retro.RetroDebtTest.test_non_object_artifact_reference_blocks_closure) ... ok
+test_nonempty_items_coverage_error_blocks_closure (tests.test_review_debt_retro.RetroDebtTest.test_nonempty_items_coverage_error_blocks_closure) ... ok
+test_null_artifact_reference_blocks_closure (tests.test_review_debt_retro.RetroDebtTest.test_null_artifact_reference_blocks_closure) ... ok
+test_pin_may_point_to_another_registered_upstream_version (tests.test_review_debt_retro.RetroDebtTest.test_pin_may_point_to_another_registered_upstream_version)
+补审是现在做的：pin 可以钉当前已注册版本，不要求回填注册时 pin。 ... ok
+test_pin_must_point_to_a_registered_upstream_version (tests.test_review_debt_retro.RetroDebtTest.test_pin_must_point_to_a_registered_upstream_version) ... ok
+test_pin_only_empty_scope_is_allowed (tests.test_review_debt_retro.RetroDebtTest.test_pin_only_empty_scope_is_allowed) ... ok
+test_placeholder_status_requires_a_valid_placeholder (tests.test_review_debt_retro.RetroDebtTest.test_placeholder_status_requires_a_valid_placeholder) ... ok
+test_prd_retro_review_must_cover_the_prd_scope (tests.test_review_debt_retro.RetroDebtTest.test_prd_retro_review_must_cover_the_prd_scope) ... ok
+test_prose_entry_requires_an_existing_evidence_path (tests.test_review_debt_retro.RetroDebtTest.test_prose_entry_requires_an_existing_evidence_path) ... ok
+test_prose_entry_with_existing_evidence_path_is_allowed (tests.test_review_debt_retro.RetroDebtTest.test_prose_entry_with_existing_evidence_path_is_allowed) ... ok
+test_reviewed_entry_with_only_a_placeholder_is_refused (tests.test_review_debt_retro.RetroDebtTest.test_reviewed_entry_with_only_a_placeholder_is_refused) ... ok
+test_sha256_must_match_registered_snapshot_bytes (tests.test_review_debt_retro.RetroDebtTest.test_sha256_must_match_registered_snapshot_bytes) ... ok
+test_shape_invalid_at2_record_is_not_consumed (tests.test_review_debt_retro.RetroDebtTest.test_shape_invalid_at2_record_is_not_consumed) ... ok
+test_superseded_binding_consumes_when_draft_moved_on_and_hashes_agree (tests.test_review_debt_retro.RetroDebtTest.test_superseded_binding_consumes_when_draft_moved_on_and_hashes_agree)
+工作稿 rev2 + 注册事件/条目块哈希一致 + coverage 覆盖 → superseded 放行。 ... ok
+test_superseded_rejects_invalid_record_sha256 (tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_invalid_record_sha256) ... ok
+test_superseded_rejects_item_hash_that_disagrees_with_registration (tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_item_hash_that_disagrees_with_registration)
+条目块哈希与注册事件不符 → 仍拒（fail-closed，不降级成“字节不可核”）。 ... ok
+test_superseded_rejects_record_revision_mismatch (tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_record_revision_mismatch)
+记录 input.artifact.rev 与条目 rev 不符 → 拒（即使 superseded 条件成立）。 ... ok
+test_superseded_rejects_zero_bytes_len (tests.test_review_debt_retro.RetroDebtTest.test_superseded_rejects_zero_bytes_len) ... ok
+test_superseded_still_requires_registration_snapshot_coverage (tests.test_review_debt_retro.RetroDebtTest.test_superseded_still_requires_registration_snapshot_coverage)
+coverage 缺注册快照的 scope → 拒，不因 superseded 而放宽。 ... ok
+test_tampered_prd_snapshot_content_is_refused (tests.test_review_debt_retro.RetroDebtTest.test_tampered_prd_snapshot_content_is_refused) ... ok
+test_tampered_previous_arch_snapshot_is_refused (tests.test_review_debt_retro.RetroDebtTest.test_tampered_previous_arch_snapshot_is_refused) ... ok
+test_top_level_schema_error_blocks_closure (tests.test_review_debt_retro.RetroDebtTest.test_top_level_schema_error_blocks_closure) ... ok
+test_unconsumed_when_working_draft_identity_does_not_match (tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_identity_does_not_match) ... ok
+test_unconsumed_when_working_draft_is_missing (tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_is_missing) ... ok
+test_unconsumed_when_working_draft_revision_is_lower (tests.test_review_debt_retro.RetroDebtTest.test_unconsumed_when_working_draft_revision_is_lower) ... ok
+test_unknown_artifact_is_not_filtered_out_of_the_retro_chain (tests.test_review_debt_retro.RetroDebtTest.test_unknown_artifact_is_not_filtered_out_of_the_retro_chain) ... ok
+test_verified_binding_accepts_the_current_working_draft_bytes (tests.test_review_debt_retro.RetroDebtTest.test_verified_binding_accepts_the_current_working_draft_bytes)
+工作稿未升版且字节一致时，原有 verified 路径不受 superseded 影响。 ... ok
+test_verified_binding_still_checks_bytes_when_draft_not_bumped (tests.test_review_debt_retro.RetroDebtTest.test_verified_binding_still_checks_bytes_when_draft_not_bumped)
+工作稿仍在条目 rev 时走 verified：字节不符仍拒。 ... ok
+
+----------------------------------------------------------------------
+Ran 41 tests in 4.110s
+
+OK

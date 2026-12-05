@@ -1,0 +1,9 @@
+Python 3.12.9, PYTHONPATH=src
+python -m unittest tests.test_worker_contract.Authority
+exit: 0
+
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 1.483s
+
+OK

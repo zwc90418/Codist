@@ -1,0 +1,18 @@
+﻿== rev30
+  conclusion: pass-with-notes | severity: {'p0': 0, 'p1': 10, 'p2': 6} | all: None
+  issue statuses: {'resolved': 10, 'open': 6} | n_issues: 16
+   open: RV-11 p2 None | status: open
+   open: RV-12 p2 None | status: open
+   open: RV-13 p2 None | status: open
+   open: RV-14 p2 None | status: open
+   open: RV-15 p2 None | status: open
+   open: RV-16 p2 None | status: open
+  residuals: None
+== rev31
+  conclusion: pass-with-notes | severity: {'p0': 0, 'p1': 0, 'p2': 0} | all: {'p0': 0, 'p1': 10, 'p2': 6}
+  issue statuses: {'resolved': 12, 'open': 4} | n_issues: 16
+   open: RV-13 p2 None | status: open
+   open: RV-14 p2 None | status: open
+   open: RV-15 p2 None | status: open
+   open: RV-16 p2 None | status: open
+  residuals: [{"id": "RV-13", "severity": "p2", "target": "/acceptance/AC-151", "owner": "supervisor", "due": "M6 收口前", "why_not_this_round": "要补 RUN6 收据存在/可核验 case 与缺收据反例，须改已收口里程碑 M5C 的 AC-151 case 集合，会牵动已注册图纸的逐 case 认领；本轮合同要求不动。"}, {"id": "RV-14", "severity": "p2", "target": "/acceptance/AC-154", "owner": "supervisor", "due": "M6 收口前", "why_not_this_round": "要补上游 pin / rubric / 材料哈希单独变化的拒绝例，须改 AC-154；AC-154 落在本轮「不碰 AC-152…AC-164」的冻结区。合同 §3 未单列本条，属合同缺口；本轮按同一冻结记债，建议 supervisor 裁决为 repair（并入 §3 清单）或授权下轮改 AC-154。"}, {"id": "RV-15", "severity": "p2", "target": "/acceptance/AC-150", "owner": "supervisor", "due": "M6 收口前", "why_not_this_round": "要补「文件已存在但方法不存在仍须拒绝」的 case，须改已收口里程碑 M5C 的 AC-150 case 集合；本轮合同要求不动。"}, {"id": "RV-16", "severity": "p2", "target": "/acceptance/AC-27", "owner": "supervisor", "due": "M6 收口前", "why_not_this_round": "要补「按优先级串行选第一个成功组」的调用轨迹 case，须改尚未出图的 AC-27 验收；本轮合同要求不动。"}, {"id": "R

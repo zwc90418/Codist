@@ -1,0 +1,83 @@
+{
+  "conclusion": "fail",
+  "brief": "已只读核对 A–D，未跑测试。rev37 字节数、SHA-256、重签摘要及债基线 57→53 均吻合。仅指定的 6 REQ、7 AC 改动，旧 source_refs 只增；逐字节未变的是 151 REQ、176 AC（183−7，非177）。12 条新 REQ 均≤300字，新 AC 均有确定命令。REQ-06/143 主干保留，REQ-14/17 不再认 jsonl 为真值；L3/L4 归 M9 不违反 #01，也未进入 M8 派发。未发现 D 所列预造抽象。阻塞项包括 c7 仍验证旧提交顺序、tier 3/4 无入口合同，以及已判覆盖的条款未落实。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "AC_VERIFIES_OPPOSITE",
+      "path": "AC-167/c7",
+      "message": "判据已改成「无报告提交即拒」，verify 却仍指向 tests/test_worker_contract.py:2560。该用例用 review=pending、无报告的 build 提交，先断言得到 completed，随后才补报告。保留旧双轨的实现反而能通过这项验收。",
+      "fix": "将 c7 绑定到 M8 的新用例：同一代码任务无有效报告时提交被拒且不进入 completed，附有效报告并满足提交门后才放行。"
+    },
+    {
+      "severity": "P1",
+      "code": "TIER_ENTRY_GAP",
+      "path": "REQ-169 / AC-195",
+      "message": "#08 要求 ledger view --tier 1..4。REQ-164 只认领 1|2；REQ-169 认领了 L3 的 ledger query 和 L4 清债内容，却没认领 view --tier 3|4。实现可以拒绝这两个档位，仍满足 AC-190/195。#08 另外要求四层删缓存重算字节一致，现有验收只对前两层断言。",
+      "fix": "在 REQ-169/AC-195 明定 M9 的 tier 3|4 入口复用同一只读投影，并验证四层均可删缓存重算、L4 仍受 close 限制。"
+    },
+    {
+      "severity": "P1",
+      "code": "CODE_CONTEXT_GAP",
+      "path": "REQ-160 / AC-186/c2",
+      "message": "#06 明列代码输入包还要包含当前任务关联的 REQ/AC 与 ARCH 模块约束。REQ-160 和 AC-186 只要求 L1/L2 与 current_task 切片，未规定切片必须携带这些依据；只给任务摘要、不给验收条件和架构约束也能通过。",
+      "fix": "明确把关联 REQ/AC 与模块约束列为当前任务切片的必含内容，AC-186 同时断言相关项存在、无关任务正文不存在。"
+    },
+    {
+      "severity": "P1",
+      "code": "REVIEW_GATES_UNVERIFIED",
+      "path": "REQ-12 / AC-18",
+      "message": "AC-18 只判 baseline 三栏，AC-19 只判架构清单。#03 的两个关键反例都没有对应验收：本地硬门禁红仍发起通道调用，以及 delta 对未改旧行新增 P1 仍被接收。通用 AC-153 校验 mode/stage，并不检查这两个行为。",
+      "fix": "给 AC-18 增加独立 cases：预筛失败时通道调用数为零；同任务同派发第二轮绑定 prior_report/delta_diff 的哈希，且旧未改行新增 P1 必拒。"
+    },
+    {
+      "severity": "P1",
+      "code": "SELF_REVIEW_LIMIT_GAP",
+      "path": "REQ-142 / REQ-167 / AC-193",
+      "message": "#05 要求 max_self_review_rounds 为正整数，改配置后按新 N 生效，仍有 P0/P1 时工具拒绝第 N+1 次 review run 并转交。REQ-142 写了封存转交，AC-193 只验默认 3；仅提示 worker 停手、工具仍接受下一次 run 的实现没有验收项拦截。",
+      "fix": "明定正整数约束，并用非默认 N 验证第 N+1 次 run 在调用通道前被拒、产出 max_rounds_reached 通知；另验零值和负值被拒。"
+    },
+    {
+      "severity": "P1",
+      "code": "CHANNEL_CONTRACT_GAP",
+      "path": "REQ-168 / AC-194",
+      "message": "#10 明定 agy 只读评审用 --mode plan（--sandbox 不等于只读），DSH 用独立签名会话并显式 selectModel；#07#c03 还将 agy 结构化终态及 codex/dsh 的退出码＋收据判定映到 REQ-168。正文只列通道名和公共进程行为，AC-194 未要求复核各通道的实际调用。使用错误评审模式或默认模型仍可满足该 AC。",
+      "fix": "在 AC-194 用录制回放分别断言 agy 的只读参数与结构化终态、DSH 的独立会话与显式选模，以及无结构化输出时的退出码和收据判定。"
+    },
+    {
+      "severity": "P1",
+      "code": "CONFIG_ENTRY_GAP",
+      "path": "REQ-167 / AC-193",
+      "message": "#10 要求用户通过 codist config 读、写、校验并做连通性探针，且 project 缺省为 current、运行时解析为当前项目根。REQ-167 只列文件布局和字段，AC-193 只验配置加载与脱敏；仅提供内部加载器或错误地按启动目录解析 project 也能通过。",
+      "fix": "补入 codist config 的四项操作和 project=current 的解析规则，用临时 CODIST_HOME、不同于项目根的启动目录及假探针验收。"
+    },
+    {
+      "severity": "P1",
+      "code": "RETIREMENT_NOT_CARRIED",
+      "path": "REQ-167 / #11#c09",
+      "message": "claims.json 对 #11#c09 的判定理由是「M9 收口退役口径，已并入 REQ-167 正文」，但正文只有「旧布局只读兼容」。它既未点名 review-reuse.json，也没有 M9 收口期限；无限期保留该路径不会违反机器块。",
+      "fix": "在 REQ-167 点名新写只走 agents.json、旧布局只读兼容，并明确 review-reuse.json 在 M9 收口时由 retires[] 退役。"
+    },
+    {
+      "severity": "P1",
+      "code": "RUBRIC_SCOPE_EXPANDED",
+      "path": "REQ-158 / AC-184/c1",
+      "message": "#02 将五条护城河叠加到 REQ-134 的架构草稿双线评审；#03 给代码 arch 透镜的任务是对照已确认纪律和已注册 ARCH。REQ-158/AC-184 却强制两种评审都答全部五条，使单任务代码评审也可能因项目级架构草稿缺冒烟设计而被打 P1，并非 #02 授权的范围。",
+      "fix": "将五条完整护城河及其 P1 判据限定于 type=arch；type=code 保留 REQ-12 对本次改动、已确认规则和已注册 ARCH 的核查。"
+    },
+    {
+      "severity": "P2",
+      "code": "NOTIFY_CARDINALITY",
+      "path": "REQ-163 / AC-189/c1",
+      "message": "#07 要求配置的本地回调在终态「准确触发一次」。AC-189 只要求回调收到同一信封，调用两次也符合文字判据。",
+      "fix": "让 AC-189 按 run_id 断言已配置回调恰好执行一次，未配置时执行零次且信箱仍有完整通知。"
+    },
+    {
+      "severity": "P2",
+      "code": "INLINE_PROJECTION_GAP",
+      "path": "REQ-164 / AC-190",
+      "message": "#08 要求 L1 默认随派发内联并列出自审上限与当前轮次，L2 只在有活跃事项时附带、无事项占零 Token。REQ-164 只写「自审轮次」，AC-190 只检查视图内容；省略上限或每次注入空 L2 都不会被发现。",
+      "fix": "用普通派发和有活跃提示的两份夹具验实际输入包：L1 默认包含上限与当前轮次，L2 分别完全缺席或按需出现。"
+    }
+  ]
+}

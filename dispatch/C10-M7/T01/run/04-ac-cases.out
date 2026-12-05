@@ -1,0 +1,71 @@
+AC-165/c1
+python -m unittest tests.test_worker_contract.Types.test_c1
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+
+AC-165/c2
+python -m unittest tests.test_worker_contract.Types.test_c2
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+
+AC-165/c3
+python -m unittest tests.test_worker_contract.Types.test_c3
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.136s
+
+OK
+
+AC-165/c4
+python -m unittest tests.test_worker_contract.Types.test_c4
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.071s
+
+OK
+
+AC-172/c1
+python -m unittest tests.test_worker_contract.PromptDocs.test_c1
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.097s
+
+OK
+
+AC-172/c2
+python -m unittest tests.test_worker_contract.PromptDocs.test_c2
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.084s
+
+OK
+
+AC-172/c3
+python -m unittest tests.test_worker_contract.PromptDocs.test_c3
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+OK
+
+AC-172/c4
+python -m unittest tests.test_worker_contract.PromptDocs.test_c4
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.113s
+
+OK

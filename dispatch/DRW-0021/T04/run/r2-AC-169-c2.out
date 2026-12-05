@@ -1,0 +1,7 @@
+﻿py -m unittest tests.test_worker_contract.DryRun.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.049s
+System.Management.Automation.RemoteException
+OK
+exit_code=0

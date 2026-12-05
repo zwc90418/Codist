@@ -1,0 +1,6 @@
+$ -m codist.ledger verify --full
+exit=0
+--- stdout ---
+
+--- stderr ---
+

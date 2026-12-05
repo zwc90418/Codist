@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-30T18:52:00+08:00",
+  "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328",
+        "revision": 52
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "6e05b152344a5a1e052ceceab3ed9ac840b433756118caafd287ed2a9b2edbc1",
+        "revision": 53
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "c6198075acfafbbb4e3da29be08182c6dd25e9ff77dcfe50c91437e97f9236a6",
+    "summary": "R1 棘轮冻结到实测 + grant 模块转正；不动 layers/ADRs/technology/prd pin",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 53,
+    "prd_id": "PRD-0001",
+    "prd_rev": 51
+  },
+  "rationale": "M10A 收口前把 T01-T06 的实际增长冻结为基线，并把已落盘的 grant 转 existing；不改任何需求或层",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

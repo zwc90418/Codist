@@ -1,0 +1,5 @@
+{
+  "contract_break": [],
+  "scope_drift": "本版只改两个模块的 status 位（planned→existing）与 confirmation：不新增/删除模块、层、层间边、ADR、technology、build_buy 条目，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC，因此不产生范围漂移；DRW-0025 的 T01 已按 rev34 时登记的同一组模块边界施工，不需要重画任务边界。",
+  "silent_degrade": "没有降级路径：supervisor 与 supervisor_config 的落盘与离线测试（tests/test_supervisor_budget.py）先于本版存在，本版不触碰任何运行时判定代码；planned→existing 只是让 check_completeness 承认已存在的文件，判定强度不变，不存在把 E 降级为 W 或反向放水的改动。"
+}

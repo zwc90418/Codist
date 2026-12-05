@@ -1,0 +1,62 @@
+﻿[
+  {
+    "code": "E_DECISION_INCOMPLETE",
+    "severity": "block",
+    "path": "/review/artifact",
+    "message": "REQ-78/79/80/81�������¼ȱ artifact{kind,id,rev,hash}"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/atomicity",
+    "message": "REQ-78�������¼ȱ atomicity ��"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/architecture",
+    "message": "REQ-79�������¼ȱ architecture ��"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/architecture_novice",
+    "message": "REQ-89�������¼ȱ��ר���ʴ��"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/capabilities",
+    "message": "REQ-80�������¼�����г� capabilities[]"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/reviewer/read_prd",
+    "message": "REQ-81��reviewer ������ʽ����δ�� PRD ���״γ�ȡ�����false��"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/reviewer/read_first_extraction",
+    "message": "REQ-81��reviewer ������ʽ����δ�� PRD ���״γ�ȡ�����false��"
+  },
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/blind_extraction",
+    "message": "REQ-81��ȱ blind_extraction ��"
+  },
+  {
+    "code": "E_IMPACT_HOLD",
+    "severity": "block",
+    "path": "/architecture/arch",
+    "message": "PRD-0001.rev32__ARCH-0001.rev18 ��Ӱ������ major��major �ж���δ�깤��Ʒ�����ض�/��ȷ�ϣ�������һ�ɲ�����"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0020 rev1 ��û��ռλ��DRW-0020.rev1.placeholder.json��Ҳû�������¼��DRW-0020.rev1.review.json����ע��ǰ������һ��"
+  }
+]

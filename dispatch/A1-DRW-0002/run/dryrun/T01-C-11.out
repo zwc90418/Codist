@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_registration_idempotent
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.402s
+
+OK
+

@@ -1,0 +1,80 @@
+[
+  {
+    "code": "E_DRY_RUN_OPEN",
+    "severity": "block",
+    "path": "dispatch\\DRW-0015\\dry-run.md",
+    "message": "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/0/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/1/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/2/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/3/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/4/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/5/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/6/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/tasks/7/traces/prd",
+    "message": "traces.prd 必须与顶层 prd 完全一致（PRD-0001 rev33）"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0015 rev3 既没有占位（DRW-0015.rev3.placeholder.json）也没有评审记录（DRW-0015.rev3.review.json）：注册前必须落一条"
+  },
+  {
+    "code": "E_ARTIFACT_UNPRODUCED",
+    "severity": "block",
+    "path": "/tasks/7/deliverables/0/consumes/6",
+    "message": "T08 显式消费的产物 symbol:claims#init_merge 在图里没有生产者（显式 produces / 入口 / authority 符号都没有它）"
+  },
+  {
+    "code": "E_ARTIFACT_UNUSED",
+    "severity": "block",
+    "path": "/tasks/5/deliverables/0/produces/0",
+    "message": "交付物 D-01 生产的产物 symbol:claims#main 没有任何消费者（显式 consumes / 步骤派生 / 入口 consumes）"
+  },
+  {
+    "code": "W_ORDER_DECLARED_ONLY",
+    "severity": "warn",
+    "path": "/tasks/7/depends_on/5",
+    "message": "任务 T08 依赖 T06 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明"
+  }
+]

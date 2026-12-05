@@ -1,0 +1,16 @@
+$ python -m unittest tests.test_worker_contract.Budget
+F......
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.Budget.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 981, in test_c1
+    with self.assertRaisesRegex(self.core.LedgerError, "dispatch.started"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: LedgerError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.663s
+
+FAILED (failures=1)
+exit=1

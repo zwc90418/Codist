@@ -1,0 +1,13 @@
+﻿E_PRD_HASH_MISMATCH /prd: DRW-0001 钉 PRD-0001 rev17，rev17→rev33 的变更命中本图 scope：REQ-03；需升 revision 重钉 rev33
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0002 钉 PRD-0001 rev17，rev17→rev33 的变更命中本图 scope：REQ-44；需升 revision 重钉 rev33
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0011 钉 PRD-0001 rev17，rev17→rev33 的变更命中本图 scope：AC-14、REQ-06、REQ-09；需升 revision 重钉 rev33
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0015 钉 PRD-0001 rev22，rev22→rev33 的变更命中本图 scope：REQ-103、REQ-32；需升 revision 重钉 rev33
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0016 钉 PRD-0001 rev31，rev31→rev33 的变更命中本图 scope：AC-152、REQ-127、REQ-131、REQ-137、REQ-139；需升 revision 重钉 rev33
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0019 钉 PRD-0001 rev31，rev31→rev33 的变更命中本图 scope：REQ-19、REQ-29；需升 revision 重钉 rev33
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+EXIT=2

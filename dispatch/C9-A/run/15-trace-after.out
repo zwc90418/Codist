@@ -1,0 +1,30 @@
+﻿$ python -m unittest tests.test_code_capability_trace tests.test_capability_claim_binding -v
+test_baseline_is_exactly_the_current_inventory (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_exactly_the_current_inventory) ... ok
+test_baseline_is_frozen_snapshot (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_frozen_snapshot) ... ok
+test_claim_resolution_rejects_unknown_and_unregistered_targets (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_claim_resolution_rejects_unknown_and_unregistered_targets) ... ok
+test_every_baseline_item_has_owner_due_and_claimed_by (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_every_baseline_item_has_owner_due_and_claimed_by) ... ok
+test_every_claimed_by_resolves_to_real_prd_or_registered_drawing (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_every_claimed_by_resolves_to_real_prd_or_registered_drawing) ... ok
+test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_infrastructure_claim_must_be_produced_by_that_task) ... ok
+test_bad_drawing_fixture_is_rejected_by_the_cli (tests.test_code_capability_trace.DrawingRatchetTest.test_bad_drawing_fixture_is_rejected_by_the_cli) ... ok
+test_baseline_entries_do_not_block_registration (tests.test_code_capability_trace.DrawingRatchetTest.test_baseline_entries_do_not_block_registration) ... ok
+test_bulk_reregistration_of_the_baseline_is_rejected (tests.test_code_capability_trace.DrawingRatchetTest.test_bulk_reregistration_of_the_baseline_is_rejected) ... ok
+test_eleventh_infrastructure_for_one_owner_is_rejected (tests.test_code_capability_trace.DrawingRatchetTest.test_eleventh_infrastructure_for_one_owner_is_rejected) ... ok
+test_unclaimed_capability_in_a_drawing_is_rejected (tests.test_code_capability_trace.DrawingRatchetTest.test_unclaimed_capability_in_a_drawing_is_rejected) ... ok
+test_fixture_claims_are_not_a_repo_claim (tests.test_code_capability_trace.RepoLevelRatchetTest.test_fixture_claims_are_not_a_repo_claim) ... ok
+test_new_code_without_a_real_claim_is_rejected (tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_code_without_a_real_claim_is_rejected) ... ok
+test_new_flag_is_not_claimed_by_module_name_only (tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_flag_is_not_claimed_by_module_name_only) ... ok
+test_real_claims_leave_the_frozen_baseline_green (tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_claims_leave_the_frozen_baseline_green) ... ok
+test_real_req_claim_makes_a_removed_baseline_item_pass (tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_req_claim_makes_a_removed_baseline_item_pass) ... ok
+test_registered_drawing_infrastructure_claim_counts (tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts) ... ok
+test_unrelated_real_req_does_not_claim_a_new_code (tests.test_code_capability_trace.RepoLevelRatchetTest.test_unrelated_real_req_does_not_claim_a_new_code) ... ok
+test_injected_capabilities_each_report_no_req (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_injected_capabilities_each_report_no_req) ... ok
+test_real_inventory_of_393_has_no_unclaimed_capability (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_real_inventory_of_393_has_no_unclaimed_capability) ... ok
+test_generic_subcommand_word_does_not_claim_a_new_capability (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_generic_subcommand_word_does_not_claim_a_new_capability) ... ok
+test_real_subcommands_are_claimed_by_their_command_phrase (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_real_subcommands_are_claimed_by_their_command_phrase) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 20.532s
+
+OK
+
+Exit code: 0

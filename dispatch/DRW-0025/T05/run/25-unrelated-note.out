@@ -1,0 +1,12 @@
+cmd: py -X utf8 -m unittest -v tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_between_snapshots_does_not_block_completion
+interpreter: Python 3.12.14 (-X utf8; direct interpreter because py has no registered Python)
+expected_exit: 0
+actual_exit: 0
+
+test_unrelated_note_between_snapshots_does_not_block_completion (tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_between_snapshots_does_not_block_completion) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.841s
+System.Management.Automation.RemoteException
+OK
+

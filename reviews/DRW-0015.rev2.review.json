@@ -1,0 +1,120 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0015",
+      "rev": 2,
+      "label": "M5 冷启动入口：next/init/统一入口/PRD 确认/claims 合并/影响候选",
+      "sha256": "e3e81f18977f643724a1423eb40788645d07dc1e7b0d6853b4e3356bb5a7a072",
+      "bytes_len": 69046,
+      "path": "drawings/DRW-0015.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 17,
+        "hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0015.md": "e3e81f18977f643724a1423eb40788645d07dc1e7b0d6853b4e3356bb5a7a072",
+      "arch/ARCH-0001.rev17.md": "eac6f6e419e06dd3e5a574fb93aec4d282efd0d1a2abef46d1381158e30028b8",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "prd/PRD-0001.rev32.json": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556",
+      "dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md": "9fa6708d369fc048a3d6bec18adcebaba31ac930faf48bac0b2138057f247bf9"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-10-21-delivery#05",
+      "codist/2026-11-07-coldstart-gaps#01",
+      "codist/2026-11-07-coldstart-gaps#03",
+      "codist/2026-11-07-coldstart-gaps#06",
+      "codist/2026-11-07-coldstart-gaps#07",
+      "codist/2026-11-07-coldstart-gaps#09",
+      "codist/2026-11-07-coldstart-gaps#10",
+      "codist/2026-11-07-coldstart-gaps#11"
+    ],
+    "req_refs": [
+      "REQ-32",
+      "REQ-102",
+      "REQ-103",
+      "REQ-104",
+      "REQ-105",
+      "REQ-106",
+      "REQ-107"
+    ],
+    "ac_refs": [
+      "AC-49",
+      "AC-126",
+      "AC-127",
+      "AC-128",
+      "AC-129",
+      "AC-130",
+      "AC-131"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0015.md:756",
+      "message": "T01 遗漏路由不一致的拒收要求：- 类别：需求覆盖缺口。 - 证据：T01 的断言只覆盖四字段输出、确定性和阶段边界。PRD-0001.md:515 要求阶段与 skill 触发描述不一致时报 `ROUTE_MISMATCH`；该要求在图纸钉住的 rev22 中已存在。当前实现仅输出固定映射，next_model.py:39 将核对留给未来 doctor，图纸未声明承接任务或验证步骤。 - 影响：skill 触发条件发生漂移时，T01 仍可满足全部断言，不能证明完整交付 REQ-32。应补入不一致场景、报错断言及明确的实现归属。",
+      "summary": "T01 遗漏路由不一致的拒收要求"
+    },
+    {
+      "id": "F2",
+      "severity": "P1",
+      "code": "D_TRACE",
+      "path": "drawings/DRW-0015.md:1877",
+      "message": "将“影响记录必须声明无映射”缩成候选命令打印文案：- 类别：验收弱化。 - 证据：T07/X-02 只要求候选输出出现“无图纸可映射”。来源锚点 #06:47 要求影响记录显式声明；AC-131:3205 明确“留空即拒”。实际消费者 impact.py:393 只传递集合下限，丢弃无映射标志；impact_prd.py:166 在下限为空时直接返回无问题。 - 影响：PRD 有变化、没有图纸命中时，空 `affected` 且未声明无映射的记录不会因此被拒绝，REQ-107/AC-131 的保护缺失。应补“记录缺声明拒收／有声明通过”的消费者断言。",
+      "summary": "将“影响记录必须声明无映射”缩成候选命令打印文案"
+    },
+    {
+      "id": "F3",
+      "severity": "P2",
+      "code": "D_EVIDENCE",
+      "path": "tests/test_impact_prd_no_mapping.py:81",
+      "message": "T07/C-03 的测试未使用创建的两版 PRD 夹具：- 类别：证据与输入不匹配。 - 证据：测试在临时目录创建 rev1/rev2，却以 `cwd=ROOT` 执行相对路径 `prd/PRD-0001.md`；impact.py:366 直接读取该路径，`--root` 不参与其解析。因此 head 是真实仓库 PRD。此外，夹具没有注册索引，impact.py:112 无法选中它创建的 rev1。 - 影响：图纸 T07/C-03:1818 的证据实际验证“空基线与真实 PRD 无映射”，无法证明指定两版夹具的行为。应使用临时 head 的绝对路径、补齐注册索引，并断言具体 diff。",
+      "summary": "T07/C-03 的测试未使用创建的两版 PRD 夹具"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/DEBT-REVIEW-B/prompts/DRW-0015.r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DEBT-REVIEW-B/reviews/DRW-0015.rev2.r1.md -",
+      "exit": 0,
+      "report": "dispatch/DEBT-REVIEW-B/reviews/DRW-0015.rev2.r1.md"
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:33:02+08:00",
+  "brief": "codex gpt-6-astra（reasoning high，-s read-only，exit 0）对 DRW-0015 rev2 的一次只读独立评审：结论 fail，计数 P0 0 / P1 2 / P2 1 / P3 0。评审时 ARCH 已注册版本为 rev17（材料绑不可变快照 arch/ARCH-0001.rev17.md；工作稿 arch/ARCH-0001.md 评审期间被并发会话改写为 rev18 候选，rev18 未注册），pins 按 PRD rev32 / ARCH rev17 填；图纸自身钉 PRD rev22 / ARCH rev8，属历史口径。该图只读：findings 只登记不修，本轮不改图纸、不注册、不 Git。"
+}

@@ -1,0 +1,5 @@
+cmd: {python} -m codist.drawing reopen C:/Users/cui/AppData/Local/Temp/tmp_ykd6ivf/close-cycle/drawings/DRW-9001.md --reason e2e --approved-by operator --capability-ref e2e --scope T01 --root C:/Users/cui/AppData/Local/Temp/tmp_ykd6ivf/close-cycle
+exit: 0
+映射：tests/fixtures/close-cycle → C:/Users/cui/AppData/Local/Temp/tmp_ykd6ivf/close-cycle（只读副本；真夹具不被改写）
+drawing.reopened DRW-9001 rev1 seq=7
+

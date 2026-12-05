@@ -1,0 +1,8 @@
+[
+  {
+    "code": "E_FIELD_OUT_OF_RANGE",
+    "message": "本地硬门禁失败：exit=1",
+    "path": "/code_facts/tests/exit",
+    "severity": "block"
+  }
+]

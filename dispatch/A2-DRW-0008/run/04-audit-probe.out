@@ -1,0 +1,21 @@
+[cmd] python -m dispatch.A2-DRW-0008.tools.probe_audit
+unchanged drawing: {"revision": 4, "schema": "codist/drawing@5", "drawing_hash": "aafd1854590c66ea08f06f116887bd4024f040d4a29eacc68de0e88073defcb4", "md_bytes": 23533, "md_sha256": "8bbb59b3369936f83448723d7dff56ce10e0dfcf75b61854269b686ed8c3fd4b", "steps": 8, "wiring": 11, "entrypoints": 1}
+AC-101.5 identical CLI bytes: exits=0,0 equal=True stdout=b'[]\n'
+no_gap: arch check exit=0 findings=[]
+no_retirement_date: arch check exit=0 findings=[]
+plan_only: arch check exit=0 findings=[]
+no_priority: arch check exit=0 findings=[]
+  direct arch_drivers.check: [('E_ARCH_DRIVER', 'block')]
+no_conflict_rule: arch check exit=0 findings=[]
+  direct arch_drivers.check: [('E_ARCH_CONFLICT_RULE', 'block')]
+uncalibrated_budget: arch check exit=0 findings=[]
+  direct arch_drivers.check: []
+system_clock_checker: arch check exit=0 findings=[]
+new_violation_with_owner_due: arch check exit=0 findings=[]
+  direct arch_layers.check: []
+no_component_boundary_negative: arch check exit=0 findings=[]
+empty_layer_rejects: arch check exit=2 findings=[('E_ARCH_LAYER_DEFINITION', '/layers/0/rejects')]
+line_out_of_range: arch check exit=2 findings=[('E_ARCH_EVIDENCE_LINE', '/current_state/0/evidence/0/line')]
+empty mapping: arch_model.check=[] arch check exit=0
+empty budget direct check: [('E_ARCH_BUDGET', 'block')]
+[exit 0]

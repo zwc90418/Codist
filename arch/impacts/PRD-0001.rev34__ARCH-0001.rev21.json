@@ -1,0 +1,163 @@
+{
+  "affected": {
+    "components": [
+      "spec-sources"
+    ],
+    "drawings": [
+      "DRW-0002",
+      "DRW-0003",
+      "DRW-0005",
+      "DRW-0007",
+      "DRW-0013",
+      "DRW-0016"
+    ],
+    "milestones": [
+      "M1",
+      "M2",
+      "M3",
+      "M6"
+    ],
+    "modules": [
+      "anchor_claims",
+      "checklist",
+      "claims",
+      "claims_check",
+      "claims_store",
+      "clock",
+      "drawing_arch_pin",
+      "drawing_inputs",
+      "drawing_readers",
+      "drawing_relations",
+      "drawing_task",
+      "plan_inputs",
+      "prd_duplicates",
+      "review_model",
+      "sources_model"
+    ]
+  },
+  "at": "2026-11-19T18:05:00+08:00",
+  "capability_ref": "operator@2026-11-19T12:20+08:00:C8-true-debt-fix",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "77086050a68b881f74882ce34d0a94bc33c2c6adfd41a24aa1b0bbfb29287ddc",
+        "revision": 20
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": [
+          "DRW-0002",
+          "DRW-0003",
+          "DRW-0005",
+          "DRW-0007",
+          "DRW-0013",
+          "DRW-0016"
+        ]
+      },
+      "flags": [
+        "layers",
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "1462f57565f80976a344d0c82b5567d46d18fa517d85b12184c946a32f42e50b",
+        "revision": 21
+      },
+      "modules": {
+        "added": [
+          "clock",
+          "drawing_inputs",
+          "drawing_readers",
+          "plan_inputs"
+        ],
+        "relayered": [
+          {
+            "from": {
+              "component": "gates",
+              "layer": "domain"
+            },
+            "id": "checklist",
+            "to": {
+              "component": "gates",
+              "layer": "service"
+            }
+          },
+          {
+            "from": {
+              "component": "spec-drawing",
+              "layer": "io"
+            },
+            "id": "drawing_arch_pin",
+            "to": {
+              "component": "spec-drawing",
+              "layer": "service"
+            }
+          },
+          {
+            "from": {
+              "component": "spec-drawing",
+              "layer": "domain"
+            },
+            "id": "drawing_relations",
+            "to": {
+              "component": "spec-drawing",
+              "layer": "service"
+            }
+          },
+          {
+            "from": {
+              "component": "spec-drawing",
+              "layer": "domain"
+            },
+            "id": "drawing_task",
+            "to": {
+              "component": "spec-drawing",
+              "layer": "service"
+            }
+          },
+          {
+            "from": {
+              "component": "review",
+              "layer": "domain"
+            },
+            "id": "review_model",
+            "to": {
+              "component": "review",
+              "layer": "service"
+            }
+          },
+          {
+            "from": {
+              "component": "spec-sources",
+              "layer": "domain"
+            },
+            "id": "sources_model",
+            "to": {
+              "component": "spec-sources",
+              "layer": "service"
+            }
+          }
+        ],
+        "removed": []
+      }
+    },
+    "diff_sha256": "13105fe85054924c1f2d08c61b59192a090aa37f7cbf76febd6e907c6d7c35b3",
+    "summary": "PRD rev34 只改 REQ-77 第二判据措辞；ARCH rev21 只改层图与模块归层",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 21,
+    "prd_id": "PRD-0001",
+    "prd_rev": 34
+  },
+  "rationale": "PRD rev34 只改 REQ-77（重复需求判定）第二判据的措辞，候选集落在 spec-sources 与 anchor_claims/claims/claims_check/claims_store/prd_duplicates；ARCH rev21 的机器差异只有 layers/modules：新增 4 个 io 模块、6 个模块改归 service、service.depends_on 补 io，组件集合与 ADR 不变、无模块删除。受影响图纸 6 张（属 M1/M2/M3/M6），其余不受影响。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

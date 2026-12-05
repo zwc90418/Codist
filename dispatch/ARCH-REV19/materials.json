@@ -1,0 +1,12 @@
+{
+  "arch/ARCH-0001.rev18.md": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+  "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+  "dispatch/ARCH-REV19/arch-check.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "dispatch/ARCH-REV19/axes.json": "9002f094149dd11fdf2216fcbf39bd0064c43eb29d1690925fe301361057fb76",
+  "dispatch/ARCH-REV19/codex-r1-console.log": "646069d57fd8b4228dc5d26b24e4d8bc4bd005a2eca2ab62a1f21c77119f5ef0",
+  "dispatch/ARCH-REV19/codex-r1.md": "6629b3afb815f48717b3ffa428eea417b9e171402debdbf5fba13e0b9daf4361",
+  "dispatch/ARCH-REV19/probe_scope.py": "fc420639a874a5e4341fd273bc967dc57522ac24055eb822336f54deaf2fd019",
+  "dispatch/ARCH-REV19/review-task-r1.md": "dd0a6bbc0283e7e027fc8a5370465568a554bd6a07755b0c53366329dc644892",
+  "prd/PRD-0001.rev32.json": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556",
+  "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c"
+}

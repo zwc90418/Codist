@@ -1,0 +1,10 @@
+codist run3b sandbox
+frozen_at: 2026-11-08T21:55:00+08:00
+tool_source_commit: 5394d75
+tool_src_files: 86
+tool_src_tree_sha256: 65c9a363db246addf15611def50c4720fafa0244100851518b7b3a1991f73eed
+plugin_files: 5
+plugin_tree_sha256: 13f2f95588cf3936a0659dd37b3726eac451ec5c3fac6b90b62ef263a3946e06
+plugin_version: 0.3.0
+reqdiscuss_md_files: 30
+judgment_files_shipped: none

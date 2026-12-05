@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "d90a39bc26eab17008ae12ab9ae517937c515aab0ea5e560e238e091d8ddf416",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 19
+  },
+  "at": "2026-11-08T20:16:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev19 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev19.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev19 只跟随 PRD rev28 / ARCH rev14 重钉；里程碑切分与需求归属未改。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

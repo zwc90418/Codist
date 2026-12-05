@@ -1,0 +1,133 @@
+    0 src/codist/agents_config.py              now= 400 cap= 400 unratcheted  <-- 无余量
+    0 src/codist/arch_schema.py                now= 489 cap= 489 ratchet  <-- 无余量
+    0 src/codist/channel_adapter.py            now= 400 cap= 400 unratcheted  <-- 无余量
+    0 src/codist/checklist.py                  now=1222 cap=1222 ratchet  <-- 无余量
+    0 src/codist/closure_model.py              now= 906 cap= 906 ratchet  <-- 无余量
+    0 src/codist/drawing_artifact.py           now= 601 cap= 601 ratchet  <-- 无余量
+    0 src/codist/drawing_graph.py              now= 641 cap= 641 ratchet  <-- 无余量
+    0 src/codist/drawing_schema.py             now=1011 cap=1011 ratchet  <-- 无余量
+    0 src/codist/drawing_selfproof.py          now=2004 cap=2004 ratchet  <-- 无余量
+    0 src/codist/drawing_task.py               now= 536 cap= 536 ratchet  <-- 无余量
+    0 src/codist/evaluate.py                   now= 644 cap= 644 ratchet  <-- 无余量
+    0 src/codist/impact.py                     now= 613 cap= 613 ratchet  <-- 无余量
+    0 src/codist/impact_points.py              now= 400 cap= 400 unratcheted  <-- 无余量
+    0 src/codist/ledger_view.py                now= 400 cap= 400 unratcheted  <-- 无余量
+    0 src/codist/milestones.py                 now= 948 cap= 948 ratchet  <-- 无余量
+    0 src/codist/plan_model.py                 now= 547 cap= 547 ratchet  <-- 无余量
+    0 src/codist/prd.py                        now= 816 cap= 816 ratchet  <-- 无余量
+    0 src/codist/prd_checks.py                 now= 694 cap= 694 ratchet  <-- 无余量
+    0 src/codist/prd_consistency.py            now= 471 cap= 471 ratchet  <-- 无余量
+    0 src/codist/prd_registration.py           now= 616 cap= 616 ratchet  <-- 无余量
+    0 src/codist/prd_schema.py                 now= 427 cap= 427 ratchet  <-- 无余量
+    0 src/codist/review_debt.py                now=1988 cap=1988 ratchet  <-- 无余量
+    0 src/codist/review_lenses.py              now= 400 cap= 400 unratcheted  <-- 无余量
+    0 src/codist/review_placeholder.py         now= 554 cap= 554 ratchet  <-- 无余量
+    0 src/codist/review_store.py               now=1293 cap=1293 ratchet  <-- 无余量
+    0 src/codist/sources.py                    now= 439 cap= 439 ratchet  <-- 无余量
+    0 src/codist/sources_model.py              now= 448 cap= 448 ratchet  <-- 无余量
+    0 src/codist/teaching.py                   now= 400 cap= 400 unratcheted  <-- 无余量
+    0 src/codist/worker.py                     now= 400 cap= 400 unratcheted  <-- 无余量
+    1 src/codist/note.py                       now= 399 cap= 400 unratcheted
+    1 src/codist/ownership.py                  now=1206 cap=1207 ratchet
+    1 src/codist/review_channel.py             now=1414 cap=1415 ratchet
+    2 src/codist/closure.py                    now=1438 cap=1440 ratchet
+    2 src/codist/review.py                     now=2100 cap=2102 ratchet
+    3 src/codist/arch_layers.py                now= 397 cap= 400 unratcheted
+    3 src/codist/declarations.py               now= 397 cap= 400 unratcheted
+    3 src/codist/drawing_relations.py          now= 397 cap= 400 unratcheted
+    4 src/codist/arch_register.py              now= 489 cap= 493 ratchet
+    4 src/codist/drawing_checks.py             now=2358 cap=2362 ratchet
+    5 src/codist/next_model.py                 now= 409 cap= 414 ratchet
+    9 src/codist/dispatch.py                   now= 791 cap= 800 ratchet
+   10 src/codist/flow_model.py                 now= 390 cap= 400 unratcheted
+   13 src/codist/decision.py                   now= 387 cap= 400 unratcheted
+   13 src/codist/drawing_registry.py           now= 524 cap= 537 ratchet
+   14 src/codist/drawing_arch_pin.py           now= 713 cap= 727 ratchet
+   14 src/codist/dsh_bridge.py                 now= 386 cap= 400 unratcheted
+   14 src/codist/review_checks.py              now=1817 cap=1831 ratchet
+   31 src/codist/review_model.py               now= 616 cap= 647 ratchet
+   33 src/codist/review_rubric.py              now=1625 cap=1658 ratchet
+   36 src/codist/drawing_prd.py                now= 364 cap= 400 unratcheted
+   38 src/codist/prd_contract_baseline.py      now= 362 cap= 400 unratcheted
+   40 src/codist/drawing_inputs.py             now= 360 cap= 400 unratcheted
+   40 src/codist/review_schema.py              now= 976 cap=1016 ratchet
+   42 src/codist/portability.py                now= 358 cap= 400 unratcheted
+   47 src/codist/run_debt.py                   now= 353 cap= 400 unratcheted
+   50 src/codist/slice_digest.py               now= 350 cap= 400 unratcheted
+   60 src/codist/drawing.py                    now=1473 cap=1533 ratchet
+   67 src/codist/alignment.py                  now= 333 cap= 400 unratcheted
+   67 src/codist/drawing_codes.py              now= 741 cap= 808 ratchet
+   68 src/codist/prd_revision.py               now=1491 cap=1559 ratchet
+   71 src/codist/worker_runtime.py             now= 329 cap= 400 unratcheted
+   72 src/codist/claims_check.py               now= 328 cap= 400 unratcheted
+   77 src/codist/ledger_shapes.py              now= 443 cap= 520 ratchet
+   79 src/codist/arch_review.py                now= 321 cap= 400 unratcheted
+   79 src/codist/doctor.py                     now=1041 cap=1120 ratchet
+   82 src/codist/arch_snapshot.py              now= 318 cap= 400 unratcheted
+   89 src/codist/worker_status.py              now= 311 cap= 400 unratcheted
+   91 src/codist/arch_ratchet.py               now= 309 cap= 400 unratcheted
+  107 src/codist/dry_run.py                    now= 293 cap= 400 unratcheted
+  108 src/codist/impact_cone.py                now= 292 cap= 400 unratcheted
+  110 src/codist/plan_render.py                now= 290 cap= 400 unratcheted
+  110 src/codist/submit.py                     now= 690 cap= 800 ratchet
+  120 src/codist/drawing_audit.py              now= 280 cap= 400 unratcheted
+  120 src/codist/scope_drift.py                now= 280 cap= 400 unratcheted
+  122 src/codist/entry_authority.py            now= 278 cap= 400 unratcheted
+  126 src/codist/flow.py                       now= 274 cap= 400 unratcheted
+  129 src/codist/drawing_arch.py               now= 271 cap= 400 unratcheted
+  142 src/codist/ledger_core.py                now= 978 cap=1120 ratchet
+  144 src/codist/next.py                       now= 514 cap= 658 ratchet
+  153 src/codist/arch_rubric.py                now= 247 cap= 400 unratcheted
+  156 src/codist/deferred_resume.py            now= 244 cap= 400 unratcheted
+  161 src/codist/worker_receipt.py             now= 239 cap= 400 unratcheted
+  164 src/codist/review_record_gate.py         now= 236 cap= 400 unratcheted
+  185 src/codist/codes.py                      now= 215 cap= 400 unratcheted
+  193 src/codist/impact_prd.py                 now= 207 cap= 400 unratcheted
+  202 src/codist/impact_cone_inputs.py         now= 198 cap= 400 unratcheted
+  203 src/codist/arch_impact.py                now=1565 cap=1768 ratchet
+  205 src/codist/arch_evidence.py              now= 195 cap= 400 unratcheted
+  205 src/codist/claims.py                     now= 195 cap= 400 unratcheted
+  217 src/codist/debt_due.py                   now= 183 cap= 400 unratcheted
+  224 src/codist/anchor_claims.py              now= 176 cap= 400 unratcheted
+  225 src/codist/plan.py                       now= 175 cap= 400 unratcheted
+  228 src/codist/worker_config.py              now= 172 cap= 400 unratcheted
+  231 src/codist/plan_inputs.py                now= 169 cap= 400 unratcheted
+  232 src/codist/code_bundle.py                now= 168 cap= 400 unratcheted
+  252 src/codist/prd_duplicates.py             now= 148 cap= 400 unratcheted
+  253 src/codist/drawing_readers.py            now= 147 cap= 400 unratcheted
+  255 src/codist/channel_probe.py              now= 145 cap= 400 unratcheted
+  256 src/codist/arch_clock.py                 now= 144 cap= 400 unratcheted
+  256 src/codist/arch_contract.py              now= 144 cap= 400 unratcheted
+  271 src/codist/claims_store.py               now= 129 cap= 400 unratcheted
+  278 src/codist/prd_registry.py               now= 122 cap= 400 unratcheted
+  288 src/codist/arch.py                       now= 112 cap= 400 unratcheted
+  291 src/codist/ledger.py                     now= 109 cap= 400 unratcheted
+  292 src/codist/worker_notifier.py            now= 108 cap= 400 unratcheted
+  293 src/codist/__main__.py                   now= 107 cap= 400 unratcheted
+  295 src/codist/config.py                     now= 105 cap= 400 unratcheted
+  295 src/codist/host_selfcheck.py             now= 105 cap= 400 unratcheted
+  298 src/codist/_ledger_recover.py            now= 102 cap= 400 unratcheted
+  301 src/codist/arch_model.py                 now=  99 cap= 400 unratcheted
+  301 src/codist/ledger_store.py               now= 499 cap= 800 ratchet
+  305 src/codist/activation.py                 now=  95 cap= 400 unratcheted
+  305 src/codist/drawing_parse.py              now=  95 cap= 400 unratcheted
+  310 src/codist/rules.py                      now=  90 cap= 400 unratcheted
+  313 src/codist/bootstrap.py                  now=  87 cap= 400 unratcheted
+  324 src/codist/prd_parse.py                  now=  76 cap= 400 unratcheted
+  329 src/codist/findings.py                   now=  71 cap= 400 unratcheted
+  329 src/codist/scaffold_model.py             now=  71 cap= 400 unratcheted
+  331 src/codist/code_registry.py              now=  69 cap= 400 unratcheted
+  338 src/codist/sources_inputs.py             now=  62 cap= 400 unratcheted
+  343 src/codist/arch_drivers.py               now=  57 cap= 400 unratcheted
+  346 src/codist/canonical.py                  now=  54 cap= 400 unratcheted
+  360 src/codist/checklist_inputs.py           now=  40 cap= 400 unratcheted
+  365 src/codist/scaffold.py                   now=  35 cap= 400 unratcheted
+  366 src/codist/arch_truth.py                 now=  34 cap= 400 unratcheted
+  366 src/codist/ratchet_inputs.py             now=  34 cap= 400 unratcheted
+  373 src/codist/arch_cas.py                   now=  27 cap= 400 unratcheted
+  381 src/codist/clock.py                      now=  19 cap= 400 unratcheted
+  382 src/codist/check_context.py              now=  18 cap= 400 unratcheted
+  384 src/codist/ledger_codes.py               now=  16 cap= 400 unratcheted
+  386 src/codist/review_inputs.py              now=  14 cap= 400 unratcheted
+  392 src/codist/arch_cli.py                   now=   8 cap= 400 unratcheted
+  394 src/codist/__init__.py                   now=   6 cap= 400 unratcheted

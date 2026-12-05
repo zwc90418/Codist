@@ -3,7 +3,8 @@
 写权按 AC-78 rev11：路径等于模块 ``path_prefix`` **且**该图在 ``modules`` 里声明了该
 模块 → 该模块；``authority_of`` 只作引用，不授予写权。六条有序规则（命中即止）：
 
-1. DEC-01 显式移交表；
+1. 注册产物里的移交记录（机器块 ``handover``，REQ-73）：承接图**已注册**才生效，
+   同一模块后写的覆盖先写的；源码里不再有移交常量（DEC-01 的继任者）；
 2. 本图模块声明（无移交且两图都声明同一模块 → ``E_OWNER_DUPLICATE``）；
 3. 模块测试最长前缀（模块集合取已注册图纸并集）；
 4. 仓库级 ``OWNERS.json``（一文件一属主、``reason`` 必填）；
@@ -22,11 +23,14 @@ import fnmatch
 import json
 import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable, Sequence
 
 from .canonical import canonical_bytes
+from . import ledger_store
+from .declarations import drawing_hash
 from .drawing_codes import drawing_finding
 from .drawing_parse import parse_document
 from .drawing_registry import load_registry
@@ -37,16 +41,224 @@ VALIDATOR_PATHS = frozenset({OWNERS_FILE, "docs/plan.milestones.json"})
 VALIDATOR_PREFIXES = ("drawings/", "ledger/")
 MATERIALIZE_PREFIXES = ("tests/fixtures/", "dispatch/")
 
-# DEC-01：显式移交表（模块 → 承接图 / 任务）。移交优先于“候选声明计数”；
-# authority_of 里的符号仍可引用这些模块，但不产生写权。
-HANDOVER: dict[str, tuple[str, str]] = {
-    "drawing": ("DRW-0002", "T01"),
-    "scope_drift": ("DRW-0002", "T02"),
-    "prd": ("DRW-0002", "T08"),
-    "ledger": ("DRW-0002", "T09"),
-    "ledger_core": ("DRW-0002", "T09"),
-    "dsh_bridge": ("DRW-0002", "T06"),
-}
+# REQ-73：移交是**注册产物里的数据**，源码不再保有移交常量。每个图在机器块里写
+# ``handover[]``（模块 → 承接图/任务、capability_ref），承接图注册后才生效；同一模块
+# 后写的条目覆盖先写的。生效条件故意用“承接图在已注册集合里”，这样迁移任务能在承接图
+# 存在之前改自己的模块，而承接图一注册，属主立即改指它（单点移交不再自锁）。
+HANDOVER_FIELDS = ("module", "to_drawing", "to_task", "capability_ref")
+DRAWING_ID_RE = re.compile(r"^DRW-\d{4}$")
+TASK_ID_RE = re.compile(r"^T\d{2}$")
+
+
+@dataclass(frozen=True, slots=True)
+class Handover:
+    """一条移交记录；``capability_ref`` 是授权出处（不能是空话）。"""
+
+    module: str
+    to_drawing: str
+    to_task: str
+    capability_ref: str
+
+
+def handover_entries(block: dict[str, Any]) -> tuple[Handover, ...]:
+    """机器块里的移交条目；形状不对的条目跳过（由 ``handover_issues`` 报错）。"""
+    raw = block.get("handover")
+    result: list[Handover] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        values = [item.get(name) for name in HANDOVER_FIELDS]
+        if all(isinstance(value, str) and value.strip() for value in values):
+            result.append(Handover(*(value.strip() for value in values)))
+    return tuple(result)
+
+
+def registered_ids(root: str | Path = ".") -> set[str]:
+    """注册表里的图号：移交的“承接图已注册”按它判，不看工作树当前内容。"""
+    return {entry["drawing_id"] for entry in load_registry(root)
+            if isinstance(entry.get("drawing_id"), str)}
+
+
+def _closing_task(block: dict[str, Any]) -> str | None:
+    """本图的收口任务：最后一个 integration，否则最后一个任务。"""
+    tasks = [
+        task for task in (block.get("tasks") if isinstance(block.get("tasks"), list) else [])
+        if isinstance(task, dict) and isinstance(task.get("task_id"), str)
+    ]
+    if not tasks:
+        return None
+    integrations = [task for task in tasks if task.get("kind") == "integration"]
+    return (integrations[-1] if integrations else tasks[-1]).get("task_id")
+
+
+def _settled_sources(
+    blocks: Sequence[dict[str, Any]], root: str | Path
+) -> set[str] | None:
+    """收口事实已成立的图集合；无法读取账本时返回 ``None``（不额外过滤）。
+
+    收口事实有两种：所在里程碑已有 ``milestone.closed``，或本图收口任务已有
+    ``task.accepted``。REQ-73 的“收口任务未完成前不得移交写权”按它过滤 handover，
+    不按“有没有写过 handover 字段”猜。
+    """
+    ledger_dir = Path(root) / "ledger"
+    if not ledger_dir.exists() or ledger_store.empty_skeleton(root):
+        return None  # 没有账本事实可判：保持旧口径，不额外过滤
+    try:
+        events = ledger_store.Ledger(root).verified_events()
+    except (ledger_store.LedgerError, OSError, ValueError, RuntimeError):
+        # 账本目录存在（含只剩 archive）但不可验证 = fail-closed。
+        return set()
+    if not events:
+        return set()
+    closed_milestones = {
+        event["payload"].get("milestone_id")
+        for event in events
+        if isinstance(event, dict)
+        and event.get("type") == "milestone.closed"
+        and isinstance(event.get("payload"), dict)
+    }
+    settled: set[str] = set()
+    for block in blocks:
+        drawing_id = block.get("drawing_id")
+        if not isinstance(drawing_id, str):
+            continue
+        milestone = block.get("milestone")
+        if not isinstance(milestone, str):
+            # 合成/迁移夹具没有 milestone：没有可判的里程碑事实，保持旧口径。
+            settled.add(drawing_id)
+            continue
+        if milestone in closed_milestones:
+            settled.add(drawing_id)
+            continue
+        closing = _closing_task(block)
+        if closing is None:
+            settled.add(drawing_id)
+            continue
+        for event in events:
+            if not isinstance(event, dict) or event.get("type") != "task.accepted":
+                continue
+            payload = event.get("payload")
+            if not isinstance(payload, dict) or payload.get("task_id") != closing:
+                continue
+            if payload.get("drawing_id") in (None, drawing_id):
+                settled.add(drawing_id)
+                break
+    return settled
+
+
+def handover_map(
+    blocks: Sequence[dict[str, Any]], *, candidate: str | None = None,
+    registered: Iterable[str] | None = None,
+    sources: Iterable[str] | None = None,
+) -> dict[str, Handover]:
+    """模块 → 生效条目：承接图必须在已注册集合里（或本次注册的候选图）。
+
+    ``blocks`` 是已注册图纸的最新块；``candidate`` 是正在注册的 drawing_id，用于让
+    “本次注册就会生效”的条目参与判定，否则承接图自己注册时会被判成重复声明。
+    ``sources`` 给定时，只有集合里的声明图能生效（收口事实未成立的图不移交写权）。
+    """
+    active = set(registered or ())
+    active |= {block.get("drawing_id") for block in blocks
+               if isinstance(block.get("drawing_id"), str)}
+    if isinstance(candidate, str):
+        active.add(candidate)
+    source_ok = set(sources) if sources is not None else None
+    result: dict[str, Handover] = {}
+    for block in blocks:
+        drawing_id = block.get("drawing_id")
+        for entry in handover_entries(block):
+            self_handover = entry.to_drawing == drawing_id
+            if entry.to_drawing in active and (self_handover or source_ok is None or drawing_id in source_ok):
+                result[entry.module] = entry
+    return result
+
+
+def handover_issues(
+    block: dict[str, Any], blocks: Sequence[dict[str, Any]] | None = None
+) -> list[Issue]:
+    """移交条目的形状与目标判定；注册时与跨图重复声明一起跑。"""
+    issues: list[Issue] = []
+    raw = block.get("handover")
+    if raw is None:
+        return issues
+    if not isinstance(raw, list):
+        return [Issue("E_TYPE_MISMATCH", "/handover", 0, "handover 必须是数组")]
+    drawing_id = block.get("drawing_id")
+    declared = modules_of(block)
+    others = [other for other in (blocks or []) if other is not block]
+    targets = {str(other.get("drawing_id")): other for other in others}
+    if isinstance(drawing_id, str):
+        targets[drawing_id] = block
+    seen: set[tuple[str, str, str]] = set()
+    for index, item in enumerate(raw):
+        path = f"/handover/{index}"
+        if not isinstance(item, dict):
+            issues.append(Issue("E_TYPE_MISMATCH", path, 0, "handover 条目必须是对象"))
+            continue
+        for name in HANDOVER_FIELDS:
+            if name not in item:
+                issues.append(Issue("E_FIELD_MISSING", f"{path}/{name}", 0,
+                                    f"移交条目缺 {name}"))
+            elif not isinstance(item[name], str) or not item[name].strip():
+                issues.append(Issue("E_TYPE_MISMATCH", f"{path}/{name}", 0,
+                                    f"{name} 必须是非空字符串"))
+        module = item.get("module")
+        target_drawing, target_task = item.get("to_drawing"), item.get("to_task")
+        if isinstance(target_drawing, str) and not DRAWING_ID_RE.match(target_drawing):
+            issues.append(Issue("E_ID_FORMAT", f"{path}/to_drawing", 0,
+                                f"承接图 id 必须是 DRW-0001 形状：{target_drawing}"))
+        if isinstance(target_task, str) and not TASK_ID_RE.match(target_task):
+            issues.append(Issue("E_ID_FORMAT", f"{path}/to_task", 0,
+                                f"承接任务 id 必须是 T01 形状：{target_task}"))
+        if isinstance(module, str) and module not in declared:
+            issues.append(Issue("E_OWNER_UNKNOWN", f"{path}/module", 0,
+                                f"移交的模块 {module} 不在本图 modules 里；移交只能交出自己声明的模块"))
+        target_block = targets.get(target_drawing) if isinstance(target_drawing, str) else None
+        if target_block is not None and isinstance(target_task, str):
+            known = {task.get("task_id") for task in target_block.get("tasks") or []
+                     if isinstance(task, dict)}
+            if target_task not in known:
+                issues.append(Issue("E_OWNER_UNKNOWN", f"{path}/to_task", 0,
+                                    f"承接任务 {target_drawing}/{target_task} 不存在"))
+        key = (str(module), str(target_drawing), str(target_task))
+        if key in seen:
+            issues.append(Issue("E_OWNER_DUPLICATE", path, 0,
+                                f"同一条移交写了两遍：{module} → {target_drawing}/{target_task}"))
+        seen.add(key)
+    return issues
+
+
+class _SelfHandover(Mapping[str, tuple[str, str]]):
+    """只读视图：各图“自持”的条目（承接图就是声明图），保留 DEC-01 的旧读法。
+
+    它不参与属主派生（派生走 ``handover_map``），只是给既有收据与文档一个可核对的入口。
+    """
+
+    def __init__(self, root: str | Path = ".") -> None:
+        self._root = root
+
+    def _table(self) -> dict[str, tuple[str, str]]:
+        table: dict[str, tuple[str, str]] = {}
+        for block in _latest_blocks(self._root):
+            for entry in handover_entries(block):
+                if entry.to_drawing == block.get("drawing_id"):
+                    table[entry.module] = (entry.to_drawing, entry.to_task)
+        return table
+
+    def __getitem__(self, key: str) -> tuple[str, str]:
+        return self._table()[key]
+
+    def __iter__(self):
+        return iter(self._table())
+
+    def __len__(self) -> int:
+        return len(self._table())
+
+    def __repr__(self) -> str:
+        return f"HANDOVER{self._table()!r}"
+
+
+HANDOVER: Mapping[str, tuple[str, str]] = _SelfHandover()
 
 # ``writes`` 只许认领模块与模块测试认领不到的路径（AC-78）。
 WRITES_FORBIDDEN = (
@@ -264,8 +476,14 @@ def load_owners(root: str | Path = ".") -> tuple[OwnerEntry, ...]:
 
 
 def _latest_blocks(root: str | Path) -> list[dict[str, Any]]:
-    """已注册图纸（registry 顺序、每图取最新 revision）。"""
+    """已注册图纸（registry 顺序、每图取最新 revision）。
+
+    REQ-73 要求“只读已注册产物”，所以这里不只比 revision：机器块的
+    ``drawing_hash`` 必须等于注册表里那一条的哈希。同一版号在注册后被改写
+    （没重新注册）的块因此不算已注册，也不会改变写权。
+    """
     latest: dict[str, int] = {}
+    hashes: dict[tuple[str, int], str] = {}
     order: list[str] = []
     for entry in load_registry(root):
         drawing_id, revision = entry.get("drawing_id"), entry.get("revision")
@@ -274,6 +492,8 @@ def _latest_blocks(root: str | Path) -> list[dict[str, Any]]:
         if drawing_id not in latest:
             order.append(drawing_id)
         latest[drawing_id] = max(latest.get(drawing_id, revision), revision)
+        if isinstance(entry.get("drawing_hash"), str):
+            hashes[(drawing_id, revision)] = entry["drawing_hash"]
     blocks: list[dict[str, Any]] = []
     for drawing_id in order:
         path = Path(root) / "drawings" / f"{drawing_id}.md"
@@ -283,8 +503,16 @@ def _latest_blocks(root: str | Path) -> list[dict[str, Any]]:
             block, errors = parse_document(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError):
             continue
-        if block is not None and not errors and block.get("revision") == latest[drawing_id]:
-            blocks.append(block)
+        if block is None or errors or block.get("revision") != latest[drawing_id]:
+            continue
+        registered = hashes.get((drawing_id, latest[drawing_id]))
+        try:
+            current = drawing_hash(block)
+        except (TypeError, ValueError, KeyError):
+            continue
+        if registered is not None and registered != current:
+            continue
+        blocks.append(block)
     return blocks
 
 
@@ -384,13 +612,17 @@ def owner_of(drawing_id: str, path: str, *, root: str | Path = ".",
     """图纸作用域下的属主派生；未命中抛 ``OwnershipError``。"""
     path = relative_path(path)
     documents = list(blocks) if blocks is not None else _latest_blocks(root)
+    handed = handover_map(
+        documents,
+        registered=registered_ids(root),
+        sources=_settled_sources(documents, root),
+    )
     candidates = _candidates(documents, path)
     if candidates:
-        handed = [candidate for candidate in candidates if candidate[1] in HANDOVER]
-        if handed:
-            module = handed[0][1]
-            target_drawing, target_task = HANDOVER[module]
-            return Owner(1, "module", target_task, module, target_drawing)
+        for _, module, _task in candidates:
+            entry = handed.get(module)
+            if entry is not None:
+                return Owner(1, "module", entry.to_task, module, entry.to_drawing)
         if len(candidates) > 1:
             names = " / ".join(f"{item[0]}::{item[1]}" for item in candidates)
             raise OwnershipError("E_OWNER_DUPLICATE", path, f"两图都声明同一模块：{names}")
@@ -401,9 +633,9 @@ def owner_of(drawing_id: str, path: str, *, root: str | Path = ".",
     if module_test_name(path) is not None:
         module = _test_owner_name(path, modules)
         if module is not None:
-            if module in HANDOVER:
-                target_drawing, target_task = HANDOVER[module]
-                return Owner(1, "test", target_task, module, target_drawing)
+            entry = handed.get(module)
+            if entry is not None:
+                return Owner(1, "test", entry.to_task, module, entry.to_drawing)
             found = _module_candidates(documents, module)
             if found:
                 if len(found) > 1:
@@ -499,6 +731,8 @@ def _global_owner_drift(
     blocks: Sequence[dict[str, Any]] | None,
     owners: Sequence["OwnerEntry"],
     changes: Sequence[Any],
+    *,
+    root: str | Path = ".",
 ) -> Issue | None:
     """按全局属主（所有已注册图 + OWNERS 表）判路径；只看路径，不看本图声明。"""
     if not blocks:
@@ -508,8 +742,11 @@ def _global_owner_drift(
     if not isinstance(drawing_id, str) or label is None:
         return None
     try:
-        owner = owner_of(drawing_id, path, blocks=blocks, owners=owners)
-    except OwnershipError:
+        owner = owner_of(drawing_id, path, blocks=blocks, owners=owners, root=root)
+    except OwnershipError as exc:
+        if exc.code == "E_OWNER_DUPLICATE" and "两图都声明" in exc.detail:
+            return _drift(path, line, f"全局属主冲突：{exc.detail}", changes,
+                          code="E_OWNER_DUPLICATE")
         return None
     if owner.name == "validator":
         return None
@@ -553,6 +790,8 @@ def _check_created_global(
     owners: Sequence[OwnerEntry],
     issues: list[Issue],
     baseline: frozenset[str] | None = None,
+    *,
+    root: str | Path = ".",
 ) -> None:
     """``created`` 的目标按全局属主判：已移交或已有别人的属主即拒（F2 的声明面）。"""
     if not blocks or label is None:
@@ -569,8 +808,14 @@ def _check_created_global(
             if not covered.startswith(directory):
                 continue
             try:
-                covered_owner = owner_of(drawing_id, covered, blocks=blocks, owners=owners)
-            except OwnershipError:
+                covered_owner = owner_of(
+                    drawing_id, covered, blocks=blocks, owners=owners, root=root
+                )
+            except OwnershipError as exc:
+                if exc.code == "E_OWNER_DUPLICATE" and "两图都声明" in exc.detail:
+                    issues.append(Issue(
+                        "E_OWNER_DUPLICATE", covered, 0,
+                        f"目录 created 覆盖的 {covered} 属主冲突：{exc.detail}"))
                 continue
             if covered_owner.name == "validator" or owner_label(covered_owner) == label:
                 continue
@@ -583,8 +828,12 @@ def _check_created_global(
                 )
             )
     try:
-        owner = owner_of(drawing_id, probe, blocks=blocks, owners=owners)
-    except OwnershipError:
+        owner = owner_of(drawing_id, probe, blocks=blocks, owners=owners, root=root)
+    except OwnershipError as exc:
+        if exc.code == "E_OWNER_DUPLICATE" and "两图都声明" in exc.detail:
+            issues.append(Issue(
+                "E_OWNER_DUPLICATE", path, 0,
+                f"created 的目标属主冲突：{exc.detail}"))
         return
     if owner.name == "validator":
         return
@@ -601,7 +850,8 @@ def _check_created_global(
 def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
                        owners: Sequence[OwnerEntry] = (),
                        baseline: frozenset[str] | None = None,
-                       blocks: Sequence[dict[str, Any]] | None = None) -> list[Issue]:
+                       blocks: Sequence[dict[str, Any]] | None = None,
+                       root: str | Path = ".") -> list[Issue]:
     """规则⑤ 的声明形状与目标判定；只判本任务自己的声明。
 
     ``blocks`` 给定时按**全局属主**判：声明在别人（含已移交）的路径上报
@@ -664,7 +914,8 @@ def declaration_issues(block: dict[str, Any], task: dict[str, Any], *,
                         matches(entry, path) or path.startswith(entry) for entry in baseline)):
                     issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                                         "created 只对基线（HEAD）里不存在的路径有效；既有文件用 writes"))
-                _check_created_global(path, label, block, blocks, owners, issues, baseline)
+                _check_created_global(path, label, block, blocks, owners, issues, baseline,
+                                      root=root)
             elif name == "materialized" and not path.startswith(MATERIALIZE_PREFIXES):
                 issues.append(Issue("E_SCOPE_DECL_INVALID", path, 0,
                                     "materialized 只许 tests/fixtures/ 与 dispatch/ 下的路径"))
@@ -734,56 +985,29 @@ def _coverage(task: dict[str, Any], path: str, file: Any) -> Issue | None:
     return None
 
 
-def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any], *,
-               owners: Sequence[OwnerEntry] = (),
-               baseline: frozenset[str] | None = None,
-               repo: RepoIndex | None = None,
-               blocks: Sequence[dict[str, Any]] | None = None) -> Issue | None:
-    """单个被改路径的有序判定（forbidden → 删除 → 声明 → 派生属主）。
+def _claimed_issue(
+    file: Any,
+    path: str,
+    line: int,
+    block: dict[str, Any],
+    task: dict[str, Any],
+    owners: Sequence["OwnerEntry"],
+    repo: "RepoIndex | None",
+    changes: Sequence[Any],
+    *,
+    is_new: bool,
+) -> Issue | None:
+    """声明与派生属主的有序判定：模块 → 模块测试 → 任务产物 → OWNERS → 兜底。
 
-    ``blocks`` 给定时先按全局属主判：旧图任务改已移交模块必须红（F2）。纯
-    ``import_only`` 的单行改动是旧图的迁移通道，仍按局部声明放行。
+    ``is_new`` 不是另一条路：新建文件同样走这六条。差别只在最后一格——真正没有
+    任何判据指到属主的新路径是“旧图规则①（新路径）”，按 ``repo`` 事实判
+    （``repo`` 说没有属主就是 ``E_OWNER_UNKNOWN``）；非新建文件在没有 ``repo``
+    时退 ``E_SCOPE_DRIFT``。REQ-113「新建文件不得绕过属主判定」落在这里。
     """
-    changes = getattr(file, "changes", ())
-    line = min((change.line for change in changes), default=1)
-    patterns = block.get("forbidden")
-    forbidden = [item for item in patterns if isinstance(item, str)] if isinstance(patterns, list) else []
-    if is_forbidden(path, forbidden):
-        return _drift(path, line, "文件命中 forbidden", changes)
-    if getattr(file, "is_deleted", False):
-        return _drift(path, line, "删除文件不属于声明放行范围", changes)
-
     label = task_label(block, task)
-    writes = _declared(task, "writes")
     modified = _declared(task, "modified")
     generated = _declared(task, "generated")
     materialized = _declared(task, "materialized")
-    imports = _declared(task, "import_only")
-
-    if any(matches(entry, path) for entry in writes):
-        return None
-    if getattr(file, "is_new", False):
-        if baseline is not None and (path in baseline or any(
-                entry.endswith("/") and path.startswith(entry) for entry in baseline)):
-            return _drift(path, line, "基线里已存在的路径不能当新增", changes)
-        if path == "prd" or path.startswith("prd/"):
-            return _drift(path, line, "prd 下新增文件不得放行", changes)
-        # 新增也过全局属主：落在别人模块前缀里的新文件不许放行（F4 / ruling-r2）。
-        global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes)
-        if global_drift is not None:
-            return global_drift
-        return None
-    if any(matches(entry, path) for entry in imports):
-        bad = [change.line for change in changes if not _single_import(change.text)]
-        if changes and not bad:
-            return None
-        return _drift(path, min(bad, default=line),
-                      "已声明 import_only 却改了实现行；必须能证明每处变更都是完整单行 import", changes)
-
-    global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes)
-    if global_drift is not None:
-        return global_drift
-
     modules = modules_of(block)
     best: tuple[str, int] | None = None
     for module, prefix in modules.items():
@@ -798,7 +1022,10 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
         if _mine(block, task, test_module):
             return None
         return _drift(path, line, "该模块测试的属主是别的任务", changes)
-
+    if is_new and any(matches(entry, path) for entry in _declared(task, "created")):
+        # ``created`` 是新建路径的显式声明（规则⑥）：命中的是本任务的声明就放行
+        # （“该路径属于别人”的情况已由全局属主与 ``_check_created_global`` 判过）。
+        return None
     if any(matches(entry, path) for entry in generated):
         return None
     entries = [entry for entry in owners if matches(entry.path, path)]
@@ -807,7 +1034,7 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
             return _drift(path, line, "该路径在 OWNERS 表里属于别的任务", changes)
         if any(matches(entry, path) for entry in modified):
             return _coverage(task, path, file)
-        if any(matches(entry, path) for entry in writes):
+        if any(matches(entry, path) for entry in _declared(task, "writes")):
             return None
         return _drift(path, line, "OWNERS 路径的改动必须用 writes 或 modified 声明", changes)
     if any(matches(entry, path) for entry in materialized):
@@ -817,6 +1044,57 @@ def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any]
     if repo is not None and not repo.owns(path):
         return _drift(path, line, "路径不属于任何已声明属主", changes, code="E_OWNER_UNKNOWN")
     return _drift(path, line, "文件未被本任务声明或派生属主认领", changes)
+
+
+def judge_file(file: Any, path: str, block: dict[str, Any], task: dict[str, Any], *,
+               owners: Sequence[OwnerEntry] = (),
+               baseline: frozenset[str] | None = None,
+               repo: RepoIndex | None = None,
+               blocks: Sequence[dict[str, Any]] | None = None,
+               root: str | Path = ".") -> Issue | None:
+    """单个被改路径的有序判定（forbidden → 删除 → 声明 → 派生属主）。
+
+    ``blocks`` 给定时先按全局属主判：旧图任务改已移交模块必须红（F2）。纯
+    ``import_only`` 的单行改动是旧图的迁移通道，仍按局部声明放行。
+
+    ``is_new`` **不再整段放行**（REQ-113 / B2）：新建文件只省掉“基线已有 / prd 下
+    新增”这两条不该成立的检查，属主派生照走（见 :func:`_claimed_issue`）。
+    """
+    changes = getattr(file, "changes", ())
+    line = min((change.line for change in changes), default=1)
+    patterns = block.get("forbidden")
+    forbidden = [item for item in patterns if isinstance(item, str)] if isinstance(patterns, list) else []
+    if is_forbidden(path, forbidden):
+        return _drift(path, line, "文件命中 forbidden", changes)
+    if getattr(file, "is_deleted", False):
+        return _drift(path, line, "删除文件不属于声明放行范围", changes)
+
+    is_new = bool(getattr(file, "is_new", False))
+    writes = _declared(task, "writes")
+    imports = _declared(task, "import_only")
+
+    if any(matches(entry, path) for entry in writes):
+        return None
+    if is_new:
+        if baseline is not None and (path in baseline or any(
+                entry.endswith("/") and path.startswith(entry) for entry in baseline)):
+            return _drift(path, line, "基线里已存在的路径不能当新增", changes)
+        if path == "prd" or path.startswith("prd/"):
+            return _drift(path, line, "prd 下新增文件不得放行", changes)
+    elif any(matches(entry, path) for entry in imports):
+        bad = [change.line for change in changes if not _single_import(change.text)]
+        if changes and not bad:
+            return None
+        return _drift(path, min(bad, default=line),
+                      "已声明 import_only 却改了实现行；必须能证明每处变更都是完整单行 import", changes)
+
+    # 新增也过全局属主：落在别人模块前缀里的新文件不许放行（F4 / ruling-r2）。
+    global_drift = _global_owner_drift(path, line, block, task, blocks, owners, changes,
+                                       root=root)
+    if global_drift is not None:
+        return global_drift
+    return _claimed_issue(
+        file, path, line, block, task, owners, repo, changes, is_new=is_new)
 
 
 # ------------------------------------------------------------ 注册与物化
@@ -831,6 +1109,23 @@ def check_registration(
     """
     tasks = block.get("tasks")
     documents = [task for task in tasks if isinstance(task, dict)] if isinstance(tasks, list) else []
+    others = _latest_blocks(root)
+    drawing_id = block.get("drawing_id")
+    candidate = drawing_id if isinstance(drawing_id, str) else None
+    handed = handover_map(
+        [*others, block], candidate=candidate, registered=registered_ids(root),
+        sources=_settled_sources([*others, block], root),
+    )
+    for issue in handover_issues(block, [*others, block]):
+        findings.append(drawing_finding(issue.code, issue.path, issue.detail))
+    for other in others:
+        if other.get("drawing_id") == drawing_id:
+            continue
+        for module in sorted(set(modules_of(block)) & set(modules_of(other))):
+            if module not in handed:
+                findings.append(drawing_finding(
+                    "E_OWNER_DUPLICATE", f"/architecture/modules/{module}",
+                    f"模块 {module} 同时被 {other.get('drawing_id')} 与 {drawing_id} 声明，且没有移交条目"))
     if not any(isinstance(task.get("declarations"), dict)
                and "owners" in task["declarations"] for task in documents):
         return
@@ -838,7 +1133,7 @@ def check_registration(
     for issue in owner_issues(owners):
         findings.append(drawing_finding(issue.code, issue.path, issue.detail))
     known = {task_label(block, task) for task in documents}
-    for other in _latest_blocks(root):
+    for other in others:
         known.update(task_label(other, task)
                      for task in (other.get("tasks") if isinstance(other.get("tasks"), list) else [])
                      if isinstance(task, dict))
@@ -847,35 +1142,48 @@ def check_registration(
             findings.append(drawing_finding("E_OWNER_UNKNOWN", entry.path,
                                             f"OWNERS 属主 {entry.owner} 不是已注册任务"))
     for module, labels in module_claims(block).items():
-        if len(set(labels)) > 1:
+        if len(set(labels)) > 1 and module not in handed:
             findings.append(drawing_finding(
                 "E_OWNER_DUPLICATE", f"/architecture/modules/{module}",
                 f"模块 {module} 被多个任务声明：{' / '.join(labels)}"))
-    drawing_id = block.get("drawing_id")
-    for other in _latest_blocks(root):
-        if other.get("drawing_id") == drawing_id:
-            continue
-        for module in sorted(set(modules_of(block)) & set(modules_of(other))):
-            if module not in HANDOVER:
-                findings.append(drawing_finding(
-                    "E_OWNER_DUPLICATE", f"/architecture/modules/{module}",
-                    f"模块 {module} 同时被 {other.get('drawing_id')} 与 {drawing_id} 声明，且没有移交条目"))
 
 
 def write_owners(block: dict[str, Any], root: str | Path = ".") -> Path | None:
-    """物化 ``OWNERS.json``：同内容不重写，变化时先校验再原子替换（DEC-20）。"""
-    entries = owner_entries(block)
-    if not entries:
+    """物化 ``OWNERS.json``：同内容不重写，变化时先校验再原子替换（DEC-20）。
+
+    单图 ``drawing check`` 会走到这里，但它写的是**仓库级**表，不是该图的投影：
+    先把现有表读进来，再用本图的条目按 ``path`` 覆盖；条目只增不减，避免一张图
+    的注册把别的图的属主条目删掉（A4 复核发现）。没有“按单块重建”的公开路径：
+    那正是会压掉全局表的误用面。
+    """
+    block_entries = owner_entries(block)
+    if not block_entries:
         return None
+    block_issues = owner_issues(block_entries)
+    if block_issues:
+        raise RuntimeError(f"OWNERS 表校验失败：{block_issues[0].code} {block_issues[0].path}")
+
+    existing = load_owners(root)
+    existing_issues = owner_issues(existing)
+    if existing_issues:
+        raise RuntimeError(
+            f"OWNERS 表校验失败：{existing_issues[0].code} {existing_issues[0].path}"
+        )
+    merged: dict[str, OwnerEntry] = {entry.path: entry for entry in existing}
+    for entry in block_entries:
+        merged[entry.path] = entry
+    entries = tuple(sorted(merged.values(), key=lambda item: item.path))
+
     issues = owner_issues(entries)
     tasks = block.get("tasks")
     known = {task_label(block, task)
              for task in (tasks if isinstance(tasks, list) else []) if isinstance(task, dict)}
+    known.update(entry.owner for entry in existing)
     for other in _latest_blocks(root):
         known.update(task_label(other, task)
                      for task in (other.get("tasks") if isinstance(other.get("tasks"), list) else [])
                      if isinstance(task, dict))
-    for entry in entries:
+    for entry in block_entries:
         if entry.owner not in known:
             issues.append(Issue("E_OWNER_UNKNOWN", entry.path, 0,
                                 f"OWNERS 属主 {entry.owner} 不是已注册任务"))

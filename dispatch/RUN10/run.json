@@ -1,0 +1,73 @@
+{
+  "schema": "codist/run-baseline@2",
+  "run_id": "RUN10",
+  "at": "2026-11-21T13:19:00+08:00",
+  "sandbox": "codist_run10",
+  "agent": {
+    "model": "gpt-6.1-sol",
+    "effort": "high"
+  },
+  "commit": "c4b6e03f2d681049a4ee83094d16942cda5aa662",
+  "tool_src_tree_sha256": "98fd75979c748983073e4c364803065a07e237be0866865313d660e187838616",
+  "plugin_tree_sha256": "5e266cf281112ae1d3579d7cd44600e95a892f0ad69efeb9e2ff1f318ccaf21e",
+  "prefix": {
+    "from": "run5-04",
+    "ledger_events": 4,
+    "last_hash": "214263b9dcb295f2b5cca742065df9ae99acd6d0b3a488cd837e72438bb664a8"
+  },
+  "gate_calls": 7,
+  "gate_nonzero": 2,
+  "first_round": {
+    "total": 77,
+    "codes": {
+      "E_CHECKLIST_MISSING": 64,
+      "E_TRACE_EMPTY": 1,
+      "E_STEP_INTENT": 7,
+      "E_PLACEHOLDER_MISSING": 1,
+      "E_ARTIFACT_UNUSED": 4
+    }
+  },
+  "outcome": "blocked",
+  "drawing": null,
+  "review": {
+    "rounds": 2,
+    "p0": 0,
+    "p1": 0,
+    "p2": 2,
+    "p3": 0
+  },
+  "evidence": [
+    {
+      "path": "dispatch/RUN10/run/gates.log",
+      "sha256": "67f88fb9487387908e4e3d7c9ba054faa12c4dd25fd8d7a09c8e3128c6e3ed09"
+    },
+    {
+      "path": "dispatch/RUN10/worker-report.md",
+      "sha256": "1432def48553657c864dcd220e95499874798a8e5101ee7a28cb35427ead2e01"
+    },
+    {
+      "path": "dispatch/RUN10/receipt.md",
+      "sha256": "b091723b731f62c681740945fe4b224b0e6a9e15df641836714dc017d00b5874"
+    },
+    {
+      "path": "dispatch/RUN10/run/00-freeze-run10.txt",
+      "sha256": "4564828a8b41070a899283c82bd71063627c4199c606dcfba5832793172fe69e"
+    },
+    {
+      "path": "dispatch/RUN10/codex-r1.md",
+      "sha256": "b407b04e92ad3fe32d38bf4e83ba5b69a5d73c0532ea89f59b9bddd6e81e4832"
+    },
+    {
+      "path": "dispatch/RUN10/codex-r2.md",
+      "sha256": "86b38aaa25e38fec72b44fdc68f3a9545b89ebe44811e0bc336d72225fee5105"
+    },
+    {
+      "path": "dispatch/RUN10/DRW-0001.candidate.md",
+      "sha256": "1f94a77e3014c83be10010ccc77617cfac5b97755db76d21ec035d18138936ba"
+    },
+    {
+      "path": "dispatch/RUN10/sandbox-progress.md",
+      "sha256": "0ba3c7bbe0ac3db6356858a890ca80832f59382a1cfaaf3e70e32f445536e3f3"
+    }
+  ]
+}

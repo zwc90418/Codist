@@ -1,0 +1,40 @@
+﻿<Python 3.12.9> -m unittest tests.test_worker_contract.Activation.test_legacy_activation_requires_matching_registration tests.test_worker_contract.Channels.test_fresh_legacy_dispatch_without_stage_is_rejected tests.test_worker_contract.Channels.test_legacy_dispatch_without_worker_type_skips_probe
+FFE
+======================================================================
+ERROR: test_legacy_dispatch_without_worker_type_skips_probe (tests.test_worker_contract.Channels.test_legacy_dispatch_without_worker_type_skips_probe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2176, in test_legacy_dispatch_without_worker_type_skips_probe
+    ended = self.store.append(
+            ^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 328, in append
+    validate_dispatch_predecessors(event_type, obj, payload["dispatch_id"], predecessors)
+  File "F:\codist\src\codist\ledger_core.py", line 224, in validate_dispatch_predecessors
+    require_dispatch_started(dispatch_id, started)
+  File "F:\codist\src\codist\ledger_core.py", line 198, in require_dispatch_started
+    raise DispatchLifecycleError(f"dispatch.ended 缺同 id 的 dispatch.started：{dispatch_id}")
+codist.ledger_core.DispatchLifecycleError: dispatch.ended 缺同 id 的 dispatch.started：D-CHANNELS
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_legacy_activation_requires_matching_registration (tests.test_worker_contract.Activation.test_legacy_activation_requires_matching_registration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1310, in test_legacy_activation_requires_matching_registration
+    with self.assertRaises(activation.ActivationError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ActivationError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_fresh_legacy_dispatch_without_stage_is_rejected (tests.test_worker_contract.Channels.test_fresh_legacy_dispatch_without_stage_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 2198, in test_fresh_legacy_dispatch_without_stage_is_rejected
+    with self.assertRaisesRegex(self.dispatch.DispatchError, "E_DISPATCH_NO_STAGE"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 3 tests in 0.155s
+System.Management.Automation.RemoteException
+FAILED (failures=2, errors=1)
+exit=1

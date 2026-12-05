@@ -1,0 +1,25 @@
+[
+  {
+    "drawing_id": "DRW-0048",
+    "task_id": "T03",
+    "revision": 12,
+    "write_set": {
+      "paths": [
+        "dispatch/M9/redispatch-list.json",
+        "src/codist/flow_model.py",
+        "src/codist/ledger_core.py",
+        "src/codist/ledger_shapes.py",
+        "src/codist/ledger_store.py",
+        "src/codist/supervisor_converge.py",
+        "src/codist/supervisor_judge.py",
+        "src/codist/worker.py",
+        "tests/test_m10_redispatch.py"
+      ],
+      "sha256": "0ac22fc180853cd6f1bb7a2d2ed488fb946b79f02e1a1c8307ed0d966c30cc56"
+    },
+    "block_code": null,
+    "block_code_table": null,
+    "reason": null,
+    "suggested_action": "Verify live current authorization before explicit redispatch"
+  }
+]

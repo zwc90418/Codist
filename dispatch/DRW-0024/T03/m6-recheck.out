@@ -1,0 +1,164 @@
+test_c1 (tests.test_m6_review.ArchReview.test_c1)
+c1：coverage 缺 macro 或 micro 被拒；两条线各自独立入口。 ... ok
+test_c2 (tests.test_m6_review.ArchReview.test_c2)
+c2：双线结论不一致却给单一结论被拒。 ... ok
+test_c3 (tests.test_m6_review.ArchReview.test_c3)
+c3：候选集里的缺口未逐条判级被拒（机器先算，评审逐条判）。 ... ok
+test_c4 (tests.test_m6_review.ArchReview.test_c4)
+c4：fundamental 被降成 P2 债被拒；必须 fail + P0 + operator 决策。 ... ok
+test_c5 (tests.test_m6_review.ArchReview.test_c5)
+c5：双线齐全且候选集逐条判级时通过。 ... ok
+test_c1 (tests.test_m6_review.DrawingReview.test_c1)
+c1：AC 未被 ac_verdicts 覆盖被拒（AC 集合从图纸 scope 读）。 ... ok
+test_c2 (tests.test_m6_review.DrawingReview.test_c2)
+c2：weak/unverifiable 没有替代验证被拒。 ... ok
+test_c3 (tests.test_m6_review.DrawingReview.test_c3)
+c3：无实现沙箱（N4）却要求 AST/运行证据被拒。 ... ok
+test_c4 (tests.test_m6_review.DrawingReview.test_c4)
+c4：违背 ARCH 组件或分层被拒。 ... ok
+test_c5 (tests.test_m6_review.DrawingReview.test_c5)
+c5：声明完整、AC 全覆盖且替代验证齐全时通过；@6 只记债。 ... ok
+test_c1 (tests.test_m6_review.MilestoneReview.test_c1)
+c1：to_state 无法被收口证明被拒（只读评估，不跑收口命令）。 ... ok
+test_c2 (tests.test_m6_review.MilestoneReview.test_c2)
+c2：delta 缺结构化 drawing_advice 被拒。 ... ok
+test_c3 (tests.test_m6_review.MilestoneReview.test_c3)
+c3：插入未重写 after 或未下游重确认被拒；下游有图要落 impact。 ... ok
+test_c4 (tests.test_m6_review.MilestoneReview.test_c4)
+c4：反模式命中却无对应码被拒；未命中却出现该码也拒。 ... ok
+test_c5 (tests.test_m6_review.MilestoneReview.test_c5)
+c5：to_state 可证且 delta 带 drawing_advice 时通过。 ... ok
+test_c1 (tests.test_m6_review.PrdBaseline.test_c1)
+c1：六问缺一问被拒，且点名缺的题面与固定码。 ... ok
+test_c2 (tests.test_m6_review.PrdBaseline.test_c2)
+c2：finding 无锚点/REQ 证据被拒（答案证据同样要可解析）。 ... ok
+test_c3 (tests.test_m6_review.PrdBaseline.test_c3)
+c3：声称遗漏但机器候选集里没有 → 降级 P2；在候选集里 → 真缺口。 ... ok
+test_c4 (tests.test_m6_review.PrdBaseline.test_c4)
+c4：六问齐全且证据可解析 → 放行（题面段仍是合法 @2 报告）。 ... ok
+test_c1 (tests.test_m6_review.PrdDelta.test_c1)
+c1：delta 报告缺 diff 段被拒。 ... ok
+test_c2 (tests.test_m6_review.PrdDelta.test_c2)
+c2：删除 REQ 未给图纸/代码/ARCH 三处下游处置被拒。 ... ok
+test_c3 (tests.test_m6_review.PrdDelta.test_c3)
+c3：报告声明的档位与账本事实不符被拒。 ... ok
+test_c4 (tests.test_m6_review.PrdDelta.test_c4)
+c4：出口与档位不匹配（已开工却只给“改架构”）被拒。 ... ok
+test_c5 (tests.test_m6_review.PrdDelta.test_c5)
+c5：合法 delta（有上一版、档位与出口匹配）通过。 ... ok
+test_c1 (tests.test_m6_review.ReviewArgue.test_c1)
+c1：缺理由或缺证据引用即拒，且不写事件、不改状态。 ... ok
+test_c2 (tests.test_m6_review.ReviewArgue.test_c2)
+c2：argue 后仍按未清处理（派工/收口都还挡），核销后才算已清。 ... ok
+test_c3 (tests.test_m6_review.ReviewArgue.test_c3)
+c3：超期未裁决只转收口债：保留原 severity / owner / 到期，不计已清。 ... ok
+test_c4 (tests.test_m6_review.ReviewArgue.test_c4)
+c4：M6 尝试唤醒或裁决 → 越权拒绝；argue 只落 finding.disputed。 ... ok
+test_cli_requires_evidence_ref (tests.test_m6_review.ReviewArgue.test_cli_requires_evidence_ref)
+已登记 finding 经 T07 子命令 argue 时，理由里必须带证据引用（不加新参数）。 ... ok
+test_c1 (tests.test_m6_review.ReviewAxes.test_c1)
+c1：没有已注册上一版却声明 mode=delta → 拒（首版必须 baseline）。 ... ok
+test_c2 (tests.test_m6_review.ReviewAxes.test_c2)
+c2：声明的 stage 与账本不符 → 拒（机器值不被报告覆盖）。 ... ok
+test_c3 (tests.test_m6_review.ReviewAxes.test_c3)
+c3：机器算出的三轴与报告声明一致 → 放行（mode=delta 由上一版决定）。 ... FAIL
+test_c4 (tests.test_m6_review.ReviewAxes.test_c4)
+c4：报告缺 mode 或 stage → 拒（不能靠默认值补齐）。 ... ok
+test_c1 (tests.test_m6_review.ReviewEntry.test_c1)
+c1：type=custom 报不支持并非零退出；未知值也不落到默认 type。 ... ok
+test_c2 (tests.test_m6_review.ReviewEntry.test_c2)
+c2：prd / arch / milestones / drawing / code 五个合法 type 都进入检查。 ... ok
+test_c3 (tests.test_m6_review.ReviewEntry.test_c3)
+c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。 ... FAIL
+test_c4 (tests.test_m6_review.ReviewEntry.test_c4)
+c4：skill 里出现的每个命令都真实存在（doctor 无漂移），七个子命令可解析。 ... ok
+test_c1 (tests.test_m6_review.ReviewGates.test_c1)
+c1：有 P1 未清 → 派工拒；P1 不被降级成 P2。 ... ok
+test_c10_claimed_binding_is_checked (tests.test_m6_review.ReviewGates.test_c10_claimed_binding_is_checked)
+注册门核实际绑定：改盘上字节判 stale；coverage 漏 scope 项即拒。 ... ok
+test_c11_plan_arch_pin_deleted_is_rejected (tests.test_m6_review.ReviewGates.test_c11_plan_arch_pin_deleted_is_rejected)
+确认事件带 ARCH pin 时，计划删掉 ARCH 不能被“跳过比较”放行。 ... ok
+test_c12_required_pins_cannot_be_omitted (tests.test_m6_review.ReviewGates.test_c12_required_pins_cannot_be_omitted)
+必需上游 pin 由已注册制品决定：报告不写 pins 不能跳过上游检查。 ... ok
+test_c2 (tests.test_m6_review.ReviewGates.test_c2)
+c2：P2 未清 → 派工放行、收口被拒；P2 核销后收口放行。 ... ok
+test_c3 (tests.test_m6_review.ReviewGates.test_c3)
+c3：pass-with-notes + 带 owner/到期的 P2 债可注册；缺 owner/到期即拒。 ... ok
+test_c4 (tests.test_m6_review.ReviewGates.test_c4)
+c4：fail 或缺项只能登记为债，不得注册。 ... ok
+test_c5_plan_digest_tamper_is_stale (tests.test_m6_review.ReviewGates.test_c5_plan_digest_tamper_is_stale)
+P1 修复：有 plan_digest 时，同计数改 after/to_state 被判 stale。 ... ok
+test_c6_plan_digest_missing_is_visible_degradation (tests.test_m6_review.ReviewGates.test_c6_plan_digest_missing_is_visible_degradation)
+历史事件缺 plan_digest：可见降级 + P2 债，而不是静默放行或硬拒。 ... ok
+test_c7_confirm_appends_plan_digest (tests.test_m6_review.ReviewGates.test_c7_confirm_appends_plan_digest)
+生产侧：``milestones confirm`` 真的把计划正文摘要写进确认事件。 ... ok
+test_c8_operator_waiver_clears_closure (tests.test_m6_review.ReviewGates.test_c8_operator_waiver_clears_closure)
+operator 显式豁免入账是收口门的唯一豁免出口；无授权/到期即拒。 ... ok
+test_c9_repeat_registration_cannot_lower_severity (tests.test_m6_review.ReviewGates.test_c9_repeat_registration_cannot_lower_severity)
+同 ID 重复登记只能取高：P2 不能被后来的 P3 行降级。 ... ok
+test_c1 (tests.test_m6_review.ReviewGatesConsumers.test_c1)
+dispatch.once：P1 未清拒派工且不写 requested；P2 未清照常派工。 ... ok
+test_c2 (tests.test_m6_review.ReviewGatesConsumers.test_c2)
+prd_registration.write_confirmation：pass-with-notes 注册并落债；fail 拒。 ... ok
+test_c2b_missing_review_in_review_aware_root_is_refused (tests.test_m6_review.ReviewGatesConsumers.test_c2b_missing_review_in_review_aware_root_is_refused)
+review-aware 根里没有本次对象的评审记录 = 缺项：不得直接写 confirmation。 ... ok
+test_c3 (tests.test_m6_review.ReviewGatesConsumers.test_c3)
+closure.run_cases：P2 未清时先判门后跑证据（执行器零调用）。 ... ok
+test_c4 (tests.test_m6_review.ReviewGatesConsumers.test_c4)
+三个消费者都调用 review_checks.gates（没有第二套判定）。 ... ok
+test_c1 (tests.test_m6_review.ReviewHistory.test_c1)
+c1：@1 记录不得作为注册依据（能读、能查，不能放行）。 ... ok
+test_c2 (tests.test_m6_review.ReviewHistory.test_c2)
+c2：存量债缺 owner 或到期即拒（收口门 fail）。 ... ok
+test_c3 (tests.test_m6_review.ReviewHistory.test_c3)
+c3：拆分建议未裁决挡收口；accept/reject/defer 后才放行，旧版建议不被抹掉。 ... ok
+test_c4 (tests.test_m6_review.ReviewHistory.test_c4)
+c4：历史记录仍可读，且不冒充许可。 ... ok
+test_c1 (tests.test_m6_review.ReviewInput.test_c1)
+c1：报告缺 input 哈希（或缺字节哈希）→ 拒。 ... ok
+test_c2 (tests.test_m6_review.ReviewInput.test_c2)
+c2：评审后改制品/上游 → stale 且拒，不降级成 warning。 ... ok
+test_c3 (tests.test_m6_review.ReviewInput.test_c3)
+c3：coverage 缺 scope 里的一条 AC → 拒（不用报告自证覆盖）。 ... ok
+test_c4 (tests.test_m6_review.ReviewInput.test_c4)
+c4：coverage 完整覆盖 scope → 放行（且哈希与当前注册版本一致）。 ... ok
+test_c1 (tests.test_m6_review.ReviewReport.test_c1)
+c1：41 条 findings 或超过 64 KB → 拒，且不许删条目/截断。 ... ok
+test_c2 (tests.test_m6_review.ReviewReport.test_c2)
+c2：缺 brief 或 brief 超 600 字 → 拒（不截断）。 ... ok
+test_c3 (tests.test_m6_review.ReviewReport.test_c3)
+c3：同一输入快照下校验与序列化逐字节可复现（含列表排序）。 ... ok
+test_c4 (tests.test_m6_review.ReviewReport.test_c4)
+c4：``@1`` 能读能查，但不得作为注册/派工/放行依据。 ... ok
+
+======================================================================
+FAIL: test_c3 (tests.test_m6_review.ReviewAxes.test_c3)
+c3：机器算出的三轴与报告声明一致 → 放行（mode=delta 由上一版决定）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 1093, in test_c3
+    self.assertEqual(
+AssertionError: Lists differ: ['root', 'type', 'artifact', 'prior_report'] != ['root', 'type', 'artifact']
+
+First list contains 1 additional elements.
+First extra element 3:
+'prior_report'
+
+- ['root', 'type', 'artifact', 'prior_report']
+?                            ----------------
+
++ ['root', 'type', 'artifact']
+
+======================================================================
+FAIL: test_c3 (tests.test_m6_review.ReviewEntry.test_c3)
+c3：评审只读——写制品/账本被拒，越权角色被拒，能力表只有一张。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 225, in test_c3
+    self.assertNotEqual(code, 0, err)
+AssertionError: 0 == 0 : 
+
+----------------------------------------------------------------------
+Ran 66 tests in 2.883s
+
+FAILED (failures=2)

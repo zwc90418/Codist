@@ -28,6 +28,14 @@ SNAPSHOT_COMMIT = "e7c3fc4b8310f181f682c76aad1e5db468fbf0fc"
 SNAPSHOT_FILE = "drawings/DRW-0001.md"
 FROZEN_HASH = "78e5f8fed299ad18980a3686c551b2e59f1f6f7699cfa8b3fa69e38c727cbdbf"
 HISTORY_OUT_OF_SCOPE = "31d1d34"  # rev21 的 T02 提交改了 ledger.py，属主是 T01
+#: REQ-113（T02/T04 落地）把“新建文件也走属主派生”收紧后，rev22 回放暴露的两条历史
+#: 事实：这两个提交新建了 rev23 声明里没有的文件。它们不是当前工作树的越界，而是冻结
+#: 快照下的历史清单；缺的声明登记在 dispatch/DRW-0016/T07/declarations-proposal.md。
+#: 名单精确冻结：任何提交多出/少掉一条都会红，防止把“已知”当“随便过”。
+KNOWN_DRIFT = {
+    "87f6734": {"tests/test_capability_table.py": "E_SCOPE_DRIFT"},
+    "9621f38": {"tests/fixtures/dsh/credentials-grant.yaml": "E_SCOPE_DRIFT"},
+}
 
 
 def entries() -> list[tuple[str, str]]:
@@ -88,11 +96,18 @@ class Rev22CommitsTest(unittest.TestCase):
                 self.assertIn(task, self.tasks)
                 self.assertEqual(len(sha), 7)
 
-    def test_every_commit_is_within_scope(self) -> None:
+    def test_every_commit_matches_the_known_scope_facts(self) -> None:
+        """每个修复提交的越界集合必须是冻结名单：没有多出来的，也没有漏掉的。
+
+        ``KNOWN_DRIFT`` 之外一律要求 0 finding；名单里的两条是 REQ-113 收紧后暴露的
+        历史新建文件（rev23 的 T01/T07 声明里没有它们），由 T07 的声明提案补记。
+        """
         for sha, task in entries():
             with self.subTest(sha=sha, task=task):
                 findings = judge(parse_diff(diff_of(sha)), self.drawing, self.tasks[task])
-                self.assertEqual(findings, [], f"{sha} 被判越界")
+                actual = {item["path"]: item["code"] for item in findings}
+                self.assertEqual(actual, KNOWN_DRIFT.get(sha, {}),
+                                 f"{sha} 的越界集合与冻结名单不一致")
 
     def test_listed_commits_do_not_touch_other_owners_files(self) -> None:
         owned_by_others = {"tests/test_cli_exit.py", "tests/test_plan_segments.py"}
@@ -107,8 +122,11 @@ class Rev22CommitsTest(unittest.TestCase):
         findings = judge(parse_diff(diff_of(HISTORY_OUT_OF_SCOPE)), self.drawing,
                          self.tasks["T02"])
         self.assertTrue(findings)
-        self.assertEqual(findings[0]["path"], "src/codist/ledger.py")
-        self.assertEqual(findings[0]["code"], "E_SCOPE_DRIFT")
+        # REQ-113 收紧后同一提交还会暴露别的未声明新建文件；本条只锁“ledger.py 仍被
+        # 点名”，finding 的排序不是判据。
+        by_path = {item["path"]: item["code"] for item in findings}
+        self.assertIn("src/codist/ledger.py", by_path)
+        self.assertEqual(by_path["src/codist/ledger.py"], "E_SCOPE_DRIFT")
 
 
 if __name__ == "__main__":  # pragma: no cover

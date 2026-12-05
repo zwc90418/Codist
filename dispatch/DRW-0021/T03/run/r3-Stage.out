@@ -1,0 +1,7 @@
+﻿<Python 3.12.9> -m unittest tests.test_worker_contract.Stage
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.384s
+
+OK
+exit=0

@@ -1,0 +1,11 @@
+$ {python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_closure_reject.py
+exit=0  seconds=0.2
+--- stdout ---
+
+--- stderr ---
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.165s
+
+OK
+

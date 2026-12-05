@@ -1,0 +1,154 @@
+﻿py -m unittest tests.test_worker_contract.DryRun
+.E...EE
+======================================================================
+ERROR: test_c1 (tests.test_worker_contract.DryRun.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_worker_contract.py", line 3407, in test_c1
+    self.assertEqual(self.store.verified_events(), before)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 169, in verified_events
+    scanned = self._scan()
+              ^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c5 (tests.test_worker_contract.DryRun.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_worker_contract.py", line 3589, in test_c5
+    result = dry_run.run(self.root, self._spec("D-dry-c5"), at=self.at, runner=self._runner(calls=calls))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/dry_run.py", line 259, in run
+    _require_before_registration(store, drawing_id, revision)
+  File "src/codist/dry_run.py", line 47, in _require_before_registration
+    for event in store.verified_events():
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 169, in verified_events
+    scanned = self._scan()
+              ^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_registration_at_record_lock_does_not_overwrite_report (tests.test_worker_contract.DryRun.test_registration_at_record_lock_does_not_overwrite_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_worker_contract.py", line 3482, in test_registration_at_record_lock_does_not_overwrite_report
+    dry_run.run(self.root, self._spec("D-dry-race"), at=self.at, runner=self._runner(calls=calls))
+  File "src/codist/dry_run.py", line 285, in run
+    with store.locked():
+         ^^^^^^^^^^^^^^
+  File "<python-stdlib>/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "tests/test_worker_contract.py", line 3477, in register_on_lock
+    self._register(locked=True)
+  File "tests/test_worker_contract.py", line 3378, in _register
+    return self.store.append(
+           ^^^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 331, in append
+    previous = self.last(locked=True)
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 265, in last
+    scanned = self._scan()
+              ^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 7 tests in 0.600s
+System.Management.Automation.RemoteException
+FAILED (errors=3)
+real_root_hashes_unchanged=True scratch_removed=True E_DRY_RUN_WROTE_REPO: changed in temporary workspace: arch/runner-write.txt, drawings/runner-write.txt, ledger/runner-write.txt, prd/runner-write.txt, prompts/runner-write.txt, reviews/runner-write.txt, src/runner-write.txt, tests/runner-write.txt, worker/runner-write.txt
+EXIT: 1
+py -m unittest tests.test_worker_contract.DryRun
+.....E.
+======================================================================
+ERROR: test_c5 (tests.test_worker_contract.DryRun.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_worker_contract.py", line 3591, in test_c5
+    result = dry_run.run(self.root, self._spec("D-dry-c5"), at=self.at, runner=self._runner(calls=calls))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/dry_run.py", line 268, in run
+    result = dispatch._execute(workspace, spec=spec, dry_run=True,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<python-stdlib>/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<python-stdlib>/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<python-stdlib>/unittest/mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests/test_worker_contract.py", line 3577, in observe_dispatch
+    result = dispatch_execute(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/dispatch.py", line 691, in _execute
+    closed_reason = _drawing_closed_reason(ledger_store.Ledger(root) if dry_run else store, spec)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/dispatch.py", line 533, in _drawing_closed_reason
+    for event in ledger.verified_events():
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 169, in verified_events
+    scanned = self._scan()
+              ^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 133, in _scan
+    names = self._segments()
+            ^^^^^^^^^^^^^^^^
+  File "src/codist/ledger_store.py", line 92, in _segments
+    raise _refusal("current.jsonl", 1, "当前段缺失")
+codist.ledger_core.LedgerError: current.jsonl seq=1: 当前段缺失
+----------------------------------------------------------------------
+Ran 7 tests in 0.637s
+FAILED (errors=1)
+real_root_hashes_unchanged=True scratch_removed=True E_DRY_RUN_WROTE_REPO: changed in temporary workspace: arch/runner-write.txt, drawings/runner-write.txt, ledger/runner-write.txt, prd/runner-write.txt, prompts/runner-write.txt, reviews/runner-write.txt, src/runner-write.txt, tests/runner-write.txt, worker/runner-write.txt
+EXIT: 1
+py -m unittest tests.test_worker_contract.DryRun
+real_root_hashes_unchanged=True scratch_removed=True E_DRY_RUN_WROTE_REPO: changed in temporary workspace: arch/runner-write.txt, drawings/runner-write.txt, ledger/runner-write.txt, prd/runner-write.txt, prompts/runner-write.txt, reviews/runner-write.txt, src/runner-write.txt, tests/runner-write.txt, worker/runner-write.txt
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+changed=['dispatch/DRW-9910/dry-run.md']
+# DRW-9910 rev1 dry run
+
+drawing_id: DRW-9910
+revision: 1
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+
+## task_boundaries
+
+- {"depends_on": [], "task_id": "T01", "title": "dry-run task"}
+- {"depends_on": ["T01"], "task_id": "T02", "title": "second dry-run task"}
+
+## criteria_map
+
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T01"}
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T02"}
+
+## gaps
+
+1. T01 has no declared evidence
+
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.096s
+OK
+EXIT: 0

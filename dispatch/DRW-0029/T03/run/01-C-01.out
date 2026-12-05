@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt (tests.test_supervisor_authority.LedgerView.test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_authority.py", line 1178, in test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt
+    self.assertIsNotNone(recorder_cls, "supervisor_authority#AdjudicationRecorder is not implemented yet")
+AssertionError: unexpectedly None : supervisor_authority#AdjudicationRecorder is not implemented yet
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=1)

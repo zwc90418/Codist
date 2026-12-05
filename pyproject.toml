@@ -17,3 +17,6 @@ where = ["src"]
 
 [tool.setuptools.dynamic]
 version = { attr = "codist.__version__" }
+
+[project.scripts]
+codist = "codist.__main__:main"

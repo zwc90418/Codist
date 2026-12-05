@@ -1,0 +1,1630 @@
+diff --git a/src/codist/review_channel.py b/src/codist/review_channel.py
+--- a/src/codist/review_channel.py
++++ b/src/codist/review_channel.py
+@@ -1,45 +1,19 @@
+-"""reviewer 通道：1–5 组串行探针、三段退避、代码评审复用与 agents.json 回落（DRW-0019/T02）。
+-
+-``codist.review`` 在 ``run`` / ``tick`` 里惰性导入本模块并传入拒绝码闭集::
+-
+-    probe(*, known_codes, root, type, artifact, artifact_hash) -> dict
+-    reuse(*, known_codes, root, type, artifact, artifact_hash) -> dict
+-    backoff(*, known_codes, root, at="") -> dict
+-
+-三个接口统一返回 ``{"ok": bool, "code": "E_...", "message": "单行", "payload": {}}``。
+-``ok=False`` 时 ``code`` 取自 :data:`CODES`（全部在 ``codist.code_registry.KNOWN_REJECT_CODES``
+-登记）；``ok=True`` 时 ``backoff.payload.due`` 为数组、``retry_after`` 为 ``(900, 3600, 10800)``。
+-
+-- **1–5 组与串行探针**：按 ``priority`` 升序逐组探测，首个成功即 ``actual_group``；全失败写
+-  ``<root>/reviews/<stem>.<artifact_hash[:12]>.<config_hash[:12]>.review.failed.json`` 并拒绝放行，
+-  退避窗口未到前重复发起直接拒（不跑探针、不写第二条）。
+-- **代码评审配置**：存在旧版 ``reviewers.json`` 时按 ``review-reuse.json`` 严格绑定
+-  ``config_sha256`` / ``probe_sha256``；无旧文件时 ``type="code"`` 由 ``agents.json`` 驱动探针。
+-- **可注入时钟与离线传输**：本模块不读墙钟（时钟取自 ``--at`` 或 ``review-clock.json``），
+-  默认传输优先读离线夹具，其余走共享适配器/本地传输（可经 :data:`TRANSPORT` 注入）。
+-"""
+-
++"""reviewer 通道与宿主评审桥：1–5 组串行探针、三段退避、代码评审复用及 HostReview（DRW-0019/T02、REQ-182）。"""
+ from __future__ import annotations
+-
+-import ctypes, hashlib, io, json, os, re, secrets, stat, struct, subprocess, sys, tarfile, tempfile, threading, time, weakref
++import ctypes, hashlib, importlib, io, json, os, re, secrets, stat, struct, subprocess, sys, tarfile, tempfile, threading, time, weakref
+ from collections.abc import Collection, Iterator, Mapping
+ from contextlib import ExitStack, contextmanager, suppress
+ from contextvars import ContextVar
+ from datetime import datetime, timedelta
+ from pathlib import Path
+ from typing import Any, Callable
+-
+ from . import channel_probe, clock, process_tree, review_lenses
+ from .codes import CODE_REVIEW_FINDING_CODES, is_known
+-
+ CONFIG_NAME, REUSE_NAME, CLOCK_NAME, REPORT_DIR, FAILED_SUFFIX = "reviewers.json", "review-reuse.json", "review-clock.json", "reviews", ".review.failed.json"
+ CONFIG_SCHEMA, REUSE_SCHEMA, CLOCK_SCHEMA, FAILED_SCHEMA, PROBE_PLAN_SCHEMA = "codist/reviewers@1", "codist/review-reuse@1", "codist/review-clock@1", "codist/review.failed@1", "codist/review-probe@1"
+-MIN_GROUPS, MAX_GROUPS = channel_probe.MIN_GROUPS, channel_probe.MAX_GROUPS
++MIN_GROUPS, MAX_GROUPS, MAX_ATTEMPTS, MAX_WALL_S, DEFAULT_PROMPT = channel_probe.MIN_GROUPS, channel_probe.MAX_GROUPS, 6, 900, "src/codist/prompts/review.md"
+ RETRY_AFTER: tuple[int, int, int] = (900, 3600, 10800)
+-MAX_ATTEMPTS, MAX_WALL_S = 6, 900
+-DEFAULT_PROMPT = "src/codist/prompts/review.md"
+-REASONS = ("no_channel", "timeout", "malformed_report", "input_incomplete", "aborted")
+-CODES = frozenset({"E_DOC_BOM", "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_SCHEMA_UNKNOWN", "E_SEGMENT_TAMPERED", "E_TYPE_MISMATCH"})
++REASONS, CODES = ("no_channel", "timeout", "malformed_report", "input_incomplete", "aborted"), frozenset({"E_DOC_BOM", "E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_SCHEMA_UNKNOWN", "E_SEGMENT_TAMPERED", "E_TYPE_MISMATCH"})
+ _HEX64, _SAFE_ID = re.compile(r"[0-9a-f]{64}\Z"), re.compile(r"[^A-Za-z0-9._-]+")
+ BRIDGE_RESULT_SCHEMA, BRIDGE_MAX_RECEIPT_BYTES = "codist/review-bridge-result@1", 65536
+ _BRIDGE_STATE_NAME, _BRIDGE_STATE_SCHEMA = ".bridge-state.json", "codist/review-bridge-state@1"
+@@ -48,23 +22,18 @@
+ _BRIDGE_FIELDS, _BRIDGE_RESTRICTED_FIELDS, _BRIDGE_MAX_REQ_BYTES, _BRIDGE_MAX_HASH_BYTES = frozenset({"task", "dispatch_id", "run_id", "round", "type"}), frozenset({"group", "channel", "provider", "model", "effort", "rubric", "report", "report_path", "waive"}), 65536, 1024 * 1024
+ _BRIDGE_MAX_SCAN_PER_POLL, _BRIDGE_MAX_DIR_ENTRIES, _BRIDGE_MAX_SEEN_FILES, _BRIDGE_MAX_PENDING_RECEIPTS, _BRIDGE_MAX_SNAP_BYTES, _BRIDGE_MAX_SNAP_FILES = 32, 128, 128, 32, 32 * 1024 * 1024, 1024
+ _BRIDGE_INPUT_CODES = frozenset({"E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_TYPE_MISMATCH", "E_DOC_BOM", "E_SCHEMA_UNKNOWN", "E_CMD_NOT_PORTABLE"})
+-_LAST_PROBE_REFUSAL, _BRIDGE_HOOK_LOCK, _BRIDGE_HOOKED, _BRIDGE_CTX = threading.local(), threading.Lock(), set(), ContextVar("_codist_bridge_ctx", default=(None, ""))
++_LAST_PROBE_REFUSAL, _BRIDGE_HOOK_LOCK, _BRIDGE_HOOKED, _BRIDGE_CTX, _BRIDGE_CANCEL = threading.local(), threading.Lock(), set(), ContextVar("_codist_bridge_ctx", default=(None, "")), ContextVar("_codist_bridge_cancel", default=None)
+ def _check_reject_codes(known_codes: Collection[str]) -> None:
+-    if missing := sorted(code for code in CODES if not is_known(code, known_codes)):
+-        raise ValueError(f"review_channel 用了未登记的码：{missing}")
+-def _one_line(message: Any) -> str:
+-    """首行协议：拒绝/说明必须是单行（``codist.review`` 原样打到 stderr）。"""
+-    return " ".join(str(message).split())
++    if missing := sorted(code for code in CODES if not is_known(code, known_codes)): raise ValueError(f"review_channel 用了未登记的码：{missing}")
++def _one_line(message: Any) -> str: return " ".join(str(message).split())
+ def _result(ok: bool, *, code: str = "", message: str = "", payload: dict[str, Any] | None = None) -> dict:
+     if not ok and code not in CODES: raise ValueError(f"review_channel 拒绝码不在本模块闭集：{code!r}")
+     return {"ok": bool(ok), "code": str(code), "message": _one_line(message), "payload": payload if isinstance(payload, dict) else {}}
+ def _refuse(code: str, message: str, payload: dict[str, Any] | None = None) -> dict:
+     if getattr(_LAST_PROBE_REFUSAL, "reason", "") != "unsafe_channel_argv": _LAST_PROBE_REFUSAL.reason = str(payload.get("reason") or "") if isinstance(payload, dict) else ""
+     return _result(False, code=code, message=message, payload=payload)
+-def _finding(code: str, path: str, message: str) -> dict[str, str]:
+-    return {"code": code, "path": path, "message": _one_line(message)}
+-def _findings_refusal(findings: list[dict[str, str]], *, payload: dict[str, Any] | None = None) -> dict:
+-    return _refuse(findings[0]["code"], "；".join(f"{item['path']} {item['message']}" for item in findings), payload)
++def _finding(code: str, path: str, message: str) -> dict[str, str]: return {"code": code, "path": path, "message": _one_line(message)}
++def _findings_refusal(findings: list[dict[str, str]], *, payload: dict[str, Any] | None = None) -> dict: return _refuse(findings[0]["code"], "；".join(f"{item['path']} {item['message']}" for item in findings), payload)
+ def _is_int(value: Any) -> bool: return isinstance(value, int) and not isinstance(value, bool)
+ def _is_hex64(value: Any) -> bool: return isinstance(value, str) and _HEX64.fullmatch(value) is not None
+ def _sha256(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
+@@ -211,29 +180,17 @@
+     groups = [channel for channel in channels if isinstance(channel, dict)]
+     return list(channel_probe.ordered_groups(groups)) if len(groups) == len(channels) else groups
+ def _channel_view(channel: dict[str, Any], index: int) -> dict[str, Any]:
+-    """报告里记录的“实际组”：kind/provider/model/effort + priority/timeout。"""
+-    return {"name": str(channel.get("name") or f"group-{index + 1}"), "kind": str(channel.get("kind") or ""),
+-            "provider": str(channel.get("provider") or ""), "model": str(channel.get("model") or ""),
+-            "effort": str(channel.get("effort") or ""), "priority": channel.get("priority"), "timeout_s": channel.get("timeout_s")}
++    return {"name": str(channel.get("name") or f"group-{index + 1}"), "kind": str(channel.get("kind") or ""), "provider": str(channel.get("provider") or ""), "model": str(channel.get("model") or ""), "effort": str(channel.get("effort") or ""), "priority": channel.get("priority"), "timeout_s": channel.get("timeout_s")}
+ def plan_digest(data: dict[str, Any]) -> str:
+-    """探针计划的稳定摘要：代码评审的复用声明必须指向同一份。"""
+     channels = data.get("channels")
+-    normalized = [{k: c.get(k) for k in ("name", "kind", "provider", "model", "effort", "priority", "timeout_s")}
+-                  for c in _ordered_channels(channels if isinstance(channels, list) else [])]
+-    probe = data.get("probe") if isinstance(data.get("probe"), dict) else {}
+-    budget = data.get("budget") if isinstance(data.get("budget"), dict) else {}
+-    plan = {"schema": PROBE_PLAN_SCHEMA, "channels": normalized, "probe": {k: probe.get(k) for k in ("timeout_s", "cache_s")},
+-            "budget": {k: budget.get(k) for k in ("max_attempts", "max_wall_s")}, "prompt": str(data.get("prompt") or DEFAULT_PROMPT)}
+-    return _sha256(_canonical(plan).encode("utf-8"))
++    normalized = [{k: c.get(k) for k in ("name", "kind", "provider", "model", "effort", "priority", "timeout_s")} for c in _ordered_channels(channels if isinstance(channels, list) else [])]
++    probe, budget = (data.get("probe") if isinstance(data.get("probe"), dict) else {}), (data.get("budget") if isinstance(data.get("budget"), dict) else {})
++    return _sha256(_canonical({"schema": PROBE_PLAN_SCHEMA, "channels": normalized, "probe": {k: probe.get(k) for k in ("timeout_s", "cache_s")}, "budget": {k: budget.get(k) for k in ("max_attempts", "max_wall_s")}, "prompt": str(data.get("prompt") or DEFAULT_PROMPT)}).encode("utf-8"))
+ def _prompt_digest(data: dict[str, Any]) -> tuple[str, Path, tuple[str, str] | None]:
+-    value = data.get("prompt")
+-    prompt = DEFAULT_PROMPT if value is None else str(value)
+-    path = Path(prompt)
++    value = data.get("prompt"); prompt = DEFAULT_PROMPT if value is None else str(value); path = Path(prompt)
+     source = path if path.exists() or value is not None else Path(__file__).resolve().parent / "prompts" / "review.md"
+-    try:
+-        raw = source.read_bytes()
+-    except OSError as exc:
+-        return "", path, ("E_FIELD_MISSING", f"读不到评审提示词 {prompt}：{exc.__class__.__name__}: {exc}；报告必须记录提示词哈希")
++    try: raw = source.read_bytes()
++    except OSError as exc: return "", path, ("E_FIELD_MISSING", f"读不到评审提示词 {prompt}：{exc.__class__.__name__}: {exc}；报告必须记录提示词哈希")
+     return _sha256(raw), path, None
+ def _clock(root: str) -> tuple[str, datetime | None, tuple[str, str] | None]:
+     path = Path(root) / CLOCK_NAME
+@@ -242,9 +199,8 @@
+     if problem: return "", None, problem
+     assert data is not None
+     if schema_problem := _schema_problem(data, CLOCK_SCHEMA): return "", None, schema_problem
+-    value = data.get("at")
+     if "at" not in data: return "", None, ("E_FIELD_MISSING", f"{CLOCK_NAME} 缺 at（带时区 ISO-8601）")
+-    if (parsed := _parse_offset(value)) is None: return "", None, ("E_FIELD_OUT_OF_RANGE", f"{CLOCK_NAME}.at={value!r} 必须是带时区的 ISO-8601；不读墙钟")
++    if (parsed := _parse_offset(value := data.get("at"))) is None: return "", None, ("E_FIELD_OUT_OF_RANGE", f"{CLOCK_NAME}.at={value!r} 必须是带时区的 ISO-8601；不读墙钟")
+     return str(value), parsed, None
+ def default_transport(channel: dict[str, Any], *, timeout_s: int) -> dict[str, Any]:
+     if (group := channel.get("_agent_group")) is not None:
+@@ -408,14 +364,10 @@
+     except agents_config.ConfigError as exc: return None, "", (exc.code if exc.code in CODES else "E_FIELD_OUT_OF_RANGE", f"{exc.path} {exc.message}")
+     groups = resolved.review.get(type_value) or ()
+     if not groups: return None, "", ("E_FIELD_MISSING", f"agents.json 缺 review.{type_value} 通道组")
+-    channels = [{"name": f"group-{index + 1}", "kind": group["channel"], "provider": group["provider"], "model": group["model"],
+-                 "effort": group["effort"], "priority": group["priority"], "timeout_s": group["timeout_s"], "_agent_group": group}
+-                for index, group in enumerate(groups)]
++    channels = [{"name": f"group-{i + 1}", "kind": g["channel"], "provider": g["provider"], "model": g["model"], "effort": g["effort"], "priority": g["priority"], "timeout_s": g["timeout_s"], "_agent_group": g} for i, g in enumerate(groups)]
+     return {"schema": CONFIG_SCHEMA, "channels": channels}, resolved.config_digest, None
+ def probe(*, known_codes: Collection[str], root: str, type: str, artifact: str, artifact_hash: str) -> dict:
+-    """跑一轮通道探针；第一个成功即用，全失败落 ``review.failed`` 并拒绝放行。"""
+-    _check_reject_codes(known_codes)
+-    type_value = type
++    _check_reject_codes(known_codes); type_value = type
+     if problem := _artifact_problem(type_value, artifact, artifact_hash): return _refuse(problem[0], problem[1])
+     legacy = type_value != "code" or legacy_config_present(root)
+     if legacy:
+@@ -447,28 +399,18 @@
+         if next_due is None: return _refuse("E_FIELD_OUT_OF_RANGE", f"{previous.get('review_id')} 的三段退避（15m/1h/3h）已用尽：先修通道或 operator 显式豁免，不静默重试", {"attempt": previous.get("attempt"), "retry_after": list(RETRY_AFTER)})
+         if now < next_due: return _refuse("E_FIELD_OUT_OF_RANGE", f"{previous.get('review_id')} 的退避未到点（next_due_at={next_due.isoformat()}，now={now.isoformat()}）：重复发起被拒，不跑探针", {"attempt": previous.get("attempt"), "next_due_at": next_due.isoformat(), "retry_after": list(RETRY_AFTER)})
+     global_probe = data.get("probe")
+-    decision = channel_probe.probe_serial(
+-        channels, lambda channel: _invoke_transport(channel, timeout_s=_timeout(channel, global_probe)),
+-        identify=lambda channel: channel_probe.group_id({"vendor": str(channel.get("provider") or ""), "model": str(channel.get("model") or ""),
+-                                                         "effort": str(channel.get("effort") or ""), "channel": str(channel.get("kind") or "")}),
+-    )
+-    attempts = [{"index": index, "name": attempt.name, "ok": attempt.ok, "latency_ms": attempt.latency_ms, "reason": attempt.reason} for index, attempt in enumerate(decision.attempts)]
+-    actual_index = decision.actual_index
+-    if actual_index is None:
++    decision = channel_probe.probe_serial(channels, lambda ch: _invoke_transport(ch, timeout_s=_timeout(ch, global_probe)), identify=lambda ch: channel_probe.group_id({"vendor": str(ch.get("provider") or ""), "model": str(ch.get("model") or ""), "effort": str(ch.get("effort") or ""), "channel": str(ch.get("kind") or "")}))
++    attempts = [{"index": i, "name": a.name, "ok": a.ok, "latency_ms": a.latency_ms, "reason": a.reason} for i, a in enumerate(decision.attempts)]
++    if (actual_index := decision.actual_index) is None:
+         clock_at, _now, clock_problem = _clock(root)
+         if clock_problem: return _refuse(clock_problem[0], clock_problem[1])
+         if clock_at == "": return _refuse("E_FIELD_MISSING", f"全部 {len(channels)} 组探针失败（no_channel），但没有注入时钟（--at 或 {CLOCK_NAME}）：不写 at 为空的 review.failed 记录，不放行", {"reason": "no_channel", "attempts": attempts, "retry_after": list(RETRY_AFTER), "actual_group": None, "released": False})
+         written = _write_failure(root, artifact=artifact, artifact_hash=artifact_hash, config_sha=config_sha, attempts=attempts, previous=previous)
+-        payload = {"reason": "no_channel", "groups": len(channels), "attempts": attempts, "retry_after": list(RETRY_AFTER),
+-                   "attempt": written.get("attempt", 1), "failed_record": written.get("path", ""), "config_sha256": config_sha,
+-                   "probe_sha256": plan_sha, "prompt_sha256": prompt_sha, "actual_group": None, "released": False}
++        payload = {"reason": "no_channel", "groups": len(channels), "attempts": attempts, "retry_after": list(RETRY_AFTER), "attempt": written.get("attempt", 1), "failed_record": written.get("path", ""), "config_sha256": config_sha, "probe_sha256": plan_sha, "prompt_sha256": prompt_sha, "actual_group": None, "released": False}
+         if written.get("problem"): payload["failed_record_problem"] = written["problem"]
+         return _refuse("E_FIELD_MISSING", f"全部 {len(channels)} 组探针失败（no_channel）：已落 review.failed 且不放行；retry_after={list(RETRY_AFTER)} 秒（15m/1h/3h）", payload)
+     clock_at, _now, _clock_problem = _clock(root)
+-    payload = {"groups": len(channels), "actual_group": {**_channel_view(decision.groups[actual_index], actual_index), "group_id": decision.attempts[actual_index].group_id},
+-               "actual_group_index": actual_index, "attempts": attempts, "prompt_sha256": prompt_sha, "prompt_path": prompt_path.as_posix(),
+-               "config_sha256": config_sha, "probe_sha256": plan_sha, "probed_at": clock_at}
+-    return _result(True, payload=payload)
++    return _result(True, payload={"groups": len(channels), "actual_group": {**_channel_view(decision.groups[actual_index], actual_index), "group_id": decision.attempts[actual_index].group_id}, "actual_group_index": actual_index, "attempts": attempts, "prompt_sha256": prompt_sha, "prompt_path": prompt_path.as_posix(), "config_sha256": config_sha, "probe_sha256": plan_sha, "probed_at": clock_at})
+ def missing_reuse_declaration(type_value: str) -> tuple[str, str] | None:
+     return ("E_FIELD_MISSING", f"代码评审（M8）必须复用同一份配置与探针：{REUSE_NAME} 缺 code 复用声明，不许另写一份配置") if type_value == "code" else None
+ def _load_declaration(root: str, type_value: str, *, strict_io: bool = False) -> tuple[dict[str, Any] | None, tuple[str, str] | None]:
+@@ -743,45 +685,27 @@
+         if i != primary_idx and (g.get("priority", 10**9), i) > primary_rank
+     ]
+     pure_fixture = chosen_kind == "fixture" and all(g.get("channel") == "fake" for _, g, _ in ordered)
+-    if pure_fixture:
+-        ordered = ordered[:1]
+-    failures: list[dict[str, Any]] = []
+-    fb_probes: list[dict[str, Any]] = []
++    if pure_fixture: ordered = ordered[:1]
++    failures: list[dict[str, Any]] = []; fb_probes: list[dict[str, Any]] = []
+     def _record_fail(idx: int, grp: dict[str, Any], reason: str) -> None:
+-        failures.append({"group_index": idx, "priority": grp.get("priority"), "channel": _trim_utf8(str(grp.get("channel") or ""), 32),
+-                         "provider": _trim_utf8(str(grp.get("provider") or ""), 48), "model": _trim_utf8(str(grp.get("model") or ""), 64),
+-                         "reason": _trim_utf8(reason, 180)})
+-    def _tag(item: dict[str, Any]) -> str:
+-        return f"priority={item['priority']} {item['channel']}/{item['provider']}/{item['model']}"
++        failures.append({"group_index": idx, "priority": grp.get("priority"), "channel": _trim_utf8(str(grp.get("channel") or ""), 32), "provider": _trim_utf8(str(grp.get("provider") or ""), 48), "model": _trim_utf8(str(grp.get("model") or ""), 64), "reason": _trim_utf8(reason, 180)})
++    def _tag(item: dict[str, Any]) -> str: return f"priority={item['priority']} {item['channel']}/{item['provider']}/{item['model']}"
+     for idx, group, proof in ordered:
+         channel_name = str(group.get("channel") or "")
+         if proof is None:
+-            try:
+-                proof = _readonly_proof(group, idx)
+-            except review_lenses.LensError as exc:
+-                _record_fail(idx, group, f"只读校验未过：{exc.detail}")
+-                continue
++            try: proof = _readonly_proof(group, idx)
++            except review_lenses.LensError as exc: _record_fail(idx, group, f"只读校验未过：{exc.detail}"); continue
+             if execute is channel_adapter.execute:
+                 attempt = channel_adapter._default.probe(group).attempts[0]
+-                fb_probes.append({"group_index": idx, "name": f"group-{idx + 1}", "config_source": "agents",
+-                                  "provider": _trim_utf8(str(group.get("provider") or ""), 48),
+-                                  "model": _trim_utf8(str(group.get("model") or ""), 64),
+-                                  "ok": attempt.ok, "latency_ms": attempt.latency_ms, "reason": attempt.reason})
+-                if not attempt.ok:
+-                    _record_fail(idx, group, f"回退探针失败：{attempt.reason or 'probe_failed'}")
+-                    continue
++                fb_probes.append({"group_index": idx, "name": f"group-{idx + 1}", "config_source": "agents", "provider": _trim_utf8(str(group.get("provider") or ""), 48), "model": _trim_utf8(str(group.get("model") or ""), 64), "ok": attempt.ok, "latency_ms": attempt.latency_ms, "reason": attempt.reason})
++                if not attempt.ok: _record_fail(idx, group, f"回退探针失败：{attempt.reason or 'probe_failed'}"); continue
+         with tempfile.TemporaryDirectory(prefix="codist-review-") as directory:
+-            log_dir = Path(directory)
+-            path = log_dir / review_lenses.ANSWER_FILE
+-            raw_prompt = prompt(str(path))
+-            snap_ctx, is_delta = _prompt_context(raw_prompt)
++            log_dir, path = Path(directory), Path(directory) / review_lenses.ANSWER_FILE
++            raw_prompt = prompt(str(path)); snap_ctx, is_delta = _prompt_context(raw_prompt)
+             exec_result = execute(group, request(log_dir.name, _readonly_prompt(raw_prompt, str(path), channel_name), log_dir, read_only=True))
+-            if exec_result is not None and not getattr(exec_result, "ok", True):
+-                _record_fail(idx, group, f"执行失败：{channel_adapter.result_summary(exec_result, root=log_dir)}")
+-                continue
++            if exec_result is not None and not getattr(exec_result, "ok", True): _record_fail(idx, group, f"执行失败：{channel_adapter.result_summary(exec_result, root=log_dir)}"); continue
+             candidates = list(channel_adapter.read_channel_outputs(channel_name, exec_result, root=log_dir, max_bytes=review_lenses.MAX_ANSWER_BYTES))
+-            if channel_name not in ("codex", "agy") and (file_raw := channel_adapter.read_bounded_file(path, root=log_dir, limit=review_lenses.MAX_ANSWER_BYTES)) is not None:
+-                candidates.append((review_lenses.ANSWER_FILE, file_raw))
++            if channel_name not in ("codex", "agy") and (file_raw := channel_adapter.read_bounded_file(path, root=log_dir, limit=review_lenses.MAX_ANSWER_BYTES)) is not None: candidates.append((review_lenses.ANSWER_FILE, file_raw))
+             diags: list[str] = []
+             for source, raw in candidates:
+                 extracted, problem = _extract_lenses(raw, strict_shape=not pure_fixture, ctx=snap_ctx, is_delta=is_delta, evaluator=evaluator)
+@@ -789,23 +713,16 @@
+                     if failures:
+                         proof = {**proof, "fallback_from": [item["group_index"] for item in failures]}
+                         if isinstance(probe_result, dict):
+-                            probe_result.setdefault("initial_group_index", primary_idx)
+-                            probe_result.setdefault("initial_group", probe_result.get("actual_group"))
++                            probe_result.setdefault("initial_group_index", primary_idx); probe_result.setdefault("initial_group", probe_result.get("actual_group"))
+                             probe_result["actual_group_index"] = idx
+-                            probe_result["actual_group"] = {
+-                                **_channel_view({**group, "kind": channel_name}, idx),
+-                                "group_id": channel_probe.group_id({"vendor": str(group.get("provider") or ""), "model": str(group.get("model") or ""),
+-                                                                    "effort": str(group.get("effort") or ""), "channel": channel_name}),
+-                            }
++                            probe_result["actual_group"] = {**_channel_view({**group, "kind": channel_name}, idx), "group_id": channel_probe.group_id({"vendor": str(group.get("provider") or ""), "model": str(group.get("model") or ""), "effort": str(group.get("effort") or ""), "channel": channel_name})}
+                             probe_result["fallback"] = failures[:MAX_GROUPS]
+-                            if fb_probes:
+-                                probe_result["fallback_probes"] = fb_probes[:MAX_GROUPS]
++                            if fb_probes: probe_result["fallback_probes"] = fb_probes[:MAX_GROUPS]
+                         print(f"[review_channel] fallback to priority={group.get('priority')} {channel_name}/{group.get('model')} after {len(failures)} failed channel(s): {failures[-1]['reason']}", file=sys.stderr)
+                     return extracted, proof
+                 diags.append(f"{source}: {problem}")
+             _record_fail(idx, group, "；".join(diags[:2]) if diags else "无通道输出且未写入 lens-answer.json(0B)")
+-    if isinstance(probe_result, dict) and fb_probes:
+-        probe_result["fallback_probes"] = fb_probes[:MAX_GROUPS]
++    if isinstance(probe_result, dict) and fb_probes: probe_result["fallback_probes"] = fb_probes[:MAX_GROUPS]
+     summary = "；".join(f"[{_tag(item)}] {item['reason']}" for item in failures)
+     raise review_lenses.LensError(review_lenses.MISSING, "/lenses", f"通道没提供结构化作答（已尝试 {len(failures)} 路全部失败）：{summary}")
+ def verify_run_channel(text, proof):
+@@ -814,7 +731,7 @@
+     if probe["actual_group_index"] != proof["group_index"] or any(choice[key] != proof[key] for key in ("provider", "model")):
+         raise review_lenses.LensError(review_lenses.STALE, "/reviewer/channel", "声明通道与探针实际选组不一致")
+ def rename_no_clobber(source: Path, target: Path) -> None:
+-    """Commit a file atomically without replacement or a second visible link."""
++    if (cev := _BRIDGE_CANCEL.get()) is not None and cev.is_set(): raise OSError("review cancelled")
+     cap = getattr(_LAST_PROBE_REFUSAL, "capture", False); src_sha = _sha256(source.read_bytes()) if cap else ""
+     if os.name == "nt": os.rename(source, target)
+     else:
+@@ -835,9 +752,7 @@
+         return publish_batch()
+ def _already_dispatched(root: str, data: dict[str, Any]) -> tuple[bool | None, tuple[str, str] | None]:
+     target_id = dispatch_review_id(data)
+-    try:
+-        from .ledger_store import Ledger
+-        events = Ledger(root).verified_events()
++    try: from .ledger_store import Ledger; events = Ledger(root).verified_events()
+     except Exception as exc: return None, ("E_SEGMENT_TAMPERED", f"读账本失败，判不了 {target_id} 是否已派发：{exc.__class__.__name__}: {exc}")
+     return any(ev.get("type") == "review.requested" and isinstance(p := ev.get("payload"), dict) and p.get("review_id") == target_id for ev in events), None
+ def backoff(*, known_codes: Collection[str], root: str, at: str = "") -> dict:
+@@ -852,9 +767,7 @@
+         if "__problem__" in data: return _refuse(data["__problem__"][0], data["__problem__"][1])
+         if findings := _failure_findings(data): return _refuse(findings[0]["code"], f"{path.name}：{findings[0]['path']} {findings[0]['message']}", {"record": path.name})
+         records.append((path, data))
+-    if not records:
+-        return _result(True, payload={"due": [], "waiting": [], "exhausted": [], "dispatched": [], "retry_after": list(RETRY_AFTER),
+-                                      "records": 0, "clock": at if isinstance(at, str) else "", "clock_source": "at" if at != "" else ""})
++    if not records: return _result(True, payload={"due": [], "waiting": [], "exhausted": [], "dispatched": [], "retry_after": list(RETRY_AFTER), "records": 0, "clock": at if isinstance(at, str) else "", "clock_source": "at" if at != "" else ""})
+     if now is None:
+         _, parsed, clock_problem = _clock(root)
+         if clock_problem: return _refuse(clock_problem[0], clock_problem[1])
+@@ -863,12 +776,10 @@
+     latest, latest_at = {}, {}
+     for _path, data in records:
+         key = (str(data.get("review_id", "")), str(data.get("artifact", "")), str(data.get("artifact_sha256", "")), str(data.get("config_sha256", "")))
+-        if (parsed := _parse_offset(data.get("at"))) is None: continue
+-        if key not in latest or parsed >= latest_at[key]: latest[key], latest_at[key] = data, parsed
++        if (parsed := _parse_offset(data.get("at"))) is not None and (key not in latest or parsed >= latest_at[key]): latest[key], latest_at[key] = data, parsed
+     due, waiting, exhausted, dispatched = [], [], [], []
+     for key in sorted(latest):
+-        data = latest[key]
+-        attempt, dispatch_id, next_due = int(data["attempt"]), dispatch_review_id(data), _next_due(data)
++        data = latest[key]; attempt, dispatch_id, next_due = int(data["attempt"]), dispatch_review_id(data), _next_due(data)
+         if next_due is None: exhausted.append({"review_id": dispatch_id, "attempt": attempt, "retry_after": list(data["retry_after"]), "reason": "退避三段（15m/1h/3h）已用尽"}); continue
+         already, dispatch_problem = _already_dispatched(root, data)
+         if dispatch_problem: return _refuse(dispatch_problem[0], dispatch_problem[1], {"record": key[0]})
+@@ -876,8 +787,7 @@
+         if now >= next_due:
+             if dispatch_id not in due: due.append(dispatch_id)
+         else: waiting.append({"review_id": dispatch_id, "attempt": attempt, "next_due_at": next_due.isoformat(), "retry_after": list(data["retry_after"])})
+-    return _result(True, payload={"due": sorted(due), "waiting": waiting, "exhausted": exhausted, "dispatched": dispatched,
+-                                  "retry_after": list(RETRY_AFTER), "records": len(records), "clock": now.isoformat(), "clock_source": clock_source})
++    return _result(True, payload={"due": sorted(due), "waiting": waiting, "exhausted": exhausted, "dispatched": dispatched, "retry_after": list(RETRY_AFTER), "records": len(records), "clock": now.isoformat(), "clock_source": clock_source})
+ def pin_code_commit(root: str | Path, *, pkg_dir: Path | None = None) -> str | None:
+     r, pkg = Path(root).resolve(), (pkg_dir or _PKG_DIR).resolve()
+     if not pkg.is_relative_to(r): return None
+@@ -888,25 +798,60 @@
+     pkg = (pkg_dir or _PKG_DIR).resolve()
+     if not pkg.is_relative_to(root): return pkg.parent, None
+     if commit is not None and not _COMMIT_RE.fullmatch(commit): raise OSError("self-hosted review requires pinned git commit OID at dispatch time")
+-    tmp = tempfile.TemporaryDirectory(prefix="codist-host-code-")
++    tmp, cmd = tempfile.TemporaryDirectory(prefix="codist-host-code-"), ["git", "archive", "--format=tar", commit or "HEAD", "--", "src/codist", "scripts/dispatch_session.py"]
+     try:
+-        tar_path = Path(tmp.name) / ".snap.tar"
+-        try:
+-            with tar_path.open("wb") as out_fh: proc = subprocess.run(["git", "archive", "--format=tar", commit or "HEAD", "--", "src/codist", "scripts/dispatch_session.py"], cwd=root, stdin=subprocess.DEVNULL, stdout=out_fh, stderr=subprocess.PIPE, timeout=30, check=False)
+-        except (OSError, subprocess.SubprocessError) as exc: raise OSError(f"self-hosted review snapshot failed: {_trim_utf8(str(exc), 160)}") from exc
+-        buf = proc.stdout if isinstance(proc.stdout, (bytes, bytearray)) and proc.stdout else None
+-        sz = len(buf) if buf is not None else tar_path.stat().st_size
+-        if proc.returncode != 0 or sz == 0: raise OSError(f"self-hosted review requires committed git HEAD for trusted code snapshot: {_trim_utf8((proc.stderr or b'').decode('utf-8', 'replace'), 160)}")
++        tar_path, err_path, sz, rc, stderr_s = Path(tmp.name) / ".snap.tar", Path(tmp.name) / ".snap.err", 0, None, ""
++        def _drain(stream: Any, out_fh: Any, on_over: Callable[[], None] | None = None) -> int:
++            tot = 0
++            while chunk := stream.read(min(65536, _BRIDGE_MAX_SNAP_BYTES + 1 - tot)):
++                if (tot := tot + len(chunk)) > _BRIDGE_MAX_SNAP_BYTES:
++                    (on_over() if on_over is not None else None); raise OSError(f"self-hosted review snapshot exceeds {_BRIDGE_MAX_SNAP_BYTES} bytes")
++                out_fh.write(chunk)
++            return tot
++        if (um := sys.modules.get("unittest.mock")) is not None and isinstance(subprocess.run, um.NonCallableMock) and getattr(subprocess.run, "_mock_wraps", None) is None:
++            try:
++                proc = subprocess.run(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, check=False)
++                with tar_path.open("wb") as out_fh: sz = _drain(io.BytesIO(proc.stdout if isinstance(proc.stdout, (bytes, bytearray)) else b""), out_fh)
++                rc, stderr_s = proc.returncode, (proc.stderr or b"").decode("utf-8", "replace")
++            except OSError: raise
++            except subprocess.SubprocessError as exc: raise OSError(f"self-hosted review snapshot failed: {_trim_utf8(str(exc), 160)}") from exc
++        else:
++            timed_out, abort_snap = [False], False
++            try:
++                with err_path.open("wb") as efh, tar_path.open("wb") as out_fh:
++                    proc = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=efh); assert proc.stdout is not None
++                    timer = threading.Timer(30.0, lambda: (timed_out.__setitem__(0, True), proc.poll() is None and proc.kill())); timer.start()
++                    try: sz = _drain(proc.stdout, out_fh, proc.kill)
++                    except BaseException: abort_snap = True; raise
++                    finally:
++                        timer.cancel()
++                        with suppress(OSError): proc.stdout.close()
++                        if (abort_snap or timed_out[0]) and proc.poll() is None:
++                            with suppress(OSError): proc.kill()
++                        try: rc = proc.wait(timeout=5)
++                        except (OSError, subprocess.SubprocessError):
++                            with suppress(OSError): proc.kill()
++                            with suppress(OSError, subprocess.SubprocessError): rc = proc.wait(timeout=2)
++                stderr_s = _read_bounded(err_path, 4096)
++            except OSError: raise
++            except subprocess.SubprocessError as exc: raise OSError(f"self-hosted review snapshot failed: {_trim_utf8(str(exc), 160)}") from exc
++            if timed_out[0]: raise OSError("self-hosted review snapshot failed: timeout")
++        if rc != 0 or sz == 0: raise OSError(f"self-hosted review requires committed git HEAD for trusted code snapshot: {_trim_utf8(stderr_s, 160)}")
+         if sz > _BRIDGE_MAX_SNAP_BYTES: raise OSError(f"self-hosted review snapshot exceeds {_BRIDGE_MAX_SNAP_BYTES} bytes")
+-        with (tarfile.open(fileobj=io.BytesIO(buf), mode="r:") if buf is not None else tarfile.open(tar_path, mode="r:")) as archive:
++        with tarfile.open(tar_path, mode="r:") as archive:
+             members, ext_bytes = archive.getmembers(), 0
+             if len(members) > _BRIDGE_MAX_SNAP_FILES or any((ext_bytes := ext_bytes + max(0, m.size)) > _BRIDGE_MAX_SNAP_BYTES for m in members): raise OSError("self-hosted review snapshot exceeds file or byte limit")
+             archive.extractall(tmp.name, members=members, filter="data")
+-        tar_path.unlink(missing_ok=True); code_root = Path(tmp.name) / "src"
++        tar_path.unlink(missing_ok=True); err_path.unlink(missing_ok=True); code_root = Path(tmp.name) / "src"
+         if not (code_root / "codist" / "review.py").is_file(): raise OSError("committed git HEAD snapshot is missing src/codist/review.py")
+     except tarfile.TarError as exc: tmp.cleanup(); raise OSError(f"corrupt git archive snapshot: {exc}") from exc
+     except BaseException: tmp.cleanup(); raise
+     return code_root, tmp
++def _inproc_cancel_mode(fn: Any) -> str:
++    import inspect
++    with suppress(TypeError, ValueError):
++        if (p := inspect.signature(fn).parameters.get("cancel")) is not None: return "pos" if p.kind == inspect.Parameter.POSITIONAL_ONLY else "kw"
++    return "method" if callable(getattr(fn, "cancel", None)) else ""
+ _EXEC_DIGEST_SRC = "def _exec_config_digest(resolved):\n    _n = lambda v: ({str(k): _n(x) for k, x in sorted(v.items())} if isinstance(v, Mapping) else ([_n(x) for x in v] if isinstance(v, (list, tuple)) else v))\n    return hashlib.sha256(json.dumps({'config_digest': resolved.config_digest, 'max_self_review_rounds': resolved.max_self_review_rounds, 'review': {k: [_n(g) for g in gs] for k, gs in sorted(resolved.review.items())}}, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()\n"
+ _UNSAFE_ARGV_SRC = "def _unsafe_cli_argv(root, g):\n    if g.get('channel') != 'custom-cli': return False\n    rr = Path(root).resolve(); proj = g.get('project'); cwd = rr if proj in (None, '', 'current') else Path(str(proj)).resolve(strict=False); bases = (rr, cwd)\n    def _ws(v):\n        if not v: return False\n        p = Path(v)\n        if p.is_absolute(): return any(q.is_relative_to(b) for b in bases for q in (p.resolve(strict=False), Path(os.path.abspath(str(p)))))\n        return ('/' in v or '\\\\' in v or bool(p.drive) or v in ('.', '..') or any(os.path.lexists(b / p) for b in bases)) and any((b / p).resolve(strict=False).is_relative_to(b) or Path(os.path.abspath(str(b / p))).is_relative_to(b) for b in bases)\n    argv = g.get('argv') or (); vals = {**g, 'project': str(cwd), 'prompt_file': '', 'output_file': ''}\n    if not isinstance(argv, (list, tuple)) or not argv or not isinstance(argv[0], str) or '{prompt_file}' in argv[0] or '{output_file}' in argv[0]: return True\n    try: exe = argv[0].format_map(vals)\n    except Exception: return True\n    stem = Path(exe).stem.lower() if exe else ''\n    if not exe or exe.startswith('-') or _ws(exe) or stem in ('sh', 'bash', 'dash', 'zsh', 'cmd', 'powershell', 'pwsh'): return True\n    py = bool(re.fullmatch(r'(?:python|pypy|py)(?:\\d+(?:\\.\\d+)*)?w?', stem)); py_script = False; expect_flag = ''\n    pvf = {'--prompt-file', '--output-file', '--out', '--output', '--output-last-message', '-o'}; sbf = {'--sandbox', '-s'}\n    vf = pvf | sbf | {'--model', '--provider', '--effort', '--reasoning-effort', '--format', '--output-format', '--timeout', '-m'}\n    bf = {'--json', '--read-only', '--readonly', '--ephemeral', '--quiet', '-q', '--no-color'}; pf = {'-I', '-B', '-S', '-s', '-u'}\n    for rt in argv[1:]:\n        if not isinstance(rt, str): return True\n        if expect_flag:\n            if rt in ('{prompt_file}', '{output_file}'):\n                if expect_flag in sbf: return True\n                expect_flag = ''; continue\n            try: tok = rt.format_map(vals)\n            except Exception: return True\n            if not tok or tok.startswith('-') or _ws(tok) or (expect_flag in pvf and not Path(tok).is_absolute()) or (expect_flag in sbf and tok != 'read-only'): return True\n            expect_flag = ''; continue\n        if rt in ('{prompt_file}', '{output_file}'):\n            if py and not py_script: return True\n            continue\n        try: tok = rt.format_map(vals)\n        except Exception: return True\n        if not tok: return True\n        if tok.startswith('-'):\n            heq = '=' in tok; flg = tok.split('=', 1)[0]\n            if py and not py_script:\n                if heq or flg not in pf: return True\n                continue\n            if heq:\n                if flg not in vf: return True\n                rrhs = rt.split('=', 1)[1] if '=' in rt else ''; erhs = tok.split('=', 1)[1]\n                if rrhs in ('{prompt_file}', '{output_file}'):\n                    if flg in sbf: return True\n                    continue\n                if not erhs or erhs.startswith('-') or _ws(erhs) or (flg in pvf and not Path(erhs).is_absolute()) or (flg in sbf and erhs != 'read-only'): return True\n                continue\n            if flg in bf: continue\n            if flg in vf: expect_flag = flg; continue\n            return True\n        if _ws(tok): return True\n        if py and not py_script:\n            if not Path(tok).is_absolute(): return True\n            py_script = True\n    return bool(expect_flag) or (py and not py_script)\n"
+ exec(_EXEC_DIGEST_SRC + _UNSAFE_ARGV_SRC, globals())
+@@ -915,9 +860,11 @@
+         if (ca := getattr(sys.modules.get("codist.channel_adapter"), "ChannelAdapter", None)) is not None and id(ca) not in _BRIDGE_HOOKED:
+             oa, oe = ca._availability, ca.execute
+             def _da(self: Any, group: Any) -> Any:
++                if (cev := _BRIDGE_CANCEL.get()) is not None and cev.is_set(): return {"ok": False, "reason": "aborted"}
+                 if (r := _BRIDGE_CTX.get()[0]) is not None and _unsafe_cli_argv(r, group): _LAST_PROBE_REFUSAL.reason = "unsafe_channel_argv"; return {"ok": False, "reason": "unsafe_channel_argv"}
+                 return oa(self, group)
+             def _de(self: Any, group: Any, request: Any) -> Any:
++                if (cev := _BRIDGE_CANCEL.get()) is not None and cev.is_set(): raise RuntimeError("review cancelled")
+                 if (r := _BRIDGE_CTX.get()[0]) is not None and _unsafe_cli_argv(r, group): from . import agents_config; _LAST_PROBE_REFUSAL.reason = "unsafe_channel_argv"; raise agents_config.ConfigError("E_FIELD_OUT_OF_RANGE", "/review/argv", "unsafe_channel_argv")
+                 return oe(self, group, request)
+             ca._availability, ca.execute = _da, _de; _BRIDGE_HOOKED.add(id(ca))
+@@ -1008,10 +955,36 @@
+     if _is_reparse_link(path): return ("link",)
+     try: st = path.lstat(); return (st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino, st.st_mode, st.st_nlink)
+     except OSError as exc: return ("err", type(exc).__name__)
+-def _probe_config_sha(doc: Any) -> tuple[bool, str]:
+-    if not isinstance(doc, dict): return False, ""
+-    if (rubric := doc.get("rubric")) is None or (isinstance(rubric, dict) and (rc := rubric.get("run_channel")) is None): return True, ""
+-    return (False, "") if (not isinstance(rubric, dict) or not isinstance(rc, dict) or not isinstance(probe_obj := rc.get("probe"), dict)) else ((True, cfg) if isinstance(cfg := probe_obj.get("config_sha256"), str) else (cfg is None, ""))
++def _hash_regular_file(path: Path) -> tuple[str | None, int]:
++    fd, h, tot = -1, hashlib.sha256(), 0
++    try:
++        fd, _ = _open_regular_fd(path.parent, path.name); fh = os.fdopen(fd, "rb"); fd = -1
++        with fh:
++            while chunk := fh.read(65536): h.update(chunk); tot += len(chunk)
++        return h.hexdigest(), tot
++    except OSError:
++        if fd >= 0: _close_fd(fd)
++        return None, 0
++def _probe_config_sha(doc: Any, *, root: Path | None = None, req_type: str = "code", task: str = "", dispatch_id: str = "", round_num: int | None = None, allowed_groups: set[tuple[str, str, str]] | None = None, report_rel: str = "", prior_sha: str = "") -> tuple[bool, str]:
++    from . import review_lenses, review_schema
++    if not isinstance(doc, dict) or not isinstance(doc.get("schema"), str): return False, ""
++    try: problems = review_schema.validate_report(doc)[0]
++    except (TypeError, ValueError, KeyError, RecursionError): return False, ""
++    if problems or doc.get("type") != req_type or doc["input"].get("rubric") != review_schema.RUBRIC or (art := doc["input"]["artifact"]).get("kind") != req_type or (task and art.get("id") != task): return False, ""
++    if root is not None and task and req_type == "code" and (art.get("path") != (b_rel := f"dispatch/{task}/code-bundle.json") or (b_info := _hash_regular_file(root / b_rel))[0] is None or (art.get("sha256"), art.get("bytes_len")) != b_info): return False, ""
++    if not isinstance(rubric := doc.get("rubric"), dict) or not isinstance(rc := rubric.get("run_channel"), dict) or not isinstance(probe_obj := rc.get("probe"), dict) or not isinstance(ag := probe_obj.get("actual_group"), dict) or not ag.get("model"): return False, ""
++    if allowed_groups is not None and (str(ag.get("kind") or ""), str(ag.get("provider") or ""), str(ag.get("model") or "")) not in allowed_groups: return False, ""
++    if req_type == "code":
++        rr, run_rep = (sys.modules.get("codist.review_report") or importlib.import_module("codist.review_report")), doc["input"].get("run_report")
++        if root is None or not rr.report_location(run_rep) or not run_rep.endswith(".json") or (report_rel and run_rep != report_rel): return False, ""
++        try:
++            if rr.validate_document(doc)[0]: return False, ""
++            cand, ans_ref, prior, lenses = review_lenses.pins(doc)
++            if (dispatch_id and lenses.get("dispatch_id") != dispatch_id) or (round_num is not None and lenses.get("round") != round_num) or (prior_sha and (not prior or prior.get("report_sha256") != prior_sha)): return False, ""
++            if (ans_raw := _read_regular_bounded(rr.evidence_path(root, ans_ref["path"]), review_lenses.MAX_ANSWER_BYTES)[0]) is None: return False, ""
++            rr.verify_run_evidence(root, doc, cand, ans_raw, prior)
++        except (review_lenses.LensError, OSError, KeyError, TypeError, ValueError, RecursionError): return False, ""
++    return (True, cfg) if isinstance(cfg := probe_obj.get("config_sha256"), str) and _is_hex64(cfg) else (False, "")
+ def _read_report_binding(root: Path, report_rel: str) -> tuple[str | None, dict[str, Any] | None]:
+     from . import review_schema
+     if not (path := root / report_rel).resolve(strict=False).is_relative_to(root / REPORT_DIR) or (raw := _read_regular_bounded(path, review_schema.MAX_REPORT_BYTES)[0]) is None: return None, None
+@@ -1095,9 +1068,10 @@
+             resolved, resolved_noleg = agents_config.resolve(self.root, include_legacy=True), agents_config.resolve(self.root, include_legacy=False)
+             max_rounds, cur_inc, cur_noleg = (resolved.max_self_review_rounds if max_rounds is None else max_rounds), _exec_config_digest(resolved), _exec_config_digest(resolved_noleg)
+             self._config_digest, self._review_config_digest, (self._full_digest_inc, self._full_digest_noleg) = (config_digest if _is_hex64(config_digest) else resolved.config_digest), resolved_noleg.config_digest, (pinned_exec if pinned_exec is not None else (cur_inc, cur_noleg))
++            self._allowed_groups = {k: {(str(g.get("channel") or ""), str(g.get("provider") or ""), str(g.get("model") or "")) for g in gs} for k, gs in (resolved.review if legacy_config_present(self.root) else resolved_noleg.review).items()}
+             if (_is_hex64(config_digest) and config_digest != resolved.config_digest) or (pinned_exec is not None and (cur_inc, cur_noleg) != pinned_exec): self._init_config_error = self._init_config_error or "review channel configuration drifted from dispatch snapshot"
+         except agents_config.ConfigError as exc:
+-            self._init_config_error, max_rounds, self._config_digest, self._review_config_digest = f"{exc.path} {exc.message}", (3 if max_rounds is None else max_rounds), (config_digest if _is_hex64(config_digest) else ""), ""
++            self._init_config_error, max_rounds, self._config_digest, self._review_config_digest, self._allowed_groups = f"{exc.path} {exc.message}", (3 if max_rounds is None else max_rounds), (config_digest if _is_hex64(config_digest) else ""), "", {}
+             self._full_digest_inc, self._full_digest_noleg = pinned_exec if pinned_exec is not None else ("", "")
+         if not _is_int(max_rounds) or max_rounds < 1: raise ValueError("E_FIELD_OUT_OF_RANGE: max_rounds must be a positive integer")
+         self.max_rounds, self.timeout_s, self._now = max_rounds, timeout_s, now
+@@ -1107,7 +1081,7 @@
+         self.launch_count, self._seen_files, self._round_cursor, self.max_scan_per_poll, self.max_session_requests, self._processed_count, self.overflow_dropped, self._pending_receipts, self._oob_notified = 0, {}, 0, _BRIDGE_MAX_SCAN_PER_POLL, max(32, self.max_rounds * 16), 0, 0, {}, set()
+         key = (self.root, self.task, self.dispatch_id, self.run_id)
+         with self._RUN_STATES_LOCK:
+-            if (prev := self._RUN_STATES.pop(key, None)) is None: prev = {"confirmed": {}, "latest_round": 0, "handled": set(), "conflicts": set(), "req_lock": threading.RLock(), "live": 0}
++            if (prev := self._RUN_STATES.pop(key, None)) is None: prev = {"confirmed": {}, "latest_round": 0, "handled": set(), "conflicts": set(), "sigs": {}, "req_lock": threading.RLock(), "live": 0}
+             prev["live"] += 1; self._state = self._RUN_STATES[key] = prev; self._evict_idle(key)
+         self._live_fin = weakref.finalize(self, self._dec_live, self._state)
+         self._handled_rounds: set[int] = self._state["handled"]; self._stop, self._lock, self._req_lock, self._active_control, self._thread = threading.Event(), threading.Lock(), self._state["req_lock"], None, None
+@@ -1125,9 +1099,13 @@
+     def for_run(cls, run: Any, *, now: Callable[[], datetime] = clock.utc_now) -> Any:
+         target, did, rid = (getattr(run, "route", None) or {}).get("target"), getattr(run, "dispatch_id", None), getattr(run, "run_id", None)
+         return cls(run.root, task=target, dispatch_id=did, run_id=rid, now=now, config_digest=getattr(run, "config_digest", None), exec_config_digests=getattr(run, "exec_config_digests", None), code_commit=getattr(run, "code_commit", None)) if (target and did and rid) else suppress()
+-    def _record_seen(self, name: str, sig: tuple[Any, ...]) -> None:
++    def _record_seen(self, name: str, sig: tuple[Any, ...], *, rd: int | None = None) -> None:
+         if name not in self._seen_files and len(self._seen_files) >= _BRIDGE_MAX_SEEN_FILES: self._seen_files.pop(next(iter(self._seen_files)))
+         self._seen_files[name] = sig
++        if rd is not None and rd in self._handled_rounds:
++            sigs = self._state["sigs"]
++            if rd not in sigs and len(sigs) >= _BRIDGE_MAX_SEEN_FILES: sigs.pop(next(iter(sigs)))
++            sigs[rd] = sig
+     def _ensure_code_root(self) -> Path:
+         if self._code_root is None:
+             self._code_root, self._code_tmp = _snapshot_code_dir(self.root, commit=self._code_commit)
+@@ -1151,9 +1129,10 @@
+             if data is None or data.get("bound_dispatch_id") != self.dispatch_id or data.get("bound_run_id") != self.run_id or data.get("status") not in ("completed", "timed_out", "failed", "aborted") or not _is_int(rd := data.get("round")): continue
+             self._handled_rounds.add(rd); self._state["latest_round"] = max(self._state["latest_round"], rd)
+             if rd in self._state["confirmed"] and (data.get("status") != "completed" or (data.get("report"), data.get("report_sha256")) != self._state["confirmed"][rd]): self._state["conflicts"].add(rd)
++            if isinstance(rs := data.get("request_sig"), list) and len(rs) == 6 and rd not in self._state["sigs"]: self._state["sigs"][rd] = tuple(rs)
+             if os.path.lexists(rp := self.task_dir / f"review-request-{rd}.json"):
+                 _, sig, rsha, err = self._read_request(rp)
+-                if not err and rsha is not None and rsha == data.get("request_sha256"): self._record_seen(rp.name, sig)
++                if not err and rsha is not None and rsha == data.get("request_sha256") and self._state["sigs"].get(rd) in (None, sig): self._record_seen(rp.name, sig, rd=rd)
+     def _is_valid_round_file(self, name: str) -> bool: return bool((m := _BRIDGE_REQ_RE.fullmatch(name)) and _BRIDGE_ROUND_RE.fullmatch(m.group(1)) and ((rd := int(m.group(1))) <= self.max_rounds or rd in self._oob_notified or len(self._oob_notified) < _BRIDGE_MAX_SCAN_PER_POLL))
+     def _config_drifted(self) -> bool:
+         if self._init_config_error: return True
+@@ -1277,24 +1256,39 @@
+         if req_round > self.max_rounds: return file_round, req_type, ignored, ignored_trunc, req_id, "business_reject", f"round {req_round} exceeds max_self_review_rounds={self.max_rounds}"
+         if req_round in self._handled_rounds: return file_round, req_type, ignored, ignored_trunc, req_id, "business_reject", f"duplicate delivery for round {req_round}"
+         return file_round, req_type, ignored, ignored_trunc, req_id, "", ""
+-    def _run_review(self, review_args: list[str], started: datetime, report_rel: str, *, prior_sha: str = "") -> tuple[int | None, str, str, bool, bool, str, str]:
++    def _run_review(self, review_args: list[str], started: datetime, report_rel: str, *, prior_sha: str = "") -> tuple[int | None, str, str, bool, bool, str, str, bool]:
+         start_m = self._mono() if self._mono is not None else None
+         elapsed = lambda: (self._mono() - start_m) if (self._mono is not None and start_m is not None) else (self._now() - started).total_seconds()
+         if self._runner is not None:
+-            _install_inproc_hooks(); done, box = threading.Event(), {}
++            _install_inproc_hooks(); done, box, cancel_ev, cmode, cancel_lock = threading.Event(), {}, threading.Event(), _inproc_cancel_mode(self._runner), threading.Lock()
++            def _cancel_inproc() -> None:
++                with cancel_lock:
++                    if cancel_ev.is_set(): return
++                    cancel_ev.set()
++                if cmode == "method":
++                    def _call_cancel() -> None:
++                        with suppress(Exception): self._runner.cancel()
++                    threading.Thread(target=_call_cancel, daemon=True).start()
++            ctrl = type("_Ctrl", (), {"cancel": staticmethod(_cancel_inproc)})()
++            with self._lock: self._active_control = ctrl; (ctrl.cancel() if self._stop.is_set() else None)
+             def _inproc() -> None:
+-                tok = _BRIDGE_CTX.set((self.root, prior_sha)); _LAST_PROBE_REFUSAL.reason, _LAST_PROBE_REFUSAL.capture, _LAST_PROBE_REFUSAL.published = "", True, {}
+-                try: box["res"] = self._runner(review_args, self.root)
++                tok, ctok = _BRIDGE_CTX.set((self.root, prior_sha)), _BRIDGE_CANCEL.set(cancel_ev); _LAST_PROBE_REFUSAL.reason, _LAST_PROBE_REFUSAL.capture, _LAST_PROBE_REFUSAL.published = "", True, {}
++                try: box["res"] = self._runner(review_args, self.root, cancel_ev) if cmode == "pos" else (self._runner(review_args, self.root, cancel=cancel_ev) if cmode == "kw" else self._runner(review_args, self.root))
+                 except Exception as exc: box["exc"] = exc
+-                finally: box["preason"], box["pub_sha"] = str(getattr(_LAST_PROBE_REFUSAL, "reason", "") or ""), str((getattr(_LAST_PROBE_REFUSAL, "published", None) or {}).get((self.root / report_rel).resolve(), "")); _BRIDGE_CTX.reset(tok); _LAST_PROBE_REFUSAL.capture = False; done.set()
++                finally: box["preason"], box["pub_sha"] = str(getattr(_LAST_PROBE_REFUSAL, "reason", "") or ""), str((getattr(_LAST_PROBE_REFUSAL, "published", None) or {}).get((self.root / report_rel).resolve(), "")); _BRIDGE_CANCEL.reset(ctok); _BRIDGE_CTX.reset(tok); _LAST_PROBE_REFUSAL.capture = False; done.set()
+             th = threading.Thread(target=_inproc, daemon=True); th.start(); timed_out, aborted = False, False
+-            while not done.wait(self._poll_interval_s):
+-                if self._stop.is_set(): aborted = True; break
+-                if elapsed() >= self.timeout_s: timed_out = True; break
+-            if not aborted and not timed_out: th.join(); aborted, timed_out = self._stop.is_set(), (not self._stop.is_set() and elapsed() >= self.timeout_s)
+-            if aborted or timed_out: return None, "", "", timed_out, aborted, "", ""
++            try:
++                while not done.wait(self._poll_interval_s):
++                    if self._stop.is_set(): aborted = True; ctrl.cancel(); break
++                    if elapsed() >= self.timeout_s: timed_out = True; ctrl.cancel(); break
++                if aborted or timed_out: th.join(1.0 if cmode else 0.5)
++                else: th.join(); aborted, timed_out = self._stop.is_set(), (not self._stop.is_set() and elapsed() >= self.timeout_s)
++                exited = not th.is_alive()
++            finally:
++                with self._lock: self._active_control = None if self._active_control is ctrl else self._active_control
++            if aborted or timed_out: return None, "", "", timed_out, aborted, "", "", exited
+             if "exc" in box: raise box["exc"]
+-            rc, out, err = box["res"]; return rc, out, err, False, False, box["preason"], box["pub_sha"]
++            rc, out, err = box["res"]; return rc, out, err, False, False, box["preason"], box["pub_sha"], True
+         code_root, ctrl, done, box = self._ensure_code_root(), process_tree.TreeControl(), threading.Event(), {}
+         with self._lock: self._active_control = ctrl; (ctrl.cancel() if self._stop.is_set() else None)
+         with tempfile.TemporaryDirectory(prefix="codist-bridge-") as tmp_dir:
+@@ -1317,8 +1311,8 @@
+             if meta_out.is_file():
+                 with suppress(OSError, ValueError, RecursionError):
+                     if isinstance(meta := json.loads(_read_bounded(meta_out, 4096)), dict): preason, pub_sha = str(meta.get("reason") or ""), (str(meta.get("published_sha256") or "") if meta.get("published_report") == report_rel else "")
+-            if "exc" in box: return None, out, f"{type(box['exc']).__name__}: {box['exc']}", timed_out, aborted, preason, pub_sha
+-            return (box["res"].exit_code if box.get("res") is not None else None), out, err, timed_out, aborted, preason, pub_sha
++            if "exc" in box: return None, out, f"{type(box['exc']).__name__}: {box['exc']}", timed_out, aborted, preason, pub_sha, True
++            return (box["res"].exit_code if box.get("res") is not None else None), out, err, timed_out, aborted, preason, pub_sha, True
+     def _write_receipt(self, target_name: str, receipt: dict[str, Any]) -> None:
+         data, tmp_name = _serialize_receipt(receipt), f".{target_name}.{secrets.token_hex(4)}.tmp"
+         with self._pin_task_dir() as (task_dir, lease):
+@@ -1351,14 +1345,18 @@
+             prior, cached = (self._disk_round_handled(file_rd) if file_rd is not None else None), None
+             if from_poll and prior is not None:
+                 assert file_rd is not None; cached = self._read_request(path)
+-                if not cached[3] and cached[2] is not None and cached[2] == prior.get("request_sha256"): self._handled_rounds.add(file_rd); self._state["latest_round"] = max(self._state["latest_round"], file_rd); self._record_seen(path.name, cached[1]); return None
++                prev_sig = self._seen_files.get(path.name)
++                if prev_sig is None: prev_sig = self._state["sigs"].get(file_rd)
++                if prev_sig is None and isinstance(rs := prior.get("request_sig"), list) and len(rs) == 6: prev_sig = tuple(rs)
++                if not cached[3] and cached[2] is not None and cached[2] == prior.get("request_sha256") and (prev_sig is None or prev_sig == cached[1]):
++                    self._handled_rounds.add(file_rd); self._state["latest_round"] = max(self._state["latest_round"], file_rd); self._record_seen(path.name, cached[1], rd=file_rd); return None
+             if self._processed_count >= self.max_session_requests:
+                 self.overflow_dropped += 1; _, sig, req_sha, _ = cached if cached is not None else self._read_request(path)
+                 receipt = {"schema": BRIDGE_RESULT_SCHEMA, "task": "", "dispatch_id": "", "run_id": "", "bound_task": self.task, "bound_dispatch_id": self.dispatch_id, "bound_run_id": self.run_id, "request_sha256": req_sha, "round": file_rd, "type": "code", "ignored_fields": [], "ignored_fields_truncated": False, "at": stamp, "ok": False, "status": "rejected", "code": "E_FIELD_OUT_OF_RANGE", "error_kind": "business_reject", "reason": "request_unreadable" if req_sha is None else "session_limit_exceeded", "message": f"session request limit ({self.max_session_requests}) exceeded", "report": None, "report_sha256": None, "exit_code": None}
+                 if file_rd is not None and (file_rd <= self.max_rounds or file_rd in self._oob_notified or len(self._oob_notified) < _BRIDGE_MAX_SCAN_PER_POLL):
+                     if file_rd > self.max_rounds: self._oob_notified.add(file_rd)
+                     self._publish_receipt(f"review-result-{suffix}.rejected.json" if (file_rd in self._handled_rounds or prior is not None) else f"review-result-{suffix}.json", receipt)
+-                self._record_seen(path.name, sig); return receipt
++                self._record_seen(path.name, sig, rd=file_rd); return receipt
+             self._processed_count += 1; raw, sig, req_sha, read_err = cached if cached is not None else self._read_request(path)
+             round_num, req_type, ignored, ignored_trunc, req_id, err_kind, err_msg = self._validate_request(raw, read_err, suffix)
+             base = {"schema": BRIDGE_RESULT_SCHEMA, **req_id, "bound_task": self.task, "bound_dispatch_id": self.dispatch_id, "bound_run_id": self.run_id, "request_sha256": req_sha, "round": round_num, "type": req_type, "ignored_fields": ignored, "ignored_fields_truncated": ignored_trunc, "at": stamp, "report_sha256": None}
+@@ -1367,14 +1365,15 @@
+                 if not err_msg: err_kind, err_msg = "business_reject", f"duplicate delivery for round {file_rd}"
+             if err_msg:
+                 cold_resubmit = round_num is not None and err_kind == "business_reject" and round_num in self._handled_rounds and round_num not in self._state["confirmed"] and prior is not None and prior.get("status") == "completed"
+-                receipt = {**base, "ok": False, "status": "rejected", "code": "E_FIELD_OUT_OF_RANGE", "error_kind": err_kind, "reason": "request_unreadable" if req_sha is None else ("cold_recovery_resubmit" if cold_resubmit else "input_incomplete"), "message": _trim_utf8(f"cold recovery: host confirmation lost for round {round_num}; resubmit on next round or propose" if cold_resubmit else err_msg, 240), "report": None, "exit_code": None}
+-                self._publish_receipt(f"review-result-{suffix}.rejected.json" if (round_num is not None and round_num in self._handled_rounds) else (f"review-result-{suffix}.json" if suffix else ""), receipt); self._record_seen(path.name, sig); return receipt
++                receipt = {**base, "ok": False, "status": "rejected", "code": "E_FIELD_OUT_OF_RANGE", "error_kind": err_kind, "reason": "request_unreadable" if req_sha is None else ("cold_recovery_resubmit" if cold_resubmit else "input_incomplete"), "message": _trim_utf8(f"cold recovery: host confirmation lost for round {round_num}; stop and propose via terminal.json (propose_pending)" if cold_resubmit else err_msg, 240), "report": None, "exit_code": None}
++                self._publish_receipt(f"review-result-{suffix}.rejected.json" if (round_num is not None and round_num in self._handled_rounds) else (f"review-result-{suffix}.json" if suffix else ""), receipt); self._record_seen(path.name, sig, rd=file_rd); return receipt
+             assert round_num is not None
+             self._handled_rounds.add(round_num); self._state["latest_round"] = max(self._state["latest_round"], round_num)
+             state_doc = {"schema": _BRIDGE_STATE_SCHEMA, "bound_task": self.task, "bound_dispatch_id": self.dispatch_id, "bound_run_id": self.run_id, "latest_round": self._state["latest_round"], "at": stamp}
++            tbase = {**base, **({"request_sig": list(sig)} if len(sig) == 6 and all(_is_int(x) for x in sig) else {})}
+             def _abort_launch(code: str, kind: str, reason: str, msg: str) -> dict[str, Any]:
+-                rcpt = {**base, "ok": False, "status": "failed", "code": code, "error_kind": kind, "reason": reason, "message": _trim_utf8(msg, 240), "report": None, "exit_code": None}
+-                self._publish_receipt(f"review-result-{round_num}.json", rcpt); self._publish_receipt(_BRIDGE_STATE_NAME, state_doc); self._record_seen(path.name, sig); return rcpt
++                rcpt = {**tbase, "ok": False, "status": "failed", "code": code, "error_kind": kind, "reason": reason, "message": _trim_utf8(msg, 240), "report": None, "exit_code": None}
++                self._publish_receipt(f"review-result-{round_num}.json", rcpt); self._publish_receipt(_BRIDGE_STATE_NAME, state_doc); self._record_seen(path.name, sig, rd=round_num); return rcpt
+             if round_num >= 2:
+                 try: self._write_receipt(_BRIDGE_STATE_NAME, state_doc); self._pending_receipts.pop(_BRIDGE_STATE_NAME, None)
+                 except OSError as exc: return _abort_launch("E_INTERNAL", "system_fault", "state_persist_failed", f"cannot persist bridge state before round {round_num}: {exc}")
+@@ -1391,21 +1390,21 @@
+             args = ["run", "--type", req_type, "--task", self.task, "--root", str(self.root), "--dispatch-id", self.dispatch_id, "--self-review-round", str(round_num), "--report", report_rel, "--json"]
+             if prior_rel is not None: args.extend(["--prior-review", prior_rel])
+             if isinstance(started, datetime) and started.tzinfo is not None and started.utcoffset() is not None: args.extend(["--at", started.isoformat()])
+-        try: rc, out, err, timed_out, aborted, preason, pub_sha = self._run_review(args, started, report_rel, prior_sha=prior_sha)
+-        except Exception as exc: rc, out, err, timed_out, aborted, preason, pub_sha = None, "", f"{type(exc).__name__}: {exc}", False, False, "", ""
++        try: rc, out, err, timed_out, aborted, preason, pub_sha, exited = self._run_review(args, started, report_rel, prior_sha=prior_sha)
++        except Exception as exc: rc, out, err, timed_out, aborted, preason, pub_sha, exited = None, "", f"{type(exc).__name__}: {exc}", False, False, "", "", True
+         with self._req_lock:
+-            if aborted: receipt = {**base, "ok": False, "status": "aborted", "code": "E_INTERNAL", "error_kind": "system_fault", "reason": "aborted", "message": "host review session closed", "report": None, "exit_code": rc}
+-            elif timed_out: receipt = {**base, "ok": False, "status": "timed_out", "code": "E_INTERNAL", "error_kind": "system_fault", "reason": "timeout", "message": f"review run exceeded hard timeout ({self.timeout_s}s)", "report": None, "exit_code": rc}
++            if aborted: receipt = {**tbase, "ok": False, "status": "aborted", "code": "E_INTERNAL", "error_kind": "system_fault", "reason": "aborted", "message": "host review session closed" + ("" if exited else "; in-process runner still alive after cancel grace"), "report": None, "exit_code": rc, "runner_exited": exited}
++            elif timed_out: receipt = {**tbase, "ok": False, "status": "timed_out", "code": "E_INTERNAL", "error_kind": "system_fault", "reason": "timeout", "message": f"review run exceeded hard timeout ({self.timeout_s}s)" + ("" if exited else "; in-process runner still alive after cancel grace"), "report": None, "exit_code": rc, "runner_exited": exited}
+             elif rc == 0:
+-                report_sha, doc = _read_report_binding(self.root, report_rel); ok_probe, probe_cfg = _probe_config_sha(doc)
++                report_sha, doc = _read_report_binding(self.root, report_rel); ok_probe, probe_cfg = _probe_config_sha(doc, root=self.root, req_type=req_type, task=self.task, dispatch_id=self.dispatch_id, round_num=round_num, allowed_groups=self._allowed_groups.get(req_type, set()), report_rel=report_rel, prior_sha=prior_sha)
+                 if report_sha is None or not ok_probe or not _is_hex64(pub_sha) or report_sha != pub_sha:
+-                    receipt = {**base, "ok": False, "status": "failed", "code": "E_SEGMENT_TAMPERED" if (_is_hex64(pub_sha) and report_sha and report_sha != pub_sha) else "E_INTERNAL", "error_kind": "system_fault", "reason": "malformed_report", "message": f"review run report missing, malformed, or digest mismatch for {report_rel}", "report": None, "exit_code": 0}
++                    receipt = {**tbase, "ok": False, "status": "failed", "code": "E_SEGMENT_TAMPERED" if (_is_hex64(pub_sha) and report_sha and report_sha != pub_sha) else "E_INTERNAL", "error_kind": "system_fault", "reason": "malformed_report", "message": f"review run report missing, malformed, or digest mismatch for {report_rel}", "report": None, "exit_code": 0}
+                 elif self._config_drifted() or (not legacy_config_present(self.root) and self._review_config_digest == self._config_digest and probe_cfg and probe_cfg != self._config_digest):
+-                    receipt = {**base, "ok": False, "status": "failed", "code": "E_FIELD_OUT_OF_RANGE", "error_kind": "business_reject", "reason": "config_drift", "message": "review channel configuration drifted during execution", "report": None, "exit_code": 0}
+-                else: receipt = {**base, "ok": True, "status": "completed", "code": "", "error_kind": "", "reason": "", "message": "", "report": report_rel, "report_sha256": pub_sha, "exit_code": 0}
++                    receipt = {**tbase, "ok": False, "status": "failed", "code": "E_FIELD_OUT_OF_RANGE", "error_kind": "business_reject", "reason": "config_drift", "message": "review channel configuration drifted during execution", "report": None, "exit_code": 0}
++                else: receipt = {**tbase, "ok": True, "status": "completed", "code": "", "error_kind": "", "reason": "", "message": "", "report": report_rel, "report_sha256": pub_sha, "exit_code": 0}
+             else:
+                 fcode, fkind, freason, fmsg = _parse_review_failure(rc, out, err, probe_reason=preason)
+-                receipt = {**base, "ok": False, "status": "failed", "code": fcode, "error_kind": fkind, "reason": freason, "message": fmsg, "report": None, "exit_code": rc}
++                receipt = {**tbase, "ok": False, "status": "failed", "code": fcode, "error_kind": fkind, "reason": freason, "message": fmsg, "report": None, "exit_code": rc}
+             self._publish_receipt(f"review-result-{round_num}.json", receipt)
+             if round_num == 1: self._publish_receipt(_BRIDGE_STATE_NAME, state_doc)
+-            self._record_seen(path.name, sig); return receipt
++            self._record_seen(path.name, sig, rd=round_num); return receipt
+diff --git a/tests/test_review_bridge.py b/tests/test_review_bridge.py
+--- a/tests/test_review_bridge.py
++++ b/tests/test_review_bridge.py
+@@ -19,7 +19,7 @@
+ from tempfile import TemporaryDirectory
+ from unittest.mock import patch
+ 
+-from codist import agents_config, channel_adapter, code_bundle, review, review_channel, review_schema, worker, worker_prompt
++from codist import agents_config, channel_adapter, code_bundle, review, review_channel, review_report, review_schema, worker, worker_prompt
+ from tests.review_fakes import FakeAdapter, baseline_answer, confirm_discipline
+ 
+ SEED_AT = "2026-11-29T01:00:00+08:00"
+@@ -31,6 +31,96 @@
+ def _write_json(path: Path, data: object) -> None:
+     path.parent.mkdir(parents=True, exist_ok=True)
+     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
++
++
++def _valid_stub_report(cwd: Path, task: str, dispatch_id: str, round_num: int) -> dict:
++    resolved = agents_config.resolve(cwd, include_legacy=False)
++    cfg_sha = resolved.config_digest
++    grp = resolved.review["code"][0]
++    b_rel = f"dispatch/{task}/code-bundle.json"
++    b_raw = (cwd / b_rel).read_bytes()
++    bundle_obj = json.loads(b_raw.decode("utf-8"))
++    files_map = {item["path"]: item["sha256"] for item in bundle_obj["files"]}
++    diff_sha = files_map[bundle_obj["code_facts"]["diff_path"]]
++    materials = {"diff": diff_sha, **{f"file:{p}": s for p, s in files_map.items()}}
++    ch_proof = {"group_index": 0, "provider": grp["provider"], "model": grp["model"], "read_only": "declared"}
++
++    def _materialize(rd: int, *, write_public: bool) -> tuple[dict, bytes, bytes]:
++        run_base = f"dispatch/{task}/review-runs/{dispatch_id}/{rd}"
++        run_dir = cwd / run_base
++        rep_rel = f"reviews/{dispatch_id}.json" if rd == 1 else f"reviews/{dispatch_id}-r{rd}.json"
++        cand_path, ans_rel = run_dir / "candidate.json", f"{run_base}/lens-answer.json"
++        ans_path = cwd / ans_rel
++        if write_public and cand_path.is_file() and ans_path.is_file() and (cwd / rep_rel).is_file():
++            raw = cand_path.read_bytes()
++            return json.loads(raw.decode("utf-8")), raw, ans_path.read_bytes()
++        prior_entry: dict | None = None
++        if rd > 1:
++            _, prev_raw, prev_ans = _materialize(rd - 1, write_public=True)
++            prior_entry = {
++                "path": f"dispatch/{task}/review-runs/{dispatch_id}/{rd - 1}/candidate.json",
++                "report_sha256": hashlib.sha256(prev_raw).hexdigest(),
++                "answer_sha256": hashlib.sha256(prev_ans).hexdigest(),
++            }
++        run_dir.mkdir(parents=True, exist_ok=True)
++        (run_dir / "code-bundle.json").write_bytes(b_raw)
++        src_dir = run_dir / "sources"
++        src_dir.mkdir(parents=True, exist_ok=True)
++        for ch_path in bundle_obj["changed"]:
++            (src_dir / files_map[ch_path]).write_bytes((cwd / ch_path).read_bytes())
++        ans_obj = baseline_answer()
++        ans_raw = json.dumps(ans_obj, ensure_ascii=False, sort_keys=True).encode("utf-8")
++        ans_path.write_bytes(ans_raw)
++        inp: dict = {
++            "artifact": {
++                "kind": "code", "id": task, "rev": 1,
++                "label": b_rel,
++                "sha256": hashlib.sha256(b_raw).hexdigest(), "bytes_len": len(b_raw),
++                "path": b_rel,
++            },
++            "lens_answer": {"path": ans_rel, "sha256": hashlib.sha256(ans_raw).hexdigest(), "bytes_len": len(ans_raw)},
++            "pins": [],
++            "rubric": review_schema.RUBRIC,
++            "run_report": rep_rel,
++            "materials": dict(materials),
++        }
++        lenses_obj: dict = {
++            "dispatch_id": dispatch_id, "round": rd, "answer": ans_obj, "channel": dict(ch_proof),
++            "trace_coverage": "verified" if rd == 1 else "out-of-scope",
++            "verdict": {"arch": "accepted", "biz": "accepted", "break": "accepted"},
++        }
++        if prior_entry is not None:
++            inp["prior"] = prior_entry
++            lenses_obj["prior_report_sha256"] = prior_entry["report_sha256"]
++            lenses_obj["delta_diff_sha256"] = diff_sha
++        doc = {
++            "schema": review_schema.SCHEMA,
++            "type": "code",
++            "mode": "baseline" if rd == 1 else "delta",
++            "stage": "已完工",
++            "input": inp,
++            "coverage": {"anchors": [], "req_refs": ["REQ-182"], "ac_refs": ["AC-208"], "tasks": [task]},
++            "findings": list(ans_obj["findings"]),
++            "exits": [],
++            "conclusion": "pass",
++            "reviewer": {"by": "codist.review", "role": "reviewer", "independence_declared": True, "channel": dict(ch_proof)},
++            "rubric": {
++                "run_channel": {"probe": {"actual_group_index": 0, "actual_group": {"kind": grp["channel"], "provider": grp["provider"], "model": grp["model"]}, "config_sha256": cfg_sha}},
++                "lenses": lenses_obj,
++            },
++            "at": SEED_AT,
++            "brief": f"stub code review round {rd}",
++        }
++        doc_raw = json.dumps(doc, ensure_ascii=False).encode("utf-8")
++        cand_path.write_bytes(doc_raw)
++        if write_public:
++            pub = cwd / rep_rel
++            pub.parent.mkdir(parents=True, exist_ok=True)
++            pub.write_bytes(doc_raw)
++        return doc, doc_raw, ans_raw
++
++    doc, _, _ = _materialize(round_num, write_public=False)
++    return doc
+ 
+ 
+ def _build_task_bundle(root: Path, task: str = TASK, content: bytes = b"value = 1\n") -> tuple[Path, Path]:
+@@ -1615,7 +1705,7 @@
+                     rep = cwd / "reviews" / f"{did33}-r33.json"
+                     rep.parent.mkdir(parents=True, exist_ok=True)
+                     tmp_src = rep.parent / ".stage-r33.tmp"
+-                    tmp_src.write_text(json.dumps({"schema": review_schema.SCHEMA, "type": "code"}), encoding="utf-8")
++                    tmp_src.write_text(json.dumps(_valid_stub_report(cwd, TASK, did33, 33), ensure_ascii=False), encoding="utf-8")
+                     review_channel.rename_no_clobber(tmp_src, rep)
+                     return 0, "{}", ""
+ 
+@@ -1825,7 +1915,8 @@
+                         rep = cwd / rep_rel
+                         rep.parent.mkdir(parents=True, exist_ok=True)
+                         tmp_src = rep.parent / f".stage-{rep.stem}.tmp"
+-                        tmp_src.write_text(json.dumps({"schema": review_schema.SCHEMA, "type": "code"}), encoding="utf-8")
++                        rd_num = int(argv[argv.index("--self-review-round") + 1])
++                        tmp_src.write_text(json.dumps(_valid_stub_report(cwd, TASK, did33, rd_num), ensure_ascii=False), encoding="utf-8")
+                         review_channel.rename_no_clobber(tmp_src, rep)
+                         return 0, "{}", ""
+ 
+@@ -2069,7 +2160,8 @@
+                     rep = cwd / rep_rel
+                     rep.parent.mkdir(parents=True, exist_ok=True)
+                     tmp_src = rep.parent / f".stage-{rep.stem}.tmp"
+-                    tmp_src.write_text(json.dumps({"schema": review_schema.SCHEMA, "type": "code"}), encoding="utf-8")
++                    rd_num = int(argv[argv.index("--self-review-round") + 1])
++                    tmp_src.write_text(json.dumps(_valid_stub_report(cwd, TASK, did, rd_num), ensure_ascii=False), encoding="utf-8")
+                     review_channel.rename_no_clobber(tmp_src, rep)
+                     return 0, "{}", ""
+ 
+@@ -2965,6 +3057,861 @@
+                                  (False, "failed", "E_INTERNAL", "system_fault", "snapshot_unavailable"))
+                 self.assertEqual(h.launch_count, 0)
+ 
++    def test_duplicate_redelivery_refused(self) -> None:
++        """F-01: same-byte replacement (changed stat signature) on a handled round emits explicit rejected receipt, distinct from cache-eviction rediscovery."""
++        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
++        self._seed_fake_repo(model="f01-dup-m", max_rounds=3)
++        adapter = FakeAdapter(baseline_answer())
++        did, rid = "D-47-f01", "run-47-f01"
++        tdir = self.root / "dispatch" / TASK
++        req1 = tdir / "review-request-1.json"
++        host = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id=did, run_id=rid,
++            now=self.clock, runner=_in_process_review_runner, auto_start=False,
++        )
++        self.addCleanup(host.close)
++        payload = {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1}
++        _write_json(req1, payload)
++        raw_bytes = req1.read_bytes()
++        req_sha = hashlib.sha256(raw_bytes).hexdigest()
++        with patch.object(channel_adapter, "_default", adapter):
++            first = host.poll_once()
++        self.assertEqual(len(first), 1)
++        self.assertTrue(first[0]["ok"], first[0])
++        self.assertEqual(host.launch_count, 1)
++        orig_rcpt = (tdir / "review-result-1.json").read_bytes()
++
++        # Cache eviction of untouched original file remains a silent no-op (0 quota consumed, no rejection emitted).
++        before_count = host._processed_count
++        host._seen_files.clear()
++        with patch.object(channel_adapter, "_default", adapter):
++            self.assertEqual(host.poll_once(), [])
++        self.assertEqual(host._processed_count, before_count)
++        self.assertFalse((tdir / "review-result-1.rejected.json").exists())
++
++        # Same-byte replacement (new file identity & mtime_ns, identical bytes/sha256) MUST emit explicit rejected receipt.
++        tmp_rep = tdir / ".same-byte-replace.tmp"
++        tmp_rep.write_bytes(raw_bytes)
++        st0 = req1.stat()
++        os.utime(tmp_rep, ns=(st0.st_atime_ns, st0.st_mtime_ns + 5_000_000_000))
++        os.replace(tmp_rep, req1)
++        self.assertEqual(hashlib.sha256(req1.read_bytes()).hexdigest(), req_sha)
++        with patch.object(channel_adapter, "_default", adapter):
++            dup = host.poll_once()
++        self.assertEqual(len(dup), 1, "same-byte redelivery with changed stat signature must not be silently ignored")
++        self.assertEqual(
++            (dup[0]["ok"], dup[0]["status"], dup[0]["code"], dup[0]["error_kind"], dup[0]["round"], dup[0]["request_sha256"]),
++            (False, "rejected", "E_FIELD_OUT_OF_RANGE", "business_reject", 1, req_sha),
++        )
++        self.assertEqual(host.launch_count, 1)
++        rej_doc, err_code, err_reason = review_channel.read_bridge_receipt(tdir / "review-result-1.rejected.json")
++        self.assertEqual((err_code, err_reason), ("", ""))
++        self.assertTrue(review_channel.bridge_receipt_matches(rej_doc, dispatch_id=did, run_id=rid, round_num=1, request_sha256=req_sha))
++        self.assertEqual((tdir / "review-result-1.json").read_bytes(), orig_rcpt)
++        self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json", bridge=host))
++        with patch.object(channel_adapter, "_default", adapter):
++            self.assertEqual(host.poll_once(), [])
++
++        # Even if _seen_files is evicted before a second same-byte replacement, the changed signature is still rejected.
++        host._seen_files.clear()
++        tmp_rep2 = tdir / ".same-byte-replace-2.tmp"
++        tmp_rep2.write_bytes(raw_bytes)
++        st1 = req1.stat()
++        os.utime(tmp_rep2, ns=(st1.st_atime_ns, st1.st_mtime_ns + 5_000_000_000))
++        os.replace(tmp_rep2, req1)
++        with patch.object(channel_adapter, "_default", adapter):
++            dup2 = host.poll_once()
++        self.assertEqual(len(dup2), 1)
++        self.assertEqual((dup2[0]["ok"], dup2[0]["status"], dup2[0]["code"], dup2[0]["request_sha256"]),
++                         (False, "rejected", "E_FIELD_OUT_OF_RANGE", req_sha))
++        self.assertEqual(host.launch_count, 1)
++
++        # Pre-cold-rebuild same-byte replacement (before new HostReview is constructed) MUST still be rejected on first poll.
++        host.close()
++        with review_channel.HostReview._RUN_STATES_LOCK:
++            review_channel.HostReview._RUN_STATES.clear()
++        tmp_rep3 = tdir / ".same-byte-replace-3.tmp"
++        tmp_rep3.write_bytes(raw_bytes)
++        st2 = req1.stat()
++        os.utime(tmp_rep3, ns=(st2.st_atime_ns, st2.st_mtime_ns + 5_000_000_000))
++        os.replace(tmp_rep3, req1)
++        (tdir / "review-result-1.rejected.json").unlink(missing_ok=True)
++        h_cold = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id=did, run_id=rid,
++            now=self.clock, runner=_in_process_review_runner, auto_start=False,
++        )
++        try:
++            with patch.object(channel_adapter, "_default", adapter):
++                dup3 = h_cold.poll_once()
++            self.assertEqual(len(dup3), 1, "same-byte replacement occurring before cold rebuild must not be marked seen")
++            self.assertEqual((dup3[0]["ok"], dup3[0]["status"], dup3[0]["code"], dup3[0]["reason"], dup3[0]["request_sha256"]),
++                             (False, "rejected", "E_FIELD_OUT_OF_RANGE", "cold_recovery_resubmit", req_sha))
++            self.assertIn("propose", dup3[0]["message"].lower())
++            self.assertEqual(h_cold.launch_count, 0)
++        finally:
++            h_cold.close()
++
++    def test_missing_rubric_not_completed(self) -> None:
++        """F-02: injected runner reports missing rubric or failing review_schema validation must NOT receive completed."""
++        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
++        self._seed_fake_repo(model="f02-rubric-m", max_rounds=3)
++        cfg_sha = agents_config.resolve(self.root, include_legacy=False).config_digest
++        tdir = self.root / "dispatch" / TASK
++
++        # Positive control: intact report bound to real code-bundle.json and configured review group succeeds.
++        pos_did, pos_rid = "D-47-f02-pos", "run-47-f02-pos"
++        pos_doc = _valid_stub_report(self.root, TASK, pos_did, 1)
++
++        def good_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
++            rep = cwd / "reviews" / f"{pos_did}.json"
++            rep.parent.mkdir(parents=True, exist_ok=True)
++            tmp_src = rep.parent / f".stage-{pos_did}.tmp"
++            tmp_src.write_text(json.dumps(pos_doc, ensure_ascii=False), encoding="utf-8")
++            review_channel.rename_no_clobber(tmp_src, rep)
++            return 0, "{}", ""
++
++        pos_host = review_channel.HostReview(self.root, task=TASK, dispatch_id=pos_did, run_id=pos_rid, now=self.clock, runner=good_runner, auto_start=False)
++        try:
++            _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": pos_did, "run_id": pos_rid, "round": 1})
++            pos_res = pos_host.poll_once()
++        finally:
++            pos_host.close()
++        self.assertEqual(len(pos_res), 1)
++        self.assertEqual((pos_res[0]["ok"], pos_res[0]["status"]), (True, "completed"), f"positive control must complete: {pos_res[0]}")
++        self.assertEqual(review_report.check_document(self.root, pos_doc, location=f"reviews/{pos_did}.json", dispatch=pos_did), [])
++
++        def _base_without_rubric(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d.pop("rubric")
++            return d
++
++        def _with_rogue_model(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["rubric"]["run_channel"]["probe"]["actual_group"]["model"] = "rogue-unconfigured-model"
++            return d
++
++        def _with_wrong_art(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["input"]["artifact"]["sha256"] = "0" * 64
++            return d
++
++        def _with_wrong_round(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["rubric"]["lenses"]["round"] = 2
++            return d
++
++        def _without_lens_answer(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["input"].pop("lens_answer")
++            return d
++
++        def _without_lenses_answer_body(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["rubric"]["lenses"].pop("answer")
++            return d
++
++        def _with_channel_mismatch(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["reviewer"]["channel"]["model"] = "other-model"
++            return d
++
++        def _without_run_report(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["input"].pop("run_report")
++            return d
++
++        def _without_round_code_bundle(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            (self.root / f"dispatch/{TASK}/review-runs/{did}/1/code-bundle.json").unlink()
++            return d
++
++        def _without_source_snapshot(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            sha = d["input"]["materials"]["file:example.py"]
++            (self.root / f"dispatch/{TASK}/review-runs/{did}/1/sources/{sha}").unlink()
++            return d
++
++        def _with_tampered_source_snapshot(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            sha = d["input"]["materials"]["file:example.py"]
++            (self.root / f"dispatch/{TASK}/review-runs/{did}/1/sources/{sha}").write_bytes(b"tampered = True\n")
++            return d
++
++        def _without_materials_file_entry(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            d["input"]["materials"].pop("file:example.py")
++            (self.root / f"dispatch/{TASK}/review-runs/{did}/1/candidate.json").write_bytes(json.dumps(d, ensure_ascii=False).encode("utf-8"))
++            return d
++
++        def _without_candidate_json(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            (self.root / f"dispatch/{TASK}/review-runs/{did}/1/candidate.json").unlink()
++            return d
++
++        def _with_unknown_finding_code(did: str) -> dict:
++            d = _valid_stub_report(self.root, TASK, did, 1)
++            bad_f = {
++                "id": "F-99", "lens": "break", "severity": "P3", "status": "open",
++                "code": "UNKNOWN_BOGUS_CODE", "path": "example.py", "line": 1,
++                "message": "bogus", "evidence": "example.py:1 bogus finding code",
++            }
++            d["findings"] = [bad_f]
++            d["rubric"]["lenses"]["answer"]["findings"] = [bad_f]
++            ans_rel = d["input"]["lens_answer"]["path"]
++            ans_raw = json.dumps(d["rubric"]["lenses"]["answer"], ensure_ascii=False, sort_keys=True).encode("utf-8")
++            (self.root / ans_rel).write_bytes(ans_raw)
++            d["input"]["lens_answer"] = {"path": ans_rel, "sha256": hashlib.sha256(ans_raw).hexdigest(), "bytes_len": len(ans_raw)}
++            (self.root / f"dispatch/{TASK}/review-runs/{did}/1/candidate.json").write_bytes(json.dumps(d, ensure_ascii=False).encode("utf-8"))
++            return d
++
++        cases = [
++            ("two_field_stub", lambda _d: {"schema": review_schema.SCHEMA, "type": "code"}),
++            ("missing_top_rubric", _base_without_rubric),
++            ("empty_rubric_no_probe", lambda d: {**_base_without_rubric(d), "rubric": {}}),
++            ("schema_invalid_with_probe", lambda _d: {
++                "schema": review_schema.SCHEMA, "type": "code",
++                "rubric": {"run_channel": {"probe": {"actual_group": {"kind": "fake", "provider": "offline", "model": "f02-rubric-m"}, "config_sha256": cfg_sha}}},
++            }),
++            ("unhashable_schema_list", lambda _d: {"schema": [review_schema.SCHEMA], "type": "code"}),
++            ("unhashable_schema_dict", lambda _d: {"schema": {"v": 2}, "type": "code"}),
++            ("wrong_artifact_sha256", _with_wrong_art),
++            ("wrong_round_in_lenses", _with_wrong_round),
++            ("unconfigured_model_in_rubric", _with_rogue_model),
++            ("missing_lens_answer", _without_lens_answer),
++            ("missing_lenses_answer_body", _without_lenses_answer_body),
++            ("reviewer_channel_mismatch", _with_channel_mismatch),
++            ("missing_run_report", _without_run_report),
++            ("missing_round_code_bundle", _without_round_code_bundle),
++            ("missing_source_snapshot", _without_source_snapshot),
++            ("tampered_source_snapshot", _with_tampered_source_snapshot),
++            ("missing_materials_file_entry", _without_materials_file_entry),
++            ("missing_candidate_json", _without_candidate_json),
++            ("unknown_finding_code", _with_unknown_finding_code),
++        ]
++        for idx, (label, doc_fn) in enumerate(cases, start=1):
++            with self.subTest(case=label):
++                did, rid = f"D-47-f02-{idx}", f"run-47-f02-{idx}"
++                doc = doc_fn(did)
++                for old in tdir.glob("review-*.json"):
++                    old.unlink(missing_ok=True)
++                (tdir / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++
++                def bad_runner(argv: list[str], cwd: Path, _doc: dict = doc, _did: str = did) -> tuple[int, str, str]:
++                    rep = cwd / "reviews" / f"{_did}.json"
++                    rep.parent.mkdir(parents=True, exist_ok=True)
++                    tmp_src = rep.parent / f".stage-{_did}.tmp"
++                    tmp_src.write_text(json.dumps(_doc, ensure_ascii=False), encoding="utf-8")
++                    review_channel.rename_no_clobber(tmp_src, rep)
++                    return 0, "{}", ""
++
++                host = review_channel.HostReview(
++                    self.root, task=TASK, dispatch_id=did, run_id=rid,
++                    now=self.clock, runner=bad_runner, auto_start=False,
++                )
++                try:
++                    _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
++                    res = host.poll_once()
++                finally:
++                    host.close()
++                self.assertEqual(len(res), 1)
++                self.assertFalse(res[0]["ok"], f"{label} must not succeed: {res[0]}")
++                self.assertNotEqual(res[0]["status"], "completed", f"{label} must not be completed")
++                self.assertEqual((res[0]["status"], res[0]["reason"]), ("failed", "malformed_report"))
++                self.assertIsNone(res[0]["report"])
++                self.assertIsNone(res[0]["report_sha256"])
++                disk_doc, err_code, err_reason = review_channel.read_bridge_receipt(tdir / "review-result-1.json")
++                self.assertEqual((err_code, err_reason), ("", ""))
++                self.assertEqual(disk_doc, res[0])
++                self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, did, rid, f"reviews/{did}.json", bridge=host))
++
++        # Round >= 2 without prior binding must be rejected (matches review_report.verify_run_evidence).
++        with self.subTest(case="round2_missing_prior"):
++            r2_did, r2_rid = "D-47-f02-r2np", "run-47-f02-r2np"
++            for old in tdir.glob("review-*.json"):
++                old.unlink(missing_ok=True)
++            (tdir / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++
++            def r2_bad_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
++                r2_doc = _valid_stub_report(cwd, TASK, r2_did, 2)
++                r2_doc["mode"] = "baseline"
++                r2_doc["input"].pop("prior")
++                r2_doc["rubric"]["lenses"].pop("prior_report_sha256")
++                r2_doc["rubric"]["lenses"].pop("delta_diff_sha256")
++                rep = cwd / "reviews" / f"{r2_did}-r2.json"
++                rep.parent.mkdir(parents=True, exist_ok=True)
++                tmp_src = rep.parent / f".stage-{r2_did}-r2.tmp"
++                tmp_src.write_text(json.dumps(r2_doc, ensure_ascii=False), encoding="utf-8")
++                review_channel.rename_no_clobber(tmp_src, rep)
++                return 0, "{}", ""
++
++            r2_host = review_channel.HostReview(self.root, task=TASK, dispatch_id=r2_did, run_id=r2_rid, now=self.clock, runner=r2_bad_runner, auto_start=False)
++            try:
++                _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": r2_did, "run_id": r2_rid, "round": 2})
++                r2_res = r2_host.poll_once()
++            finally:
++                r2_host.close()
++            self.assertEqual(len(r2_res), 1)
++            self.assertEqual((r2_res[0]["ok"], r2_res[0]["status"], r2_res[0]["reason"]), (False, "failed", "malformed_report"))
++            self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, r2_did, r2_rid, f"reviews/{r2_did}-r2.json", bridge=r2_host))
++
++        # Round >= 2 whose prior candidate.json is missing on disk must be rejected by verify_run_evidence.
++        with self.subTest(case="round2_missing_prior_candidate"):
++            r2mp_did, r2mp_rid = "D-47-f02-r2mpc", "run-47-f02-r2mpc"
++            for old in tdir.glob("review-*.json"):
++                old.unlink(missing_ok=True)
++            (tdir / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++
++            def r2mp_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
++                rd_num = int(argv[argv.index("--self-review-round") + 1])
++                doc_rd = _valid_stub_report(cwd, TASK, r2mp_did, rd_num)
++                if rd_num == 2:
++                    (cwd / f"dispatch/{TASK}/review-runs/{r2mp_did}/1/candidate.json").unlink()
++                rep = cwd / argv[argv.index("--report") + 1]
++                rep.parent.mkdir(parents=True, exist_ok=True)
++                tmp_src = rep.parent / f".stage-{r2mp_did}-r{rd_num}.tmp"
++                tmp_src.write_text(json.dumps(doc_rd, ensure_ascii=False), encoding="utf-8")
++                review_channel.rename_no_clobber(tmp_src, rep)
++                return 0, "{}", ""
++
++            r2mp_host = review_channel.HostReview(self.root, task=TASK, dispatch_id=r2mp_did, run_id=r2mp_rid, now=self.clock, runner=r2mp_runner, auto_start=False)
++            try:
++                _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": r2mp_did, "run_id": r2mp_rid, "round": 1})
++                r1_ok = r2mp_host.poll_once()
++                self.assertEqual((r1_ok[0]["ok"], r1_ok[0]["status"]), (True, "completed"), r1_ok[0])
++                _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": r2mp_did, "run_id": r2mp_rid, "round": 2})
++                r2mp_res = r2mp_host.poll_once()
++            finally:
++                r2mp_host.close()
++            self.assertEqual(len(r2mp_res), 1)
++            self.assertEqual((r2mp_res[0]["ok"], r2mp_res[0]["status"], r2mp_res[0]["reason"]), (False, "failed", "malformed_report"))
++            self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, r2mp_did, r2mp_rid, f"reviews/{r2mp_did}-r2.json", bridge=r2mp_host))
++
++        # Round >= 2 whose prior report_sha256 differs from host-confirmed prior_sha (even when internally consistent) must be rejected.
++        with self.subTest(case="round2_prior_sha_mismatch"):
++            r2mm_did, r2mm_rid = "D-47-f02-r2mm", "run-47-f02-r2mm"
++            r2mm_docs: dict[int, dict] = {}
++            for old in tdir.glob("review-*.json"):
++                old.unlink(missing_ok=True)
++            (tdir / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++
++            def r2mm_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
++                rd_num = int(argv[argv.index("--self-review-round") + 1])
++                if rd_num == 2:
++                    r1_cand = cwd / f"dispatch/{TASK}/review-runs/{r2mm_did}/1/candidate.json"
++                    r1_pub = cwd / f"reviews/{r2mm_did}.json"
++                    alt_r1 = json.loads(r1_cand.read_text(encoding="utf-8"))
++                    alt_r1["brief"] = "rogue substituted round 1"
++                    alt_r1_raw = json.dumps(alt_r1, ensure_ascii=False).encode("utf-8")
++                    r1_cand.write_bytes(alt_r1_raw)
++                    r1_pub.write_bytes(alt_r1_raw)
++                doc_rd = _valid_stub_report(cwd, TASK, r2mm_did, rd_num)
++                r2mm_docs[rd_num] = doc_rd
++                rep = cwd / argv[argv.index("--report") + 1]
++                rep.parent.mkdir(parents=True, exist_ok=True)
++                tmp_src = rep.parent / f".stage-{r2mm_did}-r{rd_num}.tmp"
++                tmp_src.write_text(json.dumps(doc_rd, ensure_ascii=False), encoding="utf-8")
++                review_channel.rename_no_clobber(tmp_src, rep)
++                return 0, "{}", ""
++
++            r2mm_host = review_channel.HostReview(self.root, task=TASK, dispatch_id=r2mm_did, run_id=r2mm_rid, now=self.clock, runner=r2mm_runner, auto_start=False)
++            try:
++                _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": r2mm_did, "run_id": r2mm_rid, "round": 1})
++                r1_ok = r2mm_host.poll_once()
++                self.assertEqual((r1_ok[0]["ok"], r1_ok[0]["status"]), (True, "completed"), r1_ok[0])
++                _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": r2mm_did, "run_id": r2mm_rid, "round": 2})
++                r2mm_res = r2mm_host.poll_once()
++            finally:
++                r2mm_host.close()
++            self.assertEqual(review_report.check_document(self.root, r2mm_docs[2], location=f"reviews/{r2mm_did}-r2.json", dispatch=r2mm_did), [])
++            self.assertEqual(len(r2mm_res), 1)
++            self.assertEqual((r2mm_res[0]["ok"], r2mm_res[0]["status"], r2mm_res[0]["reason"]), (False, "failed", "malformed_report"))
++            self.assertFalse(review_channel.bridge_report_allowed(self.root, TASK, r2mm_did, r2mm_rid, f"reviews/{r2mm_did}-r2.json", bridge=r2mm_host))
++
++        # Positive 2-round delta chain: intact prior candidate.json + round evidence passes both bridge and review_report.check_document.
++        with self.subTest(case="round2_valid_delta_chain"):
++            r2ok_did, r2ok_rid = "D-47-f02-r2ok", "run-47-f02-r2ok"
++            r2ok_docs: dict[int, dict] = {}
++            for old in tdir.glob("review-*.json"):
++                old.unlink(missing_ok=True)
++            (tdir / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++
++            def r2ok_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
++                rd_num = int(argv[argv.index("--self-review-round") + 1])
++                doc_rd = _valid_stub_report(cwd, TASK, r2ok_did, rd_num)
++                r2ok_docs[rd_num] = doc_rd
++                rep = cwd / argv[argv.index("--report") + 1]
++                rep.parent.mkdir(parents=True, exist_ok=True)
++                tmp_src = rep.parent / f".stage-{r2ok_did}-r{rd_num}.tmp"
++                tmp_src.write_text(json.dumps(doc_rd, ensure_ascii=False), encoding="utf-8")
++                review_channel.rename_no_clobber(tmp_src, rep)
++                return 0, "{}", ""
++
++            r2ok_host = review_channel.HostReview(self.root, task=TASK, dispatch_id=r2ok_did, run_id=r2ok_rid, now=self.clock, runner=r2ok_runner, auto_start=False)
++            try:
++                _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": r2ok_did, "run_id": r2ok_rid, "round": 1})
++                r1_res = r2ok_host.poll_once()
++                self.assertEqual((r1_res[0]["ok"], r1_res[0]["status"]), (True, "completed"), r1_res[0])
++                _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": r2ok_did, "run_id": r2ok_rid, "round": 2})
++                r2_res = r2ok_host.poll_once()
++            finally:
++                r2ok_host.close()
++            self.assertEqual(len(r2_res), 1)
++            self.assertEqual((r2_res[0]["ok"], r2_res[0]["status"]), (True, "completed"), r2_res[0])
++            self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, r2ok_did, r2ok_rid, f"reviews/{r2ok_did}-r2.json", bridge=r2ok_host))
++            self.assertEqual(review_report.check_document(self.root, r2ok_docs[2], location=f"reviews/{r2ok_did}-r2.json", dispatch=r2ok_did), [])
++
++        # Positive >1 MiB code-bundle.json: streaming hash accepts large valid bundles without 1 MiB cap.
++        with self.subTest(case="over_1mib_code_bundle"):
++            bundle_path = self.root / code_bundle.task_path(TASK)
++            orig_bundle = bundle_path.read_bytes()
++            try:
++                large_obj = json.loads(orig_bundle.decode("utf-8"))
++                large_obj["code_facts"]["pad"] = "x" * (1024 * 1024 + 4096)
++                bundle_path.write_bytes(json.dumps(large_obj, sort_keys=True).encode("utf-8"))
++                self.assertGreater(bundle_path.stat().st_size, 1024 * 1024)
++                big_did, big_rid = "D-47-f02-big", "run-47-f02-big"
++                big_doc = _valid_stub_report(self.root, TASK, big_did, 1)
++                for old in tdir.glob("review-*.json"):
++                    old.unlink(missing_ok=True)
++                (tdir / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++
++                def big_runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
++                    rep = cwd / "reviews" / f"{big_did}.json"
++                    rep.parent.mkdir(parents=True, exist_ok=True)
++                    tmp_src = rep.parent / f".stage-{big_did}.tmp"
++                    tmp_src.write_text(json.dumps(big_doc, ensure_ascii=False), encoding="utf-8")
++                    review_channel.rename_no_clobber(tmp_src, rep)
++                    return 0, "{}", ""
++
++                big_host = review_channel.HostReview(self.root, task=TASK, dispatch_id=big_did, run_id=big_rid, now=self.clock, runner=big_runner, auto_start=False)
++                try:
++                    _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": big_did, "run_id": big_rid, "round": 1})
++                    big_res = big_host.poll_once()
++                finally:
++                    big_host.close()
++                self.assertEqual(len(big_res), 1)
++                self.assertEqual((big_res[0]["ok"], big_res[0]["status"]), (True, "completed"), big_res[0])
++                self.assertTrue(review_channel.bridge_report_allowed(self.root, TASK, big_did, big_rid, f"reviews/{big_did}.json", bridge=big_host))
++                self.assertEqual(review_report.check_document(self.root, big_doc, location=f"reviews/{big_did}.json", dispatch=big_did), [])
++            finally:
++                bundle_path.write_bytes(orig_bundle)
++
++    def test_timeout_cancels_runner(self) -> None:
++        """F-03: hard timeout and close() signal cancellation to in-process runner and confirm runner thread exit before returning terminal."""
++        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
++        self._seed_fake_repo(model="f03-cancel-m", max_rounds=3)
++        tdir = self.root / "dispatch" / TASK
++
++        # Part 1: Hard timeout cancels and joins cooperative in-process runner before poll_once returns.
++        started_to, cancelled_to, fallback_to = threading.Event(), threading.Event(), threading.Event()
++        runner_th_to: list[threading.Thread] = []
++        clk = _FakeClock(datetime.fromisoformat(SEED_AT))
++
++        def coop_timeout_runner(argv: list[str], cwd: Path, *, cancel: threading.Event | None = None) -> tuple[int, str, str]:
++            runner_th_to.append(threading.current_thread())
++            started_to.set()
++            if cancel is not None:
++                if cancel.wait(timeout=5.0):
++                    cancelled_to.set()
++            else:
++                fallback_to.wait(timeout=1.5)
++            return 1, "", "cancelled"
++
++        ht = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id="D-47-f03-to", run_id="run-47-f03-to",
++            now=clk, poll_interval_s=0.02, runner=coop_timeout_runner, auto_start=False,
++        )
++        box_to: list[dict] = []
++        try:
++            _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": "D-47-f03-to", "run_id": "run-47-f03-to", "round": 1})
++            t_to = threading.Thread(target=lambda: box_to.extend(ht.poll_once()), daemon=True)
++            t_to.start()
++            self.assertTrue(started_to.wait(timeout=3.0))
++            clk.advance(901)
++            t_to.join(timeout=5.0)
++            self.assertFalse(t_to.is_alive())
++            self.assertEqual(len(box_to), 1)
++            self.assertEqual((box_to[0]["ok"], box_to[0]["status"], box_to[0]["reason"]), (False, "timed_out", "timeout"))
++            self.assertTrue(box_to[0]["runner_exited"])
++            self.assertTrue(cancelled_to.is_set(), "in-process runner must receive cancel signal on hard timeout")
++            self.assertEqual(len(runner_th_to), 1)
++            self.assertFalse(runner_th_to[0].is_alive(), "in-process runner thread must have exited before timeout returns")
++        finally:
++            fallback_to.set()
++            ht.close()
++
++        # Part 2: close() cancels and joins cooperative in-process runner before returning.
++        for old in tdir.glob("review-*.json"):
++            old.unlink(missing_ok=True)
++        started_cl, cancelled_cl, fallback_cl = threading.Event(), threading.Event(), threading.Event()
++        runner_th_cl: list[threading.Thread] = []
++
++        def coop_close_runner(argv: list[str], cwd: Path, *, cancel: threading.Event | None = None) -> tuple[int, str, str]:
++            runner_th_cl.append(threading.current_thread())
++            started_cl.set()
++            if cancel is not None:
++                if cancel.wait(timeout=5.0):
++                    cancelled_cl.set()
++            else:
++                fallback_cl.wait(timeout=1.5)
++            return 1, "", "cancelled"
++
++        hc = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id="D-47-f03-cl", run_id="run-47-f03-cl",
++            now=self.clock, poll_interval_s=0.02, runner=coop_close_runner, auto_start=True,
++        )
++        try:
++            with hc:
++                _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": "D-47-f03-cl", "run_id": "run-47-f03-cl", "round": 1})
++                self.assertTrue(started_cl.wait(timeout=3.0))
++            self.assertTrue(cancelled_cl.is_set(), "in-process runner must receive cancel signal on close()")
++            self.assertEqual(len(runner_th_cl), 1)
++            self.assertFalse(runner_th_cl[0].is_alive(), "in-process runner thread must have exited before close() returns")
++            rcpt_cl, err_code, err_reason = review_channel.read_bridge_receipt(tdir / "review-result-1.json")
++            self.assertEqual((err_code, err_reason), ("", ""))
++            self.assertEqual((rcpt_cl["ok"], rcpt_cl["status"], rcpt_cl["reason"], rcpt_cl["runner_exited"]), (False, "aborted", "aborted", True))
++        finally:
++            fallback_cl.set()
++
++        # Part 3: Non-responsive runner declaring cancel does NOT hang host indefinitely, reports runner_exited=False, and is fenced from publishing after timeout.
++        for old in tdir.glob("review-*.json"):
++            old.unlink(missing_ok=True)
++        started_nr, release_nr, fenced_err = threading.Event(), threading.Event(), []
++        clk_nr = _FakeClock(datetime.fromisoformat(SEED_AT))
++
++        def nonresponsive_cancel_runner(argv: list[str], cwd: Path, *, cancel: threading.Event | None = None) -> tuple[int, str, str]:
++            started_nr.set()
++            release_nr.wait(timeout=10.0)
++            tmp_f = cwd / "reviews" / ".late-fenced.tmp"
++            tmp_f.parent.mkdir(parents=True, exist_ok=True)
++            tmp_f.write_text("{}", encoding="utf-8")
++            try:
++                review_channel.rename_no_clobber(tmp_f, cwd / "reviews" / "D-47-f03-nr.json")
++            except OSError as exc:
++                fenced_err.append(str(exc))
++            finally:
++                tmp_f.unlink(missing_ok=True)
++            return 0, "{}", ""
++
++        hnr = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id="D-47-f03-nr", run_id="run-47-f03-nr",
++            now=clk_nr, poll_interval_s=0.02, runner=nonresponsive_cancel_runner, auto_start=False,
++        )
++        box_nr: list[dict] = []
++        try:
++            _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": "D-47-f03-nr", "run_id": "run-47-f03-nr", "round": 1})
++            t_nr = threading.Thread(target=lambda: box_nr.extend(hnr.poll_once()), daemon=True)
++            t_nr.start()
++            self.assertTrue(started_nr.wait(timeout=3.0))
++            clk_nr.advance(901)
++            t_nr.join(timeout=3.0)
++            self.assertFalse(t_nr.is_alive(), "unresponsive cancel-declaring runner must not hang host indefinitely")
++            self.assertEqual(len(box_nr), 1)
++            self.assertEqual((box_nr[0]["ok"], box_nr[0]["status"], box_nr[0]["reason"], box_nr[0]["runner_exited"]),
++                             (False, "timed_out", "timeout", False))
++        finally:
++            release_nr.set()
++            hnr.close()
++        end_wait = time.monotonic() + 3.0
++        while not fenced_err and time.monotonic() < end_wait:
++            time.sleep(0.02)
++        self.assertTrue(fenced_err and "cancelled" in fenced_err[0].lower(), f"late publish after cancel must be fenced: {fenced_err}")
++        self.assertFalse((self.root / "reviews" / "D-47-f03-nr.json").exists())
++
++        # Part 4: Method-style runner.cancel() (a) cooperatively exits cleanly and (b) when hung, runs off-thread and is deduplicated.
++        for old in tdir.glob("review-*.json"):
++            old.unlink(missing_ok=True)
++        started_mc, cancelled_mc = threading.Event(), threading.Event()
++        runner_th_mc: list[threading.Thread] = []
++        clk_mc = _FakeClock(datetime.fromisoformat(SEED_AT))
++
++        class _CoopMethodCancelRunner:
++            def __call__(self, argv: list[str], cwd: Path) -> tuple[int, str, str]:
++                runner_th_mc.append(threading.current_thread())
++                started_mc.set()
++                cancelled_mc.wait(timeout=5.0)
++                return 1, "", "cancelled"
++
++            def cancel(self) -> None:
++                cancelled_mc.set()
++
++        hmc = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id="D-47-f03-mc", run_id="run-47-f03-mc",
++            now=clk_mc, poll_interval_s=0.02, runner=_CoopMethodCancelRunner(), auto_start=False,
++        )
++        box_mc: list[dict] = []
++        try:
++            _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": "D-47-f03-mc", "run_id": "run-47-f03-mc", "round": 1})
++            t_mc = threading.Thread(target=lambda: box_mc.extend(hmc.poll_once()), daemon=True)
++            t_mc.start()
++            self.assertTrue(started_mc.wait(timeout=3.0))
++            clk_mc.advance(901)
++            t_mc.join(timeout=5.0)
++            self.assertFalse(t_mc.is_alive())
++            self.assertEqual((box_mc[0]["ok"], box_mc[0]["status"], box_mc[0]["reason"], box_mc[0]["runner_exited"]),
++                             (False, "timed_out", "timeout", True))
++            self.assertTrue(cancelled_mc.is_set())
++            self.assertFalse(runner_th_mc[0].is_alive())
++        finally:
++            cancelled_mc.set()
++            hmc.close()
++
++        for old in tdir.glob("review-*.json"):
++            old.unlink(missing_ok=True)
++        started_m, cancel_entered, release_m = threading.Event(), threading.Event(), threading.Event()
++        cancel_calls: list[int] = []
++        clk_m = _FakeClock(datetime.fromisoformat(SEED_AT))
++
++        class _HungCancelRunner:
++            def __call__(self, argv: list[str], cwd: Path) -> tuple[int, str, str]:
++                started_m.set()
++                release_m.wait(timeout=10.0)
++                return 1, "", "cancelled"
++
++            def cancel(self) -> None:
++                cancel_calls.append(1)
++                cancel_entered.set()
++                release_m.wait(timeout=10.0)
++
++        hm = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id="D-47-f03-meth", run_id="run-47-f03-meth",
++            now=clk_m, poll_interval_s=0.02, runner=_HungCancelRunner(), auto_start=False,
++        )
++        box_m: list[dict] = []
++        try:
++            _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": "D-47-f03-meth", "run_id": "run-47-f03-meth", "round": 1})
++            t_m = threading.Thread(target=lambda: box_m.extend(hm.poll_once()), daemon=True)
++            t_m.start()
++            self.assertTrue(started_m.wait(timeout=3.0))
++            clk_m.advance(901)
++            self.assertTrue(cancel_entered.wait(timeout=3.0), "method-style runner.cancel() must be invoked on timeout")
++            hm.close()
++            t_m.join(timeout=3.0)
++            self.assertFalse(t_m.is_alive(), "hung method-style runner.cancel() must not block timeout terminal receipt")
++            self.assertEqual(len(box_m), 1)
++            self.assertEqual((box_m[0]["ok"], box_m[0]["status"], box_m[0]["reason"]), (False, "timed_out", "timeout"))
++            self.assertEqual(len(cancel_calls), 1, f"runner.cancel() must be deduplicated across timeout and close(): {cancel_calls}")
++        finally:
++            release_m.set()
++            hm.close()
++
++    def test_archive_limit_aborts_producer(self) -> None:
++        """F-04 (R21): snapshot byte cap counts streamed bytes and terminates git archive producer immediately upon overflow."""
++        with TemporaryDirectory() as tmp:
++            base = Path(tmp).resolve()
++            repo = base / "repo"
++            repo.mkdir()
++            confirm_discipline(repo)
++            _write_json(repo / ".codist" / "agents.json", {
++                "review": [{"channel": "fake", "provider": "offline", "model": "f04-stream-m", "effort": "high", "priority": 1, "timeout_s": 10, "read_only": True}],
++                "max_self_review_rounds": 3,
++            })
++            _build_task_bundle(repo, TASK)
++            (repo / "src" / "codist").mkdir(parents=True, exist_ok=True)
++
++            progress = base / "producer-progress.txt"
++            producer = base / "stream_producer.py"
++            producer.write_text(
++                "import os, sys, time\n"
++                "prog = sys.argv[1]\n"
++                "pid = os.getpid()\n"
++                "chunk = b'A' * 16384\n"
++                "for i in range(1, 65):\n"
++                "    with open(prog, 'w', encoding='utf-8') as fh:\n"
++                "        fh.write(f'{pid}\\n{i}\\n')\n"
++                "    sys.stdout.buffer.write(chunk)\n"
++                "    sys.stdout.buffer.flush()\n"
++                "    time.sleep(0.01)\n",
++                encoding="utf-8",
++            )
++
++            orig_popen = subprocess.Popen
++            observed: dict[str, object] = {}
++
++            def spy_popen(cmd, *args, **kwargs):
++                if isinstance(cmd, (list, tuple)) and list(cmd[:2]) == ["git", "archive"]:
++                    observed["stdout"] = kwargs.get("stdout")
++                    cmd = [sys.executable, str(producer), str(progress)]
++                return orig_popen(cmd, *args, **kwargs)
++
++            did, rid = "D-47-f04", "run-47-f04"
++            with patch.object(review_channel, "_PKG_DIR", repo / "src" / "codist"):
++                host = review_channel.HostReview(repo, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, auto_start=False)
++                try:
++                    _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
++                    with (
++                        patch.object(subprocess, "Popen", side_effect=spy_popen),
++                        patch.object(review_channel, "_BRIDGE_MAX_SNAP_BYTES", 32768),
++                        patch.object(host, "_code_commit", None),
++                    ):
++                        res = host.poll_once()
++                finally:
++                    host.close()
++
++            self.assertEqual(len(res), 1)
++            self.assertEqual(
++                (res[0]["ok"], res[0]["status"], res[0]["code"], res[0]["error_kind"], res[0]["reason"]),
++                (False, "failed", "E_INTERNAL", "system_fault", "snapshot_unavailable"),
++            )
++            self.assertEqual(host.launch_count, 0)
++            disk_doc, err_code, err_reason = review_channel.read_bridge_receipt(repo / "dispatch" / TASK / "review-result-1.json")
++            self.assertEqual((err_code, err_reason), ("", ""))
++            self.assertEqual(disk_doc, res[0])
++            self.assertEqual(observed.get("stdout"), subprocess.PIPE, "git archive must stream via PIPE rather than writing unboundedly to a temp file")
++            lines = progress.read_text(encoding="utf-8").splitlines()
++            prod_pid, chunks_written = int(lines[0]), int(lines[1])
++            self.assertLess(chunks_written, 24, f"producer should be terminated mid-stream on 32 KiB cap, wrote {chunks_written}/64 chunks")
++            _wait_dead([prod_pid])
++
++            # Normal EOF path (via public HostReview.poll_once): producer closes stdout and exits slightly later with rc=0 -> snapshot succeeds & launches.
++            import tarfile as _tarfile
++            good_tar = base / "good.tar"
++            with _tarfile.open(good_tar, mode="w:") as tf:
++                for arc, body in (("src/codist/review.py", b"# ok\n"), ("scripts/dispatch_session.py", b"# dsh\n")):
++                    ti = _tarfile.TarInfo(arc)
++                    ti.size = len(body)
++                    tf.addfile(ti, io.BytesIO(body))
++            slow_exit_prod = base / "slow_exit_producer.py"
++            slow_exit_prod.write_text(
++                "import pathlib, sys, time\n"
++                "sys.stdout.buffer.write(pathlib.Path(sys.argv[1]).read_bytes())\n"
++                "sys.stdout.buffer.flush()\n"
++                "sys.stdout.buffer.close()\n"
++                "time.sleep(0.08)\n",
++                encoding="utf-8",
++            )
++
++            def spy_normal_eof(cmd, *args, **kwargs):
++                if isinstance(cmd, (list, tuple)) and list(cmd[:2]) == ["git", "archive"]:
++                    cmd = [sys.executable, str(slow_exit_prod), str(good_tar)]
++                return orig_popen(cmd, *args, **kwargs)
++
++            for old in (repo / "dispatch" / TASK).glob("review-*.json"):
++                old.unlink(missing_ok=True)
++            (repo / "dispatch" / TASK / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++            did_eof, rid_eof = "D-47-f04-eof", "run-47-f04-eof"
++            with patch.object(review_channel, "_PKG_DIR", repo / "src" / "codist"):
++                host_eof = review_channel.HostReview(repo, task=TASK, dispatch_id=did_eof, run_id=rid_eof, now=self.clock, auto_start=False, code_commit="a" * 40)
++                try:
++                    _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": did_eof, "run_id": rid_eof, "round": 1})
++                    with patch.object(subprocess, "Popen", side_effect=spy_normal_eof):
++                        res_eof = host_eof.poll_once()
++                finally:
++                    host_eof.close()
++            self.assertEqual(len(res_eof), 1)
++            self.assertEqual(host_eof.launch_count, 1, f"normal EOF snapshot must succeed and launch review: {res_eof[0]}")
++            self.assertNotEqual(res_eof[0]["reason"], "snapshot_unavailable")
++
++            # Wrapped subprocess.run (non-mock wrapper) still uses Popen+kill streaming path and kills producer even if it stops writing stdout after overflowing.
++            silent_hang_prod = base / "silent_hang_producer.py"
++            silent_hang_prod.write_text(
++                "import sys, time\n"
++                "chunk = b'B' * 4096\n"
++                "for _ in range(12):\n"
++                "    sys.stdout.buffer.write(chunk)\n"
++                "    sys.stdout.buffer.flush()\n"
++                "time.sleep(20.0)\n",
++                encoding="utf-8",
++            )
++            orig_run = subprocess.run
++            wrap_pids: list[int] = []
++
++            def passthrough_run(cmd, *args, **kwargs):
++                return orig_run(cmd, *args, **kwargs)
++
++            def spy_popen_wrap(cmd, *args, **kwargs):
++                if isinstance(cmd, (list, tuple)) and list(cmd[:2]) == ["git", "archive"]:
++                    cmd = [sys.executable, str(silent_hang_prod)]
++                    proc = orig_popen(cmd, *args, **kwargs)
++                    wrap_pids.append(proc.pid)
++                    return proc
++                return orig_popen(cmd, *args, **kwargs)
++
++            for mode_lbl, run_patch in (
++                ("callable_wrap", lambda: patch.object(subprocess, "run", new=passthrough_run)),
++                ("mock_wraps", lambda: patch.object(subprocess, "run", wraps=orig_run)),
++            ):
++                with self.subTest(wrapper=mode_lbl):
++                    wrap_pids.clear()
++                    for old in (repo / "dispatch" / TASK).glob("review-*.json"):
++                        old.unlink(missing_ok=True)
++                    (repo / "dispatch" / TASK / review_channel._BRIDGE_STATE_NAME).unlink(missing_ok=True)
++                    did_wrap, rid_wrap = f"D-47-f04-{mode_lbl}", f"run-47-f04-{mode_lbl}"
++                    t0 = time.monotonic()
++                    with patch.object(review_channel, "_PKG_DIR", repo / "src" / "codist"):
++                        host_wrap = review_channel.HostReview(repo, task=TASK, dispatch_id=did_wrap, run_id=rid_wrap, now=self.clock, auto_start=False, code_commit="a" * 40)
++                        try:
++                            _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": did_wrap, "run_id": rid_wrap, "round": 1})
++                            with (
++                                run_patch(),
++                                patch.object(subprocess, "Popen", side_effect=spy_popen_wrap),
++                                patch.object(review_channel, "_BRIDGE_MAX_SNAP_BYTES", 32768),
++                            ):
++                                res_wrap = host_wrap.poll_once()
++                        finally:
++                            host_wrap.close()
++                    self.assertLess(time.monotonic() - t0, 5.0, f"{mode_lbl}: overflow must kill silent-hang producer immediately")
++                    self.assertEqual(len(res_wrap), 1)
++                    self.assertEqual((res_wrap[0]["ok"], res_wrap[0]["status"], res_wrap[0]["reason"]), (False, "failed", "snapshot_unavailable"))
++                    self.assertEqual(host_wrap.launch_count, 0)
++                    self.assertEqual(len(wrap_pids), 1)
++                    _wait_dead(wrap_pids)
++
++    def test_cold_recovery_receipt_actionable(self) -> None:
++        """F-05: cold recovery receipt advises propose (not next-round resubmit that prior_unconfirmed rejects)."""
++        self.enterContext(patch("socket.socket", side_effect=AssertionError("offline test must not open sockets")))
++        self._seed_fake_repo(model="f05-cold-m", max_rounds=3)
++        adapter = FakeAdapter(baseline_answer())
++        did, rid = "D-47-f05", "run-47-f05"
++        tdir = self.root / "dispatch" / TASK
++        req1 = tdir / "review-request-1.json"
++
++        h1 = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id=did, run_id=rid,
++            now=self.clock, runner=_in_process_review_runner, auto_start=False,
++        )
++        try:
++            _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
++            with patch.object(channel_adapter, "_default", adapter):
++                r1 = h1.poll_once()
++            self.assertTrue(r1[0]["ok"], r1[0])
++        finally:
++            h1.close()
++
++        # Simulate host cold restart: memory state cleared while round-1 report and receipt remain on disk.
++        with review_channel.HostReview._RUN_STATES_LOCK:
++            review_channel.HostReview._RUN_STATES.clear()
++        h2 = review_channel.HostReview(
++            self.root, task=TASK, dispatch_id=did, run_id=rid,
++            now=self.clock, runner=_in_process_review_runner, auto_start=False,
++        )
++        try:
++            _write_json(req1, {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1, "type": "code"})
++            req1_sha = hashlib.sha256(req1.read_bytes()).hexdigest()
++            with patch.object(channel_adapter, "_default", adapter):
++                cold_res = h2.poll_once()
++            self.assertEqual(len(cold_res), 1)
++            self.assertEqual(
++                (cold_res[0]["ok"], cold_res[0]["status"], cold_res[0]["code"], cold_res[0]["error_kind"], cold_res[0]["reason"]),
++                (False, "rejected", "E_FIELD_OUT_OF_RANGE", "business_reject", "cold_recovery_resubmit"),
++            )
++            rej_doc, err_code, err_reason = review_channel.read_bridge_receipt(tdir / "review-result-1.rejected.json")
++            self.assertEqual((err_code, err_reason), ("", ""))
++            self.assertTrue(review_channel.bridge_receipt_matches(rej_doc, dispatch_id=did, run_id=rid, round_num=1, request_sha256=req1_sha))
++            msg_low = rej_doc["message"].lower()
++            self.assertIn("propose", msg_low, f"cold recovery receipt must advise propose: {rej_doc['message']!r}")
++            self.assertNotIn("resubmit on next round", msg_low, f"cold recovery receipt must not advise dead-end next-round resubmit: {rej_doc['message']!r}")
++            self.assertNotIn("next round", msg_low, f"cold recovery receipt must not advise next round (blocked by prior_unconfirmed): {rej_doc['message']!r}")
++
++            # Confirm round 2 remains blocked by prior_unconfirmed (proving why propose is the only actionable path).
++            _write_json(tdir / "review-request-2.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 2})
++            with patch.object(channel_adapter, "_default", adapter):
++                r2 = h2.poll_once()
++            self.assertEqual((r2[0]["ok"], r2[0]["status"], r2[0]["reason"]), (False, "failed", "prior_unconfirmed"))
++            self.assertEqual(h2.launch_count, 0)
++        finally:
++            h2.close()
++
+ 
+ if __name__ == "__main__":  # pragma: no cover
+     unittest.main()

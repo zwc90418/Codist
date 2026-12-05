@@ -1,0 +1,168 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0001",
+      "rev": 29,
+      "label": "M1 地基：跨段读取面、消费者出口与 DSH 会话通道",
+      "sha256": "9b35923f01c3dcab5a4ad34c505733477e75217bde2bcdf76fb0f785291d0cbe",
+      "bytes_len": 194714,
+      "path": "drawings/DRW-0001.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0001.rev29.json": "23ab073e731bdbc8f524123273ab2d66ecc7b97236a59a4ed3da55e86d98ce5f",
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "dispatch/A1-DRW-0001/review-task-r1.md": "040c8ef8a2cc8beb279499aeacf4a6cbfc31d82ed746cd0af4b6e68b2ca3868e",
+      "dispatch/A1-DRW-0001/review-task-r2.md": "81325d39466e29f7bf4ab0594514c659a7f3f7f5e808fabbc8677fc910686358",
+      "dispatch/A1-DRW-0001/codex-r1.md": "9c2b002cff6a619f21f09a2e5d54ca0522373ce686536f9d51a65506d8f167c1",
+      "dispatch/A1-DRW-0001/codex-r2.md": "cffe70da802c477e2eba2ad7c1e1261a7ce1026c4aa6b05de789542b4465e8cc"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-01",
+      "REQ-03",
+      "REQ-04",
+      "REQ-47",
+      "REQ-50",
+      "REQ-51",
+      "REQ-54",
+      "REQ-48",
+      "REQ-55",
+      "REQ-20"
+    ],
+    "ac_refs": [
+      "AC-01",
+      "AC-05",
+      "AC-06",
+      "AC-63",
+      "AC-66",
+      "AC-67",
+      "AC-70",
+      "AC-07",
+      "AC-64",
+      "AC-71",
+      "AC-29"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T03"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "summary": "评审结果被提前写成通过：r2 还没结束，记录里已写 conclusion=pass、findings=[]、r2 exit=0。",
+      "path": "reviews/DRW-0001.rev29.review.json:76",
+      "code": "REVIEW-FINDING",
+      "message": "记录在 r2 结束前预填 conclusion=pass、findings=[]、r2 exit=0；而 r1 结论是 fail、r2 尚未结束。records=ok 只证明形状合法，不证明评审通过。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-02",
+      "severity": "P2",
+      "summary": "full-copy 收据只有两条 warning，没有命令与退出码，无法复核 receipt 声称的 exit 0。",
+      "path": "dispatch/A1-DRW-0001/run/04-full-copy.out",
+      "code": "REVIEW-FINDING",
+      "message": "文件里只有两条 W_ORDER_DECLARED_ONLY，没有复跑命令、退出码或 exit 0 收据；receipt 的结论不可由该文件复核。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-03",
+      "severity": "P2",
+      "summary": "干跑里多条 expect=0 实际退 1/2，plan --check 的直接原因是 E_PROGRESS_STALE，不能全部归因于「rev29 未注册」。",
+      "path": "dispatch/DRW-0001/dry-run.md:376",
+      "code": "REVIEW-FINDING",
+      "message": "多个步骤标为 expect=0，实际为 1/2；其中 plan --check 的直接原因是 E_PROGRESS_STALE（派生输入变化），归因写窄了，按记录复跑仍拿不到图纸声明的绿灯。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-04",
+      "severity": "P2",
+      "summary": "「等 rev29 注册再复跑」的前提已被真账本推翻：seq260 已登记 rev29，复跑表仍挂在「未注册」。",
+      "path": "dispatch/DRW-0001/dry-run.md:439",
+      "code": "REVIEW-FINDING",
+      "message": "账本 seq260 已登记 rev29，drawing_hash 与当前稿一致，REGISTRY 也有记录；复跑表仍以「未注册」为挂起原因，归因过时。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-05",
+      "severity": "P2",
+      "summary": "评审绑定的干跑材料不是当前版本：materials 记 ed4bc94c…，实际文件 SHA256 是 8615a152…。",
+      "path": "reviews/DRW-0001.rev29.review.json:35",
+      "code": "REVIEW-FINDING",
+      "message": "materials 里的 dispatch/DRW-0001/dry-run.md 绑定 ed4bc94c7f1593d5d9eb2a2762f289c590fa51408e5d79ee414dd92a8024dd52，实际文件为 8615a152ffb2ffff0a1bd22173145391da693ac0e0681208dc81a7cd3eeddd30；补记未被该哈希覆盖，记录与材料不一致。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-06",
+      "severity": "P2",
+      "summary": "新增步骤预期与实际证据不符：图纸写「rev33 与 61 条需求」，PRD rev33 实际是 152 REQ / 178 AC。",
+      "path": "drawings/DRW-0001.md:3716",
+      "code": "REVIEW-FINDING",
+      "message": "C-20 的 expect 与 X-07/X-12 声称输出含「61 条需求」；PRD rev33 实际 152 REQ / 178 AC，既有输出 run/dryrun/T03-C-28.out 也写 152。正文、X-07/X-12 与步骤预期应同步修正。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-07",
+      "severity": "P3",
+      "summary": "@7 差异里新增了 ledger → DRW-0014/T08 的 handover，没有说明来源，不能断言只补了迁移字段。",
+      "path": "drawings/DRW-0001.md:4009",
+      "code": "REVIEW-FINDING",
+      "message": "相对 rev28 新增了一条 ledger → DRW-0014/T08 的移交，capability_ref 只写 dispatch/M4/A4/prompt.md#3，没有说明这条移交是否真发生过。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0001/codex-r1.md -",
+      "exit": 0
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/A1-DRW-0001/codex-r2.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-17T20:54:30+08:00",
+  "brief": "rev29 由施工会话越权注册（账本 seq260）；记录曾预填 pass（r2 抓到），本轮据实改写为 fail，是纠错不是新评审。findings 取 r1/r2 原始条目：r1 的 2 条 P2（full-copy 收据不可复核、干跑 expect 与实际不符）+ r2 的 1 P1（预填 pass）、3 P2（注册前提被推翻、材料哈希过期、61/152）与 1 P3（新增 ledger→DRW-0014/T08 移交无说明）；去掉只在「记录未落」时成立的 r1 P1。exits 记两次 codex 调用（r1/r2）。r3/r4/r5 是并发的 rev29 会话随后追加的轮次（codex-r3.md/codex-r4.md/codex-r5.md），其材料收口版留档在 dispatch/A1-DRW-0001/rev29-review-r5-superseded.json；本记录按 rev30 授权只纠 r1/r2 的原始结论，不合并 r3–r5。"
+}

@@ -1,0 +1,65 @@
+python -m unittest tests.review_channel.backoff tests.review_channel.probe tests.review_channel.reuse tests.test_arch_progression tests.test_artifact_closure tests.test_code_registry tests.test_deliverable_trace tests.test_drawing_arch_pin tests.test_drawing_audit tests.test_drawing_selfproof tests.test_entry_relabel tests.test_entrypoint_owner tests.test_impact_matrix tests.test_m5c_rules tests.test_review_channel tests.test_cli_entry tests.test_closure_isolation tests.test_m2_closure tests.test_milestones tests.test_milestone_arch_gate tests.test_arch_schema_versions tests.test_artifact_review tests.test_prd_register_review_gate tests.test_prd_checks tests.test_prd_register tests.test_prd_sample tests.test_drawing_checks tests.test_drawing_lifecycle tests.test_m6_review tests.test_plan tests.test_plan_segments tests.test_review_closure tests.test_check_registry tests.test_entrypoint_reference
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+已写入 docs\PROGRESS.md
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+FFFF................................................................................................................................................................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+.......................................................................................................................................................................................................................................................................................................................................................................................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+..............................................................................................................
+======================================================================
+FAIL: test_c1_retry_after (tests.review_channel.backoff.Probe.test_c1_retry_after)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".\tests\review_channel\backoff.py", line 62, in test_c1_retry_after
+    self.fail(
+AssertionError: test_c1_retry_after 期待 review_channel#backoff 写三段 retry_after，AC-28/c1
+
+======================================================================
+FAIL: test_c1_group_bounds (tests.review_channel.probe.Probe.test_c1_group_bounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".\tests\review_channel\probe.py", line 49, in test_c1_group_bounds
+    self.fail(
+AssertionError: test_c1_group_bounds 期待 review_channel#probe 拒绝 0 组与 6 组，探针尚未实现，AC-27/c1
+
+======================================================================
+FAIL: test_c2_single_round_wall_budget (tests.review_channel.probe.Probe.test_c2_single_round_wall_budget)
+F3：单轮 900s wall 用尽后不得再探下一组（红合同，转绿归 T02 修复轮）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".\tests\review_channel\probe.py", line 100, in test_c2_single_round_wall_budget
+    self.assertLessEqual(
+AssertionError: 5 not less than or equal to 1 : 单轮 wall 预算 900s 用尽后仍尝试了 5 组：review_channel#probe 未执行 budget.max_wall_s
+
+======================================================================
+FAIL: test_c1_reuse_digest (tests.review_channel.reuse.Probe.test_c1_reuse_digest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".\tests\review_channel\reuse.py", line 54, in test_c1_reuse_digest
+    self.fail(
+AssertionError: test_c1_reuse_digest 期待 review_channel#reuse 拒绝摘要不可比的复用声明，AC-28/c3
+
+----------------------------------------------------------------------
+Ran 730 tests in 35.593s
+
+FAILED (failures=4)
+
+exit=1

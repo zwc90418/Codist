@@ -1,0 +1,59 @@
+Python 3.12.9 | PYTHONPATH=src
+$ python -m unittest -v tests.test_worker_contract.Authority
+test_allowed_worker_event_appended (tests.test_worker_contract.Authority.test_allowed_worker_event_appended) ... ok
+test_c1 (tests.test_worker_contract.Authority.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Authority.test_c2) ... ERROR
+test_c3 (tests.test_worker_contract.Authority.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Authority.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Authority.test_c5) ... ok
+test_coverage_candidates_are_not_final_judgments (tests.test_worker_contract.Authority.test_coverage_candidates_are_not_final_judgments) ... ok
+test_non_current_task_rejected (tests.test_worker_contract.Authority.test_non_current_task_rejected) ... ERROR
+test_worker_register_event_denied (tests.test_worker_contract.Authority.test_worker_register_event_denied) ... ok
+
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Authority.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1447, in test_c2
+    self._audit("code", "code.write", non_current_obj, code="E_FIELD_OUT_OF_RANGE", **non_current)
+  File "F:\codist\tests\test_worker_contract.py", line 1427, in _audit
+    self.append_worker_event(self.store, worker_type, action, actor, obj, {}, **context)
+  File "F:\codist\src\codist\worker_runtime.py", line 274, in append_worker_event
+    authorize_worker_request(
+  File "F:\codist\src\codist\worker_runtime.py", line 264, in authorize_worker_request
+    raise LedgerError(reason, code=decision.code)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_core.py", line 169, in __init__
+    spec(code)
+  File "F:\codist\src\codist\ledger_codes.py", line 16, in spec
+    return LEDGER_CODES[code]
+           ~~~~~~~~~~~~^^^^^^
+KeyError: 'E_FIELD_OUT_OF_RANGE'
+
+======================================================================
+ERROR: test_non_current_task_rejected (tests.test_worker_contract.Authority.test_non_current_task_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1532, in test_non_current_task_rejected
+    actual = self._audit("code", "code.write", {"kind": "task", "id": case["target"]},
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_worker_contract.py", line 1427, in _audit
+    self.append_worker_event(self.store, worker_type, action, actor, obj, {}, **context)
+  File "F:\codist\src\codist\worker_runtime.py", line 274, in append_worker_event
+    authorize_worker_request(
+  File "F:\codist\src\codist\worker_runtime.py", line 264, in authorize_worker_request
+    raise LedgerError(reason, code=decision.code)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_core.py", line 169, in __init__
+    spec(code)
+  File "F:\codist\src\codist\ledger_codes.py", line 16, in spec
+    return LEDGER_CODES[code]
+           ~~~~~~~~~~~~^^^^^^
+KeyError: 'E_FIELD_OUT_OF_RANGE'
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.388s
+
+FAILED (errors=2)
+
+exit=1

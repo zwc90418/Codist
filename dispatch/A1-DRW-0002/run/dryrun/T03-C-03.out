@@ -1,0 +1,9 @@
+CMD: {python} -m codist.drawing check --stage list drawings/DRW-0002.md
+EXIT: 0
+
+STDOUT:
+pass
+
+
+STDERR:
+

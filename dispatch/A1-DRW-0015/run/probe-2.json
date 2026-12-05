@@ -1,0 +1,26 @@
+[
+  {
+    "code": "E_DRY_RUN_OPEN",
+    "severity": "block",
+    "path": "dispatch\\DRW-0015\\dry-run.md",
+    "message": "干跑记录不是这一稿（既没有本块 revision，也没有 drawing_hash 前 8 位）"
+  },
+  {
+    "code": "E_ID_DUPLICATE",
+    "severity": "block",
+    "path": "/tasks/0/expected/3/id",
+    "message": "expected id 重复：X-03"
+  },
+  {
+    "code": "E_ID_DUPLICATE",
+    "severity": "block",
+    "path": "/tasks/6/expected/5/id",
+    "message": "expected id 重复：X-05"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0015 rev3 既没有占位（DRW-0015.rev3.placeholder.json）也没有评审记录（DRW-0015.rev3.review.json）：注册前必须落一条"
+  }
+]

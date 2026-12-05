@@ -1,0 +1,7 @@
+# DRW-0023 rev7 / T06 — read-only code review, round 5
+
+Review the current rev7 T06 implementation for PRD-0001 rev37 REQ-165 / AC-191 and W-07, including drawings/DRW-0023.md §5 and the latest supervisor ruling. The optional field belongs to existing task.skipped(kind=deferred), not a new dispatch event. Only the six modified and two new files in the T06 declaration are implementation scope; unrelated working-tree changes are not part of T06.
+
+Verify closure of review-r1.json through review-r4.json. Specifically check both round-four regressions: a registered backdated skip is treated consistently in L1 with and without resume_after; a new bare resume follows the explicit owner of a replacement deferred skip without resume_after, so both drawing consumers agree and historical events are unchanged. Check evidence in run/, including the red regression record and final AC-191, regression and architecture receipts. Review the AC and W-07, SKIP_EVENT compatibility and provenance, and AGENTS.md M1/R1–R22 for current, reproducible correctness or contract failures.
+
+Read only: do not edit files, write Git, run tests, launch workers, or write report.md. Return one JSON object without Markdown: {"verdict":"pass" or "fail","counts":{"P0":0,"P1":0,"P2":0},"findings":[{"severity":"P1","rule":"R15","path":"path","line":1,"detail":"reproduction and impact","fix":"change"}],"summary":"..."}. Use pass only with zero P0/P1/P2 findings and make counts match findings.

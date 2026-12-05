@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-24T18:19:24Z",
+  "changed": 113,
+  "claims_sha256_after": "cc4951658e048c25f89a1cab330f951b6e17e2d17a91687fab0ba5f36ea6fd89",
+  "claims_sha256_before": "859a57af1e9daac4641b4f6ad439ce82369e8f853978530408dd426125f43c7f",
+  "counts": {
+    "backfilled": 113,
+    "digest_drift": 0,
+    "missing_entry": 0,
+    "unchanged": 1476
+  },
+  "items": [],
+  "project": "reqdiscuss/codist",
+  "schema": "codist/claims-migrate-report@1"
+}

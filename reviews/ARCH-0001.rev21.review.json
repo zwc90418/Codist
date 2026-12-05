@@ -1,0 +1,69 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 21,
+      "label": "ARCH-0001 rev21（C8：层图与归层修正，钉 PRD rev34）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "799292bccbc8ca271ed1947941e71135bd6d253bc52c9329ed22b9acf71bf34e",
+      "bytes_len": 113850
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 34,
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "799292bccbc8ca271ed1947941e71135bd6d253bc52c9329ed22b9acf71bf34e",
+      "arch/ARCH-0001.rev20.md": "2588a2e276753414b0a9a1ecb21975176d901ff9b239b60ca78ff28ab330ad9d",
+      "arch/layers-allowlist.json": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f",
+      "arch/clock-allowlist.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "arch/ratchet.json": "c1fc5ccf76d74b502dd02ab692a580f895a32150a2ba3c1d01ef4143a856bba4",
+      "dispatch/C8-D/review-task.md": "0537c0ef759ea82ecb853581843ad00b190446b1aac8edb648d3729c14700368",
+      "dispatch/C8-D/review-task-r2.md": "f2e2da64bc63b6c53a9cd8b131846b22d34eeb9b8d64c21b1d54942c605e9c4b",
+      "dispatch/C8-D/confirm-task.md": "43d30c0679ecd00e1c35cc61ccb9f8f413fdcc728230bb140da137356ed257f7",
+      "dispatch/C8-D/codex-r1.md": "ce5687a2d0a70ed321e0ce88a85cb83a0d7252aa6e6f83d4f93c31e8a15a64e8",
+      "dispatch/C8-D/codex-r2.md": "2eddfb157958b21f569ce704f7aaffb7d63fc0bf34b70c85ece39c471774fb55",
+      "dispatch/C8-D/codex-r3.md": "ab878ac0a2f6ae1c9c61a45a8b2fe98d0ed343bac2f2bcd99e517b876f5283d5",
+      "dispatch/C8-B/report-r5.md": "9ffd59829cf8d022f5f407908d76965f9c244f3d30e788359053453c6f672c15"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-94"
+    ],
+    "ac_refs": [],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "python -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "0 error / 6 warning（棘轮审批 5、预算未校准 1）"
+    },
+    {
+      "cmd": "python -m unittest tests.test_drawing_audit tests.test_drawing_checks tests.test_drawing_selfproof tests.test_drawing_contract tests.test_deliverable_trace tests.test_artifact_closure tests.test_m5c_rules tests.test_arch_progression tests.test_code_registry tests.test_review_channel tests.test_run_debt tests.test_plan_report tests.test_entry_relabel tests.test_entrypoint_reference",
+      "exit_code": 0,
+      "note": "430 项通过"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-19T17:05:00+08:00",
+  "brief": "rev21：层图修正（service.depends_on 补 io，§3 早已允许）、6 个模块归 service、4 个 IO 模块归层、钉 PRD rev34、三份例外清单清零（越层 49→0 去向 32+10+7、读钟 12→0、规模 46 条去到期日）。仅改数据与归层，不新增需求、不删模块/ADR；仍欠：5 个 service 模块的直接读盘（M4 收口前）。astra r1 判 blocked（动态加载倒挂、归层后的直接读盘、注记数字错），r2 pass；r3 只确认一处措辞。"
+}

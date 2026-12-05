@@ -1,0 +1,560 @@
+.............................................................................................................................................................................................................................................................................................................F....FF.....................F....................F..................................................................F............................................................................................................................FFF....F.F.......................................................................................................................................FFF.F.......F..FFF.F.....................................................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+.......................FFF...............................................................F....................................................................................................................................................................................................................................................................................................................................................................................pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.............................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+...................FF...............................................................................................................................................FF........F......................................................................................................................................................................................................已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+.E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+.......影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+........................................................E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+..E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+.影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+..........................................................................F........................................................................................影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.已写入 docs\PROGRESS.md
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+...已写入 docs\PROGRESS.md
+................................................F.................................................................................................................................................................................................................................................................................................................................................................................................................F................................................................................................................................................................................................................................................................................................................docs\PROGRESS.md 与派生结果一致
+<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.demo：全部章节都有判定
+.alpha：全部章节都有判定
+reqdiscuss/ 下没有项目目录：nope
+.<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+....................<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+...<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+......................E_MILESTONE_NOT_READY: /items/0: RUN9-P2-04（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+E_MILESTONE_NOT_READY: /items/1: RUN9-P2-05（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+E_MILESTONE_NOT_READY: /items/2: RUN9-P2-06（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+E_MILESTONE_NOT_READY: /items/3: RUN9-P2-07（P2）未关闭：P0/P1/P2 未关闭即不得收口（REQ-57）；只能修复、operator.override 入账或裁决后核销
+fix: 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+F......................................................
+======================================================================
+FAIL: test_every_registered_artifact_has_review_evidence (tests.test_artifact_review.ArtifactReviewCoverageTest.test_every_registered_artifact_has_review_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_artifact_review.py", line 143, in test_every_registered_artifact_has_review_evidence
+    self.assertEqual(missing, [], f"这些已注册版本没有任何评审证据：{missing}")
+AssertionError: Lists differ: ['prd:PRD-0001 rev32'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'prd:PRD-0001 rev32'
+
+- ['prd:PRD-0001 rev32']
++ [] : 这些已注册版本没有任何评审证据：['prd:PRD-0001 rev32']
+
+======================================================================
+FAIL: test_current_prd_block_is_operator_signed (tests.test_artifact_review.PrdOperatorConfirmationTest.test_current_prd_block_is_operator_signed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_artifact_review.py", line 231, in test_current_prd_block_is_operator_signed
+    self.assertEqual(confirmation.get("by"), "operator")
+AssertionError: 'agent' != 'operator'
+- agent
++ operator
+
+
+======================================================================
+FAIL: test_every_prd_revision_is_confirmed_by_the_operator (tests.test_artifact_review.PrdOperatorConfirmationTest.test_every_prd_revision_is_confirmed_by_the_operator)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_artifact_review.py", line 213, in test_every_prd_revision_is_confirmed_by_the_operator
+    self.assertEqual(
+AssertionError: 'agent' != 'operator'
+- agent
++ operator
+ : PRD rev32 没有当版 operator 确认
+
+======================================================================
+FAIL: test_c1_declared_owner_ok (tests.test_audit_fixes.EntryProducer.test_c1_declared_owner_ok)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_audit_fixes.py", line 945, in test_c1_declared_owner_ok
+    self.assertEqual(result.returncode, 0, _detail(result))
+AssertionError: 2 != 0 : exit=2
+stdout:
+[
+  {
+    "code": "E_ARCH_PIN_HASH",
+    "severity": "block",
+    "path": "/architecture/arch/hash",
+    "message": "arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符"
+  }
+]
+
+stderr:
+
+
+======================================================================
+FAIL: test_c3_historical_drawing_pin (tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin)
+REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_audit_fixes.py", line 1125, in test_c3_historical_drawing_pin
+    self.assertEqual(result.returncode, 0, _detail(result))
+AssertionError: 2 != 0 : exit=2
+stdout:
+E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
+  fix: pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉
+
+stderr:
+
+
+======================================================================
+FAIL: test_check_list_e2e (tests.test_change_dependency_e2e.EntryE2ETest.test_check_list_e2e)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_change_dependency_e2e.py", line 97, in test_check_list_e2e
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
+  fix: pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉
+
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.drawing', 'check', 'drawings/DRW-0001.md'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_cli_exit.py", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
+  fix: pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉
+
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.milestones', 'check', 'docs/MILESTONES.draft.md'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_cli_exit.py", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_MS_REQ_ORPHAN /milestones: REQ-140 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-141 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-142 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-143 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-144 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-145 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-146 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-147 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-148 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-149 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-150 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-151 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-152 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_PRD_MISMATCH /prd: 钉的 PRD 版本与正文不一致
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_cli_exit.py", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_half_ledger_commands_have_coded_refusal (tests.test_cli_exit.CliExitTest.test_half_ledger_commands_have_coded_refusal) (command=('codist.milestones', 'check', 'docs/MILESTONES.draft.md'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_cli_exit.py", line 115, in test_half_ledger_commands_have_coded_refusal
+    self.assert_refusal(result)
+  File "<REPO>\tests\test_cli_exit.py", line 83, in assert_refusal
+    self.assertEqual(result.stdout, "", "拒绝前不得输出成功消息")
+AssertionError: 'E_MS_REQ_ORPHAN /milestones: REQ-140 没有归属[1211 chars]一致\n' != ''
+Diff is 1285 characters long. Set self.maxDiff to None to see it. : 拒绝前不得输出成功消息
+
+======================================================================
+FAIL: test_milestones_check_reads_the_registered_pin (tests.test_cli_exit.CliExitTest.test_milestones_check_reads_the_registered_pin)
+REQ-114：``check`` 只读但**必须读账本**——上游 pin 的权威在账本里。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_cli_exit.py", line 155, in test_milestones_check_reads_the_registered_pin
+    self.assert_refusal(result)
+  File "<REPO>\tests\test_cli_exit.py", line 83, in assert_refusal
+    self.assertEqual(result.stdout, "", "拒绝前不得输出成功消息")
+AssertionError: 'E_MS_REQ_ORPHAN /milestones: REQ-140 没有归属[1211 chars]一致\n' != ''
+Diff is 1285 characters long. Set self.maxDiff to None to see it. : 拒绝前不得输出成功消息
+
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-01')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_contract_e2e.py", line 245, in test_each_entrypoint_exits_expected
+    self.assertEqual(result.returncode, 0, self.detail(name))
+AssertionError: 2 != 0 : EP-01 exit=2
+stdout:
+E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
+  fix: pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉
+
+stderr:
+
+
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-02')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_contract_e2e.py", line 245, in test_each_entrypoint_exits_expected
+    self.assertEqual(result.returncode, 0, self.detail(name))
+AssertionError: 2 != 0 : EP-02 exit=2
+stdout:
+E_PRD_HASH_MISMATCH /prd: DRW-0001 钉 PRD-0001 rev17，rev17→rev32 的变更命中本图 scope：REQ-03；需升 revision 重钉 rev32
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0002 钉 PRD-0001 rev17，rev17→rev32 的变更命中本图 scope：REQ-44；需升 revision 重钉 rev32
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0011 钉 PRD-0001 rev17，rev17→rev32 的变更命中本图 scope：AC-14、REQ-06、REQ-09；需升 revision 重钉 rev32
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0015 钉 PRD-0001 rev22，rev22→rev32 的变更命中本图 scope：REQ-103、REQ-32；需升 revision 重钉 rev32
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0016 钉 PRD-0001 rev31，rev31→rev32 的变更命中本图 scope：AC-152、REQ-127、REQ-131、REQ-137、REQ-139；需升 revision 重钉 rev32
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+E_PRD_HASH_MISMATCH /prd: DRW-0019 钉 PRD-0001 rev31，rev31→rev32 的变更命中本图 scope：REQ-19、REQ-29；需升 revision 重钉 rev32
+  fix: 重跑 codist prd register / check，把 registry、账本与产物里的 prd_hash 复制进 prd.hash
+
+stderr:
+
+
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-04')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_contract_e2e.py", line 245, in test_each_entrypoint_exits_expected
+    self.assertEqual(result.returncode, 0, self.detail(name))
+AssertionError: 2 != 0 : EP-04 exit=2
+stdout:
+清理 1 处，冻结 74 处
+E_PORT_PATH reviews/DRW-0004.rev5.review.json:114 drive or absolute path
+
+stderr:
+
+
+======================================================================
+FAIL: test_first_line_matches_entrypoint (tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_contract_e2e.py", line 249, in test_first_line_matches_entrypoint
+    self.assertEqual(first_line(self.results["EP-01"].stdout), "pass")
+AssertionError: 'E_ARCH_PIN_HASH /architecture/arch/hash: [60 chars]7 不符' != 'pass'
+- E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
++ pass
+
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_contract_e2e.py", line 363, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_two_drawings_pass (tests.test_contract_e2e.RealRepoE2ETest.test_two_drawings_pass) (command='drawing check DRW-0001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_contract_e2e.py", line 370, in test_two_drawings_pass
+    self.assertEqual(result.returncode, 0, self.detail(name))
+AssertionError: 2 != 0 : drawing check DRW-0001 exit=2
+stdout:
+E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
+  fix: pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉
+
+stderr:
+
+
+======================================================================
+FAIL: test_two_drawings_pass (tests.test_contract_e2e.RealRepoE2ETest.test_two_drawings_pass) (command='drawing check DRW-0002')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_contract_e2e.py", line 370, in test_two_drawings_pass
+    self.assertEqual(result.returncode, 0, self.detail(name))
+AssertionError: 2 != 0 : drawing check DRW-0002 exit=2
+stdout:
+E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
+  fix: pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉
+
+stderr:
+
+
+======================================================================
+FAIL: test_drawing_0001_rev24_has_six_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_rev24_has_six_complete_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_decision_record.py", line 258, in test_drawing_0001_rev24_has_six_complete_records
+    self.assertEqual(drawing.check_file(DRAWING_0001, stage="list", root=ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_ARCH_PIN_HASH', 'severity': '[117 chars]不符'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_ARCH_PIN_HASH', 'severity': 'block', 'path': '/architecture/arch/hash', 'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符'}
+
++ []
+- [{'code': 'E_ARCH_PIN_HASH',
+-   'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符',
+-   'path': '/architecture/arch/hash',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_drawing_0002_has_28_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0002_has_28_complete_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_decision_record.py", line 238, in test_drawing_0002_has_28_complete_records
+    self.assertEqual(
+AssertionError: Lists differ: [{'code': 'E_ARCH_PIN_HASH', 'severity': '[117 chars]不符'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_ARCH_PIN_HASH', 'severity': 'block', 'path': '/architecture/arch/hash', 'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符'}
+
++ []
+- [{'code': 'E_ARCH_PIN_HASH',
+-   'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符',
+-   'path': '/architecture/arch/hash',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) (drawing='DRW-0001')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_drawing_arch_pin.py", line 321, in test_registered_drawings_stay_clean
+    self.assertEqual(report["findings"], [])
+AssertionError: Lists differ: [{'code': 'E_ARCH_PIN_HASH', 'severity': '[117 chars]不符'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_ARCH_PIN_HASH', 'severity': 'block', 'path': '/architecture/arch/hash', 'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符'}
+
++ []
+- [{'code': 'E_ARCH_PIN_HASH',
+-   'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符',
+-   'path': '/architecture/arch/hash',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) (drawing='DRW-0002')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_drawing_arch_pin.py", line 321, in test_registered_drawings_stay_clean
+    self.assertEqual(report["findings"], [])
+AssertionError: Lists differ: [{'code': 'E_ARCH_PIN_HASH', 'severity': '[117 chars]不符'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_ARCH_PIN_HASH', 'severity': 'block', 'path': '/architecture/arch/hash', 'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符'}
+
++ []
+- [{'code': 'E_ARCH_PIN_HASH',
+-   'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符',
+-   'path': '/architecture/arch/hash',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) (drawing='DRW-0003')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_drawing_arch_pin.py", line 321, in test_registered_drawings_stay_clean
+    self.assertEqual(report["findings"], [])
+AssertionError: Lists differ: [{'code': 'E_ARCH_PIN_HASH', 'severity': '[117 chars]不符'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_ARCH_PIN_HASH', 'severity': 'block', 'path': '/architecture/arch/hash', 'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符'}
+
++ []
+- [{'code': 'E_ARCH_PIN_HASH',
+-   'message': 'arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符',
+-   'path': '/architecture/arch/hash',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_document_is_a_projection_of_the_constants (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_document_is_a_projection_of_the_constants) (code='E_DRY_RUN_OPEN')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_drawing_codes_have_fix.py", line 85, in test_document_is_a_projection_of_the_constants
+    self.assertEqual(actual["fix"], expected["fix"])
+AssertionError: '把 dr[24 chars] DEC）；**升版（rev>1）必须重做一份**——记录里要出现本稿的 `revN` 或 [31 chars]这一稿」' != '把 dr[24 chars] DEC）'
+- 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC）；**升版（rev>1）必须重做一份**——记录里要出现本稿的 `revN` 或 `drawing_hash` 前 8 位，否则报「干跑记录不是这一稿」
++ 把 dry-run.md 里每条缺口标成已处置（有落点或 DEC）
+
+
+======================================================================
+FAIL: test_editable_install_then_plan_write_and_check (tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_install_clean_env.py", line 110, in test_editable_install_then_plan_write_and_check
+    self.assertEqual(generated.read_bytes(),
+AssertionError: b'# \[1291 chars]\x82152 \xe6\x9d\xa1\xe9\x9c\x80\xe6\xb1\x82\x[243503 chars] |\n' != b'# \[1291 chars]\x82139 \xe6\x9d\xa1\xe9\x9c\x80\xe6\xb1\x82\x[218859 chars] |\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_install_clean_env.py", line 64, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_milestones_check (tests.test_m5_gates.GatesTest.test_milestones_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_m5_gates.py", line 48, in test_milestones_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_MS_REQ_ORPHAN /milestones: REQ-140 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-141 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-142 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-143 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-144 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-145 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-146 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-147 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-148 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-149 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-150 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-151 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_REQ_ORPHAN /milestones: REQ-152 没有归属到任何里程碑
+  fix: PRD 里有需求没有归属：把它加进某个里程碑的 req_refs
+E_MS_PRD_MISMATCH /prd: 钉的 PRD 版本与正文不一致
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+
+
+======================================================================
+FAIL: test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_m5_gates.py", line 52, in test_plan_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_write_then_check_matches_real_progress (tests.test_m5_progress.ProgressRegenerationTest.test_write_then_check_matches_real_progress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_m5_progress.py", line 65, in test_write_then_check_matches_real_progress
+    self.assertEqual(generated.read_bytes(), (ROOT / "docs" / "PROGRESS.md").read_bytes())
+AssertionError: b'# \[1291 chars]\x82152 \xe6\x9d\xa1\xe9\x9c\x80\xe6\xb1\x82\x[243503 chars] |\n' != b'# \[1291 chars]\x82139 \xe6\x9d\xa1\xe9\x9c\x80\xe6\xb1\x82\x[218859 chars] |\n'
+
+======================================================================
+FAIL: test_real_root_starts_the_m6_drawing_after_m5c_closed (tests.test_next_stage.StageBoundaryTest.test_real_root_starts_the_m6_drawing_after_m5c_closed)
+M5C 收口（seq229）后，真实根进入 M6 派工：动作从已注册事实派生，不写死图号。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_next_stage.py", line 247, in test_real_root_starts_the_m6_drawing_after_m5c_closed
+    self.assertEqual(facts["milestone"], "M6")
+AssertionError: 'M7' != 'M6'
+- M7
++ M6
+
+
+======================================================================
+FAIL: test_all_is_clean_and_frozen_count_is_not_zero (tests.test_portability.PortabilityTest.test_all_is_clean_and_frozen_count_is_not_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_portability.py", line 66, in test_all_is_clean_and_frozen_count_is_not_zero
+    self.assertEqual(code, 0, err)
+AssertionError: 3 != 0 : codist.portability: 输入不可用：file is unreadable: reviews/DRW-0014.rev1.placeholder.json
+
+
+======================================================================
+FAIL: test_drawing_check_from_foreign_cwd_passes (tests.test_review_fixes.F6RootTest.test_drawing_check_from_foreign_cwd_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_review_fixes.py", line 297, in test_drawing_check_from_foreign_cwd_passes
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_ARCH_PIN_HASH /architecture/arch/hash: arch/ARCH-0001.md 正文是 ARCH-0001 rev18，与当前已注册的 ARCH-0001 rev17 不符
+  fix: pin.hash、arch.registered 事件的 arch_hash、arch/<id>.md 重算值必须三方一致；ARCH 正文改过就重新 arch register，图纸跟着重钉
+
+
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger (tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<REPO>\tests\test_t12fix2_write_isolation.py", line 455, in test_m6_check_adds_no_prd_resigned_to_copy_ledger
+    self.assertEqual(code, 0, output.getvalue()[-4000:])
+AssertionError: 2 != 0 : 
+
+----------------------------------------------------------------------
+Ran 2895 tests in 408.023s
+
+FAILED (failures=33)
+<TMP>\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定

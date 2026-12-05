@@ -1,0 +1,71 @@
+{
+  "supervisor": {
+    "task_budget_s": {
+      "default": 4800,
+      "code": 4800
+    },
+    "stall_timeout_s": 4800
+  },
+  "review": {
+    "code": [
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-carbon",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 2,
+        "read_only": true
+      },
+      {
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-astra",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1,
+        "read_only": true
+      }
+    ],
+    "prd": [
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-carbon",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 2,
+        "read_only": true
+      },
+      {
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-astra",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1,
+        "read_only": true
+      }
+    ]
+  },
+  "worker": {
+    "code": [
+      {
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-neon-high",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 2
+      }
+    ]
+  }
+}

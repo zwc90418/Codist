@@ -1,0 +1,60 @@
+{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/supervisor_adhoc.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+      "fix": "已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/supervisor_authority.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+      "fix": "已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/supervisor_brief.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+      "fix": "已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/supervisor_converge.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+      "fix": "已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/supervisor_handover.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+      "fix": "已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/supervisor_judge.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+      "fix": "已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口"
+    },
+    {
+      "code": "W_ARCH_PLANNED_MATERIALIZED",
+      "severity": "warn",
+      "path": "/modules",
+      "message": "src/codist/supervisor_lease.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）",
+      "fix": "已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "预算尚未校准"
+    }
+  ]
+}

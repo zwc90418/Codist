@@ -1,0 +1,1294 @@
+{
+  "schema": "codist/drawing@7",
+  "drawing_id": "DRW-0050",
+  "revision": 1,
+  "milestone": "M10A",
+  "title": "M10A 第三张图：仪式命令化",
+  "prd": {
+    "id": "PRD-0001",
+    "rev": 51,
+    "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+  },
+  "scope": {
+    "req_refs": [
+      "REQ-193"
+    ],
+    "ac_refs": [
+      "AC-219"
+    ]
+  },
+  "entry": "T01",
+  "architecture": {
+    "arch": {
+      "arch_id": "ARCH-0001",
+      "revision": 56,
+      "hash": "ccdb6250351d35d692faeffae1de8762749ff3ce075d127e412966cf25eaaac2"
+    },
+    "layers": [
+      {
+        "id": "domain",
+        "may_depend_on": [],
+        "must_not_depend_on": [
+          "service",
+          "io",
+          "cli",
+          "adapter",
+          "agent"
+        ]
+      },
+      {
+        "id": "io",
+        "may_depend_on": [
+          "domain"
+        ],
+        "must_not_depend_on": [
+          "service",
+          "cli",
+          "adapter",
+          "agent"
+        ]
+      },
+      {
+        "id": "service",
+        "may_depend_on": [
+          "domain",
+          "io"
+        ],
+        "must_not_depend_on": [
+          "cli",
+          "adapter",
+          "agent"
+        ]
+      },
+      {
+        "id": "cli",
+        "may_depend_on": [
+          "service",
+          "domain",
+          "io"
+        ],
+        "must_not_depend_on": [
+          "adapter",
+          "agent"
+        ]
+      }
+    ],
+    "forbidden_edges": [
+      {
+        "from": "domain",
+        "to": "service",
+        "reason": "纯函数层不得反向依赖编排层"
+      },
+      {
+        "from": "domain",
+        "to": "io",
+        "reason": "纯函数层不得触碰文件系统"
+      },
+      {
+        "from": "domain",
+        "to": "cli",
+        "reason": "纯函数层不得依赖入口"
+      },
+      {
+        "from": "io",
+        "to": "service",
+        "reason": "存储层不得反向依赖编排层"
+      },
+      {
+        "from": "io",
+        "to": "cli",
+        "reason": "存储层不得依赖入口"
+      },
+      {
+        "from": "service",
+        "to": "cli",
+        "reason": "编排层不得依赖入口"
+      }
+    ],
+    "ceilings": {
+      "file_lines": 400,
+      "method_lines": 150,
+      "type_members": 24
+    },
+    "modules": [
+      {
+        "id": "ledger_at",
+        "layer": "io",
+        "path_prefix": "src/codist/ledger_at.py",
+        "responsibility": "写入时间边界",
+        "change_reason": "ARCH component=ledger；planned → existing；预计 55 行"
+      },
+      {
+        "id": "ledger_store",
+        "layer": "io",
+        "path_prefix": "src/codist/ledger_store.py",
+        "responsibility": "唯一 append 落点",
+        "change_reason": "ARCH component=ledger；410 → 421 行"
+      },
+      {
+        "id": "ledger_codes",
+        "layer": "domain",
+        "path_prefix": "src/codist/ledger_codes.py",
+        "responsibility": "未来时间诊断与 fix",
+        "change_reason": "ARCH component=ledger；16 → 17 行"
+      },
+      {
+        "id": "drawing_apply",
+        "layer": "service",
+        "path_prefix": "src/codist/drawing_apply.py",
+        "responsibility": "授权、原子搬正本和双激活",
+        "change_reason": "ARCH component=gates；planned → existing；预计 185 行"
+      },
+      {
+        "id": "drawing",
+        "layer": "cli",
+        "path_prefix": "src/codist/drawing.py",
+        "responsibility": "amend 组装与 check/register 分流",
+        "change_reason": "ARCH component=gates；1650 → 1680 → 1730 行"
+      },
+      {
+        "id": "rebind",
+        "layer": "cli",
+        "path_prefix": "src/codist/rebind.py",
+        "responsibility": "重算入口和执行",
+        "change_reason": "ARCH component=gates；planned → existing；预计 125 行"
+      },
+      {
+        "id": "rebind_plan",
+        "layer": "service",
+        "path_prefix": "src/codist/rebind_plan.py",
+        "responsibility": "机械证明、三类判定",
+        "change_reason": "ARCH component=gates；planned → existing；预计 235 行"
+      },
+      {
+        "id": "entry_authority",
+        "layer": "domain",
+        "path_prefix": "src/codist/entry_authority.py",
+        "responsibility": "统一入口表",
+        "change_reason": "ARCH component=gates；278 → 279 行"
+      },
+      {
+        "id": "ledger_cli_retry",
+        "layer": "io",
+        "path_prefix": "src/codist/ledger_cli_retry.py",
+        "responsibility": "CLI 写锁有界重试",
+        "change_reason": "ARCH component=ledger；planned → existing；预计 85 行"
+      },
+      {
+        "id": "next_model",
+        "layer": "domain",
+        "path_prefix": "src/codist/next_model.py",
+        "responsibility": "同步用户修复提示",
+        "change_reason": "ARCH component=dispatch；407 → 407 行"
+      },
+      {
+        "id": "supervisor_wake",
+        "layer": "service",
+        "path_prefix": "src/codist/supervisor_wake.py",
+        "responsibility": "有界 wait、注入重试控制",
+        "change_reason": "ARCH component=supervisor；398 → 399 → 400 行"
+      },
+      {
+        "id": "channel_retry",
+        "layer": "service",
+        "path_prefix": "src/codist/channel_retry.py",
+        "responsibility": "同一 ActiveRun 的启动重试预算",
+        "change_reason": "ARCH component=supervisor；planned → existing；预计 120 行"
+      },
+      {
+        "id": "supervisor_startup",
+        "layer": "io",
+        "path_prefix": "src/codist/supervisor_startup.py",
+        "responsibility": "持锁归档",
+        "change_reason": "ARCH component=supervisor；planned → existing；预计 115 行"
+      },
+      {
+        "id": "channel_adapter",
+        "layer": "io",
+        "path_prefix": "src/codist/channel_adapter.py",
+        "responsibility": "分类启动 EOF",
+        "change_reason": "ARCH component=agent-channels；450 → 475 行"
+      },
+      {
+        "id": "supervisor_loop",
+        "layer": "service",
+        "path_prefix": "src/codist/supervisor_loop.py",
+        "responsibility": "首 tick 前的启动接缝",
+        "change_reason": "ARCH component=supervisor；400 → 400 行"
+      },
+      {
+        "id": "worker",
+        "layer": "cli",
+        "path_prefix": "src/codist/worker.py",
+        "responsibility": "调用注入的重试控制",
+        "change_reason": "ARCH component=worker-runtime；457 → 477 行"
+      }
+    ],
+    "entrypoints": [
+      {
+        "id": "EP-01",
+        "kind": "test",
+        "created_by": "T06",
+        "invoke": "{python} -m unittest tests.test_m10_rituals.Rituals",
+        "auth": "none",
+        "limits": {
+          "timeout_s": 90
+        },
+        "resolution_by": [
+          "T01",
+          "T02",
+          "T03",
+          "T04",
+          "T05"
+        ],
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals",
+          "expect_exit": 0
+        }
+      }
+    ],
+    "wiring": [
+      {
+        "id": "W-01",
+        "from": "entrypoint:EP-01",
+        "to": "tests.test_m10_rituals#acceptance",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_amend_apply",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_amend_apply",
+          "expect_exit": 0,
+          "error_code": "E_CAPABILITY"
+        },
+        "negative_case": "不靠 CLI 角色字符串拿写权。"
+      },
+      {
+        "id": "W-02",
+        "from": "entrypoint:EP-01",
+        "to": "ledger_at#append-tolerance",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_future_event_rejected",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_future_event_rejected",
+          "expect_exit": 0,
+          "error_code": "E_LEDGER_FUTURE_AT"
+        },
+        "negative_case": "+5.001 秒拒在任何持久写入前。"
+      },
+      {
+        "id": "W-03",
+        "from": "tests.test_m10_rituals#acceptance",
+        "to": "drawing_apply#apply-amendment",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_amend_apply",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_amend_apply",
+          "expect_exit": 0,
+          "error_code": "E_CAPABILITY"
+        },
+        "negative_case": "拒绝伪造授权或 worker 且没有升版或激活。"
+      },
+      {
+        "id": "W-04",
+        "from": "tests.test_m10_rituals#acceptance",
+        "to": "rebind#classify-apply",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_rebind_three_classes",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_rebind_three_classes",
+          "expect_exit": 0,
+          "error_code": "E_REVIEW_RECORD_STALE"
+        },
+        "negative_case": "过期评审只列待办；重评审或写事件即失败。"
+      },
+      {
+        "id": "W-05",
+        "from": "tests.test_m10_rituals#acceptance",
+        "to": "drawing#check-register-split",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_check_no_side_effect",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_check_no_side_effect",
+          "expect_exit": 0,
+          "error_code": "E_USAGE"
+        },
+        "negative_case": "CLI 非法用法仍拒，check 成败均不得登记。"
+      },
+      {
+        "id": "W-06",
+        "from": "tests.test_m10_rituals#acceptance",
+        "to": "supervisor_wake#bounded-wait",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_check_no_side_effect",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_check_no_side_effect",
+          "expect_exit": 0,
+          "error_code": "E_FIELD_OUT_OF_RANGE"
+        },
+        "negative_case": "非法期限拒，遗漏期限不能无限等待。"
+      },
+      {
+        "id": "W-07",
+        "from": "tests.test_m10_rituals#acceptance",
+        "to": "ledger_cli_retry#busy",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0,
+          "error_code": "E_LEDGER_BUSY"
+        },
+        "negative_case": "三次锁忙后退出 4；其他异常一次透传。"
+      },
+      {
+        "id": "W-08",
+        "from": "tests.test_m10_rituals#acceptance",
+        "to": "channel_retry#startup-transient",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0,
+          "error_code": "channel_startup_transient"
+        },
+        "negative_case": "仅已证实的启动瞬断可重试。"
+      },
+      {
+        "id": "W-09",
+        "from": "tests.test_m10_rituals#acceptance",
+        "to": "supervisor_startup#archive-wake",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0,
+          "error_code": "E_SUPERVISOR_WAKE_INVALID"
+        },
+        "negative_case": "归档失败不得起跑；归档旧包不会触发新唤醒。"
+      },
+      {
+        "id": "W-10",
+        "from": "drawing_apply#apply-amendment",
+        "to": "ledger_at#append-tolerance",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_amend_apply",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_amend_apply",
+          "expect_exit": 0,
+          "error_code": "E_LEDGER_FUTURE_AT"
+        },
+        "negative_case": "激活走生产 append；--now 不得生成未来激活时间。"
+      },
+      {
+        "id": "W-11",
+        "from": "drawing#check-register-split",
+        "to": "ledger_cli_retry#busy",
+        "e2e": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0
+        },
+        "negative": {
+          "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+          "expect_exit": 0,
+          "error_code": "E_LEDGER_BUSY"
+        },
+        "negative_case": "只在登记/升版锁获取前重试，不重放临界区。"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "task_id": "T01",
+      "title": "账本未来时间容差",
+      "kind": "build",
+      "depends_on": [],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "用离线夹具执行已有 append/权限/链条回归。",
+          "expect": "退 0；新增写时边界由 T06/c2 验证，旧链回放不按墙钟重新判定。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_ledger",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/ledger_at.py",
+          "shape": "io / ledger，planned → existing，预计 55 行：单一 5 秒常数和写时检验。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "ledger_at",
+            "reason": "io / ledger，planned → existing，预计 55 行：单一 5 秒常数和写时检验。"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "src/codist/ledger_store.py",
+          "shape": "410 → 421 行：append 在写入前校验显式 at，默认值复用同次采钟。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "ledger_at",
+            "reason": "410 → 421 行：append 在写入前校验显式 at，默认值复用同次采钟。"
+          }
+        },
+        {
+          "id": "D-03",
+          "kind": "artifact",
+          "name": "src/codist/ledger_codes.py",
+          "shape": "16 → 17 行：登记 E_LEDGER_FUTURE_AT 和 fix，不登记事件。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "ledger_at",
+            "reason": "16 → 17 行：登记 E_LEDGER_FUTURE_AT 和 fix，不登记事件。"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "退 0；新增写时边界由 T06/c2 验证，旧链回放不按墙钟重新判定。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不改 ledger_core、ledger_shapes；不修改、钳制或回填已有事件时间。"
+        ]
+      },
+      "must_not": [
+        "不改 ledger_core、ledger_shapes；不修改、钳制或回填已有事件时间。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-193"
+        ],
+        "ac_refs": [
+          "AC-219"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "ledger_at#append-tolerance"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/ledger_at.py",
+          "src/codist/ledger_store.py",
+          "src/codist/ledger_codes.py"
+        ],
+        "created": [
+          "src/codist/ledger_at.py"
+        ],
+        "modified": [
+          {
+            "path": "src/codist/ledger_store.py",
+            "reason": "410 → 421 行：append 在写入前校验显式 at，默认值复用同次采钟。"
+          },
+          {
+            "path": "src/codist/ledger_codes.py",
+            "reason": "16 → 17 行：登记 E_LEDGER_FUTURE_AT 和 fix，不登记事件。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T02",
+      "title": "amend --apply：搬正本、双激活与督导自证",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "跑既有 amend、受理保护和提交恢复回归。",
+          "expect": "退 0；旧 amend 不激活，新 --apply 的正反例由 T06/c1 验证。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_drawing_amend",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/drawing_apply.py",
+          "shape": "service / gates，planned → existing，预计 185 行：授权、安装与可续双激活。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing_apply",
+            "reason": "service / gates，planned → existing，预计 185 行：授权、安装与可续双激活。"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "src/codist/drawing.py",
+          "shape": "1650 → 1680 行：解析 --apply/--as/--capability-ref/--task-id，接入既有差集锁。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing_apply",
+            "reason": "1650 → 1680 行：解析 --apply/--as/--capability-ref/--task-id，接入既有差集锁。"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "退 0；旧 amend 不激活，新 --apply 的正反例由 T06/c1 验证。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不放宽事件能力表；未获督导租约、授权出处或绑定任务时不得升版、改正本或激活。"
+        ]
+      },
+      "must_not": [
+        "不放宽事件能力表；未获督导租约、授权出处或绑定任务时不得升版、改正本或激活。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-193"
+        ],
+        "ac_refs": [
+          "AC-219"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "drawing_apply#apply-amendment"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/drawing_apply.py",
+          "src/codist/drawing.py"
+        ],
+        "created": [
+          "src/codist/drawing_apply.py"
+        ],
+        "modified": [
+          {
+            "path": "src/codist/drawing.py",
+            "reason": "1650 → 1680 行：解析 --apply/--as/--capability-ref/--task-id，接入既有差集锁。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T03",
+      "title": "rebind：三类判定与机械应用",
+      "kind": "build",
+      "depends_on": [
+        "T01"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "检查新 CLI 用法及两个互斥模式。",
+          "expect": "退 0；用法区分 --dry-run 和 --apply；分类和写入隔离由 T06/c3 验证。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m codist.rebind --help",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/rebind.py",
+          "shape": "cli / gates，planned → existing，预计 125 行：子命令、读取器与应用组装。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "rebind",
+            "reason": "cli / gates，planned → existing，预计 125 行：子命令、读取器与应用组装。"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "src/codist/rebind_plan.py",
+          "shape": "service / gates，planned → existing，预计 235 行：分类、机械证明、指纹比对。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "rebind",
+            "reason": "service / gates，planned → existing，预计 235 行：分类、机械证明、指纹比对。"
+          }
+        },
+        {
+          "id": "D-03",
+          "kind": "artifact",
+          "name": "src/codist/entry_authority.py",
+          "shape": "入口表增加 rebind 一行；预计 278 → 279，保留既有路由。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "rebind",
+            "reason": "入口表增加 rebind 一行；预计 278 → 279，保留既有路由。"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "退 0；用法区分 --dry-run 和 --apply；分类和写入隔离由 T06/c3 验证。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不重跑测试、评审、确认或注册，不写事件，不改历史签名或重跑类存量制品。"
+        ]
+      },
+      "must_not": [
+        "不重跑测试、评审、确认或注册，不写事件，不改历史签名或重跑类存量制品。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-193"
+        ],
+        "ac_refs": [
+          "AC-219"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "rebind#classify-apply"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/rebind.py",
+          "src/codist/rebind_plan.py",
+          "src/codist/entry_authority.py"
+        ],
+        "created": [
+          "src/codist/rebind.py",
+          "src/codist/rebind_plan.py"
+        ],
+        "modified": [
+          {
+            "path": "src/codist/entry_authority.py",
+            "reason": "入口表增加 rebind 一行；预计 278 → 279，保留既有路由。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T04",
+      "title": "只读 check、有界 wait 与账本忙",
+      "kind": "build",
+      "depends_on": [
+        "T02"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "检查显式登记入口与只读 check 的分界。",
+          "expect": "退 0；正反快照、有界 wait 和写锁耗尽由 T06/c4、c5 验证。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m codist.drawing register --help",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/ledger_cli_retry.py",
+          "shape": "io / ledger，planned → existing，预计 85 行：仅重试无副作用的 CLI 写锁获取。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing",
+            "reason": "io / ledger，planned → existing，预计 85 行：仅重试无副作用的 CLI 写锁获取。"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "src/codist/drawing.py",
+          "shape": "1680 → 1730 行：公开 check 只读、显式 register、CLI 写锁重试；保留内部登记接缝。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing",
+            "reason": "1680 → 1730 行：公开 check 只读、显式 register、CLI 写锁重试；保留内部登记接缝。"
+          }
+        },
+        {
+          "id": "D-03",
+          "kind": "artifact",
+          "name": "src/codist/next_model.py",
+          "shape": "407 → 407 行：原位替换两处 check 即登记的提示。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing",
+            "reason": "407 → 407 行：原位替换两处 check 即登记的提示。"
+          }
+        },
+        {
+          "id": "D-04",
+          "kind": "artifact",
+          "name": "src/codist/supervisor_wake.py",
+          "shape": "398 → 399 行：wait 缺省 7200 秒，采用现有 monotonic 时钟。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing",
+            "reason": "398 → 399 行：wait 缺省 7200 秒，采用现有 monotonic 时钟。"
+          }
+        },
+        {
+          "id": "D-05",
+          "kind": "artifact",
+          "name": "scripts/dispatch_session.py",
+          "shape": "保留 --timeout 默认 7200；拒非正数，按剩余 monotonic 时间截断查询与 sleep。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing",
+            "reason": "保留 --timeout 默认 7200；拒非正数，按剩余 monotonic 时间截断查询与 sleep。"
+          }
+        },
+        {
+          "id": "D-06",
+          "kind": "artifact",
+          "name": "AGENTS.md",
+          "shape": "只同步 check 之后显式 register 的提示；不改权限规则。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "drawing",
+            "reason": "只同步 check 之后显式 register 的提示；不改权限规则。"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "退 0；正反快照、有界 wait 和写锁耗尽由 T06/c4、c5 验证。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "check 不进入写锁或修复路径；不让 LedgerBusy 重跑已提交的命令；wait 不能无限等待。"
+        ]
+      },
+      "must_not": [
+        "check 不进入写锁或修复路径；不让 LedgerBusy 重跑已提交的命令；wait 不能无限等待。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-193"
+        ],
+        "ac_refs": [
+          "AC-219"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "drawing#check-register-split",
+          "supervisor_wake#bounded-wait",
+          "ledger_cli_retry#busy"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/ledger_cli_retry.py",
+          "src/codist/drawing.py",
+          "src/codist/next_model.py",
+          "src/codist/supervisor_wake.py",
+          "scripts/dispatch_session.py",
+          "AGENTS.md"
+        ],
+        "created": [
+          "src/codist/ledger_cli_retry.py"
+        ],
+        "modified": [
+          {
+            "path": "src/codist/drawing.py",
+            "reason": "1680 → 1730 行：公开 check 只读、显式 register、CLI 写锁重试；保留内部登记接缝。"
+          },
+          {
+            "path": "src/codist/next_model.py",
+            "reason": "407 → 407 行：原位替换两处 check 即登记的提示。"
+          },
+          {
+            "path": "src/codist/supervisor_wake.py",
+            "reason": "398 → 399 行：wait 缺省 7200 秒，采用现有 monotonic 时钟。"
+          },
+          {
+            "path": "scripts/dispatch_session.py",
+            "reason": "保留 --timeout 默认 7200；拒非正数，按剩余 monotonic 时间截断查询与 sleep。"
+          },
+          {
+            "path": "AGENTS.md",
+            "reason": "只同步 check 之后显式 register 的提示；不改权限规则。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T05",
+      "title": "启动瞬断、有界重试与遗留包归档",
+      "kind": "build",
+      "depends_on": [
+        "T04"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "跑离线通道适配和已有终态回归。",
+          "expect": "退 0；瞬断重试、耗尽以及真实归档路径由 T06/c5 验证。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_channel_adapter",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "src/codist/channel_retry.py",
+          "shape": "service / supervisor，planned → existing，预计 120 行：单个 ActiveRun 的启动重试。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "channel_retry",
+            "reason": "service / supervisor，planned → existing，预计 120 行：单个 ActiveRun 的启动重试。"
+          }
+        },
+        {
+          "id": "D-02",
+          "kind": "artifact",
+          "name": "src/codist/supervisor_startup.py",
+          "shape": "io / supervisor，planned → existing，预计 115 行：持运行锁归档旧包。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "channel_retry",
+            "reason": "io / supervisor，planned → existing，预计 115 行：持运行锁归档旧包。"
+          }
+        },
+        {
+          "id": "D-03",
+          "kind": "artifact",
+          "name": "src/codist/channel_adapter.py",
+          "shape": "450 → 475 行：分类证实未建立会话的 agy 启动自检瞬断。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "channel_retry",
+            "reason": "450 → 475 行：分类证实未建立会话的 agy 启动自检瞬断。"
+          }
+        },
+        {
+          "id": "D-04",
+          "kind": "artifact",
+          "name": "src/codist/supervisor_wake.py",
+          "shape": "399 → 400 行：注入重试控制，不复制 worker 或队列逻辑。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "channel_retry",
+            "reason": "399 → 400 行：注入重试控制，不复制 worker 或队列逻辑。"
+          }
+        },
+        {
+          "id": "D-05",
+          "kind": "artifact",
+          "name": "src/codist/supervisor_loop.py",
+          "shape": "400 → 400 行：合并 import 并替换启动接缝，持锁在首 tick 前归档。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "channel_retry",
+            "reason": "400 → 400 行：合并 import 并替换启动接缝，持锁在首 tick 前归档。"
+          }
+        },
+        {
+          "id": "D-06",
+          "kind": "artifact",
+          "name": "src/codist/worker.py",
+          "shape": "457 → 477 行：在通道调用和终态写入之间消费督导注入的回调。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "channel_retry",
+            "reason": "457 → 477 行：在通道调用和终态写入之间消费督导注入的回调。"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "退 0；瞬断重试、耗尽以及真实归档路径由 T06/c5 验证。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01"
+        ],
+        "fail": [
+          "不新增事件、不切通道、不改优先级或按派工间隔退避；worker 不自行决定重试。"
+        ]
+      },
+      "must_not": [
+        "不新增事件、不切通道、不改优先级或按派工间隔退避；worker 不自行决定重试。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-193"
+        ],
+        "ac_refs": [
+          "AC-219"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "channel_retry#startup-transient",
+          "supervisor_startup#archive-wake"
+        ],
+        "owners": [],
+        "writes": [
+          "src/codist/channel_retry.py",
+          "src/codist/supervisor_startup.py",
+          "src/codist/channel_adapter.py",
+          "src/codist/supervisor_wake.py",
+          "src/codist/supervisor_loop.py",
+          "src/codist/worker.py"
+        ],
+        "created": [
+          "src/codist/channel_retry.py",
+          "src/codist/supervisor_startup.py"
+        ],
+        "modified": [
+          {
+            "path": "src/codist/channel_adapter.py",
+            "reason": "450 → 475 行：分类证实未建立会话的 agy 启动自检瞬断。"
+          },
+          {
+            "path": "src/codist/supervisor_wake.py",
+            "reason": "399 → 400 行：注入重试控制，不复制 worker 或队列逻辑。"
+          },
+          {
+            "path": "src/codist/supervisor_loop.py",
+            "reason": "400 → 400 行：合并 import 并替换启动接缝，持锁在首 tick 前归档。"
+          },
+          {
+            "path": "src/codist/worker.py",
+            "reason": "457 → 477 行：在通道调用和终态写入之间消费督导注入的回调。"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T06",
+      "title": "集成验收：原样执行五条 AC-219",
+      "kind": "integration",
+      "depends_on": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05"
+      ],
+      "prerequisite": [
+        "prd_registered(PRD-0001,51)",
+        "milestone_confirmed(M10A)"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "intent": "green",
+          "do": "用离线临时仓、实际入口与注入钩子复核 AC-219/c1。",
+          "expect": "AC-219/c1 test_amend_apply：校验督导租约与授权，注册后原子搬正本，按同一当前时刻追加任务级和图级激活；缺参、伪造身份、旧租约与任务不匹配均拒；中断可续且不重复，next 使用新图。",
+          "run": {
+            "id": "C-01",
+            "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_amend_apply",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 2,
+          "intent": "green",
+          "do": "用离线临时仓、实际入口与注入钩子复核 AC-219/c2。",
+          "expect": "AC-219/c2 test_future_event_rejected：注入 UTC 时钟；+4.999 s、+5.000 s 可追加，+5.001 s 拒绝且 HEAD、段及锁路径不变；不同偏移量等价，回放历史不读取当前时钟。",
+          "run": {
+            "id": "C-02",
+            "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_future_event_rejected",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 3,
+          "intent": "green",
+          "do": "用离线临时仓、实际入口与注入钩子复核 AC-219/c3。",
+          "expect": "AC-219/c3 test_rebind_three_classes：真实 dry-run 输出三类；机械类逐项证明及应用；需重跑只输出豁免待办，未知及证据损坏只交操作员，两类存量制品与事件字节不变。",
+          "run": {
+            "id": "C-03",
+            "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_rebind_three_classes",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 4,
+          "intent": "green",
+          "do": "用离线临时仓、实际入口与注入钩子复核 AC-219/c4。",
+          "expect": "AC-219/c4 test_check_no_side_effect：缺省、list、full 的 check 成败均不写账本、registry、正本和注册产物；提示显式登记；两种 wait 缺省均为 7200 s 并拒非法显式值。",
+          "run": {
+            "id": "C-04",
+            "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_check_no_side_effect",
+            "expect_exit": 0
+          }
+        },
+        {
+          "n": 5,
+          "intent": "green",
+          "do": "用离线临时仓、实际入口与注入钩子复核 AC-219/c5。",
+          "expect": "AC-219/c5 test_bounded_channel_startup_transient_retries：真实 agy 终态流仅启动自检 EOF 型最多重试两次，每次 25 s；断言恢复、耗尽、普通错误、取消和无派工间隔退避；账本忙独立重试两次、每次 100 ms；启动归档旧包再认新包。",
+          "run": {
+            "id": "C-05",
+            "cmd": "{python} -m unittest tests.test_m10_rituals.Rituals.test_bounded_channel_startup_transient_retries",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "deliverables": [
+        {
+          "id": "D-01",
+          "kind": "artifact",
+          "name": "tests/test_m10_rituals.py",
+          "shape": "离线 Rituals 同一类原样提供五个方法；假通道、假评审、确定性钟与真实接缝。",
+          "req_refs": [
+            "REQ-193"
+          ],
+          "infrastructure": {
+            "owner": "tests.test_m10_rituals",
+            "reason": "离线 Rituals 同一类原样提供五个方法；假通道、假评审、确定性钟与真实接缝。"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-01",
+          "assert": "AC-219/c1 test_amend_apply：校验督导租约与授权，注册后原子搬正本，按同一当前时刻追加任务级和图级激活；缺参、伪造身份、旧租约与任务不匹配均拒；中断可续且不重复，next 使用新图。"
+        },
+        {
+          "id": "X-02",
+          "kind": "machine",
+          "run": "C-02",
+          "assert": "AC-219/c2 test_future_event_rejected：注入 UTC 时钟；+4.999 s、+5.000 s 可追加，+5.001 s 拒绝且 HEAD、段及锁路径不变；不同偏移量等价，回放历史不读取当前时钟。"
+        },
+        {
+          "id": "X-03",
+          "kind": "machine",
+          "run": "C-03",
+          "assert": "AC-219/c3 test_rebind_three_classes：真实 dry-run 输出三类；机械类逐项证明及应用；需重跑只输出豁免待办，未知及证据损坏只交操作员，两类存量制品与事件字节不变。"
+        },
+        {
+          "id": "X-04",
+          "kind": "machine",
+          "run": "C-04",
+          "assert": "AC-219/c4 test_check_no_side_effect：缺省、list、full 的 check 成败均不写账本、registry、正本和注册产物；提示显式登记；两种 wait 缺省均为 7200 s 并拒非法显式值。"
+        },
+        {
+          "id": "X-05",
+          "kind": "machine",
+          "run": "C-05",
+          "assert": "AC-219/c5 test_bounded_channel_startup_transient_retries：真实 agy 终态流仅启动自检 EOF 型最多重试两次，每次 25 s；断言恢复、耗尽、普通错误、取消和无派工间隔退避；账本忙独立重试两次、每次 100 ms；启动归档旧包再认新包。"
+        }
+      ],
+      "done_when": {
+        "evidence": [
+          "C-01",
+          "C-02",
+          "C-03",
+          "C-04",
+          "C-05"
+        ],
+        "fail": [
+          "不联网、不靠墙钟等待或真实 worker/评审服务；不增删或改名 PRD case。"
+        ]
+      },
+      "must_not": [
+        "不联网、不靠墙钟等待或真实 worker/评审服务；不增删或改名 PRD case。"
+      ],
+      "traces": {
+        "prd": {
+          "id": "PRD-0001",
+          "rev": 51,
+          "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7"
+        },
+        "req_refs": [
+          "REQ-193"
+        ],
+        "ac_refs": [
+          "AC-219"
+        ]
+      },
+      "touches": [],
+      "declarations": {
+        "authority_of": [
+          "tests.test_m10_rituals#acceptance"
+        ],
+        "owners": [],
+        "writes": [
+          "tests/test_m10_rituals.py"
+        ],
+        "created": [
+          "tests/test_m10_rituals.py"
+        ],
+        "modified": []
+      }
+    }
+  ],
+  "forbidden": [
+    ".git/**",
+    "ledger/**",
+    "arch/**",
+    "prd/**",
+    "drawings/**",
+    "reviews/**",
+    ".codist/**",
+    "src/codist/ledger_core.py",
+    "src/codist/ledger_shapes.py",
+    "src/codist/supervisor.py"
+  ]
+}

@@ -1,0 +1,20 @@
+F
+======================================================================
+FAIL: test_reuses_best_channel_and_events (tests.test_supervisor_adhoc.Adhoc.test_reuses_best_channel_and_events)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_adhoc.py", line 270, in test_reuses_best_channel_and_events
+    self.assertEqual((cli_code, cli_err), (0, ""), f"adhoc CLI failed: code={cli_code} out={cli_out!r} err={cli_err!r}")
+AssertionError: Tuples differ: (2, "E_FIELD_OUT_OF_RANGE: /command: unknown subcommand 'adhoc'\n") != (0, '')
+
+First differing element 0:
+2
+0
+
+- (2, "E_FIELD_OUT_OF_RANGE: /command: unknown subcommand 'adhoc'\n")
++ (0, '') : adhoc CLI failed: code=2 out='' err="E_FIELD_OUT_OF_RANGE: /command: unknown subcommand 'adhoc'\n"
+
+----------------------------------------------------------------------
+Ran 1 test in 0.029s
+
+FAILED (failures=1)

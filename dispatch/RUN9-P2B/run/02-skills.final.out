@@ -1,0 +1,83 @@
+test_c10_missing_required_subcommand_is_drift (tests.test_skills_inventory.SkillDrift.test_c10_missing_required_subcommand_is_drift) ... ok
+test_c11_contract_body_detector_catches_a_hand_written_sample (tests.test_skills_inventory.SkillDrift.test_c11_contract_body_detector_catches_a_hand_written_sample) ... ok
+test_c12_real_slices_have_no_contract_patterns_independently (tests.test_skills_inventory.SkillDrift.test_c12_real_slices_have_no_contract_patterns_independently)
+测试自带一份独立正则，不复用 ``doctor`` 的实现。 ... ok
+test_c13_conditional_flag_in_a_loop_is_per_subcommand (tests.test_skills_inventory.SkillDrift.test_c13_conditional_flag_in_a_loop_is_per_subcommand) ... ok
+test_c14_nested_subcommand_path_is_kept (tests.test_skills_inventory.SkillDrift.test_c14_nested_subcommand_path_is_kept) ... ok
+test_c15_unified_entry_matches_the_module_entry (tests.test_skills_inventory.SkillDrift.test_c15_unified_entry_matches_the_module_entry) ... ok
+test_c16_check_skills_uses_the_real_parser (tests.test_skills_inventory.SkillDrift.test_c16_check_skills_uses_the_real_parser)
+正式入口 ``check_skills`` 也走真实 parser（不是只看单元级 helper）。 ... ok
+test_c17_flags_before_the_subcommand_do_not_hide_it (tests.test_skills_inventory.SkillDrift.test_c17_flags_before_the_subcommand_do_not_hide_it) ... ok
+test_c18_every_cli_module_yields_a_parser (tests.test_skills_inventory.SkillDrift.test_c18_every_cli_module_yields_a_parser)
+每个 CLI 模块都能被截获 parser（否则漂移判据会误报整片）。 ... ok
+test_c19_helper_built_parser_is_captured (tests.test_skills_inventory.SkillDrift.test_c19_helper_built_parser_is_captured)
+``dsh_bridge`` 的 parser 建在 ``_arguments(argv)`` 里。 ... ok
+test_c1_unknown_module_is_drift_and_blocks (tests.test_skills_inventory.SkillDrift.test_c1_unknown_module_is_drift_and_blocks) ... ok
+test_c20_boolean_optional_action_and_help_are_supported (tests.test_skills_inventory.SkillDrift.test_c20_boolean_optional_action_and_help_are_supported) ... ok
+test_c21_flag_arity_decides_what_is_a_value (tests.test_skills_inventory.SkillDrift.test_c21_flag_arity_decides_what_is_a_value) ... ok
+test_c22_parent_level_help_is_supported (tests.test_skills_inventory.SkillDrift.test_c22_parent_level_help_is_supported) ... ok
+test_c23_missing_value_before_an_unknown_flag_is_still_checked (tests.test_skills_inventory.SkillDrift.test_c23_missing_value_before_an_unknown_flag_is_still_checked) ... ok
+test_c24_short_flags_are_checked_and_h_is_help (tests.test_skills_inventory.SkillDrift.test_c24_short_flags_are_checked_and_h_is_help) ... ok
+test_c25_flag_level_must_match_its_parser (tests.test_skills_inventory.SkillDrift.test_c25_flag_level_must_match_its_parser) ... ok
+test_c26_quoted_argument_is_one_token (tests.test_skills_inventory.SkillDrift.test_c26_quoted_argument_is_one_token) ... ok
+test_c27_unique_prefix_abbreviation_follows_argparse (tests.test_skills_inventory.SkillDrift.test_c27_unique_prefix_abbreviation_follows_argparse) ... ok
+test_c28_inline_value_does_not_consume_the_next_token (tests.test_skills_inventory.SkillDrift.test_c28_inline_value_does_not_consume_the_next_token) ... ok
+test_c29_quoted_values_are_not_comments (tests.test_skills_inventory.SkillDrift.test_c29_quoted_values_are_not_comments) ... ok
+test_c2_unknown_positional_is_drift (tests.test_skills_inventory.SkillDrift.test_c2_unknown_positional_is_drift) ... ok
+test_c30_help_abbreviation_is_supported (tests.test_skills_inventory.SkillDrift.test_c30_help_abbreviation_is_supported) ... ok
+test_c31_double_dash_ends_options (tests.test_skills_inventory.SkillDrift.test_c31_double_dash_ends_options) ... ok
+test_c32_inline_quoted_value_is_one_token (tests.test_skills_inventory.SkillDrift.test_c32_inline_quoted_value_is_one_token) ... ok
+test_c33_quoted_punctuation_is_kept (tests.test_skills_inventory.SkillDrift.test_c33_quoted_punctuation_is_kept) ... ok
+test_c34_double_dash_before_a_subcommand (tests.test_skills_inventory.SkillDrift.test_c34_double_dash_before_a_subcommand) ... ok
+test_c35_negative_value_is_a_value (tests.test_skills_inventory.SkillDrift.test_c35_negative_value_is_a_value) ... ok
+test_c36_flag_value_count_is_checked (tests.test_skills_inventory.SkillDrift.test_c36_flag_value_count_is_checked) ... ok
+test_c37_escaped_quote_inside_double_quotes (tests.test_skills_inventory.SkillDrift.test_c37_escaped_quote_inside_double_quotes)
+双引号里的 ``\"`` 是字面引号；引号外的转义按“不支持改写”拒绝。 ... ok
+test_c38_backtick_inside_quotes_is_literal (tests.test_skills_inventory.SkillDrift.test_c38_backtick_inside_quotes_is_literal)
+围栏里 ``--root '`'`` 的反引号是实参，不许截断（codex r9 P1）。 ... ok
+test_c39_fenced_tokens_keep_their_punctuation (tests.test_skills_inventory.SkillDrift.test_c39_fenced_tokens_keep_their_punctuation)
+围栏里 ``check]`` 就是 ``check]``，不许裁成合法子命令（codex r9 P1）。 ... ok
+test_c3_unknown_flag_is_drift (tests.test_skills_inventory.SkillDrift.test_c3_unknown_flag_is_drift) ... ok
+test_c40_unified_entry_help_is_supported (tests.test_skills_inventory.SkillDrift.test_c40_unified_entry_help_is_supported)
+``{python} -m codist --help`` 在 parse_args 之前就退 0（codex r9 P2）。 ... ok
+test_c41_shell_syntax_is_refused_not_simulated (tests.test_skills_inventory.SkillDrift.test_c41_shell_syntax_is_refused_not_simulated)
+doctor 不模拟 shell：控制符/重定向/续行/未闭合引号一律判漂移（codex r9/r10）。 ... ok
+test_c42_tilde_fences_and_inline_spans_keep_punctuation (tests.test_skills_inventory.SkillDrift.test_c42_tilde_fences_and_inline_spans_keep_punctuation)
+``~~~`` 围栏与任意长度行内 span 都是代码范围（codex r10 P1）。 ... ok
+test_c43_hash_in_a_code_range_is_an_argument (tests.test_skills_inventory.SkillDrift.test_c43_hash_in_a_code_range_is_an_argument)
+代码范围里的 ``#`` 是实参，不是注释（codex r11 P1）。 ... ok
+test_c44_inline_span_may_have_spaces_around_the_command (tests.test_skills_inventory.SkillDrift.test_c44_inline_span_may_have_spaces_around_the_command)
+``  ` {python} … check] ` `` 也是行内代码（codex r11 P1）。 ... ok
+test_c45_fence_type_and_length_are_tracked (tests.test_skills_inventory.SkillDrift.test_c45_fence_type_and_length_are_tracked)
+``~~~`` 围栏里的 ``` 不关闭围栏；四反引号里的三反引号同样（codex r11 P1）。 ... ok
+test_c46_single_quotes_keep_backslashes (tests.test_skills_inventory.SkillDrift.test_c46_single_quotes_keep_backslashes)
+单引号里反斜杠是字面量，合法 plain 命令不许误拒（codex r11 P2）。 ... ok
+test_c47_backtick_fence_info_cannot_contain_backticks (tests.test_skills_inventory.SkillDrift.test_c47_backtick_fence_info_cannot_contain_backticks)
+`` ```{python} … ``` `` 是行内代码，不是开围栏（codex r12 P1）。 ... ok
+test_c48_unmatched_backtick_does_not_swallow_a_later_span (tests.test_skills_inventory.SkillDrift.test_c48_unmatched_backtick_does_not_swallow_a_later_span)
+行首孤立反引号是普通文本，后面的双反引号 span 仍然成立（codex r13 P2）。 ... ok
+test_c49_escaped_backtick_is_not_a_code_delimiter (tests.test_skills_inventory.SkillDrift.test_c49_escaped_backtick_is_not_a_code_delimiter)
+被反斜杠转义的反引号不是代码分隔符（codex r14 P1）。 ... ok
+test_c4_real_commands_are_supported (tests.test_skills_inventory.SkillDrift.test_c4_real_commands_are_supported) ... ok
+test_c50_backslash_inside_a_span_is_literal (tests.test_skills_inventory.SkillDrift.test_c50_backslash_inside_a_span_is_literal)
+代码 span 内不处理转义：闭合反引号照常闭合（codex r15 P1）。 ... ok
+test_c5_every_command_in_the_real_slices_is_supported (tests.test_skills_inventory.SkillDrift.test_c5_every_command_in_the_real_slices_is_supported) ... ok
+test_c6_prose_after_an_inline_command_is_not_arguments (tests.test_skills_inventory.SkillDrift.test_c6_prose_after_an_inline_command_is_not_arguments) ... ok
+test_c7_fenced_command_keeps_all_tokens (tests.test_skills_inventory.SkillDrift.test_c7_fenced_command_keeps_all_tokens) ... ok
+test_c8_flag_after_a_value_is_still_checked (tests.test_skills_inventory.SkillDrift.test_c8_flag_after_a_value_is_still_checked) ... ok
+test_c9_flag_is_bound_to_its_own_subcommand (tests.test_skills_inventory.SkillDrift.test_c9_flag_is_bound_to_its_own_subcommand) ... ok
+test_c10_cli_lists_the_six_pieces (tests.test_skills_inventory.SkillInventory.test_c10_cli_lists_the_six_pieces) ... ok
+test_c1_real_repo_lists_five_slices_and_one_router (tests.test_skills_inventory.SkillInventory.test_c1_real_repo_lists_five_slices_and_one_router) ... ok
+test_c2_real_pieces_are_within_the_line_limits (tests.test_skills_inventory.SkillInventory.test_c2_real_pieces_are_within_the_line_limits) ... ok
+test_c3_every_piece_says_one_slice_at_a_time (tests.test_skills_inventory.SkillInventory.test_c3_every_piece_says_one_slice_at_a_time) ... ok
+test_c4_real_pieces_do_not_copy_contract_bodies (tests.test_skills_inventory.SkillInventory.test_c4_real_pieces_do_not_copy_contract_bodies) ... ok
+test_c5_real_repo_passes_the_whole_skills_check (tests.test_skills_inventory.SkillInventory.test_c5_real_repo_passes_the_whole_skills_check) ... ok
+test_c6_complete_fixture_passes (tests.test_skills_inventory.SkillInventory.test_c6_complete_fixture_passes) ... ok
+test_c7_missing_piece_is_field_missing (tests.test_skills_inventory.SkillInventory.test_c7_missing_piece_is_field_missing) ... ok
+test_c8_over_limit_router_is_out_of_range (tests.test_skills_inventory.SkillInventory.test_c8_over_limit_router_is_out_of_range) ... ok
+test_c9_every_slice_points_at_the_contract_owner (tests.test_skills_inventory.SkillInventory.test_c9_every_slice_points_at_the_contract_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 60 tests in 1.142s
+
+OK

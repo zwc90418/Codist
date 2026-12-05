@@ -1,0 +1,26 @@
+CONCLUSION: fail  
+FINDINGS: 11
+
+**注册哈希正确，但原评审的 `pass` 不成立。** 旧 F1、F2 未修；F3 修正了调用方向，没有补齐入口行为证据；F4 只修了 ARCH 一侧。另有一个可复现性问题：T08/C-16 的收据依赖未提交的旧派工账本，而且该收据实际绕过了它声称验证的门。
+
+| severity | id | path:line | 证据 | 为什么 | 怎么修 |
+|---|---|---|---|---|---|
+| P0 | R01 | `drawings/DRW-0014.md:3325` | X-16 声称走到影响面门，C-16 却要求 `duplicate(no-op)`。原始收据确为 duplicate；`src/codist/dispatch.py:509` 在此分支直接返回，门在第 524 行。夹具 `.gitignore` 排除了使请求重复的 `ledger/`。 | 干净检出首次运行不是收据里的分支；有旧账本时虽然绿，却不经过被验函数。 | 将首次请求和重复请求分成两个用例。在临时根显式布置初态，分别断言门的结果和 `dispatch.requested` 数量。 |
+| P1 | R02／旧 F1 | `drawings/DRW-0014.md:1591` | AC-115 明定“回滚缺签字或影响面即拒”。T01/C-02 的 `tests/test_arch_rollback.py:55` 未写影响面记录，仍断言注册成功且新增 rev4。T05/C-01 真正断言的是 `milestone_confirm` 返回 `E_IMPACT_HOLD`；C-03 验矩阵，不是回滚注册。 | **有下游拒绝判据，没有回滚注册拒绝判据。** X-02 改变了拒绝对象，不能关闭 AC-115。 | 经真实回滚注册入口断言缺记录被拒，且 `arch.registered` 不增加；若需求本意只是挡下游，先修订 PRD。 |
+| P1 | R03／旧 F2 | `drawings/DRW-0014.md:3027` | `tests/test_impact_matrix.py:91` 在三档、四通道及无通道对照下，只检查里程碑确认与图纸注册两个 hold 点。第 103 行对 PRD、ARCH 只查 `POINTS`；T07/C-02 追加的两个注册测试模块未使用矩阵各格的状态。 | 单独证明“入口能注册”，不能证明“该入口在 major 或指定通道下仍能注册”。原缺的恰是 PRD、ARCH 两类。 | 在相同矩阵夹具中分别调用真实 PRD、ARCH 注册入口，核对结果和对应注册事件。 |
+| P1 | R04／旧 F3 | `drawings/DRW-0014.md:1017` | W-25/W-26 的正例仍是 `impact status`。W-26 负例直接查 hold；W-41 负例实际调用 `closure confirm`，不是 `closure check`（`tests/test_milestone_hold.py:110`）。W-38/W-40 的 `--bogus` 在参数解析阶段即返回。 | **箭头已修，证据只修了一部分。** 例如删除 `closure.check` 内的 hold 调用，上述负例仍可绿。W-25/W-39 的派工单测则确实经过 `dispatch.once`。 | 各用合法 CLI 参数和实际受阻夹具调用 `flow dispatch`、`closure check`，断言 `E_IMPACT_HOLD` 及无新增业务事件。 |
+| P1 | R05／旧 F4 | `drawings/DRW-0014.md:3519` | ARCH 三处已改读 `ARCH-0001.rev19.md`，其字节 SHA 与 seq245 的 `snapshot.sha256` 相同。T08/X-15 仍点名 PRD rev33，C-15 却只执行 `prd check prd/PRD-0001.md`，不比较 revision 或 seq244 的哈希。 | 当前材料确为 rev33，但未来合法正文也可能退出 0；不能作为固定 rev33 的重放断言。 | 对 `PRD-0001.rev33.json` 核验 seq244 的 revision/hash；如只查工作稿健康，就从该断言移除固定版本主张。 |
+| P1 | R06 | `drawings/DRW-0014.md:52` | T08 确已移除 `ledger#main`，T07 确已增列，但 D-02 是 `ledger_core.py`；`main` 实现在 `src/codist/ledger.py:39`。独立按注册表筛最新同哈希机器块：0001/T01、0002/T09、0014/T07 都声明该符号；有效的 `ledger` 移交指向 **0002/T09**（`drawings/DRW-0002.md:5475`，M1 已收口）。 | 当前**不会因这对声明报 `E_OWNER_DUPLICATE`**：`ownership.py:1125` 对已有有效移交的同名模块不报错。这不等于 T07 是实现方或写权属主。 | T07 保留实际交付的 `ledger_core` 能力，把 `ledger#main` 记作外部消费；若真要移交，须登记对 `ledger` 本身生效的授权。 |
+| P1 | R07 | `dispatch/A1-DRW-0014/receipt.md:68` | T03/C-04、T08/C-05 把真实根 `plan --check` 换成夹具；T08/C-08 把真实 `claims check --strict` 换成单测；C-14 把全量发现换成 17 个模块。收据明确记录真实根当时存在 plan 过期和 claims 漂移。 | 新命令可以在原命令失败时通过。夹具和目标模块是补充证据，不是原验收的等价替换。 | 恢复原判据并保留新测试；不可在本轮运行的项标为未验，绑定独立收据后再关闭。 |
+| P1 | R08 | `drawings/DRW-0014.md:780` | W-09 声明 `E_USAGE`，但 `dispatch/A1-DRW-0014/run/negatives/W-09.out:2` 只有 exit 2 和 argparse 文案，没有该码。`run_negatives.py:44` 从图纸抄入码，末尾只比退出码。 | 这是“码已登记、实际未返回、汇总仍绿”的直接反例。 | 让负例核对实际结构化码或稳定输出；单测型负例则绑定测试内对该码的断言。 |
+| P1 | R09 | `drawings/DRW-0014.md:1106` | W-31 指向 `ledger_core#verify_events`，实际 `ledger.py:68` 经 `ledger_store.verify` 走 `verify_chain`；W-34 用 drawing 测试证明 closure；W-35 声称 BOM 输入可证明内部派生，但 `plan.py:110` 在派生前就返回，实际派生函数为 `plan_model.derive`。 | 这些负例即使通过，也不能证明所列接线。W-07/W-35 的共享说明尤其不能成立。 | 改为实际调用符号；每条内部边选能走到该调用、并在移除调用后改变结果的输入。 |
+| P1 | R10 | `drawings/DRW-0014.md:1667` | T01/C-04、T08/C-03 声称索引一致；`src/codist/arch_snapshot.py:225` 根据事件和快照生成投影，`dry_run` 在第 228 行返回，未读现存 `arch/REGISTRY.json` 作比较。 | 退出 0 能证明“可以重建”，不能证明“现存索引一致”。 | 保留只读演练，将派生投影与现存索引作结构化比较；或把断言明确缩为“可重建”。 |
+| P2 | R11 | `drawings/DRW-0014.md:1269` | `confirmation.at` 是 **2026-11-18 06:57:00 +08:00**；最终干跑记录本机 mtime 是 **07:18:04.2357205 +08:00**，晚 21 分 04 秒。`build_rev2.py:516` 将确认时间写成常量。 | 哈希能证明签的是哪版机器块，不能证明签字时已看过这份最终干跑记录。mtime 本身也不证明从未有过更早的干跑。 | 最终干跑落盘后再确认，并将干跑摘要哈希绑定到确认收据，不依赖 mtime 证明历史顺序。 |
+
+NOTES:
+- **调用方向已独立核对。** EP-14 对应 `flow.py:179` → `dispatch.once` → `dispatch.py:524` 的 `impact_gate` → `dispatch.py:422` 的 `check_hold`。EP-15 对应 `closure.py:1012` 的 `check` → `_impact_hold_findings` → `closure.py:1077` 的 `check_hold`。R04 否定的是证明力，不是这两条调用链。
+- **逐任务差分。** 以任务内原有 C/X/D 编号比对，没有删除旧编号或旧 `must_not`；步骤 **42→44**、交付物 **45→48**。T01 改回滚边界及快照/重建；T02 改 ARCH 快照；T03 改 plan 验收根；T04 原命令、断言和交付物保留；T05 缩窄矩阵；T06 原命令、断言和交付物保留；T07 增注册测试、改四类覆盖口径及属主声明；T08 改 plan、claims、全量测试和版本断言，新增 C-16/C-17。全图 `scope` 的 12 REQ／17 AC 不变，八个任务的 `traces.req_refs/ac_refs` 不变，`traces.prd` 随 pin 升版。**编号没删，判据确有弱化。**
+- **`@7` 形状通过。** 44/44 步均有非空 `do/intent/expect`；全部是 `green`、期望 exit 0，因此没有可核验的 red 步，不能记为已验证红灯质量。27 步的 `expect` 仅点名步骤和退出 0。41 条 wiring 用到的 **27 个不同拒绝码**均可在 `code_registry.py:44` 的并集来源中定位。
+- **复用形式通过，语义不全通过。** 按校验器的 `negative.cmd` 和不同 `to` 规则复核，rev2 只剩 W-07/W-35、W-12/W-33 两对同命令，均写明“同一条命令”；其余旧告警组已拆分命令或方法。前一对不能证明第二条边，见 R09。41 条负例的历史退出码均匹配，但不代表 41 个声明码均被观察到。
+- **注册身份通过。** 排除 `confirmation` 后规范化重算得到 `fa9746bdd75e739c17872e668dba41e7211e5632e0dc869fe49a389107dd2833`，与确认及 **seq274** 一致。注册 JSON 原始字节匹配 seq274 的 `json_hash`；评审材料列出的 12 个 SHA 全部匹配。PRD rev33 对 **seq244**，ARCH rev19 对 **seq245**。原始 44 步收据是 43 个 exit 0、一个评审落盘前的 C-11 exit 2；另有落盘后的 `01-check-list.out` 记录 `pass`，两次结果不应混写。
+- **处置建议：** 保留 seq274 和原评审历史，不原地改写 rev2；以新 revision 修复行为判据后复评。本次未跑测试、未写 Git 或工作区。当前沙箱只读，`dispatch/C3B/review-r1.md` 未写入，本回复即复评正文。

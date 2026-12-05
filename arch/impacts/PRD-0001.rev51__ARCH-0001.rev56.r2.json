@@ -1,0 +1,104 @@
+{
+  "affected": {
+    "components": [
+      "adapters",
+      "agent-channels",
+      "closure",
+      "dispatch",
+      "gates",
+      "ledger",
+      "ownership",
+      "plan",
+      "spec-drawing",
+      "spec-prd",
+      "spec-sources",
+      "submit-gate",
+      "tooling"
+    ],
+    "drawings": [
+      "DRW-0001",
+      "DRW-0002",
+      "DRW-0021"
+    ],
+    "milestones": [
+      "M10A"
+    ],
+    "modules": [
+      "_ledger_recover",
+      "activation",
+      "arch_headroom",
+      "channel_probe",
+      "checklist",
+      "closure",
+      "decision",
+      "declarations",
+      "dispatch",
+      "doctor",
+      "drawing",
+      "drawing_codes",
+      "drawing_relations",
+      "drawing_schema",
+      "dry_run",
+      "dsh_bridge",
+      "ledger",
+      "ledger_codes",
+      "ledger_core",
+      "ledger_store",
+      "milestones",
+      "ownership",
+      "plan",
+      "plan_model",
+      "portability",
+      "prd",
+      "prd_checks",
+      "prd_revision",
+      "scope_drift",
+      "sources",
+      "submit",
+      "teaching"
+    ]
+  },
+  "at": "2026-11-30T17:45:31+08:00",
+  "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "e8b85d57a60d9e298950e233d431287ee3b581196f35ba978dd11c68c342221b",
+        "revision": 55
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "ccdb6250351d35d692faeffae1de8762749ff3ce075d127e412966cf25eaaac2",
+        "revision": 56
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "5c2353d01eb0accce0d0f5c9f2d6dcf7a250392cca3694fbd18540318c48d121",
+    "summary": "ARCH rev56：棘轮基线结算到实测（ledger_core 1039→1070 等 3 条行数变更）",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 56,
+    "prd_id": "PRD-0001",
+    "prd_rev": 51
+  },
+  "rationale": "affected 沿用 rev55 的 PRD 候选集下限：本版只改棘轮快照与 revision，不新增组件、模块或图纸归属",
+  "revision": 2,
+  "schema": "codist/impact@1"
+}

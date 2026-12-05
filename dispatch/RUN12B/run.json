@@ -1,0 +1,113 @@
+{
+  "schema": "codist/run-baseline@2",
+  "run_id": "RUN12B",
+  "at": "2026-11-29T13:39:19+08:00",
+  "sandbox": "codist_run12",
+  "agent": {
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "commit": "59b733305c3c2505be4ce4162927c51580edd124",
+  "tool_src_tree_sha256": "d398e5f7303b589451a6e76a7d075d8095627613620fc012d15a89353c4ee799",
+  "plugin_tree_sha256": "b2a16092f8e2c0dabc911654789e2ebe0949307f5b425bc1b69ee80850756552",
+  "prefix": {
+    "from": "run5-04",
+    "ledger_events": 4,
+    "last_hash": "214263b9dcb295f2b5cca742065df9ae99acd6d0b3a488cd837e72438bb664a8"
+  },
+  "gate_calls": 6,
+  "gate_nonzero": 2,
+  "first_round": {
+    "total": 3,
+    "codes": {
+      "W_E2E_COVERS_DECLARED": 3
+    }
+  },
+  "outcome": "registered",
+  "drawing": {
+    "id": "DRW-0001",
+    "revision": 1,
+    "hash": "7ff677881010014e707de94944116b8f81acb334d15358676242375b25fcac06",
+    "tasks": 8,
+    "steps": 55,
+    "deliverables": 11,
+    "acs": 13,
+    "cases": 26,
+    "entrypoints": 6,
+    "wiring": 25
+  },
+  "review": {
+    "status": "not_run",
+    "rounds": 0,
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0
+  },
+  "evidence": [
+    {
+      "path": "dispatch/RUN12B/run/gates.log",
+      "sha256": "3fcfed1364a213d7e9f00ad4afcd07c901ca61a8f734aac78c4f7cf19ec74f65"
+    },
+    {
+      "path": "dispatch/RUN12B/run/first-round.json",
+      "sha256": "88afa18fe3fb8abd85d78b7e1fbd3173438fc7eb685fdda6484e464ed3902920"
+    },
+    {
+      "path": "dispatch/RUN12B/run/REGISTRY.json",
+      "sha256": "ccd5a6e52cfdd51f7c1e241430d443ffb23bda6a22995e55db7e076abaaddf29"
+    },
+    {
+      "path": "dispatch/RUN12B/run/DRW-0001.rev1.json",
+      "sha256": "d0bcb69222c266f82b42435bb333ae4f8adbf51a252674523a3c46f4e8158616"
+    },
+    {
+      "path": "dispatch/RUN12B/run/ledger-current.jsonl",
+      "sha256": "684066674e09d343083ed94472ba52147a39e86c1f24dd262bd14ebc5117eed6"
+    },
+    {
+      "path": "dispatch/RUN12B/run/calls/01-list.out.txt",
+      "sha256": "96d5b6c3dd3cc99dfc27de0284f5f92abcbd8a8bcede997ccd36bd422f84b05b"
+    },
+    {
+      "path": "dispatch/RUN12B/run/calls/02-full.out.txt",
+      "sha256": "19b547fabd8ea266df759a5164c7f953be29c745946199e790c94ffbf01d8156"
+    },
+    {
+      "path": "dispatch/RUN12B/run/calls/03-list.out.txt",
+      "sha256": "e417fa23f33b91df414ef04d62e0e8bd511158d8aea389b59fcf19f3f4bbc613"
+    },
+    {
+      "path": "dispatch/RUN12B/run/calls/04-full.out.txt",
+      "sha256": "308fe7c6fbc142eb4c1eed2f8bf341336a5fdb793c6564f60a3356311797413c"
+    },
+    {
+      "path": "dispatch/RUN12B/run/calls/05-ledger-verify.out.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "dispatch/RUN12B/worker-report.md",
+      "sha256": "75107d9986fb07edbd3db2dcc72e67a60195dfa9aaf95265328dcba0ae765d76"
+    },
+    {
+      "path": "dispatch/RUN12B/receipt.md",
+      "sha256": "26bb97a52f86d4ffc02c68e22715d72b6583d3659b3833faeb01ad6fb81958a6"
+    },
+    {
+      "path": "dispatch/RUN12B/prompt.md",
+      "sha256": "2b0de4350e0d2dd5ba4e2869aad4754a2a74c4b31ec21415b75298c7ee2dd0be"
+    },
+    {
+      "path": "dispatch/RUN12B/review-task-r1.md",
+      "sha256": "c3af45b22feb7c2e8f4f2f052fb64bff27ee3cf15df3e4c35ff73e7165abe1bd"
+    },
+    {
+      "path": "dispatch/RUN12B/codex-r1-session.out.txt",
+      "sha256": "2c69710ef0965b5d953c139e032f99c53e3c5ff094ca98d19ec797ef500cb1fe"
+    },
+    {
+      "path": "dispatch/RUN12B/codex-r1-retry-session.out.txt",
+      "sha256": "d182d249d8367d28da3c70dcc733c6e71e98bb9fbd7ad71b67d6e3c2c9beea6f"
+    }
+  ]
+}

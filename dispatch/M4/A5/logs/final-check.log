@@ -1,0 +1,59 @@
+﻿# A5b 收口验证（post-hoc，2026-11-06） 2026-11-06T21:14:41+08:00
+# HEAD 8b05603   branch main
+=== review_debt check ===
+cmd : py -3 -m codist.review_debt check
+exit: 0
+评审债务清单可用：16 条，未清 16 条
+
+=== drawing check --stage full DRW-0014 ===
+cmd : py -3 -m codist.drawing check --stage full drawings/DRW-0014.md
+exit: 0
+pass
+
+=== sources check --prd ===
+cmd : py -3 -m codist.sources check --prd prd/PRD-0001.md
+exit: 0
+codist：全部章节都有判定
+
+=== ledger verify --full ===
+cmd : py -3 -m codist.ledger verify --full
+exit: 0
+
+
+=== ledger lines ===
+current.jsonl lines: 174
+
+=== git status --porcelain ===
+ M docs/TODO.md
+ M reviews/REVIEW-DEBT.json
+?? dispatch/DRW-0014/T01/
+?? dispatch/DRW-0014/T02/
+?? dispatch/DRW-0014/T03/
+?? dispatch/DRW-0014/T04/
+?? dispatch/DRW-0014/T05/
+?? dispatch/DRW-0014/T06/
+?? dispatch/DRW-0014/T07/
+?? dispatch/DRW-0014/T08/
+?? dispatch/M4/A5/analyze_c14.py
+?? dispatch/M4/A5/build_receipts.py
+?? dispatch/M4/A5/check_receipts.py
+?? dispatch/M4/A5/codex-round1.md
+?? dispatch/M4/A5/codex-round2.md
+?? dispatch/M4/A5/codex-round3.md
+?? dispatch/M4/A5/codex-round4.md
+?? dispatch/M4/A5/codex-round5.md
+?? dispatch/M4/A5/codex-task.md
+?? dispatch/M4/A5/codex.md
+?? dispatch/M4/A5/fix-round1.md
+?? dispatch/M4/A5/fix-round2.md
+?? dispatch/M4/A5/logs/
+?? dispatch/M4/A5/report.md
+?? dispatch/M4/A5/rerun_evidence.py
+
+=== git diff --stat protected ===
+
+
+=== receipts cross-check ===
+cmd : py -3 dispatch/M4/A5/check_receipts.py
+收据表格行数 42，去重 42，closure 条数 42
+PASS

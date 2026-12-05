@@ -1,0 +1,79 @@
+{
+  "machine": {
+    "acceptance": [
+      {
+        "ac_id": "AC-901",
+        "criterion": "扫描只读。",
+        "verify": {
+          "cmd": "{python} -m unittest tests.test_prd_revision_impact",
+          "expect_exit": 0,
+          "kind": "command"
+        }
+      },
+      {
+        "ac_id": "AC-902",
+        "criterion": "报告排序。",
+        "verify": {
+          "cmd": "{python} -m unittest tests.test_prd_revision_impact",
+          "expect_exit": 0,
+          "kind": "command"
+        }
+      },
+      {
+        "ac_id": "AC-903",
+        "criterion": "夹具离线。",
+        "verify": {
+          "cmd": "{python} -m unittest tests.test_prd_revision_impact",
+          "expect_exit": 0,
+          "kind": "command"
+        }
+      }
+    ],
+    "goal": "夹具",
+    "out_of_scope": [],
+    "prd_id": "PRD-9001",
+    "requirements": [
+      {
+        "acceptance": [
+          "AC-901"
+        ],
+        "origin": "user",
+        "req_id": "REQ-901",
+        "source_refs": [
+          "demo/impact#01"
+        ],
+        "statement": "扫描必须只读。"
+      },
+      {
+        "acceptance": [
+          "AC-902"
+        ],
+        "origin": "user",
+        "req_id": "REQ-902",
+        "source_refs": [
+          "demo/impact#02"
+        ],
+        "statement": "报告必须按 id 排序。"
+      },
+      {
+        "acceptance": [
+          "AC-903"
+        ],
+        "origin": "user",
+        "req_id": "REQ-903",
+        "source_refs": [
+          "demo/impact#03"
+        ],
+        "statement": "夹具必须离线。"
+      }
+    ],
+    "revision": 1,
+    "schema": "codist/prd@2",
+    "title": "影响面夹具",
+    "undecided": []
+  },
+  "prd_hash": "11fd925ed93fc426c13005324f6000fe240ef218a102a85650159c5620625e0e",
+  "prd_id": "PRD-9001",
+  "revision": 1,
+  "schema": "codist/prd-artifact@1"
+}

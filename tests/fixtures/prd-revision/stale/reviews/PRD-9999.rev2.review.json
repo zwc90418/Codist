@@ -1,0 +1,62 @@
+{
+  "architecture": {
+    "verdicts": [
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-41",
+        "rules": [
+          "R3"
+        ]
+      },
+      {
+        "conclusion": "fit",
+        "req_id": "REQ-42",
+        "rules": [
+          "R3"
+        ]
+      }
+    ]
+  },
+  "architecture_novice": {
+    "alternatives": [],
+    "assumptions": [],
+    "cost_card": {
+      "easy": "简单",
+      "hard": "扩展",
+      "revisit": "当 QPS > 1000"
+    },
+    "high_tier": [],
+    "mode": "standard",
+    "questions": [
+      {
+        "domain": "scale",
+        "question": "规模？"
+      }
+    ],
+    "recommendation": {
+      "name": "monolith"
+    },
+    "unknown_answer": false
+  },
+  "artifact": {
+    "hash": "6591349b6e0b37d77b1270cd044dfce1460c3c18beb9f87f2d6399e9203d0de5",
+    "id": "PRD-9999",
+    "kind": "prd",
+    "rev": 2
+  },
+  "atomicity": {
+    "candidates": []
+  },
+  "blind_extraction": {
+    "at": "2026-01-01T00:00:00Z",
+    "diff": [],
+    "independence_declared": true
+  },
+  "capabilities": [],
+  "reviewer": {
+    "by": "codex",
+    "read_first_extraction": false,
+    "read_prd": false
+  },
+  "schema": "codist/prd-review@1"
+}

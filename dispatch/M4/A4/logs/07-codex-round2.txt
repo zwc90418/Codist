@@ -1,0 +1,120 @@
+﻿20336:check tests/fixtures/owners/owner-conflict.md","expect_exit":2},"negative_case":"注册时属主派生失败退�?2，且不写出新表——与 W-12 
+同源、不同入口的�?
+20395:tests.test_drawing_codes_have_fix","expect_exit":0,"id":"C-07"}},{"action":"补合同面收据：产物、确认、kind 闭集（字段认领在 
+21025:打印；码不在表里�?KeyError，由 tests.test_drawing_codes_have_fix 兜底","to":"drawing_codes#spec"},{"e2e":{"cmd":"{python} -m 
+21038:T01","expect_exit":0},"from":"scope_drift#check","id":"W-12","negative":{"cmd":"{python} -m codist.scope_drift 
+check 
+21073:check tests/fixtures/owners/owner-conflict.md","expect_exit":2},"negative_case":"注册时属主派生失败退�?2，且不写出新表——与 W-12 
+同源、不同入口的�?
+21132:tests.test_drawing_codes_have_fix","expect_exit":0,"id":"C-07"}},{"action":"补合同面收据：产物、确认、kind 闭集（字段认领在 
+21148:T01","expect_exit":0},"from":"scope_drift#check","id":"W-12","negative":{"cmd":"{python} -m codist.scope_drift 
+check 
+21183:check tests/fixtures/owners/owner-conflict.md","expect_exit":2},"negative_case":"注册时属主派生失败退�?2，且不写出新表——与 W-12 
+同源、不同入口的�?
+21244:tests.test_drawing_codes_have_fix","expect_exit":0,"id":"C-07"}},{"action":"补合同面收据：产物、确认、kind 闭集（字段认领在 
+21907:打印；码不在表里�?KeyError，由 tests.test_drawing_codes_have_fix 兜底","to":"drawing_codes#spec"},{"e2e":{"cmd":"{python} -m 
+21920:T01","expect_exit":0},"from":"scope_drift#check","id":"W-12","negative":{"cmd":"{python} -m codist.scope_drift 
+check 
+21955:check tests/fixtures/owners/owner-conflict.md","expect_exit":2},"negative_case":"注册时属主派生失败退�?2，且不写出新表——与 W-12 
+同源、不同入口的�?
+22017:tests.test_drawing_codes_have_fix","expect_exit":0,"id":"C-07"}},{"action":"补合同面收据：产物、确认、kind 闭集（字段认领在 
+22911:打印；码不在表里�?KeyError，由 tests.test_drawing_codes_have_fix 兜底","to":"drawing_codes#spec"},{"e2e":{"cmd":"{python} -m 
+22924:T01","expect_exit":0},"from":"scope_drift#check","id":"W-12","negative":{"cmd":"{python} -m codist.scope_drift 
+check 
+22959:check tests/fixtures/owners/owner-conflict.md","expect_exit":2},"negative_case":"注册时属主派生失败退�?2，且不写出新表——与 W-12 
+同源、不同入口的�?
+23021:tests.test_drawing_codes_have_fix","expect_exit":0,"id":"C-07"}},{"action":"补合同面收据：产物、确认、kind 闭集（字段认领在 
+23660:打印；码不在表里�?KeyError，由 tests.test_drawing_codes_have_fix 兜底","to":"drawing_codes#spec"},{"e2e":{"cmd":"{python} -m 
+23673:T01","expect_exit":0},"from":"scope_drift#check","id":"W-12","negative":{"cmd":"{python} -m codist.scope_drift 
+check 
+23708:check tests/fixtures/owners/owner-conflict.md","expect_exit":2},"negative_case":"注册时属主派生失败退�?2，且不写出新表——与 W-12 
+同源、不同入口的�?
+23763:tests.test_drawing_codes_have_fix","expect_exit":0,"id":"C-07"}},{"action":"补合同面收据：字段认领、产物、确认、kind 
+24291:打印；码不在表里�?KeyError，由 tests.test_drawing_codes_have_fix 兜底","to":"drawing_codes#spec"},{"e2e":{"cmd":"{python} -m 
+24304:T01","expect_exit":0},"from":"scope_drift#check","id":"W-12","negative":{"cmd":"{python} -m codist.scope_drift 
+check 
+24339:check tests/fixtures/owners/owner-conflict.md","expect_exit":2},"negative_case":"注册时属主派生失败退�?2，且不写出新表——与 W-12 
+同源、不同入口的�?
+24396:tests.test_drawing_codes_have_fix","expect_exit":0,"id":"C-07"}},{"action":"补合同面收据：字段认领、产物、确认、kind 
+25760:tests/test_drawing_codes_have_fix.py | % { $i++; '"'{0}: {1}' -f "'$i,$_ }' in F:\codist
+26015:746:         "id": "W-12",
+26017:748:           "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+26377:**P2-1 �?W-12 �?negative 不能证明入口断线�?*  
+26378:证据：候选机器块 `/architecture/wiring/W-12`（`dispatch/M4/A4/DRW-0014.candidate.md:747-752`）运�?
+26379:`tests.test_drawing_codes_have_fix`；该测试只检查码表的 fix/severity/document 
+26380:projection（`tests/test_drawing_codes_have_fix.py:33-43`），没有调用 `codist.drawing check` �?`drawing#check_file`�? 
+26384:**P2-2 �?ceilings �?`method_lines=80` 与现有实现不符�?*  
+26408:**P2-1 �?W-12 �?negative 不能证明入口断线�?*  
+26409:证据：候选机器块 `/architecture/wiring/W-12`（`dispatch/M4/A4/DRW-0014.candidate.md:747-752`）运�?`tests.test_drawing_codes_
+have_fix`；该测试只检查码表的 fix/severity/document projection（`tests/test_drawing_codes_have_fix.py:33-43`），没有调用 
+`codist.drawing check` �?`drawing#check_file`�? 
+26412:**P2-2 �?ceilings �?`method_lines=80` 与现有实现不符�?*  
+
+exec
+"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/codist/declarations.py'; 
+Select-String -Path "'$p -Encoding UTF8 -Pattern '"'"'^def drawing_hash'"' | Select-Object LineNumber,Line" in 
+F:\codist
+ succeeded in 0ms:
+
+LineNumber Line                                           
+---------- ----                                           
+        96 def drawing_hash(block: dict[str, Any]) -> str:
+
+
+
+exec
+"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/codist/canonical.py'; 
+Select-String -Path "'$p -Encoding UTF8 -Pattern '"'"'^def canonical_bytes'"' | Select-Object LineNumber,Line" in 
+F:\codist
+ succeeded in 14ms:
+
+LineNumber Line                                     
+---------- ----                                     
+        24 def canonical_bytes(value: Any) -> bytes:
+
+
+
+exec
+"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/codist/drawing.py'; Select-String 
+-Path "'$p -Encoding UTF8 -Pattern '"'"'^def check_file'"','return 2 if is_blocking' | Select-Object LineNumber,Line" 
+in F:\codist
+ succeeded in 41ms:
+
+LineNumber Line                                                      
+---------- ----                                                      
+       847 def check_file(                                           
+      1757             return 2 if is_blocking(parse_findings) else 3
+      1823         return 2 if is_blocking(findings) else 0          
+      1844     return 2 if is_blocking(findings) else 0              
+
+
+
+codex
+P0=0 P1=0 P2=0
+
+- **W-12/W-33 已修复**：两处均使用真实 `drawing check --stage list` 坏图命令，`expect_exit: 2`，且 `negative_case` 分别对应结构拒绝及 
+finding/code/fix。见 [候选图纸:748](F:/codist/dispatch/M4/A4/DRW-0014.candidate.md:748)、[候选图纸:1042](F:/codist/dispatch/M4/A4/
+DRW-0014.candidate.md:1042)。现有夹具测试也断言同一坏图返回 2 并产生 
+`E_DELIVERABLE_NO_REQ`：[test_code_capability_trace.py:257](F:/codist/tests/test_code_capability_trace.py:257)。
+
+- **ceilings 足够**：候选值为 `file_lines=2000 / method_lines=220 / type_members=20`，见 
+[候选图纸:153](F:/codist/dispatch/M4/A4/DRW-0014.candidate.md:153)。已记录的实测最大函数为 205 行、文件为 1848 行；当前 `drawing.py` 行数也确为 
+1848。`measure_ceilings.py` 只测函数和文件，不测 `type_members`。本环境执行 `py -3` 失败（无已安装 Python），未能现场重跑。
+
+- **其他一致性**：按 `drawing_hash` 规则重算值为 `16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6`，与 confirmation 
+一致：[候选图纸:1110](F:/codist/dispatch/M4/A4/DRW-0014.candidate.md:1110)。AC 集合仍为 17 条、REQ 集合仍为 12 条。带注册占位的复演日志显示除 
+`E_DECISION_MISSING /prd` 外无 finding，12 张存量图均通过；该阻塞由 [blocked.md](F:/codist/dispatch/M4/A4/blocked.md:37) 
+记录。当前工作区直接运行额外出现的 `E_PLACEHOLDER_MISSING` 只是未复制注册占位文件造成的环境前置缺失。
+
+blocked-confirmed
+P0=0 P1=0 P2=0
+
+- **W-12/W-33 已修复**：两处均使用真实 `drawing check --stage list` 坏图命令，`expect_exit: 2`，且 `negative_case` 分别对应结构拒绝及 finding/code/fix。见 [候选图纸:748](F:/codist/dispatch/M4/A4/DRW-0014.candidate.md:748)、[候选图纸:1042](F:/codist/dispatch/M4/A4/DRW-0014.candidate.md:1042)。现有夹具测试也断言同一坏图返回 2 并产生 `E_DELIVERABLE_NO_REQ`：[test_code_capability_trace.py:257](F:/codist/tests/test_code_capability_trace.py:257)。
+
+- **ceilings 足够**：候选值为 `file_lines=2000 / method_lines=220 / type_members=20`，见 [候选图纸:153](F:/codist/dispatch/M4/A4/DRW-0014.candidate.md:153)。已记录的实测最大函数为 205 行、文件为 1848 行；当前 `drawing.py` 行数也确为 1848。`measure_ceilings.py` 只测函数和文件，不测 `type_members`。本环境执行 `py -3` 失败（无已安装 Python），未能现场重跑。
+
+tokens used
+119,256
+- **其他一致性**：按 `drawing_hash` 规则重算值为 `16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6`，与 confirmation 一致：[候选图纸:1110](F:/codist/dispatch/M4/A4/DRW-0014.candidate.md:1110)。AC 集合仍为 17 条、REQ 集合仍为 12 条。带注册占位的复演日志显示除 `E_DECISION_MISSING /prd` 外无 finding，12 张存量图均通过；该阻塞由 [blocked.md](F:/codist/dispatch/M4/A4/blocked.md:37) 记录。当前工作区直接运行额外出现的 `E_PLACEHOLDER_MISSING` 只是未复制注册占位文件造成的环境前置缺失。
+
+blocked-confirmed

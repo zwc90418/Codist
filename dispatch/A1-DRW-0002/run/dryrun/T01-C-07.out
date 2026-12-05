@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_drawing_codes_have_fix
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.343s
+
+OK
+

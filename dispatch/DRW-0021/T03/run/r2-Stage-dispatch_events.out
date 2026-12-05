@@ -1,0 +1,14 @@
+﻿$env:PYTHONPATH='src'; <Python 3.12.9> -m unittest tests.test_worker_contract.Stage tests.test_dispatch_events
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 4.565s
+
+OK
+exit=0
+$env:PYTHONPATH='src'; <Python 3.12.9> -m unittest tests.test_worker_contract.Stage tests.test_dispatch_events
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 4.507s
+
+OK
+exit=0

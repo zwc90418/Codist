@@ -1,0 +1,5 @@
+{
+  "contract_break": [],
+  "scope_drift": "本版只把 ledger_close 的 status 由 planned 改为 existing 并跟版 revision/title/confirmation：不新增或删除模块、层、层间边、ADR、technology、build_buy 条目，PRD pin 保持 rev40（54fae0af…），没有新的 REQ/AC。它的职责边界在 rev44 已登记（只做 L4：stage=close 推导、七类受管债务与未恢复 deferred 聚合、清债清单渲染；不加载归档正文、不写第二套状态），本版只承认 src/codist/ledger_close.py 已落盘这一事实，不扩大边界。",
+  "silent_degrade": "没有降级路径：ledger_close.py 与 tests/test_ledger_query.py 的 L4 用例先于本版存在，红转绿通过后才转正；本版不触碰任何运行时判定代码、不改错误码、不改门禁强度。原先由 ledger_view 承担的 L1/L2/L3 投影语义零改变（ledger_view 只多一个 --tier 4 转发入口），L4 的判定强度由 AC-195/c2 的 test_close_projection_no_self_waiver 承担。"
+}

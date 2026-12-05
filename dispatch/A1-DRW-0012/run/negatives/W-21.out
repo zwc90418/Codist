@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_ledger_schema.LedgerSchemaTest.test_unknown_type_is_refused
+exit=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.011s
+
+OK

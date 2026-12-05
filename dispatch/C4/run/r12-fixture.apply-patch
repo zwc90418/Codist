@@ -1,0 +1,18 @@
+*** Begin Patch
+*** Update File: tests/design_chain_support.py
+@@
+-from codist import arch_clock, arch_impact, arch_schema, review_placeholder
++from codist import arch_impact, arch_schema, review_placeholder
+@@
+ PROMPT = review_placeholder.PROMPT_TEMPLATE
++FIXTURE_SOURCE_MODULES = (
++    "declarations", "checklist", "decision", "drawing_relations", "prd_revision", "ownership",
++    "drawing_checks", "portability",
++)
+@@
+-            for name in arch_clock.seed_modules()]
++            for name in FIXTURE_SOURCE_MODULES]
+@@
+-    for name in arch_clock.seed_modules():
++    for name in FIXTURE_SOURCE_MODULES:
+*** End Patch

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "milestones",
+    "id": "MILESTONES",
+    "rev": 31,
+    "hash": "73cc72d8cdd89c3668d9d7e7574abb19cdb0649d4e0a641dac1dc111d08877ab"
+  },
+  "reason": "rev31：计划上游 pin 由 PRD rev40/ARCH rev34 升到 PRD rev47/ARCH rev48（账本 seq 1134/1138），并把 REQ-182 归入新增的 M10（M9 已交付其实现但未声明，已收口的收口事实不改写）。操作员 2026-11-29 授权「按三条手动重派」中的 plan pin 一条；评审结论待后续机器化评审替代。",
+  "target_milestone": "M10",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev31 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev31.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T18:40:42+08:00"
+}

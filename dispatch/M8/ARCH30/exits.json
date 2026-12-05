@@ -1,0 +1,12 @@
+[
+  {
+    "cmd": "py -X utf8 -m codist.arch check arch/ARCH-0001.md",
+    "exit_code": 0,
+    "note": "督导实测：rev30 草稿 check 退出 0（只读，PYTHONPATH=src）"
+  },
+  {
+    "cmd": "py -X utf8 scripts/review.py --prompt-file dispatch/M8/ARCH30/review-prompt-r2.md --out dispatch/M8/ARCH30/review-r2.json --model gpt-6.2-astra --effort high --timeout 900 --retries 2",
+    "exit_code": 0,
+    "note": "独立只读评审（codex exec，stdin 写毕即关、-o 落盘、超时杀进程树）"
+  }
+]

@@ -1,0 +1,6 @@
+cmd: {python} -m codist.sources check --prd prd/PRD-0001.md
+exit: 0
+timed_out: False
+--- stdout ---
+codist：全部章节都有判定
+--- stderr ---

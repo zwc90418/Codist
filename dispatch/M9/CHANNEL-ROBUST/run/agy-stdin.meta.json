@@ -1,0 +1,12 @@
+{
+  "prompt_bytes": 76541,
+  "prompt_sha256": "fcf99dd588bd07fd8731a9310c36510bc37b324e5f10e735f9e298a8ec48a98b",
+  "ok": false,
+  "terminal": "failed",
+  "error": "session_failed",
+  "exit_code": 0,
+  "session_terminal": "failed",
+  "receipt_hash": "",
+  "stdout": "F:\\codist\\dispatch\\M9\\CHANNEL-ROBUST\\run\\channel-n23r56qn\\stdout.log",
+  "stderr": "F:\\codist\\dispatch\\M9\\CHANNEL-ROBUST\\run\\channel-n23r56qn\\stderr.log"
+}

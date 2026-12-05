@@ -1,0 +1,8 @@
+test_fixture_has_no_source_tree (tests.drawing.check_file.no_src.probe.NoSrcProbe.test_fixture_has_no_source_tree) ... ok
+test_insufficient_declaration_rejected (tests.drawing.check_file.no_src.probe.NoSrcProbe.test_insufficient_declaration_rejected) ... ok
+test_sufficient_declaration_accepted (tests.drawing.check_file.no_src.probe.NoSrcProbe.test_sufficient_declaration_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.475s
+
+OK

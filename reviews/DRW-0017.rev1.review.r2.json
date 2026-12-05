@@ -1,0 +1,133 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-09T22:25:08+08:00",
+  "conclusion": "fail",
+  "counts": {
+    "p0": 3,
+    "p1": 2,
+    "p2": 2,
+    "p3": 0
+  },
+  "findings": [
+    {
+      "id": "RV-03",
+      "severity": "p0",
+      "path": "src/codist/arch_register.py:63",
+      "requirement": "REQ-118",
+      "summary": "PRD 不可读的正常分支已修，但账本校验失败仍关闭组件需求门",
+      "evidence": "独立探针：未注册 SAMPLE、只有正确 PRD registry 且无 PRD 正文，正常事件读取报 E_ARCH_REQ_UNREADABLE /prd；仅在内存把 Ledger._scan 返回值换成 current.jsonl 的不完整事件 {seq:1}，真实 verified_events 抛 LedgerError 后被 load 捕获，check_file 返回 []，arch.main(check) 退出 0。events=None 分支仍调用未传 registered=False 的 validate，既不报账本故障也不校验 PRD。不是声称普通无账本冷启动失败；该普通路径已通过验收。"
+    },
+    {
+      "id": "RV-05",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:373",
+      "requirement": "REQ-117",
+      "summary": "步骤校验仍把任意反引号文本和命令注释当作真实结果/调用边",
+      "evidence": "占位词 nothing/todo/n/a/-、green expect=maybe、red 不点名边均已被 E_STEP_INTENT 拒；red expect_exit=0 被 E_RED_EXPECT_ZERO block；完整 green/red 均 []。但同一干净 @7 夹具中，green expect 改成 `maybe` 后 check_steps=[]（325 行任意 TECH_SPAN_RE 即接受）；red 点名 entrypoint:EP-01，run.cmd='{python} -c \"raise SystemExit(2)\" # codist.demo run'、expect_exit=2 时同样 []。373 行只是查入口模块/子命令是否为 command 的子串，注释不执行入口却满足所谓真实负例绑定。"
+    },
+    {
+      "id": "RV-06",
+      "severity": "p0",
+      "path": "src/codist/drawing_checks.py:632",
+      "requirement": "REQ-119",
+      "summary": "kind=test 仍凭 created 声明放行磁盘不存在的测试文件",
+      "evidence": "独立探针的 FAKE_CODE 与 infrastructure.owner=no_such_module 均被 E_DELIVERABLE_INDEX block，真实码/符号/现存测试路径通过。但 produces=[{kind:test,ref:tests/test_r2_nonexistent.py}]，同任务 declarations.created 声明该路径，Path.is_file()=False，check_deliverable_index=[]。632–633 行遇到 created 覆盖直接 return True，未核实文件；这是本轮明确要求拒绝的验收反例。"
+    },
+    {
+      "id": "RV-08",
+      "severity": "p1",
+      "path": "src/codist/drawing_checks.py:1063",
+      "requirement": "REQ-121",
+      "summary": "普通 unittest 已放行，但 codist.*、命令旗标与部分标准库仍被误判技术选型",
+      "evidence": "真实 ARCH-0001 rev15 下，{python} -m unittest tests.test_m5b_checks 与 json/pathlib/subprocess 均 0 E_TECH_SUBSET；同一 @7 夹具 do='run `{python} -m codist.arch_register`' 却对 arch_register 报 E_TECH_SUBSET /tasks/0/steps/0/do。加 --verbose 的 unittest 命令对 verbose 报同码；import concurrent.futures 对 concurrent/concurrent.futures/futures 报三条。1063 行普通 token 扫描重新拆开 dotted 模块和旗标，绕过前面的 codist.* / 旗标排除；手写标准库集合也不完整。"
+    },
+    {
+      "id": "RV-12",
+      "severity": "p1",
+      "path": "tests/test_artifact_review.py:161",
+      "requirement": "本轮任务 §B / decision2 禁止放宽测试断言",
+      "summary": "额外测试修改放宽既有首行断言，文件名正则也超出轮次后缀支持",
+      "evidence": "git diff 显示首行含“评审”改为前五行任一处含“评审”。独立字符串反例 '# result\\n\\ntext\\n\\n评审 DRW-0017\\n- P1\\nexit 0'：旧判据 False，新判据 True。该变化不只是增加 .review.r<n> 文件名支持。51 行新正则另接受 DRW-0017.rev1.123.bad.extra.md。其它三个额外测试文件只补 PRD 正文/真实哈希/req_refs，未发现删用例、降 severity 或跳过路径。恢复原断言强度，并把命名扩展约束到所需轮次格式。"
+    },
+    {
+      "id": "RV-11",
+      "severity": "p2",
+      "path": "tests/test_m5b_checks.py:165",
+      "requirement": "AC-142/AC-144/AC-146",
+      "summary": "c4 的零 finding 仍依赖五个空检查器，未证明整张 @7 图通过真实完整入口",
+      "evidence": "StepIntent c4 确已 assertEqual(findings, [])，但 _clean_at7_check 与 full_check 使用 fake_checkers，将 checklist、decision、drawing_relations、prd_revision、ownership 五个模块换成空函数。同一临时 root、相同 PRD/ARCH 和 _clean_at7_block，直接 drawing.check_file(stage='full') 且不替换检查器，得到 E_DRY_RUN_MISSING 与 E_MILESTONE_UNKNOWN 两个 block。c6 已真构造 red+真实边；DeliverableIndex c3 已分别测 owner/reason 缺失；TechSubset c3 已断言“两种实现”，c4 已真实注册带 decision 的 ARCH。这些子项验收通过，但完整入口正例仍未完成。",
+      "owner": "DRW-0017/T01 worker",
+      "due": "本施工轮第 3 次评审前，且不得晚于 T01 关闭"
+    },
+    {
+      "id": "RV-13",
+      "severity": "p2",
+      "path": "src/codist/arch_schema.py:302",
+      "requirement": "REQ-63 / 本轮新增码登记核对",
+      "summary": "新增 W_ARCH_REQ_UNCOVERED 未进入码表、能力枚举或基线",
+      "evidence": "独立调用 check_component_reqs 确实产生 W_ARCH_REQ_UNCOVERED /components severity=warn；该码不在 DRAWING_CODES、terminal_rows()、enumerate_inventory() 或 docs/capability-baseline.json，也无 DRAWING-CODES.md 行。八个新增 E_* 均已登记，现有 175 行码表投影逐字一致，基线 items/ratchet.total/inventory 均 345，摘要 d8b1cdbf223502af4af820fa833f8e8d30446143245115abc12367f397c22d9d；这些自洽检查未覆盖绕开闭集创建的第九个新码。补 warning 的真实认领、fix、owner/due 与枚举覆盖，保持 severity=warn。",
+      "owner": "DRW-0017/T01 worker",
+      "due": "本施工轮第 3 次评审前，且不得晚于 T01 关闭"
+    }
+  ],
+  "verdict_reason": "RV-03…RV-11：4 条 fixed、5 条 partially_fixed；残留 3 p0 / 1 p1 / 1 p2。另发现额外测试断言放宽 RV-12（p1）和新增 warning 漏登记 RV-13（p2），合计 3 p0 / 2 p1 / 2 p2，故 fail。独立复跑 105 tests OK（15.659s）；全量仅核对施工方日志 2458 tests OK（376.002s）/ EXIT=0，不冒称本轮独立全量复跑。当前工作树的临时副本上 drawing check --stage full 与 arch check 均退出 0。@6 过渡口仍按督导决定接受，未强制 @7。仅新增本轮 JSON/MD，不修改源仓库代码、测试、图纸、账本等其它文件，不提交。",
+  "previous": "reviews/DRW-0017.rev1.review.r1.json",
+  "dispositions": [
+    {
+      "id": "RV-03",
+      "state": "partially_fixed",
+      "evidence": "普通未注册 ARCH + 缺 PRD 正文已报 E_ARCH_REQ_UNREADABLE /prd；但事件校验失败时仍 check_file=[]、CLI exit=0，按原 p0 重开。见附录 A/B。"
+    },
+    {
+      "id": "RV-04",
+      "state": "fixed",
+      "evidence": "独立复现真实 ARCH rev15 内存升 rev16、pin PRD rev29；补齐组件 req_refs 后正文与 registry 一致时 check_file=[]；正文内存改 rev30 并加 REQ-999、pin 保持 rev29 时 E_ARCH_PRD_MISMATCH /prd/hash。源码按 id+rev 选 registry prd_hash 并重算正文及存在的快照；注册态读取故障的共同旁路计入 RV-03，不重复计数。见附录 C。"
+    },
+    {
+      "id": "RV-05",
+      "state": "partially_fixed",
+      "evidence": "指定的四类拒例与完整 green/red 对照通过；但 `maybe` 与仅注释含入口名的直接 exit 命令仍 check_steps=[]，按原 p0 重开。见附录 A。"
+    },
+    {
+      "id": "RV-06",
+      "state": "partially_fixed",
+      "evidence": "FAKE_CODE、假 owner 已拒，真实码/符号/现存测试路径通过；created 覆盖但磁盘无文件的 kind=test 仍 []，按原 p0 重开。见附录 A。"
+    },
+    {
+      "id": "RV-07",
+      "state": "fixed",
+      "evidence": "use requests for HTTP 与 run.cmd 中 pip install requests 分别触发 E_TECH_SUBSET 的 do/run/cmd 路径；ARCH decision 登记 requests 后相同输入均 []。四个字段扫描及候选边界有 docstring，TechSubset c1 已含普通文字/pip 反例。误拒边界仍计入 RV-08。见附录 A。"
+    },
+    {
+      "id": "RV-08",
+      "state": "partially_fixed",
+      "evidence": "真实 ARCH rev15 的普通 unittest、json/pathlib/subprocess 通过；codist.arch_register、--verbose 与 concurrent.futures 仍被误拒，按原 p1 重开。见附录 A。"
+    },
+    {
+      "id": "RV-09",
+      "state": "fixed",
+      "evidence": "tests.test_m5b_checks.test_no_creator_rejected 报 E_CREATED_COVERAGE /tasks/0/steps/0/run/cmd；同路径改为 tests.test_m5b_checks.CreatedCoverage.test_no_creator_rejected 后 []。源码查 tree.body 与指定类体直接定义，未再 ast.walk 全树。见附录 A。"
+    },
+    {
+      "id": "RV-10",
+      "state": "fixed",
+      "evidence": "独立构造 modules=[m1,m2]，唯一边 entrypoint:EP-01 -> m1#a，得到 E_WIRING_UNREACHABLE /architecture/modules/1，message 明确点名 m2。docstring 已定义 wiring 节点全集与 modules 模块全集；测试加了该拒例。见附录 A。"
+    },
+    {
+      "id": "RV-11",
+      "state": "partially_fixed",
+      "evidence": "c6、DeliverableIndex c3、TechSubset c3/c4 已加强并通过；c4 虽断言 []，仍以 fake_checkers 跳过五条检查路径，真实完整入口有 E_DRY_RUN_MISSING/E_MILESTONE_UNKNOWN。按原 p2 重开，owner/due 见 finding。见附录 B。"
+    }
+  ]
+}

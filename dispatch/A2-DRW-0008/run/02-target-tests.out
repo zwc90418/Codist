@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_arch_schema tests.test_arch_register tests.test_arch_evidence tests.test_arch_drivers tests.test_arch_layers tests.test_arch_models_declared tests.test_arch_v4_gates
+......................................................
+----------------------------------------------------------------------
+Ran 54 tests in 1.127s
+System.Management.Automation.RemoteException
+OK
+[exit 0]

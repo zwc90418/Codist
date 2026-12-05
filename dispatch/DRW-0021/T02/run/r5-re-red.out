@@ -1,0 +1,193 @@
+﻿Python 3.12.9 -u -m unittest tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version tests.test_worker_contract.Submit.test_dispute_scope_is_normalized tests.test_worker_contract.Submit.test_p2_acceptance_recovers_only_original_rows tests.test_worker_contract.Submit.test_report_waiver_requires_authorization_and_expiry tests.test_worker_contract.Submit.test_p2_acceptance_repairs_either_half_write
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T03:30:00+01:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=aaad8c5a616c6aa82d121dedce2844d5baee996671d09f8e389bf7b4fc2321f5
+fresh_adjudication_at=2026-11-20T01:45:00-01:00
+rows_a=[{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason=reviews/P2-DEBT.json
+damaged_items=[]
+restored_items=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] ledger_delta=0
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+EFEFFFFFEFFFF.
+======================================================================
+ERROR: test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) (version='old', path='reviews/./arch.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2547, in test_adjudication_is_bound_to_report_version
+    self._passes(api, dict(draft, report_path=path))
+  File "tests\test_worker_contract.py", line 2064, in _passes
+    result = api.submit_gate(self.root, draft, actor=actor or self.worker)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 499, in submit_gate
+    waived_id = _gate_findings(root, submission, report, events, now, waiver)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 279, in _gate_findings
+    raise SubmitError("E_SUBMIT_DISPUTED", "finding dispute is awaiting a closing adjudication for this report")
+codist.submit.SubmitError: E_SUBMIT_DISPUTED: finding dispute is awaiting a closing adjudication for this report
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) (version='new-adjudicated', path='reviews/./arch.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2565, in test_adjudication_is_bound_to_report_version
+    self._passes(api, dict(updated, report_path=path))
+  File "tests\test_worker_contract.py", line 2064, in _passes
+    result = api.submit_gate(self.root, draft, actor=actor or self.worker)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 499, in submit_gate
+    waived_id = _gate_findings(root, submission, report, events, now, waiver)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 279, in _gate_findings
+    raise SubmitError("E_SUBMIT_DISPUTED", "finding dispute is awaiting a closing adjudication for this report")
+codist.submit.SubmitError: E_SUBMIT_DISPUTED: finding dispute is awaiting a closing adjudication for this report
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_p2_acceptance_recovers_only_original_rows (tests.test_worker_contract.Submit.test_p2_acceptance_recovers_only_original_rows) (items=[{'id': 'P2-submit-fixture', 'severity': 'p2', 'artifact': 'draft.txt', 'summary': 'Follow up on fixture documentation', 'status': 'open'}], check='original retry')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2639, in test_p2_acceptance_recovers_only_original_rows
+    self.assertEqual(accept(rows_a), accepted)
+                     ^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 2620, in accept
+    return api.accept_p2(self.root, draft, note_seq=note["seq"], rows=rows, actor=self.supervisor)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\submit.py", line 463, in accept_p2
+    raise SubmitError("E_SUBMIT_OPEN_FINDING", problems[0]["message"])
+codist.submit.SubmitError: E_SUBMIT_OPEN_FINDING: 字段不匹配：缺 ['due', 'owner']，多 []
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) (version='new', path='reviews/arch.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2559, in test_adjudication_is_bound_to_report_version
+    self._submit_reject("E_SUBMIT_DISPUTED", dict(updated, report_path=path))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) (version='undated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2568, in test_adjudication_is_bound_to_report_version
+    self._submit_reject("E_SUBMIT_DISPUTED", undated)
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2056, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_FIELD_OUT_OF_RANGE' != 'E_SUBMIT_DISPUTED'
+- E_FIELD_OUT_OF_RANGE
++ E_SUBMIT_DISPUTED
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_dispute_scope_is_normalized (tests.test_worker_contract.Submit.test_dispute_scope_is_normalized) (path='reviews/./arch.json')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2579, in test_dispute_scope_is_normalized
+    self._submit_reject("E_SUBMIT_DISPUTED", dict(draft, report_path=path))
+  File "tests\test_worker_contract.py", line 2299, in _submit_reject
+    self._reject(api, code, api.submit_gate, self.root, draft, actor=actor or self.worker, unchanged=unchanged)
+  File "tests\test_worker_contract.py", line 2056, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_SUBMIT_DISPUTED'
+- E_SUBMIT_OPEN_FINDING
++ E_SUBMIT_DISPUTED
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_acceptance_recovers_only_original_rows (tests.test_worker_contract.Submit.test_p2_acceptance_recovers_only_original_rows) (check='recorded rows')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2629, in test_p2_acceptance_recovers_only_original_rows
+    self.assertEqual(accepted["payload"]["reason"], reason)
+AssertionError: 'reviews/P2-DEBT.json' != '[{"artifact":"draft.txt","due":"2026-12-2[133 chars]n"}]'
+- reviews/P2-DEBT.json
++ [{"artifact":"draft.txt","due":"2026-12-20","id":"P2-submit-fixture","owner":"fixture-supervisor","severity":"p2","status":"open","summary":"Follow up on fixture documentation"}]
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_acceptance_recovers_only_original_rows (tests.test_worker_contract.Submit.test_p2_acceptance_recovers_only_original_rows) (items=[], check='different retry')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2636, in test_p2_acceptance_recovers_only_original_rows
+    self._reject(api, "E_FIELD_OUT_OF_RANGE", accept, rows_b)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_p2_acceptance_recovers_only_original_rows (tests.test_worker_contract.Submit.test_p2_acceptance_recovers_only_original_rows) (items=[{'id': 'P2-submit-fixture', 'severity': 'p2', 'artifact': 'draft.txt', 'summary': 'Follow up on fixture documentation', 'status': 'open'}], check='different retry')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2636, in test_p2_acceptance_recovers_only_original_rows
+    self._reject(api, "E_FIELD_OUT_OF_RANGE", accept, rows_b)
+  File "tests\test_worker_contract.py", line 2056, in _reject
+    self.assertEqual(caught.exception.code, code)
+AssertionError: 'E_SUBMIT_OPEN_FINDING' != 'E_FIELD_OUT_OF_RANGE'
+- E_SUBMIT_OPEN_FINDING
++ E_FIELD_OUT_OF_RANGE
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_report_waiver_requires_authorization_and_expiry (tests.test_worker_contract.Submit.test_report_waiver_requires_authorization_and_expiry) (severity='p1', waiver={'expires_at': '2026-12-31T00:00:00+00:00'}, now='2026-11-20T02:00:00+00:00')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2671, in test_report_waiver_requires_authorization_and_expiry
+    self._reject(api, error, api.submit_gate, self.root, submitted, actor=self.worker, now=now)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_report_waiver_requires_authorization_and_expiry (tests.test_worker_contract.Submit.test_report_waiver_requires_authorization_and_expiry) (severity='p1', waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'}, now='2026-11-20T02:00:00+00:00')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2671, in test_report_waiver_requires_authorization_and_expiry
+    self._reject(api, error, api.submit_gate, self.root, submitted, actor=self.worker, now=now)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_report_waiver_requires_authorization_and_expiry (tests.test_worker_contract.Submit.test_report_waiver_requires_authorization_and_expiry) (severity='p2', waiver={'expires_at': '2026-12-31T00:00:00+00:00'}, now='2026-11-20T02:00:00+00:00')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2671, in test_report_waiver_requires_authorization_and_expiry
+    self._reject(api, error, api.submit_gate, self.root, submitted, actor=self.worker, now=now)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_report_waiver_requires_authorization_and_expiry (tests.test_worker_contract.Submit.test_report_waiver_requires_authorization_and_expiry) (severity='p2', waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'}, now='2026-11-20T02:00:00+00:00')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2671, in test_report_waiver_requires_authorization_and_expiry
+    self._reject(api, error, api.submit_gate, self.root, submitted, actor=self.worker, now=now)
+  File "tests\test_worker_contract.py", line 2054, in _reject
+    with self.assertRaises(api.SubmitError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SubmitError not raised
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 5 tests in 0.768s
+System.Management.Automation.RemoteException
+FAILED (failures=10, errors=3)
+exit=1

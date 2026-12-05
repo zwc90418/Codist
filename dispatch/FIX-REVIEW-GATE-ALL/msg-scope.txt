@@ -1,0 +1,13 @@
+补正（接上一条，关于 `artifact.scope` 的口径——比上一条更准确，按这条做）：
+
+上一条我写的「arch：req_refs 取 components 里全部 REQ」会导致 `_check_coverage` 要求报告 `coverage.req_refs` 覆盖 ~139 条，而本版评审只覆盖 REQ-140…152（真实报告 `reviews/ARCH-0001.rev18.review.json` 的 coverage 就是 13 条 REQ / 15 锚点）。**scope 必须是「本版相对上一注册版的变更范围」，不是全量。**
+
+正确口径：
+
+- **arch**：`req_refs` = 本版 components 的 REQ 并集 **减去** 上一已注册 revision（`arch/ARCH-0001.rev17.md` 机器块）的 REQ 并集；`anchors`/`ac_refs`/`tasks` 给空数组；结果非空即可（REQ-140…152）。上一注册版读不到就 fail-closed 报 finding，不许跳过。
+- **milestones**：`req_refs` = 本计划全部里程碑 REQ 并集 **减去** 上一已注册 revision 的并集；`ac_refs` 同理（没有就空数组），`anchors`/`tasks` 空数组。
+- **drawing**：`req_refs`/`ac_refs`/`tasks` 取该图 `traces` 与任务 id（图纸的 scope 本来就是它自己声明的范围，不需要 diff）。
+
+判据只要满足：`_check_coverage(scope, coverage)` 零 findings。你自己用真实 `reviews/ARCH-0001.rev18.review.json` 在临时根里做一次只读演算（`arch/ARCH-0001.md` 与 `arch/ARCH-0001.rev17.md` 都在盘上），把 `scope` 与 `coverage` 的交集算出来写进 `report.md`——这算是 t8 之外的额外自证，不要求落成测试。
+
+（真实 `arch register` 仍由我跑。）

@@ -1,0 +1,97 @@
+test_bad_flag_exits_two (tests.test_next.NextCliTest.test_bad_flag_exits_two) ... ok
+test_corrupt_ledger_still_exits_three (tests.test_next.NextCliTest.test_corrupt_ledger_still_exits_three) ... ok
+test_default_output_is_deterministic_and_has_four_fields (tests.test_next.NextCliTest.test_default_output_is_deterministic_and_has_four_fields) ... ok
+test_empty_root_still_exits_zero_and_reports_prd_stage (tests.test_next.NextCliTest.test_empty_root_still_exits_zero_and_reports_prd_stage) ... ok
+test_init_skeleton_with_empty_ledger_still_reports_prd_stage (tests.test_next.NextCliTest.test_init_skeleton_with_empty_ledger_still_reports_prd_stage) ... ok
+test_main_returns_zero_and_writes_nothing (tests.test_next.NextCliTest.test_main_returns_zero_and_writes_nothing) ... ok
+test_preflight_json_is_deterministic_and_readonly (tests.test_next.NextCliTest.test_preflight_json_is_deterministic_and_readonly) ... ok
+test_accepted_task_and_closed_milestone_is_done (tests.test_next_stage.StageBoundaryTest.test_accepted_task_and_closed_milestone_is_done) ... ok
+test_all_closed_drawings_fallback_to_last_validated_close_stage (tests.test_next_stage.StageBoundaryTest.test_all_closed_drawings_fallback_to_last_validated_close_stage)
+裁定 R1：当前里程碑无未闭图时兜底最后 validated，仍派生 close / done 阶段。 ... ok
+test_cli_and_model_agree_on_four_facts (tests.test_next_stage.StageBoundaryTest.test_cli_and_model_agree_on_four_facts) ... ok
+test_closed_drawing_excluded_and_latest_event_unclosed_selected (tests.test_next_stage.StageBoundaryTest.test_closed_drawing_excluded_and_latest_event_unclosed_selected)
+裁定 R1：闭图不得进入候选集，未闭图按 validated/activated 最晚 seq 选出。 ... ok
+test_closed_milestone_advances_to_next_plan_item (tests.test_next_stage.StageBoundaryTest.test_closed_milestone_advances_to_next_plan_item) ... ok
+test_confirmed_milestone_without_drawing_is_drawing_stage (tests.test_next_stage.StageBoundaryTest.test_confirmed_milestone_without_drawing_is_drawing_stage) ... ok
+test_drawing_drift_is_blocked_not_dispatched (tests.test_next_stage.StageBoundaryTest.test_drawing_drift_is_blocked_not_dispatched) ... ok
+test_empty_repository_is_prd_stage (tests.test_next_stage.StageBoundaryTest.test_empty_repository_is_prd_stage) ... ok
+test_milestone_to_prd_pin_is_a_named_gap (tests.test_next_stage.StageBoundaryTest.test_milestone_to_prd_pin_is_a_named_gap) ... ok
+test_pending_task_is_dispatch_stage_with_one_action (tests.test_next_stage.StageBoundaryTest.test_pending_task_is_dispatch_stage_with_one_action) ... ok
+test_read_drawing_rejects_unverified_body (tests.test_next_stage.StageBoundaryTest.test_read_drawing_rejects_unverified_body) ... ok
+test_ready_task_respects_depends_on (tests.test_next_stage.StageBoundaryTest.test_ready_task_respects_depends_on)
+可派工任务必须等依赖受理：T01 受理后只放行 T04，T02/T03 仍被拦住。 ... ok
+test_real_root_enters_m8_drawing_after_m7b_closed (tests.test_next_stage.StageBoundaryTest.test_real_root_enters_m8_drawing_after_m7b_closed)
+M7B 收口（seq310）后，真实根进入 M8 出图阶段。 ... ok
+test_registered_arch_is_milestones_stage (tests.test_next_stage.StageBoundaryTest.test_registered_arch_is_milestones_stage) ... ok
+test_registered_prd_is_arch_stage (tests.test_next_stage.StageBoundaryTest.test_registered_prd_is_arch_stage) ... ok
+test_missing_and_invalid_headers (tests.test_next_preflight.NextPreflight.test_missing_and_invalid_headers) ... ok
+test_preflight_accepts_repair_order_mode (tests.test_next_preflight.NextPreflight.test_preflight_accepts_repair_order_mode) ... ok
+test_preflight_blocks_stage_mismatch (tests.test_next_preflight.NextPreflight.test_preflight_blocks_stage_mismatch) ... ok
+test_preflight_blocks_task_not_current (tests.test_next_preflight.NextPreflight.test_preflight_blocks_task_not_current) ... ok
+test_preflight_blocks_unknown_unittest_module (tests.test_next_preflight.NextPreflight.test_preflight_blocks_unknown_unittest_module) ... ok
+test_preflight_blocks_write_outside_declarations (tests.test_next_preflight.NextPreflight.test_preflight_blocks_write_outside_declarations) ... ok
+test_preflight_is_read_only (tests.test_next_preflight.NextPreflight.test_preflight_is_read_only) ... ok
+test_preflight_warns_affected_test_outside_writes (tests.test_next_preflight.NextPreflight.test_preflight_warns_affected_test_outside_writes) ... ok
+test_repair_order_cannot_launch_on_terminal_route (tests.test_next_preflight.NextPreflight.test_repair_order_cannot_launch_on_terminal_route) ... ok
+test_repair_orders_with_conflicting_denies_cannot_launch (tests.test_next_preflight.NextPreflight.test_repair_orders_with_conflicting_denies_cannot_launch) ... ok
+test_run_worker_blocks_before_channel_launch (tests.test_next_preflight.NextPreflight.test_run_worker_blocks_before_channel_launch) ... ok
+test_run_worker_receipts_prompt_read_errors (tests.test_next_preflight.NextPreflight.test_run_worker_receipts_prompt_read_errors) ... ok
+test_run_worker_records_skip_reason (tests.test_next_preflight.NextPreflight.test_run_worker_records_skip_reason) ... ok
+test_all_five_missing_kinds_are_listed_at_once (tests.test_next_model_preflight.PreflightContentTest.test_all_five_missing_kinds_are_listed_at_once) ... ok
+test_bad_upstream_pin_is_an_explicit_gap (tests.test_next_model_preflight.PreflightContentTest.test_bad_upstream_pin_is_an_explicit_gap) ... ok
+test_blocked_reasons_are_not_empty_and_deterministic (tests.test_next_model_preflight.PreflightContentTest.test_blocked_reasons_are_not_empty_and_deterministic) ... ok
+test_candidate_drawing_with_dry_run_is_not_a_gap (tests.test_next_model_preflight.PreflightContentTest.test_candidate_drawing_with_dry_run_is_not_a_gap) ... ok
+test_missing_list_is_stably_sorted (tests.test_next_model_preflight.PreflightContentTest.test_missing_list_is_stably_sorted) ... ok
+test_placeholder_satisfies_the_alternative (tests.test_next_model_preflight.PreflightContentTest.test_placeholder_satisfies_the_alternative) ... ok
+test_review_record_satisfies_the_review_or_placeholder_alternative (tests.test_next_model_preflight.PreflightContentTest.test_review_record_satisfies_the_review_or_placeholder_alternative) ... ok
+test_unregistered_prd_document_still_reports_review_gap (tests.test_next_model_preflight.PreflightContentTest.test_unregistered_prd_document_still_reports_review_gap) ... ok
+test_missing_entries_are_sorted_by_kind_and_object (tests.test_next_model_preflight_readonly.PreflightReadonlyTest.test_missing_entries_are_sorted_by_kind_and_object) ... ok
+test_preflight_does_not_write_ledger_or_registries (tests.test_next_model_preflight_readonly.PreflightReadonlyTest.test_preflight_does_not_write_ledger_or_registries) ... ok
+test_audit_destination_collision_preserves_protected_file (tests.test_worker_entry.WorkerEntry.test_audit_destination_collision_preserves_protected_file) ... ok
+test_audited_internal_alias_does_not_block_dispatch_or_hide_registry_change (tests.test_worker_entry.WorkerEntry.test_audited_internal_alias_does_not_block_dispatch_or_hide_registry_change) ... ok
+test_channel_project_elsewhere_is_explicitly_rejected (tests.test_worker_entry.WorkerEntry.test_channel_project_elsewhere_is_explicitly_rejected) ... ok
+test_code_context_excludes_unrelated_tasks (tests.test_worker_entry.WorkerEntry.test_code_context_excludes_unrelated_tasks) ... ok
+test_code_module_scope_does_not_guess_by_basename (tests.test_worker_entry.WorkerEntry.test_code_module_scope_does_not_guess_by_basename) ... ok
+test_code_module_scope_uses_retirement_path_and_explicit_authority (tests.test_worker_entry.WorkerEntry.test_code_module_scope_uses_retirement_path_and_explicit_authority) ... ok
+test_code_routes_to_active_drawing_not_later_validated_drawing (tests.test_worker_entry.WorkerEntry.test_code_routes_to_active_drawing_not_later_validated_drawing) ... ok
+test_code_routes_to_second_ready_task_activated_by_supervisor (tests.test_worker_entry.WorkerEntry.test_code_routes_to_second_ready_task_activated_by_supervisor) ... ok
+test_code_slice_includes_linked_requirements_and_module_constraints (tests.test_worker_entry.WorkerEntry.test_code_slice_includes_linked_requirements_and_module_constraints) ... ok
+test_confirmation_scope_ignores_unregistered_canonical_draft (tests.test_worker_entry.WorkerEntry.test_confirmation_scope_ignores_unregistered_canonical_draft) ... ok
+test_deferred_projection_and_status_cli_use_real_consumers (tests.test_worker_entry.WorkerEntry.test_deferred_projection_and_status_cli_use_real_consumers) ... ok
+test_denylist_blocks_placeholder_and_dry_run_but_allows_review_report (tests.test_worker_entry.WorkerEntry.test_denylist_blocks_placeholder_and_dry_run_but_allows_review_report) ... ok
+test_denylist_breach_is_detected_and_audited (tests.test_worker_entry.WorkerEntry.test_denylist_breach_is_detected_and_audited) ... ok
+test_drawing_rejects_plan_pin_hash_drift_for_same_revision (tests.test_worker_entry.WorkerEntry.test_drawing_rejects_plan_pin_hash_drift_for_same_revision) ... ok
+test_drawing_rejects_stale_plan_pins (tests.test_worker_entry.WorkerEntry.test_drawing_rejects_stale_plan_pins) ... ok
+test_dsh_bridge_prompt_cleanup_failure_defers_without_audit (tests.test_worker_entry.WorkerEntry.test_dsh_bridge_prompt_cleanup_failure_defers_without_audit) ... ok
+test_dsh_bridge_raised_timeout_delivers_deferred_envelope (tests.test_worker_entry.WorkerEntry.test_dsh_bridge_raised_timeout_delivers_deferred_envelope) ... ok
+test_dsh_os_error_at_spawn_boundary_defers_without_audit (tests.test_worker_entry.WorkerEntry.test_dsh_os_error_at_spawn_boundary_defers_without_audit) ... ok
+test_initialized_empty_ledger_dispatches_requirements (tests.test_worker_entry.WorkerEntry.test_initialized_empty_ledger_dispatches_requirements) ... ok
+test_legitimate_workspace_edits_without_allowlist (tests.test_worker_entry.WorkerEntry.test_legitimate_workspace_edits_without_allowlist) ... ok
+test_plan_audit_compares_canonical_content_not_formatting (tests.test_worker_entry.WorkerEntry.test_plan_audit_compares_canonical_content_not_formatting) ... ok
+test_protected_links_and_linked_ancestors_fail_before_dispatch (tests.test_worker_entry.WorkerEntry.test_protected_links_and_linked_ancestors_fail_before_dispatch) ... ok
+test_protected_tree_internal_directory_link_is_blocked (tests.test_worker_entry.WorkerEntry.test_protected_tree_internal_directory_link_is_blocked) ... ok
+test_recursive_registered_confirmation_is_audited (tests.test_worker_entry.WorkerEntry.test_recursive_registered_confirmation_is_audited) ... ok
+test_routes_all_artifacts_and_align (tests.test_worker_entry.WorkerEntry.test_routes_all_artifacts_and_align) ... ok
+test_undecodable_registered_confirmation_is_audited (tests.test_worker_entry.WorkerEntry.test_undecodable_registered_confirmation_is_audited) ... ok
+test_unverifiable_terminal_defers_without_final_check (tests.test_worker_entry.WorkerEntry.test_unverifiable_terminal_defers_without_final_check) ... ok
+test_close_projection_no_self_waiver (tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver) ... ok
+test_query_filters_archive_receipt_references (tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references) ... ok
+test_query_rejects_invalid_filters (tests.test_ledger_query.LedgerQuery.test_query_rejects_invalid_filters) ... ok
+test_query_rejects_tampered_segment (tests.test_ledger_query.LedgerQuery.test_query_rejects_tampered_segment) ... ok
+test_tampered_ledger_rejected_across_all_tiers (tests.test_ledger_query.LedgerQuery.test_tampered_ledger_rejected_across_all_tiers) ... ok
+test_tier4_rejected_outside_close_stage (tests.test_ledger_query.LedgerQuery.test_tier4_rejected_outside_close_stage) ... ok
+test_view_tiers_3_and_4_and_rebuilds_all_tiers (tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers) ... ok
+
+----------------------------------------------------------------------
+Ran 79 tests in 49.105s
+
+OK
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmplncl6dhw\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpfc4iz7xu\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpfc4iz7xu\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpbo6o7fz4\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpx_mrcg4x\dispatch\report.md.done.json
+[worker] preflight blocked; channel not started elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpx_mrcg4x\dispatch\report.md.done.json
+[worker] offline elapsed=0s model=gpt-6.2-sol done=C:\Users\cui\AppData\Local\Temp\tmpjmtd6xag\dispatch\report.md.done.json
+L1=457 UTF-8 bytes; L2 absent/active/absent
+W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={"drawings/DRW-0001.md": "modified", "ledger/added.txt": "added", "ledger/replace-me.txt": "modified", "nested/project/REGISTRY.json": "deleted", "other/REGISTRY.json": "added"}

@@ -1,0 +1,1 @@
+{"conclusion":"pass","brief":"有效额度与 lines 字段变化已区分；正文、confirmation.reason 与 ratchet 一致，未见新错误。","coverage_req_refs":["REQ-94","REQ-12","REQ-13","REQ-14","REQ-16","REQ-17","REQ-158","REQ-159","REQ-160","REQ-161","REQ-162","REQ-163","REQ-164","REQ-165","REQ-166","REQ-167","REQ-168"],"findings":[]}

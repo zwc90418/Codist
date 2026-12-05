@@ -1,0 +1,11 @@
+{
+  "milestone": "M6",
+  "milestones": [
+    {
+      "id": "M6"
+    }
+  ],
+  "requirement_milestone": {
+    "REQ-9901": "M6"
+  }
+}

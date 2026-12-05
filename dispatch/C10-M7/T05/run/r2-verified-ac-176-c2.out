@@ -1,0 +1,10 @@
+Python 3.12.9 | PYTHONPATH=src
+$ python -m unittest -v tests.test_worker_contract.SelfReview.test_c2
+test_c2 (tests.test_worker_contract.SelfReview.test_c2) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.018s
+
+OK
+
+exit=0

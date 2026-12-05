@@ -1,0 +1,85 @@
+FFFFFFFF.
+======================================================================
+FAIL: test_latest_round_wins (tests.test_worker_report_order.ReportOrder.test_latest_round_wins)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 91, in test_latest_round_wins
+    self.assertEqual(path, f"reviews/{DISPATCH_ID}-r2.json")
+AssertionError: 'reviews/D-order-0034.json' != 'reviews/D-order-0034-r2.json'
+- reviews/D-order-0034.json
++ reviews/D-order-0034-r2.json
+?                     +++
+
+
+======================================================================
+FAIL: test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects (tests.test_worker_report_order.ReportOrder.test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects) [same_at_bare_vs_r2]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 139, in test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects
+    self.assertEqual(matched[0], f"reviews/{DISPATCH_ID}-r2.json")
+AssertionError: 'reviews/D-order-0034.json' != 'reviews/D-order-0034-r2.json'
+- reviews/D-order-0034.json
++ reviews/D-order-0034-r2.json
+?                     +++
+
+
+======================================================================
+FAIL: test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects (tests.test_worker_report_order.ReportOrder.test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects) [missing_or_naive_at_falls_back_to_round_suffix]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 155, in test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects
+    self.assertEqual(matched[0], f"reviews/{DISPATCH_ID}-r2.json")
+AssertionError: 'reviews/D-order-0034.json' != 'reviews/D-order-0034-r2.json'
+- reviews/D-order-0034.json
++ reviews/D-order-0034-r2.json
+?                     +++
+
+
+======================================================================
+FAIL: test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects (tests.test_worker_report_order.ReportOrder.test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects) [same_at_no_suffix]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 185, in test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects
+    with self.assertRaises(worker.WorkerError) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: WorkerError not raised
+
+======================================================================
+FAIL: test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects (tests.test_worker_report_order.ReportOrder.test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects) [same_at_same_round_bare_and_r1]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 185, in test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects
+    with self.assertRaises(worker.WorkerError) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: WorkerError not raised
+
+======================================================================
+FAIL: test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects (tests.test_worker_report_order.ReportOrder.test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects) [naive_at_no_suffix]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 185, in test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects
+    with self.assertRaises(worker.WorkerError) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: WorkerError not raised
+
+======================================================================
+FAIL: test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects (tests.test_worker_report_order.ReportOrder.test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects) [partial_at_no_suffix]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 185, in test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects
+    with self.assertRaises(worker.WorkerError) as ctx:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: WorkerError not raised
+
+======================================================================
+FAIL: test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects (tests.test_worker_report_order.ReportOrder.test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects) [release_evidence_fails_closed_on_ambiguous_reports]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_report_order.py", line 198, in test_same_timestamp_orders_by_round_suffix_and_uncomparable_rejects
+    self.assertIsNone(path)
+AssertionError: 'reviews/RV-code-aaa.json' is not None
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.125s
+
+FAILED (failures=8)

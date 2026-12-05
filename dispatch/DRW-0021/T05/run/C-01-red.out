@@ -1,0 +1,177 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; $env:PYTHONDONTWRITEBYTECODE='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Teaching
+EFEEEEEEEEEEEEFE
+======================================================================
+ERROR: test_baseline_without_previous_run (tests.test_worker_contract.Teaching.test_baseline_without_previous_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3776, in test_baseline_without_previous_run
+    self.assertEqual(self._problems(), set())
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2) (field='doc', invalid='docs/missing.md')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3720, in test_c2
+    self.assertEqual(self._problems(),
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2) (field='doc', invalid='../outside.md')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3720, in test_c2
+    self.assertEqual(self._problems(),
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2) (field='doc', invalid='C:\\Users\\cui\\AppData\\Local\\Temp\\tmp9hphys1b\\docs\\WORKER.md')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3720, in test_c2
+    self.assertEqual(self._problems(),
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2) (field='lines', invalid='3-7')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3720, in test_c2
+    self.assertEqual(self._problems(),
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2) (field='lines', invalid='0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3720, in test_c2
+    self.assertEqual(self._problems(),
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2) (field='lines', invalid='4-3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3720, in test_c2
+    self.assertEqual(self._problems(),
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2) (field='changed_lines', invalid='7')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3720, in test_c2
+    self.assertEqual(self._problems(),
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c2 (tests.test_worker_contract.Teaching.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3724, in test_c2
+    self.assertIn(("/increments", "E_FIELD_MISSING"), self._problems())
+                                                      ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c3 (tests.test_worker_contract.Teaching.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3734, in test_c3
+    self.assertEqual(self._problems(), set())
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c4 (tests.test_worker_contract.Teaching.test_c4) (field='owner')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3754, in test_c4
+    self.assertEqual(self._problems(), {(f"/debt/0/{field}", "E_FIELD_MISSING")})
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c4 (tests.test_worker_contract.Teaching.test_c4) (field='due')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3754, in test_c4
+    self.assertEqual(self._problems(), {(f"/debt/0/{field}", "E_FIELD_MISSING")})
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_c4 (tests.test_worker_contract.Teaching.test_c4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3759, in test_c4
+    self.assertEqual(self._problems(), {("/debt/0/due", "E_FIELD_OUT_OF_RANGE")})
+                     ^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+ERROR: test_comparison_requires_previous_run_and_hits (tests.test_worker_contract.Teaching.test_comparison_requires_previous_run_and_hits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3781, in test_comparison_requires_previous_run_and_hits
+    self.assertEqual(self._problems("M8"), {
+                     ^^^^^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 3671, in _problems
+    from codist import teaching
+ImportError: cannot import name 'teaching' from 'codist' (<repo>\src\codist\__init__.py)
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.Teaching.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3688, in test_c1
+    self.assertEqual(code, 2, "M7 教学材料缺失时应拒绝收口")
+AssertionError: 0 != 2 : M7 教学材料缺失时应拒绝收口
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged (tests.test_worker_contract.Teaching.test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 3792, in test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged
+    self.assertEqual(code, 2)
+AssertionError: 0 != 2
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 7 tests in 0.367s
+System.Management.Automation.RemoteException
+FAILED (failures=2, errors=14)
+exit=1

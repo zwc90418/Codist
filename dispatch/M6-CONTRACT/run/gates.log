@@ -1,0 +1,11 @@
+ANNOTATION base=dispatch/M6-CONTRACT; env PYTHONPATH=src PYTHONIOENCODING=utf-8; runner=run/evidence.py
+01 prd-check exit=0 out=run/01-prd-check.out sha256=cf11a1bd22a24955e5dfe584e1c930dce98cc965b21c19b8df8b3eb47dfe7f6d cmd=py -m codist.prd check prd/PRD-0001.md
+02 prd-strict exit=2 out=run/02-prd-strict.out sha256=cf11a1bd22a24955e5dfe584e1c930dce98cc965b21c19b8df8b3eb47dfe7f6d cmd=py -m codist.prd check prd/PRD-0001.md --strict
+03 baseline-tests exit=0 out=run/03-baseline-tests.out sha256=f21b525626d0280bdda493c9a07426c3e72343e3afd743c1b2aa99732492ba77 cmd=py -m unittest tests.test_prd_contract_baseline -v
+04 manual-policy exit=0 out=run/04-manual-policy.out sha256=fa1ed78ce01b7e2cc3dd17f193c6d5baad834fc281655300e9ca593d682fe48e cmd=py -m unittest tests.test_m5b_checks.ManualPolicy -v
+05 unittest-all exit=0 out=run/05-unittest-all.out sha256=b1d20d1598dfe930ae7daa549fd485e89ac9f955b0b5310db815a9e3128e943d cmd=py -m unittest discover -s tests -t .
+06 drawing exit=0 out=run/06-drawing.out sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403 cmd=py -m codist.drawing check drawings/DRW-0016.md --stage list
+07 plan exit=0 out=run/07-plan.out sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7 cmd=py -m codist.plan --check
+08 claims exit=0 out=run/08-claims.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.claims check
+09 registry exit=0 out=run/09-registry.out sha256=9e54a208c189fd5d4e8ab5cd0a3734df2b4420c482e3d21eb94a6d45da4a80cf cmd=py -m codist.drawing registry rebuild --check
+10 review-debt exit=0 out=run/10-review-debt.out sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd cmd=py -m codist.review_debt check

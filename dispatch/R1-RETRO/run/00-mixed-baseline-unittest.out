@@ -1,0 +1,259 @@
+py : ..................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................F...............................................
+.........................................................................................................F.............
+.......................................................................................................................
+.......................usage: {python} -m codist.drawing [-h]
+所在位置 行:1 字符: 199
++ ... | Out-Null; py -m unittest discover -s tests -t . *> dispatch/R1-RETR ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................st.drawing [-h]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of ��������һ�� rev1����ѡ������ rev2��ʵ�� --of 9��
+  fix: �� revision �ĳ� drawings/REGISTRY.json ����� revision + 1
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.............................................................................................E_IMPACT_HOLD 
+/milestone_close: PRD-0001.rev19__ARCH-0001.rev4 ��Ӱ������ major��major �ж���δ�깤��Ʒ�����ض�/��ȷ�ϣ�������һ�ɲ�����
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+...................FF..................................................................................................
+..............................................F........F...............................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........E_PROGRESS_MISSING: docs\PROGRESS.md �����ڣ����� --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md �����������һ�£����ֽڱȶԣ����� --write ��������
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+<tmp>\tmpgzkaivh8\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<tmp>\tmpr_crzmak\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<tmp>\tmp3omjyfw0\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+<tmp>\tmp5yf_whdr\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+<tmp>\tmp5wrc28is\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+<tmp>\tmpi9otkh8t\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+<tmp>\tmpyp34wfm7\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+<tmp>\tmpqiqjwirj\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+...................................................F...................................................................
+.......................................................................................................................
+.......................................................................................................................
+............................................................................................................FFF........
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........................reqdiscuss/ ��û����ĿĿ¼��nope
+<tmp>\tmpf08chldw\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.PRD �����鲻���ã�E_BLOCK_MISSING������ codist.prd check --stage list
+<tmp>\tmpdkv0_0c2\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+<tmp>\tmpzn3neafo\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+<tmp>\tmp9ij5c_6n\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+<tmp>\tmpt2jaf4eq\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+...............................................E_REVIEW_DEBT_UNCONSUMED: /items/20: @2 ��¼�󶨵� 
+sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a ��ע�Ṥ���� 
+<tmp>/codist-t12fix2-e2e-2ujxzu25/root/drawings/DRW-0018.md ���ֽ� 
+3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638 ������@2 ��¼�󶨵� bytes_len=18719 ��ע�Ṥ����� 27949 
+������ͼֽ������� drawing_hash ��ע���¼������������岻�Ǹ�ע��汾������
+E_REVIEW_DEBT_UNCONSUMED: /items/23: @2 ��¼�󶨵� 
+sha256=7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174 ��ע�Ṥ���� 
+<tmp>/codist-t12fix2-e2e-2ujxzu25/root/drawings/DRW-0020.md ���ֽ� 
+c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e ������@2 ��¼�󶨵� bytes_len=108915 ��ע�Ṥ����� 110816 
+������ͼֽ������� drawing_hash ��ע���¼������������岻�Ǹ�ע��汾������
+E_REVIEW_DEBT_UNCONSUMED: /items/24: @2 ��¼�󶨵� 
+sha256=77225459f5ddd5e035fc07afd7893debe7daf072af1dc6190a63e9fca30a204b ��ע�Ṥ���� 
+<tmp>/codist-t12fix2-e2e-2ujxzu25/root/drawings/DRW-0021.md ���ֽ� 
+3261620b034028e5f1542ab4aa5ed2d55c1beb98382a595aec6f483b9fe53fb0 ������@2 ��¼�󶨵� bytes_len=93852 ��ע�Ṥ����� 96345 
+������ͼֽ������� drawing_hash ��ע���¼������������岻�Ǹ�ע��汾������
+F.............................................................
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) 
+(command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_cli_exit.py", line 95, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md �����������һ�£����ֽڱȶԣ����� --write ��������
+
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_contract_e2e.py", line 380, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md �����������һ�£����ֽڱȶԣ����� --write ��������
+
+
+======================================================================
+FAIL: test_editable_install_then_plan_write_and_check 
+(tests.test_install_clean_env.CleanEnvironmentInstallTest.test_editable_install_then_plan_write_and_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_install_clean_env.py", line 110, in test_editable_install_then_plan_write_and_check
+    self.assertEqual(generated.read_bytes(),
+AssertionError: b'# \[3369 chars]8 rev4 | 3 / 152 | 3 / 178 | \xe5\xb7\xb2\xe6\[242162 chars] |\n' != b'# \[3369 
+chars]8 rev3 | 3 / 152 | 3 / 178 | \xe5\xb7\xb2\xe6\[242162 chars] |\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_install_clean_env.RealRepoPlanCheckTest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_install_clean_env.py", line 64, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md �����������һ�£����ֽڱȶԣ����� --write ��������
+
+
+======================================================================
+FAIL: test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_m5_gates.py", line 52, in test_plan_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md �����������һ�£����ֽڱȶԣ����� --write ��������
+
+
+======================================================================
+FAIL: test_write_then_check_matches_real_progress 
+(tests.test_m5_progress.ProgressRegenerationTest.test_write_then_check_matches_real_progress)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_m5_progress.py", line 65, in test_write_then_check_matches_real_progress
+    self.assertEqual(generated.read_bytes(), (ROOT / "docs" / "PROGRESS.md").read_bytes())
+AssertionError: b'# \[3369 chars]8 rev4 | 3 / 152 | 3 / 178 | \xe5\xb7\xb2\xe6\[242162 chars] |\n' != b'# \[3369 
+chars]8 rev3 | 3 / 152 | 3 / 178 | \xe5\xb7\xb2\xe6\[242162 chars] |\n'
+
+======================================================================
+<tmp>\tmphz9dlt4_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+FAIL: test_all_is_clean_and_frozen_count_is_not_zero 
+(tests.test_portability.PortabilityTest.test_all_is_clean_and_frozen_count_is_not_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_portability.py", line 66, in test_all_is_clean_and_frozen_count_is_not_zero
+    self.assertEqual(code, 0, err)
+AssertionError: 2 != 0 : 
+
+======================================================================
+FAIL: test_real_debt_document_is_valid (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_document_is_valid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_review_debt.py", line 40, in test_real_debt_document_is_valid
+    self.assertEqual(review_debt.check(ROOT), [])
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'sev[1062 chars]����'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'severity': 'block', 'path': '/items/20', 'message': '@2 ��¼�󶨵� 
+sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a ��ע�Ṥ���� <repo>/drawings/DRW-0018.md ���ֽ� 
+3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638 ������@2 ��¼�󶨵� bytes_len=18719 ��ע�Ṥ����� 27949 
+������ͼֽ������� drawing_hash ��ע���¼������������岻�Ǹ�ע��汾������'}
+
+Diff is 1429 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_real_debt_enumerates_every_drawing 
+(tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_enumerates_every_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_review_debt.py", line 57, in test_real_debt_enumerates_every_drawing
+    self.assertEqual(review_debt.outstanding(ROOT), [])
+AssertionError: Lists differ: [{'artifact': {'kind': 'drawing', 'id': 'D[1211 chars]����'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'artifact': {'kind': 'drawing', 'id': 'DRW-0018', 'rev': 3, 'hash': 
+'48d897b7e6fe29855f8eea157afbee2432ec9551eb3247070c49053ed5619c3a'}, 'due': '2026-12-31', 'owner': 'supervisor', 
+'status': 'reviewed', 'reason': '����reviews/DRW-0018.rev3.review.json��pass-with-notes��P2 3����ͼֻֽ����findings 
+ֻ�Ǽǲ��ޣ�A5 D4����', 'target_milestone': 'M5C'}
+
+Diff is 1604 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRet
+roGateTest.test_historical_records_are_consumed_under_the_reviewed_semantics)
+2026-11-16 �� 12 ����ʷ�����¼�������塢pin ָ����ע�����Ρ����ۿ� fail��
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_review_debt_retro.py", line 713, in 
+test_historical_records_are_consumed_under_the_reviewed_semantics
+    machine = {
+AssertionError: Lists differ: [{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'sev[1062 chars]����'}] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+{'code': 'E_REVIEW_DEBT_UNCONSUMED', 'severity': 'block', 'path': '/items/20', 'message': '@2 ��¼�󶨵� 
+sha256=179073ed6cb07f858eb99e3191952a407765cf85b5ba7ac3620de60330b7094a ��ע�Ṥ���� <repo>/drawings/DRW-0018.md ���ֽ� 
+3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638 ������@2 ��¼�󶨵� bytes_len=18719 ��ע�Ṥ����� 27949 
+������ͼֽ������� drawing_hash ��ע���¼������������岻�Ǹ�ע��汾������'}
+
+Diff is 1429 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger 
+(tests.test_t12fix2_write_isolation.MilestoneCheckOnCopyTest.test_m6_check_adds_no_prd_resigned_to_copy_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_t12fix2_write_isolation.py", line 460, in 
+test_m6_check_adds_no_prd_resigned_to_copy_ledger
+    self.assertEqual(code, 0, output.getvalue()[-4000:])
+AssertionError: 2 != 0 : 
+
+----------------------------------------------------------------------
+Ran 2991 tests in 422.269s
+
+FAILED (failures=11)
+exit=1

@@ -295,6 +295,22 @@ class DshBridgeTest(unittest.TestCase):
                                else original(path, **kw)):
             self.assertEqual(self.run_cli([response("create-ok.json"), response()])[0], 0)
 
+    def test_top_level_refs_are_not_parsed(self) -> None:
+        """顶层 ``refs:`` 段不参与解析：值跨行或不合法都不该拖垮 records。"""
+        base = ('records:\n  client-connection/browser-session:\n'
+                '    kind: client-connection\n    payload:\n'
+                f'      secret: "{SECRET_TEXT}"\n')
+        for credentials in (
+            base + 'refs:\n  SOME_ACCOUNT:\n    value: "{"\n',
+            'refs:\n  SOME_ACCOUNT:\n    value: "{"\n' + base,
+        ):
+            with self.subTest(order="refs-after" if credentials.endswith(base) else "refs-before"):
+                original = bridge.Path.read_text
+                with mock.patch.object(bridge.Path, "read_text", autospec=True,
+                                       side_effect=lambda path, **kw: credentials
+                                       if path.suffix == ".yaml" else original(path, **kw)):
+                    self.assertEqual(self.run_cli([response("create-ok.json"), response()])[0], 0)
+
     def test_invalid_or_ambiguous_credentials_fail_before_http(self) -> None:
         valid = (FIXTURES / "credentials.yaml").read_text(encoding="utf-8")
         original = bridge.Path.read_text

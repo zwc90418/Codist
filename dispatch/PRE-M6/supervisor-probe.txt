@@ -1,0 +1,27 @@
+== W1 影响面 hold ==
+minor+M4: confirm -> [] (期望 [])
+minor+M4: close   -> ['E_IMPACT_HOLD'] (期望 [E_IMPACT_HOLD])
+channels available: []
+受影响图纸 drawing_register -> ['E_IMPACT_HOLD'] (期望 [E_IMPACT_HOLD])
+major: confirm -> ['E_IMPACT_HOLD'] (期望 [E_IMPACT_HOLD])
+
+== W2 豁免到期 ==
+expired exemption exit: 2 (期望 2)
+  含 E_PORT_EXEMPTION_EXPIRED: True
+  真命中未被静默 (E_PORT_PATH): True
+active exemption exit: 0 (期望 0) | 输出: ['清理 0 处，冻结 1 处']
+broken table exit: 3 (期望 3) | ['codist.portability: 输入不可用：exemption table is not valid JSON']
+
+== W3 能力基线迁回 ==
+baseline items: 332 error: ''
+8 项全在基线: True
+代码里派生清单已删: True
+真实 inventory: 332 未认领: 0 (期望 0)
+伪造能力被拒: 3 ['/capability/cli:codist.__main__#frobnicate', '/capability/cli:codist.next#check', '/capability/cli:codist.next_extra']
+
+== W4 claims --reset 确认值 ==
+reset x exit: 2 (期望 2) | 首行: ["E_CONFIRM_REQUIRED: --reset 的操作员确认必须是 operator@<时间或决定号>:<理由> 形式；实际是 'x'"]
+  拒绝后字节不变: True
+reset operator@… exit: 0 (期望 0)
+  回显确认值: True
+

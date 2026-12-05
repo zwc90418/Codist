@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-12-03T22:12:00-05:00",
+  "capability_ref": "operator@2026-12-03T22:05-05:00:m10b-a-amend-budget-5",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "c5d1cf63b6aba9d22083c42c2a3bf6575d8145c849d18c2b9a262feec2b249f9",
+        "revision": 70
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "681cedb6265026995414c5e0f0ee7fee1ee0e811a89bdc72c96282d424b2b49d",
+        "revision": 71
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "5d692fc2a8eea4613eba6f8502705287ee63308b1090d111db39941b104393b2",
+    "summary": "ARCH rev71：T02 受理后把 doc_receipt_binding 由 planned 转 existing，其余不动",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 71,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "rev70→rev71 的确定性 diff 无 components/modules 增删、无 relayered、无 flags；只翻一个模块状态位，不动 layers/层间边/技术选型/ADR/PRD pin，故判 minor",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

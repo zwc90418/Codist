@@ -1,0 +1,17 @@
+[
+  {
+    "cmd": "py scripts/review.py --prompt-file dispatch/M8/ARCH29/review-prompt-rN.md --out dispatch/M8/ARCH29/review-rN.json --model gpt-6.2-astra --effort high --timeout 900 --retries 2",
+    "exit_code": 0,
+    "note": "独立只读评审 8 轮：r1 fail（3 P1 / 3 P2 / 2 P3）→ r2 pass（2 P2 / 1 P3）→ r3 pass（3 P3）→ r4 pass（4 P3）→ r5 pass（3 P3）→ r6 pass（0）→ r7 pass（1 P3，补 coverage 至 18 条）→ r8 pass（1 P3）。每轮 finding 全部判为成立并修，无驳回；r8 的 P3（ADR-016 历史触发条件）记为已知项，随 rev30 一并处理。"
+  },
+  {
+    "cmd": "py -m codist.arch check arch/ARCH-0001.md",
+    "exit_code": 0,
+    "note": "0 block；4 条既有 warning（3 条 W_ARCH_RATCHET_APPROVED + 1 条 W_ARCH_BUDGET_UNCALIBRATED），无本版新增"
+  },
+  {
+    "cmd": "py -m codist.review check --type arch",
+    "exit_code": 0,
+    "note": "装配后的 @2 报告自检通过（records=ok）"
+  }
+]

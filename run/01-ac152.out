@@ -1,0 +1,15 @@
+test_c1 (tests.test_worker_contract.ReviewEntry.test_c1)
+c1：type=custom 报不支持并非零退出；字段位还在，未知值也不落到默认 type。 ... ok
+test_c2 (tests.test_worker_contract.ReviewEntry.test_c2)
+c2：五个合法 type 都能进入检查（check_type + @2 + review check）。 ... ok
+test_c3 (tests.test_worker_contract.ReviewEntry.test_c3)
+c3：评审过程向 artifact 写入被拒（能力表 + CLI + 制品字节不变）。 ... ok
+test_c4 (tests.test_worker_contract.ReviewEntry.test_c4)
+c4：skills/codist-flow/SKILL.md 列出的 codist.review 子命令都真实存在。 ... ok
+test_c5 (tests.test_worker_contract.ReviewEntry.test_c5)
+c5：完整 @2 + type=code 通过；缺 mode/stage/coverage/pins 的 code 记录被拒。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.239s
+
+OK

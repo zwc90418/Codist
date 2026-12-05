@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_drawing_codes_have_fix
+exit=0
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.254s
+
+OK

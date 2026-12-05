@@ -1,0 +1,36 @@
+.......E............F....F........................
+======================================================================
+ERROR: test_custom_dispatch_future_drawing_closed_does_not_block (tests.test_supervisor_preview.Preview.test_custom_dispatch_future_drawing_closed_does_not_block)
+DRW-0043/T02 (D-7cd482aa F-01): custom_dispatch closure check only considers events with moment(at) <= at (R17 clock parity).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 5132, in test_custom_dispatch_future_drawing_closed_does_not_block
+    rec_retry = val.custom_dispatch(
+                ^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor_preview.py", line 368, in custom_dispatch
+    if closed := dispatch._drawing_closed_reason(store, spec if tinfo.drawing_id == pin.drawing_id else dispatch.DispatchSpec(did, "worker", pin.drawing_id, runner, timeout_s, rel, spec.prompt_sha256)): raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/drawing", closed, "conflict")
+                                                                                                                                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+codist.supervisor_preview.CustomDispatchError: E_FIELD_OUT_OF_RANGE: /drawing: E_SCOPE_FROZEN: DRW-0001 已收口（seq 7）；收口后不得再派工，要改先走 drawing.reopened 授权重开
+
+======================================================================
+FAIL: test_guidance_post_commit_verify_failure_returns_distinguishable_receipt (tests.test_supervisor_preview.Preview.test_guidance_post_commit_verify_failure_returns_distinguishable_receipt)
+DRW-0043/T02 (D-71858d1e F-01): callers distinguish pre-commit failure (not written) from post-commit verify failure (committed=True, verified=False, distinguishable receipt, no blind rollback).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 5009, in test_guidance_post_commit_verify_failure_returns_distinguishable_receipt
+    self.assertIsNotNone(err_cls, "supervisor_preview.GuidanceCommitVerifyError must be defined for F-01")
+AssertionError: unexpectedly None : supervisor_preview.GuidanceCommitVerifyError must be defined for F-01
+
+======================================================================
+FAIL: test_oversized_drawing_body_rejected_before_hash (tests.test_supervisor_preview.Preview.test_oversized_drawing_body_rejected_before_hash)
+DRW-0043/T02 (D-71858d1e F-02): working & archive drawing reads use bounded regular-file IO on both initial read and post-commit verify, rejecting oversized/non-regular/link files before sha256 or parse.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 4809, in test_oversized_drawing_body_rejected_before_hash
+    self.assertTrue(hasattr(supervisor_preview, "MAX_DRAWING_BYTES"), "supervisor_preview.MAX_DRAWING_BYTES must be defined")
+AssertionError: False is not true : supervisor_preview.MAX_DRAWING_BYTES must be defined
+
+----------------------------------------------------------------------
+Ran 50 tests in 9.956s
+
+FAILED (failures=2, errors=1)

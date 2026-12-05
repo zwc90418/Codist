@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_contract_checklist
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+........................................
+----------------------------------------------------------------------
+Ran 40 tests in 5.133s
+
+OK
+

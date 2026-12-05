@@ -1,0 +1,15 @@
+test_c1 (tests.test_m6_review.ArchReview.test_c1)
+c1：coverage 缺 macro 或 micro 被拒；两条线各自独立入口。 ... ok
+test_c2 (tests.test_m6_review.ArchReview.test_c2)
+c2：双线结论不一致却给单一结论被拒。 ... ok
+test_c3 (tests.test_m6_review.ArchReview.test_c3)
+c3：候选集里的缺口未逐条判级被拒（机器先算，评审逐条判）。 ... ok
+test_c4 (tests.test_m6_review.ArchReview.test_c4)
+c4：fundamental 被降成 P2 债被拒；必须 fail + P0 + operator 决策。 ... ok
+test_c5 (tests.test_m6_review.ArchReview.test_c5)
+c5：双线齐全且候选集逐条判级时通过。 ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.091s
+
+OK

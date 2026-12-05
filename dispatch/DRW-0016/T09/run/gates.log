@@ -1,0 +1,28 @@
+01 bind-probe exit=1 out=run/01-bind-probe.out sha256=73bb23dba15c95d20d899ec49494ac783e9ce37dd0ba5e3d870c2af029282225 cmd=py -m unittest tests.review_checks.bind_inputs.probe
+02 review-input exit=0 out=run/02-review-input.out sha256=6fba9c4f85c3618fd0035b4800ec584fbf93da1c6fffd1f5deea83de23766d6c cmd=py -m unittest tests.test_m6_review.ReviewInput -v
+03 stale-repro exit=0 out=run/03-stale-repro.out sha256=00574b55dacf820813b89fb2f3f0a551ab376176412e07978b3a4f8e6461bb09 cmd=py py dispatch/DRW-0016/T09/run/_stale.py
+ANNOTATION 03 的 cmd= 前缀因为 _gate.py 对非 --module 命令默认加 "py "，实际执行的是 `py dispatch/DRW-0016/T09/run/_stale.py`（退出 0，.out 见 run/03-stale-repro.out）。
+01f bind-probe-final exit=1 out=run/01f-bind-probe.out sha256=4da952f0de25e4d1056e074eb0714c89798748cc3a9c2b5868c8d4bd5523ae33 cmd=py -m unittest tests.review_checks.bind_inputs.probe
+02f review-input-final exit=0 out=run/02f-review-input.out sha256=1ec427d416351936a1536fdad4e26897294de2d873ffa546da5280248c5aec45 cmd=py -m unittest tests.test_m6_review.ReviewInput -v
+03f stale-repro-final exit=0 out=run/03f-stale-repro.out sha256=17b77d9f82a817ced4eed9613d1079271dcb4c83ac39e374f51615e17099a0ec cmd=py py dispatch/DRW-0016/T09/run/_stale.py
+ANNOTATION 01…03 是 r1 自评审前的捕获；代码按 P0/P1/P2 修过，最终证据以 01f…03f 为准。旧行与旧 .out 保留不改写。
+01g bind-probe-g exit=1 out=run/01g-bind-probe.out sha256=1ae39eef068359cc155e66879ca2cdad6516c42b6e86d5624d1ae4b21e446eac cmd=py -m unittest tests.review_checks.bind_inputs.probe
+02g review-input-g exit=0 out=run/02g-review-input.out sha256=cbb2e5209a74111795329ad6718f78e26f813db3ed9a0fa7938510c7958e977f cmd=py -m unittest tests.test_m6_review.ReviewInput -v
+03g stale-repro-g exit=0 out=run/03g-stale-repro.out sha256=cfc17f2ce69b7611976c3780fc8702e0036977317f7142fc620b56f06986e1e8 cmd=py py dispatch/DRW-0016/T09/run/_stale.py
+ANNOTATION 01f…03f 是 r2 复审前的捕获；r2 的 P1/P2 修完后以 01g…03g 为准。旧行与旧 .out 保留不改写。
+01h bind-probe-h exit=1 out=run/01h-bind-probe.out sha256=ac7c4cadcc7395d7b5c5e9f88aea8c89bb3dda22c1fee8a6314059cd49f107ab cmd=py -m unittest tests.review_checks.bind_inputs.probe
+02h review-input-h exit=0 out=run/02h-review-input.out sha256=46f4e6febc0db006af35bc30676a56f5710e249fc3d7fa51cc20e2b080520ea5 cmd=py -m unittest tests.test_m6_review.ReviewInput -v
+03h stale-repro-h exit=0 out=run/03h-stale-repro.out sha256=821947fcbd8e4d9bfdec89f44ed310b8a40cae91ab1d0d545a2d92b811c9a1e2 cmd=py py dispatch/DRW-0016/T09/run/_stale.py
+ANNOTATION 01g…03g 是 r3 复审前的捕获；r3 的 P1/P2 修完后以 01h…03h 为准。旧行与旧 .out 保留不改写。
+01i bind-probe-i exit=1 out=run/01i-bind-probe.out sha256=3593a9a01226b7ceef489f5f34ba5d70dba7e78cf2d251319387e15c27adbec4 cmd=py -m unittest tests.review_checks.bind_inputs.probe
+02i review-input-i exit=0 out=run/02i-review-input.out sha256=f5c771ff9aa80a9b464c903d2069ae3867ac582d4d3eb4c84a46c263c11d22a6 cmd=py -m unittest tests.test_m6_review.ReviewInput -v
+03i stale-repro-i exit=0 out=run/03i-stale-repro.out sha256=821947fcbd8e4d9bfdec89f44ed310b8a40cae91ab1d0d545a2d92b811c9a1e2 cmd=py dispatch/DRW-0016/T09/run/_stale.py
+ANNOTATION 01h…03h 是 r4 复审前的捕获；r4 的 P1/P2 修完后以 01i…03i 为准（_gate.py 的 cmd= 前缀也改为按实际 argv 记录，03i 起不再出现 `py py`）。旧行与旧 .out 保留不改写。
+01j bind-probe-j exit=1 out=run/01j-bind-probe.out sha256=1e8894715c9d8e28139aa85f1929bd104368f7eda36426abb637c70d258ad744 cmd=py -m unittest tests.review_checks.bind_inputs.probe
+02j review-input-j exit=0 out=run/02j-review-input.out sha256=506ba30a893e8b16298adfe65ba912b879c8bd6cf60d639b5a4b5e4190757557 cmd=py -m unittest tests.test_m6_review.ReviewInput -v
+03j stale-repro-j exit=0 out=run/03j-stale-repro.out sha256=821947fcbd8e4d9bfdec89f44ed310b8a40cae91ab1d0d545a2d92b811c9a1e2 cmd=py dispatch/DRW-0016/T09/run/_stale.py
+ANNOTATION 01i…03i 是 r5 复审前的捕获；r5 的 P1/P2 修完后以 01j…03j 为准。旧行与旧 .out 保留不改写。
+01k bind-probe-k exit=1 out=run/01k-bind-probe.out sha256=3593a9a01226b7ceef489f5f34ba5d70dba7e78cf2d251319387e15c27adbec4 cmd=py -m unittest tests.review_checks.bind_inputs.probe
+02k review-input-k exit=0 out=run/02k-review-input.out sha256=8182e2906e147e9063161d638a27130a9fc3077fc32f5e8e6a23eb2ecb020100 cmd=py -m unittest tests.test_m6_review.ReviewInput -v
+03k stale-repro-k exit=0 out=run/03k-stale-repro.out sha256=821947fcbd8e4d9bfdec89f44ed310b8a40cae91ab1d0d545a2d92b811c9a1e2 cmd=py dispatch/DRW-0016/T09/run/_stale.py
+ANNOTATION 01j…03j 是 r6 复审前的捕获；r6 的 P1/P2 修完后以 01k…03k 为准。旧行与旧 .out 保留不改写。

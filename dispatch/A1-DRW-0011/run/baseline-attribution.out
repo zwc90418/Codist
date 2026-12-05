@@ -1,0 +1,43 @@
+tree: C:\Users\cui\AppData\Local\Temp\codist-drw11-base-clean (drawings/DRW-0011.md restored to rev1; rev2 review record removed)
+cmd: {python} -m unittest -v <10 failing tests>
+exit: 1
+--- output ---
+test_real_root_with_real_record_has_zero_findings (tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。 ... ok
+test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) ... 
+  test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.plan', '--check')) ... FAIL
+test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_infrastructure_claim_must_be_produced_by_that_task) ... ok
+test_registered_drawing_infrastructure_claim_counts (tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts) ... ok
+test_first_line_matches_entrypoint (tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint) ... ok
+test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green) ... FAIL
+test_registered_drawings_stay_clean (tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) ... ok
+test_candidates_write_nothing_and_are_deterministic (tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic) ... ok
+test_ep07_impact_prd_candidates (tests.test_m5_integration.SevenEntrypointsTest.test_ep07_impact_prd_candidates) ... ok
+test_latest_registered_drawings_are_not_backscanned (tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned) ... ok
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) (command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-drw11-base-clean\tests\test_cli_exit.py", line 107, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\cui\AppData\Local\Temp\codist-drw11-base-clean\tests\test_contract_e2e.py", line 406, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 50.867s
+
+FAILED (failures=2)

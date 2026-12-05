@@ -1,0 +1,219 @@
+{
+  "task_id": "T03",
+  "title": "supervisor_brief：四类触发收尾后归档、同日递增命名、≤30 行五项正文与脱敏防泄漏",
+  "kind": "build",
+  "depends_on": [
+    "T02",
+    "DRW-0025/T05",
+    "DRW-0025/T06"
+  ],
+  "order_reason": "简报模块消费上游派发链与 DRW-0025/T05（唤醒与队列停机）、DRW-0025/T06（值班熔断状态）的产出，遵循先 preview 后 brief 的顺序，因此依赖 T02 及跨图 DRW-0025/T05、DRW-0025/T06。行数预算：新建 src/codist/supervisor_brief.py（io 层，严控 ≤400 行，仅依赖 domain/io，自包含脱敏与终盘扫描规则，绝不导入 service/cli）；既有 src/codist/supervisor.py（396/400 行）先腾再增严控 ≤400 行，在 on_tick 编排四类触发意图与收尾落盘，不改 supervisor_wake.py。",
+  "prerequisite": [
+    "prd_registered(PRD-0001,40)",
+    "task_accepted(T02)"
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "do": "新建 tests/test_supervisor_briefs.py 的 red 探针 Brief.test_four_triggers_after_inflight_finish：分别构造熔断、BLOCK_*、队列跑空、里程碑 stage=close 四类场景并注入可控时钟，断言在途轮未收尾前 dispatch/briefs/ 无任何文件，收尾后生成 dispatch/briefs/YYYY-MM-DD.md 且单次 ≤30 行、五项正文齐全，此时 supervisor_brief 尚未实现",
+      "intent": "red",
+      "expect": "测试文件 tests/test_supervisor_briefs.py 已存在并驱动真实 supervisor_brief 与 supervisor 停机编排路径，断言四类触发在途未收尾前零文件、收尾后生成 ≤30 行含五项正文的日期归档简报；因 supervisor_brief 尚未落地而失败（AssertionError，非 ImportError）；entrypoint:EP-04 尚未接线",
+      "run": {
+        "id": "C-01",
+        "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish",
+        "expect_exit": 1
+      }
+    },
+    {
+      "n": 2,
+      "do": "新建 src/codist/supervisor_brief.py（io 层，≤400 行，仅导入 domain/io 绝不导入 service/cli）：实现 BriefWriter 四类触发意图登记（熔断/BLOCK_*/队列跑空/stage=close）与严格在在途轮收尾后按注入时钟原子落盘 dispatch/briefs/YYYY-MM-DD.md（同日二次起原子递增 YYYY-MM-DD-02.md…YYYY-MM-DD-NN.md 不覆盖前次，拒绝目录/目标符号链接）、单次 ≤30 行渲染五项核心事实（当期完成图纸与 accepted 统计、队列剩余进度、代裁决/代签附 seq 与一句理由、当前运行状态、唯一下一步或 A/B），并在 src/codist/supervisor.py（先腾再增严控 ≤400 行，不改 supervisor_wake.py）的 on_tick 接入四类触发意图与收尾落盘",
+      "intent": "green",
+      "expect": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish 退出 0，证明 AC-203/c1（四类触发均在途未收尾前无文件，收尾后按注入时钟生成 dispatch/briefs/YYYY-MM-DD.md 且单次 ≤30 行、含五项必需正文）；AC-203/c4 由下游 T04 收口；src/codist/supervisor_brief.py 与 tests/test_supervisor_briefs.py 由本任务创建，entrypoint:EP-04 接线成立",
+      "run": {
+        "id": "C-02",
+        "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish",
+        "expect_exit": 0
+      }
+    },
+    {
+      "n": 3,
+      "do": "在 tests/test_supervisor_briefs.py 追加 AC-203/c2 用例 Brief.test_second_trigger_creates_numbered_file：在同一注入日期连续多次触发简报落盘，断言首次生成 YYYY-MM-DD.md、二次生成 YYYY-MM-DD-02.md、三次生成 YYYY-MM-DD-03.md，文件名自然按日期字典序排列且前次内容逐字节保留不被覆盖",
+      "intent": "green",
+      "expect": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_second_trigger_creates_numbered_file 退出 0，证明 AC-203/c2（同日二次触发生成 YYYY-MM-DD-NN.md 递增新文件且不覆盖前次记录）",
+      "run": {
+        "id": "C-03",
+        "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_second_trigger_creates_numbered_file",
+        "expect_exit": 0
+      }
+    },
+    {
+      "n": 4,
+      "do": "在 src/codist/supervisor_brief.py 补齐并验证内置脱敏与终盘 fail-closed 扫描（不导入 cli 层 portability.py），在 tests/test_supervisor_briefs.py 追加 AC-203/c3 用例 Brief.test_no_credentials_or_abs_path：注入含 Bearer token、api_key/password、私钥头、Windows 盘符路径、UNC 路径、/home//Users/ 路径与主机名的脏输入，断言落盘简报零凭据零本机绝对路径零主机名，且对强制绕过脱敏的残留凭据/路径输入 fail-closed 拒写报 E_PORT_SECRET/E_PORT_PATH 且零文件落盘",
+      "intent": "green",
+      "expect": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_no_credentials_or_abs_path 退出 0，证明 AC-203/c3 与 W-05 负例（简报不含凭据、token、本机绝对路径与主机名，残留敏感内容 fail-closed 拒写）",
+      "run": {
+        "id": "C-04",
+        "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_no_credentials_or_abs_path",
+        "expect_exit": 0
+      }
+    }
+  ],
+  "done_when": {
+    "evidence": [
+      "C-01",
+      "C-02",
+      "C-03",
+      "C-04"
+    ],
+    "fail": [
+      "在途轮尚未收尾时就向 dispatch/briefs/ 写入了文件，或任一触发漏写五项必需正文/超过 30 行",
+      "同日二次触发覆盖了首份 YYYY-MM-DD.md，或简报中出现任何凭据、token、本机绝对路径或主机名",
+      "src/codist/supervisor_brief.py 超过 400 行、反向导入了 service/cli 模块，或改动了 src/codist/supervisor_wake.py"
+    ]
+  },
+  "expected": [
+    {
+      "id": "X-01",
+      "kind": "machine",
+      "run": "C-02",
+      "assert": "AC-203/c1：熔断、BLOCK_*、队列跑空、里程碑 stage=close 四类触发均在在途轮收尾前无文件，收尾后按注入时钟生成 dispatch/briefs/YYYY-MM-DD.md 且单次 ≤30 行、五项正文齐全。"
+    },
+    {
+      "id": "X-02",
+      "kind": "machine",
+      "run": "C-03",
+      "assert": "AC-203/c2：同日多次触发原子递增生成 YYYY-MM-DD-02.md…YYYY-MM-DD-NN.md，绝不覆盖前次记录且天然按日期排序。"
+    },
+    {
+      "id": "X-03",
+      "kind": "machine",
+      "run": "C-04",
+      "assert": "AC-203/c3 & W-05：简报不含凭据、token、本机绝对路径与主机名，未净化敏感载荷 fail-closed 拒写（E_PORT_SECRET/E_PORT_PATH）。"
+    }
+  ],
+  "must_not": [
+    "不得修改 prd/**、arch/**、drawings/**、ledger/**、reviews/**、reqdiscuss/**、docs/plan.milestones.json、dispatch/**/dry-run.md、reviews/**/*.placeholder.json",
+    "不得修改 src/codist/supervisor_wake.py 的既有行为（简报触发与收尾编排在 supervisor.py 与 supervisor_brief.py 完成）",
+    "简报不得写在途轮的收尾之前（触发只登记意图，落盘必须在在途轮收尾后）",
+    "简报不得含凭据、token、本机绝对路径、主机名；单次摘要不得超过 30 行",
+    "supervisor_brief.py（io 层）不得导入任何 service 或 cli 层模块（含 supervisor_wake、supervisor_loop、portability），且 supervisor_brief.py 与 supervisor.py 均不得超过 400 行"
+  ],
+  "deliverables": [
+    {
+      "id": "D-01",
+      "kind": "artifact",
+      "name": "src/codist/supervisor_brief.py",
+      "shape": "supervisor_brief（io 层，≤400 行，ARCH rev42 planned 模块）：四类触发意图登记、在途收尾后按注入时钟原子写 dispatch/briefs/YYYY-MM-DD[-NN].md、≤30 行五项正文渲染与自包含凭据/路径/主机名脱敏及 fail-closed 终盘扫描",
+      "req_refs": [
+        "REQ-177"
+      ],
+      "infrastructure": {
+        "owner": "supervisor_brief",
+        "reason": "T03 新建 ARCH rev42 planned 模块 supervisor_brief 承接停机与阶段简报归档"
+      },
+      "produces": [
+        {
+          "kind": "symbol",
+          "ref": "supervisor_brief#BriefWriter"
+        }
+      ]
+    },
+    {
+      "id": "D-02",
+      "kind": "artifact",
+      "name": "src/codist/supervisor.py",
+      "shape": "supervisor（cli 层，≤400 行，先腾再增不超 400 行）：在 _run 的 on_tick 编排四类简报触发意图与在途收尾后调用 supervisor_brief 落盘（不改 supervisor_wake.py）",
+      "req_refs": [
+        "REQ-177"
+      ],
+      "infrastructure": {
+        "owner": "supervisor",
+        "reason": "T03 在督导主循环 CLI 接线四类停机/阶段简报触发与收尾落盘"
+      },
+      "consumes": [
+        {
+          "kind": "symbol",
+          "ref": "supervisor#SupervisorPreviewCli"
+        },
+        {
+          "kind": "symbol",
+          "ref": "supervisor_preview#CustomDispatchValidator"
+        }
+      ]
+    },
+    {
+      "id": "D-03",
+      "kind": "artifact",
+      "name": "tests/test_supervisor_briefs.py",
+      "shape": "tests.test_supervisor_briefs 离线测试（本任务先交付 AC-203/c1、c2、c3 与 W-05 负例；T04 在同文件追加 c4 与 W-06 负例）",
+      "req_refs": [
+        "REQ-177"
+      ],
+      "infrastructure": {
+        "owner": "supervisor_brief",
+        "reason": "T03 新建 AC-203 离线测试夹具"
+      }
+    }
+  ],
+  "traces": {
+    "prd": {
+      "id": "PRD-0001",
+      "rev": 40,
+      "hash": "54fae0aff72f32e36cdd1bfa88491ec106980b3c5c6408368ec4cfddf70284cd"
+    },
+    "req_refs": [
+      "REQ-177"
+    ],
+    "ac_refs": [
+      "AC-203"
+    ]
+  },
+  "touches": [
+    "contract"
+  ],
+  "declarations": {
+    "authority_of": [
+      "supervisor_brief#BriefWriter"
+    ],
+    "owners": [],
+    "writes": [],
+    "modified": [
+      {
+        "path": "src/codist/supervisor.py",
+        "reason": "T03 在 on_tick 接入四类简报触发意图登记与收尾后落盘，先腾再增严控 ≤400 行"
+      }
+    ],
+    "created": [
+      {
+        "path": "src/codist/supervisor_brief.py",
+        "reason": "T03 新建 ARCH rev42 planned 模块 supervisor_brief（io 层，≤400 行）"
+      },
+      {
+        "path": "tests/test_supervisor_briefs.py",
+        "reason": "T03 新建 AC-203/c1、c2、c3 与 W-05 离线测试"
+      }
+    ],
+    "contracts": [
+      {
+        "name": "codist/drawing@7",
+        "version": "7",
+        "breaking": false
+      }
+    ],
+    "time": {
+      "clock": "简报日期命名（YYYY-MM-DD / YYYY-MM-DD-NN）与时间戳全部来自调用方注入的 now，绝不读系统墙钟",
+      "tz": "Asia/Shanghai",
+      "snapshot": "五项正文与代裁决列表按 seq 升序确定性渲染"
+    },
+    "determinism": {
+      "sort_keys": true,
+      "clock": "注入时钟",
+      "input_hash": "同日递增编号基于目录内既有日期文件原子互斥创建，零覆盖、按日期字典序"
+    },
+    "error_taxonomy": [
+      "business_reject",
+      "input_error",
+      "conflict"
+    ]
+  }
+}

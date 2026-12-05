@@ -1,0 +1,7 @@
+$ py -m unittest tests.test_req_atomicity
+EXIT=0
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.136s
+System.Management.Automation.RemoteException
+OK

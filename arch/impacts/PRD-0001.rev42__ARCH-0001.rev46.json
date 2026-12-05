@@ -1,0 +1,312 @@
+{
+  "affected": {
+    "components": [
+      "submit-gate"
+    ],
+    "drawings": [
+      "DRW-0021"
+    ],
+    "milestones": [
+      "M9"
+    ],
+    "modules": [
+      "submit"
+    ]
+  },
+  "at": "2026-11-27T13:44:49+08:00",
+  "capability_ref": "operator@2026-11-27:unattended-M9#REQ142-delta",
+  "cone": {
+    "base_pair": {
+      "arch_id": "ARCH-0001",
+      "arch_rev": 46,
+      "prd_id": "PRD-0001",
+      "prd_rev": 41
+    },
+    "first_order": {
+      "acs": [],
+      "components": [
+        "submit-gate"
+      ],
+      "drawings": [
+        "DRW-0021"
+      ],
+      "modules": [
+        "submit"
+      ],
+      "reqs": [
+        "REQ-142"
+      ],
+      "tasks": [
+        "DRW-0021/T02"
+      ]
+    },
+    "inputs": [
+      {
+        "hash": "a49d52ac33a553f624cf1335e11ef4dec916276f1142618eea39faa51e95daa4",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 46
+      },
+      {
+        "hash": "058659a318d160753a85252a7223a092a75a43043545c26b4862aba8625e191f",
+        "id": "DRW-0001",
+        "kind": "drawing",
+        "rev": 30
+      },
+      {
+        "hash": "89c02af6a951a370c2d8b2e083148669d12188ead46cd1f5146956cbedfec4fa",
+        "id": "DRW-0002",
+        "kind": "drawing",
+        "rev": 26
+      },
+      {
+        "hash": "3f0cdfaffeb411e793c2d1b5a02dd2470a3e62425743da5185937335cb4a43d5",
+        "id": "DRW-0003",
+        "kind": "drawing",
+        "rev": 17
+      },
+      {
+        "hash": "888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393",
+        "id": "DRW-0004",
+        "kind": "drawing",
+        "rev": 6
+      },
+      {
+        "hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+        "id": "DRW-0005",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+        "id": "DRW-0007",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "8351a14baa39db2b258d5ff6f6a9b2964cda7f6f344008adbf5e19e8ac1476d4",
+        "id": "DRW-0008",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "4324391cdfbf59b8df9674e7f8871ad2b926884f3e8e2a0e784bba7a57f62bf6",
+        "id": "DRW-0009",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+        "id": "DRW-0010",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "1d8be3febe3028f1c5b5bad4a078db2379a11117cd9716470ca3c7f3d9cc2972",
+        "id": "DRW-0011",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a33906cb8554030930432533839159dbc152bd96fced01dbdf06cb01907b00e4",
+        "id": "DRW-0012",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a695503e20de18b40da07b14cfd9d5b49c357e5f7065572b42ad9be71ba2f4c9",
+        "id": "DRW-0013",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "9621d1583306a42dc6062844d7d2441494642538d8868c8c6aa8e0efa0b0b3d6",
+        "id": "DRW-0014",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "58b5ecee0c45a4cc8109e52520fa7b304b3f1da815afdf90982ae20404cf2e34",
+        "id": "DRW-0015",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "30f834ac83879eb5b1efe2ded46cfafce4ecb78536c230311e2b1a1dfa73c414",
+        "id": "DRW-0016",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+        "id": "DRW-0017",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "98fcdcaca8e9a0e5fd2d597b8c54ed368c9ab34e1df7a5dc16ea8c7346269662",
+        "id": "DRW-0018",
+        "kind": "drawing",
+        "rev": 4
+      },
+      {
+        "hash": "9deb2cf71b5fceed452bc1ea7c5e9a0d28b15dcb32cca132517376aae1bccebf",
+        "id": "DRW-0019",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "b0fbcd5f0cdf004b33d9ade6aa5a711ea6144b8add95e288040b87271a3daf82",
+        "id": "DRW-0020",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a",
+        "id": "DRW-0021",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "3a16d9e558009687b6b8c2fe8913085160e59500268ba425cfe77ee17f517ed9",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "915156fa67da630ed987fa08a7ff5a63840214f4330f692fc1bfafd75396f6c2",
+        "id": "DRW-0023",
+        "kind": "drawing",
+        "rev": 10
+      },
+      {
+        "hash": "1640c8b1bd3d86f691ca8e1165b349c223bfb054fb81df2137651dc1032a3247",
+        "id": "DRW-0024",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "bfc7db209fc36478d7e8e136bdd4e8b0029a6bc5687476da0d23b45e02897c3e",
+        "id": "DRW-0025",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "8faf9d3386d26dbb63048f847634edc10f38bfefa9f317507fe9be47e0267ec8",
+        "id": "DRW-0026",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "eb48e239b6fb329a85d32589f22373fd23dbc04e9433c5cc3f315d04dedd6966",
+        "id": "DRW-0027",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "0d1fa089577e8e3cf187c36c5c35c6965076851e0e68aaa24b7eb7c2dc513110",
+        "id": "DRW-0028",
+        "kind": "drawing",
+        "rev": 7
+      },
+      {
+        "hash": "1cb122a5db4d6a33dd9abeae160c9a9b1b811ec5c4b7a4e2f12618a1591bb4b5",
+        "id": "DRW-0029",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "6cc8388d29650e66656d7c7df60e2d41a481131d89c1f0acfb75198cbb72e00d",
+        "id": "DRW-0030",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "ccf7709df83952d0c761c6ea4a9ce7bca001a7028da24e1d0000bf3d1808c131",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 41
+      },
+      {
+        "hash": "442085f355afec584398ef44debed11cad47d555bf4e36f76738d11e393cdc18",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 42
+      }
+    ],
+    "ledger_seq": 699,
+    "second_order": {
+      "adrs": [],
+      "drawings": [],
+      "modules": [],
+      "tasks": [
+        "DRW-0021/T06"
+      ]
+    },
+    "sha256": "e784d89ef183df9051cd945d1feb6bce439bdb6edd1eb3677ad2608d24715503",
+    "status": "complete"
+  },
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "4488baf5a003a7c1fcd04ab24741c589ac5e3000007c77ae3cd3f6e36d7c3207",
+        "revision": 45
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "a49d52ac33a553f624cf1335e11ef4dec916276f1142618eea39faa51e95daa4",
+        "revision": 46
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "34ff226932d6cb3357d5be1c3b3de0b4ea137aaa77ac16cd272148b466e0c617",
+    "summary": "PRD rev42：REQ-142 前报改由工具按任务发布序取最近一份（不得改选或跳轮），补讨论锚点 #19",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 46,
+    "prd_id": "PRD-0001",
+    "prd_rev": 42
+  },
+  "rationale": "r1 独立评审 3 条 P1：最近一份仍可由调用方选定、c11 用例未落、缺讨论锚点；rev42 逐条修，ARCH 面零变更。",
+  "revision": 1,
+  "schema": "codist/impact@2",
+  "source_callers_hint": [
+    {
+      "caller": "supervisor_wake",
+      "locations": [
+        "src/codist/supervisor_wake.py:10"
+      ],
+      "target": "submit"
+    }
+  ],
+  "three_defenses": {
+    "contract_break": [
+      {
+        "evidence": "drawings/DRW-0021.md",
+        "kind": "task",
+        "rationale": "DRW-0021/T06 是 M7 已收口的评审合同任务，按旧口径（同派发紧邻上一轮）交付并验收。rev42 只把前报来源写成「工具按任务发布序取最近一份」：同派发紧邻上一轮仍是合法默认形态，既有报告、验收用例与已发生的状态转移一字不改；新增的只是跨派发修复轮可沿用同一份前报，且调用方不得改选、不得跳轮。因此该任务已交付的契约不受破坏。",
+        "target": "DRW-0021/T06",
+        "verdict": "no_break"
+      }
+    ],
+    "scope_drift": "本版是在 rev41 同一处改动的收尾修订：r1 独立评审判 fail（3 条 P1 + 1 条 P2），逐条落在 rev42：① 口径从「取同任务最近一份」改成「由工具按任务发布序取最近一份，调用方不得改选或跳轮」，把权威从调用方手里收回；② 裁定 A 落成讨论锚点 #19（取代 #05 的同派发旧口径），REQ-142 的 source_refs 增补该锚点；③ c11 保留，用例由 T01 修复轮落盘。其余 180 条 REQ 与 206 条 AC 逐字不变，goal/out_of_scope/undecided 零改动；ARCH 侧无新模块、新层、新边、ADR 或 technology 变更，ARCH 仍 rev46。",
+    "silent_degrade": "没有降级路径：本版不改运行时代码、不改错误码、不放松任何门禁。前报规则在机器上只会更严（工具定序 + 禁止改选 + 禁止跳轮），接受面不扩大。钉版可逐字节核：rev42 的 prd_hash 是 442085f355afec584398ef44debed11cad47d555bf4e36f76738d11e393cdc18，注册事件与重签历史都在账本；契约债基线已按 rev42 重冻（53 条逐条重估，无一条被本次改动修掉）。"
+  }
+}

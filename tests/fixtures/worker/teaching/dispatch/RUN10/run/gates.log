@@ -1,0 +1,12 @@
+RUN10 | py -m codist.doctor | exit=2 | codes=E_DOCTOR_MISSING
+RUN10 | py -m codist.sources check | exit=2
+RUN10 | py -m codist.closure check --milestone M7 | exit=2
+RUN10 | py -m codist.doctor | exit=0 | codes=
+RUN10 | py -m codist.sources check | exit=0
+RUN10 | py -m codist.prd check | exit=0
+RUN10 | py -m codist.arch check | exit=0
+RUN10 | py -m codist.drawings check | exit=0
+RUN10 | py -m codist.ledger check | exit=0
+RUN10 | py -m codist.closure check --milestone M7 | exit=0
+RUN10 | ANNOTATION fixture only | exit=9
+RUN9 | py -m codist.closure check --milestone M7 | exit=9

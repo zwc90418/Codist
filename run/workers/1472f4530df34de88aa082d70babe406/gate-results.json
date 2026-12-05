@@ -1,0 +1,17 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_handover.Handover.test_warm_check_refuses_then_succeeds_with_legacy_view_compat",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_handover.Handover.test_warm_check_refuses_then_succeeds_with_legacy_view_compat",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_handover.Handover.test_cold_takeover_requires_auth_then_succeeds",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  }
+]

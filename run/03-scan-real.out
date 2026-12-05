@@ -1,0 +1,8 @@
+pass
+historical: 6 张已收口图不追溯（REQ-37 / A5 D4）
+  DRW-0001 rev28 钉 PRD-0001 rev17（最新 rev33） milestone=M1 closure=milestone.closed changed=REQ-03
+  DRW-0002 rev25 钉 PRD-0001 rev17（最新 rev33） milestone=M1 closure=milestone.closed changed=REQ-44
+  DRW-0011 rev1 钉 PRD-0001 rev17（最新 rev33） milestone=M3 closure=milestone.closed changed=AC-14、REQ-06、REQ-09
+  DRW-0015 rev2 钉 PRD-0001 rev22（最新 rev33） milestone=M5 closure=milestone.closed changed=REQ-103、REQ-32
+  DRW-0016 rev4 钉 PRD-0001 rev31（最新 rev33） milestone=M6 closure=milestone.closed changed=AC-152、REQ-127、REQ-131、REQ-137、REQ-139
+  DRW-0019 rev4 钉 PRD-0001 rev31（最新 rev33） milestone=M6 closure=milestone.closed changed=REQ-19、REQ-29

@@ -1,0 +1,78 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 142,
+      "rule": "R3/R15 · REQ-164 生效授权",
+      "issue": "`grant.revoked` 只删除 `grant.issued`。现有授权消费者还认 `grant_id`、`capability_ref` 中的 `grant.recorded#<seq>` 或指向签发事件的 `cause_seq`。按这些方式撤销当前 ARCH pin 的授权后，L2 仍把它列为生效授权，直到自然到期。",
+      "fix": "保留 `grant.recorded` 的事件序号，按既有撤销关联规则过滤。用真实 `record_grant` 输出构造撤销用例，验证撤销后只移除对应授权；若它是唯一事项，L2 必须缺席。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 39,
+      "rule": "R3/R11 · REQ-164 当前图纸",
+      "issue": "收口只删除哈希匹配的修订，而且折叠不处理 `drawing.reopened`。同图 rev1、rev2 先后激活，收口 rev2 后会把已收口图的 rev1 当作当前图；只有一个修订时，收口再重开则仍显示无当前图。`activation.activate` 对已激活修订是幂等的，不会补发激活事件来纠正投影。",
+      "fix": "按图号消费既有收口/重开判定，再从未关闭图纸中选择已注册、已激活的修订。分别覆盖多修订收口和同修订重开，断言 L1 的图纸、pin 和任务不会回退或丢失。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 78,
+      "rule": "R3/R11 · REQ-164 当前任务状态",
+      "issue": "`task.unblocked` 除 `to=pending` 外一律折成 `active`，并重新选为当前任务。既有 `flow_model.TRANSITIONS` 明确允许返回 `completed`、`reviewing`、`repairing`；例如解阻返回 `repairing` 后，L1 会误报 `active`。同一折叠也跳过使任务从 `completed` 进入 `reviewing` 的 `review.requested`。",
+      "fix": "按既有任务转移契约投影实际目标状态，并按任务身份关联评审请求；用解阻返回 `repairing`、`completed` 和正常进入 `reviewing` 的事件序列验证 L1。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 213,
+      "rule": "R3 · REQ-164 / AC-190 恢复即滚出",
+      "issue": "任务显式 `task.unblocked` 回到 `current` 后，旧失败派工仍是最近的 `dispatch.ended`。因此这里会把刚解除的 `blocked_code` 重新加回 L1，L2 也继续输出同一 `last_failure`。现有 C-03 只覆盖随后有一条成功派工的恢复路径。",
+      "fix": "用失败事件及其后同任务的恢复事实决定该失败是否仍活跃，不把历史失败码当作当前阻塞。增加失败→阻塞→解阻、无后续派工的用例，断言阻塞码消失且空 L2 为 0 字节。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger_view.py",
+      "line": 149,
+      "rule": "R3/R4 · 评审豁免契约",
+      "issue": "同一对象版本先 `review.waived`、后收到 `pass` 时，投影直接删除尚未到期的豁免。既有 `ledger_core.fold_review_states` 明确规定两类事实并存时豁免优先；相同事件因此在两个消费者中得出不同结论。",
+      "fix": "复用既有评审事实折叠，再施加当前对象及有效期筛选；不要把 `pass` 本身解释为撤销豁免。覆盖同对象先豁免后通过以及到期边界。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger_view.py",
+      "line": 99,
+      "rule": "R4/R15 · 派工目标契约",
+      "issue": "投影用原始 `payload.target` 与规范任务坐标严格相等。现有派工入口接受并规范化 `drw-0001/T01`，而 `requested_payload` 保存原始字符串。这类真实请求即使成功启动或以失败结束，L1 的尝试轮次仍不增加，L2 也漏掉失败摘要。",
+      "fix": "让请求生产方与投影共享目标坐标规范化规则，再按 `dispatch_id` 关联启动和结束；用生产方生成的非规范大小写目标验证两层输出。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger.py",
+      "line": 43,
+      "rule": "R4/R15 · REQ-164 当前自审轮次",
+      "issue": "真实 CLI 只传自审上限，不传当前轮次，因而 `ledger view --tier 1` 总是报告 `self_review_round=0`。C-04 的 `2/4` 证明了提供方可以接收真实轮次，但 CLI 用例反而固定期待 0，没有验证进行中的自审。",
+      "fix": "让 CLI 只读取得或显式接收与当前任务、运行对应的轮次，再传给 `build_tier`；用非零轮次验证真实 CLI，不另写轮次账本，也不涉及 T07 的 prompt 接线。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger.py",
+      "line": 72,
+      "rule": "R6/R15 · DRW-0023 EP-06 负例",
+      "issue": "`--tier 3` 被 argparse 的 `choices` 拒绝后统一输出 `E_USAGE`；图纸 EP-06 明确要求越界值返回 `E_FIELD_OUT_OF_RANGE`。现有 CLI 测试只检查退出码 3，未检查机器错误码。",
+      "fix": "区分缺参和数值越界，对越界输出 `E_FIELD_OUT_OF_RANGE`，保持拒绝发生在读取投影前；真实 CLI 测试同时断言退出码、stderr 错误码和空 stdout。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger_view.py",
+      "line": 201,
+      "rule": "R6/R15 · 受管债务表输入契约",
+      "issue": "`p2_rows` 把存在但损坏、不可读或顶层形状错误的债务表也折成空列表。若无其他提示，CLI 会以退出码 0 输出 0 字节，无法区别“确认没有活跃事项”和“无法读取事项”。反过来，测试夹具中缺少受管表必填字段的行也能被当作有效豁免。",
+      "fix": "保留债务表是否存在的信息：缺失可以按空表处理，存在则用 `validate_p2` 验证后再投影。将正例换成合法受管行，并补充损坏表不得成功输出空 L2 的反例。"
+    }
+  ],
+  "summary": "T05 不通过。已核对既有离线证据：C-01 为允许的导入失败；C-02/03/04 在各自夹具上通过；真实 CLI 留有 --help、L1/L2 内容和空 L2 恰为 0 字节的证据。架构检查仅新增 ledger_view 的预期告警。阻断来自上述事件生命周期、生产者/消费者与 CLI 契约偏差，不涉及 T06 恢复判定、T07 prompt 接线或 M9 的 L3/L4。本次仅做只读审阅，未运行测试、未写工作区或 Git。"
+}

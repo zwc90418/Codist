@@ -1,0 +1,7 @@
+$ -m codist.drawing check drawings/DRW-0057.md --root . --stage list
+exit=0
+--- stdout ---
+pass
+
+--- stderr ---
+

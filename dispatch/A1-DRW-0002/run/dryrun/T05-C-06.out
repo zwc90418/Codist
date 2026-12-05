@@ -1,0 +1,9 @@
+CMD: {python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap
+EXIT: 0
+
+STDOUT:
+pass
+
+
+STDERR:
+

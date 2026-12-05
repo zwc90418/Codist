@@ -1,0 +1,62 @@
+py -m unittest tests.test_worker_contract.DryRun
+FFFFF
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.DryRun.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 3395, in test_c1
+    dry_run = self._api()
+              ^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 3322, in _api
+    self.assertIsNotNone(find_spec("codist.dry_run"), "EP-05 dry-run entry point is missing")
+AssertionError: unexpectedly None : EP-05 dry-run entry point is missing
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c2 (tests.test_worker_contract.DryRun.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 3410, in test_c2
+    dry_run = self._api()
+              ^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 3322, in _api
+    self.assertIsNotNone(find_spec("codist.dry_run"), "EP-05 dry-run entry point is missing")
+AssertionError: unexpectedly None : EP-05 dry-run entry point is missing
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.DryRun.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 3423, in test_c3
+    dry_run = self._api()
+              ^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 3322, in _api
+    self.assertIsNotNone(find_spec("codist.dry_run"), "EP-05 dry-run entry point is missing")
+AssertionError: unexpectedly None : EP-05 dry-run entry point is missing
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c4 (tests.test_worker_contract.DryRun.test_c4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 3436, in test_c4
+    dry_run = self._api()
+              ^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 3322, in _api
+    self.assertIsNotNone(find_spec("codist.dry_run"), "EP-05 dry-run entry point is missing")
+AssertionError: unexpectedly None : EP-05 dry-run entry point is missing
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c5 (tests.test_worker_contract.DryRun.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 3458, in test_c5
+    dry_run = self._api()
+              ^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 3322, in _api
+    self.assertIsNotNone(find_spec("codist.dry_run"), "EP-05 dry-run entry point is missing")
+AssertionError: unexpectedly None : EP-05 dry-run entry point is missing
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 5 tests in 0.113s
+System.Management.Automation.RemoteException
+FAILED (failures=5)
+exit=1

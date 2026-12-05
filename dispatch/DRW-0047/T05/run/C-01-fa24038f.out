@@ -1,0 +1,38 @@
+...FF..........
+======================================================================
+FAIL: test_supervisor_section_roundtrip (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 185, in test_supervisor_section_roundtrip
+    return self.test_supervisor_section_roundtrip_and_worker_type_axis()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'E_INTERNAL: /agents.json: cannot write configuration\n') != (0, '')
+
+First differing element 0:
+3
+0
+
+- (3, 'E_INTERNAL: /agents.json: cannot write configuration\n')
++ (0, '')
+
+======================================================================
+FAIL: test_supervisor_section_roundtrip_and_worker_type_axis (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_budget.py", line 100, in test_supervisor_section_roundtrip_and_worker_type_axis
+    self.assertEqual((code, error), (0, ""))
+AssertionError: Tuples differ: (3, 'E_INTERNAL: /agents.json: cannot write configuration\n') != (0, '')
+
+First differing element 0:
+3
+0
+
+- (3, 'E_INTERNAL: /agents.json: cannot write configuration\n')
++ (0, '')
+
+----------------------------------------------------------------------
+Ran 15 tests in 18.668s
+
+FAILED (failures=2)

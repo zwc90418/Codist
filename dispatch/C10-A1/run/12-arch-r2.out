@@ -1,0 +1,12 @@
+COMMAND: {python} -m codist.arch check arch/ARCH-0001.md
+EXIT_CODE: 2
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/checklist_inputs.py δӳ��Ϊ existing
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/review_inputs.py δӳ��Ϊ existing
+E_ARCH_LAYER_IMPORT_INPUT checklist �� checklist_inputs: src/codist/checklist.py:32��ģ��δ�� ARCH ��㣺checklist_inputs
+E_ARCH_LAYER_IMPORT_INPUT review_model �� review_inputs: src/codist/review_model.py:28��ģ��δ�� ARCH ��㣺review_inputs
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py �� 470 ���� 477���������� 493������������������������
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_schema.py: src/codist/arch_schema.py �� 482 ���� 489���������� 489������������������������
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_arch_pin.py: src/codist/drawing_arch_pin.py �� 723 ���� 727���������� 727������������������������
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_codes.py: src/codist/drawing_codes.py �� 768 ���� 808���������� 808������������������������
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/milestones.py: src/codist/milestones.py �� 947 ���� 948���������� 948������������������������
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: Ԥ����δУ׼

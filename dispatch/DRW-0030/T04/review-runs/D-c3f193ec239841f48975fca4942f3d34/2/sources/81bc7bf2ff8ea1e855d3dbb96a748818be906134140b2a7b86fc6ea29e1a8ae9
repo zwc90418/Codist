@@ -1,0 +1,1267 @@
+"""Offline acceptance for DRW-0030 T03/T04: supervisor_adhoc channel probe reuse, 3-event accounting, readonly concurrency, write dual-gate, drain exclusivity, forbidden-set isolation, and confirmed resume once."""
+
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import io
+import json
+import os
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from codist import (
+    activation,
+    agents_config,
+    dispatch,
+    drawing_registry,
+    ledger_store,
+    plan_model,
+    supervisor,
+    supervisor_budget,
+    supervisor_config,
+    supervisor_loop,
+    supervisor_queue,
+    supervisor_reconcile,
+)
+from codist.declarations import drawing_hash
+
+SHANGHAI = timezone(timedelta(hours=8))
+NOW = datetime(2026, 11, 28, 8, 0, 0, tzinfo=SHANGHAI)
+AT = NOW.isoformat()
+VALIDATOR = {"role": "validator", "id": "fixture-validator"}
+SUPERVISOR_ACTOR = {"role": "supervisor", "id": "codist.supervisor"}
+PRD = {"id": "PRD-0001", "rev": 40, "hash": "a" * 64}
+
+
+def _run_cli(*argv: str, env_overrides: dict[str, str] | None = None) -> tuple[int, str, str]:
+    stdout, stderr = io.StringIO(), io.StringIO()
+    ctx = patch.dict(os.environ, env_overrides, clear=False) if env_overrides is not None else None
+    if ctx is not None:
+        ctx.start()
+    try:
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = supervisor.main(list(argv))
+    finally:
+        if ctx is not None:
+            ctx.stop()
+    return code, stdout.getvalue(), stderr.getvalue()
+
+
+def _seed_agents(root: Path, groups: list[dict] | None = None) -> None:
+    cfg_dir = root / ".codist"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    default_groups = groups or [
+        {
+            "channel": "fake",
+            "provider": "p-tier1",
+            "model": "m-tier1",
+            "effort": "high",
+            "project": "current",
+            "timeout_s": 120,
+            "priority": 1,
+        },
+        {
+            "channel": "fake",
+            "provider": "p-tier2",
+            "model": "m-tier2",
+            "effort": "high",
+            "project": "current",
+            "timeout_s": 120,
+            "priority": 2,
+        },
+        {
+            "channel": "fake",
+            "provider": "p-tier3",
+            "model": "m-tier3",
+            "effort": "medium",
+            "project": "current",
+            "timeout_s": 120,
+            "priority": 3,
+        },
+    ]
+    data = {
+        "defaults": default_groups,
+        "worker": {
+            "code": default_groups,
+            "requirements": default_groups,
+            "arch": default_groups,
+            "management": default_groups,
+        },
+    }
+    (cfg_dir / "agents.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _seed_drawing(root: Path, store: ledger_store.Ledger, drawing_id: str = "DRW-0001", *, activate: bool = False, active_task: str | None = None) -> None:
+    block = {
+        "schema": "codist/drawing@7",
+        "drawing_id": drawing_id,
+        "revision": 1,
+        "milestone": "M9",
+        "prd": PRD,
+        "tasks": [
+            {"task_id": "T01", "kind": "build", "depends_on": [], "traces": {"req_refs": ["REQ-181"]}},
+            {"task_id": "T02", "kind": "build", "depends_on": ["T01"], "traces": {"req_refs": ["REQ-181"]}},
+        ],
+    }
+    path = root / "drawings" / f"{drawing_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fence = "`" * 3
+    path.write_text(f"{fence}codist-drawing\n{json.dumps(block)}\n{fence}\n", encoding="utf-8")
+    digest = drawing_hash(block)
+    drawing_registry.append_registry(
+        root,
+        {"drawing_id": drawing_id, "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": AT},
+    )
+    store.append(
+        "drawing.validated",
+        VALIDATOR,
+        {"kind": "drawing", "id": drawing_id, "rev": 1},
+        {
+            "drawing_id": drawing_id,
+            "revision": 1,
+            "drawing_hash": digest,
+            "json_hash": "d" * 64,
+            "prd": PRD,
+            "task_ids": ["T01", "T02"],
+            "milestone": "M9",
+        },
+        at=AT,
+    )
+    if activate:
+        activation.activate(root, drawing_id, 1, actor=SUPERVISOR_ACTOR, at=AT, ledger=store)
+    if active_task is not None:
+        store.append(
+            "task.activated",
+            SUPERVISOR_ACTOR,
+            {"kind": "task", "id": f"{drawing_id}/{active_task}"},
+            {"drawing_id": drawing_id, "task_id": active_task},
+            at=AT,
+        )
+
+
+def _seed_prompt(root: Path, rel: str = "dispatch/adhoc/p1.md", body: str = "adhoc task prompt\n") -> tuple[str, str]:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = body.encode("utf-8")
+    path.write_bytes(raw)
+    return rel, sha256(raw).hexdigest()
+
+
+def _seed_inflight_main_round(root: Path, store: ledger_store.Ledger, *, dispatch_id: str = "D-main-001", target: str = "DRW-0001/T01") -> tuple[Path, Path]:
+    rel, digest = _seed_prompt(root, "dispatch/DRW-0001/T01/prompt.md", "main build prompt\n")
+    runner = dispatch.Runner("fake", "p-tier1", "m-tier1", "high", run_id="run-main-001", group_id="g" * 64)
+    spec = dispatch.DispatchSpec(
+        dispatch_id,
+        "worker",
+        target,
+        runner,
+        3600,
+        rel,
+        digest,
+        worker_type="code",
+        artifact_kind="code",
+        stage="build",
+    )
+    dispatch.request(store, spec, AT, actor=SUPERVISOR_ACTOR)
+    store.append(
+        dispatch.STARTED,
+        SUPERVISOR_ACTOR,
+        {"kind": "dispatch", "id": dispatch_id},
+        {
+            "dispatch_id": dispatch_id,
+            "prompt_sha256": digest,
+            "group_id": "g" * 64,
+            "config_digest": agents_config.resolve(root).config_digest,
+            "runner": runner.as_payload(),
+        },
+        at=(NOW + timedelta(seconds=1)).isoformat(),
+    )
+    cfg = supervisor_config.defaults()
+    budget = supervisor_budget.SupervisorBudget(root, cfg, now_fn=lambda: NOW)
+    budget.begin_run(
+        dispatch_id=dispatch_id,
+        run_id="run-main-001",
+        target=target,
+        worker_type="code",
+        started_at=(NOW + timedelta(seconds=1)).isoformat(),
+        timeout_s=3600,
+        now=NOW + timedelta(seconds=1),
+    )
+    inflight_path = supervisor_loop.write_inflight_meta(root, dispatch_id, run_id="run-main-001", pid=os.getpid())
+    return budget.path, inflight_path
+
+
+class Adhoc(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = self.enterContext(TemporaryDirectory())
+        self.base = Path(tmp).resolve()
+        self.home = self.base / "codist_home"
+        self.root = self.base / "project"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.store = ledger_store.Ledger(self.root)
+        _seed_agents(self.root)
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+        for key in (
+            "CODIST_SUPERVISOR_ROLE",
+            "CODIST_SUPERVISOR_SESSION_ID",
+            "CODIST_SUPERVISOR_EPOCH",
+            "CODIST_SUPERVISOR_LEASE_KEY",
+            "CODIST_SUPERVISOR_ACTOR_ID",
+        ):
+            os.environ.pop(key, None)
+        keys = iter(["ak1_" + "a" * 32, "ak2_" + "b" * 32])
+        self.guard = supervisor.SupervisorLeaseGuard(self.root, now_fn=lambda: NOW, key_fn=lambda: next(keys))
+        self.lease = self.guard.bind("sup-adhoc-01", supervisor_pid=51001, now=NOW)
+        self.sup_env = {
+            "CODIST_SUPERVISOR_ROLE": "supervisor",
+            "CODIST_SUPERVISOR_SESSION_ID": self.lease.session_id,
+            "CODIST_SUPERVISOR_EPOCH": str(self.lease.epoch),
+            "CODIST_SUPERVISOR_LEASE_KEY": self.lease.lease_key,
+        }
+
+    def _require_adhoc_impl(self):
+        spec = importlib.util.find_spec("codist.supervisor_adhoc")
+        self.assertIsNotNone(spec, "codist.supervisor_adhoc is not implemented yet")
+        return importlib.import_module("codist.supervisor_adhoc")
+
+    def _events(self, *types: str) -> list[dict]:
+        events = self.store.verified_events()
+        return [ev for ev in events if ev["type"] in types] if types else events
+
+    def _step_clock(self, start: datetime = NOW):
+        cur = [start]
+
+        def tick() -> datetime:
+            cur[0] = cur[0] + timedelta(seconds=1)
+            return cur[0]
+
+        return tick
+
+    def _assert_secret_absent(self, *secrets: str) -> None:
+        for path in self.root.rglob("*"):
+            if not path.is_file():
+                continue
+            raw = path.read_bytes()
+            for secret in secrets:
+                self.assertNotIn(secret.encode("utf-8"), raw, f"lease_key leaked into {path}")
+
+    def test_reuses_best_channel_and_events(self) -> None:
+        prompt_rel, prompt_sha = _seed_prompt(self.root, "dispatch/adhoc/audit.md", "audit repo state\n")
+        resolved = agents_config.resolve(self.root)
+
+        # 1. Drive real CLI entrypoint first (red probe fails with AssertionError before implementation)
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW)):
+            cli_code, cli_out, cli_err = _run_cli(
+                "adhoc", "run",
+                "--target", "adhoc/cli-smoke",
+                "--prompt", prompt_rel,
+                "--worker-type", "code",
+                "--readonly",
+                "--root", str(self.root),
+                "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((cli_code, cli_err), (0, ""), f"adhoc CLI failed: code={cli_code} out={cli_out!r} err={cli_err!r}")
+        cli_doc = json.loads(cli_out)
+        self.assertTrue(cli_doc["ok"])
+        self.assertEqual(cli_doc["target"], "adhoc/cli-smoke")
+        self.assertEqual(cli_doc["config_digest"], resolved.config_digest)
+        self.assertEqual(cli_doc["prompt_sha256"], prompt_sha)
+        self.assertEqual(cli_doc["selected_group"]["priority"], 1)
+        self.assertNotIn(self.lease.lease_key, cli_out)
+
+        # Verify 3 ledger events from CLI run
+        cli_did = cli_doc["dispatch_id"]
+        cli_evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == cli_did]
+        self.assertEqual([ev["type"] for ev in cli_evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
+        self.assertEqual(cli_evs[0]["payload"]["target"], "adhoc/cli-smoke")
+        self.assertEqual(cli_evs[0]["payload"]["prompt"], {"path": prompt_rel, "sha256": prompt_sha})
+        self.assertEqual(cli_evs[0]["payload"]["config_digest"], resolved.config_digest)
+        self.assertEqual(cli_evs[1]["payload"]["prompt_sha256"], prompt_sha)
+        self.assertEqual(cli_evs[1]["payload"]["group_id"], cli_doc["group_id"])
+        self.assertEqual(cli_evs[1]["payload"]["config_digest"], resolved.config_digest)
+        self.assertEqual(cli_evs[1]["payload"]["runner"]["model"], "m-tier1")
+        self.assertEqual(cli_evs[2]["payload"]["outcome"], "returned")
+
+        # 2. Multi-priority probe selection: priority 1 fails, priority 2 succeeds, priority 3 NOT probed
+        adhoc_mod = self._require_adhoc_impl()
+        probed_priorities: list[int] = []
+        executed: list[tuple[dict, dispatch.DispatchSpec]] = []
+
+        def fake_probe(group):
+            probed_priorities.append(group["priority"])
+            if group["priority"] == 1:
+                return {"ok": False, "reason": "provider_overload", "latency_ms": 12}
+            return {"ok": True, "latency_ms": 5}
+
+        def fake_worker(group, spec, root):
+            executed.append((dict(group), spec))
+            return dispatch.RawResult(0, f"ran on {group['model']}")
+
+        dispatcher = adhoc_mod.AdhocDispatcher(
+            self.root,
+            lease_store=self.guard.store,
+            ledger=self.store,
+            now_fn=self._step_clock(NOW + timedelta(seconds=20)),
+            probe_transport=fake_probe,
+            worker_runner=fake_worker,
+        )
+        caller = adhoc_mod.caller_from_env(self.sup_env)
+        res = dispatcher.dispatch(
+            caller,
+            target="adhoc/probe-pick-p2",
+            prompt_path=prompt_rel,
+            worker_type="code",
+            readonly=True,
+        )
+        self.assertEqual(probed_priorities, [1, 2], "must probe in priority order and stop at first ok group")
+        self.assertEqual(len(executed), 1)
+        self.assertEqual(executed[0][0]["priority"], 2)
+        self.assertEqual(executed[0][0]["model"], "m-tier2")
+        self.assertEqual(res.selected_group["priority"], 2)
+        self.assertEqual(res.selected_group["model"], "m-tier2")
+        self.assertEqual(res.config_digest, resolved.config_digest)
+        self.assertEqual(res.prompt_path, prompt_rel)
+        self.assertEqual(res.prompt_sha256, prompt_sha)
+        self.assertEqual(res.outcome, "returned")
+
+        # Verify all 3 events in ledger with matching group_id, runner, prompt sha256, config_digest, fingerprint
+        evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == res.dispatch_id]
+        self.assertEqual([ev["type"] for ev in evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
+        req_p, st_p, end_p = evs[0]["payload"], evs[1]["payload"], evs[2]["payload"]
+        self.assertEqual(req_p["target"], "adhoc/probe-pick-p2")
+        self.assertEqual(req_p["runner"]["vendor"], "p-tier2")
+        self.assertEqual(req_p["runner"]["model"], "m-tier2")
+        self.assertEqual(req_p["runner"]["group_id"], res.group_id)
+        self.assertEqual(req_p["prompt"], {"path": prompt_rel, "sha256": prompt_sha})
+        self.assertEqual(req_p["config_digest"], resolved.config_digest)
+        self.assertEqual(len(req_p["fingerprint"]), 64)
+        self.assertEqual(st_p["group_id"], res.group_id)
+        self.assertEqual(st_p["config_digest"], resolved.config_digest)
+        self.assertEqual(st_p["prompt_sha256"], prompt_sha)
+        self.assertEqual(st_p["runner"]["model"], "m-tier2")
+        self.assertEqual(end_p["outcome"], "returned")
+        self.assertEqual(end_p["exit_code"], 0)
+        self.assertLessEqual(evs[0]["at"], evs[1]["at"])
+        self.assertLessEqual(evs[1]["at"], evs[2]["at"])
+
+        # 3. Target validation & lease rejection & anti-bypass write zero dispatch.requested
+        before_req = len(self._events(dispatch.REQUESTED))
+        for bad_target in ("", "adhoc/", "adhoc/../x", "adhoc/a/b", "DRW-0001/T01", "adhoc/CON"):
+            with self.assertRaises(adhoc_mod.AdhocError) as caught:
+                dispatcher.dispatch(caller, target=bad_target, prompt_path=prompt_rel, readonly=True)
+            self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE", bad_target)
+
+        # Off-ledger & supervisor direct write forbidden
+        before_denials = len(self._events("capability.denied"))
+        with self.assertRaises(adhoc_mod.AdhocError) as off_err:
+            dispatcher.dispatch(caller, target="adhoc/off-ledger", prompt_path=prompt_rel, readonly=True, record_ledger=False)
+        self.assertEqual(off_err.exception.code, "E_SCOPE_DRIFT")
+        with self.assertRaises(adhoc_mod.AdhocError) as direct_err:
+            dispatcher.dispatch(caller, target="adhoc/sup-direct", prompt_path=prompt_rel, readonly=True, executor="supervisor")
+        self.assertEqual(direct_err.exception.code, "E_SCOPE_DRIFT")
+        self.assertEqual(len(self._events("capability.denied")), before_denials + 2)
+
+        # Worker caller rejected via CLI with E_SCOPE_DRIFT + capability.denied
+        w_code, w_out, w_err = _run_cli(
+            "adhoc", "run", "--target", "adhoc/worker-bad", "--prompt", prompt_rel, "--readonly",
+            "--root", str(self.root), "--json",
+            env_overrides={"CODIST_SUPERVISOR_ROLE": "worker", "CODIST_SUPERVISOR_ACTOR_ID": "w-01"},
+        )
+        self.assertEqual((w_code, w_out), (2, ""))
+        self.assertEqual(json.loads(w_err)["code"], "E_SCOPE_DRIFT")
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
+        self.assertGreater(self.store.verify(), 0)
+        self._assert_secret_absent(self.lease.lease_key)
+
+    def test_readonly_concurrent(self) -> None:
+        adhoc_mod = self._require_adhoc_impl()
+        _seed_drawing(self.root, self.store, "DRW-0001", activate=True, active_task="T01")
+        budget_path, inflight_path = _seed_inflight_main_round(self.root, self.store, dispatch_id="D-main-001", target="DRW-0001/T01")
+        budget_before = budget_path.read_bytes()
+        inflight_before = inflight_path.read_bytes()
+
+        # Verify main build round is indeed in-flight
+        folded_before = supervisor_reconcile.fold_dispatch_states(self.store.verified_events())
+        self.assertEqual([item.dispatch_id for item in folded_before.in_flight], ["D-main-001"])
+
+        prompt_rel, prompt_sha = _seed_prompt(self.root, "dispatch/adhoc/ro-inspect.md", "inspect logs readonly\n")
+        observed_readonly: list[bool] = []
+
+        def fake_worker(group, spec, root):
+            observed_readonly.append(spec.runner.readonly)
+            return dispatch.RawResult(0, "readonly ok")
+
+        # 1. Readonly adhoc passes immediately via AdhocDispatcher even while main build round is in-flight
+        dispatcher = adhoc_mod.AdhocDispatcher(
+            self.root,
+            lease_store=self.guard.store,
+            ledger=self.store,
+            now_fn=self._step_clock(NOW + timedelta(seconds=10)),
+            probe_transport=lambda g: {"ok": True, "latency_ms": 1},
+            worker_runner=fake_worker,
+        )
+        caller = adhoc_mod.caller_from_env(self.sup_env)
+        res = dispatcher.dispatch(
+            caller,
+            target="adhoc/ro-concurrent",
+            prompt_path=prompt_rel,
+            worker_type="code",
+            readonly=True,
+        )
+        self.assertTrue(res.readonly)
+        self.assertEqual(observed_readonly, [True])
+        self.assertEqual(res.outcome, "returned")
+
+        # 2. Also succeeds via real CLI while main build round is still in-flight
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=30))):
+            c_ro, o_ro, e_ro = _run_cli(
+                "adhoc", "run",
+                "--target", "adhoc/ro-cli-concurrent",
+                "--prompt", prompt_rel,
+                "--worker-type", "code",
+                "--readonly",
+                "--root", str(self.root),
+                "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((c_ro, e_ro), (0, ""), f"readonly concurrent CLI failed: {e_ro!r}")
+        cli_doc = json.loads(o_ro)
+        self.assertTrue(cli_doc["ok"])
+        self.assertTrue(cli_doc["readonly"])
+
+        # 3. Verify 3 events recorded for both readonly adhoc runs and main in-flight round completely untouched
+        for did in (res.dispatch_id, cli_doc["dispatch_id"]):
+            evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == did]
+            self.assertEqual([ev["type"] for ev in evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
+            self.assertEqual(evs[0]["payload"]["prompt"], {"path": prompt_rel, "sha256": prompt_sha})
+
+        folded_after = supervisor_reconcile.fold_dispatch_states(self.store.verified_events())
+        self.assertEqual([item.dispatch_id for item in folded_after.in_flight], ["D-main-001"])
+        self.assertEqual(budget_path.read_bytes(), budget_before)
+        self.assertEqual(inflight_path.read_bytes(), inflight_before)
+        self.assertGreater(self.store.verify(), 0)
+        self._assert_secret_absent(self.lease.lease_key)
+
+    def test_drained_without_write_authority_rejected(self) -> None:
+        adhoc_mod = self._require_adhoc_impl()
+        prompt_rel, _ = _seed_prompt(self.root, "dispatch/adhoc/write.md", "attempt write task\n")
+        caller = adhoc_mod.caller_from_env(self.sup_env)
+        dispatcher = adhoc_mod.AdhocDispatcher(
+            self.root,
+            lease_store=self.guard.store,
+            ledger=self.store,
+            now_fn=self._step_clock(NOW + timedelta(seconds=10)),
+            probe_transport=lambda g: {"ok": True, "latency_ms": 1},
+            worker_runner=lambda g, spec, root: dispatch.RawResult(0, "ok"),
+        )
+
+        # 1. Before drain: write-class task (even with valid non-code draft authority) is rejected by drain gate
+        before_req = len(self._events(dispatch.REQUESTED))
+        with self.assertRaises(adhoc_mod.AdhocError) as undrained:
+            dispatcher.dispatch(
+                caller,
+                target="adhoc/draft-before-drain",
+                prompt_path=prompt_rel,
+                worker_type="requirements",
+                artifact_kind="prd",
+                readonly=False,
+            )
+        self.assertEqual(undrained.exception.code, "E_SUPERVISOR_QUEUE_INVALID")
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
+
+        # 2. Drain workspace via real CLI `pause --drain` (no active drawing / no current task) -> acquires workspace exclusive
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=20))):
+            c_p, o_p, e_p = _run_cli(
+                "pause", "--drain", "--root", str(self.root), "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((c_p, e_p), (0, ""), f"pause --drain failed: {e_p!r}")
+        p_doc = json.loads(o_p)
+        self.assertTrue(p_doc["ok"])
+        self.assertEqual(p_doc["status"], "drained")
+
+        # 3. AC-207/c4 & W-05: Drained (exclusive!) WITHOUT active current task -> unplanned code write MUST be rejected (E_SCOPE_DRIFT), zero dispatch.requested!
+        before_denials = len(self._events("capability.denied"))
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=30))):
+            c_unp, o_unp, e_unp = _run_cli(
+                "adhoc", "run",
+                "--target", "adhoc/unplanned-code",
+                "--prompt", prompt_rel,
+                "--worker-type", "code",
+                "--artifact-kind", "code",
+                "--root", str(self.root),
+                "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((c_unp, o_unp), (2, ""))
+        self.assertEqual(json.loads(e_unp)["code"], "E_SCOPE_DRIFT")
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
+        self.assertEqual(len(self._events("capability.denied")), before_denials + 1)
+
+        # 4. Drawing activated, T01 already accepted (not current!) -> unplanned code write STILL rejected with E_SCOPE_DRIFT
+        _seed_drawing(self.root, self.store, "DRW-0001", activate=True, active_task="T01")
+        self.store.append(
+            "task.accepted",
+            SUPERVISOR_ACTOR,
+            {"kind": "task", "id": "DRW-0001/T01"},
+            {"drawing_id": "DRW-0001", "task_id": "T01"},
+            at=(NOW + timedelta(seconds=35)).isoformat(),
+        )
+        with self.assertRaises(adhoc_mod.AdhocError) as accepted_err:
+            dispatcher.dispatch(
+                caller,
+                target="adhoc/code-after-accept",
+                prompt_path=prompt_rel,
+                worker_type="code",
+                artifact_kind="code",
+                readonly=False,
+                authority_task="DRW-0001/T01",
+                now=NOW + timedelta(seconds=36),
+            )
+        self.assertEqual(accepted_err.exception.code, "E_SCOPE_DRIFT")
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
+
+        # 5. Mismatched worker_type -> artifact_kind (REQ-140) and missing artifact_kind rejected with E_SCOPE_DRIFT
+        for wt, ak in (("requirements", "code"), ("arch", "prd"), ("management", "code"), ("code", None)):
+            with self.assertRaises(adhoc_mod.AdhocError) as mismatch_err:
+                dispatcher.dispatch(
+                    caller,
+                    target="adhoc/bad-authority",
+                    prompt_path=prompt_rel,
+                    worker_type=wt,
+                    artifact_kind=ak,
+                    readonly=False,
+                    now=NOW + timedelta(seconds=37),
+                )
+            self.assertEqual(mismatch_err.exception.code, "E_SCOPE_DRIFT", (wt, ak))
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
+
+        # 6. Anti-bypass while drained: off-ledger and supervisor self-write rejected with E_SCOPE_DRIFT
+        with self.assertRaises(adhoc_mod.AdhocError) as off_err:
+            dispatcher.dispatch(
+                caller,
+                target="adhoc/off-ledger-write",
+                prompt_path=prompt_rel,
+                worker_type="requirements",
+                artifact_kind="prd",
+                readonly=False,
+                record_ledger=False,
+                now=NOW + timedelta(seconds=38),
+            )
+        self.assertEqual(off_err.exception.code, "E_SCOPE_DRIFT")
+        with self.assertRaises(adhoc_mod.AdhocError) as self_err:
+            dispatcher.dispatch(
+                caller,
+                target="adhoc/sup-write",
+                prompt_path=prompt_rel,
+                worker_type="requirements",
+                artifact_kind="prd",
+                readonly=False,
+                executor="supervisor",
+                now=NOW + timedelta(seconds=39),
+            )
+        self.assertEqual(self_err.exception.code, "E_SCOPE_DRIFT")
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
+
+        # 7. Positive contrast: drained + valid non-code draft authority (requirements -> prd) succeeds & awaits single confirmation
+        res_draft = dispatcher.dispatch(
+            caller,
+            target="adhoc/prd-draft-fix",
+            prompt_path=prompt_rel,
+            worker_type="requirements",
+            artifact_kind="prd",
+            readonly=False,
+            now=NOW + timedelta(seconds=40),
+        )
+        self.assertEqual(res_draft.outcome, "returned")
+        self.assertIsNotNone(res_draft.confirm_token)
+        evs = [ev for ev in self._events(dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) if ev["payload"]["dispatch_id"] == res_draft.dispatch_id]
+        self.assertEqual([ev["type"] for ev in evs], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
+
+        # Confirm via CLI succeeds once, second confirm is rejected (idempotent / no double resume)
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=60))):
+            c_cf1, o_cf1, e_cf1 = _run_cli(
+                "adhoc", "confirm", "--token", res_draft.confirm_token,
+                "--root", str(self.root), "--json",
+                env_overrides=self.sup_env,
+            )
+            c_cf2, o_cf2, e_cf2 = _run_cli(
+                "adhoc", "confirm", "--token", res_draft.confirm_token,
+                "--root", str(self.root), "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((c_cf1, e_cf1), (0, ""), f"first confirm failed: {e_cf1!r}")
+        self.assertTrue(json.loads(o_cf1)["confirmed_once"])
+        self.assertEqual((c_cf2, o_cf2), (2, ""))
+        self.assertEqual(json.loads(e_cf2)["code"], "E_SUPERVISOR_QUEUE_INVALID")
+
+        # 8. Positive contrast: drained + active current task (DRW-0001/T02) allows code write when explicitly bound
+        self.store.append(
+            "task.activated",
+            SUPERVISOR_ACTOR,
+            {"kind": "task", "id": "DRW-0001/T02"},
+            {"drawing_id": "DRW-0001", "task_id": "T02"},
+            at=(NOW + timedelta(seconds=70)).isoformat(),
+        )
+        dispatcher.pause_drain(caller, drain=True, now=NOW + timedelta(seconds=71))
+        # Wrong task binding still rejected
+        with self.assertRaises(adhoc_mod.AdhocError) as wrong_bind:
+            dispatcher.dispatch(
+                caller,
+                target="adhoc/code-wrong-bind",
+                prompt_path=prompt_rel,
+                worker_type="code",
+                artifact_kind="code",
+                readonly=False,
+                authority_task="DRW-0001/T01",
+                now=NOW + timedelta(seconds=72),
+            )
+        self.assertEqual(wrong_bind.exception.code, "E_SCOPE_DRIFT")
+        # Matching active current task succeeds
+        res_code = dispatcher.dispatch(
+            caller,
+            target="adhoc/code-valid-current",
+            prompt_path=prompt_rel,
+            worker_type="code",
+            artifact_kind="code",
+            readonly=False,
+            authority_task="DRW-0001/T02",
+            now=NOW + timedelta(seconds=73),
+        )
+        self.assertEqual(res_code.outcome, "returned")
+        self.assertGreater(self.store.verify(), 0)
+        self._assert_secret_absent(self.lease.lease_key)
+
+    def _seed_rich_drawing(
+        self,
+        drawing_id: str,
+        *,
+        tasks: list[dict],
+        forbidden: list[str] | None = None,
+        activate: bool = False,
+        active_task: str | None = None,
+        at: str = AT,
+    ) -> str:
+        block = {
+            "schema": "codist/drawing@7",
+            "drawing_id": drawing_id,
+            "revision": 1,
+            "milestone": "M9",
+            "prd": PRD,
+            "forbidden": list(forbidden or []),
+            "tasks": tasks,
+        }
+        path = self.root / "drawings" / f"{drawing_id}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fence = "`" * 3
+        path.write_text(f"{fence}codist-drawing\n{json.dumps(block)}\n{fence}\n", encoding="utf-8")
+        digest = drawing_hash(block)
+        drawing_registry.append_registry(
+            self.root,
+            {"drawing_id": drawing_id, "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": at},
+        )
+        self.store.append(
+            "drawing.validated",
+            VALIDATOR,
+            {"kind": "drawing", "id": drawing_id, "rev": 1},
+            {
+                "drawing_id": drawing_id,
+                "revision": 1,
+                "drawing_hash": digest,
+                "json_hash": "d" * 64,
+                "prd": PRD,
+                "task_ids": [t["task_id"] for t in tasks],
+                "milestone": "M9",
+            },
+            at=at,
+        )
+        if activate:
+            activation.activate(self.root, drawing_id, 1, actor=SUPERVISOR_ACTOR, at=at, ledger=self.store)
+        if active_task is not None:
+            self.store.append(
+                "task.activated",
+                SUPERVISOR_ACTOR,
+                {"kind": "task", "id": f"{drawing_id}/{active_task}"},
+                {"drawing_id": drawing_id, "task_id": active_task},
+                at=at,
+            )
+        return digest
+
+    def _seed_dispatch_stage(self) -> None:
+        arch_hash = "b" * 64
+        self.store.append(
+            "prd.registered", VALIDATOR, {"kind": "prd", "id": PRD["id"], "rev": PRD["rev"]},
+            {"prd_id": PRD["id"], "revision": PRD["rev"], "prd_hash": PRD["hash"], "digest": PRD["hash"],
+             "title": "fixture", "req_count": 1, "ac_count": 1, "confirmed_by": "operator", "confirmed_at": AT},
+            at=AT,
+        )
+        self.store.append(
+            "arch.registered", VALIDATOR, {"kind": "arch", "id": "ARCH-0001", "rev": 1},
+            {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": arch_hash, "prd": PRD},
+            at=AT,
+        )
+        plan_doc = {
+            "schema": "codist/plan@1", "prd": PRD,
+            "arch": {"id": "ARCH-0001", "rev": 1, "hash": arch_hash},
+            "milestones": [{"id": "M9", "title": "M9", "req_refs": ["REQ-181"]}],
+            "requirement_milestone": {"REQ-181": "M9"},
+        }
+        (self.root / "docs").mkdir(parents=True, exist_ok=True)
+        (self.root / "docs" / "plan.milestones.json").write_text(json.dumps(plan_doc, sort_keys=True) + "\n", encoding="utf-8")
+        from codist.canonical import content_hash as _ch
+        self.store.append(
+            "milestones.confirmed", VALIDATOR, {"kind": "milestone", "id": "PLAN", "rev": 1},
+            {"prd_id": PRD["id"], "prd_rev": PRD["rev"], "milestone_count": 1, "requirement_count": 1,
+             "plan_digest": _ch(plan_doc), "arch": {"id": "ARCH-0001", "rev": 1, "hash": arch_hash}},
+            at=AT,
+        )
+
+    def test_write_drain_exec_and_confirmed_resume_once(self) -> None:
+        adhoc_mod = self._require_adhoc_impl()
+        self._seed_dispatch_stage()
+        main_forbidden = ["prd/**", "docs/MILESTONES.draft.md", "docs/adhoc-draft.md"]
+        drw1_hash = self._seed_rich_drawing(
+            "DRW-0001",
+            tasks=[
+                {"task_id": "T01", "kind": "build", "depends_on": [], "traces": {"req_refs": ["REQ-181"]}},
+                {"task_id": "T02", "kind": "build", "depends_on": ["T01"], "traces": {"req_refs": ["REQ-181"]}},
+                {"task_id": "T03", "kind": "build", "depends_on": ["T01"], "traces": {"req_refs": ["REQ-181"]}},
+            ],
+            forbidden=main_forbidden,
+        )
+        self._seed_rich_drawing(
+            "DRW-0002",
+            tasks=[{"task_id": "T01", "kind": "build", "depends_on": ["DRW-0001/T01"], "traces": {"req_refs": ["REQ-181"]}}],
+        )
+        self._seed_rich_drawing(
+            "DRW-0003",
+            tasks=[{"task_id": "T01", "kind": "build", "depends_on": ["DRW-0002/T01"], "traces": {"req_refs": ["REQ-181"]}}],
+        )
+        activation.activate(self.root, "DRW-0001", 1, actor=SUPERVISOR_ACTOR, at=AT, ledger=self.store)
+        self.store.append("task.activated", SUPERVISOR_ACTOR, {"kind": "task", "id": "DRW-0001/T01"}, {"drawing_id": "DRW-0001", "task_id": "T01"}, at=AT)
+        # Seed additional core protected paths to prove core denylist enforcement
+        (self.root / "dispatch" / "DRW-0001").mkdir(parents=True, exist_ok=True)
+        (self.root / "dispatch" / "DRW-0001" / "dry-run.md").write_text("dry run\n", encoding="utf-8")
+        (self.root / "reviews").mkdir(parents=True, exist_ok=True)
+        (self.root / "reviews" / "DRW-0001.placeholder.json").write_text('{"ok":true}\n', encoding="utf-8")
+
+        # Enqueue DRW-0002 and DRW-0003 via real CLI
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=2))):
+            for drw in ("DRW-0002", "DRW-0003"):
+                qc, qo, qe = _run_cli("queue", "add", drw, "--root", str(self.root), "--json", env_overrides=self.sup_env)
+                self.assertEqual((qc, qe), (0, ""), f"queue add {drw} failed: {qe!r}")
+        queue_path = self.root / supervisor_queue.QUEUE_PATH
+        queue_before = queue_path.read_bytes()
+
+        # Seed in-flight main build round on DRW-0001/T01
+        _seed_inflight_main_round(self.root, self.store, dispatch_id="D-main-001", target="DRW-0001/T01")
+        prompt_rel, _ = _seed_prompt(self.root, "dispatch/adhoc/write-c3.md", "update draft safely\n")
+
+        # 1. Undrained write-class adhoc task MUST be rejected by exclusive drain gate (E_SUPERVISOR_QUEUE_INVALID)
+        before_req = len(self._events(dispatch.REQUESTED))
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=10))):
+            c_ud, o_ud, e_ud = _run_cli(
+                "adhoc", "run",
+                "--target", "adhoc/c3-undrained",
+                "--prompt", prompt_rel,
+                "--worker-type", "requirements",
+                "--artifact-kind", "prd",
+                "--root", str(self.root),
+                "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((c_ud, o_ud), (2, ""))
+        self.assertEqual(json.loads(e_ud)["code"], "E_SUPERVISOR_QUEUE_INVALID")
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_req)
+
+        # 2a. pause --interrupt while D-main-001 is still in-flight and reclamation fails MUST stay draining,
+        #     return a structured conflict refusal, AND block write dispatches!
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=12))):
+            c_pi, o_pi, e_pi = _run_cli("pause", "--interrupt", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_pi, o_pi), (2, ""), f"unconfirmed pause --interrupt must refuse cleanly: code={c_pi} out={o_pi!r} err={e_pi!r}")
+        pi_err = json.loads(e_pi)
+        self.assertEqual(pi_err["code"], "E_SUPERVISOR_QUEUE_INVALID")
+        self.assertEqual(pi_err["kind"], "conflict")
+        self.assertEqual(adhoc_mod.AdhocDrainCoordinator(self.root, lease_store=self.guard.store, ledger=self.store).read_state().status, "draining")
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=13))):
+            c_iw, o_iw, e_iw = _run_cli(
+                "adhoc", "run", "--target", "adhoc/c3-interrupt-still-inflight", "--prompt", prompt_rel,
+                "--worker-type", "requirements", "--artifact-kind", "prd", "--root", str(self.root), "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((c_iw, o_iw), (2, ""))
+        self.assertEqual(json.loads(e_iw)["code"], "E_SUPERVISOR_QUEUE_INVALID")
+
+        # 2b. pause --drain while D-main-001 is in-flight enters draining; write still rejected until settled
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=15))):
+            c_pd, o_pd, e_pd = _run_cli("pause", "--drain", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_pd, e_pd), (0, ""), f"pause --drain failed: {e_pd!r}")
+        pd_doc = json.loads(o_pd)
+        self.assertEqual(pd_doc["status"], "draining")
+        self.assertEqual(pd_doc["in_flight"], ["D-main-001"])
+        self.assertEqual(pd_doc["active_drawing"], {"id": "DRW-0001", "rev": 1})
+
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=20))):
+            c_still, o_still, e_still = _run_cli(
+                "adhoc", "run",
+                "--target", "adhoc/c3-still-draining",
+                "--prompt", prompt_rel,
+                "--worker-type", "requirements",
+                "--artifact-kind", "prd",
+                "--root", str(self.root),
+                "--json",
+                env_overrides=self.sup_env,
+            )
+        self.assertEqual((c_still, o_still), (2, ""))
+        self.assertEqual(json.loads(e_still)["code"], "E_SUPERVISOR_QUEUE_INVALID")
+
+        # Settle D-main-001 and accept T01; next supervisor run tick must transition draining -> drained and stay FROZEN!
+        t_settle = NOW + timedelta(seconds=25)
+        self.store.append(
+            dispatch.ENDED,
+            SUPERVISOR_ACTOR,
+            {"kind": "dispatch", "id": "D-main-001"},
+            {"dispatch_id": "D-main-001", "outcome": "returned", "exit_code": 0, "error_class": None, "excerpt": {"text": "done"}, "tier": 1, "blocked_code": None},
+            at=t_settle.isoformat(),
+        )
+        supervisor_budget.SupervisorBudget(self.root, supervisor_config.defaults(), now_fn=lambda: t_settle).complete_run(
+            dispatch_id="D-main-001", now=t_settle, clear_wake=True,
+        )
+        self.store.append(
+            "task.accepted",
+            SUPERVISOR_ACTOR,
+            {"kind": "task", "id": "DRW-0001/T01"},
+            {"drawing_id": "DRW-0001", "task_id": "T01"},
+            at=(t_settle + timedelta(seconds=1)).isoformat(),
+        )
+
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=30))):
+            c_t1, o_t1, e_t1 = _run_cli("run", "--max-ticks", "1", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_t1, e_t1), (0, ""), f"run tick during drain failed: {e_t1!r}")
+        t1_doc = json.loads(o_t1)
+        self.assertEqual(t1_doc.get("action"), "adhoc_frozen", f"expected frozen tick after drain settled, got {t1_doc!r}")
+        self.assertEqual(t1_doc.get("status"), "drained")
+        self.assertEqual(queue_path.read_bytes(), queue_before)
+        self.assertEqual(plan_model.task_state(self.store.verified_events(), "DRW-0001", "T02"), "pending")
+
+        # 3. AdhocDrainCoordinator: exclusive write slot (blocks 2nd concurrent write, allows concurrent readonly without ledger false-positive)
+        #    and independent write set (zero false-positive on DRW-0001's main forbidden set prd/**)
+        coord_cls = getattr(adhoc_mod, "AdhocDrainCoordinator", None)
+        self.assertIsNotNone(coord_cls, "supervisor_adhoc.AdhocDrainCoordinator is not implemented yet")
+        caller = adhoc_mod.caller_from_env(self.sup_env)
+        overlap_rejected: list[str] = []
+        concurrent_ro_ok: list[bool] = []
+
+        def prd_worker(group, spec, root):
+            # While this write worker runs (status == running), a 2nd write MUST be rejected (F-02),
+            # while a concurrent readonly adhoc MUST succeed and NOT trigger ledger denylist false-positive (F-10)!
+            probe_disp = adhoc_mod.AdhocDispatcher(
+                root, lease_store=self.guard.store, ledger=self.store,
+                now_fn=self._step_clock(NOW + timedelta(seconds=42)),
+                probe_transport=lambda g: {"ok": True, "latency_ms": 1},
+                worker_runner=lambda g, s, r: dispatch.RawResult(0, "ro ok"),
+            )
+            try:
+                probe_disp.dispatch(caller, target="adhoc/c3-concurrent-write", prompt_path=prompt_rel, worker_type="requirements", artifact_kind="prd", readonly=False)
+            except adhoc_mod.AdhocError as exc:
+                overlap_rejected.append(exc.code)
+            ro_res = probe_disp.dispatch(caller, target="adhoc/c3-ro-during-write", prompt_path=prompt_rel, worker_type="code", readonly=True)
+            concurrent_ro_ok.append(ro_res.outcome == "returned")
+            prd_draft = root / "prd" / "PRD-0001.draft.md"
+            prd_draft.parent.mkdir(parents=True, exist_ok=True)
+            prd_draft.write_text("# PRD draft written by adhoc\n", encoding="utf-8")
+            return dispatch.RawResult(0, "prd draft written cleanly")
+
+        disp = adhoc_mod.AdhocDispatcher(
+            self.root, lease_store=self.guard.store, ledger=self.store,
+            now_fn=self._step_clock(NOW + timedelta(seconds=40)),
+            probe_transport=lambda g: {"ok": True, "latency_ms": 2},
+            worker_runner=prd_worker,
+        )
+        coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(NOW + timedelta(seconds=40)), dispatcher=disp)
+        res = coord.dispatch(
+            caller,
+            target="adhoc/c3-draft-isolated",
+            prompt_path=prompt_rel,
+            worker_type="requirements",
+            artifact_kind="prd",
+            readonly=False,
+            write_scope=("prd/PRD-0001.draft.md",),
+        )
+        self.assertEqual(res.outcome, "returned")
+        self.assertEqual(res.exit_code, 0)
+        self.assertIsNotNone(res.confirm_token)
+        self.assertEqual(overlap_rejected, ["E_SUPERVISOR_QUEUE_INVALID"])
+        self.assertEqual(concurrent_ro_ok, [True])
+        self.assertTrue((self.root / "prd" / "PRD-0001.draft.md").is_file())
+        self.assertEqual(coord.read_state().status, "awaiting_confirm")
+
+        # 4. Before confirmation: main queue & active drawing & tasks MUST stay 100% frozen across ticks!
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=50))):
+            c_frz, o_frz, e_frz = _run_cli("run", "--max-ticks", "2", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_frz, e_frz), (0, ""), f"frozen run failed: {e_frz!r}")
+        frz_doc = json.loads(o_frz)
+        self.assertEqual(frz_doc.get("action"), "adhoc_frozen")
+        self.assertEqual(frz_doc.get("status"), "awaiting_confirm")
+        self.assertEqual(queue_path.read_bytes(), queue_before)
+        self.assertEqual(plan_model.task_state(self.store.verified_events(), "DRW-0001", "T02"), "pending")
+        self.assertEqual(plan_model.task_state(self.store.verified_events(), "DRW-0001", "T03"), "pending")
+
+        # Another write-class adhoc while awaiting_confirm is rejected
+        with self.assertRaises(adhoc_mod.AdhocError) as awaiting_err:
+            coord.dispatch(caller, target="adhoc/c3-while-awaiting", prompt_path=prompt_rel, worker_type="requirements", artifact_kind="prd", readonly=False, now=NOW + timedelta(seconds=55))
+        self.assertEqual(awaiting_err.exception.code, "E_SUPERVISOR_QUEUE_INVALID")
+
+        # 5. Confirm once (missing/wrong/non-ASCII token rejected first), replay confirm rejected, re-pause while resume_pending rejected (F-07),
+        #    unrelated queue add does NOT clear resume_pending (F-02), wake_packet blocks resume_once without consuming resume_pending, then real wake.tick resumes ONCE!
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=60))):
+            c_miss, o_miss, e_miss = _run_cli("adhoc", "confirm", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+            c_bad, o_bad, e_bad = _run_cli("adhoc", "confirm", "--token", "confirm-wrong", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+            c_u8, o_u8, e_u8 = _run_cli("adhoc", "confirm", "--token", "错误令牌", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_miss, o_miss), (2, ""))
+        self.assertEqual(json.loads(e_miss)["code"], "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual((c_bad, o_bad), (2, ""))
+        self.assertEqual(json.loads(e_bad)["code"], "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual((c_u8, o_u8), (2, ""))
+        self.assertEqual(json.loads(e_u8)["code"], "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(coord.read_state().status, "awaiting_confirm")
+
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=65))):
+            c_ok, o_ok, e_ok = _run_cli("adhoc", "confirm", "--token", res.confirm_token, "--root", str(self.root), "--json", env_overrides=self.sup_env)
+            c_rep, o_rep, e_rep = _run_cli("adhoc", "confirm", "--token", res.confirm_token, "--root", str(self.root), "--json", env_overrides=self.sup_env)
+            c_re_p, o_re_p, e_re_p = _run_cli("pause", "--drain", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_ok, e_ok), (0, ""), f"confirm failed: {e_ok!r}")
+        ok_doc = json.loads(o_ok)
+        self.assertTrue(ok_doc["confirmed_once"])
+        self.assertEqual(ok_doc["restored_drawing"], {"id": "DRW-0001", "rev": 1})
+        self.assertEqual(ok_doc["next_legal_task"], "DRW-0001/T02")
+        self.assertEqual((c_rep, o_rep), (2, ""))
+        self.assertEqual(json.loads(e_rep)["code"], "E_SUPERVISOR_QUEUE_INVALID")
+        self.assertEqual((c_re_p, o_re_p), (2, ""))
+        self.assertEqual(json.loads(e_re_p)["code"], "E_SUPERVISOR_QUEUE_INVALID")
+
+        # Existing wake_packet pauses resume_once WITHOUT consuming resume_pending (F-05/F-06)
+        wake_file = self.root / supervisor_queue.WAKE_PATH
+        wake_file.parent.mkdir(parents=True, exist_ok=True)
+        wake_file.write_text(json.dumps({"schema": "codist/supervisor-wake@1", "trigger": "manual", "reason": "hold", "actions": ["inspect"], "evidence": ["run/supervisor/ops.jsonl"]}), encoding="utf-8")
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=68))):
+            c_wk, o_wk, e_wk = _run_cli("run", "--max-ticks", "1", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_wk, e_wk), (0, ""))
+        self.assertFalse(json.loads(o_wk).get("resumed", True))
+        self.assertTrue(coord.read_state().resume_pending)
+        self.assertEqual(plan_model.task_state(self.store.verified_events(), "DRW-0001", "T02"), "pending")
+        wake_file.unlink()
+
+        # Single tick after confirm drives real wake.tick -> activates ONLY DRW-0001/T02 ONCE (not T03, not DRW-0002!)
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(NOW + timedelta(seconds=70))):
+            c_res, o_res, e_res = _run_cli("run", "--max-ticks", "1", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_res, e_res), (0, ""), f"resume tick failed: {e_res!r}")
+        res_doc = json.loads(o_res)
+        self.assertEqual(res_doc.get("action"), "adhoc_resumed_once")
+        self.assertEqual(res_doc.get("resumed_count"), 1)
+        self.assertEqual(res_doc.get("resumed_drawing"), {"id": "DRW-0001", "rev": 1})
+        self.assertEqual(res_doc.get("resumed_task"), "DRW-0001/T02")
+        evs_after_resume = self.store.verified_events()
+        self.assertEqual(plan_model.task_state(evs_after_resume, "DRW-0001", "T02"), "active")
+        self.assertEqual(plan_model.task_state(evs_after_resume, "DRW-0001", "T03"), "pending")
+        self.assertEqual(queue_path.read_bytes(), queue_before)
+        self.assertFalse(coord.read_state().resume_pending)
+        self.assertEqual(coord.read_state().resumed_count, 1)
+
+        # Replayed resume_once is a strict no-op (no double push)
+        noop = coord.resume_once(evs_after_resume, at=NOW + timedelta(seconds=75))
+        self.assertFalse(noop["resumed"])
+        self.assertTrue(noop["already_resumed"])
+        self.assertEqual(len(self.store.verified_events()), len(evs_after_resume))
+
+        # 6. Queue-level single-step resume: close DRW-0001, pause --drain, run clean milestones adhoc write, confirm -> activates ONLY DRW-0002 (DRW-0003 stays pending)
+        t_close = NOW + timedelta(seconds=80)
+        for tid in ("T02", "T03"):
+            self.store.append("task.accepted", SUPERVISOR_ACTOR, {"kind": "task", "id": f"DRW-0001/{tid}"}, {"drawing_id": "DRW-0001", "task_id": tid}, at=t_close.isoformat())
+        self.store.append(
+            "drawing.closed", VALIDATOR, {"kind": "drawing", "id": "DRW-0001", "rev": 1},
+            {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": drw1_hash, "reason": "done", "capability_ref": "operator@fixture:close", "scope": [], "handover": []},
+            at=(t_close + timedelta(seconds=1)).isoformat(),
+        )
+        def ms_worker(group, spec, root):
+            (root / "docs" / "MILESTONES.draft.md").write_text("# Milestones draft\n", encoding="utf-8")
+            return dispatch.RawResult(0, "milestones draft written")
+        ms_disp = adhoc_mod.AdhocDispatcher(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_close + timedelta(seconds=2)), probe_transport=lambda g: {"ok": True, "latency_ms": 1}, worker_runner=ms_worker)
+        ms_coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_close + timedelta(seconds=2)), dispatcher=ms_disp)
+        ms_coord.pause_drain(caller, drain=True, now=t_close + timedelta(seconds=2))
+        res2 = ms_coord.dispatch(
+            caller, target="adhoc/c3-queue-resume", prompt_path=prompt_rel,
+            worker_type="management", artifact_kind="milestones", readonly=False,
+            write_scope=("docs/MILESTONES.draft.md",), now=t_close + timedelta(seconds=3),
+        )
+        self.assertEqual(res2.outcome, "returned")
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(t_close + timedelta(seconds=5))):
+            c_qfrz, o_qfrz, e_qfrz = _run_cli("run", "--max-ticks", "1", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_qfrz, e_qfrz), (0, ""))
+        self.assertEqual(json.loads(o_qfrz).get("action"), "adhoc_frozen")
+        self.assertEqual(queue_path.read_bytes(), queue_before)
+
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(t_close + timedelta(seconds=10))):
+            c_cf, o_cf, e_cf = _run_cli("adhoc", "confirm", "--token", res2.confirm_token, "--root", str(self.root), "--json", env_overrides=self.sup_env)
+            c_qr, o_qr, e_qr = _run_cli("run", "--max-ticks", "1", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_cf, e_cf), (0, ""))
+        self.assertEqual((c_qr, e_qr), (0, ""))
+        facts_after_q = supervisor_queue.drawing_facts(self.store.verified_events())
+        self.assertIsNotNone(facts_after_q.active)
+        self.assertEqual(facts_after_q.active.drawing_id, "DRW-0002")
+        pending_ids = [item.drawing_id for item in supervisor_queue.SupervisorQueue(self.root, now_fn=lambda: t_close).read().pending]
+        self.assertEqual(pending_ids, ["DRW-0003"], "must activate only DRW-0002 once and never chain-push DRW-0003")
+
+        # Crash-recovery idempotency (F-11): if state still had resume_pending=True after DRW-0002 was already activated, resume_once recovers without double-advancing
+        st_done = ms_coord.read_state()
+        adhoc_mod._write_state_atomic(self.root, adhoc_mod.AdhocState(
+            status="idle", active_drawing=st_done.active_drawing, last_adhoc_dispatch_id=st_done.last_adhoc_dispatch_id,
+            confirmed_at=st_done.confirmed_at, confirmed_dispatch_id=st_done.confirmed_dispatch_id,
+            resume_pending=True, resume_base_seq=st_done.resume_base_seq,
+            updated_at=(t_close + timedelta(seconds=12)).isoformat(),
+        ))
+        rec = ms_coord.resume_once(self.store.verified_events(), at=t_close + timedelta(seconds=13))
+        self.assertTrue(rec.get("recovered"))
+        self.assertFalse(rec["resumed"])
+        self.assertFalse(ms_coord.read_state().resume_pending)
+
+        # Unrelated queue tail append MUST NOT prematurely clear resume_pending (F-02)
+        self._seed_rich_drawing("DRW-0004", tasks=[{"task_id": "T01", "kind": "build", "depends_on": ["DRW-0003/T01"], "traces": {"req_refs": ["REQ-181"]}}])
+        base_seq_now = self.store.verified_events()[-1]["seq"]
+        adhoc_mod._write_state_atomic(self.root, adhoc_mod.AdhocState(
+            status="idle", active_drawing={"id": "DRW-0002", "rev": 1}, last_adhoc_dispatch_id=st_done.last_adhoc_dispatch_id,
+            confirmed_at=st_done.confirmed_at, confirmed_dispatch_id=st_done.confirmed_dispatch_id,
+            resume_pending=True, resume_base_seq=base_seq_now, updated_at=(t_close + timedelta(seconds=14)).isoformat(),
+        ))
+        with patch.object(supervisor.clock, "utc_now", side_effect=self._step_clock(t_close + timedelta(seconds=15))):
+            c_q4, o_q4, e_q4 = _run_cli("queue", "add", "DRW-0004", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_q4, e_q4), (0, ""))
+        self.assertFalse(ms_coord._already_advanced(self.store.verified_events(), ms_coord.read_state()))
+        res_after_q4 = ms_coord.resume_once(self.store.verified_events(), at=t_close + timedelta(seconds=16), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+        self.assertTrue(res_after_q4["resumed"])
+        self.assertFalse(res_after_q4.get("recovered", False))
+
+        # 7. Independent write_scope & repository protected core denylist strictly enforced (pre-dispatch & runtime)
+        t_core = NOW + timedelta(seconds=120)
+        coord.pause_drain(caller, drain=True, now=t_core)
+        before_core_req = len(self._events(dispatch.REQUESTED))
+        for bad_path in ("ledger/current.jsonl", "drawings/REGISTRY.json", "docs/plan.milestones.json", "dispatch/DRW-0001/dry-run.md", "reviews/DRW-0001.placeholder.json", "docs/MILESTONES.draft.md"):
+            with self.assertRaises(adhoc_mod.AdhocError) as core_pre:
+                coord.dispatch(
+                    caller, target="adhoc/c3-core-pre", prompt_path=prompt_rel,
+                    worker_type="requirements", artifact_kind="prd", readonly=False,
+                    write_scope=(bad_path,), now=t_core + timedelta(seconds=1),
+                )
+            self.assertEqual(core_pre.exception.code, "E_SCOPE_DRIFT", bad_path)
+        self.assertEqual(len(self._events(dispatch.REQUESTED)), before_core_req)
+
+        # Runtime out-of-scope write (F-03) caught & rejected
+        def out_of_scope_worker(group, spec, root):
+            (root / "docs" / "MILESTONES.draft.md").write_text("ok\n", encoding="utf-8")
+            (root / "prd" / "PRD-0001.draft.md").write_text("sneaky out-of-scope!\n", encoding="utf-8")
+            return dispatch.RawResult(0, "sneaky")
+        oos_disp = adhoc_mod.AdhocDispatcher(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=4)), probe_transport=lambda g: {"ok": True, "latency_ms": 1}, worker_runner=out_of_scope_worker)
+        oos_coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=4)), dispatcher=oos_disp)
+        with self.assertRaises(adhoc_mod.AdhocError) as oos_err:
+            oos_coord.dispatch(caller, target="adhoc/c3-oos-runtime", prompt_path=prompt_rel, worker_type="management", artifact_kind="milestones", readonly=False, write_scope=("docs/MILESTONES.draft.md",), now=t_core + timedelta(seconds=5))
+        self.assertEqual(oos_err.exception.code, "E_SCOPE_DRIFT")
+        oos_coord.confirm(caller, token=oos_coord.read_state().confirm_token, now=t_core + timedelta(seconds=6))
+        # Clear resume_pending before next test case by ticking once or resuming
+        oos_coord.resume_once(self.store.verified_events(), at=t_core + timedelta(seconds=7), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+
+        # Drifted active drawing restoration (DRW-0002 -> DRW-0003 -> confirm/resume restores DRW-0002 in ledger!)
+        t_drift = t_core + timedelta(seconds=8)
+        oos_coord.pause_drain(caller, drain=True, now=t_drift)
+        self.assertEqual(oos_coord.read_state().active_drawing, {"id": "DRW-0002", "rev": 1})
+        self.store.append("drawing.activated", SUPERVISOR_ACTOR, {"kind": "drawing", "id": "DRW-0003"}, {"drawing": {"id": "DRW-0003", "rev": 1}}, at=(t_drift + timedelta(milliseconds=100)).isoformat())
+        self.assertEqual(supervisor_queue.drawing_facts(self.store.verified_events()).active.drawing_id, "DRW-0003")
+        drift_res = ms_coord.dispatch(caller, target="adhoc/c3-drift", prompt_path=prompt_rel, worker_type="management", artifact_kind="milestones", readonly=False, write_scope=("docs/MILESTONES.draft.md",), now=t_drift + timedelta(milliseconds=200))
+        oos_coord.confirm(caller, token=drift_res.confirm_token, now=t_drift + timedelta(milliseconds=300))
+        drift_rec = oos_coord.resume_once(self.store.verified_events(), at=t_drift + timedelta(milliseconds=400), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+        self.assertTrue(drift_rec["resumed"])
+        self.assertEqual(supervisor_queue.drawing_facts(self.store.verified_events()).active.drawing_id, "DRW-0002")
+
+        # Corrupt budget.json fails closed on pause_drain / sync_drain
+        budget_file = self.root / supervisor_budget.BUDGET_PATH
+        budget_file.parent.mkdir(parents=True, exist_ok=True)
+        orig_budget = budget_file.read_bytes() if budget_file.exists() else None
+        budget_file.write_text("{corrupt", encoding="utf-8")
+        with self.assertRaises(adhoc_mod.AdhocError) as bud_err:
+            oos_coord.pause_drain(caller, drain=True, now=t_drift + timedelta(milliseconds=500))
+        self.assertEqual(bud_err.exception.code, "E_SUPERVISOR_QUEUE_INVALID")
+        if orig_budget is None:
+            budget_file.unlink()
+        else:
+            budget_file.write_bytes(orig_budget)
+
+        # Running state recovery after dispatch.ended committed (reconciles to awaiting_confirm with exact token)
+        oos_coord.pause_drain(caller, drain=True, now=t_drift + timedelta(milliseconds=600))
+        adhoc_mod._write_state_atomic(self.root, adhoc_mod.AdhocState(status="running", drain_mode="drain", drained_at=t_drift.isoformat(), active_drawing={"id": "DRW-0002", "rev": 1}, last_adhoc_dispatch_id=drift_res.dispatch_id, updated_at=t_drift.isoformat()))
+        rec_state = oos_coord.sync_drain(self.store.verified_events(), now=t_drift + timedelta(milliseconds=700))
+        self.assertEqual(rec_state.status, "awaiting_confirm")
+        self.assertEqual(rec_state.confirm_token, drift_res.confirm_token)
+        oos_coord.confirm(caller, token=rec_state.confirm_token, now=t_drift + timedelta(milliseconds=800))
+        oos_coord.resume_once(self.store.verified_events(), at=t_drift + timedelta(milliseconds=900), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+
+        # Runtime core denylist violation caught & closes dispatch.ended with BLOCK_WORKER_DENYLIST + capability.denied + keeps workspace frozen
+        dry_run_file = self.root / "dispatch" / "DRW-0001" / "dry-run.md"
+        orig_dry_run = dry_run_file.read_bytes()
+        def rogue_worker(group, spec, root):
+            (root / "dispatch" / "DRW-0001" / "dry-run.md").write_text("tampered!\n", encoding="utf-8")
+            return dispatch.RawResult(0, "sneaky")
+        rogue_disp = adhoc_mod.AdhocDispatcher(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=10)), probe_transport=lambda g: {"ok": True, "latency_ms": 1}, worker_runner=rogue_worker)
+        rogue_coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=10)), dispatcher=rogue_disp)
+        rogue_coord.pause_drain(caller, drain=True, now=t_core + timedelta(seconds=10))
+        before_denials = len(self._events("capability.denied"))
+        with self.assertRaises(adhoc_mod.AdhocError) as core_rt:
+            rogue_coord.dispatch(caller, target="adhoc/c3-core-runtime", prompt_path=prompt_rel, worker_type="requirements", artifact_kind="prd", readonly=False, now=t_core + timedelta(seconds=11))
+        self.assertEqual(core_rt.exception.code, "E_SCOPE_DRIFT")
+        self.assertGreater(len(self._events("capability.denied")), before_denials)
+        ended_evs = [ev for ev in self._events(dispatch.ENDED) if ev["payload"].get("blocked_code") == "BLOCK_WORKER_DENYLIST"]
+        self.assertTrue(ended_evs, "runtime core denylist violation must close dispatch.ended with BLOCK_WORKER_DENYLIST")
+        self.assertEqual(rogue_coord.read_state().status, "awaiting_confirm")
+        dry_run_file.write_bytes(orig_dry_run)
+        rogue_coord.confirm(caller, token=rogue_coord.read_state().confirm_token, now=t_core + timedelta(seconds=12))
+        rogue_coord.resume_once(self.store.verified_events(), at=t_core + timedelta(seconds=13), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+
+        # F-09 / F-10 hardening: empty directory under ledger/ AND HEAD.json tampering without new events MUST be caught!
+        def ledger_tamper_worker(group, spec, root):
+            (root / "ledger" / "empty-subdir").mkdir(exist_ok=True)
+            (root / "ledger" / "HEAD.json").write_text('{"corrupt":true}\n', encoding="utf-8")
+            return dispatch.RawResult(0, "tampered ledger dir and HEAD")
+        orig_head = (self.root / "ledger" / "HEAD.json").read_bytes()
+        lt_disp = adhoc_mod.AdhocDispatcher(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=14)), probe_transport=lambda g: {"ok": True, "latency_ms": 1}, worker_runner=ledger_tamper_worker)
+        lt_coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=14)), dispatcher=lt_disp)
+        lt_coord.pause_drain(caller, drain=True, now=t_core + timedelta(seconds=14))
+        try:
+            with self.assertRaises(adhoc_mod.AdhocError) as lt_err:
+                lt_coord.dispatch(caller, target="adhoc/c3-ledger-head-tamper", prompt_path=prompt_rel, worker_type="requirements", artifact_kind="prd", readonly=False, now=t_core + timedelta(seconds=15))
+            self.assertEqual(lt_err.exception.code, "E_SCOPE_DRIFT")
+            self.assertIn("ledger/HEAD.json", lt_err.exception.detail)
+            self.assertIn("ledger/empty-subdir", lt_err.exception.detail)
+        finally:
+            (self.root / "ledger" / "HEAD.json").write_bytes(orig_head)
+            empty_sub = self.root / "ledger" / "empty-subdir"
+            if empty_sub.is_dir():
+                empty_sub.rmdir()
+
+        # Code worker scope isolation: code/code must NOT be permitted to declare or write prd/ governance files
+        self.assertFalse(adhoc_mod._artifact_scope_ok("prd/PRD-0001.draft.md", "code", "code"))
+        self.assertTrue(adhoc_mod._artifact_scope_ok("src/codist/example.py", "code", "code"))
+
+        # pause --interrupt succeeds ONLY when bound control reclamation settles in-flight round to drained (with real chronological time entry < ended <= sync)
+        # Also verify corrupt queue.json fails closed in confirm without consuming awaiting_confirm (F-07)
+        orig_q = queue_path.read_bytes()
+        queue_path.write_text("{corrupt", encoding="utf-8")
+        with self.assertRaises(adhoc_mod.AdhocError) as q_cf_err:
+            lt_coord.confirm(caller, token=lt_coord.read_state().confirm_token, now=t_core + timedelta(seconds=16))
+        self.assertEqual(q_cf_err.exception.code, "E_SUPERVISOR_QUEUE_INVALID")
+        self.assertEqual(lt_coord.read_state().status, "awaiting_confirm")
+        queue_path.write_bytes(orig_q)
+        lt_coord.confirm(caller, token=lt_coord.read_state().confirm_token, now=t_core + timedelta(seconds=16))
+        lt_coord.resume_once(self.store.verified_events(), at=t_core + timedelta(seconds=17), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+
+        # Dead owner pre-request running slot is recovered back to drained (F-06), and CAS prevents overwriting a concurrent confirm (F-04)
+        lt_coord.pause_drain(caller, drain=True, now=t_core + timedelta(seconds=18))
+        adhoc_mod._write_state_atomic(self.root, adhoc_mod.AdhocState(status="running", drain_mode="drain", drained_at=(t_core + timedelta(seconds=18)).isoformat(), active_drawing={"id": "DRW-0002", "rev": 1}, last_adhoc_dispatch_id="D-adhoc-crashed-pre-req", owner_pid=99999999, updated_at=(t_core + timedelta(seconds=18)).isoformat()))
+        with patch.object(adhoc_mod.supervisor_loop, "_default_is_pid_alive", return_value="dead"):
+            self.assertEqual(lt_coord.sync_drain(self.store.verified_events(), now=t_core + timedelta(seconds=19)).status, "drained")
+        # Simulate confirm happening right after dispatch.ended committed and before dispatcher writes awaiting_confirm (F-04)
+        orig_end = adhoc_mod.dispatch.end
+        def _end_and_confirm_race(ledger, spec, outcome, excerpt, at_iso, **kw):
+            ev = orig_end(ledger, spec, outcome, excerpt, at_iso, **kw)
+            synced = lt_coord.sync_drain(self.store.verified_events(), now=t_core + timedelta(seconds=19, milliseconds=100))
+            lt_coord.confirm(caller, token=synced.confirm_token, now=t_core + timedelta(seconds=19, milliseconds=200))
+            return ev
+        with patch.object(adhoc_mod.dispatch, "end", side_effect=_end_and_confirm_race):
+            race_res = ms_coord.dispatch(caller, target="adhoc/c3-confirm-race", prompt_path=prompt_rel, worker_type="management", artifact_kind="milestones", readonly=False, write_scope=("docs/MILESTONES.draft.md",), now=t_core + timedelta(seconds=19))
+        self.assertEqual(race_res.outcome, "returned")
+        self.assertEqual(lt_coord.read_state().status, "idle", "dispatcher must NOT clobber a concurrent confirm back to awaiting_confirm")
+        self.assertEqual(lt_coord.read_state().confirmed_dispatch_id, race_res.dispatch_id)
+        lt_coord.resume_once(self.store.verified_events(), at=t_core + timedelta(seconds=19, milliseconds=300), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+        lt_coord.pause_drain(caller, drain=True, now=t_core + timedelta(seconds=19, milliseconds=400))
+
+        # Registered file content tamper (same id/rev/confirmation, different machine field) is caught (F-05)
+        drw2_path = self.root / "drawings" / "DRW-0002.md"
+        orig_drw2 = drw2_path.read_bytes()
+        def tamper_registered_worker(group, spec, root):
+            drw2_path.write_text(orig_drw2.decode("utf-8").replace('"build"', '"integration"'), encoding="utf-8")
+            return dispatch.RawResult(0, "tampered registered drawing")
+        tr_disp = adhoc_mod.AdhocDispatcher(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=19)), probe_transport=lambda g: {"ok": True, "latency_ms": 1}, worker_runner=tamper_registered_worker)
+        tr_coord = coord_cls(self.root, lease_store=self.guard.store, ledger=self.store, now_fn=self._step_clock(t_core + timedelta(seconds=19)), dispatcher=tr_disp)
+        try:
+            with self.assertRaises(adhoc_mod.AdhocError) as tr_err:
+                tr_coord.dispatch(caller, target="adhoc/c3-reg-tamper", prompt_path=prompt_rel, worker_type="management", artifact_kind="drawing", readonly=False, now=t_core + timedelta(seconds=19))
+            self.assertEqual(tr_err.exception.code, "E_SCOPE_DRIFT")
+            self.assertIn("drawings/DRW-0002.md", tr_err.exception.detail)
+        finally:
+            drw2_path.write_bytes(orig_drw2)
+        tr_coord.confirm(caller, token=tr_coord.read_state().confirm_token, now=t_core + timedelta(seconds=19, milliseconds=500))
+        tr_coord.resume_once(self.store.verified_events(), at=t_core + timedelta(seconds=19, milliseconds=800), run_wake=lambda: {"action": "activate_task", "target": "DRW-0002/T01"})
+
+        _seed_inflight_main_round(self.root, self.store, dispatch_id="D-main-int-002", target="DRW-0002/T01")
+        t_int = t_core + timedelta(seconds=20)
+        cancelled: list[bool] = []
+        class _FakeControl:
+            def cancel(self) -> None:
+                cancelled.append(True)
+        def _settle_on_reclaim() -> bool:
+            # Write dispatch.ended strictly AFTER pause entry time (t_int + 1s), before sync_now (t_int + 3s) (F-03)
+            self.store.append(
+                dispatch.ENDED, SUPERVISOR_ACTOR, {"kind": "dispatch", "id": "D-main-int-002"},
+                {"dispatch_id": "D-main-int-002", "outcome": "timeout", "exit_code": None, "error_class": None, "excerpt": {"reason": "killed", "terminal_state": "killed"}, "tier": 1, "blocked_code": None},
+                at=(t_int + timedelta(seconds=2)).isoformat(),
+            )
+            supervisor_budget.SupervisorBudget(self.root, supervisor_config.defaults(), now_fn=lambda: t_int + timedelta(seconds=2)).confirm_killed("D-main-int-002", now=t_int + timedelta(seconds=2))
+            return True
+        clk_vals = iter([t_int + timedelta(seconds=1), t_int + timedelta(seconds=3), t_int + timedelta(seconds=4)])
+        with supervisor.bind_control(self.root, "D-main-int-002", _FakeControl(), wait_reclaimed=_settle_on_reclaim):
+            with patch.object(supervisor.clock, "utc_now", side_effect=lambda: next(clk_vals)):
+                c_int_ok, o_int_ok, e_int_ok = _run_cli("pause", "--interrupt", "--root", str(self.root), "--json", env_overrides=self.sup_env)
+        self.assertEqual((c_int_ok, e_int_ok), (0, ""), f"confirmed pause --interrupt failed: {e_int_ok!r}")
+        self.assertEqual(cancelled, [True])
+        self.assertEqual(json.loads(o_int_ok)["status"], "drained")
+        self.assertEqual(json.loads(o_int_ok)["reclaimed"], ["D-main-int-002"])
+
+        # Guarded normal tick holds state lock so pause --drain cannot race between idle check and dispatch start (F-01)
+        adhoc_mod._write_state_atomic(self.root, adhoc_mod.AdhocState(status="idle", updated_at=(t_int + timedelta(seconds=5)).isoformat()))
+        raced_pause_code: list[str] = []
+        def _normal_probe():
+            try:
+                lt_coord.pause_drain(caller, drain=True, now=t_int + timedelta(seconds=6))
+            except adhoc_mod.AdhocError as exc:
+                raced_pause_code.append(exc.code)
+            return {"action": "normal_ok"}
+        lt_coord.guard_tick(
+            self.store.verified_events(), at=t_int + timedelta(seconds=6),
+            has_live_active=lambda: False, cancel_active=lambda: None,
+            run_design=lambda: None, run_wake=lambda: None, run_queue=lambda: None,
+            refresh=lambda: self.store.verified_events(), log=lambda ev, d: None,
+            request_stop=lambda: None, run_normal=_normal_probe,
+        )
+        self.assertEqual(raced_pause_code, ["E_SUPERVISOR_QUEUE_INVALID"])
+
+        # Non-object JSON state file raises structured AdhocError, never AttributeError (F-08)
+        state_file = self.root / adhoc_mod.ADHOC_STATE_PATH
+        orig_state = state_file.read_bytes()
+        state_file.write_text("[]\n", encoding="utf-8")
+        with self.assertRaises(adhoc_mod.AdhocError) as arr_err:
+            rogue_coord.read_state()
+        self.assertEqual(arr_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(arr_err.exception.kind, "system_error")
+        state_file.write_bytes(orig_state)
+
+        self.assertGreater(self.store.verify(), 0)
+        self._assert_secret_absent(self.lease.lease_key)
+
+
+if __name__ == "__main__":
+    unittest.main()

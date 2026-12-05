@@ -1,0 +1,41 @@
+{
+  "verdict": "fail",
+  "counts": {"p0": 0, "p1": 1, "p2": 4, "p3": 0},
+  "findings": [
+    {
+      "severity": "p1",
+      "rule": "R20",
+      "location": "src/codist/agents_config.py:63",
+      "fact": "公开标识仍按黑名单放行。UUID 形式的不透明令牌由短横线分段，没有连续 24 个字母数字，也不命中凭据前缀。把它填入 provider 或 model 时，actual 会原样输出，轮换令牌也会改变 config_digest。",
+      "fix": "让收据和摘要只使用明确可公开的标识；未确认的值统一投影为固定遮蔽值。用两个不同的 UUID 形令牌断言 actual 不含原值且摘要相同。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R13/R20",
+      "location": "src/codist/agents_config.py:377",
+      "fact": "共址检查只对 project 写入生效。显式指定共址项目并使用 --scope global 时，resolve 把新数据当全局层、把同一文件的旧数据当项目覆写层。若把已有的轮次上限从 3 改为 2，写入会成功，但返回的摘要对应 3，随后 read 得到的摘要却对应 2。",
+      "fix": "在解析替换层前，对两个 scope 都拒绝全局与项目目标共址。分别断言两种写入均返回 E_CAPABILITY，原文件字节不变。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R15/R18",
+      "location": "src/codist/review.py:800",
+      "fact": "code 的 reuse 现在先于 probe，但两个阶段分别读取 reviewers.json。若配置在两次读取之间被替换，reuse 可批准配置 A，probe 却实际调用配置 B 的通道；run 不比较两阶段的摘要，仍可生成成功报告。",
+      "fix": "让旧 code 入口校验并探测同一份配置快照，保留原探针协议。用受控的配置切换断言：未经复用声明批准的 B 不会进入传输。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R6",
+      "location": "src/codist/agents_config.py:216",
+      "fact": "旧 worker 文件读取时的 PermissionError 已能转成 E_INTERNAL，但前置 exists() 仍会吞掉部分系统故障。例如在 POSIX 上，若 worker 是普通文件而不是目录，两个子路径的 exists() 都为假，解析器返回空组，validate 可错误地成功；实际读取本应得到 NotADirectoryError。",
+      "fix": "由旧 worker 加载器区分“两份文件均不存在”和其他读取故障，不用 exists() 预判。补充 worker 为普通文件的反例，断言退出 3 且不写配置。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R6",
+      "location": "src/codist/agents_config.py:204",
+      "fact": "统一解析器读取旧 review-reuse.json 时直接沿用 _load_declaration 的拒绝码。已存在的声明文件若在 read_bytes() 时抛出 PermissionError，旧读取器将其折叠为 E_FIELD_MISSING，导致 config validate/write 退出 2，把系统故障误报为缺少输入。",
+      "fix": "在统一解析接缝保留读取故障类型，将其映射为 E_INTERNAL；真正缺少声明时保持旧 code 的拒绝码和文案。补充权限故障用例，断言退出 3 且目标文件不变。"
+    }
+  ]
+}

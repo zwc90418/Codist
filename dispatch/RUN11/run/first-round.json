@@ -1,0 +1,8 @@
+{
+  "total": 4,
+  "codes": {
+    "E_ARCH_STALE": 1,
+    "W_ARTIFACT_UNUSED_EXEMPT": 1,
+    "W_E2E_COVERS_DECLARED": 2
+  }
+}

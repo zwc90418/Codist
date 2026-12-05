@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0040",
+    "rev": 1,
+    "hash": "1757d3aeebabbdc4391991f6fbcd4218a045d026a0480702fabe23aa24770dcf"
+  },
+  "reason": "独立 repair 图 rev1：守护进程入口 run 无条件判定租约（修 DRW-0030/T01 评审 P1），待修复后补真实评审记录。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0040 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0040.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-28T07:16:00+08:00"
+}

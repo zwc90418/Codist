@@ -1,0 +1,7 @@
+﻿<Python 3.12.9> -m unittest tests.test_worker_contract.Channels.test_fresh_legacy_dispatch_without_stage_is_rejected tests.test_worker_contract.Channels.test_legacy_dispatch_without_worker_type_skips_probe tests.test_worker_contract.Budget.test_c5
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.098s
+
+OK
+exit=0

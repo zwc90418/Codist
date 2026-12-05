@@ -1,0 +1,5 @@
+﻿COMMAND: python -m unittest tests.test_contract_checklist tests.test_review_model tests.test_code_capability_trace tests.test_capability_claim_binding -v
+CAPTURED: before C10-A1 changes
+RESULT: Ran 72 tests in 45.950s
+STATUS: OK
+NOTE: The baseline command completed before the migration edits. Full verbose console output was not redirected at that time.

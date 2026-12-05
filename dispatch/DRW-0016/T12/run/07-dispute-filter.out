@@ -1,0 +1,13 @@
+test_c1 (tests.test_dispute_contract.DisputeFilter.test_c1)
+机械筛先于督导判：没有证据引用就进不了督导通道。 ... ok
+test_c2 (tests.test_dispute_contract.DisputeFilter.test_c2)
+督导通道不得与 findings 来源同源（同源被拒）。 ... ok
+test_c3 (tests.test_dispute_contract.DisputeFilter.test_c3)
+只有争议方仍反驳才问人；已认同结论时不产生冲突码。 ... ok
+test_c4 (tests.test_dispute_contract.DisputeFilter.test_c4)
+机械筛的每条判据都可核：档位、已清、证据、未知码。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK

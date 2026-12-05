@@ -1,0 +1,16 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 1, "P2": 0},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R11",
+      "path": "src/codist/plan_model.py",
+      "line": 94,
+      "detail": "Replay a pre-upgrade bare T01 defer followed by a bare T01 resume, then a post-upgrade resume pinned to A/T01, with no intervening skip. The bare resume takes the continue at line 94 without consuming the historical deferral. The pinned resume then consumes that same deferral at line 121. fold_skips returns an empty map instead of raising SkipStateError: one defer has excused two resumes. The R7 fixture covers two pinned resumes, but not a bare resume followed by a pinned one."
+      ,
+      "fix": "When a valid bare resume follows an unmatched bare deferral for the same task ID, consume one ambiguous occurrence without assigning it a drawing or touching any owned skip. Add a regression proving that the subsequent pinned orphan resume raises SkipStateError."
+    }
+  ],
+  "summary": "The R8 task_state finding is closed: a bare defer marks neither drawing skipped, a bare resume leaves an independently owned deferral intact, and non-lifecycle states retain their previous matching rule. Runs 74–79 match their recorded hashes: run 74 shows all three expected failures; the green receipts record both AC-191 cases, 11 focused tests, 201 regression tests, and architecture exit 0 with warnings. W-07 checks both task IDs before append. resume_after remains optional on historical reads, ledger bytes are not rewritten, and hints add no state. The earlier exact reproductions are closed, but the mixed historical sequence still bypasses the orphan-resume check. No tests were run or files written during review."
+}

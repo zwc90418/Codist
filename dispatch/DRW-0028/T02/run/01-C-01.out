@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_custom_prompt_recorded (tests.test_supervisor_preview.Preview.test_custom_prompt_recorded)
+AC-201/c3 & EP-03: non-standard dispatches (retry attempt>=2, repairing, repair, adhoc) accept supervisor-authored prompts with no second review gate and record exact prompt path + UTF-8 sha256 in dispatch.requested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_preview.py", line 3907, in test_custom_prompt_recorded
+    self.assertIsNotNone(validator_cls, "supervisor_preview.CustomDispatchValidator must be implemented for EP-03")
+AssertionError: unexpectedly None : supervisor_preview.CustomDispatchValidator must be implemented for EP-03
+
+----------------------------------------------------------------------
+Ran 1 test in 0.107s
+
+FAILED (failures=1)

@@ -1,0 +1,466 @@
+"""Offline acceptance for DRW-0030 T01: out-of-repo supervisor_lease, role/epoch guard, and single-session isolation."""
+
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import io
+import json
+import os
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from codist import drawing_registry, ledger_store, supervisor, supervisor_budget, supervisor_config, supervisor_queue
+from codist.declarations import drawing_hash
+
+SHANGHAI = timezone(timedelta(hours=8))
+NOW = datetime(2026, 11, 28, 4, 30, 0, tzinfo=SHANGHAI)
+AT = NOW.isoformat()
+VALIDATOR = {"role": "validator", "id": "fixture-validator"}
+PRD = {"id": "PRD-0001", "rev": 40, "hash": "a" * 64}
+
+
+def _run_cli(*argv: str, env_overrides: dict[str, str] | None = None) -> tuple[int, str, str]:
+    stdout, stderr = io.StringIO(), io.StringIO()
+    ctx = patch.dict(os.environ, env_overrides, clear=False) if env_overrides is not None else None
+    if ctx is not None:
+        ctx.start()
+    try:
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = supervisor.main(list(argv))
+    finally:
+        if ctx is not None:
+            ctx.stop()
+    return code, stdout.getvalue(), stderr.getvalue()
+
+
+def _seed_project(root: Path) -> ledger_store.Ledger:
+    root.mkdir(parents=True, exist_ok=True)
+    store = ledger_store.Ledger(root)
+    for owner in ("DRW-0001", "DRW-0002", "DRW-0003"):
+        block = {
+            "schema": "codist/drawing@7",
+            "drawing_id": owner,
+            "revision": 1,
+            "milestone": "M9",
+            "prd": PRD,
+            "tasks": [{"task_id": "T01", "kind": "build", "depends_on": [], "traces": {"req_refs": ["REQ-180"]}}],
+        }
+        path = root / "drawings" / f"{owner}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fence = "`" * 3
+        path.write_text(f"{fence}codist-drawing\n{json.dumps(block)}\n{fence}\n", encoding="utf-8")
+        digest = drawing_hash(block)
+        drawing_registry.append_registry(
+            root,
+            {"drawing_id": owner, "revision": 1, "drawing_hash": digest, "prd_hash": PRD["hash"], "at": AT},
+        )
+        store.append(
+            "drawing.validated",
+            VALIDATOR,
+            {"kind": "drawing", "id": owner, "rev": 1},
+            {
+                "drawing_id": owner,
+                "revision": 1,
+                "drawing_hash": digest,
+                "json_hash": "d" * 64,
+                "prd": PRD,
+                "task_ids": ["T01"],
+                "milestone": "M9",
+            },
+            at=AT,
+        )
+    return store
+
+
+def _seed_awaiting_budget(root: Path) -> None:
+    cfg = supervisor_config.defaults()
+    budget = supervisor_budget.SupervisorBudget(root, cfg, now_fn=lambda: NOW)
+    budget.begin_run(
+        dispatch_id="D-lease-01",
+        run_id="R-lease-01",
+        target="DRW-0001/T01",
+        worker_type="code",
+        started_at=AT,
+        timeout_s=3600,
+        now=NOW,
+    )
+    later = NOW + timedelta(seconds=cfg.budget_for("code") + 5)
+    decision = budget.evaluate(now=later)
+    assert decision.action == "wake", decision
+
+
+class Lease(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = self.enterContext(TemporaryDirectory())
+        self.base = Path(tmp).resolve()
+        self.home = self.base / "codist_home"
+        self.project_a = self.base / "project_alpha"
+        self.project_b = self.base / "project_beta"
+        self.store_a = _seed_project(self.project_a)
+        _seed_awaiting_budget(self.project_a)
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(self.home)}))
+        self.enterContext(patch.object(Path, "home", side_effect=AssertionError("real home accessed")))
+        for key in (
+            "CODIST_SUPERVISOR_ROLE",
+            "CODIST_SUPERVISOR_SESSION_ID",
+            "CODIST_SUPERVISOR_EPOCH",
+            "CODIST_SUPERVISOR_LEASE_KEY",
+            "CODIST_SUPERVISOR_ACTOR_ID",
+        ):
+            os.environ.pop(key, None)
+
+    def _require_impl(self):
+        spec = importlib.util.find_spec("codist.supervisor_lease")
+        self.assertIsNotNone(spec, "codist.supervisor_lease is not implemented yet")
+        guard_cls = getattr(supervisor, "SupervisorLeaseGuard", None)
+        self.assertIsNotNone(guard_cls, "supervisor.SupervisorLeaseGuard is not implemented yet")
+        lease_mod = importlib.import_module("codist.supervisor_lease")
+        return lease_mod, guard_cls
+
+    def _denials(self, store: ledger_store.Ledger) -> list[dict]:
+        return [e for e in store.verified_events() if e["type"] == "capability.denied"]
+
+    def _assert_no_lease_in_worktree(self, root: Path) -> None:
+        found = [p for p in root.rglob("*") if p.name.casefold() == "lease.json"]
+        self.assertEqual(found, [], f"lease.json must never exist in worktree: {found}")
+
+    def _assert_secret_absent(self, root: Path, *secrets: str) -> None:
+        for path in root.rglob("*"):
+            if not path.is_file():
+                continue
+            raw = path.read_bytes()
+            for secret in secrets:
+                self.assertNotIn(secret.encode("utf-8"), raw, f"lease_key leaked into {path}")
+
+    def test_denied_for_worker_and_stale_epoch(self) -> None:
+        # First probe the real CLI with a worker identity before lease module check
+        pre_code, _, pre_err = _run_cli(
+            "queue", "add", "DRW-0001", "--root", str(self.project_a), "--json",
+            env_overrides={"CODIST_SUPERVISOR_ROLE": "worker", "CODIST_SUPERVISOR_ACTOR_ID": "worker-probe"},
+        )
+        self.assertEqual(pre_code, 2, f"Worker queue add must be rejected, got code={pre_code} err={pre_err!r}")
+        self.assertIn("E_SCOPE_DRIFT", pre_err)
+        self.assertGreaterEqual(len(self._denials(self.store_a)), 1)
+
+        lease_mod, guard_cls = self._require_impl()
+        keys = iter(["k1_" + "a" * 32, "k2_" + "b" * 32])
+        guard = guard_cls(self.project_a, now_fn=lambda: NOW, key_fn=lambda: next(keys))
+
+        # Bind epoch 1 lease strictly outside worktree
+        lease1 = guard.bind("sup-sess-01", supervisor_pid=43210, now=NOW)
+        self.assertEqual(lease1.supervisor_pid, 43210)
+        self.assertEqual(lease1.session_id, "sup-sess-01")
+        self.assertEqual(lease1.epoch, 1)
+        self.assertEqual(lease1.lease_key, "k1_" + "a" * 32)
+        self.assertTrue(guard.store.path.is_file())
+        self.assertTrue(guard.store.path.resolve().is_relative_to((self.home / "runtime").resolve()))
+        self._assert_no_lease_in_worktree(self.project_a)
+
+        disk1 = json.loads(guard.store.path.read_text(encoding="utf-8"))
+        for field in ("supervisor_pid", "session_id", "epoch", "lease_key"):
+            self.assertIn(field, disk1)
+        self.assertEqual(disk1["epoch"], 1)
+        self.assertNotIn("lease_key", lease1.public_view())
+        self.assertNotIn(lease1.lease_key, repr(lease1))
+
+        # Valid active supervisor session succeeds via real CLI and guard
+        valid_env1 = {
+            "CODIST_SUPERVISOR_ROLE": "supervisor",
+            "CODIST_SUPERVISOR_SESSION_ID": lease1.session_id,
+            "CODIST_SUPERVISOR_EPOCH": str(lease1.epoch),
+            "CODIST_SUPERVISOR_LEASE_KEY": lease1.lease_key,
+        }
+        with patch.object(supervisor.clock, "utc_now", return_value=NOW):
+            code, out, err = _run_cli("queue", "add", "DRW-0001", "--root", str(self.project_a), "--json", env_overrides=valid_env1)
+        self.assertEqual((code, err), (0, ""), f"active supervisor queue add failed: {err}")
+        self.assertTrue(json.loads(out)["ok"])
+
+        lease1_bytes = guard.store.path.read_bytes()
+        queue_bytes = (self.project_a / supervisor_queue.QUEUE_PATH).read_bytes()
+        budget_bytes = (self.project_a / supervisor_budget.BUDGET_PATH).read_bytes()
+
+        # Worker & Reviewer & missing/forged key callers: 100% denied across 换图(queue), 交接(handover), 裁决(intervene/adjudicate)
+        bad_identities = [
+            ("worker", "worker-01", {"CODIST_SUPERVISOR_ROLE": "worker", "CODIST_SUPERVISOR_ACTOR_ID": "worker-01"}),
+            ("worker", "worker-stolen-key", {
+                "CODIST_SUPERVISOR_ROLE": "worker",
+                "CODIST_SUPERVISOR_SESSION_ID": lease1.session_id,
+                "CODIST_SUPERVISOR_EPOCH": "1",
+                "CODIST_SUPERVISOR_LEASE_KEY": lease1.lease_key,
+                "CODIST_SUPERVISOR_ACTOR_ID": "worker-stolen-key",
+            }),
+            ("reviewer", "reviewer-01", {"CODIST_SUPERVISOR_ROLE": "reviewer", "CODIST_SUPERVISOR_ACTOR_ID": "reviewer-01"}),
+            ("unknown", "anonymous", {}),
+            ("supervisor", "sup-forged", {
+                "CODIST_SUPERVISOR_ROLE": "supervisor",
+                "CODIST_SUPERVISOR_SESSION_ID": lease1.session_id,
+                "CODIST_SUPERVISOR_EPOCH": "1",
+                "CODIST_SUPERVISOR_LEASE_KEY": "wrong_" + "f" * 32,
+                "CODIST_SUPERVISOR_ACTOR_ID": "sup-forged",
+            }),
+        ]
+
+        for expected_role, expected_actor, env in bad_identities:
+            with self.subTest(role=expected_role, actor=expected_actor):
+                before_denials = len(self._denials(self.store_a))
+                # 1. 换图/排队 via real CLI
+                with patch.object(supervisor.clock, "utc_now", return_value=NOW):
+                    c_q, o_q, e_q = _run_cli("queue", "add", "DRW-0002", "--root", str(self.project_a), "--json", env_overrides=env)
+                self.assertEqual((c_q, o_q), (2, ""))
+                q_err = json.loads(e_q)
+                self.assertEqual(q_err["code"], "E_SCOPE_DRIFT")
+                self.assertNotIn(lease1.lease_key, e_q)
+
+                # 2. 裁决(intervene) via real CLI
+                with patch.object(supervisor.clock, "utc_now", return_value=NOW):
+                    c_i, o_i, e_i = _run_cli(
+                        "intervene", "--action", "extend", "--extra-seconds", "60",
+                        "--dispatch-id", "D-lease-01", "--wake-id", "D-lease-01:w1", "--idempotency-key", f"ik-{expected_actor}",
+                        "--root", str(self.project_a), "--json",
+                        env_overrides=env,
+                    )
+                self.assertEqual((c_i, o_i), (2, ""))
+                self.assertIn("E_SCOPE_DRIFT", e_i)
+                self.assertNotIn(lease1.lease_key, e_i)
+
+                # 3. 交接(handover) & 裁决(adjudicate) via SupervisorLeaseGuard
+                caller = lease_mod.caller_from_env(env)
+                for cmd in ("handover", "adjudicate"):
+                    with self.assertRaises(lease_mod.LeaseError) as caught:
+                        guard.authorize(cmd, caller, now=NOW)
+                    self.assertEqual(caught.exception.code, "E_SCOPE_DRIFT")
+                    self.assertNotIn(lease1.lease_key, str(caught.exception))
+
+                denials = self._denials(self.store_a)
+                self.assertEqual(len(denials), before_denials + 4)
+                for ev in denials[-4:]:
+                    self.assertEqual(ev["actor"]["role"], "validator")
+                    self.assertEqual(ev["payload"]["actor_role"], expected_role)
+                    self.assertNotIn(lease1.lease_key, json.dumps(ev))
+
+        # Lease, queue, and budget remain completely untouched by denied calls
+        self.assertEqual(guard.store.path.read_bytes(), lease1_bytes)
+        self.assertEqual((self.project_a / supervisor_queue.QUEUE_PATH).read_bytes(), queue_bytes)
+        self.assertEqual((self.project_a / supervisor_budget.BUDGET_PATH).read_bytes(), budget_bytes)
+
+        # Rotate lease to epoch 2 -> stale epoch 1 must be 100% rejected across 换图, 交接, 裁决
+        t2 = NOW + timedelta(minutes=1)
+        lease2 = guard.rotate("sup-sess-02", expected_epoch=1, now=t2)
+        self.assertEqual((lease2.epoch, lease2.session_id, lease2.supervisor_pid), (2, "sup-sess-02", 43210))
+        self.assertNotEqual(lease2.lease_key, lease1.lease_key)
+        lease2_bytes = guard.store.path.read_bytes()
+
+        before_stale = len(self._denials(self.store_a))
+        with patch.object(supervisor.clock, "utc_now", return_value=t2):
+            c_q, o_q, e_q = _run_cli("queue", "drop", "DRW-0001", "--root", str(self.project_a), "--json", env_overrides=valid_env1)
+            c_i, o_i, e_i = _run_cli(
+                "intervene", "--action", "extend", "--extra-seconds", "60",
+                "--dispatch-id", "D-lease-01", "--wake-id", "D-lease-01:w1", "--idempotency-key", "ik-stale-epoch",
+                "--root", str(self.project_a), "--json",
+                env_overrides=valid_env1,
+            )
+        self.assertEqual((c_q, o_q, json.loads(e_q)["code"]), (2, "", "E_SCOPE_DRIFT"))
+        self.assertEqual((c_i, o_i), (2, ""))
+        self.assertIn("E_SCOPE_DRIFT", e_i)
+
+        stale_caller = lease_mod.caller_from_env(valid_env1)
+        for cmd in ("handover", "adjudicate"):
+            with self.assertRaises(lease_mod.LeaseError) as caught:
+                guard.authorize(cmd, stale_caller, now=t2)
+            self.assertEqual(caught.exception.code, "E_SCOPE_DRIFT")
+
+        denials_after_stale = self._denials(self.store_a)
+        self.assertEqual(len(denials_after_stale), before_stale + 4)
+        self.assertEqual(guard.store.path.read_bytes(), lease2_bytes)
+
+        # Active epoch 2 supervisor succeeds on queue & intervene & guard commands
+        valid_env2 = {
+            "CODIST_SUPERVISOR_ROLE": "supervisor",
+            "CODIST_SUPERVISOR_SESSION_ID": lease2.session_id,
+            "CODIST_SUPERVISOR_EPOCH": str(lease2.epoch),
+            "CODIST_SUPERVISOR_LEASE_KEY": lease2.lease_key,
+        }
+        with patch.object(supervisor.clock, "utc_now", return_value=t2):
+            c_ok, o_ok, e_ok = _run_cli("queue", "add", "DRW-0002", "--root", str(self.project_a), "--json", env_overrides=valid_env2)
+            self.assertEqual((c_ok, e_ok), (0, ""))
+            self.assertTrue(json.loads(o_ok)["ok"])
+            c_ext, o_ext, e_ext = _run_cli(
+                "intervene", "--action", "extend", "--extra-seconds", "120",
+                "--dispatch-id", "D-lease-01", "--wake-id", "D-lease-01:w1", "--idempotency-key", "ik-epoch2",
+                "--root", str(self.project_a), "--json",
+                env_overrides=valid_env2,
+            )
+            self.assertEqual((c_ext, e_ext), (0, ""))
+            self.assertTrue(json.loads(o_ext)["ok"])
+        self.assertEqual(guard.authorize("handover", lease_mod.caller_from_env(valid_env2), now=t2).epoch, 2)
+        self.assertEqual(guard.authorize("adjudicate", lease_mod.caller_from_env(valid_env2), now=t2).epoch, 2)
+
+        # Ledger chain integrity, zero lease.json in worktree, zero lease_key leakage
+        self.assertGreater(self.store_a.verify(), 0)
+        self._assert_no_lease_in_worktree(self.project_a)
+        self._assert_secret_absent(self.project_a, lease1.lease_key, lease2.lease_key)
+
+    def test_same_session_second_project_rejected(self) -> None:
+        lease_mod, guard_cls = self._require_impl()
+        store_b = _seed_project(self.project_b)
+        keys_a = iter(["ka1_" + "1" * 32])
+        keys_b = iter(["kb1_" + "2" * 32, "kb2_" + "3" * 32])
+        guard_a = guard_cls(self.project_a, now_fn=lambda: NOW, key_fn=lambda: next(keys_a))
+        guard_b = guard_cls(self.project_b, now_fn=lambda: NOW, key_fn=lambda: next(keys_b))
+
+        # Bind shared session to project A
+        lease_a = guard_a.bind("sup-sess-shared", supervisor_pid=51001, now=NOW)
+        self.assertEqual((lease_a.session_id, lease_a.epoch), ("sup-sess-shared", 1))
+        self.assertTrue(guard_a.store.path.is_file())
+        self.assertTrue(guard_a.store.path.resolve().is_relative_to((self.home / "runtime").resolve()))
+        lease_a_bytes = guard_a.store.path.read_bytes()
+
+        # Attempt to bind the exact same session_id to project B -> rejected with E_FIELD_OUT_OF_RANGE
+        before_b_denials = len(self._denials(store_b))
+        with self.assertRaises(lease_mod.LeaseError) as caught:
+            guard_b.bind("sup-sess-shared", supervisor_pid=51002, now=NOW)
+        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(caught.exception.kind, "business_reject")
+        self.assertNotIn(lease_a.lease_key, str(caught.exception))
+
+        # Project A lease.json is byte-for-byte unchanged; project B has no lease.json; capability.denied recorded
+        self.assertEqual(guard_a.store.path.read_bytes(), lease_a_bytes)
+        self.assertFalse(guard_b.store.path.exists())
+        denials_b = self._denials(store_b)
+        self.assertEqual(len(denials_b), before_b_denials + 1)
+        self.assertEqual(denials_b[-1]["actor"]["role"], "validator")
+        self.assertEqual(denials_b[-1]["payload"]["attempted_type"], "supervisor.lease.bind")
+        self.assertEqual(denials_b[-1]["payload"]["actor_id"], "sup-sess-shared")
+
+        # Distinct session binds cleanly to project B
+        lease_b = guard_b.bind("sup-sess-beta", supervisor_pid=51002, now=NOW)
+        self.assertEqual((lease_b.session_id, lease_b.epoch), ("sup-sess-beta", 1))
+        lease_b_bytes = guard_b.store.path.read_bytes()
+
+        # Rotating project B into project A's active session is ALSO rejected; both leases unchanged byte-for-byte
+        with self.assertRaises(lease_mod.LeaseError) as rot_caught:
+            guard_b.rotate("sup-sess-shared", expected_epoch=1, now=NOW + timedelta(seconds=10))
+        self.assertEqual(rot_caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(guard_a.store.path.read_bytes(), lease_a_bytes)
+        self.assertEqual(guard_b.store.path.read_bytes(), lease_b_bytes)
+        self.assertEqual(len(self._denials(store_b)), before_b_denials + 2)
+
+        # Both projects remain isolated and independently authorized with their own leases
+        self.assertEqual(
+            guard_a.authorize(
+                "queue.add",
+                lease_mod.CallerIdentity("supervisor", lease_a.session_id, lease_a.epoch, lease_a.lease_key),
+                now=NOW,
+            ).project_id,
+            guard_a.store.project_id,
+        )
+        self.assertEqual(
+            guard_b.authorize(
+                "queue.add",
+                lease_mod.CallerIdentity("supervisor", lease_b.session_id, lease_b.epoch, lease_b.lease_key),
+                now=NOW,
+            ).project_id,
+            guard_b.store.project_id,
+        )
+        # Cross-project credential replay fails
+        with self.assertRaises(lease_mod.LeaseError) as cross_caught:
+            guard_b.authorize(
+                "queue.add",
+                lease_mod.CallerIdentity("supervisor", lease_a.session_id, lease_a.epoch, lease_a.lease_key),
+                now=NOW,
+            )
+        self.assertEqual(cross_caught.exception.code, "E_SCOPE_DRIFT")
+
+        # Ledger valid, zero lease.json in either worktree, zero lease_key leakage
+        self.assertGreater(self.store_a.verify(), 0)
+        self.assertGreater(store_b.verify(), 0)
+        self._assert_no_lease_in_worktree(self.project_a)
+        self._assert_no_lease_in_worktree(self.project_b)
+        self._assert_secret_absent(self.project_a, lease_a.lease_key, lease_b.lease_key)
+        self._assert_secret_absent(self.project_b, lease_a.lease_key, lease_b.lease_key)
+
+    def test_in_repo_codist_home_symlink_and_corrupt_lease_rejected(self) -> None:
+        import subprocess
+        import threading
+
+        lease_mod, guard_cls = self._require_impl()
+        # 1. CODIST_HOME inside worktree must be rejected on bind/read
+        in_repo_guard = guard_cls(self.project_a, codist_home=self.project_a / ".codist", now_fn=lambda: NOW)
+        with self.assertRaises(lease_mod.LeaseError) as caught:
+            in_repo_guard.bind("sup-in-repo", now=NOW)
+        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self._assert_no_lease_in_worktree(self.project_a)
+
+        # 2. Naive datetime rejected (injected timezone-aware clock required)
+        guard_a = guard_cls(self.project_a, now_fn=lambda: NOW)
+        with self.assertRaises(lease_mod.LeaseError) as naive_caught:
+            guard_a.bind("sup-naive", now=datetime(2026, 11, 28, 4, 30, 0))
+        self.assertEqual(naive_caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # 3. Worker attempting bind rejected with E_SCOPE_DRIFT + capability.denied
+        before_d = len(self._denials(self.store_a))
+        with self.assertRaises(lease_mod.LeaseError) as worker_bind:
+            guard_a.bind("sup-from-worker", actor_role="worker", now=NOW)
+        self.assertEqual(worker_bind.exception.code, "E_SCOPE_DRIFT")
+        self.assertEqual(len(self._denials(self.store_a)), before_d + 1)
+
+        # 4. Corrupt & duplicate-key lease.json fail-closed
+        lease1 = guard_a.bind("sup-corrupt-check", now=NOW)
+        for bad_raw in (b"{not-json", b'{"schema":1,"schema":2}', b'{"schema":"codist/supervisor-lease@99"}'):
+            guard_a.store.path.write_bytes(bad_raw)
+            with self.assertRaises(lease_mod.LeaseError) as bad_err:
+                guard_a.authorize(
+                    "queue.add",
+                    lease_mod.CallerIdentity("supervisor", lease1.session_id, lease1.epoch, lease1.lease_key),
+                    now=NOW,
+                )
+            self.assertEqual(bad_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # 5. Directory link / junction on runtime dir rejected
+        link_home = self.base / "link_home"
+        link_home.mkdir()
+        real_target = self.base / "real_target"
+        real_target.mkdir()
+        rt_link = link_home / "runtime"
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(rt_link), str(real_target)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            os.symlink(real_target, rt_link)
+        link_guard = guard_cls(self.project_a, codist_home=link_home, now_fn=lambda: NOW)
+        with self.assertRaises(lease_mod.LeaseError) as link_err:
+            link_guard.bind("sup-link", now=NOW)
+        self.assertEqual(link_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+
+        # 6. Concurrent same-session bind race across two projects: exactly one wins, one fails with E_FIELD_OUT_OF_RANGE
+        race_home = self.base / "race_home"
+        p1, p2 = self.base / "race_p1", self.base / "race_p2"
+        _seed_project(p1)
+        _seed_project(p2)
+        g1, g2 = guard_cls(p1, codist_home=race_home, now_fn=lambda: NOW), guard_cls(p2, codist_home=race_home, now_fn=lambda: NOW)
+        barrier = threading.Barrier(2)
+        outcomes: list[tuple[str, str]] = []
+        lock = threading.Lock()
+
+        def worker(label: str, g) -> None:
+            barrier.wait()
+            try:
+                g.bind("sup-race-session", now=NOW)
+                res = (label, "ok")
+            except lease_mod.LeaseError as exc:
+                res = (label, exc.code)
+            with lock:
+                outcomes.append(res)
+
+        t1, t2 = threading.Thread(target=worker, args=("p1", g1)), threading.Thread(target=worker, args=("p2", g2))
+        t1.start(); t2.start(); t1.join(); t2.join()
+        codes_seen = sorted(code for _, code in outcomes)
+        self.assertEqual(codes_seen, ["E_FIELD_OUT_OF_RANGE", "ok"], outcomes)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_review_debt.DebtShapeTest.test_prd_and_arch_are_required
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.012s
+
+OK

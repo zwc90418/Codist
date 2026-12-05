@@ -1,0 +1,85 @@
+python -m unittest tests.test_worker_contract.Receipt.test_c4 tests.test_worker_contract.Receipt.test_submit_config_matches_started tests.test_worker_contract.Receipt.test_submit_config_matches_requested_worker_md_when_not_in_started
+exit: 1
+
+FFFFFFF
+======================================================================
+FAIL: test_c4 (tests.test_worker_contract.Receipt.test_c4) (stage='prd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1311, in test_c4
+    self._rejected("E_FIELD_OUT_OF_RANGE", ("review",), require,
+  File "F:\codist\tests\test_worker_contract.py", line 1244, in _rejected
+    with self.assertRaises(self.contract.ReceiptError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ReceiptError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c4 (tests.test_worker_contract.Receipt.test_c4) (stage='build')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1311, in test_c4
+    self._rejected("E_FIELD_OUT_OF_RANGE", ("review",), require,
+  File "F:\codist\tests\test_worker_contract.py", line 1244, in _rejected
+    with self.assertRaises(self.contract.ReceiptError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ReceiptError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_c4 (tests.test_worker_contract.Receipt.test_c4) (stage='reviewing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1311, in test_c4
+    self._rejected("E_FIELD_OUT_OF_RANGE", ("review",), require,
+  File "F:\codist\tests\test_worker_contract.py", line 1244, in _rejected
+    with self.assertRaises(self.contract.ReceiptError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ReceiptError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_submit_config_matches_started (tests.test_worker_contract.Receipt.test_submit_config_matches_started) (field='group_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1334, in test_submit_config_matches_started
+    self._rejected("E_RECEIPT_CONFIG_MISMATCH", (f"config.{field}",), require,
+  File "F:\codist\tests\test_worker_contract.py", line 1244, in _rejected
+    with self.assertRaises(self.contract.ReceiptError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ReceiptError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_submit_config_matches_started (tests.test_worker_contract.Receipt.test_submit_config_matches_started) (field='prompt_sha256')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1334, in test_submit_config_matches_started
+    self._rejected("E_RECEIPT_CONFIG_MISMATCH", (f"config.{field}",), require,
+  File "F:\codist\tests\test_worker_contract.py", line 1244, in _rejected
+    with self.assertRaises(self.contract.ReceiptError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ReceiptError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_submit_config_matches_started (tests.test_worker_contract.Receipt.test_submit_config_matches_started) (field='worker_md_sha256')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1334, in test_submit_config_matches_started
+    self._rejected("E_RECEIPT_CONFIG_MISMATCH", (f"config.{field}",), require,
+  File "F:\codist\tests\test_worker_contract.py", line 1244, in _rejected
+    with self.assertRaises(self.contract.ReceiptError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ReceiptError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_submit_config_matches_requested_worker_md_when_not_in_started (tests.test_worker_contract.Receipt.test_submit_config_matches_requested_worker_md_when_not_in_started)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1342, in test_submit_config_matches_requested_worker_md_when_not_in_started
+    self._rejected("E_RECEIPT_CONFIG_MISMATCH", ("config.worker_md_sha256",),
+  File "F:\codist\tests\test_worker_contract.py", line 1244, in _rejected
+    with self.assertRaises(self.contract.ReceiptError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ReceiptError not raised
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 3 tests in 0.011s
+System.Management.Automation.RemoteException
+FAILED (failures=7)

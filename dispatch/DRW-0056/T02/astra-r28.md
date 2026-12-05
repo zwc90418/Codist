@@ -1,0 +1,23 @@
+verdict: fail
+
+**S4 不可收口。** 最直接的反例是：上游 PRD 的 pin 已验过后，若同一路径换成另一份机器块，`document_receipt_inputs` 仍可返回 `ok=True`，并把与 pin 不符的字节列为展示材料。另外两次只读入口探针都截获了含 T02 的 `ASSIGNED_KEYS`：一次输入已报非法任务 pin，另一次保留了预算冲突的冻结计划。探针在通道入口截停，未发起外部评审。
+
+### P0–P3 与 R26 九项对照
+
+未发现 P0。以下区分 R26 原反例是否修复，以及 R27 声称的完整行为是否成立。
+
+| R26 项 | R28 判定 | 反例、证据与最小修法 |
+|---|---|---|
+| P1-1 上游 REQ 依赖 | **按现行机器契约关闭** | REQ 的 `acceptance` 和 `statement` 命中的 glossary 都进入原文比较。只改关联 AC 或术语定义的等价转义，夹具明确断言 pin 等价、T01 进 `delta_current`、适配器收到 T01、重放通过。AC 的机器字段只有 `ac_id/criterion/verify`；`criterion` 中自然语言提到另一条 AC 不会递归展开，现行消费切片也未定义这种边。[依赖展开](F:/codist/src/codist/review_checks.py:1580) · [切片契约](F:/codist/src/codist/slice_digest.py:199) · [AC 字段](F:/codist/src/codist/prd_schema.py:37) · [实派断言](F:/codist/tests/test_doc_review_run.py:4109) |
+| P1-2 非法任务 pin | **误继承已修，仍有 P1 误派** | `2.0` 已被拒绝，也进不了排除区间。负例止于输入层。入口探针令 T01 的 pin 非法、T02 有直接变化，输入唯一 finding 是 `/tasks/0/traces/prd` 的 `stale`，执行器仍派出 T02。最小修法是在传输前拦截候选身份或 pin 的 `stale`，并断言通道调用次数为零。[类型与排除](F:/codist/src/codist/review_checks.py:1596) · [现有负例终点](F:/codist/tests/test_doc_review_run.py:4034) · [派题条件](F:/codist/src/codist/doc_review.py:434) |
+| P1-3 同一份已验证字节 | **未关闭，P1** | 来源展示与归属已共用 `snap`，但 pin 内容校验和展示取样仍分两次。探针在两者之间替换 PRD，实得 `ok=True`、零 finding，`materials` 收录替换件 SHA，而该件的 `prd_hash(machine)` 与 pin 不等。图纸也有独立反例：正本已升版后，仅在内存中改历史归档任务 ID 的等价转义，原文 SHA 已变，加载器仍接受并索引修改后的字节。现有同哈希异字节测试要求正本恰好还在同一版。最小修法是用同一缓冲区核注册内容哈希、生成展示和索引；历史原始拼写用受信原文 SHA 核对，缺此绑定时保留 `missing`。[pin 校验](F:/codist/src/codist/review_checks.py:1245) · [展示重读](F:/codist/src/codist/review_checks.py:1439) · [归档选择](F:/codist/src/codist/review_checks.py:1463) · [现有夹具](F:/codist/tests/test_doc_review_run.py:5302) |
+| P1-4 无 `schema` 旧投影 | **关闭** | 注册图纸 JSON 按来源类型拒绝提供对象区间。夹具实际登记省略 `schema` 的旧件，分别验证直接候选被拒、跨图引用落 `prior_evidence_unverifiable` 且 T01 未派；合法正文另有继承正例。[索引拒绝投影](F:/codist/src/codist/review_checks.py:1566) · [正文正例](F:/codist/tests/test_doc_review_run.py:3916) · [旧投影入口反例](F:/codist/tests/test_doc_review_run.py:3957) |
+| P1-5 缺直接前驱 | **误派已修，三态仍有 P1** | 无归档、无前报时，已断言 `delta_current=[]` 且不派题。但相邻用例提供了有效 rev1 前报和原文，rev2 明确改了 T02 标题；即使直接前驱节点已验过，`baseline_block is None` 仍先把所有键写成 `missing`。测试还断言 `delta_current=[]`。最小修法是在无冲突且已验节点恰为直接前驱时，复用该节点的块和摘要，再分别判断新增、已变、不可核；补 T02 实派断言。[三态分支](F:/codist/src/codist/review_checks.py:1840) · [带前报与不带前报的对照](F:/codist/tests/test_doc_review_run.py:3922) |
+| P1-6 历史策略版本 | **部分修复，P1** | `delta_policy` 由宿主组包写入，历史入口用外部传入的受信 SHA 核对 exec 原字节；只改报告或删 exec 字段无法降级。旧 `current` 正例确实走了 rev3 重放，但夹具先手改 S4 分流，再删除新 exec 的策略字段并重算受信 SHA，未使用固定旧包。更关键的是，`is_s4` 只参与 `current` 判定，历史 `inherited` 边仍无条件走 S4。旧策略曾合法继承、S4 因对象内引文外转义判变时，真实历史行会被报 `stale`。最小修法是把历史执行验真与本轮继承资格分开，固定旧格式的 `current`、`inherited` 两类收据。[宿主写入](F:/codist/src/codist/doc_review.py:383) · [受信 SHA](F:/codist/src/codist/review_checks.py:1765) · [历史继承边](F:/codist/src/codist/review_checks.py:1803) · [夹具构造与重放](F:/codist/tests/test_doc_review_run.py:5415) |
+| P2-1 缺 `.raw` 与篡改 | **部分修复，P2** | 不传 `prior_artifact_raw` 时，删除 `.raw` 已逐项缺证，篡改件已 `stale` 零派发。若传入完全匹配的 `prior_artifact_raw`，内层重放仍再次读取 `.raw`，把文件缺失和字节不符统一报 `stale`。最小修法是在历史包入口一次读取并区分缺件与冲突，把核过的结果传给内层重放；补显式传 raw 的同组对照。[第一次取样](F:/codist/src/codist/review_checks.py:1766) · [第二次读取](F:/codist/src/codist/review_checks.py:1355) · [现有测试条件](F:/codist/tests/test_doc_review_run.py:3075) |
+| P2-2 删计划换预算 | **继承保持已修，冲突处理仍有 P2** | 删计划会重建，有继承项时 T01 保持 `covered/inherited`。但冲突拒绝条件含 `and inherited`；探针令继承集合为空，保留旧计划并换预算，仍派出 T02。即使进入拒绝分支，后续也会为未派的当前项追加 coverage finding；测试只要求 finding 中**含有** `/input/shard_plan`。最小修法是让已提交计划的冲突独立于继承数量，单报计划错误，保留原分流，并测试空继承集合。[冲突条件](F:/codist/src/codist/doc_review.py:428) · [追加 coverage finding](F:/codist/src/codist/doc_review.py:447) · [预算对照](F:/codist/tests/test_doc_review_run.py:5375) |
+| P3 负例回放收据 | **R26 点名三例关闭，新增负例仍有 P3** | 外层逗号、重复键、缺中间原文均已断言重放失败、缺键及 finding。新增错版归档用例只断言 `aver3_bad["ok"]` 为假，缺归档用例只再断言缺 T01，其他重放错误也能使测试通过。最小修法是分别锁定对应缺键、finding 码与路径。[逗号及重复键](F:/codist/tests/test_doc_review_run.py:5132) · [缺中间原文](F:/codist/tests/test_doc_review_run.py:5216) · [新增归档负例](F:/codist/tests/test_doc_review_run.py:5314) |
+
+**行数与窗口。** 两种只读计数均得 `review_checks.py` **1917/1920**、`doc_review.py` **477/500**，测试文件 **5448 行、19 项**。未发现跨版目标窗口重搜或按夹具名放行的分支。剩余 `span.find` 用于来源展示区间的归属。六条 P1 均有对应生产逻辑；证据不足主要出在负例止于输入层、历史包由新实现现场合成，以及同哈希归档冲突只测了正本仍在同版的情形。[来源归属](F:/codist/src/codist/review_checks.py:1658)
+
+本轮未写文件、未运行测试套件。**19/19、159/159、`diff --check` 0** 采用督导收据；本环境独立执行 Git 检查时未取得可用工作树结果。上述探针只在内存中替换读取结果或截获题面。[R27 验证收据](F:/codist/dispatch/DRW-0056/T02/report-r27.md)

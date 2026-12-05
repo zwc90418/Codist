@@ -1,0 +1,10 @@
+$ py -m codist.drawing audit DRW-0013 --root F:\codist --json
+EXIT=0
+{
+  "drawing": "DRW-0013",
+  "revision": 1,
+  "schema": "codist/drawing@6",
+  "as_if_schema": "codist/drawing@6",
+  "path": "drawings/DRW-0013.md",
+  "findings": []
+}

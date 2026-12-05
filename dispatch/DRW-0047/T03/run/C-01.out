@@ -1,0 +1,28 @@
+.F..........F...............
+======================================================================
+FAIL: test_archive_limit_with_run_side_effect_forwarder (tests.test_review_bridge.HostReview.test_archive_limit_with_run_side_effect_forwarder)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3723, in test_archive_limit_with_run_side_effect_forwarder
+    self.assertFalse(marker.exists(), "overflow must terminate the producer before it finishes, including under a forwarding run mock")
+AssertionError: True is not false : overflow must terminate the producer before it finishes, including under a forwarding run mock
+
+======================================================================
+FAIL: test_final_evidence_verification_shares_read_budget (tests.test_review_bridge.HostReview.test_final_evidence_verification_shares_read_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 3753, in test_final_evidence_verification_shares_read_budget
+    self.assertEqual((receipts[0]["status"], receipts[0]["error_kind"], receipts[0]["reason"]), ("failed", "system_fault", "malformed_report"), "valid individual evidence files must still be rejected if their cumulative size exceeds the budget")
+AssertionError: Tuples differ: ('completed', '', '') != ('failed', 'system_fault', 'malformed_report')
+
+First differing element 0:
+'completed'
+'failed'
+
+- ('completed', '', '')
++ ('failed', 'system_fault', 'malformed_report') : valid individual evidence files must still be rejected if their cumulative size exceeds the budget
+
+----------------------------------------------------------------------
+Ran 28 tests in 22.048s
+
+FAILED (failures=2)

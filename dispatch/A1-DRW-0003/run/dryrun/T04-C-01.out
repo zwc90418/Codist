@@ -1,0 +1,11 @@
+$ {python} -m unittest tests.test_milestone_frozen
+exit=0  seconds=1.6
+--- stdout ---
+
+--- stderr ---
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.305s
+
+OK
+

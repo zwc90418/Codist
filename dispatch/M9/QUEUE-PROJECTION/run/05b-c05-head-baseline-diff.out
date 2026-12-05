@@ -1,0 +1,28 @@
+HEAD=8e3f011 modules=['tests.test_artifact_closure', 'tests.test_change_dependency_e2e', 'tests.test_layers', 'tests.test_plan_segments']
+HEAD_EXIT=1 CURRENT_EXIT=1 IDENTICAL_SUMMARY=False
+--- HEAD SUMMARY ---
+ERROR: test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) (path=WindowsPath('tests/test_capability_claim_binding.py'))
+ERROR: test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) (path=WindowsPath('tests/test_code_capability_trace.py'))
+FAIL: test_01_missing_producer_full_stage (tests.test_artifact_closure.FullStageCliTest.test_01_missing_producer_full_stage)
+FAIL: test_03_unused_deliverable_full_stage (tests.test_artifact_closure.FullStageCliTest.test_03_unused_deliverable_full_stage)
+FAIL: test_exemption_is_a_warning_and_still_registers (tests.test_artifact_closure.FullStageCliTest.test_exemption_is_a_warning_and_still_registers)
+FAIL: test_unreachable_ac_non_json_is_coded (tests.test_artifact_closure.FullStageCliTest.test_unreachable_ac_non_json_is_coded)
+FAIL: test_amend_repair_e2e (tests.test_change_dependency_e2e.EntryE2ETest.test_amend_repair_e2e)
+FAIL: test_amend_scope_e2e (tests.test_change_dependency_e2e.EntryE2ETest.test_amend_scope_e2e)
+FAIL: test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) (path=WindowsPath('tests/test_ledger_query.py'))
+FAIL: test_current_segment_references_have_explicit_repository_allowlist (tests.test_plan_segments.PlanSegmentsTest.test_current_segment_references_have_explicit_repository_allowlist)
+Ran 65 tests in 16.423s
+FAILED (failures=8, errors=2)
+--- CURRENT SUMMARY ---
+ERROR: test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) (path=WindowsPath('tests/test_capability_claim_binding.py'))
+ERROR: test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) (path=WindowsPath('tests/test_code_capability_trace.py'))
+FAIL: test_01_missing_producer_full_stage (tests.test_artifact_closure.FullStageCliTest.test_01_missing_producer_full_stage)
+FAIL: test_03_unused_deliverable_full_stage (tests.test_artifact_closure.FullStageCliTest.test_03_unused_deliverable_full_stage)
+FAIL: test_exemption_is_a_warning_and_still_registers (tests.test_artifact_closure.FullStageCliTest.test_exemption_is_a_warning_and_still_registers)
+FAIL: test_unreachable_ac_non_json_is_coded (tests.test_artifact_closure.FullStageCliTest.test_unreachable_ac_non_json_is_coded)
+FAIL: test_amend_repair_e2e (tests.test_change_dependency_e2e.EntryE2ETest.test_amend_repair_e2e)
+FAIL: test_amend_scope_e2e (tests.test_change_dependency_e2e.EntryE2ETest.test_amend_scope_e2e)
+FAIL: test_no_module_imports_ledger_cli (tests.test_layers.LayersTest.test_no_module_imports_ledger_cli) (path=WindowsPath('tests/test_ledger_query.py'))
+FAIL: test_current_segment_references_have_explicit_repository_allowlist (tests.test_plan_segments.PlanSegmentsTest.test_current_segment_references_have_explicit_repository_allowlist)
+Ran 65 tests in 6.499s
+FAILED (failures=8, errors=2)

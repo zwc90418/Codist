@@ -1,0 +1,17 @@
+test_codes_are_closed_and_every_code_has_a_fix (tests.test_prd_contract_baseline.BaselineCodesTest.test_codes_are_closed_and_every_code_has_a_fix) ... ok
+test_baseline_match_is_warn_and_exit_zero (tests.test_prd_contract_baseline.BaselineMatchTest.test_baseline_match_is_warn_and_exit_zero) ... ok
+test_new_finding_outside_baseline_stays_block (tests.test_prd_contract_baseline.BaselineNewFindingTest.test_new_finding_outside_baseline_stays_block) ... ok
+test_overdue_is_injected_today_dependent (tests.test_prd_contract_baseline.BaselineOverdueTest.test_overdue_is_injected_today_dependent) ... ok
+test_hash_mismatch_blocks (tests.test_prd_contract_baseline.BaselinePinTest.test_hash_mismatch_blocks) ... ok
+test_revision_mismatch_blocks_and_keeps_finding_block (tests.test_prd_contract_baseline.BaselinePinTest.test_revision_mismatch_blocks_and_keeps_finding_block) ... ok
+test_missing_owner_due_reason_is_shape_block (tests.test_prd_contract_baseline.BaselineShapeTest.test_missing_owner_due_reason_is_shape_block) ... ok
+test_non_iso_due_is_shape_block (tests.test_prd_contract_baseline.BaselineShapeTest.test_non_iso_due_is_shape_block) ... ok
+test_rule_outside_closed_set_is_shape_block (tests.test_prd_contract_baseline.BaselineShapeTest.test_rule_outside_closed_set_is_shape_block) ... ok
+test_fixed_item_left_in_baseline_is_stale_block (tests.test_prd_contract_baseline.BaselineStaleTest.test_fixed_item_left_in_baseline_is_stale_block) ... ok
+test_baseline_items_match_findings_one_to_one (tests.test_prd_contract_baseline.RealPrdBaselineTest.test_baseline_items_match_findings_one_to_one) ... ok
+test_real_prd_has_no_contract_block_under_the_pinned_baseline (tests.test_prd_contract_baseline.RealPrdBaselineTest.test_real_prd_has_no_contract_block_under_the_pinned_baseline) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.092s
+
+OK

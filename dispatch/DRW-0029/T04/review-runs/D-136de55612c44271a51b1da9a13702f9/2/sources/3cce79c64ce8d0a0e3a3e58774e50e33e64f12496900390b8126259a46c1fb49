@@ -1,0 +1,390 @@
+"""未收敛轮键 dispatch_id 阶梯、amend 动作闭集与 repair/deferred 路径（domain 层，≤400 行，零 IO/零墙钟）。"""
+from __future__ import annotations
+import re
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from types import MappingProxyType
+from typing import Any, Literal
+from zoneinfo import ZoneInfo
+from . import codes, deferred_resume, drawing_codes, flow_model, ledger_core, supervisor_judge, supervisor_queue, supervisor_reconcile
+from .canonical import canonical_bytes, sha256_hex
+SCHEMA, WAKE_SCHEMA, CONVERGE_TZ = "codist/supervisor-converge@1", "codist/supervisor-wake@1", ZoneInfo("Asia/Shanghai")
+WAKE_INVALID, FIELD_RANGE, QUEUE_INVALID, DEPENDS_CYCLE = "E_SUPERVISOR_WAKE_INVALID", "E_FIELD_OUT_OF_RANGE", supervisor_queue.INVALID, supervisor_queue.CYCLE
+DEFAULT_CONVERGENCE_K, DEFAULT_AMEND_BUDGET, MAX_DRAWING_TASKS, _MAX_REASON_CHARS = 2, 3, 60, 512
+REQ39_BUDGET_DEFAULTS = MappingProxyType({"amend_budget": DEFAULT_AMEND_BUDGET, "max_drawing_tasks": MAX_DRAWING_TASKS, "repair_rounds_k": DEFAULT_CONVERGENCE_K})
+NON_CONVERGENT_TERMINALS, INTERMEDIATE_TERMINALS = frozenset({"max_rounds_reached", "failed", "timed_out"}), frozenset({"ready_to_accept"})
+_CLEARED_STATUSES, _BLOCKING_SEVS, _GROUP_KEYS = frozenset({"resolved", "fixed", "closed", "waived", "false_positive"}), frozenset({"p0", "p1"}), ("channel", "vendor", "model", "effort", "group_id")
+_ACTION_ROWS: tuple[tuple[str, str, str, bool, bool], ...] = (
+    ("amend_repair", "repair", "codist.drawing amend --reason repair", True, False), ("repair_drawing", "repair", "codist.supervisor queue add <DRW> --repair", True, False), ("amend_drawing", "amend", "codist.drawing amend", True, False),
+    ("adjust_milestone", "plan", "codist.milestones", False, False), ("adjust_arch", "arch", "codist.arch", False, False), ("record_debt", "debt", "codist.supervisor debt add", False, False),
+    ("defer_task", "debt", "task.skipped(kind='deferred', resume_after=...)", False, False), ("switch_group", "channel", "codist.supervisor dispatch --group", True, False), ("escalate_human", "escalate", "task.blocked", False, True),
+)
+AMEND_ACTIONS: tuple[str, ...] = tuple(row[0] for row in _ACTION_ROWS)
+_AMEND_ACTION_SET, RESET_INTERVENTION_ACTIONS = frozenset(AMEND_ACTIONS), frozenset(row[0] for row in _ACTION_ROWS if row[3])
+AMEND_ACTION_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({n: MappingProxyType({"category": c, "cli": cli, "requires_human": h, "resets_counter": r}) for n, c, cli, r, h in _ACTION_ROWS})
+_TARGET_RE, _DRAWING_RE, _TASK_RE = re.compile(r"^(DRW-[0-9]+)/(T[0-9]+)\Z"), re.compile(r"^DRW-[0-9]+\Z"), re.compile(r"^T[0-9]+\Z")
+Category = Literal["business_reject", "input_error", "conflict"]
+class ConvergenceError(ValueError):
+    """未收敛阶梯与 amend/deferred 域校验拒绝错误（固定错误码、分类与可选唤醒包）。"""
+    def __init__(self, code: str, path: str, detail: str, kind: Category = "input_error", *, wake_packet: dict[str, Any] | None = None) -> None:
+        self.code, self.path, self.detail, self.kind, self.wake_packet = code, path, detail, kind, wake_packet
+        self.fix = codes.OTHER_CODES[code]["fix"] if code in codes.OTHER_CODES else (codes.CODES[code].fix if code in codes.CODES else (drawing_codes.DRAWING_CODES[code].fix if code in drawing_codes.DRAWING_CODES else ""))
+        super().__init__(f"{code}: {path}: {detail}")
+    def to_dict(self) -> dict[str, Any]: return {"code": self.code, "fix": self.fix, "kind": self.kind, "message": self.detail, "ok": False, "path": self.path} | ({"wake_packet": dict(self.wake_packet)} if self.wake_packet is not None else {})
+@dataclass(frozen=True, slots=True)
+class RoundRecord:
+    dispatch_id: str; task_key: str; epoch: int; run_ids: tuple[str, ...]; review_ids: tuple[str, ...]; signals: tuple[str, ...]
+    non_convergent: bool; intermediate_converged: bool; group_signature: str | None; first_seq: int; last_at: str | None
+    def to_dict(self) -> dict[str, Any]: return {"dispatch_id": self.dispatch_id, "epoch": self.epoch, "first_seq": self.first_seq, "group_signature": self.group_signature, "intermediate_converged": self.intermediate_converged, "last_at": self.last_at, "non_convergent": self.non_convergent, "review_ids": list(self.review_ids), "run_ids": list(self.run_ids), "signals": list(self.signals), "task_key": self.task_key}
+@dataclass(frozen=True, slots=True)
+class TaskConvergence:
+    task_key: str; drawing_id: str | None; task_id: str | None; threshold_k: int; non_convergent_count: int
+    failed_round_keys: tuple[str, ...]; intermediate_convergences: int; intervention_count: int
+    last_reset_kind: str | None; last_reset_seq: int | None; tripped: bool; resend_blocked: bool
+    last_group_signature: str | None; rounds: tuple[RoundRecord, ...]; wake_packet: dict[str, Any] | None = None
+    def to_dict(self) -> dict[str, Any]: return {"drawing_id": self.drawing_id, "failed_round_keys": list(self.failed_round_keys), "intermediate_convergences": self.intermediate_convergences, "intervention_count": self.intervention_count, "last_group_signature": self.last_group_signature, "last_reset_kind": self.last_reset_kind, "last_reset_seq": self.last_reset_seq, "non_convergent_count": self.non_convergent_count, "resend_blocked": self.resend_blocked, "rounds": [r.to_dict() for r in self.rounds], "task_id": self.task_id, "task_key": self.task_key, "threshold_k": self.threshold_k, "tripped": self.tripped, "wake_packet": None if self.wake_packet is None else dict(self.wake_packet)}
+@dataclass(frozen=True, slots=True)
+class LadderSnapshot:
+    at: str; head_seq: int; default_k: int; run_to_dispatch: Mapping[str, str]; tasks: Mapping[str, TaskConvergence]; input_hash: str; schema: str = SCHEMA
+    def to_dict(self) -> dict[str, Any]: return {"at": self.at, "default_k": self.default_k, "head_seq": self.head_seq, "input_hash": self.input_hash, "run_to_dispatch": dict(self.run_to_dispatch), "schema": self.schema, "tasks": {k: v.to_dict() for k, v in self.tasks.items()}}
+@dataclass(frozen=True, slots=True)
+class ResendDecision:
+    allowed: bool; task_key: str; non_convergent_count: int; threshold_k: int; error_code: str | None = None
+    error_kind: Category | None = None; reason: str = ""; wake_packet: dict[str, Any] | None = None; allowed_actions: tuple[str, ...] = ()
+    def to_dict(self) -> dict[str, Any]: return {"allowed": self.allowed, "allowed_actions": list(self.allowed_actions), "error_code": self.error_code, "error_kind": self.error_kind, "non_convergent_count": self.non_convergent_count, "reason": self.reason, "task_key": self.task_key, "threshold_k": self.threshold_k, "wake_packet": None if self.wake_packet is None else dict(self.wake_packet)}
+@dataclass(frozen=True, slots=True)
+class AmendPlan:
+    action: str; target: str; resets_counter: bool; cli_hint: str; reason: str; planned_events: tuple[supervisor_judge.PlannedEvent, ...]; metadata: dict[str, Any]; at: str
+    def to_dict(self) -> dict[str, Any]: return {"action": self.action, "at": self.at, "cli_hint": self.cli_hint, "metadata": _thaw(self.metadata), "planned_events": [ev.to_dict() for ev in self.planned_events], "reason": self.reason, "resets_counter": self.resets_counter, "target": self.target}
+@dataclass(frozen=True, slots=True)
+class DeferredWindowStatus:
+    at: str; stage: str; resume_hints: tuple[dict[str, Any], ...]; debt_clearance_prompt: bool; debt_items: tuple[dict[str, Any], ...]; reason: str
+    def to_dict(self) -> dict[str, Any]: return {"at": self.at, "debt_clearance_prompt": self.debt_clearance_prompt, "debt_items": [_thaw(item) for item in self.debt_items], "reason": self.reason, "resume_hints": [_thaw(item) for item in self.resume_hints], "stage": self.stage}
+
+def _check_aware(value: object, path: str = "/now") -> datetime:
+    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None: raise ConvergenceError(FIELD_RANGE, path, "injected timezone-aware clock is required", "input_error")
+    return value.astimezone(CONVERGE_TZ)
+def _parse_iso_aware(raw: object) -> datetime | None:
+    if not isinstance(raw, str) or not raw.strip(): return None
+    try: p = datetime.fromisoformat(raw[:-1] + "+00:00" if raw.endswith("Z") else raw)
+    except ValueError: return None
+    return p if p.tzinfo is not None and p.utcoffset() is not None else None
+def _line(value: object, path: str) -> str:
+    if type(value) is not str or not value.strip() or any(ch in value for ch in ("\r", "\n", "\0")): raise ConvergenceError(FIELD_RANGE, path, "expected a non-empty single-line string", "input_error")
+    clean = value.strip(); return clean if len(clean) <= _MAX_REASON_CHARS else clean[: _MAX_REASON_CHARS - 3] + "..."
+def _s(mapping: Mapping[str, Any], key: str) -> str | None: return val.strip() if type(val := mapping.get(key)) is str and val.strip() else None
+def _thaw(value: Any) -> Any: return {str(k): _thaw(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))} if isinstance(value, Mapping) else ([_thaw(i) for i in value] if isinstance(value, (list, tuple)) else value)
+def _split_task_key(task_key: str) -> tuple[str | None, str | None]: return (m.group(1), m.group(2)) if (m := _TARGET_RE.fullmatch(task_key)) else ((None, task_key) if _TASK_RE.fullmatch(task_key) else (None, None))
+def _new_tstate() -> dict[str, Any]: return {"epoch": 0, "failed": [], "interm": 0, "interventions": 0, "last_reset_kind": None, "last_reset_seq": None, "last_group": None, "rounds": [], "evidence": []}
+def _planned(event_type: str, actor_role: str, obj: dict[str, Any], payload: dict[str, Any], *, at: str) -> supervisor_judge.PlannedEvent:
+    if event_type not in ledger_core.EVENT_TYPES or actor_role not in ledger_core.allowed_roles(event_type): raise ConvergenceError(FIELD_RANGE, f"/event/{event_type}", "event violates ledger capability table", "input_error")
+    try: ledger_core.validate_payload(event_type, payload)
+    except ledger_core.LedgerError as exc: raise ConvergenceError(FIELD_RANGE, f"/event/{event_type}/payload", str(exc), "input_error") from exc
+    if len(canonical_bytes(payload)) > ledger_core.MAX_PAYLOAD_BYTES: raise ConvergenceError(FIELD_RANGE, f"/event/{event_type}/payload", "payload exceeds MAX_PAYLOAD_BYTES", "input_error")
+    return supervisor_judge.PlannedEvent(event_type=event_type, actor_role=actor_role, obj=dict(obj), payload=dict(payload), at=at)
+def _partition_events(events: Sequence[Mapping[str, Any]], *, now: datetime) -> tuple[list[Mapping[str, Any]], set[str]]:
+    if isinstance(events, (str, bytes, bytearray, Mapping)) or not isinstance(events, Sequence): raise ConvergenceError("E_TYPE_MISMATCH", "/events", "events must be a sequence of mappings", "input_error")
+    ordered, future_runs = [], set()
+    for ev in events:
+        if not isinstance(ev, Mapping) or type(seq := ev.get("seq")) is not int or seq < 1 or not isinstance(ev.get("payload"), Mapping) or not isinstance(ev.get("object"), Mapping): continue
+        etype, actor = ev.get("type"), ev.get("actor")
+        if isinstance(etype, str) and etype in ledger_core.EVENT_TYPES and (not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(etype)): continue
+        if (moment := _parse_iso_aware(ev.get("at"))) is None: continue
+        if moment > now:
+            if etype in (ledger_core.DISPATCH_REQUESTED, ledger_core.DISPATCH_STARTED) and (rid := _s(ev["payload"].get("runner") if isinstance(ev["payload"].get("runner"), Mapping) else {}, "run_id")): future_runs.add(rid)
+            continue
+        ordered.append(ev)
+    ordered.sort(key=lambda item: int(item["seq"]))
+    return ordered, future_runs
+def _group_parts(runner: Mapping[str, Any] | None, *, fallback_group_id: str | None = None) -> dict[str, str]:
+    src, fb = (runner if isinstance(runner, Mapping) else {}), (fallback_group_id.strip() if isinstance(fallback_group_id, str) and fallback_group_id.strip() else None)
+    vendor = _s(src, "vendor") or _s(src, "provider")
+    raw = {"channel": _s(src, "channel"), "effort": _s(src, "effort"), "group_id": _s(src, "group_id") or _s(src, "group") or fb, "model": _s(src, "model"), "vendor": vendor}
+    return {k: raw[k] for k in _GROUP_KEYS if raw[k] is not None}
+def _format_group_sig(parts: Mapping[str, str]) -> str | None: return "|".join(f"{k}={parts[k]}" for k in _GROUP_KEYS if k in parts) if parts else None
+def _parse_group_sig(sig: str | None) -> dict[str, str]:
+    if not isinstance(sig, str) or not sig.strip(): return {}
+    return {(("vendor" if k == "provider" else k) if sep else "group_id"): (v.strip() if sep else seg.strip()) for seg in sig.strip().split("|") for k, sep, v in (seg.partition("="),) if (sep and ("vendor" if k == "provider" else k) in _GROUP_KEYS and v.strip()) or (not sep and seg.strip())}
+def _is_group_changed(old_sig: str | None, new_sig: str | None) -> bool:
+    old_p, new_p = _parse_group_sig(old_sig), _parse_group_sig(new_sig)
+    return bool(old_p and new_p) and (any(old_p.get(k) != v for k, v in new_p.items() if k in old_p) or (bool(new_p.get("group_id")) and new_p.get("group_id") != old_p.get("group_id")))
+def _explicit_event_coords(ev: Mapping[str, Any]) -> tuple[str | None, str | None]:
+    p, obj = ev["payload"], ev["object"]
+    if (tg := _s(p, "target")) and (m := _TARGET_RE.fullmatch(tg)): return m.group(1), m.group(2)
+    o_drw, o_tid = ((m.group(1), m.group(2)) if (m := _TARGET_RE.fullmatch(oid)) else ((None, oid) if _TASK_RE.fullmatch(oid) else (None, None))) if obj.get("kind") == "task" and (oid := _s(obj, "id")) else (None, None)
+    p_drw, p_tid = _s(p, "drawing_id"), _s(p, "task_id")
+    if p_tid and (m := _TARGET_RE.fullmatch(p_tid)): p_drw, p_tid = p_drw or m.group(1), m.group(2)
+    return (p_drw or o_drw), (p_tid or o_tid)
+def _task_key_from_event(ev: Mapping[str, Any], active_drw: str | None) -> str | None:
+    drw, tid = _explicit_event_coords(ev)
+    return f"{eff_drw}/{tid}" if tid and (eff_drw := drw or active_drw) else None
+def _review_status(payload: Mapping[str, Any]) -> tuple[bool, bool, str]:
+    verdict = (_s(payload, "verdict") or "").casefold()
+    counts = payload.get("counts") if isinstance(payload.get("counts"), Mapping) else {}
+    findings = payload.get("findings") if isinstance(payload.get("findings"), Sequence) and not isinstance(payload.get("findings"), (str, bytes)) else ()
+    has_blocking = any(isinstance(k, str) and k.casefold() in _BLOCKING_SEVS and type(v) is int and v > 0 for k, v in counts.items()) or any(isinstance(it, Mapping) and (_s(it, "severity") or "").casefold() in _BLOCKING_SEVS and (_s(it, "status") or "open").casefold() not in _CLEARED_STATUSES for it in findings)
+    if verdict == "fail" or has_blocking: return True, False, f"review.received:{'P0/P1' if has_blocking else 'fail'}"
+    return (False, True, f"review.received:{verdict}") if verdict in ("pass", "pass-with-notes") else (False, False, f"review.received:{verdict or 'unknown'}")
+def _ended_status(payload: Mapping[str, Any]) -> tuple[bool, bool, str]:
+    outcome, ex = _s(payload, "outcome") or "", (payload.get("excerpt") if isinstance(payload.get("excerpt"), Mapping) else {})
+    term, reason = _s(ex, "terminal_state"), _s(ex, "reason")
+    if reason == "E_PROGRESS_STALE": return False, False, "dispatch.ended:stale"
+    if term in NON_CONVERGENT_TERMINALS: return True, False, f"dispatch.ended:{term}"
+    if term in ("channel_deferred", "argue_pending", "propose_pending"): return False, False, f"dispatch.ended:{term}"
+    if outcome in ("error", "timeout"): return True, False, f"dispatch.ended:{outcome}"
+    if outcome == "returned":
+        ec = payload.get("exit_code")
+        return (True, False, "dispatch.ended:returned_error") if ((ec is not None and (type(ec) is not int or ec != 0)) or payload.get("error_class") is not None) else (False, True, f"dispatch.ended:{term or 'returned_ok'}")
+    return False, False, f"dispatch.ended:{outcome or 'unknown'}"
+def _parse_envelope_item(item: bytes | bytearray | Mapping[str, Any], idx: int) -> dict[str, Any]:
+    path = f"/envelopes/{idx}"
+    if isinstance(item, (bytes, bytearray)): raw = bytes(item)
+    elif isinstance(item, Mapping):
+        try: raw = canonical_bytes(_thaw(item))
+        except (TypeError, ValueError, UnicodeEncodeError) as exc: raise ConvergenceError("E_TYPE_MISMATCH", path, f"envelope cannot be serialized: {exc}", "input_error") from exc
+    else: raise ConvergenceError("E_TYPE_MISMATCH", path, "envelope must be bytes or mapping", "input_error")
+    try: return supervisor_reconcile.parse_done_envelope(raw, path=path)
+    except supervisor_reconcile.ReconcileError as exc: raise ConvergenceError(exc.code, exc.path, exc.message, "input_error") from exc
+def _effective_k(ordered: Sequence[Mapping[str, Any]], drawing_id: str | None, task_id: str | None, explicit_k: int | None) -> int:
+    if explicit_k is not None: return explicit_k
+    for ev in reversed(ordered):
+        if ev.get("type") != "operator.override" or not (cap := _s(ev["payload"], "capability_ref")) or ledger_core.PRD_AUTHORIZATION.fullmatch(cap) is None: continue
+        scope = ev["payload"].get("scope") if isinstance(ev["payload"].get("scope"), Mapping) else {}
+        if scope.get("drawing_id") not in (None, "*", drawing_id) or scope.get("task_id") not in (None, "*", task_id): continue
+        for key in ("repair_rounds", "convergence_k", "k"):
+            if type(val := scope.get(key)) is int and val >= 1: return val
+    return DEFAULT_CONVERGENCE_K
+def _build_wake_packet(task_key: str, count: int, threshold_k: int, round_keys: Sequence[str], evidence: Sequence[str], at_iso: str) -> dict[str, Any]:
+    return {"actions": list(AMEND_ACTIONS), "at": at_iso, "count": count, "evidence": sorted({e for e in evidence if e}) or ["run/supervisor/ops.jsonl"], "reason": f"{task_key} reached cumulative non-convergence threshold K={threshold_k} (count={count}); unchanged resend forbidden", "resend_forbidden": True, "round_keys": list(round_keys), "schema": WAKE_SCHEMA, "stage": "dispatch", "target": task_key, "threshold_k": threshold_k, "trigger": "non_convergence"}
+def _collect_dispatch_index(ordered: Sequence[Mapping[str, Any]]) -> tuple[dict[str, str], dict[str, dict[str, Any]]]:
+    run_to_dispatch: dict[str, str] = {}; info: dict[str, dict[str, Any]] = {}; open_stack: list[str] = []; reg_revs: set[tuple[str, int]] = set()
+    for ev in ordered:
+        etype, p = ev.get("type"), ev["payload"]
+        if etype == "drawing.validated" and (drw := _s(p, "drawing_id")) and type(rev := p.get("revision")) is int: reg_revs.add((drw, rev))
+        elif etype == "drawing.activated" and isinstance(d := p.get("drawing"), Mapping) and (drw := _s(d, "id")) and (not reg_revs or (type(r := d.get("rev")) is int and (drw, r) in reg_revs)):
+            if drw in open_stack: open_stack.remove(drw)
+            open_stack.append(drw)
+        elif etype == "drawing.closed" and (drw := _s(p, "drawing_id")) in open_stack: open_stack.remove(drw)
+        if etype not in (ledger_core.DISPATCH_REQUESTED, ledger_core.DISPATCH_STARTED) or (did := _s(p, "dispatch_id")) is None: continue
+        rec = info.setdefault(did, {"task_key": None, "req_seq": None, "start_seq": None, "anchor_at": None, "run_ids": [], "runner_parts": {}, "group_sig": None})
+        if etype == ledger_core.DISPATCH_REQUESTED: rec["req_seq"], rec["task_key"], rec["anchor_at"] = (rec["req_seq"] or int(ev["seq"])), (rec["task_key"] or _task_key_from_event(ev, open_stack[-1] if open_stack else None)), (rec["anchor_at"] or _parse_iso_aware(ev.get("at")))
+        else: rec["start_seq"], rec["anchor_at"] = int(ev["seq"]), (_parse_iso_aware(ev.get("at")) or rec["anchor_at"])
+        runner = p.get("runner") if isinstance(p.get("runner"), Mapping) else {}
+        rec["runner_parts"].update(_group_parts(runner, fallback_group_id=_s(p, "group_id"))); rec["group_sig"] = _format_group_sig(rec["runner_parts"])
+        if (rid := _s(runner, "run_id")) is not None:
+            if (prev := run_to_dispatch.get(rid)) is not None and prev != did: raise ConvergenceError(WAKE_INVALID, f"/dispatch/{did}/run_id", f"run_id {rid!r} already bound to {prev}", "conflict")
+            if rec["run_ids"] and rid not in rec["run_ids"]: raise ConvergenceError(WAKE_INVALID, f"/dispatch/{did}/run_id", f"dispatch {did} bound to conflicting run_ids {rec['run_ids'][0]!r} vs {rid!r}", "conflict")
+            run_to_dispatch[rid] = did
+            if rid not in rec["run_ids"]: rec["run_ids"].append(rid)
+    return run_to_dispatch, info
+def _resolve_envelopes(envelopes: Sequence[bytes | bytearray | Mapping[str, Any]], run_to_dispatch: Mapping[str, str], dispatch_info: Mapping[str, Mapping[str, Any]], future_runs: set[str], now: datetime) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+    if isinstance(envelopes, (str, bytes, bytearray, Mapping)) or not isinstance(envelopes, Sequence): raise ConvergenceError("E_TYPE_MISMATCH", "/envelopes", "envelopes must be a sequence", "input_error")
+    by_dispatch: dict[str, list[dict[str, Any]]] = {}; seen_run_bytes: dict[str, bytes] = {}; canonical_envs: list[dict[str, Any]] = []
+    for idx, item in enumerate(envelopes):
+        parsed = _parse_envelope_item(item, idx); rid = str(parsed["run_id"])
+        if rid not in run_to_dispatch:
+            if rid in future_runs: continue
+            raise ConvergenceError(WAKE_INVALID, f"/envelopes/{idx}/run_id", f"unmapped envelope run_id {rid!r} has no verified dispatch.requested/dispatch.started mapping", "conflict")
+        did = run_to_dispatch[rid]
+        if (exp_did := parsed.get("dispatch_id")) is not None and exp_did != did: raise ConvergenceError(WAKE_INVALID, f"/envelopes/{idx}/dispatch_id", f"envelope dispatch_id {exp_did!r} disagrees with run_id mapping {did!r}", "conflict")
+        raw_canon = canonical_bytes(parsed)
+        if (prev_bytes := seen_run_bytes.get(rid)) is not None:
+            if prev_bytes != raw_canon: raise ConvergenceError(WAKE_INVALID, f"/envelopes/{idx}", f"conflicting duplicate envelope for run_id {rid!r}", "conflict")
+            continue
+        seen_run_bytes[rid] = raw_canon
+        if isinstance(anchor_at := dispatch_info[did].get("anchor_at"), datetime):
+            try: ended_at = anchor_at + timedelta(seconds=float(parsed["duration_s"]))
+            except OverflowError as exc: raise ConvergenceError("E_TYPE_MISMATCH", f"/envelopes/{idx}/duration_s", "envelope duration_s overflows datetime range", "input_error") from exc
+            if ended_at > now: continue
+        canonical_envs.append(parsed); by_dispatch.setdefault(did, []).append(parsed)
+    canonical_envs.sort(key=lambda e: str(e["run_id"]))
+    return by_dispatch, canonical_envs
+def _apply_signal(tstate: dict[str, dict[str, Any]], rounds: dict[str, dict[str, Any]], dispatch_info: Mapping[str, Mapping[str, Any]], did: str, tk: str, seq: int, at_str: str | None, *, nc: bool, ic: bool, sig: str, rid: str | None = None, run_id: str | None = None, ev_ref: str | None = None) -> None:
+    st = tstate.setdefault(tk, _new_tstate())
+    if (rd := rounds.get(did)) is None:
+        rd = {"dispatch_id": did, "task_key": tk, "epoch": st["epoch"], "run_ids": list(dispatch_info.get(did, {}).get("run_ids", ())), "review_ids": [], "signals": [], "non_convergent": False, "intermediate_converged": False, "group_signature": dispatch_info.get(did, {}).get("group_sig"), "first_seq": seq, "last_at": at_str}
+        rounds[did] = rd; st["rounds"].append(did)
+    if run_id and run_id not in rd["run_ids"]: rd["run_ids"].append(run_id)
+    if rid and rid not in rd["review_ids"]: rd["review_ids"].append(rid)
+    if sig not in rd["signals"]: rd["signals"].append(sig)
+    rd["last_at"] = at_str or rd["last_at"]
+    if ev_ref: st["evidence"].append(ev_ref)
+    if rd["epoch"] != st["epoch"]:
+        if nc: rd["non_convergent"], rd["intermediate_converged"] = True, False
+        elif ic and not rd["non_convergent"]: rd["intermediate_converged"] = True
+        return
+    if nc:
+        if rd["intermediate_converged"] and not rd["non_convergent"]: st["interm"] = max(0, st["interm"] - 1)
+        rd["non_convergent"], rd["intermediate_converged"] = True, False
+        if did not in st["failed"]: st["failed"].append(did)
+    elif ic and not rd["non_convergent"] and not rd["intermediate_converged"]: rd["intermediate_converged"] = True; st["interm"] += 1
+def _reset_task(tstate: dict[str, dict[str, Any]], key: str, kind: str, seq: int, *, accepted: bool = False) -> None:
+    st = tstate.setdefault(key, _new_tstate()); had_failure = bool(st["failed"])
+    st["epoch"] += 1; st["failed"], st["interm"] = [], 0; st["interventions"] = 0 if accepted else (st["interventions"] + int(had_failure)); st["last_reset_kind"], st["last_reset_seq"] = kind, seq
+def _checked_task_key(did: str, ev: Mapping[str, Any], dispatch_info: Mapping[str, Mapping[str, Any]], active_drw: str | None) -> str | None:
+    disp_tk = dispatch_info.get(did, {}).get("task_key")
+    if isinstance(disp_tk, str):
+        disp_drw, disp_tid = _split_task_key(disp_tk); ev_drw, ev_tid = _explicit_event_coords(ev)
+        if (ev_drw is not None and disp_drw is not None and ev_drw != disp_drw) or (ev_tid is not None and disp_tid is not None and ev_tid != disp_tid):
+            raise ConvergenceError(WAKE_INVALID, f"/dispatch/{did}/task", f"event coordinates ({ev_drw}, {ev_tid}) conflict with dispatch task {disp_tk!r}", "conflict")
+        return disp_tk
+    return _task_key_from_event(ev, active_drw)
+def _track_active_task(active_task_by_drw: dict[str, str], etype: str, tk: str, p: Mapping[str, Any]) -> None:
+    drw, _ = _split_task_key(tk)
+    if drw is None: return
+    if etype in ("task.accepted", "task.skipped") or (etype == "task.unblocked" and p.get("to") == "pending"):
+        if active_task_by_drw.get(drw) == tk: active_task_by_drw.pop(drw, None)
+    elif etype in ("task.activated", "task.repairing", "task.completed", "task.blocked", "task.unblocked"):
+        active_task_by_drw[drw] = tk
+def _fold_timeline(ordered: Sequence[Mapping[str, Any]], dispatch_info: Mapping[str, Mapping[str, Any]], env_by_dispatch: dict[str, list[dict[str, Any]]]) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    tstate: dict[str, dict[str, Any]] = {}; rounds: dict[str, dict[str, Any]] = {}; drawing_revs: dict[str, int] = {}; reg_revs: set[tuple[str, int]] = set(); open_stack: list[str] = []; preempted_by: dict[str, tuple[str, str | None]] = {}; active_task_by_drw: dict[str, str] = {}
+    def _flush_env(did: str, seq: int) -> None:
+        if did not in env_by_dispatch or not isinstance(tk := dispatch_info.get(did, {}).get("task_key"), str): return
+        for env in env_by_dispatch.pop(did):
+            term = str(env["terminal_state"])
+            _apply_signal(tstate, rounds, dispatch_info, did, tk, seq, None, nc=term in NON_CONVERGENT_TERMINALS, ic=term in INTERMEDIATE_TERMINALS, sig=f"envelope:{term}", run_id=str(env["run_id"]), ev_ref=f"run/inbox/{env['run_id']}.done.json")
+    for ev in ordered:
+        etype, seq, at_str, p, active_drw = ev.get("type"), int(ev["seq"]), (ev.get("at") if isinstance(ev.get("at"), str) else None), ev["payload"], (open_stack[-1] if open_stack else None)
+        if etype == "drawing.validated" and (drw := _s(p, "drawing_id")) and type(rev := p.get("revision")) is int:
+            prev_rev = drawing_revs.get(drw, 0); drawing_revs[drw] = max(prev_rev, rev); reg_revs.add((drw, rev))
+            if prev_rev >= 1 and rev > prev_rev:
+                rk = "amend_repair" if p.get("reason") == "repair" else "amend_drawing"
+                for tk in sorted(tstate):
+                    if tk.startswith(f"{drw}/") and tstate[tk]["failed"]: _reset_task(tstate, tk, rk, seq)
+        elif etype == "drawing.activated" and isinstance(d := p.get("drawing"), Mapping) and (drw := _s(d, "id")) and (not reg_revs or (type(r := d.get("rev")) is int and (drw, r) in reg_revs)):
+            if active_drw is not None and active_drw != drw: preempted_by[drw] = (active_drw, active_task_by_drw.get(active_drw))
+            if drw in open_stack: open_stack.remove(drw)
+            open_stack.append(drw)
+        elif etype == "drawing.closed" and (drw := _s(p, "drawing_id")):
+            if drw in open_stack: open_stack.remove(drw)
+            if (preempted := preempted_by.pop(drw, None)) is not None:
+                main_drw, pre_task = preempted; raw_scope = p.get("scope") if isinstance(p.get("scope"), Sequence) and not isinstance(p.get("scope"), (str, bytes)) else ()
+                explicit_targets = sorted({item.strip() for item in raw_scope if isinstance(item, str) and _TARGET_RE.fullmatch(item.strip()) and item.strip().startswith(f"{main_drw}/")})
+                targets = explicit_targets if explicit_targets else ([pre_task] if pre_task else [])
+                for tk in targets:
+                    if tk in tstate and tstate[tk]["failed"]: _reset_task(tstate, tk, "repair_drawing", seq)
+        elif isinstance(etype, str) and etype.startswith("task.") and (tk := _task_key_from_event(ev, active_drw)):
+            _track_active_task(active_task_by_drw, etype, tk, p)
+            if etype == "task.accepted": _reset_task(tstate, tk, "task.accepted", seq, accepted=True)
+            elif etype == "task.repairing": _reset_task(tstate, tk, "repair", seq)
+        elif etype == ledger_core.DISPATCH_REQUESTED and (did := _s(p, "dispatch_id")):
+            meta = dispatch_info.get(did, {})
+            if isinstance(tk := meta.get("task_key"), str):
+                st = tstate.setdefault(tk, _new_tstate())
+                if _is_group_changed(st["last_group"], meta.get("group_sig")) and st["failed"]: _reset_task(tstate, tk, "switch_group", seq)
+                if meta.get("group_sig") is not None: st["last_group"] = meta["group_sig"]
+                _apply_signal(tstate, rounds, dispatch_info, did, tk, seq, at_str, nc=False, ic=False, sig="dispatch.requested", ev_ref=f"dispatch:{did}")
+                if meta.get("start_seq") is None: _flush_env(did, seq)
+        elif etype == ledger_core.DISPATCH_STARTED and (did := _s(p, "dispatch_id")):
+            meta = dispatch_info.get(did, {})
+            if isinstance(tk := meta.get("task_key"), str):
+                if meta.get("group_sig") is not None: tstate.setdefault(tk, _new_tstate())["last_group"] = meta["group_sig"]
+                _apply_signal(tstate, rounds, dispatch_info, did, tk, seq, at_str, nc=False, ic=False, sig="dispatch.started")
+            _flush_env(did, seq)
+        elif etype == ledger_core.DISPATCH_ENDED and (did := _s(p, "dispatch_id")):
+            if isinstance(tk := _checked_task_key(did, ev, dispatch_info, active_drw), str):
+                nc, ic, sig = _ended_status(p); ex = p.get("excerpt") if isinstance(p.get("excerpt"), Mapping) else {}
+                _apply_signal(tstate, rounds, dispatch_info, did, tk, seq, at_str, nc=nc, ic=ic, sig=sig, ev_ref=_s(ex, "envelope_path") or f"dispatch:{did}")
+        elif etype == "review.received" and (did := _s(p, "dispatch_id")):
+            if isinstance(tk := _checked_task_key(did, ev, dispatch_info, active_drw), str):
+                nc, ic, sig = _review_status(p); rid = _s(p, "review_id"); rep = p.get("report") if isinstance(p.get("report"), Mapping) else {}
+                _apply_signal(tstate, rounds, dispatch_info, did, tk, seq, at_str, nc=nc, ic=ic, sig=sig, rid=rid, ev_ref=_s(rep, "path") or (f"review:{rid}" if rid else None))
+    for rem_did in sorted(list(env_by_dispatch)): _flush_env(rem_did, int(dispatch_info[rem_did].get("start_seq") or dispatch_info[rem_did].get("req_seq") or 0))
+    return tstate, rounds
+def _plan_repair_drawing(ordered: Sequence[Mapping[str, Any]], drw: str, repair_pin: supervisor_queue.DrawingPin | None, pending: Sequence[supervisor_queue.DrawingPin], dependencies: Callable[[supervisor_queue.DrawingPin], frozenset[str]] | None, target: str, reason: str, at_iso: str) -> AmendPlan:
+    if not isinstance(repair_pin, supervisor_queue.DrawingPin): raise ConvergenceError(FIELD_RANGE, "/amend/repair_pin", "repair_drawing requires a DrawingPin", "input_error")
+    try: facts = supervisor_queue.drawing_facts([dict(ev) for ev in ordered])
+    except (KeyError, TypeError, ValueError) as exc: raise ConvergenceError(QUEUE_INVALID, "/amend/repair_pin", f"invalid drawing history: {exc}", "input_error") from exc
+    if facts.active is None: raise ConvergenceError(QUEUE_INVALID, "/amend/repair_pin", "there is no active drawing to preempt", "conflict")
+    if facts.active.drawing_id != drw: raise ConvergenceError(QUEUE_INVALID, "/amend/drawing_id", f"target drawing {drw} is not the active drawing {facts.active.drawing_id}", "conflict")
+    if repair_pin.drawing_id in facts.closed or any(it.drawing_id == repair_pin.drawing_id for it in (*facts.open_drawings, *pending)): raise ConvergenceError(QUEUE_INVALID, "/amend/repair_pin", f"{repair_pin.drawing_id} is already active, pending or closed", "conflict")
+    if facts.registered.get((repair_pin.drawing_id, repair_pin.revision)) != repair_pin: raise ConvergenceError(QUEUE_INVALID, "/amend/repair_pin", f"{repair_pin.drawing_id} rev {repair_pin.revision} is not registered with matching hash", "conflict")
+    try: supervisor_queue.check_order((repair_pin, *facts.open_drawings, *pending), facts.closed, dependencies or (lambda _p: frozenset()))
+    except supervisor_queue.QueueError as exc: raise ConvergenceError(exc.code, "/amend/repair_pin", exc.detail, exc.kind) from exc
+    ev = _planned("drawing.activated", "supervisor", {"kind": "drawing", "id": repair_pin.drawing_id, "rev": repair_pin.revision}, {"drawing": {"id": repair_pin.drawing_id, "rev": repair_pin.revision}}, at=at_iso)
+    return AmendPlan("repair_drawing", target, True, AMEND_ACTION_SPECS["repair_drawing"]["cli"], reason, (ev,), {"preempted_drawing": facts.active.drawing_id, "repair_drawing": repair_pin.drawing_id, "repair_revision": repair_pin.revision, "target_task": target}, at_iso)
+def _plan_defer_task(ordered: Sequence[Mapping[str, Any]], drw: str, tid: str | None, resume_after: str | None, capability_ref: str | None, target: str, reason: str, at_iso: str) -> AmendPlan:
+    if tid is None: raise ConvergenceError(FIELD_RANGE, "/amend/task_id", "defer_task requires task_id", "input_error")
+    dep, cap = _line(resume_after, "/amend/resume_after"), _line(capability_ref, "/amend/capability_ref")
+    if dep == tid: raise ConvergenceError(FIELD_RANGE, "/amend/resume_after", "resume_after cannot reference the deferred task itself", "business_reject")
+    ctx = deferred_resume.DrawingContext()
+    for row in ordered: ctx.record(dict(row))
+    obj, payload = {"kind": "task", "id": target}, {"capability_ref": cap, "drawing_id": drw, "kind": "deferred", "reason": reason, "resume_after": dep, "task_id": tid}
+    reg = ctx.task_registration(obj, payload)
+    if (issue := flow_model.validate_skip_payload(payload, reg.registration["task_ids"] if reg is not None else ())) is not None: raise ConvergenceError(issue.code, "/amend/resume_after", issue.detail, "business_reject")
+    return AmendPlan("defer_task", target, False, AMEND_ACTION_SPECS["defer_task"]["cli"], reason, (_planned("task.skipped", "supervisor", obj, payload, at=at_iso),), {"drawing_id": drw, "resume_after": dep, "task_id": tid}, at_iso)
+def _check_judge_scope(action: supervisor_judge.JudgeAction, key: str) -> None:
+    drw_k, tid_k = _split_task_key(key); p = action.payload; t_drw, t_tid = _split_task_key(action.target)
+    if (t_drw and drw_k and t_drw != drw_k) or (t_tid and tid_k and t_tid != tid_k): raise ConvergenceError(FIELD_RANGE, "/judge/action/target", f"judge action target {action.target!r} conflicts with tripped task {key!r}", "input_error")
+    if (p_drw := _s(p, "drawing_id")) and drw_k and p_drw != drw_k: raise ConvergenceError(FIELD_RANGE, "/judge/action/payload/drawing_id", f"payload drawing_id {p_drw!r} conflicts with {drw_k!r}", "input_error")
+    if (p_tid := _s(p, "task_id")) and tid_k and p_tid not in (tid_k, key): raise ConvergenceError(FIELD_RANGE, "/judge/action/payload/task_id", f"payload task_id {p_tid!r} conflicts with {tid_k!r}", "input_error")
+
+class ConvergenceLadder:
+    """REQ-179 纯域未收敛阶梯状态机：dispatch_id 轮键去重、累计 K 熔断、amend 闭集与 repair/deferred 路径。"""
+    def fold(self, events: Sequence[Mapping[str, Any]], *, now: datetime, envelopes: Sequence[bytes | bytearray | Mapping[str, Any]] = (), k: int | None = None) -> LadderSnapshot:
+        moment = _check_aware(now)
+        if k is not None and (type(k) is not int or k < 1): raise ConvergenceError(FIELD_RANGE, "/k", "threshold k must be a positive integer", "input_error")
+        ordered, future_runs = _partition_events(events, now=moment); run_to_dispatch, dispatch_info = _collect_dispatch_index(ordered)
+        env_by_dispatch, canonical_envs = _resolve_envelopes(envelopes, run_to_dispatch, dispatch_info, future_runs, moment)
+        tstate, rounds = _fold_timeline(ordered, dispatch_info, env_by_dispatch); at_iso, head_seq, tasks_out = moment.isoformat(), (int(ordered[-1]["seq"]) if ordered else 0), {}
+        for tk in sorted(tstate):
+            st = tstate[tk]; drw_k, tid_k = _split_task_key(tk); thresh = _effective_k(ordered, drw_k, tid_k, k); failed_keys = tuple(st["failed"]); count = len(failed_keys); tripped = count >= thresh
+            r_objs = tuple(RoundRecord(r["dispatch_id"], r["task_key"], r["epoch"], tuple(r["run_ids"]), tuple(r["review_ids"]), tuple(r["signals"]), r["non_convergent"], r["intermediate_converged"], r["group_signature"], r["first_seq"], r["last_at"]) for did in st["rounds"] for r in (rounds[did],))
+            tasks_out[tk] = TaskConvergence(tk, drw_k, tid_k, thresh, count, failed_keys, st["interm"], st["interventions"], st["last_reset_kind"], st["last_reset_seq"], tripped, tripped, st["last_group"], r_objs, _build_wake_packet(tk, count, thresh, failed_keys, st["evidence"], at_iso) if tripped else None)
+        in_hash = sha256_hex(canonical_bytes({"at": at_iso, "envelopes": [_thaw(e) for e in canonical_envs], "events": [{"actor": _thaw(e.get("actor")), "at": e.get("at"), "cause_seq": e.get("cause_seq"), "object": _thaw(e.get("object")), "payload": _thaw(e.get("payload")), "seq": e.get("seq"), "type": e.get("type")} for e in ordered], "k": k}))
+        return LadderSnapshot(at_iso, head_seq, k if k is not None else DEFAULT_CONVERGENCE_K, MappingProxyType(dict(sorted(run_to_dispatch.items()))), MappingProxyType(tasks_out), in_hash)
+    def check_resend(self, snapshot: LadderSnapshot, *, task_key: str, group_signature: str | None = None, allow_group_switch: bool = False) -> ResendDecision:
+        key = _line(task_key, "/task_key"); state = snapshot.tasks.get(key)
+        if state is None or not state.tripped: return ResendDecision(True, key, 0 if state is None else state.non_convergent_count, snapshot.default_k if state is None else state.threshold_k, reason="below_threshold")
+        if allow_group_switch and _is_group_changed(state.last_group_signature, group_signature): return ResendDecision(True, key, state.non_convergent_count, state.threshold_k, reason="switch_group_intervention")
+        return ResendDecision(False, key, state.non_convergent_count, state.threshold_k, WAKE_INVALID, "business_reject", f"unchanged resend forbidden for {key}: cumulative non-convergence {state.non_convergent_count} >= K={state.threshold_k}", None if state.wake_packet is None else dict(state.wake_packet), AMEND_ACTIONS)
+    def guard_resend(self, snapshot: LadderSnapshot, *, task_key: str, group_signature: str | None = None, allow_group_switch: bool = False) -> ResendDecision:
+        dec = self.check_resend(snapshot, task_key=task_key, group_signature=group_signature, allow_group_switch=allow_group_switch)
+        if not dec.allowed: raise ConvergenceError(WAKE_INVALID, f"/task/{dec.task_key}", dec.reason, "business_reject", wake_packet=dec.wake_packet)
+        return dec
+    def evaluate_judge_action(self, judge: supervisor_judge.SupervisorJudge, context: supervisor_judge.JudgeContext, *, snapshot: LadderSnapshot, task_key: str | None = None) -> tuple[supervisor_judge.JudgeAction | None, ResendDecision]:
+        supervisor_judge.validate_judge_instance(judge); action = supervisor_judge.validate_judge_action(judge.decide(context)); key = task_key or context.current_task or ""
+        if not key or (state := snapshot.tasks.get(key)) is None or not state.tripped: return action, (self.check_resend(snapshot, task_key=key) if key else ResendDecision(True, "", 0, snapshot.default_k, reason="no_task_scope"))
+        if action is None: raise ConvergenceError(WAKE_INVALID, f"/task/{key}", f"tripped task {key} requires structured amend/convergence intervention", "business_reject", wake_packet=state.wake_packet)
+        _check_judge_scope(action, key)
+        if action.kind == "select_channel": return action, self.guard_resend(snapshot, task_key=key, group_signature=_format_group_sig(_group_parts(action.payload, fallback_group_id=_s(action.payload, "group"))), allow_group_switch=True)
+        return action, ResendDecision(True, key, state.non_convergent_count, state.threshold_k, reason=f"judge_intervention:{action.kind}", allowed_actions=AMEND_ACTIONS)
+    def validate_amend_action(self, action: str) -> Mapping[str, Any]:
+        if type(action) is not str or action not in _AMEND_ACTION_SET: raise ConvergenceError(FIELD_RANGE, "/amend/action", f"unknown convergence amend action {action!r}", "input_error")
+        return AMEND_ACTION_SPECS[action]
+    def plan_amend_action(self, action: str, *, events: Sequence[Mapping[str, Any]], now: datetime, drawing_id: str, reason: str, task_id: str | None = None, capability_ref: str | None = None, repair_pin: supervisor_queue.DrawingPin | None = None, pending: Sequence[supervisor_queue.DrawingPin] = (), dependencies: Callable[[supervisor_queue.DrawingPin], frozenset[str]] | None = None, resume_after: str | None = None, new_group: str | None = None, blocked_code: str = "BLOCK_CONFIRM_REQUIRED", suggested_action: str | None = None, default_if_ignored: str | None = None, debt_summary: str | None = None) -> AmendPlan:
+        spec = self.validate_amend_action(action); moment = _check_aware(now); at_iso = moment.isoformat()
+        drw, clean_reason = _line(drawing_id, "/amend/drawing_id"), _line(reason, "/amend/reason")
+        if _DRAWING_RE.fullmatch(drw) is None: raise ConvergenceError(FIELD_RANGE, "/amend/drawing_id", f"invalid drawing_id {drw!r}", "input_error")
+        tid = None if task_id is None else _line(task_id, "/amend/task_id")
+        if tid is not None and _TASK_RE.fullmatch(tid) is None: raise ConvergenceError(FIELD_RANGE, "/amend/task_id", f"invalid task_id {tid!r}", "input_error")
+        target = f"{drw}/{tid}" if tid else drw; ordered, _ = _partition_events(events, now=moment)
+        if action == "repair_drawing": return _plan_repair_drawing(ordered, drw, repair_pin, pending, dependencies, target, clean_reason, at_iso)
+        if action == "defer_task": return _plan_defer_task(ordered, drw, tid, resume_after, capability_ref, target, clean_reason, at_iso)
+        if action == "amend_repair":
+            evs = (_planned("task.repairing", "supervisor", {"kind": "task", "id": target}, {"drawing_id": drw, "reason": clean_reason, "task_id": tid} | ({"capability_ref": _line(capability_ref, "/amend/capability_ref")} if capability_ref else {}), at=at_iso),) if tid else ()
+            return AmendPlan(action, target, True, spec["cli"], clean_reason, evs, {"drawing_id": drw, "reason_kind": "repair", "task_id": tid}, at_iso)
+        if action == "switch_group":
+            grp = _line(new_group, "/amend/new_group")
+            if tid and (snap_t := self.fold(ordered, now=moment).tasks.get(target)) is not None and snap_t.last_group_signature is not None and not _is_group_changed(snap_t.last_group_signature, grp):
+                raise ConvergenceError(WAKE_INVALID, "/amend/new_group", f"switch_group must choose a different group than {grp!r}", "business_reject", wake_packet=snap_t.wake_packet)
+            return AmendPlan(action, target, True, spec["cli"], clean_reason, (), {"drawing_id": drw, "new_group": grp, "task_id": tid}, at_iso)
+        if action == "escalate_human":
+            if tid is None: raise ConvergenceError(FIELD_RANGE, "/amend/task_id", "escalate_human requires task_id", "input_error")
+            if type(blocked_code) is not str or blocked_code not in flow_model.TASK_BLOCKED_CODES: raise ConvergenceError(FIELD_RANGE, "/amend/blocked_code", f"invalid task blocked code {blocked_code!r}", "input_error")
+            ev = _planned("task.blocked", "supervisor", {"kind": "task", "id": target}, {"code": blocked_code, "default_if_ignored": _line(default_if_ignored or f"keep {target} blocked pending human decision", "/amend/default_if_ignored"), "drawing_id": drw, "reason": clean_reason, "suggested_action": _line(suggested_action or f"operator decision required for {target}", "/amend/suggested_action"), "task_id": tid}, at=at_iso)
+            return AmendPlan(action, target, False, spec["cli"], clean_reason, (ev,), {"blocked_code": blocked_code, "target": target}, at_iso)
+        if action == "record_debt": return AmendPlan(action, target, False, spec["cli"], clean_reason, (), {"debt_entry": {"artifact": target, "status": "open", "summary": _line(debt_summary or clean_reason, "/amend/debt_summary")}}, at_iso)
+        return AmendPlan(action, target, bool(spec["resets_counter"]), spec["cli"], clean_reason, (), {"drawing_id": drw, "task_id": tid}, at_iso)
+    def evaluate_deferred_windows(self, events: Sequence[Mapping[str, Any]], *, now: datetime, stage: str = "dispatch", debt_items: Sequence[Mapping[str, Any]] = (), milestone_for: Callable[[dict[str, Any]], str | None] | None = None) -> DeferredWindowStatus:
+        moment = _check_aware(now); ordered, _ = _partition_events(events, now=moment); dict_events = [dict(ev) for ev in ordered]
+        if isinstance(debt_items, (str, bytes)) or not isinstance(debt_items, Sequence): raise ConvergenceError(FIELD_RANGE, "/debt_items", "debt_items must be a sequence of mappings", "input_error")
+        scopes = deferred_resume.task_scopes(dict_events, {int(ev["seq"]) for ev in dict_events}); hints = tuple(deferred_resume.resume_hints(dict_events, scopes, milestone_for or (lambda _reg: None)))
+        open_debts = tuple(_thaw(item) for item in debt_items if isinstance(item, Mapping) and str(item.get("status") or "open").casefold() == "open")
+        prompt = bool(hints) or (stage == "close" and bool(open_debts))
+        return DeferredWindowStatus(moment.isoformat(), stage, hints, prompt, open_debts, "deferred_resume_ready" if hints else ("stage_close_debt_clearance" if prompt else "no_window_triggered"))
+    def plan_deferred_resume(self, events: Sequence[Mapping[str, Any]], *, drawing_id: str, task_id: str, capability_ref: str, reason: str, now: datetime) -> supervisor_judge.PlannedEvent:
+        moment = _check_aware(now); drw, tid, cap, clean_reason = _line(drawing_id, "/drawing_id"), _line(task_id, "/task_id"), _line(capability_ref, "/capability_ref"), _line(reason, "/reason")
+        if not any(h["drawing_id"] == drw and h["task_id"] == tid for h in self.evaluate_deferred_windows(events, now=moment).resume_hints): raise ConvergenceError(FIELD_RANGE, f"/deferred/{drw}/{tid}", f"deferred task {drw}/{tid} has no active resume_after acceptance window", "business_reject")
+        return _planned("task.resumed", "supervisor", {"kind": "task", "id": f"{drw}/{tid}"}, {"capability_ref": cap, "drawing_id": drw, "reason": clean_reason, "task_id": tid}, at=moment.isoformat())

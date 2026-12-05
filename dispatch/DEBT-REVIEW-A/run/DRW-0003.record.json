@@ -1,0 +1,153 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0003",
+      "rev": 16,
+      "label": "M2 收口器：里程碑收口事件、三层判据与冻结门",
+      "sha256": "60d6c25b33e776ff58dc362b4a608e3350c5b4c97e297ed4dac4299471ab4621",
+      "bytes_len": 53987,
+      "path": "drawings/DRW-0003.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 18,
+        "hash": "fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0003.md": "60d6c25b33e776ff58dc362b4a608e3350c5b4c97e297ed4dac4299471ab4621",
+      "drawings/DRW-0003.rev16.json": "b958a1f15622263ee00abfc0fc67258c891b00f2f657e0b9a95f452135ccbe90",
+      "arch/ARCH-0001.md": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "dispatch/DEBT-REVIEW-A/prompts/DRW-0003.r1.md": "33dd7664572c6e50644d793555c0dc33b9d2d58e4c02824ea7ec7d4c0130544f"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-56"
+    ],
+    "ac_refs": [
+      "AC-72"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "summary": "W-07 引用不存在的 tests.test_closure_event，预期成功会假红。",
+      "path": "drawings/DRW-0003.md:426",
+      "code": "REVIEW-FINDING",
+      "message": "W-07 引用不存在的 tests.test_closure_event，预期成功会假红。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-02",
+      "severity": "P1",
+      "summary": "T03 以码表测试证明收口拒绝输出有码及 fix，实际未覆盖该行为，会假绿。",
+      "path": "drawings/DRW-0003.md:890",
+      "code": "REVIEW-FINDING",
+      "message": "T03 以码表测试证明收口拒绝输出有码及 fix，实际未覆盖该行为，会假绿。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-03",
+      "severity": "P1",
+      "summary": "T07 全量回归判据只运行一个测试模块，无法证明 1000+ 用例全绿。",
+      "path": "drawings/DRW-0003.md:1372",
+      "code": "REVIEW-FINDING",
+      "message": "T07 全量回归判据只运行一个测试模块，无法证明 1000+ 用例全绿。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-04",
+      "severity": "P1",
+      "summary": "T07 缺少本仓账本前后比较；合法误追加仍能通过链校验。",
+      "path": "drawings/DRW-0003.md:1326",
+      "code": "REVIEW-FINDING",
+      "message": "T07 缺少本仓账本前后比较；合法误追加仍能通过链校验。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-05",
+      "severity": "P2",
+      "summary": "页首仍声称另收 REQ-73/AC-92，与正文修订说明及机器 scope 不一致。",
+      "path": "drawings/DRW-0003.md:3",
+      "code": "REVIEW-FINDING",
+      "message": "页首仍声称另收 REQ-73/AC-92，与正文修订说明及机器 scope 不一致。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-06",
+      "severity": "P2",
+      "summary": "T01 禁止事件类型字面量的表述过宽，与自身事件契约矛盾。",
+      "path": "drawings/DRW-0003.md:563",
+      "code": "REVIEW-FINDING",
+      "message": "T01 禁止事件类型字面量的表述过宽，与自身事件契约矛盾。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-07",
+      "severity": "P2",
+      "summary": "W-05 用参数错误负例验证业务缺口拒绝，场景及退出码与描述不对应。",
+      "path": "drawings/DRW-0003.md:398",
+      "code": "REVIEW-FINDING",
+      "message": "W-05 用参数错误负例验证业务缺口拒绝，场景及退出码与描述不对应。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-08",
+      "severity": "P2",
+      "summary": "closure、drawing、checklist、prd_revision 的 layer 与当前 ARCH 登记不同。",
+      "path": "drawings/DRW-0003.md#codist-drawing.architecture.modules",
+      "code": "REVIEW-FINDING",
+      "message": "closure、drawing、checklist、prd_revision 的 layer 与当前 ARCH 登记不同。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <path> -o dispatch/DEBT-REVIEW-A/reviews/DRW-0003.rev16.r1.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:35:23+08:00",
+  "brief": "DRW-0003 rev16 独立评审（codex gpt-6-astra，reasoning_effort=high，只读）。结论 fail；p0=0 p1=4 p2=4 p3=0。评审时 ARCH 为 rev18（尚未注册，按当前正文机器块）。该图只读，findings 登记不修。"
+}

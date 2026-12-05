@@ -1,0 +1,140 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 19,
+      "label": "ARCH-0001 rev19（pin-only 补审）",
+      "path": "arch/ARCH-0001.rev19.md",
+      "sha256": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "bytes_len": 90022
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.rev18.md": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/ARCH-REV19/arch-check-exit.out": "6d10ca614f86dd06ef426547fd2d8104843bd8c69fd51424e9859ad148eb7bb2",
+      "dispatch/ARCH-REV19/arch-check.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dispatch/ARCH-REV19/axes.json": "9002f094149dd11fdf2216fcbf39bd0064c43eb29d1690925fe301361057fb76",
+      "dispatch/ARCH-REV19/codex-r1-console.log": "646069d57fd8b4228dc5d26b24e4d8bc4bd005a2eca2ab62a1f21c77119f5ef0",
+      "dispatch/ARCH-REV19/codex-r1.md": "6629b3afb815f48717b3ffa428eea417b9e171402debdbf5fba13e0b9daf4361",
+      "dispatch/ARCH-REV19/codex-r3-console.log": "d90fb2c17a55b9d81d314b912cf15b94b823e16a06e903e5f899f60303a46972",
+      "dispatch/ARCH-REV19/codex-r3.md": "8f8e2048925a8cd297d6d930242f6200b1f919ef871b51dc8c120d2a8d5486e0",
+      "dispatch/ARCH-REV19/codex-r4-console.log": "1c5dc78aeedd24d8d77a118bc4bbef64ad0d4d55d9d2d0c96d9079fd091b32ec",
+      "dispatch/ARCH-REV19/codex-r4.md": "18ced4ca171367de931dea6879af40e91778cb4f28fdc822fa3fd54176917a91",
+      "dispatch/ARCH-REV19/codex-r5-console.log": "ce979573fbb42187e418aea7704e138d3c29d5c6ee6fb8ae90095fe6a0b553e8",
+      "dispatch/ARCH-REV19/codex-r5.md": "7d4fd57cd273a9729bc078697bc45b18be3f4f16dcd530a03f8aa6baf2bb68ad",
+      "dispatch/ARCH-REV19/probe_scope.py": "fc420639a874a5e4341fd273bc967dc57522ac24055eb822336f54deaf2fd019",
+      "dispatch/ARCH-REV19/review-task-r1.md": "dd0a6bbc0283e7e027fc8a5370465568a554bd6a07755b0c53366329dc644892",
+      "dispatch/ARCH-REV19/review-task-r2.md": "5144ad5048f0cfce7b587d63aff059899a125146bdf021325adacfe792575fc2",
+      "dispatch/ARCH-REV19/review-task-r3.md": "41c7379f2370d7faaf0e3012031dd6380fd90ecdc3f834723ec3753ef7bc1b4c",
+      "dispatch/ARCH-REV19/review-task-r4.md": "1f6f5d1f3dd889a4a2dba7915d0d831e103a2fad2b2dc230600d6fce26d026a6",
+      "dispatch/ARCH-REV19/review-task-r5.md": "85061dfae5b55501dfb6ad9aa337d9d82222ef4fa5a8b640a8686094869e758d",
+      "prd/PRD-0001.rev32.json": "4b7c7b8935c9d5d59e580ec7443035bbbac537439691feca8e7693efaf912556",
+      "prd/PRD-0001.rev33.json": "3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c",
+      "run/01-review-check.out": "f3278eb735241b48f820f6f6fe83e32e9d7f629ba4596105dcdf109601b2a195",
+      "run/02-debt-check.out": "e3b2884efa0e955aa06cec6c582d65793a588417f07a940ade72365ac51ad929",
+      "run/03-retro-tests.out": "a24cb9eb617035fb85419358af7ce848b76d2e4447f39cd16c4854697841fed8",
+      "run/05-ledger.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run/06-arch-check.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run/07-targeted-tests.out": "2c9c096ef2faed99bf30b1751b366edcc38704b6ec866725cdc6f14715b7d0d9"
+    }
+  },
+  "coverage": {
+    "anchors": [
+      "codist/2026-11-15-m7-worker#01",
+      "codist/2026-11-15-m7-worker#02",
+      "codist/2026-11-15-m7-worker#03",
+      "codist/2026-11-15-m7-worker#04",
+      "codist/2026-11-15-m7-worker#05",
+      "codist/2026-11-15-m7-worker#06",
+      "codist/2026-11-15-m7-worker#07",
+      "codist/2026-11-15-m7-worker#08",
+      "codist/2026-11-15-m7-worker#09",
+      "codist/2026-11-15-m7-worker#10",
+      "codist/2026-11-15-m7-worker#11",
+      "codist/2026-11-15-m7-worker#12",
+      "codist/2026-11-15-m7-worker#13",
+      "codist/2026-11-15-m7-worker#14",
+      "codist/2026-11-15-m7-worker#15"
+    ],
+    "req_refs": [],
+    "ac_refs": [],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "py -m codist.arch check arch/ARCH-0001.rev19.md",
+      "exit_code": 0,
+      "note": "执行 transcript（命令/时点/退出码/stdout/stderr）见 dispatch/ARCH-REV19/arch-check-exit.out；成功时输出为空是 arch check 的既有口径。"
+    },
+    {
+      "cmd": "py -m codist.review check --type arch --root .",
+      "exit_code": 0
+    },
+    {
+      "cmd": "py -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "工作稿（已注册 rev19）复跑；成功时输出为空，run/06-arch-check.out 为 0 字节。"
+    },
+    {
+      "cmd": "py -m codist.review_debt check --root .",
+      "exit_code": 0,
+      "note": "补审裁决后 12 条历史图纸记录已被消费（绑工作稿、pin 指向已注册上游、fail 也算已评审）；25 条，未清 0 条（run/02-debt-check.out）。"
+    },
+    {
+      "cmd": "py -m codist.ledger verify --full",
+      "exit_code": 0
+    },
+    {
+      "cmd": "py -m unittest tests.test_review_debt_retro -v",
+      "exit_code": 0
+    },
+    {
+      "cmd": "py -m unittest tests.test_review_debt tests.test_review_debt_retro -v",
+      "exit_code": 0,
+      "note": "督导要求的定向测试；输出见 run/07-targeted-tests.out。"
+    },
+    {
+      "cmd": "Get-Content dispatch/ARCH-REV19/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/ARCH-REV19/codex-r1.md -",
+      "exit_code": 0,
+      "note": "r1 对 ARCH 本身 0 条；1 条 P2 指向补审消费器把含 kind 的四字段 pin 丢掉（已修，非 ARCH 内容，不需 ARCH rev20）；r2 各轮修复见本记录 materials 与 report.md。"
+    },
+    {
+      "cmd": "Get-Content dispatch/ARCH-REV19/review-task-r3.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/ARCH-REV19/codex-r3.md -",
+      "exit_code": 0,
+      "note": "r3 对记录与补审进入点/出口一致性复核：0/0/0；边界外的形状传播缺口曾记入 reviews/P2-DEBT.json 的 ARCH-REV19-P2-01，按督导 2026-11-17 指令修复后已 closed。"
+    },
+    {
+      "cmd": "Get-Content dispatch/ARCH-REV19/review-task-r4.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/ARCH-REV19/codex-r4.md -",
+      "exit_code": 0,
+      "note": "r4 复核改后的补审判定与 12 条消费结果：12 条已消费、review_debt check exit 0；指出记录 materials/exit 与边界负例 2 条 P2，已在裁决轮修复；r5 复核对齐。"
+    },
+    {
+      "cmd": "Get-Content dispatch/ARCH-REV19/review-task-r5.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/ARCH-REV19/codex-r5.md -",
+      "exit_code": 0,
+      "note": "r5 复核 r4 两项 P2 的修复：0/0/0；25 项 materials 哈希、exit 0、28/39 tests、12 条历史记录消费、ARCH-REV19-P2-01 closed 均核对成立。"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6-astra-rev19",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-17T00:25:00+08:00",
+  "brief": "pin-only 补审（codex gpt-6-astra，high，read-only）。rev19 只把 PRD pin 从 rev32 换到 rev33；机器块除 prd/revision/title/confirmation 外与 rev18 逐字相同（16 组件/97 模块/ADR 全同），快照 90022 字节 sha256=d1bcb6e4… 与账本 seq245 的 snapshot.sha256、prd.rev/hash、arch_hash 全部一致。r1 判 1 条 P2（补审消费器丢 pin，已修，非 ARCH）；r3 对记录与补审进入点/出口复核 0/0/0。边界外的形状传播缺口按督导指令另记 P2-DEBT（ARCH-REV19-P2-01），已在裁决轮修复并 closed；r4 指出材料/负例 2 条 P2 已修，r5 复核 0/0/0。pin-only，无新增组件，REQ/AC/task 面为空是合法覆盖；anchors 是本次实际核过的 15 个 M7 worker 锚点。"
+}

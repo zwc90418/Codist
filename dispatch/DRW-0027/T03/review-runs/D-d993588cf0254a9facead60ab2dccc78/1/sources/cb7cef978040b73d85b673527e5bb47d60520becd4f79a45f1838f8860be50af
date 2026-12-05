@@ -1,0 +1,200 @@
+"""DRW-0027 T03 / REQ-171 / AC-197 c2: 首次注册干跑 at 不得晚于注册时刻。"""
+
+from __future__ import annotations
+
+import copy, json, shutil, tempfile, unittest
+from pathlib import Path
+
+from codist import dispatch, dry_run
+from codist.drawing_parse import parse_document
+from codist.drawing_relations import check_relations
+from codist.drawing_schema import drawing_hash
+from codist.ledger_store import Ledger
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures"
+REG_AT = "2026-11-05T00:00:00.000Z"
+BAD_TIMESTAMPS = (
+    "", "2026-11-05", "2026-11-05T00:00:00", "2026-11-05T00:00",
+    "2026-11-05T00:00:00.\uff11Z", "2026-11-05T25:00:00Z", "not-a-timestamp",
+)
+
+
+def _signed_block(at: str = REG_AT) -> dict:
+    block, errors = parse_document((FIXTURES / "relations" / "baseline-with-mustnot.md").read_text(encoding="utf-8"))
+    assert block is not None and not errors, errors
+    result = copy.deepcopy(block)
+    result["drawing_id"], result["revision"] = "DRW-9971", 1
+    result.pop("confirmation", None)
+    result["confirmation"] = {"by": "operator", "at": at, "drawing_hash": drawing_hash(result)}
+    return result
+
+def _write_file(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+def _write_repo_drawing(root: Path, block: dict) -> None:
+    body = json.dumps(block, ensure_ascii=False, indent=2)
+    _write_file(root / "drawings" / f"{block['drawing_id']}.md", f"# repo drawing\n\n```codist-drawing\n{body}\n```\n")
+
+def _write_dry_run(root: Path, block: dict, header: str, body: str = "# 干跑结论：无缺口\n") -> None:
+    _write_file(root / "dispatch" / str(block["drawing_id"]) / "dry-run.md", header + body)
+
+def _write_registry(root: Path, block: dict) -> None:
+    entry = {"drawing_id": block["drawing_id"], "revision": block["revision"], "drawing_hash": drawing_hash(block)}
+    _write_file(root / "drawings" / "REGISTRY.json", json.dumps({"schema": "codist/drawing-registry@1", "entries": [entry]}))
+
+def _check_findings(block: dict, root: Path, **kwargs: str) -> list[dict[str, str]]:
+    findings: list[dict[str, str]] = []
+    check_relations(block, findings, root, **kwargs)
+    return findings
+
+def _dry_run_findings(findings: list[dict[str, str]]) -> list[dict[str, str]]:
+    return [item for item in findings if item["code"].startswith("E_DRY_RUN_")]
+
+def _dry_run_env(root: Path):
+    for name in ("drawings", "worker"):
+        (root / name).mkdir()
+    src = FIXTURES / "worker"
+    shutil.copyfile(src / "dry-run" / "drawing.md", root / "drawings" / "DRW-9910.md")
+    shutil.copyfile(src / "dry-run" / "prompt.md", root / "prompt.md")
+    shutil.copyfile(src / "channels" / "local.json", root / "worker" / "default.json")
+    reg_block, findings = parse_document((root / "drawings" / "DRW-9910.md").read_text(encoding="utf-8"))
+    assert reg_block is not None and not findings, findings
+    def make_spec(dispatch_id: str, *, readonly: bool = True) -> dispatch.DispatchSpec:
+        return dispatch.parse_spec({
+            "schema": dispatch.SCHEMA, "dispatch_id": dispatch_id, "kind": "worker",
+            "target": "DRW-9910/T01", "timeout_s": 30, "prompt": {"path": "prompt.md"},
+            "runner": {"channel": "local", "vendor": "offline", "model": "dry-run-fixture", "readonly": readonly},
+            "worker_type": "code", "artifact_kind": "drawing", "stage": "drawing",
+            "drawing_id": "DRW-9910", "drawing_revision": 1,
+        }, root)
+    return reg_block, make_spec, (lambda spec, ws: dispatch.RawResult(0, json.dumps({"gaps": []})))
+
+def _produce_and_check(root: Path, reg_block: dict, make_spec, runner, dispatch_id: str, dry_at: str) -> list[dict[str, str]]:
+    dry_run.run(root, make_spec(dispatch_id), at=dry_at, runner=runner)
+    assert f"at: {dry_at}\n" in (root / "dispatch" / "DRW-9910" / "dry-run.md").read_text(encoding="utf-8")
+    return _check_findings(reg_block, root)
+
+
+class DryRunTimestampGate(unittest.TestCase):
+    def _assert_blocked(self, findings: list[dict[str, str]], code: str = "E_DRY_RUN_OPEN", contains: str = "") -> None:
+        ok = any(item["code"] == code and item["severity"] == "block" and contains in item["message"] for item in findings)
+        self.assertTrue(ok, findings)
+
+    def test_dry_run_at_after_registration_is_blocked(self) -> None:
+        block = _signed_block(at=REG_AT)
+        digest = drawing_hash(block)
+        late_ats = (
+            ("1s_utc", "2026-11-05T00:00:01Z"), ("1d_utc", "2026-11-06T00:00:00Z"), ("basic_utc", "20261105T000001Z"),
+            ("basic_tz", "20261105T080001+0800"), ("min_utc", "2026-11-05T00:01+00:00"), ("min_hour_tz", "2026-11-05 08:01+08"),
+            ("plus08", "2026-11-05T08:00:01+08:00"), ("hour_tz", "2026-11-05T08:00:01+08"), ("minus05", "2026-11-04T19:00:01-05:00"),
+            ("usec", "2026-11-05T00:00:00.000001Z"), ("comma_frac", "2026-11-05T00:00:00,1Z"), ("year_9999", "9999-12-31T23:59:59-01:00"),
+        )
+        headers = [(label, f"drawing_hash: {digest}\nat: {at}\n") for label, at in late_ats] + [
+            ("mixed_early_late", f"drawing_hash: {digest}\nat: 2026-11-04T23:00:00Z\nat: 2026-11-05T00:00:01Z\n"),
+        ]
+        for label, header in headers:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                _write_repo_drawing(root, block)
+                _write_dry_run(root, block, header)
+                self._assert_blocked(_check_findings(block, root), contains="晚于注册时刻")
+
+    def test_dry_run_at_before_or_equal_registration_passes(self) -> None:
+        # DRW-9910 fixture confirmation.at = 2026-11-18T00:00:00+08:00 (== 2026-11-17T16:00:00Z)
+        cases = (
+            ("ext_sec_z", "2026-11-17T16:00:00Z"), ("ext_sec_plus08", "2026-11-18T00:00:00+08:00"), ("ext_sec_hour_tz", "2026-11-18T00:00:00+08"),
+            ("ext_sec_minus05", "2026-11-17T11:00:00-05:00"), ("ext_min_z", "2026-11-17T16:00Z"), ("ext_min_offset", "2026-11-17T16:00+00:00"),
+            ("ext_min_space_tz", "2026-11-18 00:00+08"), ("basic_sec_z", "20261117T160000Z"), ("basic_min_z", "20261117T1600Z"),
+            ("basic_no_colon_tz", "20261117T160000+0000"), ("basic_hour_tz", "20261118T000000+08"), ("hour_only_z", "2026-11-17T16Z"),
+            ("week_date_z", "2026-W47-2T16:00:00Z"), ("comma_frac_ext", "2026-11-17T16:00:00,0Z"), ("comma_frac_basic", "20261117T160000,000+0000"),
+            ("earlier_1s", "2026-11-17T15:59:59Z"), ("earlier_min", "2026-11-17T15:59Z"), ("earlier_cross_tz", "2026-11-17T23:59:59+08:00"),
+            ("year_0001_early", "0001-01-01T00:00:00+01:00"), ("line_sep_u2028", "2026-11-17\u202816:00:00Z"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reg_block, make_spec, runner = _dry_run_env(root)
+            for idx, (label, dry_at) in enumerate(cases):
+                with self.subTest(case=label, at=dry_at):
+                    findings = _produce_and_check(root, reg_block, make_spec, runner, f"D-ok-{idx}", dry_at)
+                    self.assertEqual(_dry_run_findings(findings), [])
+
+    def test_dry_run_producer_late_is_blocked(self) -> None:
+        late_cases = (("ext_1s_late", "2026-11-17T16:00:01Z"), ("basic_1s_late", "20261117T160001Z"),
+                      ("min_1m_late", "2026-11-17T16:01+00:00"), ("comma_frac_late", "2026-11-17T16:00:00,1Z"),
+                      ("week_date_1s_late", "2026-W47-2T16:00:01Z"), ("line_sep_u2028_late", "2026-11-17\u202816:00:01Z"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reg_block, make_spec, runner = _dry_run_env(root)
+            for idx, (label, dry_at) in enumerate(late_cases):
+                with self.subTest(case=label, at=dry_at):
+                    self._assert_blocked(_produce_and_check(root, reg_block, make_spec, runner, f"D-late-{idx}", dry_at),
+                                         contains="晚于注册时刻")
+
+    def test_explicit_now_and_invalid_confirmation_at_fail_closed(self) -> None:
+        block, unsigned = _signed_block(at="2026-11-10T00:00:00Z"), _signed_block(at="2026-11-10T00:00:00Z")
+        unsigned.pop("confirmation", None)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_repo_drawing(root, block)
+            _write_dry_run(root, block, f"drawing_hash: {drawing_hash(block)}\nat: 2026-11-05T00:00:01Z\n")
+            for late_now in (REG_AT, "20261105T000000Z"):
+                self._assert_blocked(_check_findings(block, root, now=late_now), contains="晚于注册时刻")
+            for ok_now in ("2026-11-05T08:00:01+08", "2026-11-05T08:01+08"):
+                self.assertEqual(_dry_run_findings(_check_findings(block, root, now=ok_now)), [])
+            _write_repo_drawing(root, unsigned)
+            _write_dry_run(root, unsigned, f"drawing_hash: {drawing_hash(unsigned)}\nat: 2026-11-05T00:00:01Z\n")
+            self._assert_blocked(_check_findings(unsigned, root, now=REG_AT), contains="晚于注册时刻")
+            for bad in BAD_TIMESTAMPS:
+                with self.subTest(bad=bad):
+                    with self.assertRaises(ValueError):
+                        check_relations(block, [], root, now=bad)
+                    bad_block = _signed_block(at=bad)
+                    _write_repo_drawing(root, bad_block)
+                    _write_dry_run(root, bad_block, f"drawing_hash: {drawing_hash(bad_block)}\nat: 2026-11-04T00:00:00Z\n")
+                    self._assert_blocked(_check_findings(bad_block, root), contains="confirmation.at")
+
+    def test_valid_at_with_wrong_hash_and_legacy_gates_unchanged(self) -> None:
+        block = _signed_block(at=REG_AT)
+        digest = drawing_hash(block)
+        wrong_hash = ("0" if digest[0] != "0" else "1") + digest[1:]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_repo_drawing(root, block)
+            self._assert_blocked(_check_findings(block, root), "E_DRY_RUN_MISSING")
+            bad_headers = (
+                f"drawing_hash: {wrong_hash}\nat: 2026-11-04T23:00:00Z\n",
+                f"drawing_hash: {digest}\n",
+                *(f"drawing_hash: {digest}\nat: {at}\n" for at in BAD_TIMESTAMPS),
+            )
+            for hdr in bad_headers:
+                _write_dry_run(root, block, hdr)
+                self._assert_blocked(_check_findings(block, root))
+            _write_dry_run(root, block, f"drawing_hash: {digest}\nat: 2026-11-04T23:00:00Z\n",
+                           "# 干跑\n\n## 缺口\n\n1. open gap\n\n## 处置\n\n| # | 处置 |\n|---|---|\n| 1 | 未处置 |\n")
+            self._assert_blocked(_check_findings(block, root))
+            _write_registry(root, block)
+            _write_dry_run(root, block, f"drawing_hash: {digest}\nat: 2026-11-09T00:00:00Z\n")
+            self.assertEqual(_dry_run_findings(_check_findings(block, root)), [])
+
+    def test_dry_run_runner_late_after_registration_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reg_block, make_spec, runner = _dry_run_env(root)
+            with self.assertRaises(dry_run.DryRunError) as cap_err:
+                dry_run.run(root, make_spec("D-cap", readonly=False), at=REG_AT, runner=runner)
+            self.assertEqual(cap_err.exception.code, "E_CAPABILITY")
+            payload = {"drawing_id": "DRW-9910", "revision": 1, "drawing_hash": drawing_hash(reg_block),
+                       "json_hash": "b" * 64, "prd": {"id": "PRD-fixture", "rev": 1, "hash": "c" * 64},
+                       "task_ids": ["T01", "T02"]}
+            Ledger(root).append("drawing.validated", {"role": "validator", "id": "dry-run-fixture"},
+                                {"kind": "drawing", "id": "DRW-9910"}, payload, at=REG_AT)
+            with self.assertRaises(dry_run.DryRunError) as late_err:
+                dry_run.run(root, make_spec("D-late"), at="2026-11-05T00:00:01Z", runner=runner)
+            self.assertEqual(late_err.exception.code, "E_DRY_RUN_LATE")
+            self.assertFalse((root / "dispatch" / "DRW-9910" / "dry-run.md").exists())
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

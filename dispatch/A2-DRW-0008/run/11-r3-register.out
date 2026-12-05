@@ -1,0 +1,8 @@
+[T01/C-02, T03/C-01] python -m unittest tests.test_arch_register
+stderr:
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.440s
+
+OK
+[exit 0; expected 0]

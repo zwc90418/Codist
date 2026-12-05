@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-27T01:50:38.283531+00:00","evidence":["reviews/D-5036cdf796e04961bc8b57cb8f372102.json"],"reason":"F-01: 缺少 task_id 的评审即使明确指向另一张图的任务束，仍会把当前图的自评轮数置为未知。; F-02: 预览 CLI 将打开项目根目录时的权限或介质故障报告为参数错误（退出 2），而不是系统错误（退出 3）。","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0028/T01","trigger":"repair"}

@@ -1,0 +1,18 @@
+﻿cmd: {python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_ready_to_accept_without_supervisor
+interpreter: Python 3.12.14 (-X utf8)
+expected_exit: 1
+actual_exit: 1
+
+F
+======================================================================
+FAIL: test_ready_to_accept_without_supervisor (tests.test_supervisor_wake.DirectDispatch.test_ready_to_accept_without_supervisor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_wake.py", line 23, in test_ready_to_accept_without_supervisor
+    self.assertIn("dispatch.started", [event["type"] for event in events],
+AssertionError: 'dispatch.started' not found in ['prd.registered', 'arch.registered', 'milestones.confirmed', 'drawing.validated', 'drawing.activated', 'task.activated'] : a machine tick must start a worker dispatch without an Agent supervisor
+
+----------------------------------------------------------------------
+Ran 1 test in 0.168s
+
+FAILED (failures=1)

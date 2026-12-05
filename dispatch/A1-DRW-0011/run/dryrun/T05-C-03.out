@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow check --ladder
+executed: py -m codist.flow check --ladder
+expect_exit: 0
+exit: 0
+--- stdout ---
+flow check --ladder: 4 档、8 个 blocked 码、依赖门槛一致
+--- stderr ---

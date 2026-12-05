@@ -1,0 +1,6 @@
+cmd: {python} -m codist.drawing check --stage list drawings/DRW-0010.md
+exit: 0
+timed_out: False
+--- stdout ---
+pass
+--- stderr ---

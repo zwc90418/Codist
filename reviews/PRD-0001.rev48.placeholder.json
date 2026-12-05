@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "7c555eacf96c7bb36dcf2fcce81f4fd011a0bb5a2e02b7cec97b344de7453452",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 48
+  },
+  "at": "2026-11-29T22:31:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev48 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev48.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M10 需求（REQ-183…REQ-201 / AC-209…AC-227，19 组）按操作员拍板的讨论文档 v2 新增；正式独立评审按 REQ-187 的文档评审桥在 M10B 落地后补，本轮按 REQ-100 的既有口径占位注册。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10"
+}

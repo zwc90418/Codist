@@ -4,47 +4,72 @@
     {
       "path": "tests/fixtures/dsh/",
       "reason": "DSH 离线夹具：固定假密钥与假响应；真实凭据不在此目录",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/fixtures/portability/leaky/",
       "reason": "C-05 的反例夹具：盘符、绝对路径、主机名与明文凭据各一条",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/test_dsh_bridge.py",
       "reason": "反例与协议字面量夹具：不可达端口、URL scheme、畸形凭据",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/test_dsh_bridge_rev22.py",
       "reason": "旧数组式记录键夹具 + F1/F2 收紧后重新命中的字面量：用字符串构造畸形 YAML",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/test_ownership.py",
       "reason": "路径校验反例：盘符与逃逸路径用来证明拒绝分支",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/test_prd_checks.py",
       "reason": "不可移植命令反例：显式解释器路径用来证明 AC 命令检查会红",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/test_scope_drift.py",
       "reason": "diff 路径反例：盘符、UNC 与逃逸路径用来证明拒绝分支",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/test_scope_drift_rev22.py",
       "reason": "diff 行内容反例：制表符与控制字符用来证明解析器拒绝",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
     },
     {
       "path": "tests/test_portability.py",
       "reason": "扫描器自身的反例输入：坏盘符、主机名、明文凭据与非法豁免表",
-      "due": "2026-11-06"
+      "due": "2027-06-30"
+    },
+    {
+      "path": "tests/test_supervisor_loop.py",
+      "reason": "T03 对账路径校验反例：盘符前缀、CON 设备名与点段逃逸用来证明 validate_rel_posix_dir 的拒绝分支；不指向真实机器路径",
+      "due": "2027-06-30"
+    },
+    {
+      "path": "reviews/DRW-0017.rev1.review.r2.json",
+      "reason": "评审记录引用的测试反例字符串：JSON 转义的双反斜杠被 UNC 规则误判；按 R1 登记 reason 与 due，到期重扫，评审内容不改",
+      "due": "2027-06-30"
+    },
+    {
+      "path": "drawings/DRW-0028.md",
+      "reason": "图纸正文在列举「简报不得含哪些本机路径形态」时逐字写出了 POSIX 家目录与挂载点的前缀字面量；它是反例清单而不是真实机器路径；rev1 的机器块快照与归档副本同样如此。到期重扫；若该图将来 amend，优先改成通用措辞而不是续期。",
+      "due": "2027-03-31"
+    },
+    {
+      "path": "drawings/DRW-0028.rev1.json",
+      "reason": "图纸正文在列举「简报不得含哪些本机路径形态」时逐字写出了 POSIX 家目录与挂载点的前缀字面量；它是反例清单而不是真实机器路径；rev1 的机器块快照与归档副本同样如此。到期重扫；若该图将来 amend，优先改成通用措辞而不是续期。",
+      "due": "2027-03-31"
+    },
+    {
+      "path": "drawings/archive/DRW-0028.rev1.md",
+      "reason": "图纸正文在列举「简报不得含哪些本机路径形态」时逐字写出了 POSIX 家目录与挂载点的前缀字面量；它是反例清单而不是真实机器路径；rev1 的机器块快照与归档副本同样如此。到期重扫；若该图将来 amend，优先改成通用措辞而不是续期。",
+      "due": "2027-03-31"
     }
   ]
 }

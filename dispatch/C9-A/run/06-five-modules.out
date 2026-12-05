@@ -1,0 +1,9 @@
+PYTHONPATH=.;src
+command: python -m unittest tests.test_capability_claim_binding tests.test_contract_e2e tests.test_owner_handover tests.test_audit_fixes tests.test_t12fix2_write_isolation
+exit: 0
+
+................................................................................................
+----------------------------------------------------------------------
+Ran 96 tests in 269.998s
+
+OK

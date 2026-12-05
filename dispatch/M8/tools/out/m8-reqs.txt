@@ -1,0 +1,105 @@
+### REQ-12  origin=user
+statement: 代码评审零 Token 本地产 code_facts（undeclared、arch check、测试收据退出码/摘要），门禁红不调 LLM。baseline 单次调用在 rubric.lenses 必答 biz（REQ/AC、真实断言）、break（全 diff、邻近调用方、非空 undeclared）、arch（确认清单、注册 ARCH，finding 带 rule）；附证据，缺栏拒；只读不跑测试。修后 delta 仅核旧未结 finding、增量 diff 与最新 code_facts，旧未改行不得新增非 P0 阻塞；不建代码注册表，保留 coverage 四面及 lines。
+source_refs: ['codist/REVIEW.draft#01', 'codist/REVIEW.draft#03', 'codist/REVIEW.draft#04', 'codist/2026-11-23-m8-worker-review-channels#03']
+  - AC-18: c1 预筛绿时假通道恰好被调用一次，报告的 rubric.lenses 三栏 biz/break/arch 均结构化作答并附证据，break 栏须核对并发、异常与资源边界（不适用须说明），arch 栏仅凭低概率假设要求新增抽象层即使引用合法 rule 也不接收，且 biz 栏须识别恒真断言、未调用受审逻辑或漏条件的测试并指出未验证的 AC 与测试位置，只引用测试行号却判已覆盖不算通过，假评审会话内测试命令数为 0，review check 接收且顺序无关；c2 缺任一栏即拒收；c3 本地硬门禁预筛红时 review run 直接报错退出，通道调用次数为 0；c4 同任务同派发第二轮验证 prior_report 与 delta_diff 的 sha256 绑定，对未改动旧行新增 P1 的 delta 即拒收；c5 undeclared 非空时 break 栏须给出或明确引用至少一条指向该 undeclared 改动的 finding（可为 P3 结论性 finding 表示已核查判定不影响），仅有无关 finding 或该 finding 只在其他栏、break 未引用即拒收，baseline 与 delta 用同一组反例，与 REQ-16/AC-23 口径一致。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_review_lenses.ReviewLenses.test_baseline_single_call_three_lenses_boundaries_no_tests_and_fake_assertions", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_review_lenses.ReviewLenses.test_baselin
+
+### REQ-13  origin=user
+statement: 架构纪律由每个项目自己确认，工具不替项目决定。开工前 skill 要求 agent 向用户确认清单；用户不懂时以内置 22 条加 M1 元规矩作推荐基线。清单缺失或未确认则不开 pass 3，报 BLOCK_CONFIRM_REQUIRED。机器只校验 finding 引用的 rule 编号存在于已确认清单。
+source_refs: ['codist/REVIEW.draft#05']
+  - AC-19: 架构纪律清单未确认时 arch 栏硬阻塞（BLOCK_CONFIRM_REQUIRED），不产出 arch 栏 finding。
+      verify: {"kind": "command", "cmd": "{python} -m unittest tests.test_review_lenses.ReviewLenses.test_arch_requires_confirmed_rules", "expect_exit": 0}
+
+### REQ-14  origin=user
+statement: 评审以 codist/review@2 单文件 JSON 报告为唯一真值，废止 reviews/<id>/review.jsonl；code 与 prd/arch/milestones/drawing 共用 64 KB 上限与输入哈希绑定，受审制品、任务证据或绑定材料的字节变化即判旧报告 stale，不得放行。人类可读 review.md 只由校验器按报告确定性派生，删除后可重生成且内容一致，评审者不手写，派生视图不得代替报告放行。新增透镜用既有可选 rubric 题面段承载，既有非代码 @2 报告不改写，不升 @3。签署只改 confirmation，不参与评审内容绑定。
+source_refs: ['codist/REVIEW.draft#07', 'codist/REVIEW.draft#09', 'codist/2026-11-23-m8-worker-review-channels#04']
+  - AC-20: codist/review@2 单文件 JSON 报告是唯一评审真值，reviews/ 下不存在 review.jsonl。
+      verify: {"kind": "command", "cmd": "{python} -m unittest tests.test_review_report.ReviewReport.test_single_json_source_of_truth", "expect_exit": 0}
+  - AC-21: 人类可读视图从 codist/review@2 报告派生，删除后可重生成且内容逐字节一致。
+      verify: {"kind": "command", "cmd": "{python} -m unittest tests.test_review_report.ReviewReport.test_derived_view_regenerates_identically", "expect_exit": 0}
+
+### REQ-16  origin=user
+statement: 越界改动按可计算口径判定：changed 减去 declared（本任务 authority 模块与有 wiring 关系的模块的 path_prefix）得到 undeclared。undeclared 非空时 pass 2 必须至少一条 finding 覆盖它，否则校验器报 E_REVIEW_BLAST_UNREPORTED。
+source_refs: ['codist/REVIEW.draft#11']
+  - AC-23: 有越界改动却没有对应 finding 时报错。
+      verify: {"kind": "command", "cmd": "{python} -m codist.review check reviews/RV-0007 --blast", "expect_exit": 0}
+
+### REQ-17  origin=user
+statement: 评审校验器 {python} -m codist.review check 校验 codist/review@2 单文件报告，type=code 与 prd/arch/milestones/drawing 同构，代码专属透镜与增量题面由校验器另行核查，不改变通用结构。原有 17 个拒收码保留 block，每个码带可执行 fix；finding code 保留 12 项闭集语义，闭集外一律拒收，该闭集只约束 type=code，非代码报告沿用原校验规则。输出确定性 JSON（按 fid 排序、无时间戳、LF、无 BOM），同输入重复校验逐字节一致，失败既不写报告也不写派生视图等产物。
+source_refs: ['codist/REVIEW.draft#13', 'codist/REVIEW.draft#14', 'codist/REVIEW.draft#15', 'codist/REVIEW.draft#16', 'codist/REVIEW.draft#18', 'codist/REVIEW.draft#19', 'codist/2026-11-07-coldstart-gaps#05', 'codist/2026-11-23-m8-worker-review-channels#04']
+  - AC-24: codist/review@2 报告校验码表保留 block 语义，码表每条带可执行 fix；finding code 闭集只约束 type=code：新 code 报告用闭集外码即拒绝，非代码报告沿用原校验规则；现存 PRD-0001.rev34.review.json 的 P2-JOINT-AC 按原字节回放仍保持原判、不因闭集新增而不可用。
+      verify: {"kind": "command", "cmd": "{python} -m unittest tests.test_review_report.ReviewReport.test_block_codes_code_only_allowlist_and_history_compat", "expect_exit": 0}
+  - AC-25: 同一 codist/review@2 报告校验两次输出逐字节一致；失败不写产物。
+      verify: {"kind": "command", "cmd": "{python} -m unittest tests.test_review_report.ReviewReport.test_deterministic_check_and_no_failed_artifacts", "expect_exit": 0}
+
+### REQ-158  origin=user
+statement: 仅 type=arch 固化五条护城河：真实入口经核心业务到真实本地存储的零人工端到端冒烟闭环，外部依赖窄隔离可离线；窄口平铺，有实际变化才抽象，会变的阈值、上限、开关与外部命令参数收敛进单一类型化配置并在启动时校验；优先主流简洁栈，成熟库能做的不重造、不并存重叠库；按 drivers 的并发量级与共享写风险配事务或锁/CAS，拒无谓分布式组件；AI 施工按职责切片，纯计算与 IO 分离，拒上帝模块。P1 须带模块或设计点证据，禁止凭无证据假设要求加抽象层。代码评审按 REQ-12，不套五条；不改 REQ-134 正文。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#02']
+  - AC-184: c1 从新题面生成的 type=arch 报告 rubric.lenses.arch 读取五条判据，第二条须含集中配置与启动校验；缺自动冒烟或无故预造框架时产出含模块或设计点证据的 P1；五条只约束新报告，既有 45 份 @2 报告（含 8 份无 rubric.lenses.arch 的历史 ARCH 报告）按原字节回放、校验结论不因新增透镜改变；c2 在 type=arch 中，缺证据的 P1 或仅凭假设要求增加抽象层不予接收；c3 type=code 的报告不因五条判据被要求作答，五条只约束 arch；c4 同一职责并存两套重叠库须产出带证据的 P1，标准库或主流库二十行内可解却自研、单机低并发且无必要却引入分布式锁/消息队列/微服务的两组反例也须产出带证据的 P1，漏报或仅报 P2 不通过；c5 存在共享并发写且缺必要事务/锁/CAS 保护须产出带证据的 P0 或 P1，降为 P2 不通过。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_arch_rubric.ArchRubric.test_arch_lenses_read_from_report_and_evidenced_p1", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_arch_rubric.ArchRubric.test_arch_rejects_unsupported_escalation", "expe
+
+### REQ-159  origin=user
+statement: type=code 只以本地机器预筛确定性生成的 dispatch/<图>/<任务>/code-bundle.json 为受审对象，内容包括受审文件哈希集、diff 哈希与 code_facts。codist.review run --type code --artifact <此清单> 是唯一签名，--task 仅便捷定位同一清单，不形成另一签名或独立评审真值，报告不可脱离清单验收。报告输入哈希绑定清单字节及受审材料，受审代码或任务证据任一受审字节变化即判旧报告 stale，拒用旧报告提交验收；相同输入重建清单字节一致。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#04', 'codist/2026-11-23-m8-worker-review-channels#12']
+  - AC-185: c1 本地预筛重建清单字节一致，唯一 artifact 签名与 task 定位同一制品；c2 修改任一受审字节即判既有报告 stale，拒绝放行。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_code_bundle.CodeBundle.test_reproducible_bundle_and_locator", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_code_bundle.CodeBundle.test_changed_reviewed_byte_is_stale", "expect_exit": 0}]}
+
+### REQ-160  origin=user
+statement: codist.worker run/status/watch；run 依 codist.next 三轴 worker_type/artifact_kind/stage 与任务（含 kind:align）。最小权威依据：requirements 取未判/变更锚点、PRD 摘要与覆盖缺口；arch 取注册 PRD 摘要、现行 ARCH 与目录事实；management 里程碑取注册 PRD/ARCH 摘要，图纸取本里程碑 PRD 切片、模块表及骨架；code 仅账本 L1/L2 与 current_task 单任务切片（必含关联 REQ/AC 与所属 ARCH 模块约束），不含整图或其他任务正文。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#06']
+  - AC-186: c1 fake 夹具按 next 三轴跑通五种制品路由及 kind:align，四类输入均取最小权威依据；c2 code 只含 L1/L2 与当前任务切片，拒把整图或其他任务正文注入上下文；c3 当前任务切片含关联 REQ/AC 与所属 ARCH 模块约束，且不含其他任务正文。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_routes_all_artifacts_and_align", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_code_context_excludes_unrelated_tasks", "expect_exit":
+
+### REQ-161  origin=user
+statement: 标准 worker 派发前仅对禁止写集取快照，至少覆盖 ledger/**、**/REGISTRY.json 与每份已注册制品的确认块；以该快照为基准，收尾逐项核查并留可复核痕迹。禁止写集内的对象新增、移除及内容变化同样纳入核查；对制品只比对确认块，不误拦正常草稿。发现越权改动须定位对象、留痕并拒绝通过，不得把受保护内容的变更混入正常提交；无越权才通过本门。派工合同、沙箱及提交门均不得设置允许写集：新增或修改业务代码、拆分模块、补测试夹具和修关联引用均不受路径白名单限制，declared 仅用于影响面评审，不作为允许写集拦截合法施工。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#06', 'codist/2026-11-23-m8-worker-review-channels#13']
+  - AC-187: c1 新建模块、拆分业务代码或补测试夹具通过禁止写集核查，不要求路径白名单；c2 修改账本、任一注册表或已注册制品确认块均能定位对象、留痕并拒绝。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_legitimate_workspace_edits_without_allowlist", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_denylist_breach_is_detected_and_audited"
+
+### REQ-162  origin=user
+statement: 通道执行 worker 时将输出流实时追加落盘；按阶段切换及流增量原子更新极小 status.json，字段 run_id/task_id/worker_type/channel/model/phase/self_review_round/started_at/updated_at/stream_bytes/last_activity。worker status 单次查询，worker watch 只靠 mtime/size 感知变更并增量读取文件尾部，未变化不读流，禁止反复整文件解析大 JSON；启动、执行、自审与收尾可见，不引入守护进程或额外 Token。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#07']
+  - AC-188: c1 假通道追加输出，阶段与流增长原子更新全部指定字段，status 可单查；c2 watch 依 mtime/size 与偏移只读增长尾部，不重读或反复整解析大 JSON。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_worker_status.WorkerStatus.test_atomic_status_tracks_stream_and_phase", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_worker_status.WorkerStatus.test_watch_only_reads_appended_bytes", "expect_e
+
+### REQ-163  origin=user
+statement: 所有终态 ready_to_accept/max_rounds_reached/argue_pending/propose_pending/channel_deferred/failed/timed_out 均原子写 run/inbox/<run_id>.done.json，带终态分类、耗时、收据与报告路径、建议督导动作，再经窄接口 SupervisorNotifier 通知，传递同一信封。默认由文件信箱交付，可选本地命令回调；未配置回调为空操作且不阻塞。M8 只交付通知接缝，不自动唤醒督导 tick 或触发下一棒派工。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#07', 'codist/2026-11-23-m8-worker-review-channels#14']
+  - AC-189: c1 七种终态均原子落完整通知信封并经 SupervisorNotifier 交付，按 run_id 断言已配置回调恰好执行一次且收到同一信封；c2 未配置时按 run_id 断言回调执行 0 次，信箱仍有完整通知，不阻塞收尾。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_worker_notifier.WorkerNotifier.test_all_terminal_states_use_atomic_inbox", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_worker_notifier.WorkerNotifier.test_no_callback_does_not_block", "expect
+
+### REQ-164  origin=user
+statement: ledger view --tier 1|2 只读投影由事件与受管债务表确定性派生，删缓存重算逐字节一致。L1 默认随派发内联（目标 ≤1KB）：里程碑、阶段、有效 pin、active_drawing、current_task 摘要、禁止写集、尝试轮次、自审上限与当前自审轮次、活跃阻塞码；L2 无活跃事项时在输入包完全缺席（0 Token），有则滚动聚合生效 override/grant/waiver、deferred 恢复提示、未结 note(affects_current=true) 与上轮失败摘要，结案、恢复或过期即滚出，不造第二真值。L3/L4 不在本条，见 REQ-169。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#08']
+  - AC-190: c1 L1 紧凑当前态（普通任务夹具≤1KB）、L2 只含所列活跃事项，结案即滚出，只读且删缓存重算逐字节一致；c2 已结案项不会污染 L2，也不加载 L3/L4；c3 普通派发输入包默认内联 L1，含自审上限与当前自审轮次，L2 完全缺席（0 Token）；有活跃提示时 L2 出现，结案后提示滚出。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_ledger_view.LedgerView.test_rebuilds_l1_l2_byte_for_byte", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_ledger_view.LedgerView.test_excludes_closed_items_and_higher_tiers", "expect_exit": 0}, 
+
+### REQ-165  origin=user
+statement: 在不改 REQ-40 正文的前提下，跳过任务的 deferred 增可选 resume_after（依赖任务 id），表示暂缓直到指定任务验收。未验收时可以显示暂缓事实但不得提前发恢复提示；依赖一经 accepted，账本 L1/L2 立即高亮待恢复原任务，不把提示当作自动恢复或验收，也不另写状态真值。该暂缓任务恢复或过期后即从 L2 滚出，历史仍可检索；未填 resume_after 的既有跳过记录保持原行为。恢复提示由验收、暂缓与恢复或过期事实派生，不凭任务提交或评审通过提前触发，代码 worker 不借此自行领取任务。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#08', 'codist/2026-11-23-m8-worker-review-channels#15']
+  - AC-191: c1 resume_after 指向的任务获 accepted 后，L1/L2 立即高亮恢复原任务；c2 验收前或未配置依赖时不提示，恢复或过期后 L2 不再保留。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_deferred_resume.DeferredResume.test_accepted_dependency_highlights_resume", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_deferred_resume.DeferredResume.test_no_early_or_retired_resume_hint", "
+
+### REQ-166  origin=user
+statement: 派发前由权威 schema 生成合法 .skeleton 骨架，预填 schema 版本、上游 id/rev/hash、机器判定 mode/stage 与必填空槽，填最小业务值即可过对应校验。worker/<type>.md 改为 ≤60 行作战卡：禁止写集红线、本阶段标准 4 步命令流、≤5 条实证坑；首段固定防带偏安全阀：示例仅作结构参考，冲突以校验器 code/fix 为准，不猜参数，同一门禁错连续修 2 次仍未解或触及越权即停手并 propose 交督导。doctor 只对 worker/*.md 用 60 行限，skills 原限不变，不建教学库。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#09']
+  - AC-192: c1 用来自权威 schema 的骨架填最小业务值即通过校验；c2 缺首段安全阀、worker 卡超过 60 行、缺禁止写集红线、命令流不是标准四步、实证坑超过 5 条时检查拒绝，skills 仍按原限判定。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_teaching_cards.TeachingCards.test_skeleton_matches_authoritative_schema", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_teaching_cards.TeachingCards.test_worker_card_limits_content_and_safety_v
+
+### REQ-167  origin=user
+statement: ~/.codist/agents.json（CODIST_HOME 改目录），项目根 .codist/agents.json 覆写。评审/worker 共用 AC-193 字段，缺省继承顶层 defaults（1–5组）。max_self_review_rounds 正整数，默认3。codist config 读/写/校验/连通探针；project 缺省 current→项目根。只写 agents.json；reviewers.json、worker/*.json、review-reuse.json 只读兼容，末项 M9 收口由 retires[] 退役。账本/收据脱敏见 AC-193。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#10', 'codist/2026-11-23-m8-worker-review-channels#16']
+  - AC-193: c1 临时 CODIST_HOME 中全局配置、项目覆写、1–5 组 defaults 继承及默认 3 轮对五类评审、四类 worker 生效，两者共用 {channel,provider,model,effort,project,timeout_s,priority}；未预设 CODIST_HOME 的默认测试入口自动注入临时目录，不读写真实用户主目录；c2 拒绝无效配置，账本与收据仅留 config_digest 及命中 {channel,provider,model,effort}，不泄露密钥或本机绝对路径；c3 将上限改为非默认 N=2，第 N 轮仍有 P0/P1 时，第 N+1 次 review run 被拒且未调用通道，落 max_rounds_reached 终态并将封存材料转交督导；c4 max_self_review_rounds 为 0 或负数均拒；c5 临时 CODIST_HOME、在项目根之外启动，codist config 可读、写、校验并走假连通性探针，缺省 project=current 解析为当前项目根而非启动目录；c6 仅提供旧布局（reviewers.json、worker/*.json、review-reuse.json）时 review 与 worker 仍能解析，执行配置写入后只创建或修改 agents.json，三类旧文件字节不变。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_agents_config.AgentsConfig.test_global_project_and_default_inheritance_with_isolated_home", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_agents_config.AgentsConfig.test_validation_and_receipt_
+
+### REQ-168  origin=user
+statement: 薄通道协议仅 probe(group)->ProbeResult / execute(group,request)->ExecResult，原生接 agy/codex/dsh，保留离线 fake。custom-cli 仅许 {provider}/{model}/{effort}/{project}/{prompt_file}/{output_file} 占位，shell=False。按 priority 串行探针锁定首个可用组；全不可用按 15m/1h/3h 退避，不扣业务轮次。真实通道探针只可选，默认套件用 fake 夹具；共用进程基座管 EOF、流式输出与超时进程树回收。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#10', 'codist/2026-11-23-m8-worker-review-channels#07', 'codist/2026-11-23-m8-worker-review-channels#18']
+  - AC-194: c1 用 fake 与离线夹具检验适配器协议，按优先级锁定首组并校验参数白名单、无 shell、流与超时；custom-cli 的 argv 模板从临时 agents.json 读取，只改配置即可换命令；离线进程夹具断言 stdin 写毕后子进程收到 EOF、超过管道容量的大流仍可排空落盘、超时后父与子进程均退出；c2 拒非法占位，全不可用按 15m/1h/3h 退避且不扣业务轮次，不依赖真实通道；c3 录制回放而不实调：agy 只读评审用 --mode plan（不以 --sandbox 代替），执行 argv 含 --print 与 --output-format stream-json 且 --model/--effort 与命中配置组一致，用 --json-schema 取结构化终态，施工请求限定到解析后的项目根且不引入文件级允许写集；dsh 用独立签名会话且显式 selectModel 钉模型；codex/dsh 等无 --json-schema 的通道按退出码与收据共同判定并记录终态。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_offline_adapter_contract_custom_cli_and_process_tree", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_unsafe_placeholder_a
+
+### REQ-169  origin=user
+statement: ledger view --tier 3|4 与 L1/L2 共用只读投影，四层均由事件和受管债务表派生，删缓存重算逐字节一致。L3 用 ledger query 按 --task/--object/--type/--since-seq 过滤历史，返回紧凑事件摘要与归档收据路径，不默认加载或整扫归档正文。L4 仅在 stage=close 加载，汇总 P2 评审债、带期 P3、ARCH 双锚到期、REVIEW-DEBT、RUN-DEBT、教学债与未恢复 deferred，成结构化清债清单供督导呈交操作员裁决。两层随唯一消费者（督导自动 tick/收口轮）归 M9，不进 M8 派发。
+source_refs: ['codist/2026-11-23-m8-worker-review-channels#08', 'codist/2026-11-23-m8-worker-review-channels#17']
+  - AC-195: c1 L3 四个过滤项精准命中，只读事件摘要和归档收据路径而不扫归档正文；c2 L4 只在 close 加载且所列欠账与未恢复 deferred 无遗漏，M8 派发不注入；仅生成清单或仅有督导的延期建议时，未修复且无 operator.override 的 P2 仍阻塞收口；c3 在 close 夹具中 ledger view --tier 3 与 --tier 4 均可调用，四层分别删缓存重算，输出各自逐字节一致。
+      verify: {"kind": "cases", "cases": [{"id": "c1", "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references", "expect_exit": 0}, {"id": "c2", "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver", "expect_ex

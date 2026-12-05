@@ -1,0 +1,67 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 23,
+      "label": "ARCH-0001 rev23（C10：ratchet 基线绑已注册锚 + 一次性 grant）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "92c515a5cb6ed52c617c1119e7e7c0fd37c8c33e52b9597a5498785824e2509d",
+      "bytes_len": 112690
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 34,
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "92c515a5cb6ed52c617c1119e7e7c0fd37c8c33e52b9597a5498785824e2509d",
+      "arch/ARCH-0001.rev22.md": "34957e059231ef650f8019ab11888a53ff071bfcc3770d2cc4dfd5337db1f929",
+      "arch/ratchet.json": "c1fc5ccf76d74b502dd02ab692a580f895a32150a2ba3c1d01ef4143a856bba4",
+      "arch/ratchet-baselines/ARCH-0001.rev23.json": "c1fc5ccf76d74b502dd02ab692a580f895a32150a2ba3c1d01ef4143a856bba4",
+      "src/codist/arch_ratchet.py": "6a969d0030ccef82106e9a9a92fae5291d79f7b56d7517b07f766606aa9f5763",
+      "tests/test_arch_ratchet_anchor.py": "e9c0e04313787a0a3ad26828f854a0a7913e28765cbac810a443e4f030bca83e",
+      "dispatch/C10-ARCH23/simplify-decision.md": "2e9d8903b685725789494eadeeb033677ad05f24609bd0133b9dfd4c5875e9e2",
+      "dispatch/C10-ARCH23/prompt-r4.md": "3c87fddac7e85331badad214dbc0c1bcb5c9d5a735f584f82f99ec0d6b1569cb",
+      "dispatch/C10-ARCH23/codex-r4.md": "3564307565523477af9cca762464c4004009f10d485c5922b523390f1b9e7b6f",
+      "dispatch/C10-ARCH23/report-r4.md": "e9929a0300b50de812343dae73c2b572c5cd043bcd94ac519d62a175325285d0"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-94"
+    ],
+    "ac_refs": [],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "python -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "0 error，4 条 W_ARCH_RATCHET_APPROVED + 1 条 W_ARCH_BUDGET_UNCALIBRATED"
+    },
+    {
+      "cmd": "python -m unittest tests.test_arch_ratchet_anchor tests.test_arch_review tests.test_arch_register tests.test_arch_snapshot tests.test_arch_v4_gates tests.test_arch_schema_versions tests.test_arch_progression",
+      "exit_code": 0,
+      "note": "85 tests OK；r4 收敛后的一轮定向套件"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-20T08:39:20+08:00",
+  "brief": "rev23：把 arch/ratchet.json 绑到已注册 ARCH 快照的 codist-ratchet-baseline@1 marker 与固定基线快照；新增/改变基线必须有一条 supervisor grant.recorded，注册时严格核验对象、父序、有效期、撤销与 canonical reason。按操作员“阻塞风险最低”裁定，删除注册后 grant 重验与逐条 capability_ref 绑定：注册后基线是不可变事实，过期/撤销不追溯，撤销只阻止未来变更。不升 codist/arch@5，不改 ledger schema；astra r4 按该语义复审 pass。"
+}

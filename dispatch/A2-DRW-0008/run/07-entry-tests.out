@@ -1,0 +1,61 @@
+[cmd] python -m unittest -v tests.test_milestone_arch_gate.GateTest tests.test_drawing_arch_pin.SchemaGateTest tests.test_drawing_arch_pin.PinGateTest tests.test_drawing_arch_pin.ArchStaleScanTest tests.test_arch_impact_gate.GateTest tests.test_arch_progression.ArchProgressionTest tests.test_arch_layers_declared.DeclaredLayersTest
+test_arch1_draft_can_be_checked_but_not_confirmed (tests.test_milestone_arch_gate.GateTest.test_arch1_draft_can_be_checked_but_not_confirmed) ... ok
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+test_confirm_passes_and_writes_plan_v2 (tests.test_milestone_arch_gate.GateTest.test_confirm_passes_and_writes_plan_v2) ... ok
+test_hash_mismatch_is_rejected (tests.test_milestone_arch_gate.GateTest.test_hash_mismatch_is_rejected) ... ok
+test_missing_arch_block_is_rejected (tests.test_milestone_arch_gate.GateTest.test_missing_arch_block_is_rejected) ... ok
+test_plan_v1_is_read_only_compatible (tests.test_milestone_arch_gate.GateTest.test_plan_v1_is_read_only_compatible) ... ok
+test_stale_arch_is_rejected (tests.test_milestone_arch_gate.GateTest.test_stale_arch_is_rejected) ... ok
+test_supervisor_signature_without_source_is_rejected (tests.test_milestone_arch_gate.GateTest.test_supervisor_signature_without_source_is_rejected) ... ok
+test_unregistered_arch_is_rejected (tests.test_milestone_arch_gate.GateTest.test_unregistered_arch_is_rejected) ... ok
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+test_unresolved_hold_blocks_confirmation (tests.test_milestone_arch_gate.GateTest.test_unresolved_hold_blocks_confirmation) ... ok
+test_unsigned_arch_is_rejected (tests.test_milestone_arch_gate.GateTest.test_unsigned_arch_is_rejected) ... ok
+test_artifact_keeps_the_arch_pin (tests.test_drawing_arch_pin.SchemaGateTest.test_artifact_keeps_the_arch_pin) ... ok
+test_at5_rejects_arch_as_unknown_field (tests.test_drawing_arch_pin.SchemaGateTest.test_at5_rejects_arch_as_unknown_field) ... ok
+test_at6_requires_arch (tests.test_drawing_arch_pin.SchemaGateTest.test_at6_requires_arch) ... ok
+test_pin_shape_is_checked (tests.test_drawing_arch_pin.SchemaGateTest.test_pin_shape_is_checked) ... ok
+test_at5_without_pin_is_not_judged (tests.test_drawing_arch_pin.PinGateTest.test_at5_without_pin_is_not_judged) ... ok
+test_event_without_arch_hash_is_refused (tests.test_drawing_arch_pin.PinGateTest.test_event_without_arch_hash_is_refused)
+同一版本混入一条缺 ``arch_hash`` 的事件：不许只取合法那条就放行。 ... ok
+test_real_arch_three_way_passes (tests.test_drawing_arch_pin.PinGateTest.test_real_arch_three_way_passes) ... ok
+test_stale_pin_is_blocked (tests.test_drawing_arch_pin.PinGateTest.test_stale_pin_is_blocked) ... ok
+test_tampered_arch_body_is_refused (tests.test_drawing_arch_pin.PinGateTest.test_tampered_arch_body_is_refused) ... ok
+test_unknown_layer_is_blocked (tests.test_drawing_arch_pin.PinGateTest.test_unknown_layer_is_blocked) ... ok
+test_unknown_module_is_blocked (tests.test_drawing_arch_pin.PinGateTest.test_unknown_module_is_blocked) ... ok
+test_unregistered_arch_is_unknown (tests.test_drawing_arch_pin.PinGateTest.test_unregistered_arch_is_unknown) ... ok
+test_unregistered_revision_is_unknown (tests.test_drawing_arch_pin.PinGateTest.test_unregistered_revision_is_unknown) ... ok
+test_wrong_pin_hash_is_refused (tests.test_drawing_arch_pin.PinGateTest.test_wrong_pin_hash_is_refused) ... ok
+test_scan_is_clean_when_pin_is_latest (tests.test_drawing_arch_pin.ArchStaleScanTest.test_scan_is_clean_when_pin_is_latest) ... ok
+test_scan_reports_stale_arch_pin_without_writing (tests.test_drawing_arch_pin.ArchStaleScanTest.test_scan_reports_stale_arch_pin_without_writing) ... ok
+test_closed_drawing_is_exempt_and_reopened_restores (tests.test_arch_impact_gate.GateTest.test_closed_drawing_is_exempt_and_reopened_restores) ... ok
+test_legacy_ledger_is_not_judged (tests.test_arch_impact_gate.GateTest.test_legacy_ledger_is_not_judged) ... ok
+test_major_blocks_all_four_points (tests.test_arch_impact_gate.GateTest.test_major_blocks_all_four_points) ... ok
+test_minor_blocks_only_the_affected_set (tests.test_arch_impact_gate.GateTest.test_minor_blocks_only_the_affected_set) ... ok
+test_missing_record_blocks_as_major (tests.test_arch_impact_gate.GateTest.test_missing_record_blocks_as_major) ... ok
+test_none_never_blocks (tests.test_arch_impact_gate.GateTest.test_none_never_blocks) ... ok
+test_reverify_debt_is_required_for_exempted_drawings (tests.test_arch_impact_gate.GateTest.test_reverify_debt_is_required_for_exempted_drawings) ... ok
+test_arch_source_codes_are_registered (tests.test_arch_progression.ArchProgressionTest.test_arch_source_codes_are_registered) ... ok
+test_four_components (tests.test_arch_progression.ArchProgressionTest.test_four_components) ... ok
+test_missing_mode (tests.test_arch_progression.ArchProgressionTest.test_missing_mode) ... ok
+test_missing_reason (tests.test_arch_progression.ArchProgressionTest.test_missing_reason) ... ok
+test_real_standard (tests.test_arch_progression.ArchProgressionTest.test_real_standard) ... ok
+test_valid_minimal (tests.test_arch_progression.ArchProgressionTest.test_valid_minimal) ... ok
+test_bad_role_is_rejected (tests.test_arch_layers_declared.DeclaredLayersTest.test_bad_role_is_rejected) ... ok
+test_codist_six_layers_pass (tests.test_arch_layers_declared.DeclaredLayersTest.test_codist_six_layers_pass) ... ok
+test_depends_on_must_point_at_declared_layers (tests.test_arch_layers_declared.DeclaredLayersTest.test_depends_on_must_point_at_declared_layers) ... ok
+test_extension_layer_needs_definition_rejects_and_role (tests.test_arch_layers_declared.DeclaredLayersTest.test_extension_layer_needs_definition_rejects_and_role) ... ok
+test_legacy_arch2_layers_are_read_only_compatible (tests.test_arch_layers_declared.DeclaredLayersTest.test_legacy_arch2_layers_are_read_only_compatible) ... ok
+test_missing_domain_or_delivery_role_is_rejected (tests.test_arch_layers_declared.DeclaredLayersTest.test_missing_domain_or_delivery_role_is_rejected) ... ok
+test_module_in_undeclared_layer_is_rejected (tests.test_arch_layers_declared.DeclaredLayersTest.test_module_in_undeclared_layer_is_rejected) ... ok
+System.Management.Automation.RemoteException
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+----------------------------------------------------------------------
+Ran 46 tests in 2.166s
+System.Management.Automation.RemoteException
+OK
+[exit 0]

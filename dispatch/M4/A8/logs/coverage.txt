@@ -1,0 +1,18 @@
+A8 全链覆盖收据检查（只读）   HEAD=12d18e1 branch=main
+
+  门禁 需求讨论: 3/3 通过（sources check, sources check --prd prd/PRD-0001.md, claims check --strict）
+  门禁 PRD: 2/2 通过（prd check prd/PRD-0001.md, prd_revision scan）
+  门禁 ARCH: 2/2 通过（arch check arch/ARCH-0001.md, impact status）
+  门禁 里程碑: 2/2 通过（milestones check, plan --check）
+  门禁 图纸: 14/14 通过（drawing check --stage list DRW-0001, drawing check --stage list DRW-0002, drawing check --stage list DRW-0003…）
+  门禁 账本/收口: 2/2 通过（ledger verify --full, review_debt check）
+
+  REQ 101 = 已覆盖 85 + 未覆盖 16 {'M5': 11, 'M6': 5}
+  AC  125 = 已覆盖 101 + 未覆盖 24 {'M5': 16, 'M6': 8}
+  图纸 13 张：md 与注册 revision/hash 全部一致
+  账本 176 事件，max seq 176；关键类型 {'prd.registered': 19, 'arch.registered': 2, 'milestones.confirmed': 21, 'drawing.validated': 95, 'milestone.closed': 13}
+  收口 M4：投影 seq=176 vs 账本最新 seq=176；evidence_digest 一致；content_digest 重算 一致
+  评审：placeholder 4 个 / 债务 16 条（未清 16）——不是已评审
+  只读：受保护文件 180 个、账本 176 → 176 事件、A8 以外 git status 一致
+
+判定：PASS（exit 0）

@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_declaration_tightening.DeclarationTighteningTest.test_writes_cannot_claim_src tests.test_declaration_tightening.DeclarationTighteningTest.test_writes_cannot_claim_module_test_file tests.test_declaration_tightening.DeclarationTighteningTest.test_writes_cannot_claim_module_path_prefix tests.test_declaration_at2.DeclarationAt2Test.test_at2_copy_still_judges_forced
+[exit 0] [0.5s]
+
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.266s
+
+OK

@@ -1,0 +1,10 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P2",
+      "file": "src/codist/worker_notifier.py:103",
+      "reason": "发布后的临时文件清理会掩盖回调错误。可复核：让回调抛出 RuntimeError，再让 finally 中的 temporary.unlink 抛出 PermissionError；调用方捕获到的是 PermissionError，而不是回调的 RuntimeError。同一清理路径也会掩盖重复发布的 NotificationConflictError。现有回调失败和并发测试都只覆盖清理成功的情况。"
+    }
+  ]
+}

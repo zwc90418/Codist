@@ -1,0 +1,961 @@
+{
+  "affected": {
+    "components": [
+      "agent-channels",
+      "closure",
+      "dispatch",
+      "gates",
+      "ledger",
+      "ownership",
+      "plan",
+      "review",
+      "submit-gate",
+      "tooling",
+      "worker-runtime"
+    ],
+    "drawings": [
+      "DRW-0011",
+      "DRW-0016",
+      "DRW-0021",
+      "DRW-0023",
+      "DRW-0024"
+    ],
+    "milestones": [
+      "M8"
+    ],
+    "modules": [
+      "activation",
+      "agents_config",
+      "arch_rubric",
+      "channel_adapter",
+      "channel_probe",
+      "closure",
+      "code_bundle",
+      "config",
+      "deferred_resume",
+      "dispatch",
+      "doctor",
+      "dry_run",
+      "flow",
+      "flow_model",
+      "ledger_core",
+      "ledger_view",
+      "note",
+      "prd",
+      "prd_registration",
+      "review",
+      "review_channel",
+      "review_checks",
+      "review_lenses",
+      "review_placeholder",
+      "review_report",
+      "review_store",
+      "submit",
+      "teaching",
+      "teaching_cards",
+      "worker",
+      "worker_notifier",
+      "worker_status"
+    ]
+  },
+  "at": "2026-11-23T08:55:00+08:00",
+  "capability_ref": "operator@2026-11-23T01:45+08:00:M8-NIGHT-AUTOSIGN",
+  "cone": {
+    "base_pair": {
+      "arch_id": "ARCH-0001",
+      "arch_rev": 28,
+      "prd_id": "PRD-0001",
+      "prd_rev": 36
+    },
+    "first_order": {
+      "acs": [
+        "AC-167",
+        "AC-18",
+        "AC-19",
+        "AC-20",
+        "AC-21",
+        "AC-24",
+        "AC-25"
+      ],
+      "components": [
+        "gates",
+        "ownership",
+        "review",
+        "submit-gate"
+      ],
+      "drawings": [
+        "DRW-0011",
+        "DRW-0016",
+        "DRW-0021"
+      ],
+      "modules": [
+        "closure",
+        "dispatch",
+        "flow",
+        "flow_model",
+        "prd",
+        "prd_registration",
+        "review",
+        "review_channel",
+        "review_checks",
+        "review_placeholder",
+        "review_store",
+        "submit"
+      ],
+      "reqs": [
+        "REQ-06",
+        "REQ-108",
+        "REQ-12",
+        "REQ-13",
+        "REQ-131",
+        "REQ-14",
+        "REQ-142",
+        "REQ-143",
+        "REQ-16",
+        "REQ-17"
+      ],
+      "tasks": [
+        "DRW-0011/T01",
+        "DRW-0011/T05",
+        "DRW-0016/T02",
+        "DRW-0016/T12",
+        "DRW-0021/T02"
+      ]
+    },
+    "inputs": [
+      {
+        "hash": "4f597d58e97ad4e45d4a35c52aaaabed916a17d4ee9046ec8de9e0ff32a5aaf2",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 28
+      },
+      {
+        "hash": "c889055e3ec3bfc0d5ed3d3baedf12989543ab2a4fc4c84618fb9a19b49d62d3",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 29
+      },
+      {
+        "hash": "058659a318d160753a85252a7223a092a75a43043545c26b4862aba8625e191f",
+        "id": "DRW-0001",
+        "kind": "drawing",
+        "rev": 30
+      },
+      {
+        "hash": "89c02af6a951a370c2d8b2e083148669d12188ead46cd1f5146956cbedfec4fa",
+        "id": "DRW-0002",
+        "kind": "drawing",
+        "rev": 26
+      },
+      {
+        "hash": "3f0cdfaffeb411e793c2d1b5a02dd2470a3e62425743da5185937335cb4a43d5",
+        "id": "DRW-0003",
+        "kind": "drawing",
+        "rev": 17
+      },
+      {
+        "hash": "888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393",
+        "id": "DRW-0004",
+        "kind": "drawing",
+        "rev": 6
+      },
+      {
+        "hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+        "id": "DRW-0005",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+        "id": "DRW-0007",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "8351a14baa39db2b258d5ff6f6a9b2964cda7f6f344008adbf5e19e8ac1476d4",
+        "id": "DRW-0008",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "4324391cdfbf59b8df9674e7f8871ad2b926884f3e8e2a0e784bba7a57f62bf6",
+        "id": "DRW-0009",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+        "id": "DRW-0010",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "1d8be3febe3028f1c5b5bad4a078db2379a11117cd9716470ca3c7f3d9cc2972",
+        "id": "DRW-0011",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a33906cb8554030930432533839159dbc152bd96fced01dbdf06cb01907b00e4",
+        "id": "DRW-0012",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a695503e20de18b40da07b14cfd9d5b49c357e5f7065572b42ad9be71ba2f4c9",
+        "id": "DRW-0013",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "9621d1583306a42dc6062844d7d2441494642538d8868c8c6aa8e0efa0b0b3d6",
+        "id": "DRW-0014",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "58b5ecee0c45a4cc8109e52520fa7b304b3f1da815afdf90982ae20404cf2e34",
+        "id": "DRW-0015",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "30f834ac83879eb5b1efe2ded46cfafce4ecb78536c230311e2b1a1dfa73c414",
+        "id": "DRW-0016",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+        "id": "DRW-0017",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "98fcdcaca8e9a0e5fd2d597b8c54ed368c9ab34e1df7a5dc16ea8c7346269662",
+        "id": "DRW-0018",
+        "kind": "drawing",
+        "rev": 4
+      },
+      {
+        "hash": "9deb2cf71b5fceed452bc1ea7c5e9a0d28b15dcb32cca132517376aae1bccebf",
+        "id": "DRW-0019",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "b0fbcd5f0cdf004b33d9ade6aa5a711ea6144b8add95e288040b87271a3daf82",
+        "id": "DRW-0020",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a",
+        "id": "DRW-0021",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "3a16d9e558009687b6b8c2fe8913085160e59500268ba425cfe77ee17f517ed9",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "8569d3809638e5e13707e2a415d75ad3d8ae387ca0cbba792fa90a4c662b84bf",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 36
+      },
+      {
+        "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 37
+      }
+    ],
+    "ledger_seq": 326,
+    "second_order": {
+      "adrs": [
+        "ADR-019"
+      ],
+      "drawings": [
+        "DRW-0001",
+        "DRW-0002",
+        "DRW-0003",
+        "DRW-0004",
+        "DRW-0005",
+        "DRW-0008",
+        "DRW-0010",
+        "DRW-0012",
+        "DRW-0013",
+        "DRW-0014",
+        "DRW-0015",
+        "DRW-0017",
+        "DRW-0018",
+        "DRW-0019",
+        "DRW-0022"
+      ],
+      "modules": [
+        "__main__",
+        "activation",
+        "alignment",
+        "arch",
+        "arch_cas",
+        "arch_cli",
+        "arch_register",
+        "arch_rubric",
+        "checklist",
+        "checklist_inputs",
+        "code_bundle",
+        "decision",
+        "declarations",
+        "drawing",
+        "drawing_checks",
+        "drawing_registry",
+        "drawing_schema",
+        "evaluate",
+        "findings",
+        "impact",
+        "milestones",
+        "ownership",
+        "prd_registry",
+        "review_debt",
+        "review_inputs",
+        "review_lenses",
+        "review_model",
+        "review_record_gate",
+        "review_report",
+        "review_rubric",
+        "review_schema",
+        "scope_drift",
+        "slice_digest"
+      ],
+      "tasks": [
+        "DRW-0001/T03",
+        "DRW-0011/T02",
+        "DRW-0011/T03",
+        "DRW-0011/T04",
+        "DRW-0015/T02",
+        "DRW-0015/T03",
+        "DRW-0015/T05",
+        "DRW-0015/T06",
+        "DRW-0015/T07",
+        "DRW-0015/T08",
+        "DRW-0021/T06",
+        "DRW-0022/T03",
+        "DRW-0022/T04",
+        "DRW-0022/T05",
+        "DRW-0022/T06"
+      ]
+    },
+    "sha256": "3f94eb7ed8a3ec3509f69133f020665db672461680d2a6aa63bd5b25e4c51a36",
+    "status": "complete"
+  },
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "4f597d58e97ad4e45d4a35c52aaaabed916a17d4ee9046ec8de9e0ff32a5aaf2",
+        "revision": 28
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "layers",
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "c889055e3ec3bfc0d5ed3d3baedf12989543ab2a4fc4c84618fb9a19b49d62d3",
+        "revision": 29
+      },
+      "modules": {
+        "added": [
+          "agents_config",
+          "arch_rubric",
+          "channel_adapter",
+          "code_bundle",
+          "config",
+          "deferred_resume",
+          "ledger_view",
+          "review_lenses",
+          "review_report",
+          "teaching_cards",
+          "worker",
+          "worker_notifier",
+          "worker_status"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "c92e3fca3dc79e511578e469ab900f810cfec67ab41e3d1781f0fb3908b0ab25",
+    "summary": "M8 plan: 13 planned modules; pin PRD rev37",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 29,
+    "prd_id": "PRD-0001",
+    "prd_rev": 37
+  },
+  "rationale": "only planned modules and component claims added; no source landed; existing module contracts unchanged",
+  "revision": 1,
+  "schema": "codist/impact@2",
+  "source_callers_hint": [
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:34"
+      ],
+      "target": "closure"
+    },
+    {
+      "caller": "dry_run",
+      "locations": [
+        "src/codist/dry_run.py:14"
+      ],
+      "target": "dispatch"
+    },
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:38"
+      ],
+      "target": "flow_model"
+    },
+    {
+      "caller": "arch_register",
+      "locations": [
+        "src/codist/arch_register.py:376"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "prd_revision",
+      "locations": [
+        "src/codist/prd_revision.py:1101"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "review_record_gate",
+      "locations": [
+        "src/codist/review_record_gate.py:42"
+      ],
+      "target": "review_checks"
+    },
+    {
+      "caller": "arch_register",
+      "locations": [
+        "src/codist/arch_register.py:33"
+      ],
+      "target": "review_placeholder"
+    },
+    {
+      "caller": "next",
+      "locations": [
+        "src/codist/next.py:18"
+      ],
+      "target": "review_placeholder"
+    },
+    {
+      "caller": "review_debt",
+      "locations": [
+        "src/codist/review_debt.py:803"
+      ],
+      "target": "review_placeholder"
+    },
+    {
+      "caller": "review_record_gate",
+      "locations": [
+        "src/codist/review_record_gate.py:42"
+      ],
+      "target": "review_placeholder"
+    },
+    {
+      "caller": "arch_register",
+      "locations": [
+        "src/codist/arch_register.py:376"
+      ],
+      "target": "review_store"
+    },
+    {
+      "caller": "prd_revision",
+      "locations": [
+        "src/codist/prd_revision.py:997",
+        "src/codist/prd_revision.py:1101"
+      ],
+      "target": "review_store"
+    },
+    {
+      "caller": "review_model",
+      "locations": [
+        "src/codist/review_model.py:28"
+      ],
+      "target": "review_store"
+    }
+  ],
+  "three_defenses": {
+    "contract_break": [
+      {
+        "evidence": "arch/ARCH-0001.md",
+        "kind": "adr",
+        "rationale": "ADR-019 是本版新增的架构决策，没有任何旧决定被它取代或改写；既有 ADR-001..018 逐字未动。",
+        "target": "ADR-019",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "drawing",
+        "rationale": "DRW-0001 的契约面直接引用了 rev37 原地修订过的 REQ-06，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+        "target": "DRW-0001",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0002.md",
+        "kind": "drawing",
+        "rationale": "DRW-0002 的契约面直接引用了 rev37 原地修订过的 REQ-06，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+        "target": "DRW-0002",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0003.md",
+        "kind": "drawing",
+        "rationale": "DRW-0003 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0003",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0004.md",
+        "kind": "drawing",
+        "rationale": "DRW-0004 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0004",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0005.md",
+        "kind": "drawing",
+        "rationale": "DRW-0005 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0005",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0008.md",
+        "kind": "drawing",
+        "rationale": "DRW-0008 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0008",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0010.md",
+        "kind": "drawing",
+        "rationale": "DRW-0010 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0010",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0012.md",
+        "kind": "drawing",
+        "rationale": "DRW-0012 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0012",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0013.md",
+        "kind": "drawing",
+        "rationale": "DRW-0013 的契约面直接引用了 rev37 原地修订过的 REQ-14, REQ-17，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+        "target": "DRW-0013",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0014.md",
+        "kind": "drawing",
+        "rationale": "DRW-0014 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0014",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "drawing",
+        "rationale": "DRW-0015 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0015",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0017.md",
+        "kind": "drawing",
+        "rationale": "DRW-0017 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0017",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0018.md",
+        "kind": "drawing",
+        "rationale": "DRW-0018 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0018",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0019.md",
+        "kind": "drawing",
+        "rationale": "DRW-0019 的契约面直接引用了 rev37 原地修订过的 REQ-142，需按新版 AC 复核后再用于 M8；未复核前不得当作已对齐。",
+        "target": "DRW-0019",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "drawing",
+        "rationale": "DRW-0022 的 req_refs 与 rev37 原地修订的 ['REQ-06', 'REQ-12', 'REQ-14', 'REQ-142', 'REQ-143', 'REQ-17'] 无交集，本版只增 planned 模块与 layers 措辞，不改变它已验收的契约。",
+        "target": "DRW-0022",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "task",
+        "rationale": "DRW-0001/T03 属 DRW-0001，随图同口径：DRW-0001 引用修订过的 REQ-06，任务需随图复核。",
+        "target": "DRW-0001/T03",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T02 属 DRW-0011，随图同口径：DRW-0011 引用修订过的 REQ-06，任务需随图复核。",
+        "target": "DRW-0011/T02",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T03 属 DRW-0011，随图同口径：DRW-0011 引用修订过的 REQ-06，任务需随图复核。",
+        "target": "DRW-0011/T03",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T04 属 DRW-0011，随图同口径：DRW-0011 引用修订过的 REQ-06，任务需随图复核。",
+        "target": "DRW-0011/T04",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T02 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0015/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T03 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0015/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T05 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0015/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T06 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0015/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T07 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0015/T07",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T08 属 DRW-0015；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0015/T08",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0021.md",
+        "kind": "task",
+        "rationale": "DRW-0021/T06 属 DRW-0021，随图同口径：DRW-0021 引用修订过的 REQ-142, REQ-143，任务需随图复核。",
+        "target": "DRW-0021/T06",
+        "verdict": "align_required"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T03 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0022/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T04 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0022/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T05 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0022/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T06 属 DRW-0022；该图与 rev37 的原地修订无交集，本版不改它的验收判据。",
+        "target": "DRW-0022/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/__main__.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 __main__ 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "__main__",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/activation.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 activation 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "activation",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/alignment.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 alignment 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "alignment",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/arch.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 arch 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "arch",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/arch_cas.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 arch_cas 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "arch_cas",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/arch_cli.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 arch_cli 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "arch_cli",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/arch_register.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 arch_register 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "arch_register",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.md",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 arch_rubric 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "arch_rubric",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/checklist.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 checklist 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "checklist",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/checklist_inputs.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 checklist_inputs 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "checklist_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.md",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 code_bundle 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "code_bundle",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/decision.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 decision 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "decision",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/declarations.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 declarations 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "declarations",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/drawing.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 drawing 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "drawing",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/drawing_checks.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 drawing_checks 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "drawing_checks",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/drawing_registry.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 drawing_registry 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "drawing_registry",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/drawing_schema.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 drawing_schema 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "drawing_schema",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/evaluate.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 evaluate 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "evaluate",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/findings.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 findings 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "findings",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/impact.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 impact 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "impact",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/milestones.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 milestones 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "milestones",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/ownership.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 ownership 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "ownership",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/prd_registry.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 prd_registry 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "prd_registry",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/review_debt.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_debt 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_debt",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/review_inputs.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_inputs 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.md",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_lenses 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_lenses",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/review_model.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_model 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/review_record_gate.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_record_gate 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_record_gate",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.md",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_report 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_report",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/review_rubric.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_rubric 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_rubric",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/review_schema.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 review_schema 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "review_schema",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/scope_drift.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 scope_drift 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "scope_drift",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "src/codist/slice_digest.py",
+        "kind": "module",
+        "rationale": "ARCH rev29 未改 slice_digest 的组件与层，也未改它被谁 import；新增 13 个模块全部是 planned 且尚不存在，不可能反向改动既有模块的契约。",
+        "target": "slice_digest",
+        "verdict": "no_break"
+      }
+    ],
+    "scope_drift": "本版范围只在 M8：ARCH 只新增 13 个 planned 模块、六组件补 req_refs、改 layers 措辞；PRD rev37 只新增 REQ-158..169 与 AC-184..195、原地修订 REQ-06/12/14/17/142/143 与 AC-18/19/20/21/24/25/167。不进 M8 的 L3/L4 投影（REQ-169）已由里程碑与 ARCH 双处写明归 M9，本记录不替 M9 认领任何交付；也无一处把 M9 的督导自动 tick 写成 M8 缺件。",
+    "silent_degrade": "cone.inputs[] 钉死了本记录时刻的已注册 PRD rev37、ARCH rev29 与全部已注册图纸的最新版，按字典序排序后算 sha256；后续改源码或注册无关图纸都不改这个哈希。任一侧再注册新版本时切片比对不成立即 fail-closed 重判影响面，不沿用旧结论；本记录同时把 13 个新增模块写进 affected.modules，后续图与任务只要能触及它们就必须重核，不存在「只加计划所以没人受影响」的静默降级。"
+  }
+}

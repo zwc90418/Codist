@@ -1,0 +1,54 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor.py:122",
+      "evidence": "run 和 logs 都在无跟随目录校验之前解析显式项目根，导致根本身是链接时仍接受其目标。",
+      "fix": "在解析配置和写入前校验原始根入口，覆盖两条 CLI 对根链接的拒绝及目标不变。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:216",
+      "evidence": "POSIX 锁绑定旧文件，心跳和日志却重新定位目录；运行目录被重建后可有两个持不同锁的督导写同一新目录。",
+      "fix": "将排他权绑定到稳定项目对象，并让运行期写入使用同一已验证目录身份。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:227",
+      "evidence": "锁文件即使是其他文件的硬链接也会通过常规文件检查并被截断；日志追加亦未检查链接数。",
+      "fix": "在可写句柄上拒绝多链接对象，约束目录写权限，并验证拒绝时原文件字节不变。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:140",
+      "evidence": "POSIX 阻塞打开先于 fstat，FIFO 可使日志查询或持锁督导无法到达常规文件检查。",
+      "fix": "非阻塞打开后在同一 fd 上验型，并处理无对端 FIFO 的写打开错误。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:184",
+      "evidence": "Windows 心跳替换遇到不共享删除的读句柄时，共享冲突会从 run 循环逸出。",
+      "fix": "统一内建心跳读取的共享模式，对瞬时替换冲突有界重试或延后发布，并验证督导持续运行。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:313",
+      "evidence": "轮转发生在两次按名打开之间时，当前文件及备份读取可命中同一代日志，导致结果重复。",
+      "fix": "按文件身份取得一致的两代视图或重试，增加跨轮转查询内容断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:271",
+      "evidence": "已有当前文件大于新 max_bytes 时，追加合法记录会留下超限的备份。",
+      "fix": "定义已有超限文件的迁移或拒绝策略，验证两份文件的大小后置条件。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:375",
+      "evidence": "等待循环消费一次性 stop_check 真值后未传递停止原因，主循环再次调用可得到假并继续执行。",
+      "fix": "返回或锁存首次停止原因，验证一次性停止回调不会产生额外 tick。"
+    }
+  ],
+  "summary": "P0=0，P1=5，P2=3，P3=0。r1 的信号 Event 死锁、Windows 日志共享冲突、旧 PID 就绪误判、单条超限、长数字转换、锁错误全量误分类和成员数超限均已针对性修复；路径身份防护未闭合，另有运行与查询边界缺陷。22/22 个收据哈希匹配，05f 为 31/31。05g 的 37 例中唯一失败来自既有 REVIEW-PATH 的 test_agents_config.py:172，由督导裁定五模块门禁，不计入 T02 缺陷。只读复核，未修改文件，未运行测试套件。"
+}

@@ -1,0 +1,9 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_ledger_full
+[cli] python -m codist.ledger verify --full
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.167s
+
+OK
+[cli exit 0]
+[exit 0]

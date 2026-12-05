@@ -1,0 +1,26 @@
+{
+  "task": "REPAIR-01/F01",
+  "round": 7,
+  "verdict": "needs_changes",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/dry_run.py",
+      "line": 82,
+      "message": "分级计数换行后仍会假绿。带当前哈希、没有编号清单的记录写「未处置：0 个 P0；\\n2 个 P1」时，首行按零计数豁免，次行因未重复「未处置」而被忽略。实际有 2 个未处置 P1，却不报 E_DRY_RUN_OPEN。"
+    },
+    {
+      "severity": "P1",
+      "file": "src/codist/dry_run.py",
+      "line": 27,
+      "message": "对「所有缺口」的排除没有区分关闭与未关闭。带当前哈希、没有编号清单，结论为「所有缺口均未关闭」时，「有缺口」因前一个字是「所」被跳过，「未关闭」也不会命中，门禁错误放行。应区分这条结论与合法的「所有缺口均已关闭」。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/dry_run.py",
+      "line": 94,
+      "message": "零计数豁免要求匹配到行尾，导致同义结论仅调换分句顺序就变红：「所有缺口均已关闭，未处置项为 0.0」能通过，「未处置项为 0.0，所有缺口均已关闭」却报 E_DRY_RUN_OPEN。应分别判断计数和后续分句，而不是要求零计数占据整行余文。"
+    }
+  ],
+  "summary": "第六轮的三个原样例已修正，但 R3 仍有上述两处假绿和一处误报。静态核对确认：R1 的大小写无关哈希、拒绝单独 revN、已注册重放豁免均保留；R2 编号解析和 R4 处置词、重复编号、重复处置规则未放宽。六个指定回归及真实 producer→consumer 的 JSON/U+2028 用例均在。指定范围内五个文件有改动，drawing_audit.py 与 HEAD 一致；dry_run 无依赖路径返回 drawing_relations 或 drawing_audit。drawing_relations.py 341 行，dry_run.py 379 行，均未超限。未运行测试套件。"
+}

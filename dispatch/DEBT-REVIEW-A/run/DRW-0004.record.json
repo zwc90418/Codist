@@ -1,0 +1,126 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0004",
+      "rev": 5,
+      "label": "DRW-0004 图生命周期",
+      "sha256": "d7168571c52cd1ed86ce91d30c1d572b248f792d669253dd57e037b5440de2d9",
+      "bytes_len": 24557,
+      "path": "drawings/DRW-0004.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 18,
+        "hash": "fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0004.md": "d7168571c52cd1ed86ce91d30c1d572b248f792d669253dd57e037b5440de2d9",
+      "drawings/DRW-0004.rev5.json": "bd0b0bc6d0ad8111531455484eb921ca9f2c070fdffb5ed4ad7f3d4628ade414",
+      "arch/ARCH-0001.md": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "dispatch/DEBT-REVIEW-A/prompts/DRW-0004.r1.md": "e378c2f8e1a6aa533d35c6c0ba6405d7a5c146977d2797976554d825cdb36312"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-39",
+      "REQ-73",
+      "REQ-74",
+      "REQ-75"
+    ],
+    "ac_refs": [
+      "AC-55",
+      "AC-92",
+      "AC-93",
+      "AC-94"
+    ],
+    "tasks": [
+      "T01",
+      "T03",
+      "T04",
+      "T05"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "summary": "多条接线命令的预期退出码错误或互斥，参数解析拒绝也被误当作接线证据。",
+      "path": "drawings/DRW-0004.md#codist-drawing.architecture.wiring",
+      "code": "REVIEW-FINDING",
+      "message": "多条接线命令的预期退出码错误或互斥，参数解析拒绝也被误当作接线证据。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-02",
+      "severity": "P1",
+      "summary": "AC-92 指定测试未验证移交、属主变化及收口后拒派工，关键行为失效仍可能通过。",
+      "path": "drawings/DRW-0004.md#codist-drawing.tasks[0].steps[1]",
+      "code": "REVIEW-FINDING",
+      "message": "AC-92 指定测试未验证移交、属主变化及收口后拒派工，关键行为失效仍可能通过。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-03",
+      "severity": "P1",
+      "summary": "AC-94 仅检查缺输入时的首行正则，未验证 expect_code、退出码及半账本场景，存在假绿。",
+      "path": "drawings/DRW-0004.md#codist-drawing.tasks[2].expected[0]",
+      "code": "REVIEW-FINDING",
+      "message": "AC-94 仅检查缺输入时的首行正则，未验证 expect_code、退出码及半账本场景，存在假绿。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-04",
+      "severity": "P1",
+      "summary": "T05 引用 AC-55，但任务及收据产出物均缺少其对应 REQ-39 的回指。",
+      "path": "drawings/DRW-0004.md#codist-drawing.tasks[3].traces",
+      "code": "REVIEW-FINDING",
+      "message": "T05 引用 AC-55，但任务及收据产出物均缺少其对应 REQ-39 的回指。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-05",
+      "severity": "P2",
+      "summary": "plan_model、drawing、milestones 的层标记与当前 ARCH 不同，属于历史文档漂移。",
+      "path": "drawings/DRW-0004.md#codist-drawing.architecture.modules",
+      "code": "REVIEW-FINDING",
+      "message": "plan_model、drawing、milestones 的层标记与当前 ARCH 不同，属于历史文档漂移。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <path> -o dispatch/DEBT-REVIEW-A/reviews/DRW-0004.rev5.r1.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:29:54+08:00",
+  "brief": "DRW-0004 rev5 独立评审（codex gpt-6-astra，reasoning_effort=high，只读）。结论 fail；p0=0 p1=4 p2=1 p3=0。评审时 ARCH 为 rev18（尚未注册，按当前正文机器块）。该图只读，findings 登记不修。"
+}

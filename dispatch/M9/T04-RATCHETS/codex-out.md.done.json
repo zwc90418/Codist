@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T11:25:25+00:00",
+  "effort": "high",
+  "elapsed_s": 235,
+  "exit": 0,
+  "log": "dispatch/M9/T04-RATCHETS/codex-out.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=693",
+  "out_bytes": 693,
+  "preflight": {
+    "reason": "只补能力基线与白名单常量，测试模块已存在；无需派工预检",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/M9/T04-RATCHETS/prompt.md",
+  "prompt_sha256": "aba10f34b3d9bde743f29e6b96e6f4550ccf569a0c10e56b2c5adaadf4895ebc",
+  "report": "dispatch/M9/T04-RATCHETS/codex-out.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

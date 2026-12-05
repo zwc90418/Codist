@@ -1,0 +1,11 @@
+$ {python} -m unittest tests.test_closure_idempotent
+exit=0  seconds=1.2
+--- stdout ---
+
+--- stderr ---
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 1.031s
+
+OK
+

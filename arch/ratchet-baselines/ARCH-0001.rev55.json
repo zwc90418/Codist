@@ -1,0 +1,206 @@
+{
+  "src/codist/arch_impact.py": {
+    "lines": 1571,
+    "owner": "supervisor"
+  },
+  "src/codist/arch_register.py": {
+    "lines": 489,
+    "owner": "supervisor"
+  },
+  "src/codist/arch_schema.py": {
+    "lines": 489,
+    "owner": "supervisor"
+  },
+  "src/codist/channel_adapter.py": {
+    "lines": 450,
+    "owner": "supervisor"
+  },
+  "src/codist/checklist.py": {
+    "lines": 1222,
+    "owner": "supervisor"
+  },
+  "src/codist/closure.py": {
+    "lines": 1476,
+    "owner": "supervisor"
+  },
+  "src/codist/closure_model.py": {
+    "lines": 906,
+    "owner": "supervisor"
+  },
+  "src/codist/dispatch.py": {
+    "lines": 791,
+    "owner": "supervisor"
+  },
+  "src/codist/doctor.py": {
+    "lines": 1380,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing.py": {
+    "lines": 1650,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_arch_pin.py": {
+    "lines": 713,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_artifact.py": {
+    "lines": 601,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_checks.py": {
+    "lines": 2358,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_codes.py": {
+    "lines": 746,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_graph.py": {
+    "lines": 641,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_registry.py": {
+    "lines": 524,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_schema.py": {
+    "lines": 1011,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_selfproof.py": {
+    "lines": 2004,
+    "owner": "supervisor"
+  },
+  "src/codist/drawing_task.py": {
+    "lines": 536,
+    "owner": "supervisor"
+  },
+  "src/codist/evaluate.py": {
+    "lines": 644,
+    "owner": "supervisor"
+  },
+  "src/codist/flow_model.py": {
+    "lines": 413,
+    "owner": "supervisor"
+  },
+  "src/codist/impact.py": {
+    "lines": 613,
+    "owner": "supervisor"
+  },
+  "src/codist/ledger_core.py": {
+    "lines": 1039,
+    "owner": "supervisor"
+  },
+  "src/codist/ledger_shapes.py": {
+    "lines": 578,
+    "owner": "supervisor"
+  },
+  "src/codist/ledger_store.py": {
+    "lines": 520,
+    "owner": "supervisor"
+  },
+  "src/codist/milestones.py": {
+    "lines": 948,
+    "owner": "supervisor"
+  },
+  "src/codist/next.py": {
+    "lines": 637,
+    "owner": "supervisor"
+  },
+  "src/codist/next_model.py": {
+    "lines": 407,
+    "owner": "supervisor"
+  },
+  "src/codist/ownership.py": {
+    "lines": 1206,
+    "owner": "supervisor"
+  },
+  "src/codist/plan_model.py": {
+    "lines": 547,
+    "owner": "supervisor"
+  },
+  "src/codist/prd.py": {
+    "lines": 816,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_checks.py": {
+    "lines": 694,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_consistency.py": {
+    "lines": 471,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_registration.py": {
+    "lines": 616,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_revision.py": {
+    "lines": 1491,
+    "owner": "supervisor"
+  },
+  "src/codist/prd_schema.py": {
+    "lines": 427,
+    "owner": "supervisor"
+  },
+  "src/codist/review.py": {
+    "lines": 2090,
+    "owner": "supervisor"
+  },
+  "src/codist/review_channel.py": {
+    "lines": 1402,
+    "owner": "supervisor"
+  },
+  "src/codist/review_checks.py": {
+    "lines": 1817,
+    "owner": "supervisor"
+  },
+  "src/codist/review_debt.py": {
+    "lines": 1985,
+    "owner": "supervisor"
+  },
+  "src/codist/review_model.py": {
+    "lines": 616,
+    "owner": "supervisor"
+  },
+  "src/codist/review_placeholder.py": {
+    "lines": 554,
+    "owner": "supervisor"
+  },
+  "src/codist/review_rubric.py": {
+    "lines": 1625,
+    "owner": "supervisor"
+  },
+  "src/codist/review_schema.py": {
+    "lines": 974,
+    "owner": "supervisor"
+  },
+  "src/codist/review_store.py": {
+    "lines": 1293,
+    "owner": "supervisor"
+  },
+  "src/codist/sources.py": {
+    "lines": 439,
+    "owner": "supervisor"
+  },
+  "src/codist/sources_model.py": {
+    "lines": 448,
+    "owner": "supervisor"
+  },
+  "src/codist/submit.py": {
+    "lines": 712,
+    "owner": "supervisor"
+  },
+  "src/codist/supervisor_converge.py": {
+    "lines": 412,
+    "owner": "supervisor"
+  },
+  "src/codist/supervisor_judge.py": {
+    "lines": 506,
+    "owner": "supervisor"
+  },
+  "src/codist/worker.py": {
+    "lines": 457,
+    "owner": "supervisor"
+  }
+}

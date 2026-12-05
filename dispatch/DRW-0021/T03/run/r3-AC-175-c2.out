@@ -1,0 +1,8 @@
+﻿<Python 3.12.9> -m unittest tests.test_worker_contract.Activation.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.058s
+
+OK
+first_seq=2 second_seq=2 same_segment_bytes=True archive_replay=True
+exit=0

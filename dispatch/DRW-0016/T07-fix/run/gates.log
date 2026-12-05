@@ -1,0 +1,6 @@
+01 red-probe exit=1 out=run/01-red.out sha256=4cc071d9cd67e6681762e3af037383b4f479cc4ba4ee2162ea9f03f8bab80f12 cmd=py -m unittest tests.review.main.probe
+02 review-entry exit=0 out=run/02-entry.out sha256=9d99c53dc3faba976b6489786d988f64f182b959d754c6ce36bf1eb55562ee30 cmd=py -m unittest tests.test_m6_review.ReviewEntry
+03 check-drawing exit=0 out=run/03-check.out sha256=3a09c002257d03bdf71da6ec396ed54d3420888d0e51a0fa395e08eb6cc9e232 cmd=py -m codist.review check --type drawing --root tests/fixtures/review/drawing
+01b red-probe-final exit=1 out=run/01b-red.out sha256=e2d689cac7c9d19ca67fe02de2d5080e8300dc838ca4b51b3e4b202c83bf35f4 cmd=py -m unittest tests.review.main.probe
+ANNOTATION 01 与 01b 是同一条命令的两次收据：01 是编辑中途的捕获；01b 是最终 probe.py 的捕获，报告以 01b 为准。旧行与旧 .out 保留不改写。
+04 unittest-all exit=0 out=run/04-unittest-all.out sha256=3c97f03f201658da791adebcead8e2c84a3bc9a23b64bbece3b0beda440f6530 cmd=py -m unittest discover -s tests -t .

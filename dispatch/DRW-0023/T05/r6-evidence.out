@@ -1,0 +1,84 @@
+[C-02] py -m unittest tests.test_ledger_view.LedgerView.test_rebuilds_l1_l2_byte_for_byte
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.204s
+
+OK
+AC-190/c1 canonical L1=575 bytes, L2=756 bytes; no writes, cacheless replay identical
+exit=0
+
+[C-03] py -m unittest tests.test_ledger_view.LedgerView.test_excludes_closed_items_and_higher_tiers
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.325s
+
+OK
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+exit=0
+
+[C-04] py -m unittest tests.test_ledger_view.LedgerView.test_dispatch_inlines_l1_and_only_active_l2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.264s
+
+OK
+AC-190/c3 provider L1=503 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+exit=0
+
+[CLI help] py -m codist.ledger view --tier 1 --help
+usage: python -m codist.ledger view [-h] --tier {1,2} [--root ROOT]
+
+options:
+  -h, --help    show this help message and exit
+  --tier {1,2}
+  --root ROOT
+exit=0
+
+[LedgerView / real CLI] py -m unittest tests.test_ledger_view.LedgerView
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 7.104s
+
+OK
+CLI_PROOF tier=1 exit=0 bytes=506 {"active_drawing":{"id":"DRW-0001","rev":1},"blocked_codes":[],"current_task":{"attempt":1,"goal":"实现账本只读投影","id":"T01","state":"current"},"forbidden":["**/REGISTRY.json","ledger/**"],"milestone":"M8A","pins":{"arch":{"arch_id":"ARCH-0001","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","revision":25},"prd":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"PRD-0001","rev":37}},"self_review":{"limit":3,"rounds":2},"stage":"build"}
+CLI_PROOF tier=2 exit=0 bytes=111 {"notes":[{"affects_current":true,"kind":"risk","note_id":"CLI active note","seq":9,"text":"CLI active note"}]}
+CLI_PROOF empty tier=2 exit=0 bytes=0; help exit=0; missing tier exit=3
+AC-190/c3 provider L1=503 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+AC-190/c1 canonical L1=575 bytes, L2=756 bytes; no writes, cacheless replay identical
+exit=0
+
+[ARCH] py -m codist.arch check arch/ARCH-0001.md
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/agents_config.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/channel_adapter.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/config.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/ledger_view.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/worker_notifier.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_PLANNED_MATERIALIZED /modules: src/codist/worker_status.py 已落盘但 ARCH 仍标 planned（施工期告警；转正前禁止 arch register 与收口）
+  fix: 已登记 planned 且在 target_state 的源码文件已在施工期落盘；仅 arch check CLI 告警放行，转正为 existing 前禁止 arch register 与收口
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 476 增到 489，审批上限 493。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/closure.py: src/codist/closure.py 从 1211 增到 1438，审批上限 1440。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/doctor.py: src/codist/doctor.py 从 1029 增到 1041，审批上限 1120。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=0
+
+[Adjacent regressions] py -m unittest tests.test_ledger_schema tests.test_ledger_core tests.test_ledger tests.test_dispatch_events tests.test_agents_config tests.test_review_record tests.test_review_channel
+....................................................................................................................................
+----------------------------------------------------------------------
+Ran 132 tests in 4.572s
+
+OK
+exit=0
+
+ARCH planned warnings: before=5 after=6; code/scope/module diff==> W_ARCH_PLANNED_MATERIALIZED /modules src/codist/ledger_view.py
+PowerShell UTF-8 audit tier=1 measured=506 recomputed=506
+PowerShell UTF-8 audit tier=2 measured=111 recomputed=111
+Base64 raw byte audit: test_rebuilds_l1_l2_byte_for_byte L1=575 bytes
+Base64 raw byte audit: test_dispatch_inlines_l1_and_only_active_l2 L1=503 bytes

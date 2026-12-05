@@ -1,0 +1,44 @@
+﻿[
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/0/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/1/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/2/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/3/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/4/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_PREREQUISITE_UNKNOWN",
+    "severity": "block",
+    "path": "/tasks/5/prerequisite/1",
+    "message": "milestone_confirmed(M7B) ָ������ȷ�ϻ��������̱�"
+  },
+  {
+    "code": "E_MILESTONE_UNKNOWN",
+    "severity": "block",
+    "path": "/milestone",
+    "message": "milestone 'M7B' ������ȷ�ϻ����M1��M2��M3��M4��M5��M5B��M5C��M6��M7��M8��M9��"
+  }
+]

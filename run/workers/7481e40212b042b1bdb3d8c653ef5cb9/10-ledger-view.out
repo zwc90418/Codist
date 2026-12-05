@@ -1,0 +1,62 @@
+CLI_PROOF tier=1 exit=0 bytes=506 {"active_drawing":{"id":"DRW-0001","rev":1},"blocked_codes":[],"current_task":{"attempt":1,"goal":"实现账本只读投影","id":"T01","state":"current"},"forbidden":["**/REGISTRY.json","ledger/**"],"milestone":"M8A","pins":{"arch":{"arch_id":"ARCH-0001","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","revision":25},"prd":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"PRD-0001","rev":37}},"self_review":{"limit":3,"rounds":2},"stage":"build"}
+CLI_PROOF tier=2 exit=0 bytes=111 {"notes":[{"affects_current":true,"kind":"risk","note_id":"CLI active note","seq":9,"text":"CLI active note"}]}
+CLI_PROOF empty tier=2 exit=0 bytes=0; help exit=0; missing tier exit=3
+AC-190/c3 provider L1=503 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+AC-190/c2 closed/revoked/expired/recovered items absent; no L3/L4 inputs opened
+AC-190/c1 canonical L1=666 bytes, L2=847 bytes; no writes, cacheless replay identical
+test_bare_task_events_use_fallback_drawing_after_other_drawing_closes (tests.test_ledger_view.LedgerView.test_bare_task_events_use_fallback_drawing_after_other_drawing_closes) ... ok
+test_bare_task_facts_do_not_follow_same_task_id_to_another_drawing (tests.test_ledger_view.LedgerView.test_bare_task_facts_do_not_follow_same_task_id_to_another_drawing) ... ok
+test_cli_emits_real_tiers_and_no_empty_l2_placeholder (tests.test_ledger_view.LedgerView.test_cli_emits_real_tiers_and_no_empty_l2_placeholder) ... ok
+test_close_and_reopen_latest_activation_without_revision_fallback (tests.test_ledger_view.LedgerView.test_close_and_reopen_latest_activation_without_revision_fallback) ... ok
+test_corrupt_debt_is_not_an_empty_view (tests.test_ledger_view.LedgerView.test_corrupt_debt_is_not_an_empty_view) ... ok
+test_dispatch_inlines_l1_and_only_active_l2 (tests.test_ledger_view.LedgerView.test_dispatch_inlines_l1_and_only_active_l2) ... ok
+test_dispatch_linked_review_uses_only_identity_evidence_already_recorded (tests.test_ledger_view.LedgerView.test_dispatch_linked_review_uses_only_identity_evidence_already_recorded) ... ok
+test_excludes_closed_items_and_higher_tiers (tests.test_ledger_view.LedgerView.test_excludes_closed_items_and_higher_tiers) ... ok
+test_initialized_empty_ledger_projects_zero_events_but_corruption_is_rejected (tests.test_ledger_view.LedgerView.test_initialized_empty_ledger_projects_zero_events_but_corruption_is_rejected) ... ok
+test_issued_grants_are_scoped_to_task_drawing_and_milestone (tests.test_ledger_view.LedgerView.test_issued_grants_are_scoped_to_task_drawing_and_milestone) ... ok
+test_late_events_for_old_revision_cannot_change_current_task (tests.test_ledger_view.LedgerView.test_late_events_for_old_revision_cannot_change_current_task) ... ok
+test_legacy_events_are_visible_without_inventing_rounds_or_failure (tests.test_ledger_view.LedgerView.test_legacy_events_are_visible_without_inventing_rounds_or_failure) ... ok
+test_legacy_worker_with_unstructured_target_is_still_ambiguous (tests.test_ledger_view.LedgerView.test_legacy_worker_with_unstructured_target_is_still_ambiguous) ... ok
+test_milestone_facts_require_confirmed_plan_matching_current_pins (tests.test_ledger_view.LedgerView.test_milestone_facts_require_confirmed_plan_matching_current_pins) ... ok
+test_optional_identity_rejects_blank_without_requiring_legacy_keys (tests.test_ledger_view.LedgerView.test_optional_identity_rejects_blank_without_requiring_legacy_keys) ... ok
+test_out_of_order_ends_do_not_restore_a_superseded_failure (tests.test_ledger_view.LedgerView.test_out_of_order_ends_do_not_restore_a_superseded_failure) ... ok
+test_out_of_order_failed_ends_use_the_latest_ledger_result (tests.test_ledger_view.LedgerView.test_out_of_order_failed_ends_use_the_latest_ledger_result) ... ok
+test_passing_review_does_not_revoke_waiver_before_expiry (tests.test_ledger_view.LedgerView.test_passing_review_does_not_revoke_waiver_before_expiry) ... ok
+test_r21_f02_findings_unreadable_p2_returns_structured_error (tests.test_ledger_view.LedgerView.test_r21_f02_findings_unreadable_p2_returns_structured_error)
+R21 F-02: unreadable P2-DEBT.json returns E_REVIEW_DEBT_SHAPE via review_debt public API and findings CLI without breaking strict ledger_view propagation. ... ok
+test_r21_f03_review_rounds_isolated_across_drawings_with_same_task_id (tests.test_ledger_view.LedgerView.test_r21_f03_review_rounds_isolated_across_drawings_with_same_task_id)
+R21 F-03: self_review.rounds keys on (drawing_id, task_id); DRW-0001/T01 reviews never leak onto DRW-0002/T01. ... ok
+test_r22_f01_other_drawing_missing_task_id_review_does_not_taint_current_drawing (tests.test_ledger_view.LedgerView.test_r22_f01_other_drawing_missing_task_id_review_does_not_taint_current_drawing)
+R22 F-01: reviews provably owned by another drawing with missing task_id must not taint current drawing's self_review rounds or L2 ambiguous_history, while truly unattributed reviews remain ambiguous. ... ok
+test_r23_f01_artifact_path_proves_other_drawing_ownership_without_task_id (tests.test_ledger_view.LedgerView.test_r23_f01_artifact_path_proves_other_drawing_ownership_without_task_id)
+R23 F-01: review.requested carrying only package.artifact for another drawing (no task_id, no dispatch mapping) must not taint current drawing's self_review rounds or L2 ambiguous_history; missing/ambiguous artifact still activates ambiguity. ... ok
+test_r24_f01_conflicting_drawing_ownership_with_task_id_is_ambiguous_not_zero (tests.test_ledger_view.LedgerView.test_r24_f01_conflicting_drawing_ownership_with_task_id_is_ambiguous_not_zero)
+R24 F-01: review.requested with valid task_id but conflicting explicit drawing owners enters ambiguous_history with conflicting_drawing_id and leaves rounds unknown (None) across projections, while uniquely attributed reviews still count normally. ... ok
+test_r25_f01_conflicting_drawing_with_task_id_does_not_taint_other_task_rounds (tests.test_ledger_view.LedgerView.test_r25_f01_conflicting_drawing_with_task_id_does_not_taint_other_task_rounds)
+R25 F-01: a conflicting-drawing review carrying an explicit task_id=T01 preserves the diagnostic conflict in L2 ambiguous_history without tainting unreviewed T02's L1 self_review rounds (0) or ambiguous count (0), while T01 keeps rounds=None and ambiguous=1. ... ok
+test_r26_f03_conflicting_task_coordinates_within_same_drawing_yields_unknown_rounds_and_diagnostics (tests.test_ledger_view.LedgerView.test_r26_f03_conflicting_task_coordinates_within_same_drawing_yields_unknown_rounds_and_diagnostics)
+R26 F-03: within a single drawing, contradictory explicit task coordinates (payload/object/artifact) must never award a definite round to either candidate task and must emit L2 diagnostics naming the conflicting sources; consistent or single-source coordinates still count normally. ... ok
+test_r27_f02_dispatch_linked_review_task_conflict_yields_unknown_rounds_and_diagnostics (tests.test_ledger_view.LedgerView.test_r27_f02_dispatch_linked_review_task_conflict_yields_unknown_rounds_and_diagnostics)
+R27 F-02: dispatch.requested retains full (drawing_id, task_id) coordinates for review attribution; when a review's payload task_id conflicts with its linked dispatch task_id, neither candidate task receives a definite round and L2 records conflicting_task_id diagnostics. ... ok
+test_r28_f02_review_state_transition_shares_attribution_with_rounds (tests.test_ledger_view.LedgerView.test_r28_f02_review_state_transition_shares_attribution_with_rounds)
+R28 F-02: review.requested state transition (completed -> reviewing) and self-review round counting share one attribution decision over all 4 coordinate sources (object, payload, artifact, dispatch); coordinate conflicts preserve L2 diagnostics without advancing any candidate task state, while consistent 4-source coordinates advance normally. ... ok
+test_r30_f04_late_conflicting_dispatch_ended_does_not_revert_earlier_review (tests.test_ledger_view.LedgerView.test_r30_f04_late_conflicting_dispatch_ended_does_not_revert_earlier_review)
+R30 F-04: replay attribution uses only dispatch evidence already recorded up to each review.requested seq; a later conflicting dispatch.ended must not retroactively revert an earlier completed -> reviewing transition or corrupt its attribution. ... ok
+test_r30_f05_bare_task_review_uses_event_drawing_for_cross_drawing_conflict (tests.test_ledger_view.LedgerView.test_r30_f05_bare_task_review_uses_event_drawing_for_cross_drawing_conflict)
+R30 F-05: a bare task object (id='T01') contributes the active drawing at event time as its object drawing source; when package.artifact points to another drawing's T01, cross-drawing conflict diagnostics are preserved and neither candidate task advances, while unambiguous same-drawing bare task reviews and non-task review objects behave unchanged. ... ok
+test_rebuilds_l1_l2_byte_for_byte (tests.test_ledger_view.LedgerView.test_rebuilds_l1_l2_byte_for_byte) ... ok
+test_recorded_grants_revoke_by_each_authoritative_link (tests.test_ledger_view.LedgerView.test_recorded_grants_revoke_by_each_authoritative_link) ... ok
+test_recovery_survives_revision_change_but_late_old_recovery_does_not_apply (tests.test_ledger_view.LedgerView.test_recovery_survives_revision_change_but_late_old_recovery_does_not_apply) ... ok
+test_reopen_retires_old_module_override_until_new_approval (tests.test_ledger_view.LedgerView.test_reopen_retires_old_module_override_until_new_approval) ... ok
+test_rounds_are_task_keyed_and_independent_of_drawing_revision (tests.test_ledger_view.LedgerView.test_rounds_are_task_keyed_and_independent_of_drawing_revision) ... ok
+test_target_override_projects_specific_task_without_activation (tests.test_ledger_view.LedgerView.test_target_override_projects_specific_task_without_activation) ... ok
+test_task_review_and_unblock_preserve_workflow_state (tests.test_ledger_view.LedgerView.test_task_review_and_unblock_preserve_workflow_state) ... ok
+test_unblock_retires_failure_without_new_dispatch (tests.test_ledger_view.LedgerView.test_unblock_retires_failure_without_new_dispatch) ... ok
+test_unregistered_activation_does_not_change_recovery_revision (tests.test_ledger_view.LedgerView.test_unregistered_activation_does_not_change_recovery_revision) ... ok
+test_waivers_and_grants_follow_current_ac_and_prd_revision (tests.test_ledger_view.LedgerView.test_waivers_and_grants_follow_current_ac_and_prd_revision) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 13.910s
+
+OK

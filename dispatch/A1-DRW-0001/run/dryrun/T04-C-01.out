@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.plan_model.load_events.probe
+[exit 0] [0.2s]
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.062s
+
+OK

@@ -1,0 +1,138 @@
+Requested command: {python} -m codist.closure check --milestone M7 --now "2026-11-18T20:00:00+08:00"
+Review-debt gate preflight: exit 0. DRW-0020 references tests.test_worker_contract, outside the authorized modules.
+The recorded command runs the same module entry point with a subprocess audit hook. Exit 2 here includes gaps caused by skipped evidence.
+
+$ {python} - check --milestone M7 --now "2026-11-18T20:00:00+08:00"
+Python 3.12.9 | PYTHONPATH=.;src
+Exit code: 2
+
+stdin:
+import runpy
+import sys
+
+
+def block_subprocess(event, args):
+    if event == 'subprocess.Popen':
+        raise PermissionError('C10-D4: evidence subprocesses outside the specified tests are disabled')
+
+
+sys.addaudithook(block_subprocess)
+runpy.run_module('codist.closure', run_name='__main__', alter_sys=True)
+
+M7 判据：L0 13 REQ / 13 AC；L1 45 任务证据 / 13 AC 证据
+缺口 112：
+- E_MILESTONE_NOT_READY [L1] AC-165/c1: case c1 未执行或结果缺失（无退出码）；AC-165 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-165/c2: case c2 未执行或结果缺失（无退出码）；AC-165 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-165/c3: case c3 未执行或结果缺失（无退出码）；AC-165 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-165/c4: case c4 未执行或结果缺失（无退出码）；AC-165 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-166/c1: case c1 未执行或结果缺失（无退出码）；AC-166 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-166/c2: case c2 未执行或结果缺失（无退出码）；AC-166 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-166/c3: case c3 未执行或结果缺失（无退出码）；AC-166 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-166/c4: case c4 未执行或结果缺失（无退出码）；AC-166 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-167/c1: case c1 未执行或结果缺失（无退出码）；AC-167 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-167/c2: case c2 未执行或结果缺失（无退出码）；AC-167 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-167/c3: case c3 未执行或结果缺失（无退出码）；AC-167 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-167/c4: case c4 未执行或结果缺失（无退出码）；AC-167 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-167/c5: case c5 未执行或结果缺失（无退出码）；AC-167 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-167/c6: case c6 未执行或结果缺失（无退出码）；AC-167 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-167/c7: case c7 未执行或结果缺失（无退出码）；AC-167 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c1: case c1 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c10: case c10 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c11: case c11 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c2: case c2 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c3: case c3 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c4: case c4 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c5: case c5 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c6: case c6 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c7: case c7 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c8: case c8 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-168/c9: case c9 未执行或结果缺失（无退出码）；AC-168 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-169/c1: case c1 未执行或结果缺失（无退出码）；AC-169 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-169/c2: case c2 未执行或结果缺失（无退出码）；AC-169 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-169/c3: case c3 未执行或结果缺失（无退出码）；AC-169 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-169/c4: case c4 未执行或结果缺失（无退出码）；AC-169 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-169/c5: case c5 未执行或结果缺失（无退出码）；AC-169 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-170/c1: case c1 未执行或结果缺失（无退出码）；AC-170 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-170/c2: case c2 未执行或结果缺失（无退出码）；AC-170 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-170/c3: case c3 未执行或结果缺失（无退出码）；AC-170 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-170/c4: case c4 未执行或结果缺失（无退出码）；AC-170 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-171/c1: case c1 未执行或结果缺失（无退出码）；AC-171 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-171/c2: case c2 未执行或结果缺失（无退出码）；AC-171 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-171/c3: case c3 未执行或结果缺失（无退出码）；AC-171 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-171/c4: case c4 未执行或结果缺失（无退出码）；AC-171 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-171/c5: case c5 未执行或结果缺失（无退出码）；AC-171 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-172/c1: case c1 未执行或结果缺失（无退出码）；AC-172 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-172/c2: case c2 未执行或结果缺失（无退出码）；AC-172 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-172/c3: case c3 未执行或结果缺失（无退出码）；AC-172 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-172/c4: case c4 未执行或结果缺失（无退出码）；AC-172 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-173/c1: case c1 未执行或结果缺失（无退出码）；AC-173 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-173/c2: case c2 未执行或结果缺失（无退出码）；AC-173 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-173/c3: case c3 未执行或结果缺失（无退出码）；AC-173 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-173/c4: case c4 未执行或结果缺失（无退出码）；AC-173 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-173/c5: case c5 未执行或结果缺失（无退出码）；AC-173 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-174/c1: case c1 未执行或结果缺失（无退出码）；AC-174 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-174/c2: case c2 未执行或结果缺失（无退出码）；AC-174 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-174/c3: case c3 未执行或结果缺失（无退出码）；AC-174 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-174/c4: case c4 未执行或结果缺失（无退出码）；AC-174 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-174/c5: case c5 未执行或结果缺失（无退出码）；AC-174 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-175/c1: case c1 未执行或结果缺失（无退出码）；AC-175 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-175/c2: case c2 未执行或结果缺失（无退出码）；AC-175 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-175/c3: case c3 未执行或结果缺失（无退出码）；AC-175 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-175/c4: case c4 未执行或结果缺失（无退出码）；AC-175 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-175/c5: case c5 未执行或结果缺失（无退出码）；AC-175 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-176/c1: case c1 未执行或结果缺失（无退出码）；AC-176 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-176/c2: case c2 未执行或结果缺失（无退出码）；AC-176 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-176/c3: case c3 未执行或结果缺失（无退出码）；AC-176 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-176/c4: case c4 未执行或结果缺失（无退出码）；AC-176 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-177/c1: case c1 未执行或结果缺失（无退出码）；AC-177 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-177/c2: case c2 未执行或结果缺失（无退出码）；AC-177 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-177/c3: case c3 未执行或结果缺失（无退出码）；AC-177 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] AC-177/c4: case c4 未执行或结果缺失（无退出码）；AC-177 不通过，不得默认算过
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T01/C-01: DRW-0020/T01/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T01/C-02: DRW-0020/T01/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T01/C-03: DRW-0020/T01/C-03 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T02/C-01: DRW-0020/T02/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T02/C-02: DRW-0020/T02/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T03/C-01: DRW-0020/T03/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T03/C-02: DRW-0020/T03/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T03/C-03: DRW-0020/T03/C-03 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T04/C-01: DRW-0020/T04/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T04/C-02: DRW-0020/T04/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T05/C-01: DRW-0020/T05/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T05/C-02: DRW-0020/T05/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T05/C-03: DRW-0020/T05/C-03 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-01: DRW-0020/T06/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-02: DRW-0020/T06/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-03: DRW-0020/T06/C-03 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-04: DRW-0020/T06/C-04 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-05: DRW-0020/T06/C-05 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-06: DRW-0020/T06/C-06 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-07: DRW-0020/T06/C-07 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-08: DRW-0020/T06/C-08 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0020/T06/C-09: DRW-0020/T06/C-09 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T01/C-01: DRW-0021/T01/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T01/C-02: DRW-0021/T01/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T02/C-01: DRW-0021/T02/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T02/C-02: DRW-0021/T02/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T02/C-03: DRW-0021/T02/C-03 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T02/C-04: DRW-0021/T02/C-04 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T03/C-01: DRW-0021/T03/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T03/C-02: DRW-0021/T03/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T04/C-01: DRW-0021/T04/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T04/C-02: DRW-0021/T04/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T05/C-01: DRW-0021/T05/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T05/C-02: DRW-0021/T05/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T05/C-03: DRW-0021/T05/C-03 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-01: DRW-0021/T06/C-01 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-02: DRW-0021/T06/C-02 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-03: DRW-0021/T06/C-03 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-04: DRW-0021/T06/C-04 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-05: DRW-0021/T06/C-05 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-06: DRW-0021/T06/C-06 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-07: DRW-0021/T06/C-07 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-08: DRW-0021/T06/C-08 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-09: DRW-0021/T06/C-09 未执行或执行失败（无退出码）
+- E_MILESTONE_NOT_READY [L1] DRW-0021/T06/C-10: DRW-0021/T06/C-10 未执行或执行失败（无退出码）
+fix(E_MILESTONE_NOT_READY): 先收口前置里程碑，或按 DEC-10 的引导期例外登记收口器图
+内容摘要：281d6202629623f7f4c42fcd3f588d3dfb463dee4033915081de464844c4ac18
+未收口（判据与事件无关）

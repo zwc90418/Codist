@@ -1,0 +1,38 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P2",
+      "path": "tests/test_review_report.py",
+      "line": 78,
+      "why": "JSONL 归入 CORRUPT_ENV 有恢复证据，但新夹具替换了 HEAD 中的零字节反例。原用例用 touch() 创建空的 reviews/archive/review.jsonl，要求仅凭文件存在就拒绝。现在只测非空文件；若实现改为忽略空文件，新用例仍会通过，原用例却会失败。这削弱了 AC-20 的覆盖。",
+      "fix": "保留 HEAD 中空文件和原 CLI 参数的拒绝断言，再单独保留非空文件的恢复用例：同一命令先报指定码，原样移出旁路文件后退出 0，候选报告字节不变。无需修改分类或全集断言。"
+    }
+  ],
+  "retained_blockers": [
+    {
+      "path": "tests/test_gate_liveness.py",
+      "line": 1982,
+      "why": "EDIT_CANDIDATE 清单和严格全集等式与 HEAD 相同。按原日志扣除已有恢复实证的 JSONL 码，仍有 33 个未分类码：17 个评审码、8 个架构评审码、3 个预检码、1 个写集外测试告警，以及 4 个 worker、配置和账本码。预检文档已区分多余输入与缺失的必需输入，不能据此把预检码一概归为可编辑候选。",
+      "fix": "督导按实际触发对象和恢复权限另派。验证缺图纸或缺测试文件时，保持原提示词不变、恢复必需输入后通过；不得删除必需路径或测试命令来消码。"
+    },
+    {
+      "path": "tests/test_artifact_review.py",
+      "line": 239,
+      "why": "PRD rev37 的逐版确认和当前机器块仍缺独立的 operator 确认证据；agent 签名不能替代。两处断言均未改动。",
+      "fix": "由督导取得明确绑定 rev37 的操作员确认，按正式流程处理，不改写历史账本。"
+    },
+    {
+      "path": "tests/test_arch_registry_complete.py",
+      "line": 27,
+      "why": "原日志中，账本有 29 个已注册 ARCH 版本，实际投影仅 26 项，缺 rev29–31。当前 diff 未改投影或完整性断言。",
+      "fix": "另派有投影写权限的任务正式重建，并逐项比对注册版本，不只核对数量。"
+    },
+    {
+      "path": "tests/test_code_capability_trace.py",
+      "line": 75,
+      "why": "原日志中能力枚举为 459 项，冻结基线为 428 项；另有 24 项真实能力未认领。31 项清单差额不等于 24 项认领缺口。",
+      "fix": "另派逐项核对能力与 REQ、AC 或已注册图纸任务的认领关系，再按授权流程处理基线；保留真实未认领为零和只报告注入探针的断言。"
+    }
+  ]
+}

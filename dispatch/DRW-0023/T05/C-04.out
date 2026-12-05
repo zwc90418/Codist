@@ -1,0 +1,9 @@
+﻿command=py -m unittest tests.test_ledger_view.LedgerView.test_dispatch_inlines_l1_and_only_active_l2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.350s
+
+OK
+AC-190/c3 provider L1=515 bytes; self-review 2/4; L2 None -> present -> None
+W-06 invalid tier exit=3 E_FIELD_OUT_OF_RANGE; stdout=0 bytes
+exit=0

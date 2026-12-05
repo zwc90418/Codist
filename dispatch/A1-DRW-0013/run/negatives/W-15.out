@@ -1,0 +1,7 @@
+CMD: {python} -m codist.evaluate --root tests/fixtures/hidden-review/bad --record tests/fixtures/hidden-review/bad/blind/record.json --json
+EXIT: 2
+--- stdout ---
+
+--- stderr ---
+codist.evaluate: 输入不可用：评审记录不合法（E_DECISION_INCOMPLETE /blind_extraction/diff/0/disposition: REQ-81：处置 'pending' 不在闭集里；只能是 fixed / merged / added / out_of_scope / kept。pending/todo/open/空串都算未处置，不得注册）
+

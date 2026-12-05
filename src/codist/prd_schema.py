@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from typing import Any, Sequence
 
+from .canonical import prd_digest
+from .closure_model import case_and_manual_policy
 from .codes import finding
 
 SCHEMA = "codist/prd@2"
@@ -49,8 +51,10 @@ ORIGINS = frozenset({"user", "inferred"})
 SOURCE_KINDS = frozenset({"prompt", "conversation", "issue"})
 
 PRD_ID_PATTERN = r"PRD-\d{4}"
-REQ_ID_PATTERN = r"REQ-\d{2}"
-AC_ID_PATTERN = r"AC-\d{2}"
+# REV-15：需求/验收编号允许 2–3 位数字（REQ-76…REQ-89、AC-95…AC-108）。
+# 现有 2 位编号仍全部匹配；4 位及以上的未知形状继续拒绝。
+REQ_ID_PATTERN = r"REQ-\d{2,3}"
+AC_ID_PATTERN = r"AC-\d{2,3}"
 Q_ID_PATTERN = r"Q-\d{2}"
 U_ID_PATTERN = r"U-\d{2}"
 MAX_LEN = {"title": 80, "goal": 200, "statement": 300}
@@ -180,6 +184,18 @@ def check_structure(
             _check_glossary_entry(item, f"/glossary/{i}", seen_terms, findings)
     if isinstance(block.get("confirmation"), dict):
         _check_confirmation(block["confirmation"], "/confirmation", findings)
+
+
+def check_cases_contract(
+    ac: dict[str, Any], path: str, findings: list[dict[str, str]]
+) -> None:
+    """AC-141：``command`` / ``manual`` 边界；与 ``closure_model`` 共用同一份判据。
+
+    ``path`` 是该验收 ``verify`` 的路径（如 ``/acceptance/0/verify``）。判定本身在
+    :func:`codist.closure_model.case_and_manual_policy`：``prd check`` 的每次遍历
+    都走这里，测试也直接调同一个函数，不存在“只在测试里判、默认门禁不判”的第二套。
+    """
+    findings.extend(case_and_manual_policy(ac, path))
 
 
 def _check_requirement(item: Any, path: str, findings: list[dict[str, str]]) -> None:
@@ -338,10 +354,16 @@ def _check_confirmation(
     item: dict[str, Any], path: str, findings: list[dict[str, str]]
 ) -> None:
     _required(item, ("by", "at", "digest"), path, findings)
-    _unknown(item, frozenset({"by", "at", "digest", "projection"}), path, findings)
+    _unknown(item, frozenset({"by", "at", "digest", "projection", "authorization"}),
+             path, findings)
     _typed(item, "by", is_str, "字符串", findings, path)
     _typed(item, "at", is_str, "字符串", findings, path)
     _typed(item, "digest", is_str, "字符串", findings, path)
+    # REQ-109：``authorization`` 是“代签的授权来源”（operator@<时点或决定号>:<理由>）。
+    # 形状在这里只判类型；格式与“operator 必须带授权”的判定归 prd_registration 的
+    # 身份校验（一处判据，写盘与校验共用）。
+    if "authorization" in item:
+        _typed(item, "authorization", is_str, "字符串", findings, path)
     projection = item.get("projection")
     if "projection" in item and not isinstance(projection, dict):
         add(findings, "E_TYPE_MISMATCH", f"{path}/projection", "projection 必须是对象")
@@ -363,6 +385,15 @@ def _check_projection(
     if isinstance(item.get("acceptance"), list):
         for i, ac in enumerate(item["acceptance"]):
             _check_acceptance(ac, f"{path}/acceptance/{i}", findings)
+
+
+def confirmation_hash(block: dict[str, Any]) -> str:
+    """要写进 ``confirmation.digest`` 的摘要：只投影 requirements + acceptance。
+
+    它**不是** ``prd_hash``（后者覆盖整个机器块）；确认签名只对“需求与验收”
+    这段内容负责，改标题或改目标不改变已确认摘要。
+    """
+    return prd_digest(block.get("requirements"), block.get("acceptance"))
 
 
 def check_ids(block: dict[str, Any], findings: list[dict[str, str]]) -> None:

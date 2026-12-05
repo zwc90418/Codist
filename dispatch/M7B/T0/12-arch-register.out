@@ -1,0 +1,67 @@
+﻿{
+  "ok": false,
+  "findings": [
+    {
+      "code": "E_ARCH_MODULE_UNMAPPED",
+      "severity": "block",
+      "path": "/modules",
+      "message": "src/codist/debt_due.py δӳ��Ϊ existing"
+    },
+    {
+      "code": "E_ARCH_MODULE_UNMAPPED",
+      "severity": "block",
+      "path": "/modules",
+      "message": "src/codist/impact_cone.py δӳ��Ϊ existing"
+    },
+    {
+      "code": "E_ARCH_MODULE_UNMAPPED",
+      "severity": "block",
+      "path": "/modules",
+      "message": "src/codist/impact_cone_inputs.py δӳ��Ϊ existing"
+    },
+    {
+      "code": "E_ARCH_MODULE_UNMAPPED",
+      "severity": "block",
+      "path": "/modules",
+      "message": "src/codist/impact_points.py δӳ��Ϊ existing"
+    },
+    {
+      "code": "E_ARCH_MODULE_UNMAPPED",
+      "severity": "block",
+      "path": "/modules",
+      "message": "src/codist/slice_digest.py δӳ��Ϊ existing"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py �� 476 ���� 489���������� 493������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/closure.py",
+      "message": "src/codist/closure.py �� 1211 ���� 1324���������� 1440������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/doctor.py",
+      "message": "src/codist/doctor.py �� 1029 ���� 1041���������� 1120������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py �� 715 ���� 716���������� 727������������������������"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "Ԥ����δУ׼"
+    }
+  ]
+}

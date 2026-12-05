@@ -1,0 +1,8 @@
+﻿[
+  {
+    "code": "E_DOC_BOM",
+    "severity": "block",
+    "path": "/",
+    "message": "文件以 BOM 开头；图纸必须 UTF-8 无 BOM"
+  }
+]

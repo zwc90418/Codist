@@ -1,0 +1,89 @@
+{
+  "at": "2026-11-17T01:18:22+08:00",
+  "brief": "DRW-0020 rev2 重出（drawing@7，M7）delta 评审：只核对相对 rev1 的差异。机器块除 revision 1→2 与 confirmation 外逐字相同；正文差异只有标题/开头版本引用与新增《rev2 重出说明》。确认 rev1 自行注册（seq246/247）早于 M7 确认（seq248）与 03:06 真实干跑，rev2 说明如实记录越权与操作员 C② 裁决，并承诺「评审 → 干跑 → 督导注册」；未声称 rev2 已干跑/已注册/AC 已通过。confirmation 四键闭集合规，drawing_hash 重算一致。codex gpt-6-astra 只读评审 r1 直接 pass，P0=0 P1=0 P2=0 P3=0。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-165",
+      "AC-166",
+      "AC-171",
+      "AC-172",
+      "AC-173",
+      "AC-174",
+      "AC-176"
+    ],
+    "anchors": [],
+    "req_refs": [
+      "REQ-140",
+      "REQ-141",
+      "REQ-146",
+      "REQ-147",
+      "REQ-148",
+      "REQ-149",
+      "REQ-151"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/DRW-0020/codex-r1.md -",
+      "exit": 0,
+      "out": "dispatch/DRW-0020/codex-r1.md",
+      "result": "VERDICT: pass; P0=0 P1=0 P2=0 P3=0",
+      "round": "r1"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 110816,
+      "id": "DRW-0020",
+      "kind": "drawing",
+      "label": "M7 worker 运行时基础：类型映射 / 三轴 / 预算 / 收据 / 权限边界",
+      "path": "drawings/DRW-0020.md",
+      "rev": 2,
+      "sha256": "c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e"
+    },
+    "materials": {
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/DRW-0020-REV2/run/DRW-0020.rev1.md.bak": "7ac6a3a62c49d84781fa7d6990fe438cd3d763da43f15e5f511e61581c4bb174",
+      "dispatch/DRW-0020/codex-r1.md": "33399bbabce3b6ec795cd505c6ab624381d92a27484b2daa8c47ed54054d1fdd",
+      "dispatch/DRW-0020/review-task-r1.md": "eb2be160fef39fab7a897b745df5ddc547ef406fd383b8cae86840f9ac2dbe7c",
+      "drawings/DRW-0020.md": "c28fccac9f649a9dd0f61c375f7883bd881eed99bd282162b8a19588ff7f067e",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "reqdiscuss/codist/2026-11-15-m7-worker.md": "0eb5408f1ed55042438a072b9cea870c7bd4ddf69300b4a9a32ce4c22b325a1d",
+      "reviews/DRW-0020.rev1.review.json": "b403f2448a1fc872c74e741470e884d29479680394e606e8d1158993eba9a2d5"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

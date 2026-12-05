@@ -1,0 +1,26 @@
+{python} -m codist.arch check arch/ARCH-0001.md
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/ratchet_inputs.py 未映射为 existing
+E_ARCH_LAYER_IMPORT_INPUT arch_ratchet → ratchet_inputs: src/codist/arch_ratchet.py:11：模块未在 ARCH 归层：ratchet_inputs
+E_ARCH_LAYER_IMPORT_INPUT ratchet_inputs → canonical: src/codist/ratchet_inputs.py:5：模块未在 ARCH 归层：ratchet_inputs
+E_ARCH_LAYER_IMPORT arch_ratchet → arch_snapshot: src/codist/arch_ratchet.py:11：目标层 io 不在允许层 [] 中；未列入越层允许清单
+E_ARCH_LAYER_IMPORT arch_ratchet → clock: src/codist/arch_ratchet.py:11：目标层 io 不在允许层 [] 中；未列入越层允许清单
+E_ARCH_LAYER_IMPORT arch_ratchet → ledger_store: src/codist/arch_ratchet.py:16：目标层 io 不在允许层 [] 中；未列入越层允许清单
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 470 增到 476，审批上限 493。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_schema.py: src/codist/arch_schema.py 从 482 增到 489，审批上限 489。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_codes.py: src/codist/drawing_codes.py 从 768 增到 808，审批上限 808。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/milestones.py: src/codist/milestones.py 从 947 增到 948，审批上限 948。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=2
+{python} -m codist.arch check arch/ARCH-0001.md
+E_ARCH_MODULE_UNMAPPED /modules: src/codist/ratchet_inputs.py 未映射为 existing
+E_ARCH_LAYER_IMPORT_INPUT arch_ratchet → ratchet_inputs: src/codist/arch_ratchet.py:11：模块未在 ARCH 归层：ratchet_inputs
+E_ARCH_LAYER_IMPORT_INPUT ratchet_inputs → canonical: src/codist/ratchet_inputs.py:5：模块未在 ARCH 归层：ratchet_inputs
+E_ARCH_LAYER_IMPORT arch_ratchet → arch_snapshot: src/codist/arch_ratchet.py:11：目标层 io 不在允许层 [] 中；未列入越层允许清单
+E_ARCH_LAYER_IMPORT arch_ratchet → clock: src/codist/arch_ratchet.py:11：目标层 io 不在允许层 [] 中；未列入越层允许清单
+E_ARCH_LAYER_IMPORT arch_ratchet → ledger_store: src/codist/arch_ratchet.py:16：目标层 io 不在允许层 [] 中；未列入越层允许清单
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 470 增到 476，审批上限 493。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_schema.py: src/codist/arch_schema.py 从 482 增到 489，审批上限 489。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_codes.py: src/codist/drawing_codes.py 从 768 增到 808，审批上限 808。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/milestones.py: src/codist/milestones.py 从 947 增到 948，审批上限 948。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=2

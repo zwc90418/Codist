@@ -1,0 +1,47 @@
+﻿test_drawing_0001_rev24_has_six_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_rev24_has_six_complete_records) ... FAIL
+test_drawing_0001_without_records_is_not_rejected (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_without_records_is_not_rejected)
+@1、0 条记录：没有缺口就不需要记录，旧图必须仍然 pass。 ... ok
+test_drawing_0002_has_28_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0002_has_28_complete_records) ... ok
+test_incomplete_fixture_is_rejected_by_the_registration_cli (tests.test_decision_record.DecisionDrawingReceiptTest.test_incomplete_fixture_is_rejected_by_the_registration_cli) ... ok
+test_can_transition_helper_matches_the_machine (tests.test_decision_record.DecisionImmutabilityTest.test_can_transition_helper_matches_the_machine) ... ok
+test_decision_section_cannot_be_rewritten (tests.test_decision_record.DecisionImmutabilityTest.test_decision_section_cannot_be_rewritten) ... ok
+test_duplicate_id_is_reopened (tests.test_decision_record.DecisionImmutabilityTest.test_duplicate_id_is_reopened) ... ok
+test_same_gap_twice_is_reopened_in_one_block (tests.test_decision_record.DecisionImmutabilityTest.test_same_gap_twice_is_reopened_in_one_block) ... ok
+test_same_gap_under_new_id_is_reopened_across_revisions (tests.test_decision_record.DecisionImmutabilityTest.test_same_gap_under_new_id_is_reopened_across_revisions) ... ok
+test_status_only_moves_forward (tests.test_decision_record.DecisionImmutabilityTest.test_status_only_moves_forward) ... ok
+test_untouched_record_is_not_reopened (tests.test_decision_record.DecisionImmutabilityTest.test_untouched_record_is_not_reopened) ... ok
+test_proposed_gap_must_be_referenced (tests.test_decision_record.DecisionReferenceTest.test_proposed_gap_must_be_referenced)
+未覆盖缺口（proposed）必须被 decision_refs 指到。 ... ok
+test_reference_items_must_be_dec_ids (tests.test_decision_record.DecisionReferenceTest.test_reference_items_must_be_dec_ids) ... ok
+test_reference_to_record_in_another_task_is_accepted (tests.test_decision_record.DecisionReferenceTest.test_reference_to_record_in_another_task_is_accepted)
+引用放行：记录定义在 T01，T02 只写 decision_refs。 ... ok
+test_reference_without_record_is_missing (tests.test_decision_record.DecisionReferenceTest.test_reference_without_record_is_missing) ... ok
+test_blank_section_is_rejected (tests.test_decision_record.DecisionShapeTest.test_blank_section_is_rejected) ... ok
+test_complete_record_passes (tests.test_decision_record.DecisionShapeTest.test_complete_record_passes) ... ok
+test_decisions_must_be_a_list (tests.test_decision_record.DecisionShapeTest.test_decisions_must_be_a_list) ... ok
+test_every_section_is_required (tests.test_decision_record.DecisionShapeTest.test_every_section_is_required) ... ok
+test_id_shape_is_checked (tests.test_decision_record.DecisionShapeTest.test_id_shape_is_checked) ... ok
+test_options_must_not_be_a_copy_of_decision (tests.test_decision_record.DecisionShapeTest.test_options_must_not_be_a_copy_of_decision) ... ok
+test_owner_must_be_a_known_role (tests.test_decision_record.DecisionShapeTest.test_owner_must_be_a_known_role)
+空字符串之外的形状也判：owner 不是 operator/supervisor 即拒。 ... ok
+test_status_is_a_closed_set (tests.test_decision_record.DecisionShapeTest.test_status_is_a_closed_set) ... ok
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_0001_rev24_has_six_complete_records (tests.test_decision_record.DecisionDrawingReceiptTest.test_drawing_0001_rev24_has_six_complete_records)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_decision_record.py", line 259, in test_drawing_0001_rev24_has_six_complete_records
+    self.assertEqual(codes_of(findings), [], findings)
+AssertionError: Lists differ: ['W_ORDER_DECLARED_ONLY', 'W_ORDER_DECLARED_ONLY'] != []
+System.Management.Automation.RemoteException
+First list contains 2 additional elements.
+First extra element 0:
+'W_ORDER_DECLARED_ONLY'
+System.Management.Automation.RemoteException
+- ['W_ORDER_DECLARED_ONLY', 'W_ORDER_DECLARED_ONLY']
++ [] : [{'code': 'W_ORDER_DECLARED_ONLY', 'severity': 'warn', 'path': '/tasks/3/depends_on/0', 'message': '任务 T05 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明'}, {'code': 'W_ORDER_DECLARED_ONLY', 'severity': 'warn', 'path': '/tasks/5/depends_on/0', 'message': '任务 T07 依赖 T01 只写在 depends_on 里，没有对应的产物消费关系；声明顺序不能自证，补一条 consumes 或在评审里说明'}]
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 23 tests in 1.310s
+System.Management.Automation.RemoteException
+FAILED (failures=1)

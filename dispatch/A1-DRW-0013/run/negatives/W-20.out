@@ -1,0 +1,7 @@
+CMD: {python} dispatch/A1-DRW-0013/tools/probe_w20.py --mode disconnected
+EXIT: 0
+--- stdout ---
+mode=disconnected findings=['E_AC_UNREACHABLE', 'E_CONFIRMATION_MISSING', 'E_DRY_RUN_MISSING', 'E_FIELD_MISSING', 'E_MODULE_UNREACHABLE', 'E_ORPHAN_AUTHORITY', 'E_PRD_HASH_MISMATCH', 'E_TYPE_MISMATCH'] review_gate_hit=False
+
+--- stderr ---
+

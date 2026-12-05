@@ -1,0 +1,7 @@
+$ py -m unittest tests.test_arch_novice
+EXIT=0
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.057s
+System.Management.Automation.RemoteException
+OK

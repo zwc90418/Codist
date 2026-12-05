@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+from pathlib import Path
 import unittest
 from unittest import mock
 
@@ -45,10 +46,15 @@ class BusyCodeTest(unittest.TestCase):
         self.assertTrue(err.startswith("E_LEDGER_BUSY: "), err)
 
     def test_milestones_returns_4_with_code(self) -> None:
-        with mock.patch("codist.milestones.Ledger") as ledger_type:
+        with (mock.patch("codist.milestones.Ledger") as ledger_type,
+              mock.patch("codist.milestones._prd_context", wraps=milestones._prd_context) as prd_context):
+            ledger_type.return_value.dir = Path("ledger")
             ledger_type.return_value.events.side_effect = LedgerBusy("另一个写者")
+            ledger_type.return_value.verified_events.side_effect = LedgerBusy("另一个写者")
             ledger_type.return_value.append.side_effect = LedgerBusy("另一个写者")
             code, err = self._run(milestones, ["confirm", "docs/MILESTONES.draft.md"])
+            ledger_type.return_value.verified_events.assert_called_once_with()
+            prd_context.assert_not_called()
         self.assertEqual(code, 4)
         self.assertTrue(err.startswith("E_LEDGER_BUSY: "), err)
 

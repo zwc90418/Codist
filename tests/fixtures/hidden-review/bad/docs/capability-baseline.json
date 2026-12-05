@@ -1,0 +1,21 @@
+{
+  "frozen_at": "2026-11-05",
+  "items": [
+    {
+      "capability": "code:E_SAMPLE",
+      "due": "M4",
+      "kind": "code",
+      "owner": "supervisor"
+    },
+    {
+      "capability": "cli:codist.evaluate",
+      "due": "M4",
+      "kind": "cli",
+      "owner": "supervisor"
+    }
+  ],
+  "ratchet": {
+    "total": 2
+  },
+  "schema": "codist/capability-baseline@1"
+}

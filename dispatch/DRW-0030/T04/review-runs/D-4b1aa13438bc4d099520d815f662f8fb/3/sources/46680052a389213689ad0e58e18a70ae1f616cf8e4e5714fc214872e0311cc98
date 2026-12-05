@@ -1,0 +1,397 @@
+"""用户临时单独任务（target="adhoc/<标识>"）调度、写权门与排空恢复协调服务（REQ-181 / AC-207，service 层）。"""
+from __future__ import annotations
+import difflib, hmac, json, os, secrets, stat, time; from collections.abc import Callable, Iterator, Mapping, Sequence; from contextlib import contextmanager, nullcontext, suppress; from dataclasses import asdict, dataclass, replace; from datetime import datetime; from hashlib import file_digest, sha256; from pathlib import Path; from typing import Any, Literal; from uuid import uuid4; from zoneinfo import ZoneInfo
+from . import activation, agents_config, arch_schema, arch_snapshot, channel_adapter, channel_probe, clock, codes, dispatch, drawing_parse, drawing_registry, ledger_store, next_model, ownership, plan_model, prd_parse, supervisor_budget, supervisor_lease, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_config, worker_runtime; from .canonical import canonical_bytes, content_hash
+ADHOC_STATE_SCHEMA, ADHOC_FINALIZE_SCHEMA, ADHOC_STATE_PATH, ADHOC_TZ, ADHOC_ACTOR, ADHOC_OBJ = "codist/supervisor-adhoc@1", "codist/supervisor-adhoc-finalize@1", Path("run/supervisor/adhoc_state.json"), ZoneInfo("Asia/Shanghai"), {"role": "supervisor", "id": "codist.supervisor"}, {"kind": "system", "id": "supervisor"}
+SCOPE_DRIFT, RANGE_ERROR, CHANNEL_CONFIG, QUEUE_INVALID, CORE_DENY_BLOCK = "E_SCOPE_DRIFT", "E_FIELD_OUT_OF_RANGE", "E_CHANNEL_CONFIG", "E_SUPERVISOR_QUEUE_INVALID", "BLOCK_WORKER_DENYLIST"
+MAX_PROMPT_BYTES, MAX_STATE_BYTES, MAX_FINALIZE_BYTES, caller_from_env, DispatchError = 1024 * 1024, 65536, 4 * 1024 * 1024, supervisor_lease.caller_from_env, dispatch.DispatchError
+Category, WorkerRunner = Literal["business_reject", "input_error", "conflict", "system_error"], Callable[[channel_probe.Group, dispatch.DispatchSpec, Path], dispatch.RawResult]
+_REGISTERED_SPEC = {"prd.registered": ("prd", "prd_id", prd_parse.parse_document), "arch.registered": ("arch", "arch_id", arch_schema.parse), "drawing.validated": ("drawings", "drawing_id", drawing_parse.parse_document)}
+_WALK_SKIP, _PROTECTED_TREES, _VALID_STATUSES, _PAUSE_ACTIONS = frozenset({".git", "__pycache__", ".venv", "run"}), frozenset({"ledger", "reviews", "dispatch"}), frozenset({"idle", "draining", "drained", "running", "awaiting_confirm"}), frozenset({"paused", "in_flight", "reclaiming", "wake_retry_pending", "wake", "standby", "channel_cooled"})
+class AdhocError(ValueError):
+    """结构化临时单独任务拒绝错误（business_reject / input_error / conflict / system_error）。"""
+    def __init__(self, code: str, path: str, detail: str, kind: Category = "business_reject") -> None: self.code, self.path, self.detail, self.kind = code, path, detail, kind; self.fix = codes.OTHER_CODES[code]["fix"] if code in codes.OTHER_CODES else (codes.CODES[code].fix if code in codes.CODES else ""); super().__init__(f"{code}: {path}: {detail}")
+    def to_dict(self) -> dict[str, Any]: return {"code": self.code, "fix": self.fix, "kind": self.kind, "message": self.detail, "ok": False, "path": self.path}
+@dataclass(frozen=True, slots=True)
+class AdhocState:
+    status: str = "idle"; drain_mode: str | None = None; drained_at: str | None = None; active_drawing: dict[str, Any] | None = None; last_adhoc_dispatch_id: str | None = None; owner_pid: int | None = None; confirm_token: str | None = None; confirmed_at: str | None = None; confirmed_dispatch_id: str | None = None; resume_pending: bool = False; resumed_at: str | None = None; resumed_count: int = 0; resumed_target: str | None = None; resume_base_seq: int = 0; resume_expected_drawing: dict[str, Any] | None = None; updated_at: str | None = None; schema: str = ADHOC_STATE_SCHEMA
+    def document(self) -> dict[str, Any]: return asdict(self)
+@dataclass(frozen=True, slots=True)
+class TickGate: mode: Literal["normal", "frozen", "drain_inflight", "resume_once"]; state: AdhocState; action: dict[str, Any] | None = None; interrupt_active: bool = False
+@dataclass(frozen=True, slots=True)
+class AdhocResult:
+    dispatch_id: str; run_id: str; target: str; readonly: bool; worker_type: str; artifact_kind: str | None; group_id: str; selected_group: dict[str, Any]; config_digest: str; prompt_path: str; prompt_sha256: str; outcome: str; exit_code: int | None; requested_seq: int; started_seq: int; ended_seq: int; probe_attempts: tuple[dict[str, Any], ...]; confirm_token: str | None = None
+    def to_dict(self) -> dict[str, Any]: return asdict(self) | {"ok": self.outcome == "returned", "probe_attempts": list(self.probe_attempts), "selected_group": dict(self.selected_group)}
+def _is_link(path: Path) -> bool: st = path.lstat(); return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+def _check_aware(value: object, path: str = "/clock") -> datetime: return value.astimezone(ADHOC_TZ) if isinstance(value, datetime) and value.tzinfo is not None and value.utcoffset() is not None else (_ for _ in ()).throw(AdhocError(RANGE_ERROR, path, "injected timezone-aware clock is required", "input_error"))
+def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]: return res if len(res := dict(pairs)) == len(pairs) else (_ for _ in ()).throw(ValueError("duplicate JSON key"))
+def _valid_drw(val: object) -> tuple[str, int] | None: return (val["id"], val["rev"]) if isinstance(val, dict) and isinstance(val.get("id"), str) and val["id"].strip() and type(val.get("rev")) is int and val["rev"] >= 1 else None
+def _all_events(root: Path, ledger: ledger_store.Ledger) -> list[dict[str, Any]]: return ledger.verified_events() if (root / "ledger").exists() and not ledger_store.empty_skeleton(root) else []
+def _events_up_to(events: Sequence[Mapping[str, Any]], at: datetime | None) -> list[dict[str, Any]]: return list(events) if at is None else [dict(ev) for ev in events if isinstance(r := ev.get("at"), str) and datetime.fromisoformat(r[:-1] + "+00:00" if r.endswith("Z") else r) <= at]
+def _find_ev(events: Sequence[Mapping[str, Any]], ev_type: str, did: str) -> dict[str, Any] | None: return next((dict(ev) for ev in reversed(events) if ev.get("type") == ev_type and (ev.get("payload") or {}).get("dispatch_id") == did), None)
+def _has_dispatch_id(events: Sequence[Mapping[str, Any]], did: str) -> bool: return any(isinstance(ev.get("type"), str) and ev["type"].startswith("dispatch.") and (ev.get("payload") or {}).get("dispatch_id") == did for ev in events)
+def _confirm_token(did: str, ev: Mapping[str, Any]) -> str: return f"confirm-{content_hash({'did': did, ('reconciled_seq' if ev.get('type') == 'dispatch.reconciled' else 'end_seq'): ev['seq'], 'at': ev['at']})[:16]}"
+def _with_ledger_lock(store: ledger_store.Ledger, fn: Callable[[], Any], *, retries: int = 50, path: str = "/adhoc/ledger") -> Any:
+    for attempt in range(retries):
+        try:
+            with store.locked(): return fn()
+        except ledger_store.LedgerBusy as exc: ((_ for _ in ()).throw(AdhocError(QUEUE_INVALID, path, f"ledger lock busy: {exc}", "conflict")) if attempt >= retries - 1 else time.sleep(0.01))
+def adhoc_group_id(group: channel_probe.Group) -> str: return content_hash({k: group[k] for k in ("channel", "provider", "model", "effort")})
+def validate_adhoc_target(target: object) -> str:
+    if not isinstance(target, str) or not target.startswith("adhoc/") or "\\" in target or ":" in target or len(parts := target.split("/")) != 2 or not parts[1]: raise AdhocError(RANGE_ERROR, "/adhoc/target", "target must match 'adhoc/<id>'", "input_error")
+    try: return f"adhoc/{supervisor_reconcile.validate_safe_token(parts[1], '/adhoc/target', code=RANGE_ERROR)}"
+    except supervisor_reconcile.ReconcileError as exc: raise AdhocError(RANGE_ERROR, "/adhoc/target", exc.message, "input_error") from exc
+def _normalize_rel_posix(raw: object, path: str) -> str: return "/".join(parts) if isinstance(raw, str) and (s := raw.strip()) and "\\" not in raw and not raw.startswith("/") and ":" not in raw and (parts := s.split("/")) and not any(p in ("", ".", "..") for p in parts) else (_ for _ in ()).throw(AdhocError(RANGE_ERROR, path, "path must be a safe repository-relative POSIX path", "input_error"))
+def _reject_links(root: Path, rel: str, path: str, *, require_exists: bool) -> Path:
+    cur = root
+    for part in rel.split("/"):
+        try: ((_ for _ in ()).throw(AdhocError(RANGE_ERROR, path, f"symlink or reparse point rejected: {rel}", "input_error")) if _is_link(cur := cur / part) else None)
+        except FileNotFoundError:
+            if require_exists: raise AdhocError(RANGE_ERROR, path, f"file does not exist: {rel}", "input_error") from None
+            break
+    return cur
+def _read_safe_prompt(root: Path, prompt_path: object) -> tuple[str, str, str]:
+    rel = _normalize_rel_posix(prompt_path, "/adhoc/prompt"); cur = _reject_links(root, rel, "/adhoc/prompt", require_exists=True)
+    try:
+        if not stat.S_ISREG(cur.lstat().st_mode) or not cur.resolve().is_relative_to(root.resolve()): raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "prompt must be a regular file inside project root", "input_error")
+        with cur.open("rb") as fh: raw = fh.read(MAX_PROMPT_BYTES + 1)
+        if len(raw) > MAX_PROMPT_BYTES: raise AdhocError(RANGE_ERROR, "/adhoc/prompt", f"prompt file exceeds {MAX_PROMPT_BYTES} bytes", "input_error")
+        return rel, sha256(raw).hexdigest(), raw.decode("utf-8")
+    except AdhocError: raise
+    except (UnicodeError, OSError) as exc: raise AdhocError(RANGE_ERROR, "/adhoc/prompt", "prompt file must be valid UTF-8" if isinstance(exc, UnicodeError) else f"cannot read prompt file: {exc}", "input_error" if isinstance(exc, UnicodeError) else "system_error") from exc
+def _ensure_dir(root: Path, rel_dir: Path, logical: str) -> Path:
+    cur = root
+    for part in rel_dir.parts: (cur := cur / part).mkdir(exist_ok=True); ((_ for _ in ()).throw(AdhocError(RANGE_ERROR, logical, "adhoc state directory is not a real directory", "system_error")) if _is_link(cur) or not cur.is_dir() else None)
+    return cur
+@contextmanager
+def _state_locked(root: Path, *, retries: int = 0) -> Iterator[None]:
+    logical = f"/{ADHOC_STATE_PATH.with_suffix('.lock').as_posix()}"; lp = _ensure_dir(root, ADHOC_STATE_PATH.parent, logical) / ADHOC_STATE_PATH.with_suffix(".lock").name
+    if os.path.lexists(lp) and (_is_link(lp) or not stat.S_ISREG(lp.lstat().st_mode)): raise AdhocError(RANGE_ERROR, logical, "adhoc lock path is not a regular file", "system_error")
+    with lp.open("a+b") as fh:
+        for attempt in range(retries + 1):
+            try: ((fh.seek(0), __import__("msvcrt").locking(fh.fileno(), __import__("msvcrt").LK_NBLCK, 1)) if os.name == "nt" else __import__("fcntl").flock(fh.fileno(), __import__("fcntl").LOCK_EX | __import__("fcntl").LOCK_NB)); break
+            except OSError as exc: ((_ for _ in ()).throw(AdhocError(QUEUE_INVALID, "/adhoc/lock", "adhoc workspace state lock busy", "conflict")) if attempt >= retries else time.sleep(0.005))
+        try: yield
+        finally:
+            with suppress(OSError): (fh.seek(0), __import__("msvcrt").locking(fh.fileno(), __import__("msvcrt").LK_UNLCK, 1)) if os.name == "nt" else __import__("fcntl").flock(fh.fileno(), __import__("fcntl").LOCK_UN)
+def _write_json_atomic(root: Path, rel: Path, doc: Mapping[str, Any], logical: str, *, limit: int = MAX_STATE_BYTES) -> None:
+    target, raw = _ensure_dir(root, rel.parent, logical) / rel.name, canonical_bytes(dict(doc)) + b"\n"
+    if len(raw) > limit or (os.path.lexists(target) and (_is_link(target) or not stat.S_ISREG((st := target.lstat()).st_mode) or st.st_nlink > 1)): raise AdhocError(RANGE_ERROR, logical, f"adhoc json exceeds {limit} bytes" if len(raw) > limit else "adhoc json path is not a regular file", "system_error")
+    tmp = target.parent / f".{target.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp"; fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    try:
+        with os.fdopen(fd, "wb") as fh: fh.write(raw); fh.flush(); os.fsync(fh.fileno())
+        os.replace(tmp, target)
+    except BaseException:
+        with suppress(OSError): tmp.unlink()
+        raise
+def _read_json_safe(root: Path, rel: Path, logical: str, *, limit: int = MAX_STATE_BYTES) -> dict[str, Any] | None:
+    cur = root
+    for part in rel.parts:
+        try: ((_ for _ in ()).throw(AdhocError(RANGE_ERROR, logical, "symlink rejected in adhoc state path", "system_error")) if _is_link(cur := cur / part) else None)
+        except FileNotFoundError: return None
+    try:
+        with (root / rel).open("rb") as fh: raw = fh.read(limit + 1)
+        if len(raw) > limit or not isinstance(data := json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys), dict): raise AdhocError(RANGE_ERROR, logical, "adhoc state file exceeds size limit", "system_error") if len(raw) > limit else ValueError("not a JSON object")
+        return data
+    except AdhocError: raise
+    except (OSError, ValueError, UnicodeError, RecursionError) as exc: raise AdhocError(RANGE_ERROR, logical, f"corrupt adhoc state: {exc}", "system_error") from exc
+def _write_state_atomic(root: Path, state: AdhocState) -> None: _write_json_atomic(root, ADHOC_STATE_PATH, state.document(), f"/{ADHOC_STATE_PATH.as_posix()}")
+def _finalize_path(did: str) -> Path:
+    try: return Path("run/adhoc") / f"{supervisor_reconcile.validate_safe_token(did, '/adhoc/dispatch_id', code=RANGE_ERROR)}.finalize.json"
+    except supervisor_reconcile.ReconcileError as exc: raise AdhocError(RANGE_ERROR, "/adhoc/dispatch_id", exc.message, "input_error") from exc
+def _read_state(root: Path) -> AdhocState:
+    if (data := _read_json_safe(root, ADHOC_STATE_PATH, logical := f"/{ADHOC_STATE_PATH.as_posix()}")) is None: return AdhocState()
+    if data.get("schema") != ADHOC_STATE_SCHEMA or data.get("status") not in _VALID_STATUSES or type(rp := data.get("resume_pending", False)) is not bool or type(rc := data.get("resumed_count", 0)) is not int or rc < 0 or type(bseq := data.get("resume_base_seq", 0)) is not int or bseq < 0 or ((opid := data.get("owner_pid")) is not None and (type(opid) is not int or opid < 1)) or ((ad := data.get("active_drawing")) is not None and _valid_drw(ad) is None) or ((red := data.get("resume_expected_drawing")) is not None and _valid_drw(red) is None): raise AdhocError(RANGE_ERROR, logical, "invalid adhoc state schema", "system_error")
+    return AdhocState(str(data["status"]), data.get("drain_mode"), data.get("drained_at"), ad, data.get("last_adhoc_dispatch_id"), opid, data.get("confirm_token"), data.get("confirmed_at"), data.get("confirmed_dispatch_id"), rp, data.get("resumed_at"), rc, data.get("resumed_target"), bseq, red, data.get("updated_at"))
+def _budget_client(root: Path, now_fn: Callable[[], datetime]) -> tuple[supervisor_budget.SupervisorBudget, supervisor_budget.RunBudgetState | None] | None:
+    if not ((bp := root / supervisor_budget.BUDGET_PATH).exists() or bp.is_symlink()): return None
+    if _is_link(bp) or not bp.is_file(): raise AdhocError(QUEUE_INVALID, "/adhoc/budget", "budget state path is invalid or linked", "system_error")
+    try: bud = supervisor_budget.SupervisorBudget(root, agents_config.resolve(root).supervisor, now_fn=now_fn); return bud, bud.read().active
+    except (supervisor_budget.BudgetError, agents_config.ConfigError, OSError) as exc: raise AdhocError(QUEUE_INVALID, "/adhoc/budget", f"unreadable budget state: {exc}", "system_error") from exc
+def _active_main_inflight(root: Path, events: Sequence[Mapping[str, Any]], *, now_fn: Callable[[], datetime], include_budget: bool = True) -> list[str]:
+    in_flight = sorted({i.dispatch_id for i in supervisor_reconcile.fold_dispatch_states(events).in_flight if not (i.target or "").startswith("adhoc/")})
+    if include_budget and (bc := _budget_client(root, now_fn)) is not None and (act := bc[1]) is not None and act.is_active and not act.target.startswith("adhoc/") and act.dispatch_id not in in_flight: in_flight.append(act.dispatch_id)
+    return sorted(set(in_flight))
+@contextmanager
+def guard_queue_write(root: Path) -> Iterator[None]:
+    with _state_locked(root, retries=20):
+        if _read_state(root).status == "running": raise AdhocError(QUEUE_INVALID, "/queue", "cannot mutate queue while write-class adhoc task is running", "conflict")
+        yield
+def _settle_terminal_budget(root: Path, events: Sequence[Mapping[str, Any]], at: datetime) -> None:
+    if (bc := _budget_client(root, lambda: at)) is not None and (act := bc[1]) is not None and act.is_active and not act.target.startswith("adhoc/") and (ev := _find_ev(events, dispatch.ENDED, act.dispatch_id) or _find_ev(events, "dispatch.reconciled", act.dispatch_id)) is not None:
+        try: bc[0].confirm_killed(act.dispatch_id, now=at) if (ev.get("type") == dispatch.ENDED and isinstance(ex := (ev.get("payload") or {}).get("excerpt"), Mapping) and (ex.get("terminal_state") == "killed" or ex.get("reason") == "killed")) else bc[0].complete_run(dispatch_id=act.dispatch_id, now=at, clear_wake=True)
+        except (supervisor_budget.BudgetError, OSError) as exc: raise AdhocError(QUEUE_INVALID, "/adhoc/budget", f"cannot settle terminal budget: {exc}", "system_error") from exc
+def _task_contract(root: Path, pin: supervisor_queue.DrawingPin, task_id: str) -> tuple[frozenset[str], dict[str, dict[str, Any]]] | None:
+    if (blk := drawing_registry._registered_text_block(root, pin.drawing_id, pin.revision, pin.drawing_hash)) is None or not isinstance(blk.get("tasks"), list) or (task := next((t for t in blk["tasks"] if isinstance(t, Mapping) and t.get("task_id") == task_id), None)) is None: return None
+    decl = task.get("declarations") if isinstance(task.get("declarations"), Mapping) else {}
+    return frozenset({_normalize_rel_posix(r["path"] if isinstance(r, Mapping) else r, "/adhoc/write_authority") for k in ("modified", "created", "retires", "writes") for r in (decl.get(k) or ()) if (isinstance(r, Mapping) and isinstance(r.get("path"), str)) or (k == "writes" and isinstance(r, str))} | {_normalize_rel_posix(r["name"], "/adhoc/write_authority") for r in (task.get("deliverables") or ()) if isinstance(r, Mapping) and r.get("kind") == "artifact" and isinstance(r.get("name"), str)}), {_normalize_rel_posix(r["path"], "/adhoc/write_authority"): dict(r) for r in (decl.get("modified") or ()) if isinstance(r, Mapping) and isinstance(r.get("path"), str) and (ownership._line_ranges(r) or r.get("fields"))}
+def _check_modified_lines(root: Path, rel: str, rule: Mapping[str, Any], old_lines: Sequence[str]) -> bool:
+    try: new_lines = (root / rel).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError): return False
+    return all((tag not in ("replace", "insert") or all(ownership._in_ranges(dict(rule), j + 1, new_lines[j]) for j in range(j1, j2))) and (tag not in ("replace", "delete") or all(ownership._in_ranges(dict(rule), i + 1, old_lines[i]) for i in range(i1, i2))) for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, list(old_lines), new_lines).get_opcodes() if tag != "equal")
+def _active_current_tasks(events: Sequence[Mapping[str, Any]], drawing_id: str) -> set[str]:
+    seen = {tid.strip() for ev in events if isinstance(ev.get("type"), str) and ev["type"].startswith("task.") and isinstance(pay := ev.get("payload"), Mapping) and pay.get("drawing_id") in (None, drawing_id) and isinstance(tid := pay.get("task_id"), str) and tid.strip()}
+    return {f"{drawing_id}/{tid}" for tid in seen if plan_model.task_state(list(events), drawing_id, tid) == "active"}
+def _artifact_scope_ok(rel: str, wt: str, ak: str) -> bool: return False if _is_static_core_denylist(rel.split("/")) else ((rel.split("/", 1)[0].lower() not in ("prd", "arch", "drawings", "reqdiscuss", "reviews", "ledger") and rel != "docs/MILESTONES.draft.md") if (wt, ak) == ("code", "code") else (rel == "docs/MILESTONES.draft.md" if (wt, ak) == ("management", "milestones") else (p := {("requirements", "reqdiscuss"): "reqdiscuss/", ("requirements", "prd"): "prd/", ("arch", "arch"): "arch/", ("management", "drawing"): "drawings/"}.get((wt, ak))) is not None and rel.startswith(p)))
+def _is_static_core_denylist(parts: Sequence[str]) -> bool: return bool(parts) and ((low := [p.lower() for p in parts])[0] == "ledger" or low[-1] == "registry.json" or low in (["docs", "plan.milestones.json"], ["run", "supervisor", "queue.json"], ["run", "supervisor", "adhoc_state.json"]) or (low[0] == "reqdiscuss" and low[-1] == "coverage.json") or (len(low) > 1 and low[0] == "dispatch" and low[1] == "briefs") or (low[0] == "dispatch" and low[-1] == "dry-run.md") or (low[0] == "reviews" and low[-1].endswith(".placeholder.json")))
+def _registered_core_targets(root: Path, events: Sequence[Mapping[str, Any]]) -> dict[str, tuple[str, Any, set[tuple[str, int]], bool]]:
+    targets: dict[str, tuple[str, Any, set[tuple[str, int]], bool]] = {}
+    for ev in events:
+        if not (spec := _REGISTERED_SPEC.get(ev.get("type", ""))) or not isinstance(name := (pay := ev.get("payload") or {}).get(spec[1]), str) or type(rev := pay.get("revision")) is not int: continue
+        folder, key, parser = spec; ident = (name, rev); targets.setdefault(f"{folder}/{name}.md", (key, parser, set(), False))[2].add(ident); targets[arch_snapshot.snapshot_path(root, name, rev).relative_to(root).as_posix() if folder == "arch" else f"{folder}/archive/{name}.rev{rev}.md"] = (key, parser, {ident}, True)
+        if folder == "prd": targets[f"prd/{name}.rev{rev}.json"] = (key, None, {ident}, True)
+        elif folder == "drawings": targets[f"drawings/{name}.rev{rev}.json"] = (key, lambda _t, p=dict(pay): ((r := drawing_registry._artifact_matches(root, p))[0], [r[1]] if r[1] else []), {ident}, True)
+    return targets
+def _is_core_protected_path(root: Path, rel: str, events: Sequence[Mapping[str, Any]]) -> bool:
+    if _is_static_core_denylist(rel.split("/")): return True
+    if (entry := _registered_core_targets(root, events).get(rel)) is None: return False
+    if entry[3] or not (fp := root / rel).exists() or _is_link(fp): return True
+    try: blk, findings = entry[1](fp.read_text(encoding="utf-8")); return not isinstance(blk, dict) or bool(findings) or (blk.get(entry[0]), blk.get("revision")) in entry[2]
+    except (OSError, ValueError, UnicodeError): return True
+def _file_sha(path: Path) -> str:
+    with path.open("rb") as fh: return file_digest(fh, "sha256").hexdigest()
+def _fingerprint_core(root: Path, rel: str, conf: tuple[str, Any, set[tuple[str, int]], bool] | None) -> str | None:
+    path = root / rel
+    if any(anc != Path(".") and _is_link(root / anc) for anc in reversed(path.relative_to(root).parents)) or _is_link(path): raise ValueError("core protected path or ancestor is linked")
+    if stat.S_ISDIR(mode := path.lstat().st_mode) and conf is None: return "dir"
+    if not stat.S_ISREG(mode): raise ValueError("core protected path is not a regular file")
+    if rel == "ledger/.lock" or conf is None: return "lock" if rel == "ledger/.lock" else "file:" + _file_sha(path)
+    key, parser, idents, fixed = conf; digest = _file_sha(path); blk, findings = parser(path.read_text(encoding="utf-8")) if parser else (json.loads(path.read_text(encoding="utf-8"))["machine"], [])
+    return (_ for _ in ()).throw(ValueError("corrupt registered confirmation")) if not isinstance(blk, dict) or findings else (("conf:" + content_hash([ident, {k: blk[k] for k in ("confirmation",) if k in blk}, digest])) if (ident := (blk.get(key), blk.get("revision"))) in idents else ((_ for _ in ()).throw(ValueError("registered archive identity mismatch")) if fixed else None))
+def _snapshots(root: Path, events: Sequence[Mapping[str, Any]]) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    core, errs, ws, targets = {}, {}, {}, dict(_registered_core_targets(root, events)); [targets.setdefault(p, None) for p in ("docs/plan.milestones.json", supervisor_queue.QUEUE_PATH.as_posix(), ADHOC_STATE_PATH.as_posix())]
+    for cur_dir, dirs, files in os.walk(root, followlinks=False, onerror=lambda e: errs.__setitem__(Path(e.filename).relative_to(root).as_posix() if e.filename and Path(e.filename).is_relative_to(root) else ".", str(e))):
+        parent = Path(cur_dir); rel_dir = () if parent == root else parent.relative_to(root).parts; kept = []; targets.update({"/".join(rp): None for name in dirs + files if _is_static_core_denylist(rp := (*rel_dir, name))})
+        for d in dirs:
+            if (not rel_dir and d in _WALK_SKIP) or (not _is_link(dp := parent / d) and (kept.append(d) or True)): continue
+            ws[rel_d := "/".join((*rel_dir, d))] = "dirlink"
+            try: outside = not dp.resolve(strict=True).is_relative_to(root)
+            except (OSError, RuntimeError): outside = True
+            if outside or (rel_dir and rel_dir[0].lower() in _PROTECTED_TREES) or d.lower() in _PROTECTED_TREES: errs[rel_d] = "linked protected or escaping directory"
+        dirs[:] = kept
+        for name in files:
+            if (rp := (*rel_dir, name))[0].lower() == "ledger" or _is_static_core_denylist(rp) or (rel := "/".join(rp)) in targets: continue
+            try: ws[rel] = "link" if _is_link(p := parent / name) else (_file_sha(p) if stat.S_ISREG(p.lstat().st_mode) else "")
+            except OSError as exc: errs[rel] = str(exc)
+    for rel, conf in sorted(targets.items()):
+        try:
+            if (fp := _fingerprint_core(root, rel, conf)) is not None: core[rel] = fp
+            elif (p := root / rel).is_file() and not _is_link(p): ws[rel] = _file_sha(p)
+        except FileNotFoundError: pass
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc: errs[rel] = str(exc)
+    return core, errs, {k: v for k, v in ws.items() if v}
+def _check_ro_append_locked(store: ledger_store.Ledger, after: list[dict[str, Any]] | None, before_len: int, before_tail: str | None, prior_fp: str | None, *, reconcile_did: str | None = None) -> tuple[bool, set[str]]:
+    if after is None or len(after) <= before_len or (before_len > 0 and before_tail is not None and after[before_len - 1].get("hash") != before_tail): return False, set()
+    try:
+        if not store._read_head() or store.verify() != len(after): return False, set()
+        new_evs, ended_before = after[before_len:], {ev["payload"]["dispatch_id"] for ev in after[:before_len] if ev["type"] == dispatch.ENDED}; ro_dids = {ev["payload"]["dispatch_id"] for ev in after if ev["type"] == dispatch.REQUESTED and (ev["payload"].get("target") or "").startswith("adhoc/") and ev["payload"].get("artifact_kind") is None and ev.get("actor") == ADHOC_ACTOR and ev["payload"]["dispatch_id"] not in ended_before}
+        if any(ev["type"] != "capability.denied" and not (reconcile_did and ev["type"] == "dispatch.reconciled" and (ev.get("payload") or {}).get("dispatch_id") == reconcile_did and (ev.get("actor") or {}).get("role") == "supervisor") and (ev["type"] not in (dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED) or ev["payload"].get("dispatch_id") not in ro_dids) for ev in new_evs): return False, set()
+        suffix, dig = b"".join(canonical_bytes(ev) + b"\n" for ev in new_evs), sha256()
+        with store.path.open("rb") as fh:
+            if (rem := os.fstat(fh.fileno()).st_size - len(suffix)) < 0: return False, set()
+            while rem and (chunk := fh.read(min(rem, 65536))): dig.update(chunk); rem -= len(chunk)
+            return (True, ro_dids) if (rem == 0 and (prior_fp or "file:" + sha256(b"").hexdigest()) == "file:" + dig.hexdigest() and fh.read(len(suffix) + 1) == suffix) else (False, set())
+    except Exception: return False, set()
+def _verify_ro_ledger_append(store: ledger_store.Ledger, before_events: Sequence[Mapping[str, Any]], prior_fp: str | None) -> tuple[bool, set[str]]:
+    def _run() -> tuple[bool, set[str]]:
+        try: after = store.verified_events()
+        except Exception: return False, set()
+        return (False, set()) if after[:len(before_events)] != list(before_events) else _check_ro_append_locked(store, after, len(before_events), before_events[-1].get("hash") if before_events else None, prior_fp)
+    return _with_ledger_lock(store, _run)
+def _audit_changes_locked(store: ledger_store.Ledger, after: list[dict[str, Any]] | None, before_snap: tuple[dict[str, str], dict[str, str], dict[str, str]], after_snap: tuple[dict[str, str], dict[str, str], dict[str, str]], before_len: int, before_tail: str | None, worker_type: str, artifact_kind: str, allowed_explicit: frozenset[str] | None, *, reconcile_did: str | None = None, root: Path | None = None, mod_rules: Mapping[str, Mapping[str, Any]] | None = None, before_lines: Mapping[str, Sequence[str]] | None = None) -> list[str]:
+    b_core, b_err, b_ws = before_snap; a_core, a_err, a_ws = after_snap; core_changed = {p for p in (b_core.keys() | a_core.keys()) if b_core.get(p) != a_core.get(p)}
+    if not (b_err or a_err) and (core_changed & {"ledger/current.jsonl", "ledger/HEAD.json"}) and _check_ro_append_locked(store, after, before_len, before_tail, b_core.get("ledger/current.jsonl"), reconcile_did=reconcile_did)[0]: core_changed -= {"ledger/current.jsonl", "ledger/HEAD.json"}
+    ro_ex = {p: sha for ev in after[before_len:] if ev["type"] == dispatch.ENDED and (d := (ev.get("payload") or {}).get("dispatch_id")) in {e["payload"]["dispatch_id"] for e in after if e["type"] == dispatch.REQUESTED and (e["payload"].get("target") or "").startswith("adhoc/") and e["payload"].get("artifact_kind") is None and e.get("actor") == ADHOC_ACTOR} and isinstance(ex := (ev.get("payload") or {}).get("excerpt"), Mapping) and (p := ex.get("path")) == f"dispatch-runs/{d}/excerpt.txt" and isinstance(sha := ex.get("sha256"), str)} if (after is not None and len(after) >= before_len > 0 and after[before_len - 1].get("hash") == before_tail) else {}
+    return sorted(core_changed | set(b_err) | set(a_err) | {p for p in (b_ws.keys() | a_ws.keys()) if b_ws.get(p) != a_ws.get(p) and not (p in ro_ex and a_ws.get(p) == ro_ex[p]) and (not _artifact_scope_ok(p, worker_type, artifact_kind) or (allowed_explicit is not None and p not in allowed_explicit) or (root is not None and mod_rules and p in mod_rules and not _check_modified_lines(root, p, mod_rules[p], (before_lines or {}).get(p, ()))))})
+def _ready_task_preview(root: Path, events: Sequence[Mapping[str, Any]], pin: supervisor_queue.DrawingPin) -> str | None:
+    if (block := drawing_registry._registered_text_block(root, pin.drawing_id, pin.revision, pin.drawing_hash)) is None or not isinstance(block.get("tasks"), list): return None
+    ev_list, tasks = list(events), block["tasks"]
+    if (act := next((t["task_id"] for t in tasks if plan_model.task_state(ev_list, pin.drawing_id, t["task_id"]) == "active"), None)) is not None: return f"{pin.drawing_id}/{act}"
+    try: skips = plan_model.fold_skips(ev_list, pin.drawing_id)
+    except plan_model.SkipStateError: skips = {}
+    return f"{pin.drawing_id}/{nxt['task_id']}" if (nxt := next_model._ready_task({"drawing": {"id": pin.drawing_id, "tasks": tasks}, "task_states": {t["task_id"]: plan_model.task_state(ev_list, pin.drawing_id, t["task_id"]) for t in tasks}, "accepted_tasks": {ev["object"]["id"] for ev in ev_list if ev.get("type") == "task.accepted" and isinstance(ev.get("object"), Mapping) and isinstance(ev["object"].get("id"), str)}, "skips": skips})) is not None else None
+def _exec_via_adapter(adapter: channel_adapter.ChannelAdapter, group: channel_probe.Group, spec: dispatch.DispatchSpec, root: Path, prompt_text: str) -> dispatch.RawResult:
+    (log_dir := root / "run" / "adhoc" / (spec.runner.run_id or spec.dispatch_id)).mkdir(parents=True, exist_ok=True); res = adapter.execute(group, channel_adapter.ExecRequest(spec.runner.run_id or spec.dispatch_id, prompt_text, log_dir, read_only=spec.runner.readonly))
+    if res.terminal == channel_adapter.TERMINAL_STATE_UNVERIFIABLE: return (_ for _ in ()).throw(AdhocError(QUEUE_INVALID, "/adhoc/terminal", "remote terminal state unverifiable; workspace stays frozen in running", "conflict")) if group.get("channel") == "dsh" else dispatch.RawResult(res.exit_code, res.error or res.terminal, failure="crash")
+    return dispatch.RawResult(None, res.error or "process_timeout", timed_out=True) if res.terminal == "timed_out" else (dispatch.RawResult(0, (res.last_message or b"").decode("utf-8", "replace")) if res.ok else dispatch.RawResult(code := res.exit_code if isinstance(res.exit_code, int) and res.exit_code != 0 else None, res.error or res.terminal, failure=None if code is not None else "crash"))
+def _fit_fin_doc(doc: dict[str, Any], out: str, limit: int = MAX_FINALIZE_BYTES) -> dict[str, Any]:
+    doc["raw"]["output"], lo, hi = out, 0, len(out)
+    while len(canonical_bytes(doc)) + 1 > limit and lo < hi: mid = (lo + hi + 1) // 2; doc["raw"]["output"] = out[:mid]; lo, hi = (mid, hi) if len(canonical_bytes(doc)) + 1 <= limit else (lo, mid - 1)
+    doc["raw"]["output"] = out[:lo] if len(canonical_bytes(doc)) + 1 > limit else doc["raw"]["output"]; return doc
+def _to_awaiting(root: Path, state: AdhocState, did: str, term: Mapping[str, Any], at_iso: str, fin_rel: Path) -> AdhocState: _write_state_atomic(root, nxt := AdhocState(status="awaiting_confirm", drain_mode=state.drain_mode or "drain", drained_at=state.drained_at, active_drawing=state.active_drawing, last_adhoc_dispatch_id=did, confirm_token=_confirm_token(did, term), updated_at=at_iso)); (root / fin_rel).unlink(missing_ok=True); return nxt
+def _finalize_write_dispatch(root: Path, store: ledger_store.Ledger, doc: Mapping[str, Any], *, at: datetime | None = None, state_locked: bool = False) -> tuple[AdhocState, dict[str, Any] | None, list[str], dispatch.Outcome | None, str]:
+    try:
+        if doc.get("schema") != ADHOC_FINALIZE_SCHEMA: raise ValueError("schema mismatch")
+        did, rn, rw, bs = str(doc["dispatch_id"]), doc["runner"], doc["raw"], doc["before_snap"]; spec = dispatch.DispatchSpec(did, "worker", str(doc["target"]), dispatch.Runner(rn["channel"], rn["vendor"], rn["model"], rn.get("effort"), readonly=bool(rn.get("readonly", False)), run_id=rn.get("run_id"), group_id=rn.get("group_id")), int(doc["timeout_s"]), str(doc["prompt_path"]), str(doc["prompt_sha256"]), worker_type=str(doc["worker_type"]), artifact_kind=str(doc["artifact_kind"])); raw, before_snap, before_len, before_tail, end_dt_iso, allowed_explicit, caller_role, caller_aid, dr, mod_rules, blines = dispatch.RawResult(rw.get("exit_code"), str(rw.get("output", "")), timed_out=bool(rw.get("timed_out", False)), failure=rw.get("failure")), (dict(bs[0]), dict(bs[1]), dict(bs[2])), int(doc["before_len"]), str(doc["before_tail_hash"]), str(doc["end_dt"]), (frozenset(doc["allowed_explicit"]) if doc.get("allowed_explicit") is not None else None), str(doc["caller"][0]), str(doc["caller"][1]), (doc.get("drain") or {}), (doc.get("mod_rules") or {}), (doc.get("before_lines") or {})
+    except (KeyError, TypeError, ValueError, IndexError) as exc: raise AdhocError(RANGE_ERROR, "/adhoc/finalize", f"corrupt adhoc finalize file: {exc}", "system_error") from exc
+    def _finish() -> tuple[dict[str, Any] | None, list[str], dispatch.Outcome | None, dict[str, Any] | None]:
+        try: after = _all_events(root, store)
+        except ledger_store.LedgerError: after = None
+        if after is not None and (ev := _find_ev(after, dispatch.ENDED, did)) is not None: return ev, [], None, None
+        viol = _audit_changes_locked(store, after, before_snap, _snapshots(root, after[:before_len] if (after is not None and len(after) >= before_len > 0 and after[before_len - 1].get("hash") == before_tail) else []), before_len, before_tail, spec.worker_type or "", spec.artifact_kind or "", allowed_explicit, reconcile_did=did, root=root, mod_rules=mod_rules, before_lines=blines)
+        if viol:
+            denial = supervisor_lease.LeaseDenial(SCOPE_DRIFT, "/adhoc/core_denylist", "supervisor.adhoc.run", caller_role, caller_aid, f"adhoc worker violated write scope or repository core denylist ({did}): {', '.join(viol)}")
+            if not any(ev.get("type") == "capability.denied" and (ev.get("payload") or {}).get("reason") == denial.reason for ev in (after or ())):
+                try: store.append("capability.denied", supervisor_lease.VALIDATOR_ACTOR, ADHOC_OBJ, denial.ledger_payload(), at=_check_aware(datetime.fromisoformat(end_dt_iso), "/adhoc/finalize/end_dt").isoformat(), locked=True)
+                except ledger_store.LedgerBusy: raise
+                except (ledger_store.LedgerError, OSError) as exc: raise AdhocError(QUEUE_INVALID, "/adhoc/denial", f"cannot persist capability.denied: {exc}", "conflict") from exc
+        if after is not None and (rev := _find_ev(after, "dispatch.reconciled", did)) is not None: return None, viol, None, rev
+        out = dispatch.Outcome("error", None, SCOPE_DRIFT, 1, CORE_DENY_BLOCK) if viol else dispatch.classify_result(spec, raw)
+        return dispatch.end(store, spec, out, dispatch.write_excerpt(root, did, f"write scope / core denylist violated: {', '.join(viol)}" if viol else raw.output), end_dt_iso, locked=True, actor=ADHOC_ACTOR), viol, out, None
+    end_ev, violated, outcome, rec_ev = _with_ledger_lock(store, _finish); tok, stamp, fp = _confirm_token(did, end_ev or rec_ev or {}), (at.isoformat() if at is not None else end_dt_iso), _finalize_path(did)
+    with nullcontext() if state_locked else _state_locked(root, retries=20):
+        if (cur := _read_state(root)).status == "running" and cur.last_adhoc_dispatch_id == did: cur = AdhocState(status="awaiting_confirm", drain_mode=dr.get("drain_mode") or cur.drain_mode or "drain", drained_at=dr.get("drained_at") or cur.drained_at, active_drawing=dr.get("active_drawing") if dr.get("active_drawing") is not None else cur.active_drawing, last_adhoc_dispatch_id=did, confirm_token=tok, updated_at=stamp); _write_state_atomic(root, cur)
+    (root / fp).unlink(missing_ok=True); return cur, end_ev, violated, outcome, tok
+def _sync_state_unlocked(root: Path, events: Sequence[Mapping[str, Any]], *, has_live_active: bool, at: datetime, ledger: ledger_store.Ledger | None = None) -> AdhocState:
+    store = ledger or ledger_store.Ledger(root)
+    if (state := _read_state(root)).status == "draining" and not has_live_active:
+        up_to = _events_up_to(_all_events(root, store), at); _settle_terminal_budget(root, up_to, at)
+        if not _active_main_inflight(root, _events_up_to(events, at), now_fn=lambda: at) and not _active_main_inflight(root, up_to, now_fn=lambda: at): state = replace(state, status="drained", drain_mode=state.drain_mode or "drain", drained_at=at.isoformat(), updated_at=at.isoformat()); _write_state_atomic(root, state)
+    elif state.status == "running" and (did := state.last_adhoc_dispatch_id):
+        fp = _finalize_path(did); dead = state.owner_pid is not None and supervisor_loop._default_is_pid_alive(state.owner_pid) == "dead"; fresh = _all_events(root, store); up_to, ev_up = _events_up_to(fresh, at), _events_up_to(events, at)
+        if (term := _find_ev(ev_up, dispatch.ENDED, did) or _find_ev(up_to, dispatch.ENDED, did)) is not None: state = _to_awaiting(root, state, did, term, at.isoformat(), fp)
+        elif (fin := _read_json_safe(root, fp, f"/{fp.as_posix()}", limit=MAX_FINALIZE_BYTES)) is not None: state = _finalize_write_dispatch(root, store, fin, at=at, state_locked=True)[0]
+        elif (rec := _find_ev(ev_up, "dispatch.reconciled", did) or _find_ev(up_to, "dispatch.reconciled", did)) is not None: state = _to_awaiting(root, state, did, rec, at.isoformat(), fp)
+        elif dead and _find_ev(fresh, dispatch.STARTED, did) is None: state = AdhocState(status="drained", drain_mode=state.drain_mode or "drain", drained_at=state.drained_at or at.isoformat(), active_drawing=state.active_drawing, updated_at=at.isoformat()); _write_state_atomic(root, state)
+    return state
+class AdhocDispatcher:
+    """临时单独任务调度服务：租约鉴权、探针选组、三事件记账、只读并发、写类独占排空+写权双前提门与独立写集审计。"""
+    def __init__(self, root: str | Path, *, lease_store: supervisor_lease.LeaseStore | None = None, ledger: ledger_store.Ledger | None = None, now_fn: Callable[[], datetime] | None = None, probe_transport: channel_probe.Transport | None = None, worker_runner: WorkerRunner | None = None, adapter: channel_adapter.ChannelAdapter | None = None) -> None: self.root, self._now_fn = Path(root).resolve(), (clock.utc_now if now_fn is None else now_fn); self.lease_store, self.ledger = lease_store or supervisor_lease.LeaseStore(self.root, now_fn=self._now_fn), ledger or ledger_store.Ledger(self.root); self._adapter, self._probe_transport, self._worker_runner = adapter or channel_adapter.ChannelAdapter(live_probe=os.environ.get("CODIST_LIVE_PROBE") == "1"), probe_transport, worker_runner
+    def _now(self, override: datetime | None = None) -> datetime: return _check_aware(self._now_fn() if override is None else override, "/clock")
+    def _events(self, at: datetime | None = None) -> list[dict[str, Any]]: return _events_up_to(_all_events(self.root, self.ledger), at)
+    def _deny(self, caller: supervisor_lease.CallerIdentity | None, command: str, code: str, path: str, reason: str, at: datetime, *, kind: Category = "business_reject") -> AdhocError: role, aid = supervisor_lease._safe_actor(caller.role if caller else None, caller.actor_id if caller else None, caller.session_id if caller else None); supervisor_lease.record_capability_denied(self.root, supervisor_lease.LeaseDenial(code, path, f"supervisor.{command}", role, aid, reason, kind), now=at, obj=ADHOC_OBJ, ledger=self.ledger); return AdhocError(code, path, reason, kind)
+    def _authorize(self, caller: supervisor_lease.CallerIdentity | None, command: str, at: datetime) -> supervisor_lease.LeaseRecord:
+        try: return self.lease_store.verify(caller, command=command)
+        except supervisor_lease.LeaseError as exc: (supervisor_lease.record_capability_denied(self.root, exc.denial, now=at, obj=ADHOC_OBJ, ledger=self.ledger) if exc.denial is not None else None); raise
+    def read_state(self) -> AdhocState: return _read_state(self.root)
+    def pause_drain(self, caller: supervisor_lease.CallerIdentity | None, *, drain: bool = True, interrupt: bool = False, now: datetime | None = None) -> dict[str, Any]: return AdhocDrainCoordinator(self.root, lease_store=self.lease_store, ledger=self.ledger, now_fn=self._now_fn, dispatcher=self).pause_drain(caller, drain=drain, interrupt=interrupt, now=now)
+    def confirm(self, caller: supervisor_lease.CallerIdentity | None, *, token: str | None = None, now: datetime | None = None) -> dict[str, Any]: return AdhocDrainCoordinator(self.root, lease_store=self.lease_store, ledger=self.ledger, now_fn=self._now_fn, dispatcher=self).confirm(caller, token=token, now=now)
+    def _claim_write_slot(self, caller: supervisor_lease.CallerIdentity | None, worker_type: str, artifact_kind: str | None, authority_task: str | None, write_scope: Sequence[str] | None, did: str, now: datetime | None) -> tuple[AdhocState, frozenset[str] | None, dict[str, dict[str, Any]], datetime]:
+        with _state_locked(self.root, retries=20):
+            at, full_evs = self._now(now), _all_events(self.root, self.ledger); events = _events_up_to(full_evs, at); state, in_flight = _sync_state_unlocked(self.root, events, has_live_active=False, at=at, ledger=self.ledger), _active_main_inflight(self.root, events, now_fn=lambda: at)
+            if state.status != "drained" or in_flight or _has_dispatch_id(full_evs, did): raise AdhocError(QUEUE_INVALID, "/adhoc/drain" if (state.status != "drained" or in_flight) else "/adhoc/dispatch_id", "write-class adhoc task requires drained exclusive workspace with zero in-flight rounds" if (state.status != "drained" or in_flight) else f"dispatch_id already exists in ledger: {did}", "conflict")
+            if not isinstance(artifact_kind, str) or not (ak := artifact_kind.strip()): raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "write-class adhoc task requires explicit artifact_kind", at)
+            try: auth = worker_config.write_authority(worker_type, ak)
+            except worker_config.WorkerConfigError as exc: raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", str(exc), at) from exc
+            task_paths, mod_rules = None, {}
+            if auth == worker_config.WriteAuthority.WRITE_ACTIVE_CURRENT_CODE:
+                if (active_pin := supervisor_queue.drawing_facts(events).active) is None or not activation.is_active(self.root, active_pin.drawing_id, active_pin.revision): raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "unplanned code write rejected: no active drawing in ledger (REQ-140/REQ-149)", at)
+                if not (bound := authority_task.strip() if isinstance(authority_task, str) and authority_task.strip() else None) or bound not in _active_current_tasks(events, active_pin.drawing_id): raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "unplanned code write rejected: missing active current task authority (REQ-140/REQ-149)", at)
+                if not (dec := worker_runtime.require_role("code", "code.write", target=bound, current_task=bound)).allowed or (tc := _task_contract(self.root, active_pin, bound.split("/", 1)[1])) is None: raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", (dec.denial["reason"] if dec.denial else "code write unauthorized") if not dec.allowed else f"bound task {bound} missing from registered drawing", at)
+                task_paths, mod_rules = tc
+            allowed_explicit: frozenset[str] | None = task_paths
+            if write_scope is not None:
+                if isinstance(write_scope, (str, bytes)) or not isinstance(write_scope, Sequence): raise AdhocError(RANGE_ERROR, "/adhoc/write_scope", "write_scope must be a sequence of relative POSIX paths", "input_error")
+                for rel in (normed := [_normalize_rel_posix(item, "/adhoc/write_scope") for item in write_scope]):
+                    _reject_links(self.root, rel, "/adhoc/write_scope", require_exists=False)
+                    if _is_core_protected_path(self.root, rel, events) or not _artifact_scope_ok(rel, worker_type, ak) or (task_paths is not None and rel not in task_paths): raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_scope", f"write_scope path disallowed: {rel}", at)
+                allowed_explicit = frozenset(normed)
+            _write_state_atomic(self.root, replace(state, status="running", last_adhoc_dispatch_id=did, owner_pid=os.getpid(), updated_at=at.isoformat())); return state, allowed_explicit, mod_rules, at
+    def _select_channel(self, worker_type: str, *, readonly: bool = False) -> tuple[agents_config.ResolvedConfig, channel_probe.Group, str, tuple[dict[str, Any], ...]]:
+        resolved = agents_config.resolve(self.root); groups = tuple(g for g in resolved.worker.get(worker_type, ()) if not readonly or g.get("channel") != "dsh")
+        if not groups or any(Path(g["project"]).resolve() != self.root for g in groups): raise AdhocError(CHANNEL_CONFIG if not groups else RANGE_ERROR, f"/agents/worker/{worker_type}" + ("" if not groups else "/project"), f"no {'readonly-capable ' if readonly else ''}channel groups configured for worker_type {worker_type!r}" if not groups else "channel project must resolve to project root", "business_reject" if not groups else "input_error")
+        decision = channel_probe.probe_serial(channel_probe.ordered_groups(groups), self._probe_transport if self._probe_transport is not None else (lambda g: {"ok": (a := self._adapter.probe(g).attempts[0]).ok, "reason": a.reason, "latency_ms": a.latency_ms}), identify=adhoc_group_id)
+        if decision.actual_index is None: raise AdhocError(CHANNEL_CONFIG, "/adhoc/channel", "no available channel group after serial probe", "conflict")
+        return resolved, decision.groups[decision.actual_index], decision.attempts[decision.actual_index].group_id, tuple({"group_id": a.group_id, "latency_ms": a.latency_ms, "name": a.name, "ok": a.ok, "reason": a.reason} for a in decision.attempts)
+    def dispatch(self, caller: supervisor_lease.CallerIdentity | None, *, target: str, prompt_path: str, worker_type: str = "code", artifact_kind: str | None = None, readonly: bool = False, authority_task: str | None = None, write_scope: Sequence[str] | None = None, dispatch_id: str | None = None, run_id: str | None = None, executor: str = "worker", record_ledger: bool = True, now: datetime | None = None) -> AdhocResult:
+        auth_dt = self._now(now); self._authorize(caller, "adhoc.run", auth_dt)
+        if not record_ledger or executor != "worker": raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/ledger" if not record_ledger else "/adhoc/executor", "off-ledger adhoc dispatch is forbidden" if not record_ledger else f"supervisor direct execution ({executor!r}) is forbidden", auth_dt)
+        if type(readonly) is not bool: raise AdhocError(RANGE_ERROR, "/adhoc/readonly", "readonly must be a boolean", "input_error")
+        clean_target, (rel_prompt, prompt_sha, prompt_text) = validate_adhoc_target(target), _read_safe_prompt(self.root, prompt_path)
+        try: worker_config.type_map(worker_type); did = dispatch._require_dispatch_id(dispatch_id) if dispatch_id is not None else f"D-adhoc-{uuid4().hex[:16]}"
+        except (worker_config.WorkerConfigError, dispatch.DispatchError) as exc: raise AdhocError(RANGE_ERROR, "/adhoc/worker_type" if isinstance(exc, worker_config.WorkerConfigError) else "/adhoc/dispatch_id", str(exc) if isinstance(exc, worker_config.WorkerConfigError) else exc.detail, "input_error") from exc
+        rid = supervisor_reconcile.validate_safe_token(run_id, "/adhoc/run_id", code=RANGE_ERROR) if run_id is not None else uuid4().hex; drain_state, allowed_explicit, mod_rules, req_dt = (None, None, {}, auth_dt) if readonly else self._claim_write_slot(caller, worker_type, artifact_kind, authority_task, write_scope, did, now); started_ok = False
+        try:
+            resolved, group, gid, attempts = self._select_channel(worker_type, readonly=readonly); timeout_s = channel_adapter.MAX_WALL_S if group["timeout_s"] is None else int(group["timeout_s"]); spec = dispatch.DispatchSpec(did, "worker", clean_target, dispatch.Runner(group["channel"], group["provider"], group["model"], group["effort"], readonly=readonly, run_id=rid, group_id=gid), timeout_s, rel_prompt, prompt_sha, worker_type=worker_type, artifact_kind=None if readonly else artifact_kind.strip())
+            if (start_dt := req_dt if now is not None else self._now()) < req_dt: raise AdhocError(RANGE_ERROR, "/clock", "started timestamp precedes requested timestamp", "input_error")
+            if not readonly and group["channel"] != "dsh": supervisor_loop.write_inflight_meta(self.root, did, run_id=rid, pid=os.getpid())
+            role, aid = supervisor_lease._safe_actor(caller.role if caller else None, caller.actor_id if caller else None, caller.session_id if caller else None); _make_fin = lambda bs, bl, bt, ei, rd, blines: {"schema": ADHOC_FINALIZE_SCHEMA, "dispatch_id": did, "target": clean_target, "worker_type": worker_type, "artifact_kind": spec.artifact_kind, "runner": asdict(spec.runner), "timeout_s": timeout_s, "prompt_path": rel_prompt, "prompt_sha256": prompt_sha, "before_snap": [bs[0], bs[1], bs[2]], "before_len": bl, "before_tail_hash": bt, "raw": rd, "end_dt": ei, "allowed_explicit": sorted(allowed_explicit) if allowed_explicit is not None else None, "mod_rules": mod_rules, "before_lines": blines, "caller": [role, aid], "drain": {"drain_mode": drain_state.drain_mode if drain_state else "drain", "drained_at": drain_state.drained_at if drain_state else req_dt.isoformat(), "active_drawing": drain_state.active_drawing if drain_state else None}}
+            def _start_tx() -> tuple[dict[str, Any], dict[str, Any], tuple[dict[str, str], dict[str, str], dict[str, str]] | None, int, str, dict[str, list[str]]]:
+                if _has_dispatch_id(cur_evs := _all_events(self.root, self.ledger), did): raise AdhocError(QUEUE_INVALID, "/adhoc/dispatch_id", f"dispatch_id already exists in ledger: {did}", "conflict")
+                bsnap, blines = (None, {}) if readonly else (_snapshots(self.root, cur_evs), {p: (self.root / p).read_text(encoding="utf-8").splitlines() for p in mod_rules if (self.root / p).is_file() and not _is_link(self.root / p)})
+                if bsnap is not None and len(canonical_bytes(_make_fin((bsnap[0] | {"ledger/current.jsonl": "f:" + "0" * 64, "ledger/HEAD.json": "f:" + "0" * 64}, bsnap[1], bsnap[2]), 10**9, "0" * 64, start_dt.isoformat() + ".999999", {"exit_code": -2147483648, "output": "", "timed_out": False, "failure": "crash"}, blines))) + 1 > MAX_FINALIZE_BYTES - 1024: raise AdhocError(RANGE_ERROR, "/adhoc/finalize", "finalize metadata and workspace snapshot exceed finalize size limit", "system_error")
+                req_e = dispatch.request(self.ledger, spec, req_dt.isoformat(), locked=True, fields={"config_digest": resolved.config_digest}, actor=ADHOC_ACTOR); st_e = self.ledger.append(dispatch.STARTED, ADHOC_ACTOR, req_e["object"], {"config_digest": resolved.config_digest, "dispatch_id": did, "group_id": gid, "prompt_sha256": prompt_sha, "runner": spec.runner.as_payload()}, at=start_dt.isoformat(), locked=True)
+                if bsnap is None: return req_e, st_e, None, 0, "", {}
+                bevs = self.ledger.verified_events(); bsnap[0].update({lf: fp for lf in ("ledger/current.jsonl", "ledger/HEAD.json") if (fp := _fingerprint_core(self.root, lf, None)) is not None}); return req_e, st_e, bsnap, len(bevs), str(bevs[-1]["hash"]), blines
+            req_ev, st_ev, before_snap, before_len, before_tail, before_lines = _with_ledger_lock(self.ledger, _start_tx); started_ok = True
+        except BaseException:
+            if not readonly and not started_ok and drain_state is not None:
+                with suppress(OSError, AdhocError), _state_locked(self.root, retries=20):
+                    if (cur := _read_state(self.root)).status == "running" and cur.last_adhoc_dispatch_id == did: _write_state_atomic(self.root, drain_state)
+            raise
+        try: raw = self._worker_runner(group, spec, self.root) if self._worker_runner is not None else _exec_via_adapter(self._adapter, group, spec, self.root, prompt_text)
+        except AdhocError: raise
+        except Exception as exc: raw = dispatch.RawResult(None, "timeout", timed_out=True) if isinstance(exc, TimeoutError) else dispatch.RawResult(None, type(exc).__name__, failure="crash")
+        end_dt = start_dt if now is not None else max(start_dt, self._now())
+        if readonly: outcome = dispatch.classify_result(spec, raw); end_ev = _with_ledger_lock(self.ledger, lambda: dispatch.end(self.ledger, spec, outcome, dispatch.write_excerpt(self.root, did, raw.output), end_dt.isoformat(), locked=True, actor=ADHOC_ACTOR)); confirm_token: str | None = None
+        else:
+            assert before_snap is not None; lines = raw.output.splitlines(); clipped = ("\n".join(lines[:dispatch.EXCERPT_LINES]) + ("\n" if len(lines) > dispatch.EXCERPT_LINES else "")).encode("utf-8"); bounded_out = clipped[:dispatch.MAX_EXCERPT_BYTES].decode("utf-8", "ignore"); fin_doc = _fit_fin_doc(_make_fin(before_snap, before_len, before_tail, end_dt.isoformat(), {"exit_code": raw.exit_code, "output": "", "timed_out": raw.timed_out, "failure": raw.failure}, before_lines), bounded_out); _write_json_atomic(self.root, _finalize_path(did), fin_doc, f"/{_finalize_path(did).as_posix()}", limit=MAX_FINALIZE_BYTES); _, end_ev, violated, fin_out, confirm_token = _finalize_write_dispatch(self.root, self.ledger, fin_doc, at=end_dt)
+            if violated or end_ev is None: raise AdhocError(SCOPE_DRIFT if violated else QUEUE_INVALID, "/adhoc/core_denylist" if violated else "/adhoc/reconciled", f"adhoc worker violated write scope or repository core denylist: {', '.join(violated)}" if violated else f"adhoc write dispatch already reconciled; confirm token {confirm_token} required", "business_reject" if violated else "conflict")
+            outcome = fin_out or dispatch.Outcome(str(end_ev["payload"]["outcome"]), end_ev["payload"].get("exit_code"), end_ev["payload"].get("error_class"), end_ev["payload"].get("tier"), end_ev["payload"].get("blocked_code"))
+        return AdhocResult(did, rid, clean_target, readonly, worker_type, spec.artifact_kind, gid, {"channel": group["channel"], "effort": group["effort"], "model": group["model"], "priority": group["priority"], "provider": group["provider"], "timeout_s": timeout_s}, resolved.config_digest, rel_prompt, prompt_sha, outcome.outcome, outcome.exit_code, req_ev["seq"], st_ev["seq"], end_ev["seq"], attempts, confirm_token)
+class AdhocDrainCoordinator:
+    """排空独占、独立写集防主任务禁写集误报、确认前主队列冻结与确认后一次性恢复协调器（REQ-181 / AC-207）。"""
+    def __init__(self, root: str | Path, *, lease_store: supervisor_lease.LeaseStore | None = None, ledger: ledger_store.Ledger | None = None, now_fn: Callable[[], datetime] | None = None, dispatcher: AdhocDispatcher | None = None) -> None: self.root, self._now_fn = Path(root).resolve(), (clock.utc_now if now_fn is None else now_fn); self.lease_store, self.ledger = lease_store or (dispatcher.lease_store if dispatcher is not None else supervisor_lease.LeaseStore(self.root, now_fn=self._now_fn)), ledger or (dispatcher.ledger if dispatcher is not None else ledger_store.Ledger(self.root)); self.dispatcher = dispatcher or AdhocDispatcher(self.root, lease_store=self.lease_store, ledger=self.ledger, now_fn=self._now_fn)
+    def read_state(self) -> AdhocState: return _read_state(self.root)
+    def dispatch(self, caller: supervisor_lease.CallerIdentity | None, **kwargs: Any) -> AdhocResult: return self.dispatcher.dispatch(caller, **kwargs)
+    def pause_drain(self, caller: supervisor_lease.CallerIdentity | None, *, drain: bool = True, interrupt: bool = False, now: datetime | None = None) -> dict[str, Any]:
+        at = self.dispatcher._now(now); self.dispatcher._authorize(caller, "pause", at)
+        if not drain and not interrupt: raise AdhocError(RANGE_ERROR, "/pause", "pause requires --drain or --interrupt", "input_error")
+        with _state_locked(self.root, retries=20):
+            events = self.dispatcher._events(at); cur = _sync_state_unlocked(self.root, events, has_live_active=False, at=at, ledger=self.ledger)
+            if cur.status in ("running", "awaiting_confirm") or cur.resume_pending: raise AdhocError(QUEUE_INVALID, "/pause", "cannot re-drain while adhoc write is running, awaiting confirmation, or pending confirmed resume", "conflict")
+            _settle_terminal_budget(self.root, events, at); in_flight, p = _active_main_inflight(self.root, events, now_fn=lambda: at), supervisor_queue.drawing_facts(events).active; drw_snap = {"id": p.drawing_id, "rev": p.revision} if p is not None else None; state = AdhocState(status="draining" if in_flight else "drained", drain_mode="interrupt" if interrupt else "drain", drained_at=None if in_flight else at.isoformat(), active_drawing=drw_snap, updated_at=at.isoformat()); _write_state_atomic(self.root, state)
+        return {"active_drawing": drw_snap, "drain_mode": state.drain_mode, "in_flight": in_flight, "ok": True, "status": state.status, "updated_at": state.updated_at}
+    def sync_drain(self, events: Sequence[Mapping[str, Any]], *, has_live_active: bool = False, now: datetime | None = None) -> AdhocState:
+        with _state_locked(self.root, retries=20): return _sync_state_unlocked(self.root, events, has_live_active=has_live_active, at=self.dispatcher._now(now), ledger=self.ledger)
+    def _gate_from_state(self, events: Sequence[Mapping[str, Any]], state: AdhocState, *, has_live_active: bool, at: datetime) -> TickGate: return (TickGate("drain_inflight", state, interrupt_active=(state.drain_mode == "interrupt")) if (has_live_active or bool(_active_main_inflight(self.root, _events_up_to(events, at), now_fn=lambda: at, include_budget=False))) else TickGate("frozen", state, {"action": "adhoc_frozen", "status": "draining"})) if state.status == "draining" else (TickGate("frozen", state, {"action": "adhoc_frozen", "dispatch_id": state.last_adhoc_dispatch_id, "status": state.status} | ({"confirm_token": state.confirm_token} if state.status == "awaiting_confirm" else {})) if state.status in ("drained", "running", "awaiting_confirm") else (TickGate("resume_once", state) if state.resume_pending else TickGate("normal", state)))
+    def before_tick(self, events: Sequence[Mapping[str, Any]], *, has_live_active: bool = False, now: datetime | None = None) -> TickGate: at = self.dispatcher._now(now); return self._gate_from_state(events, self.sync_drain(events, has_live_active=has_live_active, now=at), has_live_active=has_live_active, at=at)
+    def confirm(self, caller: supervisor_lease.CallerIdentity | None, *, token: str | None = None, now: datetime | None = None) -> dict[str, Any]:
+        at = self.dispatcher._now(now); self.dispatcher._authorize(caller, "adhoc.confirm", at)
+        with _state_locked(self.root, retries=20):
+            events = self.dispatcher._events(at); state = _sync_state_unlocked(self.root, events, has_live_active=False, at=at, ledger=self.ledger)
+            if state.status != "awaiting_confirm" or not state.confirm_token: raise AdhocError(QUEUE_INVALID, "/adhoc/confirm", "no completed write adhoc task awaiting confirmation", "conflict")
+            if not isinstance(token, str) or not token.strip() or not hmac.compare_digest(token.strip().encode("utf-8"), state.confirm_token.encode("utf-8")): raise AdhocError(RANGE_ERROR, "/adhoc/confirm/token", "confirmation token required and must match pending adhoc task", "conflict")
+            try: pending = supervisor_queue.SupervisorQueue(self.root, now_fn=lambda: at).read().pending
+            except (supervisor_queue.QueueError, OSError) as exc: raise AdhocError(QUEUE_INVALID, "/adhoc/queue", f"unreadable queue state: {exc}", "system_error") from exc
+            facts, restored_drw, next_task = supervisor_queue.drawing_facts(events), state.active_drawing, None; drw_pair = _valid_drw(restored_drw); has_open = drw_pair is not None and drw_pair[0] not in facts.closed
+            if has_open and drw_pair is not None and (pin := facts.active if (facts.active is not None and facts.active.drawing_id == drw_pair[0] and facts.active.revision >= drw_pair[1]) else facts.registered.get(drw_pair)) is not None: restored_drw, next_task = {"id": pin.drawing_id, "rev": pin.revision}, _ready_task_preview(self.root, events, pin)
+            expected_drw, resume_pending = (None if has_open or not pending else {"id": pending[0].drawing_id, "rev": pending[0].revision}), (has_open or bool(pending)); next_state = AdhocState(status="idle", active_drawing=restored_drw, last_adhoc_dispatch_id=state.last_adhoc_dispatch_id, confirmed_at=at.isoformat(), confirmed_dispatch_id=state.last_adhoc_dispatch_id, resume_pending=resume_pending, resume_base_seq=events[-1]["seq"] if events else 0, resume_expected_drawing=expected_drw, updated_at=at.isoformat()); _write_state_atomic(self.root, next_state)
+        return {"confirmed_at": at.isoformat(), "confirmed_dispatch_id": state.last_adhoc_dispatch_id, "confirmed_once": True, "next_legal_task": next_task, "ok": True, "restored_drawing": restored_drw, "resume_pending": resume_pending, "status": next_state.status}
+    def _has_progress(self, events: Sequence[Mapping[str, Any]], after_seq: int, open_drw: tuple[str, int] | None, exp_drw: tuple[str, int] | None, closed: Mapping[str, Any]) -> bool:
+        for ev in (e for e in events if e.get("seq", 0) > after_seq):
+            et, pay = ev.get("type"), ev.get("payload") or {}
+            if (open_drw is not None and ((et in ("task.activated", "task.completed", "task.accepted") and pay.get("drawing_id") == open_drw[0]) or (et == dispatch.REQUESTED and (pay.get("target") or "").startswith(f"{open_drw[0]}/")))) or (open_drw is None and ((et == "drawing.activated" and exp_drw is not None and _valid_drw(pay.get("drawing")) == exp_drw) or (not closed and et in ("arch.registered", "milestones.confirmed")))): return True
+        return False
+    def _already_advanced(self, events: Sequence[Mapping[str, Any]], state: AdhocState) -> bool: facts, drw = supervisor_queue.drawing_facts(events), _valid_drw(state.active_drawing); return self._has_progress(events, state.resume_base_seq, drw if drw is not None and drw[0] not in facts.closed else None, _valid_drw(state.resume_expected_drawing), facts.closed)
+    def resume_once(self, events: Sequence[Mapping[str, Any]], *, at: datetime | None = None, run_design: Callable[[], dict[str, Any] | None] | None = None, run_wake: Callable[[], dict[str, Any] | None] | None = None, run_queue: Callable[[], dict[str, Any] | None] | None = None, refresh: Callable[[], Any] | None = None, request_stop: Callable[[], None] | None = None) -> dict[str, Any]:
+        moment = self.dispatcher._now(at)
+        with _state_locked(self.root, retries=20):
+            if (state := _read_state(self.root)).status != "idle" or not state.resume_pending: return {"action": "adhoc_resume_noop", "already_resumed": state.resumed_count > 0, "ok": True, "resumed": False, "resumed_count": state.resumed_count, "resumed_target": state.resumed_target}
+            if self._already_advanced(cur_events := self.dispatcher._events(moment) or _events_up_to(events, moment), state): act_rec = supervisor_queue.drawing_facts(cur_events).active; _write_state_atomic(self.root, replace(state, active_drawing={"id": act_rec.drawing_id, "rev": act_rec.revision} if act_rec is not None else state.active_drawing, resume_pending=False, resume_expected_drawing=None, resumed_at=moment.isoformat(), resumed_count=max(1, state.resumed_count), updated_at=moment.isoformat())); return {"action": "adhoc_resume_noop", "already_resumed": True, "ok": True, "recovered": True, "resumed": False, "resumed_count": max(1, state.resumed_count), "resumed_target": state.resumed_target}
+            if (self.root / supervisor_queue.WAKE_PATH).is_file(): (request_stop() if request_stop else None); return {"action": "paused", "ok": True, "resumed": False, "resumed_count": state.resumed_count, "wake_packet": supervisor_queue.WAKE_PATH.as_posix()}
+            restored_drw, resumed_task, sub_action, seq_before, pend = None, None, None, (cur_events[-1]["seq"] if cur_events else 0), (); facts, drw, exp = supervisor_queue.drawing_facts(cur_events), _valid_drw(state.active_drawing), _valid_drw(state.resume_expected_drawing); open_drw = drw if drw is not None and drw[0] not in facts.closed else None; wake_drw = open_drw
+            if open_drw is not None:
+                if facts.active is not None and facts.active.drawing_id == open_drw[0] and facts.active.revision >= open_drw[1]: restored_drw = {"id": open_drw[0], "rev": facts.active.revision}
+                elif (facts.active is None or (facts.active.drawing_id, facts.active.revision) != open_drw) and open_drw in facts.registered: restored_drw = {"id": open_drw[0], "rev": open_drw[1]}; self.ledger.append("drawing.activated", ADHOC_ACTOR, {"kind": "drawing", "id": open_drw[0]}, {"drawing": restored_drw}, at=moment.isoformat()); (refresh() if refresh else None); facts = supervisor_queue.drawing_facts(cur_events := self.dispatcher._events(moment))
+                else: restored_drw = {"id": open_drw[0], "rev": open_drw[1]}
+            if facts.active is not None:
+                if open_drw is None and exp is not None and (facts.active.drawing_id, facts.active.revision) != exp: return {"action": "paused", "ok": True, "resumed": False, "resumed_count": state.resumed_count, "sub_action": {"action": "unrelated_active_drawing", "active": facts.active.drawing_id, "expected": exp[0]}}
+                wake_drw, restored_drw, sub_action = (facts.active.drawing_id, facts.active.revision), {"id": facts.active.drawing_id, "rev": facts.active.revision}, (run_wake() if run_wake else None); (refresh() if refresh else None); cur_events = self.dispatcher._events(moment); resumed_task = (sub_action.get("target") or _ready_task_preview(self.root, cur_events, facts.active)) if isinstance(sub_action, dict) else None
+            else:
+                try: pend = supervisor_queue.SupervisorQueue(self.root, now_fn=lambda: moment).read().pending
+                except (supervisor_queue.QueueError, OSError) as exc: raise AdhocError(QUEUE_INVALID, "/adhoc/queue", f"unreadable queue state: {exc}", "system_error") from exc
+                if open_drw is None and pend and (claim := (pend[0].drawing_id, pend[0].revision)) != exp: exp = claim; state = replace(state, resume_base_seq=seq_before, resume_expected_drawing={"id": claim[0], "rev": claim[1]}, updated_at=moment.isoformat()); _write_state_atomic(self.root, state)
+                sub_action = (run_design() if run_design else None) or (run_queue() if run_queue else None); (refresh() if refresh else None); act2 = supervisor_queue.drawing_facts(cur_events := self.dispatcher._events(moment)).active; restored_drw = {"id": act2.drawing_id, "rev": act2.revision} if act2 is not None else restored_drw
+            if isinstance(sub_action, dict) and "blocker" in sub_action and request_stop: request_stop()
+            if open_drw is None and facts.active is None and not pend and not self._has_progress(cur_events, seq_before, wake_drw, exp, facts.closed) and not (isinstance(sub_action, dict) and "blocker" in sub_action) and (sub_action is None or sub_action.get("action") == "standby"): _write_state_atomic(self.root, replace(state, resume_pending=False, resume_expected_drawing=None, updated_at=moment.isoformat())); return {"action": "adhoc_resume_noop", "already_resumed": False, "empty_queue": True, "ok": True, "resumed": False, "resumed_count": state.resumed_count, "sub_action": sub_action}
+            if (isinstance(sub_action, dict) and ("blocker" in sub_action or sub_action.get("action") in _PAUSE_ACTIONS)) or not self._has_progress(cur_events, seq_before, wake_drw, exp, facts.closed): return {"action": (sub_action or {}).get("action", "paused"), "ok": True, "resumed": False, "resumed_count": state.resumed_count, "sub_action": sub_action}
+            next_state = replace(state, active_drawing=restored_drw or state.active_drawing, resume_pending=False, resume_expected_drawing=None, resumed_at=moment.isoformat(), resumed_count=state.resumed_count + 1, resumed_target=resumed_task or (f"{restored_drw['id']}@rev{restored_drw['rev']}" if restored_drw else None), updated_at=moment.isoformat()); _write_state_atomic(self.root, next_state)
+            return {"action": "adhoc_resumed_once", "already_resumed": False, "ok": True, "resumed": True, "resumed_count": next_state.resumed_count, "resumed_drawing": restored_drw, "resumed_task": resumed_task, "sub_action": sub_action}
+    def guard_tick(self, events: Sequence[Mapping[str, Any]], *, at: datetime, has_live_active: Callable[[], bool], cancel_active: Callable[[], None], run_design: Callable[[], dict[str, Any] | None], run_wake: Callable[[], dict[str, Any] | None], run_queue: Callable[[], dict[str, Any] | None], refresh: Callable[[], Sequence[Mapping[str, Any]]], log: Callable[[str, dict[str, Any]], None], request_stop: Callable[[], None], run_normal: Callable[[], dict[str, Any] | None] | None = None) -> tuple[bool, dict[str, Any]]:
+        with _state_locked(self.root, retries=20):
+            events = _events_up_to(list(refresh()), at); gate = self._gate_from_state(events, _sync_state_unlocked(self.root, events, has_live_active=has_live_active(), at=at, ledger=self.ledger), has_live_active=has_live_active(), at=at)
+            if gate.mode == "normal": return (True, run_normal() or {}) if run_normal is not None else (False, {})
+            if gate.mode == "frozen": data = gate.action or {"action": "adhoc_frozen"}; log("supervisor.adhoc.frozen", data); return True, data
+        if gate.mode == "drain_inflight": (cancel_active() if gate.interrupt_active and has_live_active() else None); data = run_wake() or {}; self.sync_drain(refresh(), has_live_active=has_live_active(), now=at); return True, data
+        data = self.resume_once(events, at=at, run_design=run_design, run_wake=run_wake, run_queue=run_queue, refresh=refresh, request_stop=request_stop); log("supervisor.adhoc.resumed_once" if data.get("resumed") else "supervisor.adhoc.resume_deferred", data); return True, data

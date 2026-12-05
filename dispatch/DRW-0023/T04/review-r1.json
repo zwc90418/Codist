@@ -1,0 +1,20 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/worker_notifier.py:96",
+      "reason": "重放只比较信封字节，相同就返回路径，不区分「已发布」与「回调已收到」。可复核：先不传 notifier 发布，再用同一信封传入已配置的 notifier，第二次正常返回，但该回调执行 0 次。若首次回调抛错，首次调用会报错，重放却同样正常返回；若进程在 os.link 成功后、调用回调前退出，重放也不会调用。当前保证是最终文件原子可见、首个发布者至多尝试一次，不是跨失败或崩溃的恰好一次收件。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/worker_notifier.py:54",
+      "reason": "run_id 校验同时接受 `Run-A` 和 `run-a`，随后直接用原值作文件名。在默认大小写不敏感的 Windows 目录中，两者指向同一目标；第二次发布进入 FileExistsError 分支，又因信封内的 run_id 不同而报冲突。两个通过校验的不同 run_id 因而不能各自留下完整信封，未配置回调时也违反 c2。"
+    },
+    {
+      "severity": "P2",
+      "file": "tests/test_worker_notifier.py:96",
+      "reason": "现有失败用例让 os.link 抛错，只证明「未发布、不回调」。没有用例让回调在最终文件已可读后抛错，并核对异常是否传给调用方、完整信封是否保留、同一 run_id 重放时回调总次数及返回语义。C-03 对非法终态确实核对了 E_FIELD_OUT_OF_RANGE、信箱逐文件字节不变及回调零次；这条拒绝证据不能代替发布后的回调失败证据。"
+    }
+  ]
+}

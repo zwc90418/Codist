@@ -1,0 +1,239 @@
+Python 3.12.9; PYTHONPATH=src; PYTHONUTF8=1; PYTHONDONTWRITEBYTECODE=1
+[A1] python -m unittest -v tests.test_arch_cli_json.ArchCliJsonTest.test_repeated_json_stdout_is_byte_identical tests.test_arch_v4_gates.ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic
+test_repeated_json_stdout_is_byte_identical (tests.test_arch_cli_json.ArchCliJsonTest.test_repeated_json_stdout_is_byte_identical) ... ok
+test_uncalibrated_warns_does_not_block_and_cli_is_deterministic (tests.test_arch_v4_gates.ArchV4GatesTest.test_uncalibrated_warns_does_not_block_and_cli_is_deterministic) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 2 tests in 0.453s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A2] python -m unittest -v tests.test_arch_v4_gates.ArchV4GatesTest.test_single_field_mutations_via_production_check
+test_single_field_mutations_via_production_check (tests.test_arch_v4_gates.ArchV4GatesTest.test_single_field_mutations_via_production_check) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.296s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A3] python -m unittest -v tests.test_arch_cli_json.ArchCliJsonTest.test_uncalibrated_budget_warns_without_blocking
+test_uncalibrated_budget_warns_without_blocking (tests.test_arch_cli_json.ArchCliJsonTest.test_uncalibrated_budget_warns_without_blocking) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.200s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A4] python -m unittest -v tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_known_added_expired_and_fixed tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_invalid_allowlist_rows_cannot_cover_calls
+test_clock_known_added_expired_and_fixed (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_known_added_expired_and_fixed) ... ok
+test_clock_invalid_allowlist_rows_cannot_cover_calls (tests.test_arch_v4_gates.ArchV4GatesTest.test_clock_invalid_allowlist_rows_cannot_cover_calls) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 2 tests in 0.217s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A5] python -m unittest -v tests.test_arch_models_declared.ModuleCompletenessTest.test_both_directions_via_check tests.test_arch_models_declared.ModuleCompletenessTest.test_all_planned_does_not_mask_missing_or_empty_source_root
+test_both_directions_via_check (tests.test_arch_models_declared.ModuleCompletenessTest.test_both_directions_via_check) ... ok
+test_all_planned_does_not_mask_missing_or_empty_source_root (tests.test_arch_models_declared.ModuleCompletenessTest.test_all_planned_does_not_mask_missing_or_empty_source_root) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 2 tests in 0.140s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A6] python -m unittest -v tests.test_arch_layer_imports.ImportGateTest.test_new_overdue_grandfathered_and_removed_through_cli
+test_new_overdue_grandfathered_and_removed_through_cli (tests.test_arch_layer_imports.ImportGateTest.test_new_overdue_grandfathered_and_removed_through_cli) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.093s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A7] python -m unittest -v tests.test_arch_layers.LayerTest.test_context_has_no_root
+test_context_has_no_root (tests.test_arch_layers.LayerTest.test_context_has_no_root) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A8] python -m unittest -v tests.test_arch_schema tests.test_milestone_arch_gate.GateTest.test_missing_arch_block_is_rejected tests.test_milestone_arch_gate.GateTest.test_unregistered_arch_is_rejected tests.test_drawing_arch_pin.SchemaGateTest.test_at6_requires_arch tests.test_drawing_arch_pin.PinGateTest.test_unregistered_arch_is_unknown tests.test_drawing_arch_pin.PinGateTest.test_unregistered_revision_is_unknown tests.test_drawing_arch_pin.PinGateTest.test_wrong_pin_hash_is_refused tests.test_drawing_arch_pin.PinGateTest.test_stale_pin_is_blocked tests.test_drawing_arch_pin.ArchStaleScanTest.test_scan_reports_stale_arch_pin_without_writing tests.test_arch_impact_gate.GateTest.test_minor_blocks_only_the_affected_set tests.test_arch_progression.ArchProgressionTest.test_missing_reason tests.test_arch_progression.ArchProgressionTest.test_four_components
+test_arch1_and_arch2_are_read_only_compatible (tests.test_arch_schema.SchemaTest.test_arch1_and_arch2_are_read_only_compatible) ... ok
+test_bad_prd_shape_is_rejected (tests.test_arch_schema.SchemaTest.test_bad_prd_shape_is_rejected) ... ok
+test_mapping_ok_and_violations (tests.test_arch_schema.SchemaTest.test_mapping_ok_and_violations) ... ok
+test_missing_block (tests.test_arch_schema.SchemaTest.test_missing_block) ... ok
+test_missing_field_and_bad_id (tests.test_arch_schema.SchemaTest.test_missing_field_and_bad_id) ... ok
+test_missing_prd_is_rejected (tests.test_arch_schema.SchemaTest.test_missing_prd_is_rejected) ... ok
+test_parse_and_validate_at4 (tests.test_arch_schema.SchemaTest.test_parse_and_validate_at4) ... ok
+test_prd_pin_matches_registry (tests.test_arch_schema.SchemaTest.test_prd_pin_matches_registry) ... ok
+test_unknown_schema_is_rejected (tests.test_arch_schema.SchemaTest.test_unknown_schema_is_rejected) ... ok
+test_missing_arch_block_is_rejected (tests.test_milestone_arch_gate.GateTest.test_missing_arch_block_is_rejected) ... ok
+test_unregistered_arch_is_rejected (tests.test_milestone_arch_gate.GateTest.test_unregistered_arch_is_rejected) ... ok
+test_at6_requires_arch (tests.test_drawing_arch_pin.SchemaGateTest.test_at6_requires_arch) ... ok
+test_unregistered_arch_is_unknown (tests.test_drawing_arch_pin.PinGateTest.test_unregistered_arch_is_unknown) ... ok
+test_unregistered_revision_is_unknown (tests.test_drawing_arch_pin.PinGateTest.test_unregistered_revision_is_unknown) ... ok
+test_wrong_pin_hash_is_refused (tests.test_drawing_arch_pin.PinGateTest.test_wrong_pin_hash_is_refused) ... ok
+test_stale_pin_is_blocked (tests.test_drawing_arch_pin.PinGateTest.test_stale_pin_is_blocked) ... ok
+test_scan_reports_stale_arch_pin_without_writing (tests.test_drawing_arch_pin.ArchStaleScanTest.test_scan_reports_stale_arch_pin_without_writing) ... ok
+test_minor_blocks_only_the_affected_set (tests.test_arch_impact_gate.GateTest.test_minor_blocks_only_the_affected_set) ... ok
+test_missing_reason (tests.test_arch_progression.ArchProgressionTest.test_missing_reason) ... ok
+test_four_components (tests.test_arch_progression.ArchProgressionTest.test_four_components) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 20 tests in 1.170s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A9] python -m unittest -v tests.test_arch_evidence
+test_arch1_read_block_skips_prd_pin (tests.test_arch_evidence.EvidenceTest.test_arch1_read_block_skips_prd_pin) ... ok
+test_arch2_read_block_skips_prd_pin (tests.test_arch_evidence.EvidenceTest.test_arch2_read_block_skips_prd_pin) ... ok
+test_evidence_requires_line (tests.test_arch_evidence.EvidenceTest.test_evidence_requires_line) ... ok
+test_existing_path_and_line_pass (tests.test_arch_evidence.EvidenceTest.test_existing_path_and_line_pass) ... ok
+test_line_out_of_range (tests.test_arch_evidence.EvidenceTest.test_line_out_of_range) ... ok
+test_missing_evidence_and_fake_path (tests.test_arch_evidence.EvidenceTest.test_missing_evidence_and_fake_path) ... ok
+test_prd_pin_bad_registry_is_fail_closed (tests.test_arch_evidence.EvidenceTest.test_prd_pin_bad_registry_is_fail_closed) ... ok
+test_prd_pin_hash_mismatch (tests.test_arch_evidence.EvidenceTest.test_prd_pin_hash_mismatch) ... ok
+test_prd_pin_matches_registry (tests.test_arch_evidence.EvidenceTest.test_prd_pin_matches_registry) ... ok
+test_prd_pin_missing_registry_entry (tests.test_arch_evidence.EvidenceTest.test_prd_pin_missing_registry_entry) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 10 tests in 0.072s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A10] python -m unittest -v tests.test_arch_drivers
+test_duplicate_priority_and_missing_budget (tests.test_arch_drivers.DriverTest.test_duplicate_priority_and_missing_budget) ... ok
+test_missing_conflict_rule (tests.test_arch_drivers.DriverTest.test_missing_conflict_rule) ... ok
+test_same_clock_same_bytes (tests.test_arch_drivers.DriverTest.test_same_clock_same_bytes) ... ok
+test_valid (tests.test_arch_drivers.DriverTest.test_valid) ... ok
+test_context_has_no_root (tests.test_arch_drivers.LayerTest.test_context_has_no_root) ... ok
+test_unknown_layer_and_duplicate (tests.test_arch_drivers.LayerTest.test_unknown_layer_and_duplicate) ... ok
+test_valid (tests.test_arch_drivers.LayerTest.test_valid) ... ok
+test_violation_needs_owner_and_due (tests.test_arch_drivers.LayerTest.test_violation_needs_owner_and_due) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A11] python -m unittest -v tests.test_arch_layers tests.test_arch_layers_declared.DeclaredLayersTest.test_depends_on_must_point_at_declared_layers
+test_context_has_no_root (tests.test_arch_layers.LayerTest.test_context_has_no_root) ... ok
+test_unknown_layer_and_duplicate (tests.test_arch_layers.LayerTest.test_unknown_layer_and_duplicate) ... ok
+test_valid (tests.test_arch_layers.LayerTest.test_valid) ... ok
+test_violation_needs_owner_and_due (tests.test_arch_layers.LayerTest.test_violation_needs_owner_and_due) ... ok
+test_depends_on_must_point_at_declared_layers (tests.test_arch_layers_declared.DeclaredLayersTest.test_depends_on_must_point_at_declared_layers) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+System.Management.Automation.RemoteException
+OK
+[exit 0]
+[A12] python -m codist.arch check arch/ARCH-0001.md --json
+{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py 从 470 增到 493，审批上限 493"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_schema.py",
+      "message": "src/codist/arch_schema.py 从 482 增到 489，审批上限 489"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_codes.py",
+      "message": "src/codist/drawing_codes.py 从 768 增到 808，审批上限 808"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/milestones.py",
+      "message": "src/codist/milestones.py 从 947 增到 948，审批上限 948"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "预算尚未校准"
+    }
+  ]
+}
+[exit 0]
+[A13] python -m codist.arch check drawings/DRW-0009.md --json
+{
+  "findings": [
+    {
+      "code": "E_ARCH_BLOCK_MISSING",
+      "severity": "block",
+      "path": "/",
+      "message": "没有 codist-arch 机器块"
+    }
+  ],
+  "warnings": []
+}
+[exit 2]
+[A14] python - (stdin follows)
+from unittest.mock import patch
+from codist import arch, arch_evidence
+with patch.object(arch_evidence, 'check', wraps=arch_evidence.check) as observed:
+    result = arch.main(['check', 'arch/ARCH-0001.md', '--json'])
+    args, kwargs = observed.call_args
+    print(f'arch_evidence.check args={len(args)} root={args[1]!r} kwargs={kwargs} ctx_injected={"ctx" in kwargs}')
+    assert len(args) == 2 and not kwargs and result == 0
+    raise SystemExit(result)
+{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py 从 470 增到 493，审批上限 493"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_schema.py",
+      "message": "src/codist/arch_schema.py 从 482 增到 489，审批上限 489"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_codes.py",
+      "message": "src/codist/drawing_codes.py 从 768 增到 808，审批上限 808"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/milestones.py",
+      "message": "src/codist/milestones.py 从 947 增到 948，审批上限 948"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "预算尚未校准"
+    }
+  ]
+}
+arch_evidence.check args=2 root='.' kwargs={} ctx_injected=False
+[exit 0]

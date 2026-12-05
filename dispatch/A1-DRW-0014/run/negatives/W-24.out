@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_impact.RecordShapeTest.test_pair_must_match_the_judged_pair
+[exit 0]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

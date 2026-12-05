@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-24T06:54:25+00:00",
+  "effort": "high",
+  "elapsed_s": 3054,
+  "exit": 0,
+  "log": "dispatch/M8/M8B/E4-CLOSURE/report.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=10896",
+  "out_bytes": 10896,
+  "preflight": {
+    "reason": "E4 收口单不是图纸任务：图纸已 close（next 的 stage=close），本单写集是 tests/** 与 docs 契约文档，route 轴不适用；测试模块与写集两轴由 prompt 自身约束",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/M8/M8B/E4-CLOSURE/prompt.md",
+  "prompt_sha256": "f3dfe738315457ff16923fb63b5385d5bf501de7f848fffe619fd91100d1012d",
+  "report": "dispatch/M8/M8B/E4-CLOSURE/report.md",
+  "sandbox": "danger-full-access",
+  "schema": "codist/worker-run@1"
+}

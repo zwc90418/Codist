@@ -1,0 +1,231 @@
+[
+  {
+    "task": "T01",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_ledger_core_closure",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 0.3,
+    "tail": "OK"
+  },
+  {
+    "task": "T01",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_capability_table tests.test_ledger_schema",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 0.3,
+    "tail": "OK"
+  },
+  {
+    "task": "T01",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_milestone_close",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.6,
+    "tail": "OK"
+  },
+  {
+    "task": "T02",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_milestone_close",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.8,
+    "tail": "OK"
+  },
+  {
+    "task": "T02",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_closure_idempotent",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.3,
+    "tail": "OK"
+  },
+  {
+    "task": "T02",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_contract_closure_e2e",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.2,
+    "tail": "OK"
+  },
+  {
+    "task": "T02",
+    "run": "C-04",
+    "cmd": "{python} -m unittest tests.test_closure_idempotent",
+    "exit": null,
+    "status": "deferred",
+    "seconds": 0
+  },
+  {
+    "task": "T02",
+    "run": "C-05",
+    "cmd": "{python} -m unittest tests.test_milestone_close",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.8,
+    "tail": "OK"
+  },
+  {
+    "task": "T03",
+    "run": "C-01",
+    "cmd": "{python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_closure_reject.py",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 0.2,
+    "tail": "OK"
+  },
+  {
+    "task": "T03",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_milestone_close",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.6,
+    "tail": "OK"
+  },
+  {
+    "task": "T03",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 0.7,
+    "tail": "OK"
+  },
+  {
+    "task": "T04",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_milestone_frozen",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.6,
+    "tail": "OK"
+  },
+  {
+    "task": "T04",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_milestone_close",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.5,
+    "tail": "OK"
+  },
+  {
+    "task": "T05",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_manual_milestone tests.test_contract_checklist",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 3.2,
+    "tail": "OK"
+  },
+  {
+    "task": "T05",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_milestone_close",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.9,
+    "tail": "OK"
+  },
+  {
+    "task": "T06",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_closed_milestones",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 0.4,
+    "tail": "OK"
+  },
+  {
+    "task": "T06",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_declaration_model tests.test_ledger_schema",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 0.5,
+    "tail": "OK"
+  },
+  {
+    "task": "T06",
+    "run": "C-03",
+    "cmd": "{python} -m unittest tests.test_milestone_close",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.6,
+    "tail": "OK"
+  },
+  {
+    "task": "T07",
+    "run": "C-01",
+    "cmd": "{python} -m unittest tests.test_closure_idempotent",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.2,
+    "tail": "OK"
+  },
+  {
+    "task": "T07",
+    "run": "C-02",
+    "cmd": "{python} -m unittest tests.test_contract_closure_e2e",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.4,
+    "tail": "OK"
+  },
+  {
+    "task": "T07",
+    "run": "C-03",
+    "cmd": "{python} -m codist.ledger verify --full",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 0.2,
+    "tail": ""
+  },
+  {
+    "task": "T07",
+    "run": "C-04",
+    "cmd": "{python} -m unittest discover -s tests -t .",
+    "exit": null,
+    "status": "deferred",
+    "seconds": 0
+  },
+  {
+    "task": "T07",
+    "run": "C-05",
+    "cmd": "{python} -m unittest discover -s dispatch/A1-DRW-0003/tools -t dispatch/A1-DRW-0003/tools -p test_ledger_unchanged.py",
+    "exit": 0,
+    "status": "pass",
+    "seconds": 1.6,
+    "tail": "OK"
+  },
+  {
+    "task": "T07",
+    "run": "C-06",
+    "cmd": "{python} -m codist.closure check --milestone M1",
+    "exit": null,
+    "status": "deferred",
+    "seconds": 0
+  },
+  {
+    "task": "T07",
+    "run": "C-07",
+    "cmd": "{python} -m codist.closure confirm --milestone M1",
+    "exit": null,
+    "status": "deferred",
+    "seconds": 0
+  },
+  {
+    "task": "T07",
+    "run": "C-08",
+    "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0003.md",
+    "exit": null,
+    "status": "deferred",
+    "seconds": 0
+  }
+]

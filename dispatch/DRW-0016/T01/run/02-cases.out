@@ -1,0 +1,18 @@
+test_c1_valid_cases_accepted (tests.test_audit_fixes.CasesContract.test_c1_valid_cases_accepted) ... ok
+test_c2_missing_case_id_rejected (tests.test_audit_fixes.CasesContract.test_c2_missing_case_id_rejected) ... ok
+test_c3_duplicate_id_rejected (tests.test_audit_fixes.CasesContract.test_c3_duplicate_id_rejected) ... ok
+test_c4_nonportable_cmd_rejected (tests.test_audit_fixes.CasesContract.test_c4_nonportable_cmd_rejected) ... ok
+test_c5_setup_must_be_verify_level (tests.test_audit_fixes.CasesContract.test_c5_setup_must_be_verify_level) ... ok
+test_c1_all_cases_pass (tests.test_audit_fixes.CasesExecution.test_c1_all_cases_pass) ... ok
+test_c2_unexecuted_case_rejected (tests.test_audit_fixes.CasesExecution.test_c2_unexecuted_case_rejected) ... ok
+test_c3_mismatched_exit_rejected (tests.test_audit_fixes.CasesExecution.test_c3_mismatched_exit_rejected) ... ok
+test_c4_receipt_deterministic (tests.test_audit_fixes.CasesExecution.test_c4_receipt_deterministic) ... ok
+test_c5_setup_failure_blocks_cases (tests.test_audit_fixes.CasesExecution.test_c5_setup_failure_blocks_cases) ... ok
+test_c6_setup_result_in_receipt (tests.test_audit_fixes.CasesExecution.test_c6_setup_result_in_receipt) ... ok
+test_c7_partial_case_coverage_rejected (tests.test_audit_fixes.CasesExecution.test_c7_partial_case_coverage_rejected) ... ok
+test_c8_setup_once_before_cases (tests.test_audit_fixes.CasesExecution.test_c8_setup_once_before_cases) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.938s
+
+OK

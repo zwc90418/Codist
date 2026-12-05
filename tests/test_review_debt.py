@@ -1,0 +1,181 @@
+"""REQ-100 / AC-123：历史评审债务清单可枚举条数、owner 与到期；缺清单不得声称已清账。"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from codist import review_debt
+
+from tests import design_chain_support as support
+from tests.support import (
+    EXPECTED_DEBT_OUTSTANDING,
+    EXPECTED_DEBT_TOTAL,
+    ROOT,
+)
+from tests.registration_support import fixture_append
+
+
+def codes(findings):
+    return support.codes(findings)
+
+
+def item(artifact: dict, **overrides) -> dict:
+    row = {
+        "artifact": artifact,
+        "status": "unreviewed",
+        "owner": "supervisor",
+        "due": "2026-12-31",
+        "target_milestone": "M5",
+        "reason": "夹具债务",
+    }
+    row.update(overrides)
+    return row
+
+
+class RealRepositoryDebtTest(unittest.TestCase):
+    """真实仓库的清单必须自洽：每张已注册图纸 + PRD + ARCH，条数可枚举。"""
+
+    def test_real_debt_document_is_valid(self) -> None:
+        # 补审裁决（2026-11-17）：结论三值都算已评审、pin 指向已注册上游、
+        # drawing 绑工作稿字节；历史 25 条现在应全部被消费，另加 M7B 的 DRW-0022 真债。
+        self.assertEqual(review_debt.check(ROOT), [])
+
+    def test_real_debt_enumerates_every_drawing(self) -> None:
+        rows = review_debt.rows(ROOT)
+        drawings = {row["artifact"]["id"] for row in rows
+                    if row["artifact"]["kind"] == "drawing"}
+        expected = {
+            drawing_id
+            for drawing_id, _revision in review_debt.known_artifacts(ROOT)["drawing"]
+        }
+        self.assertEqual(drawings, expected, "债务清单必须覆盖每张已注册图纸")
+        self.assertIn("ARCH-0001", {row["artifact"]["id"] for row in rows
+                                    if row["artifact"]["kind"] == "arch"})
+        self.assertIn("PRD-0001", {row["artifact"]["id"] for row in rows
+                                   if row["artifact"]["kind"] == "prd"})
+        # 精确总数与有序未清清单统一钉在 tests.support（新增占位债或清账时只改那一处）。
+        self.assertEqual(len(rows), EXPECTED_DEBT_TOTAL)
+        self.assertEqual(
+            tuple(
+                (row["artifact"]["id"], row["artifact"]["rev"], row["status"])
+                for row in review_debt.outstanding(ROOT)
+            ),
+            EXPECTED_DEBT_OUTSTANDING,
+        )
+
+
+class DebtShapeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        support.write_prd_registry(self.root)
+        path = self.root / "drawings" / "DRW-0001.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# 图\n\n```codist-drawing\n"
+                        + json.dumps({"schema": "codist/drawing@7", "drawing_id": "DRW-0001",
+                                      "revision": 1, "prd": {"id": "PRD-0001", "rev": 19,
+                                                             "hash": "f" * 64},
+                                      "milestone": "M1"}) + "\n```\n", encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def write(self, items) -> None:
+        path = self.root / review_debt.PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"schema": "codist/review-debt@1",
+                                    "owner": "supervisor",
+                                    "updated_at": support.FIXED_AT,
+                                    "items": items}), encoding="utf-8")
+
+    def test_missing_document_is_refused(self) -> None:
+        self.assertIn("E_REVIEW_DEBT_SHAPE", codes(review_debt.check(self.root)))
+
+    def test_empty_list_claims_clean_books_without_evidence(self) -> None:
+        self.write([])
+        self.assertIn("E_REVIEW_DEBT_COVERAGE", codes(review_debt.check(self.root)))
+
+    def test_drawing_must_be_covered(self) -> None:
+        self.write([item({"kind": "prd", "id": "PRD-0001", "rev": 19, "hash": "f" * 64})])
+        found = codes(review_debt.check(self.root))
+        self.assertIn("E_REVIEW_DEBT_COVERAGE", found)
+
+    def test_prd_and_arch_are_required(self) -> None:
+        self.write([item({"kind": "drawing", "id": "DRW-0001", "rev": 1, "hash": "f" * 64})])
+        found = [entry["code"] for entry in review_debt.check(self.root)]
+        self.assertEqual(found.count("E_REVIEW_DEBT_COVERAGE"), 2)
+
+    def test_unknown_artifact_is_refused(self) -> None:
+        self.write([
+            item({"kind": "drawing", "id": "DRW-0001", "rev": 1, "hash": "f" * 64}),
+            item({"kind": "prd", "id": "PRD-0001", "rev": 19, "hash": "f" * 64}),
+            item({"kind": "arch", "id": "ARCH-0001", "rev": 9, "hash": "f" * 64}),
+        ])
+        self.assertIn("E_REVIEW_DEBT_UNKNOWN", codes(review_debt.check(self.root)))
+
+    def test_owner_and_due_are_required(self) -> None:
+        base = {"kind": "drawing", "id": "DRW-0001", "rev": 1, "hash": "f" * 64}
+        self.write([
+            item(base, due="下周"),
+            item({"kind": "prd", "id": "PRD-0001", "rev": 19, "hash": "f" * 64}),
+            item({"kind": "arch", "id": "ARCH-0001", "rev": 1, "hash": "f" * 64}),
+        ])
+        self.assertIn("E_REVIEW_DEBT_SHAPE", codes(review_debt.check(self.root)))
+
+    def test_older_drawing_revision_stays_a_known_artifact(self) -> None:
+        """图纸升版后，旧 revision 的债务条目仍然成立（只看当前正文会误判成未知）。"""
+        from codist.ledger_store import Ledger
+
+        fixture_append(Ledger(self.root),
+            "drawing.validated", {"role": "validator", "id": "codist.drawing"},
+            {"kind": "drawing", "id": "DRW-0001", "rev": 1},
+            {
+                "drawing_id": "DRW-0001", "revision": 1, "drawing_hash": "0" * 64,
+                "json_hash": "0" * 64,
+                "prd": {"id": "PRD-0001", "rev": 19, "hash": "f" * 64},
+                "task_ids": [],
+            },
+        )
+        fixture_append(Ledger(self.root),
+            "arch.registered", {"role": "validator", "id": "codist.arch"},
+            {"kind": "arch", "id": "ARCH-0001", "rev": 1},
+            {"arch_id": "ARCH-0001", "revision": 1, "arch_hash": "f" * 64},
+        )
+        self.write([
+            item({"kind": "drawing", "id": "DRW-0001", "rev": 1, "hash": "0" * 64}),
+            item({"kind": "prd", "id": "PRD-0001", "rev": 19, "hash": "f" * 64}),
+            item({"kind": "arch", "id": "ARCH-0001", "rev": 1, "hash": "f" * 64}),
+        ])
+        self.assertNotIn("E_REVIEW_DEBT_UNKNOWN", codes(review_debt.check(self.root)))
+
+    def test_rows_are_enumerable_without_claiming_clean(self) -> None:
+        self.assertEqual(review_debt.rows(self.root), [])
+        self.write([item({"kind": "drawing", "id": "DRW-0001", "rev": 1, "hash": "f" * 64})])
+        self.assertEqual(len(review_debt.rows(self.root)), 1)
+        self.assertEqual(len(review_debt.outstanding(self.root)), 1)
+
+
+class DebtMutationTest(unittest.TestCase):
+    def test_removing_the_coverage_check_removes_the_code(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "reviews").mkdir(parents=True)
+            (root / review_debt.PATH).write_text(json.dumps({
+                "schema": "codist/review-debt@1", "owner": "supervisor",
+                "updated_at": support.FIXED_AT, "items": []}), encoding="utf-8")
+            self.assertIn("E_REVIEW_DEBT_COVERAGE", codes(review_debt.check(root)))
+            with mock.patch.object(review_debt, "known_artifacts",
+                                   lambda _root: {kind: set() for kind in review_debt.KINDS}):
+                document = review_debt.load(root)
+                findings = review_debt.validate(
+                    root, document,
+                    known={kind: set() for kind in review_debt.KINDS})
+            self.assertIn("E_REVIEW_DEBT_COVERAGE", codes(findings))
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

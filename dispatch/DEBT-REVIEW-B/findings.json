@@ -1,0 +1,258 @@
+{
+  "schema": "codist/debt-sweep@1",
+  "group": "B",
+  "items": [
+    {
+      "drawing": "DRW-0013",
+      "rev": 1,
+      "review": "reviews/DRW-0013.rev1.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 3,
+        "p2": 1,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "T04 的交付超出其模块写权",
+          "path": "drawings/DRW-0013.md:1132",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "将应报告的能力缺口当成坏输入，阻断评估报告",
+          "path": "drawings/DRW-0013.md:503",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "T07 指定收据没有提供合同要求的独立 PRD 评审",
+          "path": "drawings/DRW-0013.md:1675",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "W-06/W-07 的反例未到达所验证的调用",
+          "path": "drawings/DRW-0013.md:406",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0014",
+      "rev": 1,
+      "review": "reviews/DRW-0014.rev1.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 2,
+        "p2": 2,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "回滚缺影响面记录的拒绝判据没有兑现",
+          "path": "drawings/DRW-0014.md:1401",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "四类制品矩阵实际只覆盖两类制品的阻塞判定",
+          "path": "drawings/DRW-0014.md:2648",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "派工与收口的接线方向不符合实际调用关系",
+          "path": "drawings/DRW-0014.md:927",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "固定版本断言绑定了随工作区变化的正文",
+          "path": "drawings/DRW-0014.md:2774",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0015",
+      "rev": 2,
+      "review": "reviews/DRW-0015.rev2.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 2,
+        "p2": 1,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "T01 遗漏路由不一致的拒收要求",
+          "path": "drawings/DRW-0015.md:756",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "将“影响记录必须声明无映射”缩成候选命令打印文案",
+          "path": "drawings/DRW-0015.md:1877",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "T07/C-03 的测试未使用创建的两版 PRD 夹具",
+          "path": "tests/test_impact_prd_no_mapping.py:81",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0016",
+      "rev": 4,
+      "review": "reviews/DRW-0016.rev4.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 3,
+        "p2": 2,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "T07 明确排除当前合同要求的 code 类型",
+          "path": "drawings/DRW-0016.md:2554",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "全文件字节绑定会使合法签署作废评审",
+          "path": "drawings/DRW-0016.md:2929",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "红灯证据没有转绿出口，迫使探针永久失败",
+          "path": "drawings/DRW-0016.md:2509",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "多条 wiring 负例停在参数解析，未命中目标判定",
+          "path": "drawings/DRW-0016.md:734",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "machine 断言绑定的命令无法证明整段声明",
+          "path": "drawings/DRW-0016.md:2807",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0018",
+      "rev": 3,
+      "review": "reviews/DRW-0018.rev3.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 0,
+        "p2": 3,
+        "p3": 0
+      },
+      "conclusion": "pass-with-notes",
+      "findings": [
+        {
+          "severity": "p2",
+          "summary": "machine 断言超出所绑定命令的证明范围",
+          "path": "drawings/DRW-0018.md:337",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "声明入口无法证明四条 wiring 的实际接通",
+          "path": "drawings/DRW-0018.md:146",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "T03 完成条件未绑定 REQ-126 的配套验收",
+          "path": "drawings/DRW-0018.md:582",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "drawing": "DRW-0019",
+      "rev": 4,
+      "review": "reviews/DRW-0019.rev4.review.json",
+      "counts": {
+        "p0": 0,
+        "p1": 3,
+        "p2": 2,
+        "p3": 0
+      },
+      "conclusion": "fail",
+      "findings": [
+        {
+          "severity": "p1",
+          "summary": "skill 交付缺少现行提交与权限合同的验收",
+          "path": "drawings/DRW-0019.md:1792",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "以旧 type 闭集排除 code，削弱复用验收",
+          "path": "drawings/DRW-0019.md:247",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p1",
+          "summary": "评审预算只有声明，没有执行与拒绝证据",
+          "path": "drawings/DRW-0019.md:1362",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "CLI 拒绝测试未进入必跑证据",
+          "path": "drawings/DRW-0019.md:1239",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        },
+        {
+          "severity": "p2",
+          "summary": "tick 证据直接消费可变夹具，复跑可能空转通过",
+          "path": "drawings/DRW-0019.md:1162",
+          "owner": "supervisor",
+          "due": "2026-12-31"
+        }
+      ]
+    }
+  ]
+}

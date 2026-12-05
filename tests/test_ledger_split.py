@@ -117,7 +117,7 @@ class SplitTest(unittest.TestCase):
         self.store.rotate(self.root)
         event = self.store.Ledger(self.root).append(
             "loop.started", {"role": "supervisor", "id": "sup"},
-            {"kind": "system", "id": "loop"}, {},
+            {"kind": "system", "id": "loop"}, {"degraded": False},
         )
         self.assertEqual(event["seq"], 4)
         self.assertEqual(event["prev_hash"], expected[-1]["hash"])
@@ -145,7 +145,7 @@ class SplitTest(unittest.TestCase):
                 if first_seq == 1:
                     expected.append(ledger.append(
                         "loop.started", {"role": "supervisor", "id": "sup"},
-                        {"kind": "system", "id": "loop"}, {},
+                        {"kind": "system", "id": "loop"}, {"degraded": False},
                     ))
 
     def test_segment_local_head_first_seq_is_rebuilt_as_global(self) -> None:
@@ -178,7 +178,7 @@ class SplitTest(unittest.TestCase):
         })
         event = ledger.append(
             "loop.started", {"role": "supervisor", "id": "sup"},
-            {"kind": "system", "id": "loop"}, {},
+            {"kind": "system", "id": "loop"}, {"degraded": False},
         )
         self.assertEqual(event["seq"], 5)
         self.assertEqual(event["prev_hash"], expected[-1]["hash"])
@@ -223,7 +223,7 @@ class SplitTest(unittest.TestCase):
         (directory / "HEAD.json").write_bytes(canonical_bytes(stale) + b"\n")
         event = self.store.Ledger(self.root).append(
             "loop.started", {"role": "supervisor", "id": "sup"},
-            {"kind": "system", "id": "loop"}, {},
+            {"kind": "system", "id": "loop"}, {"degraded": False},
         )
         self.assertEqual(event["seq"], 1)
         head = json.loads((directory / "HEAD.json").read_bytes())
@@ -306,6 +306,32 @@ class SplitTest(unittest.TestCase):
         codes = importlib.import_module("codist.ledger_codes")
         with self.assertRaises(KeyError):
             codes.spec("E_USAGE")
+
+
+class LedgerUsageTest(unittest.TestCase):
+    """用法错误是退出 3 且首行 E_USAGE，与校验拒绝的退出 2 区分开（C-09/C-10）。
+
+    rev29 的 ``@7`` 迁移把它们从「CLI 负例步骤」改成真断言：绿灯步骤的
+    ``run.expect_exit`` 必须是 0，负例本身留在 ``architecture.wiring`` 的
+    ``negative``（W-01/W-03 逐条绑 E_USAGE）。
+    """
+
+    def cli(self, argv: list[str]) -> tuple[int, str]:
+        main = importlib.import_module("codist.ledger").main
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error), contextlib.redirect_stdout(io.StringIO()):
+            result = main(argv)
+        return result, error.getvalue()
+
+    def test_missing_subcommand_is_usage_error(self) -> None:
+        result, error = self.cli([])
+        self.assertEqual(result, 3, error)
+        self.assertTrue(error.startswith("E_USAGE:"), error)
+
+    def test_unknown_flag_is_usage_error(self) -> None:
+        result, error = self.cli(["verify", "--full", "--bogus"])
+        self.assertEqual(result, 3, error)
+        self.assertTrue(error.startswith("E_USAGE:"), error)
 
 
 if __name__ == "__main__":

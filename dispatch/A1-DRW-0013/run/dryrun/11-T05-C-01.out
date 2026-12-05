@@ -1,0 +1,9 @@
+CMD: {python} -m unittest tests.test_hidden_requirements
+EXIT: 0
+--- output ---
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.128s
+
+OK
+

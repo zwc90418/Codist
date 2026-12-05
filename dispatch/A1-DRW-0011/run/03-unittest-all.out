@@ -1,0 +1,147 @@
+﻿py : ..................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+............................................................................................................F..........
+.......................................................................................................................
+.......................usage: {python} -m codist.drawing [-h]
+所在位置 行:1 字符: 197
++ ... OENCODING="utf-8"; py -m unittest discover -s tests -t . 2>&1 | Out-F ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................st.drawing [-h]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........................................................................................................E_IMPACT_HOLD 
+/milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+.......................................................................................................................
+.................................................F.....................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmpm_nsr6oe\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpyuivsqd6\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpih8c5a4_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmp4mipovbf\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmpy_yjw355\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpgrh99_b3\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpaoaz72f6\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmphqvr1_6j\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........................................................................................................E..............
+.......................................................................................................................
+.......................................................................................................................
+.............................................reqdiscuss/ 下没有项目目录：nope
+C:\Users\cui\AppData\Local\Temp\tmpaimde0p9\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+C:\Users\cui\AppData\Local\Temp\tmp6lheiy88\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpyl05vs87\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmph7bjlv64\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpsrq0a006\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.............................................................................................................
+======================================================================
+ERROR: test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_record.py", line 290, in test_real_root_with_real_record_has_zero_findings
+    report = run_chain(root, REVIEW_JSON)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\evaluate.py", line 557, in run_chain
+    raise InputError(f"评审记录不合法（{detail}）")
+codist.evaluate.InputError: 评审记录不合法（E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 codist.dispatch 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/1: REQ-80：中间能力 codist.flow_model 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/2: REQ-80：中间能力 codist.note 无人生产，也未出现在任何图的 produces[] 
+或 infrastructure 里）
+
+======================================================================
+FAIL: test_two_drawings_pass (tests.test_contract_e2e.RealRepoE2ETest.test_two_drawings_pass) (command='drawing check 
+DRW-0002')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 416, in test_two_drawings_pass
+    self.assertEqual(result.returncode, 0, self.detail(name))
+AssertionError: 4 != 0 : drawing check DRW-0002 exit=4
+stdout:
+
+stderr:
+E_LEDGER_BUSY: 另一个写者正持有账本锁
+
+
+======================================================================
+FAIL: test_plan_check (tests.test_m5_gates.GatesTest.test_plan_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5_gates.py", line 52, in test_plan_check
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 4 != 0 : E_LEDGER_BUSY: 另一个写者正持有账本锁
+
+
+----------------------------------------------------------------------
+Ran 3038 tests in 532.557s
+
+FAILED (failures=2, errors=1)
+C:\Users\cui\AppData\Local\Temp\tmpw4xncel4\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定

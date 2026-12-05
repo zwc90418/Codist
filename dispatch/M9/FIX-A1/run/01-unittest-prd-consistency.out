@@ -1,0 +1,27 @@
+test_acceptance_criterion_is_scanned_too (tests.test_prd_consistency.RequirementRefsTest.test_acceptance_criterion_is_scanned_too) ... ok
+test_discover_mode_is_not_a_test_target (tests.test_prd_consistency.RequirementRefsTest.test_discover_mode_is_not_a_test_target) ... ok
+test_double_dash_does_not_hide_targets (tests.test_prd_consistency.RequirementRefsTest.test_double_dash_does_not_hide_targets) ... ok
+test_every_test_target_is_checked (tests.test_prd_consistency.RequirementRefsTest.test_every_test_target_is_checked)
+第一个目标存在、第二个缺失：只许报一次，且必须点名缺失的那个。 ... ok
+test_existing_module_passes (tests.test_prd_consistency.RequirementRefsTest.test_existing_module_passes) ... ok
+test_known_event_name_passes (tests.test_prd_consistency.RequirementRefsTest.test_known_event_name_passes) ... ok
+test_ledger_code_is_accepted (tests.test_prd_consistency.RequirementRefsTest.test_ledger_code_is_accepted) ... ok
+test_missing_module_is_reported (tests.test_prd_consistency.RequirementRefsTest.test_missing_module_is_reported) ... ok
+test_missing_test_target_is_reported (tests.test_prd_consistency.RequirementRefsTest.test_missing_test_target_is_reported)
+`tests/__init__.py` 存在不算目标存在：包目录不许把缺失的测试文件吞掉。 ... ok
+test_option_before_target_is_checked (tests.test_prd_consistency.RequirementRefsTest.test_option_before_target_is_checked)
+`-m unittest -v tests.test_x`：布尔选项不许把后面的目标吃掉。 ... ok
+test_option_between_targets_keeps_both (tests.test_prd_consistency.RequirementRefsTest.test_option_between_targets_keeps_both) ... ok
+test_package_target_is_accepted (tests.test_prd_consistency.RequirementRefsTest.test_package_target_is_accepted) ... ok
+test_qualified_test_target_resolves_to_module_file (tests.test_prd_consistency.RequirementRefsTest.test_qualified_test_target_resolves_to_module_file)
+`tests.test_a.Case.test_x` 只看 tests/test_a.py，不该因为多了点号就报缺失。 ... ok
+test_second_command_segment_is_checked (tests.test_prd_consistency.RequirementRefsTest.test_second_command_segment_is_checked) ... ok
+test_unknown_error_code_is_reported (tests.test_prd_consistency.RequirementRefsTest.test_unknown_error_code_is_reported) ... ok
+test_unknown_event_name_is_reported (tests.test_prd_consistency.RequirementRefsTest.test_unknown_event_name_is_reported) ... ok
+test_unknown_predicate_is_reported (tests.test_prd_consistency.RequirementRefsTest.test_unknown_predicate_is_reported) ... ok
+test_value_option_argument_is_not_a_target (tests.test_prd_consistency.RequirementRefsTest.test_value_option_argument_is_not_a_target) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.046s
+
+OK

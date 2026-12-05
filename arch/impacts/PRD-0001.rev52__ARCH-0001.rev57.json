@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-12-01T08:36:56+08:00",
+  "capability_ref": "operator@2026-12-01T08:15+08:00:m10b-doc-review-req",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "ccdb6250351d35d692faeffae1de8762749ff3ce075d127e412966cf25eaaac2",
+        "revision": 56
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "be0257f77b7767de20e55d6b1bb30f1e66c4d157bb4afaefff85426558f77978",
+        "revision": 57
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "e1b48f53446f984d9f5409f7fb5afac2c09c54de1635dfb23fabd60810d25a83",
+    "summary": "ARCH rev57：棘轮基线结算到实测（channel_adapter 450→475、supervisor_judge 506→706、worker 457→464、ledger_core 1070→1104、ledger_store 410→413）并把 prd pin 重钉到 rev52",
+    "verified_content": true
+  },
+  "level": "none",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 57,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "本版只改棘轮快照、revision、prd pin 与说明段，不动层、层间边、组件、模块、ADR、技术选型与图纸归属；受影响集合为空，等级 none",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

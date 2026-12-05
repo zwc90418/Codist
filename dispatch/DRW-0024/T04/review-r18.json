@@ -1,0 +1,33 @@
+{
+  "conclusion": "pass",
+  "findings": [
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 335,
+      "problem": "自定义名称的正式报告（如 reviews/build.json）损坏为非 JSON 时，显式 check 会拒绝，全量扫描却因文件名不以 RV- 开头而跳过。此项不同于 R17 的 P1：当轮候选仍在且正式路径被首轮字节覆盖时，latest_completed_round 会逐字节比对并拒签；离线回归经过真实发布接缝和 submit.accept_code，也保留了提交点前正式路径不存在、原报告完整且另有副本两种放行对照。若当轮候选也已丢失，且正式报告只剩与合法副本相同的首轮字节，按裁定已无法判定该轮曾发布，不另列实现缺陷。",
+      "fix": "让发布与扫描共用不依赖 JSON 内容的正式文件命名规则，并覆盖自定义名称的 code 与非 code 报告损坏场景；不要把候选提升为第二份发布凭证。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1258,
+      "problem": "首次发布在提交点前中断时，可留下新建的轮次目录、.publish.lock 和空证据目录。回归只枚举文件，不能发现空目录残留。",
+      "fix": "明确哪些锁和目录必须持久保留；只回收本次独占创建且已空的目录，并在中断回归中比较完整目录树，不删除其他发布者可能使用的锁。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_worker_contract.py",
+      "line": 383,
+      "problem": "真实 run 成功用例仍查找 *.report.md 并解析 Markdown 围栏，没有验证 run 回执指向的正式 JSON。",
+      "fix": "从 run 回执读取报告路径，直接解析该 JSON，保留对 @2 schema、type 和 artifact.kind 的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "tests/test_agents_config.py",
+      "line": 146,
+      "problem": "轮次上限用例使用闭集外的 finding 码 fixture，第二轮又指定 delta.report.md 并解析围栏；用例会先被报告契约挡住，不能证明第三轮因达到上限而被拒。",
+      "fix": "改用闭集内的 finding 码，以真实首轮报告绑定第二轮并读取正式 JSON；再断言第三轮的上限拒绝码、通道未调用且产物字节不变。"
+    }
+  ]
+}

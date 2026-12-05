@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1 (tests.review_rubric.arch_macro.probe.Probe.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_rubric\arch_macro\probe.py", line 91, in test_c1
+    self.fail(RECEIPT)
+AssertionError: test_c1 期待 coverage 缺 macro 被拒，review_rubric#arch_macro 尚未实现，AC-159/c1
+
+----------------------------------------------------------------------
+Ran 1 test in 0.025s
+
+FAILED (failures=1)

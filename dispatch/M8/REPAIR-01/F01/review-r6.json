@@ -1,0 +1,26 @@
+{
+  "task": "REPAIR-01/F01",
+  "round": 6,
+  "verdict": "needs_changes",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/dry_run.py",
+      "line": 28,
+      "message": "R3 仍会假绿：记录含当前 hash、结论为「未处置：0 个 P0，2 个 P1」且没有编号清单时，正则读到第一个 0 就排除了整处「未处置」，不会再识别后面的 2 个 P1。应仅在整条结论确实报告零项时豁免。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/dry_run.py",
+      "line": 28,
+      "message": "「无缺口，未处置项为 0.0」会误报 E_DRY_RUN_OPEN。当前规则把小数点后存在数字一律视为非零，不能区分 0.0 与 0.5；应按计数值判断，同时保留句末「0.」的合法性。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/dry_run.py",
+      "line": 27,
+      "message": "合法结论「所有缺口均已关闭，未处置项为 0」会误报：正则把「所有缺口」中的「有缺口」识别为肯定结论。当前 hash 正确且没有编号项时，仍会被当成结论与清单矛盾。"
+    }
+  ],
+  "summary": "上轮依赖环 P1 已关闭：dry_run 的导入链不回到 drawing_relations 或 drawing_audit，drawing_audit.py 与 HEAD 一致。静态核对确认 R1 的大小写无关 hash 绑定、revN 单独拒绝及注册重放豁免符合要求；R2 编号解析、R4 重复编号和从严处置未见放宽。六个指定回归及真实 producer→consumer 的 U+2028 正反用例均在。指定范围内五个文件有改动，符合写集；drawing_relations.py 341 行、dry_run.py 373 行，均未超 400 行。未运行测试套件。"
+}

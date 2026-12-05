@@ -1,0 +1,21 @@
+M8a 记账补齐：激活 DRW-0023 rev9、T01–T06 落 task.accepted、T07 成为 current_task；修 plan 跨图归属；12 道门禁复绿
+
+账本 seq 337–362：drawing.activated（rev9）+ T01–T06 的 task.completed/task.accepted（带测试名、回执、
+自评审轮次、提交号）+ task.activated(T07)。前两批 accepted 各错一半（task_id 带图号 / 对象缺图号），
+追加式账本不能删，补第三批正确事实；错误批次成为无主事实，plan/L1 都不计，ledger verify --full 绿。
+现态：codist.next → 派工 DRW-0023/T07；ledger view --tier 1 → current_task=T07（L1=674B）。
+
+投影修正（由这批事实暴露的缺陷）：plan 的受理集原本全局按 task_id 匹配，跨图撞号，22 张已注册图的
+T01–T06 会全被算成已完成。plan_model.task_ids 改按 payload.drawing_id 归属（缺归属旧事件仍按全局），
+drawing_table 每行带 accepted，渲染用行内集合；plan_model.py 547→547 行（棘轮上限不放宽）。
+新增跨图归属用例；PROGRESS 只有 DRW-0023 显示 6 个已完成。
+
+T06 验收漏项：tests/test_task_state_fold.py 在 HEAD 上就是红的（断言旧行为，与 T06 裁决冲突），
+按裁决改成三情形断言。
+
+派工前清的三处红：07a impact 地板加宽（DRW-0023 进 affected）；11a test_channel_adapter 两处明文凭据
+误判按 G-38 改调用点；12 评审债清单补 DRW-0023 rev9（placeholder，未清 1 条）。T07 prompt 重写（rev9、
+修复转义乱码、补派工前置自查）。
+
+门禁：12 道全 0。01 全量 3512 例 20 红/3 skip，均为 M8 施工期已红的真实仓状态断言；A/B 证明 HEAD 上
+同类模块 22 红（含 plan check、ledger 只读），本提交净减 2 条、无新增红。

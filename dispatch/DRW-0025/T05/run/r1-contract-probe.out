@@ -1,0 +1,6 @@
+﻿worker=ready_to_accept, report_path=None, receipt_keys=['changes', 'checked', 'errors'], dispatch_events=[]
+envelope + notes: E_TYPE_MISMATCH: /run/inbox: envelope keys mismatch: missing=[], extra=['notes']
+dispatch.requested + run_id: E_SEGMENT_TAMPERED: dispatch.requested payload 形状不合（E_PAYLOAD_SCHEMA）：出现未登记键 ['run_id']
+dispatch.started + run_id: E_SEGMENT_TAMPERED: dispatch.started payload 形状不合（E_PAYLOAD_SCHEMA）：出现未登记键 ['run_id']
+dispatch.ended + run_id: E_SEGMENT_TAMPERED: dispatch.ended payload 形状不合（E_PAYLOAD_SCHEMA）：出现未登记键 ['run_id']
+validator probes only; no dispatch events inserted

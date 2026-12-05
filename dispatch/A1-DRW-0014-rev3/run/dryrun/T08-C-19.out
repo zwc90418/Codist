@@ -1,0 +1,357 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_closure_hold
+[cli] python -m codist.closure check --milestone M1 --json --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-closure-hf49r453/repo
+{
+  "appended": false,
+  "closed": false,
+  "command": "check",
+  "content_digest": "7a9f33be6936c57b22c8e8bd75b212e72f58cfd4d6fc360e704a5300cfeb6deb",
+  "counts": {
+    "ac_evidence": 4,
+    "acs": 4,
+    "case_evidence": 0,
+    "reqs": 2,
+    "setup_evidence": 0,
+    "task_evidence": 3
+  },
+  "deferred": {
+    "acs": [
+      "AC-02"
+    ],
+    "reqs": []
+  },
+  "digest": "1636d2b99ccff51dd2f767cdb8b85fc5d77890b5224b9c955895d2736272ae9a",
+  "event": null,
+  "event_digest_matches": null,
+  "evidence": [
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c pass",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "drawing": "DRW-0001",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c exit(0)",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c exit(0)",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "drawing": "DRW-0001",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c pass",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "destination": "M5 的督导 tick 循环",
+      "due_milestone": "M5",
+      "id": "AC-02",
+      "kind": "deferred",
+      "owner": "supervisor",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-04",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "contains": "ok",
+      "content_sha256": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+      "id": "AC-03",
+      "kind": "file",
+      "output_sha256": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+      "path": "docs/marker.txt",
+      "scope": "ac"
+    }
+  ],
+  "findings": [
+    {
+      "deferred": true,
+      "destination": "M5 的督导 tick 循环",
+      "detail": "AC-02 由 ac_deferred 计入覆盖，未验证",
+      "due_milestone": "M5",
+      "gap": false,
+      "kind": "ac",
+      "level": "L0",
+      "owner": "supervisor",
+      "subject": "AC-02"
+    },
+    {
+      "deferred": true,
+      "destination": "M5 的督导 tick 循环",
+      "detail": "AC-02 由 ac_deferred 计入覆盖，未验证",
+      "due_milestone": "M5",
+      "gap": false,
+      "kind": "ac",
+      "level": "L1",
+      "owner": "supervisor",
+      "subject": "AC-02"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0001/T02/C-01"
+    }
+  ],
+  "gaps": [],
+  "idempotent": false,
+  "milestone": "M1",
+  "ok": true,
+  "red_control_flipped": [
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0001/T02/C-01"
+    }
+  ],
+  "self_skipped": []
+}
+[cli exit 0]
+[cli] python -m codist.closure check --milestone M1 --json --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-closure-hf49r453/repo
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.623s
+
+OK
+{
+  "appended": false,
+  "closed": false,
+  "command": "check",
+  "content_digest": "7a9f33be6936c57b22c8e8bd75b212e72f58cfd4d6fc360e704a5300cfeb6deb",
+  "counts": {
+    "ac_evidence": 4,
+    "acs": 4,
+    "case_evidence": 0,
+    "reqs": 2,
+    "setup_evidence": 0,
+    "task_evidence": 3
+  },
+  "deferred": {
+    "acs": [
+      "AC-02"
+    ],
+    "reqs": []
+  },
+  "digest": "1636d2b99ccff51dd2f767cdb8b85fc5d77890b5224b9c955895d2736272ae9a",
+  "event": null,
+  "event_digest_matches": null,
+  "evidence": [
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c pass",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "drawing": "DRW-0001",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c exit(0)",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "drawing": "DRW-0001",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c exit(0)",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "drawing": "DRW-0001",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -c pass",
+      "code_undeclared": true,
+      "content_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-01",
+      "kind": "command",
+      "output_sha256": "20e93068f7614527ce01f714318f4e1e5ac4f8609ab1da4abb81523a42ce3df8",
+      "scope": "ac"
+    },
+    {
+      "destination": "M5 的督导 tick 循环",
+      "due_milestone": "M5",
+      "id": "AC-02",
+      "kind": "deferred",
+      "owner": "supervisor",
+      "scope": "ac"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "id": "AC-04",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "verified"
+    },
+    {
+      "actual": true,
+      "actual_exit": 0,
+      "contains": "ok",
+      "content_sha256": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+      "id": "AC-03",
+      "kind": "file",
+      "output_sha256": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+      "path": "docs/marker.txt",
+      "scope": "ac"
+    }
+  ],
+  "findings": [
+    {
+      "deferred": true,
+      "destination": "M5 的督导 tick 循环",
+      "detail": "AC-02 由 ac_deferred 计入覆盖，未验证",
+      "due_milestone": "M5",
+      "gap": false,
+      "kind": "ac",
+      "level": "L0",
+      "owner": "supervisor",
+      "subject": "AC-02"
+    },
+    {
+      "deferred": true,
+      "destination": "M5 的督导 tick 循环",
+      "detail": "AC-02 由 ac_deferred 计入覆盖，未验证",
+      "due_milestone": "M5",
+      "gap": false,
+      "kind": "ac",
+      "level": "L1",
+      "owner": "supervisor",
+      "subject": "AC-02"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0001/T02/C-01"
+    },
+    {
+      "code": "E_IMPACT_HOLD",
+      "detail": "PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行",
+      "gap": true,
+      "level": "L0",
+      "subject": "impact"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "E_IMPACT_HOLD",
+      "detail": "PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行",
+      "gap": true,
+      "level": "L0",
+      "subject": "impact"
+    }
+  ],
+  "idempotent": false,
+  "milestone": "M1",
+  "ok": false,
+  "red_control_flipped": [
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0001/T02/C-01"
+    }
+  ],
+  "self_skipped": []
+}
+[cli exit 2]
+ledger events unchanged for both closure checks
+[exit 0]

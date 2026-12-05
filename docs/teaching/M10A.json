@@ -1,0 +1,45 @@
+{
+  "schema": "codist/teaching@1",
+  "milestone": "M10A",
+  "increments": [
+    {
+      "doc": "README.md",
+      "lines": "19-48",
+      "changed_lines": "19-48",
+      "note": "M10A 快速上手口径：Python >= 3.12 单一解释器（不假定裸 python，推荐 py -X utf8）、pip install -e . 可编辑安装、codist.doctor --preflight worker|supervisor 环境与状态预检及常用主链只读校验入口"
+    },
+    {
+      "doc": "CHANGELOG",
+      "lines": "5-46",
+      "changed_lines": "5-46",
+      "note": "0.1.0 发布边界与 M9/M10A 实证变动：记录 M10A 授权、三种关图依据、棘轮额度、仪式命令化、证据豁免、门禁裁决与发布卫生落地，以及外部样例项目与自动关图顺延 M11 的明确边界"
+    },
+    {
+      "doc": "docs/TODO.md",
+      "lines": "1130-1148",
+      "changed_lines": "1130-1148",
+      "note": "M10A 进展与收尾缺口对账：区分已交付项与仍开缺口（M10A 冷启动复跑未执行、T17 隔离门与三条回归、plan.milestones.json ARCH pin、GATE-CONSISTENCY 乱码、仓根未跟踪目录与 ACL 遗留、已确认顺延项）"
+    }
+  ],
+  "rerun": {
+    "run_id": "RUN13",
+    "wall_hits": 1,
+    "record": {
+      "path": "dispatch/RUN13/run.json",
+      "sha256": "c7f8d29396938ddc7c96e49e18ae3ab5ae38d37aedba57ee061b0293558bbc56"
+    },
+    "baseline": false,
+    "previous_run": "RUN12B",
+    "previous_hits": 2
+  },
+  "debt": [
+    {
+      "id": "M10A-COLDSTART-PENDING",
+      "owner": "supervisor",
+      "due": "2026-12-31",
+      "status": "closed",
+      "reason": "RUN13 冷启动复跑已执行：6 道主链门禁（ledger verify --full / prd check / arch check / drawing check / unittest hygiene / closure_debt 对账）在独立沙箱里实跑，gates.log 逐条记 exit，1 次 wall hit 是 closure_debt exit 2（四笔急债缺单笔授权契约，M10B 补）；证据 sha256 见 dispatch/RUN13/run.json"
+    }
+  ],
+  "zero_hits": false
+}

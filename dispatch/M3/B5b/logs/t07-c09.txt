@@ -1,0 +1,7 @@
+$ py -m unittest tests.test_evaluate
+EXIT=0
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.027s
+System.Management.Automation.RemoteException
+OK

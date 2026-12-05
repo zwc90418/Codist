@@ -1,0 +1,15 @@
+﻿Python 3.12.9 (PYTHONPATH=src, PYTHONUTF8=1) -m unittest tests.test_dispatch_events
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 2.582s
+System.Management.Automation.RemoteException
+OK
+exit=0
+
+复跑：Python 3.12.9 (PYTHONPATH=src, PYTHONUTF8=1) -m unittest tests.test_dispatch_events
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 3.183s
+
+OK
+exit=0

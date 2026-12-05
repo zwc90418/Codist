@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 65,
+    "hash": "ad26729a4c29ab5bbc80a91eb82ce359cf50a8252732a4dd5ec7f626d68df98d"
+  },
+  "reason": "REQ-100：ARCH rev65 预登记 planned 模块 gate_adjudication（AC-214 同哈希裁决纯函数），待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev65 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev65.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-02T03:48:03+08:00"
+}

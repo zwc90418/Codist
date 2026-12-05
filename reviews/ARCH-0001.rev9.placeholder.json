@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "3254721276086dc0114df0cc8bb7d4e88457a9878a095e89f8b9804b9efda436",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 9
+  },
+  "at": "2026-11-08T10:59:48+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev9 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev9.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev9 只重钉 PRD rev23 的 pin 与影响面说明，不改设计决定与模块切分；评审细节能力留 M6，本版按占位处理。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

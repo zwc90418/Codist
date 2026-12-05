@@ -1,0 +1,5 @@
+{"packet_sha256": "c6014f5983ea961fe4a7b285b4fe34c150daff12363d4ab6c0fe6e8f88de31f2",
+ "packet": {"stage": "dispatch", "target": "DRW-0030/T04", "trigger": "max_rounds_reached", "at": "2026-11-28T10:59:18.628455+08:00", "evidence": ["run/inbox/f14359dd81e149a6beb40ad183599eb1.done.json"]},
+ "observed": "第四派发 D-c3f193ec2398 跑 2204 s 后 max_rounds_reached（自审 3/3 用尽）；C-01..C-09 九门全绿、arch 干净、13 个相邻模块 170 例全绿；report.md 已落盘并列出 2 条 P1（F-13、F-14）与 2 条 P2（F-15、F-16）及定向修法。",
+ "decision": "按重派守则停手：先派独立 agy 调查（gemini-4-carbon / effort high / plan+sandbox 只读）核验 4 条发现与修法，再按其结论做 fix-only 重派。",
+ "recorded_at": "2026-11-28T11:00:07+08:00"}

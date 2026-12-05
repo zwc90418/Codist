@@ -1,0 +1,37 @@
+{
+  "schema": "codist/teaching@1",
+  "milestone": "M9",
+  "increments": [
+    {
+      "doc": "docs/WORKER.md",
+      "lines": "196-214",
+      "changed_lines": "196-214",
+      "note": "M9 施工侧口径：通道配置只有 .codist/agents.json 一个来源（worker.code[]/review[] 的 channel/provider/model/effort/timeout_s/priority 与 config_digest）、codex 与 agy 的启动差异、评审执行位置（REQ-182：worker 只触发、宿主执行）、独立性按 (provider, model) 成对判且受审束须自带本次 runner 的通道事实、取消与超时围栏（F-01：先发信号、确认退出才返终态、runner_exited=false 如实回执且不得洗成成功）、常驻督导唯一唤醒面与 supervisor_watch 退出码语义"
+    },
+    {
+      "doc": "docs/WORKER.md",
+      "lines": "216-233",
+      "changed_lines": "216-233",
+      "note": "RUN12B 冷启动复核结论：6 调用 / 2 非零后 DRW-0001 rev1 注册成功（drawing_hash 7ff67788…，drawing.validated seq 5）、首轮只剩 3 条 W_E2E_COVERS_DECLARED；codex 起手要求 Git 工作树（沙箱 git init）；自评审两轮均未出结论（app-server os error 5 与 TLS UnknownIssuer），rerun.review 记 not_run 不冒充 pass；改稿导致 dry-run/占位/resolution_by 绑定集体过期；首轮快照会过期、报告须两次都给"
+    },
+    {
+      "doc": "docs/DRAWING-CODES.md",
+      "lines": "611-620",
+      "changed_lines": "611-620",
+      "note": "M9a 机器督导 6 个码的契约与 fix：E_SUPERVISOR_ALREADY_RUNNING、E_SUPERVISOR_QUEUE_INVALID、E_DEPENDS_CYCLE、E_SUPERVISOR_QUEUE_CYCLE、E_SUPERVISOR_WAKE_INVALID、E_SUPERVISOR_BUDGET_ACTION"
+    }
+  ],
+  "rerun": {
+    "run_id": "RUN12B",
+    "wall_hits": 2,
+    "record": {
+      "path": "dispatch/RUN12B/run.json",
+      "sha256": "878c35c2c267db6733261086e3575d91990c2fd4ebadb33708535d3300515e39"
+    },
+    "baseline": false,
+    "previous_run": "RUN11",
+    "previous_hits": 2
+  },
+  "debt": [],
+  "zero_hits": false
+}

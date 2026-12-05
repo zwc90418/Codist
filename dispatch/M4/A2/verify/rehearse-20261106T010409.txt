@@ -1,0 +1,97 @@
+# supervisor rehearsal 20261106T010409
+root=F:\codist
+arch_candidate=F:\codist\dispatch\M4\A2\ARCH-0001.rev4.md sha256=6ed8ee07e1aedc2f60f28ac59c47eef95c94acc69b83b885899eda8474f3613f
+draft_candidate=F:\codist\dispatch\M4\A2\MILESTONES.rev10.draft.md sha256=91b59b1e3ac282f22e20c9ac39d476546d4e0d64c2d2471902c58c51aa2820b8
+copy -> C:\Users\cui\AppData\Local\Temp\codist-rehearse-7tbmr8ac\root
+
+$ py -3 -m codist.arch check arch/ARCH-0001.md  [OK exit=0 0.4s]
+
+
+$ py -3 -m codist.arch register arch/ARCH-0001.md  [OK exit=0 0.2s]
+已注册 ARCH-0001 rev4 hash=14a5004f16b1823f39a6639d379a67d1697aa3755af0d1b0f3d02124044422a0 seq=171
+快照 arch/ARCH-0001.rev4.md sha256=6ed8ee07e1aedc2f60f28ac59c47eef95c94acc69b83b885899eda8474f3613f
+
+$ py -3 -m codist.milestones confirm docs/MILESTONES.draft.md  [OK exit=0 0.6s]
+已写 docs\plan.milestones.json：6 个里程碑，101 条需求
+账本事件 milestones.confirmed seq=172
+
+$ py -3 -m codist.arch check arch/ARCH-0001.md  [OK exit=0 0.2s]
+
+
+$ py -3 -m codist.milestones check  [OK exit=0 0.2s]
+
+
+$ py -3 -m codist.plan --check  [OK exit=0 0.2s]
+docs\PROGRESS.md 与派生结果一致
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0001.md  [OK exit=0 0.9s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0002.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0003.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0004.md  [OK exit=0 0.4s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0005.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0007.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0008.md  [OK exit=0 0.4s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0009.md  [OK exit=0 0.2s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0010.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0011.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0012.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.drawing check --stage list drawings\DRW-0013.md  [OK exit=0 0.3s]
+pass
+
+$ py -3 -m codist.prd_revision scan  [OK exit=0 0.5s]
+pass
+
+$ py -3 -m codist.claims check --strict  [OK exit=0 0.3s]
+
+
+$ py -3 -m codist.sources check  [OK exit=0 0.2s]
+codist：全部章节都有判定
+
+$ py -3 -m codist.sources check --prd prd/PRD-0001.md  [OK exit=0 0.2s]
+codist：全部章节都有判定
+
+$ py -3 -m codist.ledger verify --full  [OK exit=0 0.1s]
+
+
+$ py -3 -m codist.impact status  [OK exit=0 0.2s]
+生效点 seq=171
+当前对 PRD-0001.rev19__ARCH-0001.rev4：等级 minor（自举，不参与阻塞）
+  affected.components: —
+  affected.modules: ['arch_impact', 'arch_snapshot', 'impact', 'review_debt', 'review_placeholder']
+  affected.milestones: ['M4', 'M5']
+  affected.drawings: —
+hold=False  记录=arch/impacts/PRD-0001.rev19__ARCH-0001.rev4.json
+  通道① 新 PRD + 新 ARCH 均注册且判定非 major：不可用（当前对 PRD-0001.rev19__ARCH-0001.rev4 判定 minor）
+  通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD 的内容））
+  通道③ 再升版后判定非 major：不可用（PRD rev19 再判 minor）
+  通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））
+
+$ py -3 -m codist.review_debt check  [OK exit=0 0.2s]
+评审债务清单可用：14 条，未清 14 条
+
+temp ledger events=172 (expect 172)
+real ledger events=170 (must stay 170)
+
+RESULT PASS

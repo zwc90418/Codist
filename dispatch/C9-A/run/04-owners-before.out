@@ -1,0 +1,9 @@
+﻿PYTHONPATH=.;src
+command: python -m unittest tests.test_owner_handover.OwnerHandoverTest.test_materialized_table_matches_the_drawing -v
+exit: 1
+
+test_materialized_table_matches_the_drawing (tests.test_owner_handover.OwnerHandoverTest.test_materialized_table_matches_the_drawing) ... FAIL
+FAIL: test_materialized_table_matches_the_drawing (tests.test_owner_handover.OwnerHandoverTest.test_materialized_table_matches_the_drawing)
+AssertionError: b'{"e[414 chars]W-0002/T06","path":"docs/DSH-BRIDGE.md","reaso[9042 chars]"}\n' != b'{"e[414 chars]W-0008/T03","path":"docs/DRAWING-CODES.md","re[9384 chars]"}\n'
+Ran 1 test in 0.332s
+FAILED (failures=1)

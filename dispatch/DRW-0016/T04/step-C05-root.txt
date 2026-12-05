@@ -1,0 +1,50 @@
+[
+  {
+    "code": "E_DECISION_MISSING",
+    "severity": "block",
+    "path": "/prd",
+    "message": "REQ-78/79/80/81：PRD-9002 rev1 还没有任何已注册图钉它，但没有独立评审记录 reviews/PRD-9002.rev1.review.json；缺记录不得注册"
+  },
+  {
+    "code": "E_WIRING_DANGLING",
+    "severity": "block",
+    "path": "/architecture/wiring/0/to",
+    "message": "to=ghost_entry#run 解析不到 entrypoint:EP-xx 或 模块id#符号"
+  },
+  {
+    "code": "E_ORPHAN_AUTHORITY",
+    "severity": "block",
+    "path": "/tasks/0/declarations/authority_of",
+    "message": "other_module#run 没有任何 wiring 的 to 引用"
+  },
+  {
+    "code": "E_ARCH_PIN_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/arch/revision",
+    "message": "账本没有 ARCH-9002 rev1 的 arch.registered 事件；先注册 ARCH，或把 pin 改成已注册版本"
+  },
+  {
+    "code": "E_ARTIFACT_UNPRODUCED",
+    "severity": "block",
+    "path": "/architecture/entrypoints/0/invoke",
+    "message": "入口 EP-01 的模块 codist.ghost_entry 在本图声明了，但没有任何任务的 declarations.created / authority_of 覆盖它：本图声明不等于有人交付"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd/hash",
+    "message": "prd/REGISTRY.json 没有 PRD-9002 rev1 的登记"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "账本没有 PRD-9002 rev1 的 prd.registered 事件"
+  },
+  {
+    "code": "E_PRD_HASH_MISMATCH",
+    "severity": "block",
+    "path": "/prd",
+    "message": "读不到 PRD 产物 PRD-9002.rev1.json；先跑 prd register 生成"
+  }
+]

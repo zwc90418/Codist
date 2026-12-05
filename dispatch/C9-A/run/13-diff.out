@@ -1,0 +1,12 @@
+﻿command: git --no-optional-locks diff --check
+exit: 0
+
+command: git --no-optional-locks diff --stat
+exit: 0
+
+ docs/capability-baseline.json          | 14 ++++++++++++++
+ tests/test_audit_fixes.py              | 13 +++++++++----
+ tests/test_capability_claim_binding.py |  7 ++++---
+ tests/test_contract_e2e.py             | 20 ++++++++++++--------
+ tests/test_owner_handover.py           | 13 ++++++++-----
+ 5 files changed, 47 insertions(+), 20 deletions(-)

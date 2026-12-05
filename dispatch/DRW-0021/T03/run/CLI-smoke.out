@@ -1,0 +1,6 @@
+$env:PYTHONPATH='src'; $env:PYTHONUTF8='1'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m codist.dispatch activate --drawing-id DRW-0021 --revision 1 --at 2026-11-20T00:00:00 --root $root
+E_FIELD_OUT_OF_RANGE: at must be ISO-8601 with a time zone
+exit=2 ledger_absent=True
+& "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m codist.dispatch activate --drawing-id DRW-0021 --revision 1 --at 2026-11-20T00:00:00+08:00 --root $root
+exit=0
+{"actor":{"id":"codist.dispatch","role":"supervisor"},"at":"2026-11-20T00:00:00+08:00","cause_seq":null,"event_id":"01a1f8b3-f608-7859-9b9e-5bf7e2a4b41a","hash":"ab8618dae795dc73c7c6d5ce372a450e75a2d2e4cf82e7c95c7b3e97b5450346","object":{"id":"DRW-0021","kind":"drawing"},"payload":{"drawing":{"id":"DRW-0021","rev":1}},"prev_hash":"0000000000000000000000000000000000000000000000000000000000000000","seq":1,"type":"drawing.activated","v":1}

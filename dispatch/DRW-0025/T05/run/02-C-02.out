@@ -1,0 +1,10 @@
+﻿cmd: {python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_ready_to_accept_without_supervisor
+interpreter: Python 3.12.14 (-X utf8); TEMP/TMP under workspace
+expected_exit: 0
+actual_exit: 0
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.831s
+
+OK

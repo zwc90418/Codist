@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_watermark
+[exit 0] [3.0s]
+
+....
+----------------------------------------------------------------------
+Ran 4 tests in 2.779s
+
+OK

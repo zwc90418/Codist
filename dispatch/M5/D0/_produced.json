@@ -1,0 +1,35 @@
+{
+ "produced": [
+  "codist.dispatch",
+  "codist.flow_model",
+  "codist.note"
+ ],
+ "detail": {
+  "codist.flow_model": [
+   {
+    "drawing": "DRW-0011",
+    "rev": 1,
+    "task": "T01"
+   },
+   {
+    "drawing": "DRW-0011",
+    "rev": 1,
+    "task": "T02"
+   }
+  ],
+  "codist.dispatch": [
+   {
+    "drawing": "DRW-0011",
+    "rev": 1,
+    "task": "T03"
+   }
+  ],
+  "codist.note": [
+   {
+    "drawing": "DRW-0011",
+    "rev": 1,
+    "task": "T04"
+   }
+  ]
+ }
+}

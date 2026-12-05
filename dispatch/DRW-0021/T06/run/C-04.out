@@ -1,0 +1,10 @@
+py -m unittest tests.test_worker_contract.Activation
+first_seq=2 second_seq=2 same_segment_bytes=True archive_replay=True
+rev1=active rev2_before=E_DRAWING_NOT_ACTIVE rev2_after=active dispatch_exit=0
+manual_tick_diff={"at": ["2026-11-20T00:00:00+08:00", "2026-11-20T00:00:01+08:00"], "hash": ["cb678fbb5b363922e8988c38b992f034526d777e8ebb1317f7354abd224f26fe", "7aca4d3781e6934c7ba57afc36d3f4d64bbcb4e0da0ade42f445068e34328942"]}
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.172s
+
+OK
+exit=0

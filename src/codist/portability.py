@@ -3,8 +3,11 @@
 The file set is either the tracked set (``git ls-files``, with ``dispatch/**`` and
 ``reqdiscuss/**`` excluded) or an explicit path table resolved under ``--root``.
 Findings name the file and line but never echo a credential value. Exemptions live
-in ``docs/PORTABILITY-EXEMPTIONS.json`` and must carry a non-empty ``reason`` and an
-unexpired ``due`` date. Output reports "cleaned" and "frozen" counts separately.
+in ``docs/PORTABILITY-EXEMPTIONS.json`` and must carry a non-empty ``reason`` and a
+``due`` date. An exemption past its ``due`` no longer applies: the path it named is
+scanned again and an ``E_PORT_EXEMPTION_EXPIRED`` finding (exit 2) is reported;
+only a structurally invalid table is an input error (exit 3). Output reports
+"cleaned", "frozen" and "expired" counts separately.
 """
 
 from __future__ import annotations
@@ -18,6 +21,8 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Sequence
+
+from . import arch_impact, clock
 
 SCHEMA = "codist/portability-exemptions@1"
 EXEMPTIONS_FILE = "docs/PORTABILITY-EXEMPTIONS.json"
@@ -90,11 +95,20 @@ def _relative(value: object, *, what: str) -> str:
     return normalized + ("/" if value.endswith("/") else "")
 
 
-def load_exemptions(root: str | Path = ".") -> tuple[Exemption, ...]:
-    """Read and validate the exemption table; a missing table means "none"."""
+def load_exemptions(
+    root: str | Path = ".", *, today: date
+) -> tuple[tuple[Exemption, ...], tuple[Exemption, ...]]:
+    """Read and validate the exemption table; a missing table means "none".
+
+    Returns ``(active, expired)``. Structural problems — invalid JSON, wrong schema,
+    an illegal ``path``, an empty ``reason``, a ``due`` that is not ``YYYY-MM-DD``,
+    or a duplicate path — still raise :class:`InputError` (exit 3): a broken table is
+    not the same failure as an expiry. An expired entry is returned separately, is
+    **not** applied to the scan, and is reported as ``E_PORT_EXEMPTION_EXPIRED``.
+    """
     path = Path(root) / EXEMPTIONS_FILE
     if not path.is_file():
-        return ()
+        return (), ()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as exc:
@@ -104,9 +118,9 @@ def load_exemptions(root: str | Path = ".") -> tuple[Exemption, ...]:
     raw = data.get("entries")
     if not isinstance(raw, list):
         raise InputError("exemption table entries must be an array")
-    today = date.today()
     seen: set[str] = set()
-    result: list[Exemption] = []
+    active: list[Exemption] = []
+    expired: list[Exemption] = []
     for item in raw:
         if not isinstance(item, dict):
             raise InputError("each exemption must be an object")
@@ -121,13 +135,23 @@ def load_exemptions(root: str | Path = ".") -> tuple[Exemption, ...]:
             expiry = date.fromisoformat(due)
         except ValueError as exc:
             raise InputError(f"exemption {target} has an invalid due date") from exc
-        if expiry < today:
-            raise InputError(f"exemption {target} expired on {due}")
         if target in seen:
             raise InputError(f"duplicate exemption path: {target}")
         seen.add(target)
-        result.append(Exemption(target, reason, due))
-    return tuple(result)
+        entry = Exemption(target, reason, due)
+        (expired if expiry < today else active).append(entry)
+    return tuple(active), tuple(expired)
+
+
+def _expired_findings(expired: Sequence[Exemption]) -> list[Finding]:
+    """Expired exemptions stay visible: they are findings (exit 2), not silence."""
+    return [
+        Finding(
+            "E_PORT_EXEMPTION_EXPIRED", EXEMPTIONS_FILE, index,
+            f"exemption {entry.path} expired on {entry.due}：续期或删除该豁免",
+        )
+        for index, entry in enumerate(expired, 1)
+    ]
 
 
 def _exempt(path: str, exemptions: Sequence[Exemption]) -> bool:
@@ -262,20 +286,28 @@ def _scan(root: Path, name: str) -> list[Finding]:
     return findings
 
 
-def check(*, all_files: bool = False, root: str | Path = ".",
-          paths_from: str | None = None) -> tuple[list[Finding], list[Finding]]:
-    """Scan and return ``(to_clean, frozen)``; both lists are sorted."""
+def check(
+    *, today: date, all_files: bool = False, root: str | Path = ".", paths_from: str | None = None
+) -> tuple[list[Finding], list[Finding], list[Finding]]:
+    """Scan and return ``(to_clean, frozen, expired)``; each list is sorted.
+
+    ``expired`` holds ``E_PORT_EXEMPTION_EXPIRED`` findings for entries whose ``due``
+    has passed. Their paths are **not** exempt any more, so a real hit on such a path
+    also appears in ``to_clean``.
+    """
     base = Path(root)
     if not base.is_dir():
         raise InputError("root is not a directory")
-    exemptions = load_exemptions(base)
+    exemptions, expired = load_exemptions(base, today=today)
     names = _tracked(base) if all_files else _listed(paths_from or "", base)
     findings: list[Finding] = []
     for name in names:
         findings.extend(_scan(base, name))
     findings.sort(key=lambda item: (item.path, item.line, item.code))
+    expired_findings = _expired_findings(expired)
     return ([item for item in findings if not _exempt(item.path, exemptions)],
-            [item for item in findings if _exempt(item.path, exemptions)])
+            [item for item in findings if _exempt(item.path, exemptions)],
+            expired_findings)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -289,10 +321,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _Parser(prog="{python} -m codist.portability")
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("check")
-    command.add_argument("--all", action="store_true", dest="all_files",
-                         help="scan the tracked file set (git ls-files)")
+    command.add_argument("--all", action="store_true", dest="all_files", help="scan the tracked file set (git ls-files)")
     command.add_argument("--root", default=".", help="project root")
     command.add_argument("--paths-from", default=None, help="explicit path table")
+    command.add_argument("--now", type=arch_impact.clock_arg, help="判定时钟（带时区 ISO-8601），日期口径为本地日历日")
     try:
         args = parser.parse_args(argv)
     except ValueError:
@@ -308,16 +340,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         pass
 
     try:
-        issues, frozen = check(all_files=args.all_files, root=args.root,
-                               paths_from=args.paths_from)
+        issues, frozen, expired = check(
+            all_files=args.all_files, root=args.root, paths_from=args.paths_from,
+            today=(args.now or clock.utc_now()).astimezone().date(),
+        )
     except InputError as exc:
         print(f"codist.portability: 输入不可用：{exc}", file=sys.stderr)
         return 3
 
-    for finding in issues:
-        print(f"{finding.code} {finding.path}:{finding.line} {finding.detail}")
     print(f"清理 {len(issues)} 处，冻结 {len(frozen)} 处")
-    return 2 if issues else 0
+    for finding in (*issues, *expired):
+        print(f"{finding.code} {finding.path}:{finding.line} {finding.detail}")
+    return 2 if issues or expired else 0
 
 
 if __name__ == "__main__":  # pragma: no cover

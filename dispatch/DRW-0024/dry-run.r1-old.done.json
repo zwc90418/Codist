@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-23T14:17:27+00:00",
+  "effort": "high",
+  "elapsed_s": 409,
+  "exit": 0,
+  "log": "dispatch/DRW-0024/dry-run.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=7971",
+  "out_bytes": 7971,
+  "prompt_file": "dispatch/M8/M8B/dryrun-prompt.md",
+  "prompt_sha256": "ef63ca04c8faf4a829ee3d876a60716f22a89f1cb4a508f7ac769f6192051d07",
+  "report": "dispatch/DRW-0024/dry-run.md",
+  "sandbox": "read-only",
+  "schema": "codist/worker-run@1"
+}

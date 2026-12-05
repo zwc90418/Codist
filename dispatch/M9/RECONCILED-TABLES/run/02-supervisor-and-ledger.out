@@ -1,0 +1,8 @@
+# cmd: py -X utf8 -m unittest tests.test_supervisor_loop tests.test_ledger tests.test_ledger_core
+# exit: 0
+
+.....................................
+----------------------------------------------------------------------
+Ran 37 tests in 5.075s
+
+OK

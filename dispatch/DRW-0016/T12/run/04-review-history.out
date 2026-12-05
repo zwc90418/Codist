@@ -1,0 +1,13 @@
+test_c1 (tests.test_m6_review.ReviewHistory.test_c1)
+c1：@1 记录不得作为注册依据（能读、能查，不能放行）。 ... ok
+test_c2 (tests.test_m6_review.ReviewHistory.test_c2)
+c2：存量债缺 owner 或到期即拒（收口门 fail）。 ... ok
+test_c3 (tests.test_m6_review.ReviewHistory.test_c3)
+c3：拆分建议未裁决挡收口；accept/reject/defer 后才放行，旧版建议不被抹掉。 ... ok
+test_c4 (tests.test_m6_review.ReviewHistory.test_c4)
+c4：历史记录仍可读，且不冒充许可。 ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.062s
+
+OK

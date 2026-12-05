@@ -1,0 +1,7 @@
+﻿command=py -m unittest tests.test_ledger tests.test_ledger_read tests.test_ledger_schema tests.test_ledger_core tests.test_ledger_recover tests.test_arch_layers tests.test_arch_layers_declared
+........................................................................................
+----------------------------------------------------------------------
+Ran 88 tests in 1.255s
+
+OK
+exit=0

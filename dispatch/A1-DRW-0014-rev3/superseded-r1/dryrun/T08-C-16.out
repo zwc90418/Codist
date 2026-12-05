@@ -1,0 +1,15 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_dispatch_replay
+[cli] python -m codist.flow dispatch --once --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-dispatch-76npzfy2
+dispatch D-M4-0001: recorded outcome=returned tier=- duration=0.074s
+[cli exit 0]
+initial_events=2 first_added=['dispatch.requested', 'dispatch.ended']
+[cli] python -m codist.flow dispatch --once --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-dispatch-76npzfy2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.549s
+
+OK
+dispatch D-M4-0001: duplicate(no-op) outcome=returned tier=- duration=0.074s
+[cli exit 0]
+dispatch.requested: initial=0 first=1 duplicate=1
+[exit 0]

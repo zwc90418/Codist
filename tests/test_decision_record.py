@@ -20,14 +20,16 @@ import contextlib
 import copy
 import io
 import json
+import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import decision, drawing
 from codist.drawing_parse import parse_document
 
 from tests.drawing_support import minimal_drawing
-from tests.support import ROOT, codes_of
+from tests.support import ROOT, codes_of, copy_unclosed_root
 
 FIXTURE = ROOT / "tests" / "fixtures" / "declarations" / "decision-incomplete.md"
 DRAWING_0002 = ROOT / "drawings" / "DRW-0002.md"
@@ -235,7 +237,7 @@ class DecisionDrawingReceiptTest(unittest.TestCase):
                 self.assertTrue(str(record.get(section, "")).strip(), (record["id"], section))
         self.assertEqual(check(block), [])
         self.assertEqual(
-            drawing.check_file(DRAWING_0002, stage="list", root=ROOT), []
+            drawing.check_file(DRAWING_0002, stage="list", root=ROOT, today=date(2026, 11, 19)), []
         )
 
     def test_drawing_0001_without_records_is_not_rejected(self) -> None:
@@ -254,15 +256,24 @@ class DecisionDrawingReceiptTest(unittest.TestCase):
             for section in decision.DECISION_SECTIONS:
                 self.assertTrue(str(record.get(section, "")).strip(), (record["id"], section))
         self.assertEqual(check(block), [])
-        self.assertEqual(drawing.check_file(DRAWING_0001, stage="list", root=ROOT), [])
+        findings = drawing.check_file(DRAWING_0001, stage="list", root=ROOT, today=date(2026, 11, 19))
+        errors = [item for item in findings if item["code"].startswith("E_")]
+        self.assertEqual(errors, [], findings)
+        warnings = [(item["code"], item["path"]) for item in findings if item["code"].startswith("W_")]
+        self.assertCountEqual(warnings, [
+            ("W_ORDER_DECLARED_ONLY", "/tasks/3/depends_on/0"),
+            ("W_ORDER_DECLARED_ONLY", "/tasks/5/depends_on/0"),
+        ], findings)
 
     def test_incomplete_fixture_is_rejected_by_the_registration_cli(self) -> None:
         body = read_block(FIXTURE)
         record = body["tasks"][0]["declarations"]["decisions"][0]
         self.assertEqual(set(record), {"id", "gap", "options", "decision", "revisit"})
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            code = drawing.main(["check", str(FIXTURE), "--root", str(ROOT)])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = copy_unclosed_root(tmp)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = drawing.main(["check", str(FIXTURE), "--root", str(root)])
         output = out.getvalue()
         self.assertEqual(code, 2, output)
         self.assertTrue(output.splitlines()[0].startswith("E_DECISION_INCOMPLETE"), output)

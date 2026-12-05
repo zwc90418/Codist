@@ -1,0 +1,159 @@
+﻿Python 3.12.9 -m unittest -v tests.test_worker_contract.Lifecycle.test_c7
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.209s
+System.Management.Automation.RemoteException
+OK
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 1.300s
+
+OK
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 3.053s
+
+OK
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.059s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.098s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.116s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle.test_c4
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.157s
+
+OK
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.117s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.202s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Lifecycle.test_c7
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.141s
+
+OK
+review_id=code:D-submit-build first_seq=7 retry_seq=7 ledger_delta=1
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.118s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c2
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.202s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.057s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c4
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.114s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c5
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.262s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c6
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.142s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c7
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.139s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c8
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.111s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c9
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.169s
+
+OK
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c10
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.088s
+
+OK
+exit: 0
+Python 3.12.9 -m unittest tests.test_worker_contract.Submit.test_c11
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.113s
+
+OK
+exit: 0

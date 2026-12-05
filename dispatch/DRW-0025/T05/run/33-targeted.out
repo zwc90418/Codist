@@ -1,0 +1,9 @@
+cmd: py -X utf8 -m unittest tests.test_supervisor_wake tests.test_supervisor_loop
+expected_exit: 0
+actual_exit: 0
+
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 22.115s
+
+OK

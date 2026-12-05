@@ -1,0 +1,8 @@
+python -m unittest tests.test_worker_contract.Receipt.test_c5
+exit: 0
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.061s
+
+OK

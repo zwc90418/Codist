@@ -1,0 +1,22 @@
+﻿python -m unittest tests.worker_runtime.check_axes.probe
+exit: 1
+F
+======================================================================
+FAIL: test_stage_mismatch_blocked (tests.worker_runtime.check_axes.probe.CheckAxesProbe.test_stage_mismatch_blocked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\worker_runtime\check_axes\probe.py", line 12, in test_stage_mismatch_blocked
+    from codist.worker_runtime import check_axes
+ModuleNotFoundError: No module named 'codist.worker_runtime'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests\worker_runtime\check_axes\probe.py", line 16, in test_stage_mismatch_blocked
+    self.fail("worker_runtime#check_axes is missing; cannot block a stage mismatch")
+AssertionError: worker_runtime#check_axes is missing; cannot block a stage mismatch
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)

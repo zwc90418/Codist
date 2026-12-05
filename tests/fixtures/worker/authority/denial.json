@@ -1,0 +1,11 @@
+{
+  "type": "capability.denied",
+  "actor": {"role": "validator", "id": "codist.worker_runtime"},
+  "object": {"kind": "prd", "id": "PRD-fixture"},
+  "payload": {
+    "attempted_type": "prd.registered",
+    "actor_role": "worker",
+    "actor_id": "fixture-requirements",
+    "reason": "event is not allowed for this actor type"
+  }
+}

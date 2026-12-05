@@ -1,0 +1,87 @@
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+已写入 docs\PROGRESS.md
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmpap912q66\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpzrkh8q72\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmp4x61zvx4\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmps5alqn53\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmpbatd25cb\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpe5_5qf0s\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpe82b2xtm\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmpwjagkav8\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmphs0ovnji\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpdc6srb5v\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpwm8hixb4\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpe5hkfe58\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpmt9n1c89\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpj79nre2h\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+...........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................usage: {python} -m codist.drawing [-h]
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+.........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................E_IMPACT_HOLD /milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+.....................................................................................................................................................................................................................................................................................F...........................................................................................................................................................................................................................................................................................................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+.....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................reqdiscuss/ 下没有项目目录：nope
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+.................................................................
+======================================================================
+FAIL: test_c1 (tests.test_m6_review.MilestoneReview.test_c1)
+c1：to_state 无法被收口证明被拒（只读评估，不跑收口命令）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m6_review.py", line 2648, in test_c1
+    provable = review_checks.milestone_to_state(plan, prd, drawings)
+AssertionError: 'l0_closure' not found in 'def arch_candidates(root: str | Path) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:\n    """从注册事实算 ARCH 候选集；读不到事实时返回读取缺口（fail-closed）。"""\n    plan = _plan(root)\n    prd_pin = _plan_pin(plan, "prd")\n    arch_pin = _plan_pin(plan, "arch")\n    if prd_pin is None or arch_pin is None:\n        return [], [review_rubric.finding(\n            "E_RUBRIC_FACTS_UNREADABLE", str(PLAN_PATH),\n            "计划缺 prd/arch pin：算不出 ARCH 遗漏候选，不得凭模型编造",\n        )]\n    prd_block = _prd_machine(root, *prd_pin)\n    arch_block = _arch_block(root, *arch_pin)\n    if prd_block is None or arch_block is None:\n        return [], [review_rubric.finding(\n            "E_RUBRIC_FACTS_UNREADABLE", "arch/",\n            f"已注册 PRD {prd_pin[0]} rev{prd_pin[1]} 或 ARCH {arch_pin[0]} "\n            f"rev{arch_pin[1]} 读不到：候选集无法计算",\n        )]\n    drawings, drawing_problems = _latest_drawings(root)\n    if drawing_problems:\n        return [], drawing_problems\n    candidates = arch_omission_candidates(prd_block, arch_block, drawings)\n    return candidates, []\n'
+
+----------------------------------------------------------------------
+Ran 2813 tests in 321.045s
+
+FAILED (failures=1)

@@ -1,0 +1,14 @@
+﻿python.exe : Traceback (most recent call last):
+所在位置 行:1 字符: 152
++ ... PATH='src'; & 'C:\Users\cui\AppData\Local\Programs\Python\Python312\p ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "F:\codist\src\codist\arch.py", line 17, in <module>
+    from . import arch_clock
+  File "F:\codist\src\codist\arch_clock.py", line 15, in <module>
+    from . import arch_schema, debt_due
+ImportError: cannot import name 'debt_due' from 'codist' (F:\codist\src\codist\__init__.py)

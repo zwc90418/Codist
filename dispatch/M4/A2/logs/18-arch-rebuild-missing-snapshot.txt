@@ -1,0 +1,8 @@
+﻿[cmd] py -3 dispatch/M4/A2/tools/rebuild_missing_snapshot.py
+moved arch/ARCH-0001.rev4.md -> arch/ARCH-0001.rev4.md.bak
+rebuild ok False codes ['E_ARCH_SNAPSHOT_MISSING'] written False
+restored arch/ARCH-0001.rev4.md
+rebuild after restore ok True
+VERDICT ok
+
+[exit] 0

@@ -1,0 +1,375 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_code_capability_trace",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 1,
+    "run": "C-01",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 18 tests in 16.102s",
+      "OK"
+    ],
+    "task": "T01"
+  },
+  {
+    "cmd": "{python} -m codist.drawing check --stage list dispatch/M3/B1c/DRW-0013.candidate.md --root .",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 2,
+    "run": "C-02",
+    "tail": [
+      "pass"
+    ],
+    "task": "T01"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_prd_revision_impact",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 3,
+    "run": "C-01",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 13 tests in 0.065s",
+      "OK"
+    ],
+    "task": "T02"
+  },
+  {
+    "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 4,
+    "run": "C-02",
+    "tail": [
+      "  glossary: REQ-901, REQ-902, REQ-903",
+      "  out_of_scope: REQ-901, REQ-902, REQ-903",
+      "  changed_refs: req=REQ-901, REQ-902, REQ-903; ac=AC-904"
+    ],
+    "task": "T02"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_prd_revision",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 5,
+    "run": "C-03",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 52 tests in 99.373s",
+      "OK"
+    ],
+    "task": "T02"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_evaluate",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 6,
+    "run": "C-01",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 20 tests in 0.076s",
+      "OK"
+    ],
+    "task": "T03"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/evaluate --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 7,
+    "run": "C-02",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T03"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_req_atomicity",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 8,
+    "run": "C-01",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 10 tests in 0.210s",
+      "OK"
+    ],
+    "task": "T04"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_req_architecture_fit",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 9,
+    "run": "C-02",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 13 tests in 0.084s",
+      "OK"
+    ],
+    "task": "T04"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/prd-review --record tests/fixtures/prd-review/record.json --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 10,
+    "run": "C-03",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T04"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_hidden_requirements",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 11,
+    "run": "C-01",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 12 tests in 0.128s",
+      "OK"
+    ],
+    "task": "T05"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_blind_extraction",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 12,
+    "run": "C-02",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 22 tests in 0.173s",
+      "OK"
+    ],
+    "task": "T05"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/hidden-review --record tests/fixtures/hidden-review/record.json --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 13,
+    "run": "C-03",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T05"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_arch_novice",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 14,
+    "run": "C-01",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 26 tests in 0.048s",
+      "OK"
+    ],
+    "task": "T06"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/arch-novice --record tests/fixtures/arch-novice/record.json --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 15,
+    "run": "C-02",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T06"
+  },
+  {
+    "cmd": "{python} -m codist.drawing check --stage list dispatch/M3/B1c/DRW-0013.candidate.md --root .",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 16,
+    "run": "C-01",
+    "tail": [
+      "pass"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 17,
+    "run": "C-02",
+    "tail": [
+      "  glossary: REQ-901, REQ-902, REQ-903",
+      "  out_of_scope: REQ-901, REQ-902, REQ-903",
+      "  changed_refs: req=REQ-901, REQ-902, REQ-903; ac=AC-904"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/evaluate --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 18,
+    "run": "C-03",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/prd-review --record tests/fixtures/prd-review/record.json --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 19,
+    "run": "C-04",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/hidden-review --record tests/fixtures/hidden-review/record.json --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 20,
+    "run": "C-05",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m codist.evaluate --root tests/fixtures/arch-novice --record tests/fixtures/arch-novice/record.json --json",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 21,
+    "run": "C-06",
+    "tail": [
+      "  },",
+      "  \"schema\": \"codist/evaluate@1\"",
+      "}"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_code_capability_trace",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 22,
+    "run": "C-07",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 18 tests in 16.745s",
+      "OK"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_prd_revision_impact",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 23,
+    "run": "C-08",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 13 tests in 0.050s",
+      "OK"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_evaluate",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 24,
+    "run": "C-09",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 20 tests in 0.041s",
+      "OK"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_req_atomicity",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 25,
+    "run": "C-10",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 10 tests in 0.105s",
+      "OK"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_req_architecture_fit",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 26,
+    "run": "C-11",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 13 tests in 0.088s",
+      "OK"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_hidden_requirements",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 27,
+    "run": "C-12",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 12 tests in 0.092s",
+      "OK"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_blind_extraction",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 28,
+    "run": "C-13",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 22 tests in 0.186s",
+      "OK"
+    ],
+    "task": "T07"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_arch_novice",
+    "exit": 0,
+    "expect_exit": 0,
+    "n": 29,
+    "run": "C-14",
+    "tail": [
+      "----------------------------------------------------------------------",
+      "Ran 26 tests in 0.052s",
+      "OK"
+    ],
+    "task": "T07"
+  }
+]

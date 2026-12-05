@@ -1,0 +1,3 @@
+$ {python} -m codist.flow dispatch --once --root dispatch/A1-DRW-0014/run/dispatch-fixture --bogus
+[exit 2]
+E_USAGE: unrecognized arguments: --bogus

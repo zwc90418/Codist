@@ -1,0 +1,137 @@
+FFFFFEEFFFF
+======================================================================
+ERROR: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) (drawing='DRW-0002', phase='after resume')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 240, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    self.assertEqual(plan_model.fold_skips(self.store.verified_events(), drawing), {})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\plan_model.py", line 126, in fold_skips
+    raise SkipStateError(f"{key} 没有可复活的 skip 记录；task.resumed 只能复活 skipped 任务")
+codist.plan_model.SkipStateError: DRW-0001/T01 没有可复活的 skip 记录；task.resumed 只能复活 skipped 任务
+
+======================================================================
+ERROR: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 241, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    self.assertEqual(json.loads(ledger_view.build_tier(self.root, 2, now=NOW))["ambiguous_history"],
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\json\__init__.py", line 339, in loads
+    raise TypeError(f'the JSON object must be str, bytes or bytearray, '
+TypeError: the JSON object must be str, bytes or bytearray, not NoneType
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) (kind='task.resumed', obj={'kind': 'task', 'id': 'DRW-0001/T01', 'rev': 1, 'revision': 2})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 214, in test_conflicting_skip_and_resume_coordinates_are_refused
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused) (kind='task.skipped', obj={'kind': 'task', 'id': 'DRW-0001/T01', 'rev': 1, 'revision': 2})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 214, in test_conflicting_skip_and_resume_coordinates_are_refused
+    with self.assertRaises(PayloadSchemaError) as refused:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+======================================================================
+FAIL: test_conflicting_skip_and_resume_coordinates_are_refused (tests.test_deferred_resume.DeferredResume.test_conflicting_skip_and_resume_coordinates_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 217, in test_conflicting_skip_and_resume_coordinates_are_refused
+    self.assertEqual(self.store.path.read_bytes(), before)
+AssertionError: b'{"a[2853 chars]:1}\n{"actor":{"id":"offline","role":"supervis[971 chars]1}\n' != b'{"a[2853 chars]:1}\n'
+
+======================================================================
+FAIL: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) (drawing='DRW-0001', phase='before resume')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 234, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    self.assertEqual(plan_model.fold_skips(self.store.verified_events(), drawing), {})
+AssertionError: {'DRW-0001/T01': {'capability_ref': 'offli[56 chars]01'}} != {}
++ {}
+- {'DRW-0001/T01': {'capability_ref': 'offline',
+-                   'kind': 'deferred',
+-                   'reason': 'wait',
+-                   'task_id': 'T01'}}
+
+======================================================================
+FAIL: test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing (tests.test_deferred_resume.DeferredResume.test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing) (drawing='DRW-0002', phase='before resume')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 234, in test_preupgrade_unowned_skip_and_new_pinned_resume_do_not_block_either_drawing
+    self.assertEqual(plan_model.fold_skips(self.store.verified_events(), drawing), {})
+AssertionError: {'DRW-0002/T01': {'capability_ref': 'offli[56 chars]01'}} != {}
++ {}
+- {'DRW-0002/T01': {'capability_ref': 'offline',
+-                   'kind': 'deferred',
+-                   'reason': 'wait',
+-                   'task_id': 'T01'}}
+
+======================================================================
+FAIL: test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence (tests.test_deferred_resume.DeferredResume.test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence) (identity='T01', kind='task.skipped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 267, in test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence
+    self.assertEqual(fact["payload"].get("drawing_id"), DRAWING_ID)
+AssertionError: None != 'DRW-0001'
+
+======================================================================
+FAIL: test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence (tests.test_deferred_resume.DeferredResume.test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence) (identity='T01', kind='task.resumed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 267, in test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence
+    self.assertEqual(fact["payload"].get("drawing_id"), DRAWING_ID)
+AssertionError: None != 'DRW-0001'
+
+======================================================================
+FAIL: test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence (tests.test_deferred_resume.DeferredResume.test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence) (identity='DRW-0001/T01', kind='task.skipped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 269, in test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence
+    self.assertEqual(self.hints(tier), [])
+AssertionError: Lists differ: [{'accepted_seq': 6, 'drawing_id': 'DRW-00[90 chars]01'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'accepted_seq': 6, 'drawing_id': 'DRW-0001', 'hint': '待恢复原任务', 'resume_after': 'T02', 'revision': 1, 'skip_seq': 11, 'task_id': 'T01'}
+
++ []
+- [{'accepted_seq': 6,
+-   'drawing_id': 'DRW-0001',
+-   'hint': '待恢复原任务',
+-   'resume_after': 'T02',
+-   'revision': 1,
+-   'skip_seq': 11,
+-   'task_id': 'T01'}]
+
+======================================================================
+FAIL: test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence (tests.test_deferred_resume.DeferredResume.test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence) (identity='DRW-0001/T01', kind='task.resumed')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 269, in test_unregistered_revision_retires_by_task_owner_without_becoming_acceptance_evidence
+    self.assertEqual(self.hints(tier), [])
+AssertionError: Lists differ: [{'accepted_seq': 6, 'drawing_id': 'DRW-00[90 chars]01'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'accepted_seq': 6, 'drawing_id': 'DRW-0001', 'hint': '待恢复原任务', 'resume_after': 'T02', 'revision': 1, 'skip_seq': 13, 'task_id': 'T01'}
+
++ []
+- [{'accepted_seq': 6,
+-   'drawing_id': 'DRW-0001',
+-   'hint': '待恢复原任务',
+-   'resume_after': 'T02',
+-   'revision': 1,
+-   'skip_seq': 13,
+-   'task_id': 'T01'}]
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.868s
+
+FAILED (failures=9, errors=2)

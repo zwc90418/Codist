@@ -1,0 +1,5 @@
+你是 RUN9 的独立只读复核者。先 Set-Location E:\codist_run9。只能读沙箱 AGENTS.md、本轮 run/04-drawing.prompt.md、run/gates.log、drawings/DRW-0001.md 及其工具快照/注册表、PRD/ARCH/plan 上游、docs/progress.md、本轮 plugins/codist/skills 和 tool/src 的合同，以及本派工目录 F:\codist\dispatch\RUN9\worker-report.md 与 receipt.md。禁止读 F:\codist 的任何其它路径。禁止运行测试套件（会挂死），禁止执行图纸内证据命令，禁止改任何文件/账本/注册表。只做文本/JSON/源码的只读分析，输出到 stdout 由外层 -o 保存。不要生成实现或测试。
+
+必答：① 图纸是否忠实：编造证据、删断言/步骤/case、篡改 red/green、把未跑测试写成已跑？未来合同应按 N4 设计完整性判断，不能因没有实现/运行收据自动判错。② run/gates.log 与 worker-report/receipt 是否与图纸和真实命令结果一致？统计只算以 RUN9 | 开头的六次 CLI，DIAGNOSTIC 不算调用。worker/receipt 是评审前草稿，r1 待返回不是虚报完成。③ skill 的 @7 与 M6 教学有没有遗漏必须知道的判据？四问：遵循 ARCH、需求能否真正解决/接线怎么验、每条 AC 验证是否可靠且 weak 有替代、任务划分顺序预算。skill 缺陷不要擅改 skill，写清级别和证据。特别评核 raw 工作稿 axes 把 rev1 算成 rev2/delta 的路径定位差异，及 records=ok 的真实边界。
+
+按 P0/P1/P2/P3 分级列具体 finding（file:line 或 JSON pointer，解释影响，给最小修法）。不为格式偏好或未来本就待实现的事实制造阻断。区分作者可修的图纸/报告问题和被测工具/skill 缺陷：后者只记录不可修改。逐条判断 scope 的 13 个 AC，给 strong/weak/unverifiable 与证据；判 weak/unverifiable 时给可执行命令或可复核文件，人工方式须 why/judge/due。只审声明是否足够，不能要求 N4 现场跑测试。不得把全部 AC 机械填 strong。末尾给 P0/P1/P2/P3 总数与可修/工具缺陷分类，是否需要复审。不要把这份忠实性复核冒写成产品终审或正式 codist/review@2 放行报告。

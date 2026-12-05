@@ -1,0 +1,4 @@
+{
+  "request_hash": "31de3c469558bc9a1cfe42591c6e5ec85834ab124d7e410bb2e33315b7e3486a",
+  "result": "propose(continue)：已刷新受审束并核对全部 12 条授权路径，离线材料预检退出 0。五道门的收据复用历史实测输出，未重跑。正式第 1 轮评审因两路通道均未返回结构化作答而退出 2，未发布 @2、未宣布验收。已写入 dispatch/DRW-0028/T01/report.md 和本轮 terminal.json（propose_pending）。请恢复获准的只读评审通道后重派。"
+}

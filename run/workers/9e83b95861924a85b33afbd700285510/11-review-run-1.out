@@ -1,0 +1,9 @@
+E_FIELD_MISSING: /lenses: 通道没提供结构化作答（已尝试 2 路全部失败）：[priority=1 codex/custom/gpt-6.2-astra] 执行失败：terminal=terminal_state_unverifiable error=terminal_state_unverifiable exit=0；[priority=2 agy/google/gemini-4-carbon] verified_output: bytes=104 JSON 缺少 lenses 对象（顶层键=['request_hash', 'state']） preview='{"request_hash":"e12fdfeb1e64f7c04436b6a15098f18c4f66ea671240533a43db7b94aefe
+[
+  {
+    "code": "E_FIELD_MISSING",
+    "message": "通道没提供结构化作答（已尝试 2 路全部失败）：[priority=1 codex/custom/gpt-6.2-astra] 执行失败：terminal=terminal_state_unverifiable error=terminal_state_unverifiable exit=0；[priority=2 agy/google/gemini-4-carbon] verified_output: bytes=104 JSON 缺少 lenses 对象（顶层键=['request_hash', 'state']） preview='{\"request_hash\":\"e12fdfeb1e64f7c04436b6a15098f18c4f66ea671240533a43db7b94aefe",
+    "path": "/lenses",
+    "severity": "block"
+  }
+]

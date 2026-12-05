@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0048",
+    "rev": 7,
+    "hash": "ba4f797324ea842b57209c85fa0e64ef1ebf57c3a1b41e5484079a5bf406f328"
+  },
+  "reason": "DRW-0048 rev7：新增 T05 repair（写集门：modified 源文件缺失必须拒绝，r5 唯一 P1）",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0048 rev7 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0048.rev7.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-30T09:52:27+08:00"
+}

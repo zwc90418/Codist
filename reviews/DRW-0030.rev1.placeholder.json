@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0030",
+    "rev": 1,
+    "hash": "1ef33fdf3fafe05959f1915b3b6b87be1c678c4ecc7755725ee76ec7069ad75e"
+  },
+  "reason": "M9b-5：仓外租约与会话交接 + 临时单独任务（REQ-180 / REQ-181）。占位文件 reviews/DRW-0030.rev1.placeholder.json。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0030 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0030.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-26T03:42:44+08:00"
+}

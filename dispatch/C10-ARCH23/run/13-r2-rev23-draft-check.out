@@ -1,0 +1,8 @@
+{python} -m codist.arch check dispatch/C10-ARCH23/ARCH-0001.rev23.draft.md
+E_ARCH_RATCHET_GROWTH /ratchet/grant: rev23 缺少绑定父锚、目标基线和额度变化的有效授权
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=2
+{python} -m codist.arch check dispatch/C10-ARCH23/ARCH-0001.rev23.draft.md
+E_ARCH_RATCHET_GROWTH /ratchet/grant: rev23 缺少绑定父锚、目标基线和额度变化的有效授权
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=2

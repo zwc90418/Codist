@@ -1,0 +1,34 @@
+{
+  "conclusion": "fail",
+  "brief": "rev37 文件指纹与契约基线均吻合。r4 七项逐条核实：草稿写权已区分；重叠库与共享写缺保护已定级；argue/propose 均须停审封存；EOF、大流及父子进程退出已入判据；同一 pending 收据已验回放与拒新提；undeclared 须有对应 finding；REQ-168 已回指 #07/#10。A：11 锚点均有判定，但仍漏硬条款。B：对比 rev36，仅指定 6 REQ、7 AC 改动，其余 151 REQ、176 AC 逐字节不变。C：pass 术语仍与单次评审矛盾。D：未引入重型机制，但代码透镜漏防过度抽象判据。未运行测试。",
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "PASS_GLOSSARY_CONFLICT",
+      "path": "REQ-12 / REQ-14 / glossary.pass",
+      "message": "机器块 glossary.pass 仍规定「biz、break、arch 三遍串行，各自有独立真相源，每遍恰好一次开始与结束事件」。这与 REQ-12 的 baseline 单次调用、REQ-14 的单文件报告唯一真值直接矛盾；按术语表实现会重新引入已废除的三遍流程。",
+      "fix": "只改 glossary.pass：定义改为「pass 2/3 是旧称，在代码评审中分别指 break/arch 透镜；baseline 三栏在同一次调用、同一报告中完成」。同步把 when/fields 改为报告生成时及 rubric.lenses 栏名，删除逐遍开始、结束事件。无需改冻结的 REQ-13/16。"
+    },
+    {
+      "severity": "P1",
+      "code": "ARCH_P1_TRIGGERS_MISSING",
+      "path": "#02 / REQ-158 / AC-184",
+      "message": "#02 还明确规定两类必须判 P1 的情形：「标准库或主流成熟库二十行内能解决的通用问题」却自研，以及「单机低并发场景引入分布式锁、消息队列或拆微服务」。AC-184/c4 验的是两套库重叠，c5 验的是并发保护不足；两者都不能拒绝把这两种过度工程仅报 P2 的报告。",
+      "fix": "在 AC-184/c4 追加一句并沿用该 case：「对成熟库二十行内可解却自研、单机低并发且无必要却引入分布式锁/队列/微服务两组反例，均须产出带设计点证据的 P1，漏报或仅报 P2 不通过。」"
+    },
+    {
+      "severity": "P1",
+      "code": "CODE_LENS_GUARDS_MISSING",
+      "path": "#03 / REQ-12 / AC-18",
+      "message": "#03 要求代码 break 透镜核对「并发/异常/资源边界」，并禁止代码 arch 透镜「为低概率假设要求加抽象层」。REQ-12 和 AC-18 允许报告只给全 diff、邻近调用方及合法 rule 的证据而不回答这两点。AC-184/c2 不能兜底：c3 明定其五条判据不约束 type=code。",
+      "fix": "在 AC-18/c1 追加一句：「代码 baseline 的 break 栏须核对并发、异常、资源边界（不适用须说明）；arch 栏仅凭低概率假设要求新增抽象层，即使引用合法 rule 也不接收。」在同一 case 放入漏答和无依据加层两份反例，不套用架构评审的整套五条判据。"
+    },
+    {
+      "severity": "P2",
+      "code": "REVIEWER_NO_TESTS_UNVERIFIED",
+      "path": "#03/c4 / REQ-12 / AC-18",
+      "message": "REQ-12 已写「只读不跑测试」，但 AC-18 只计评审通道调用次数，不能证明评审者会话未执行测试命令；AC-152/c3 也只验证写制品被拒。预筛为绿、通道恰好调用一次时，仍可能在该会话里误跑套件。",
+      "fix": "在 AC-18/c1 增加离线断言：「记录假评审会话发起的命令，测试命令数必须为 0；worker 自测和本地预筛不计入该会话。」不实际运行测试套件。"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+﻿[cmd] py -3 -m codist.review_debt check
+评审债务清单可用：14 条，未清 14 条
+
+[exit] 0

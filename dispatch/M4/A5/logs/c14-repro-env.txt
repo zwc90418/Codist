@@ -1,0 +1,57 @@
+# C-14 复现的环境与工作树状态（A5b，2026-11-06）
+
+本记录回答督导对 C-14 复现的三项要求：**在 `8b4ce6d` 的无额外文件副本里复跑、把
+stdout/stderr 捕获到副本外、记录环境与前后状态**。
+
+## 副本
+
+| 项 | 值 |
+|---|---|
+| 来源 | `git clone --no-hardlinks F:\codist`（本地克隆，只读源仓库） |
+| 路径 | `C:\Users\cui\AppData\Local\Temp\a5b-clone2-205157` |
+| 提交 | `8b4ce6dfe0dfa903b32f1ba7b089a1444307961b`（= M4 收口提交 `8b4ce6d`，2026-11-06 04:07:40 +08:00） |
+| 分支 | `a5b-old2`（克隆内新建，detached 的等价物） |
+| 创建时间 | 2026-11-06 20:51:57 |
+
+## 环境（跑之前）
+
+| 项 | 值 |
+|---|---|
+| 解释器 | `py -3` = Python **3.12.9**（`C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe`） |
+| cwd | 副本根目录（`a5b-clone2-205157`） |
+| `PYTHONPATH` | `<副本>/src`（`codist.closure._env` 生成） |
+| `PYTHONIOENCODING` | `utf-8` |
+| `PYTHONUTF8` | `1` |
+| 捕获位置 | `F:\codist\dispatch\M4\A5\logs\c14-fresh-8b4ce6d-{stdout,stderr}.txt`（**副本外**） |
+
+## 前后状态
+
+| 时点 | `git -C <副本> status --porcelain` |
+|---|---|
+| 跑之前 | 空（`git clone` + `git checkout -b` 后的干净树，副本内未放任何额外文件） |
+| 跑之后（2026-11-06 21:20 复核） | **空（0 条）** |
+
+说明：本轮**没有**在副本里写任何捕获文件（上一版曾把 PowerShell 重定向的 UTF-16 文件写进副本，
+导致 2 条环境相关失败；那版已废弃并删除，结论以本记录为准）。
+
+## 命令与结果
+
+```powershell
+# 副本外启动，捕获到 F:\codist\dispatch\M4\A5\logs\（副本内零写入）
+python -m unittest discover -s tests -t .   # cwd = 副本根
+```
+
+| 项 | 值 |
+|---|---|
+| exit | **0** |
+| 结果 | `Ran 2035 tests in 198.241s` / `OK` |
+| 归一化 `output_sha256` | `8e79b0ff8057060df2886f5f91ce3eca8c2f1760c0dc0ce430d6c8cf41f3616a` |
+| 归一化 `content_sha256` | `a7c7311aaa04fdf7048c5ccc0b0207030bd0c4b670b0fb6ade8f0696858f33d9` |
+| closure 记录 | `8e79b0ff…` / `a7c7311a…`（**逐字相同**） |
+
+## 结论
+
+- closure 的 C-14 hash **可以在 `8b4ce6d` 副本里逐字复现**，因此它与当前树的差异
+  （`a6d7f5e0…`）完全来自树的用例集变化：2035 → 2104（`16d479b` 新增 69 条）。
+- 逐行差异见 `logs/c14-normalized-diff.txt`：只差 3 行进度点串，点数 +26 / +23 / +20 = +69，
+  消息尾巴逐字相同，无 finding 行差异。

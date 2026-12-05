@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_negative_cli.NegativeCliTest.test_portability_leaky_is_coded
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.158s
+
+OK
+

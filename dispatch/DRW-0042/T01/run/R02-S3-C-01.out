@@ -1,0 +1,39 @@
+EF..........F
+======================================================================
+ERROR: test_adjudication_delivered_wake_recognized_by_task_gate (tests.test_supervisor_p2_042.SupervisorP2.test_adjudication_delivered_wake_recognized_by_task_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 230, in test_adjudication_delivered_wake_recognized_by_task_gate
+    res = self._gate(now=AT + timedelta(seconds=5))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 76, in _gate
+    return self.cli.enforce_convergence_gate(self.root, target=target, env=self.env, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 274, in enforce_convergence_gate
+    try: wake_rel = ((_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict")) if replace_wake is None and os.path.lexists(pinned_root / supervisor_wake.WAKE_PATH) else _write_wake_safe(pinned_root, target_wake, replace_wake=replace_wake, raise_on_busy=True)) or (_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict"))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\supervisor.py", line 274, in <genexpr>
+    try: wake_rel = ((_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict")) if replace_wake is None and os.path.lexists(pinned_root / supervisor_wake.WAKE_PATH) else _write_wake_safe(pinned_root, target_wake, replace_wake=replace_wake, raise_on_busy=True)) or (_ for _ in ()).throw(supervisor_budget.BudgetError(supervisor_budget.ACTION_ERROR, supervisor_budget._WAKE_LOGICAL, "unrelated wake_packet.json already exists", "conflict"))
+codist.supervisor_budget.BudgetError: E_SUPERVISOR_BUDGET_ACTION: /run/supervisor/wake_packet.json: unrelated wake_packet.json already exists
+
+======================================================================
+FAIL: test_adjudication_recovery_binds_receipt_to_base_seq_not_later_reblock (tests.test_supervisor_p2_042.SupervisorP2.test_adjudication_recovery_binds_receipt_to_base_seq_not_later_reblock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 270, in test_adjudication_recovery_binds_receipt_to_base_seq_not_later_reblock
+    with self.assertRaises(supervisor_budget.BudgetError) as conflict:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BudgetError not raised
+
+======================================================================
+FAIL: test_write_ahead_receipt_recovers_if_interrupted_around_wake_write (tests.test_supervisor_p2_042.SupervisorP2.test_write_ahead_receipt_recovers_if_interrupted_around_wake_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_p2_042.py", line 290, in test_write_ahead_receipt_recovers_if_interrupted_around_wake_write
+    self.assertIsNotNone(supervisor._wake_receipt(self.root))
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 13 tests in 2.538s
+
+FAILED (failures=2, errors=1)

@@ -1,0 +1,9 @@
+CMD: {python} -m unittest tests.test_req_architecture_fit
+EXIT: 0
+--- output ---
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.088s
+
+OK
+

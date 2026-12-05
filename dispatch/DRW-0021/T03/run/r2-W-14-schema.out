@@ -1,0 +1,25 @@
+﻿$env:PYTHONPATH='src'; <Python 3.12.9> -m unittest tests.activation.require_active.probe
+E
+======================================================================
+ERROR: test_bad_revision_is_rejected_on_append_and_dispatch (tests.activation.require_active.probe.MalformedActivation.test_bad_revision_is_rejected_on_append_and_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\activation\require_active\probe.py", line 29, in test_bad_revision_is_rejected_on_append_and_dispatch
+    event = activation.activate(root, drawing_id, 1, actor=actor, at=at)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\activation.py", line 85, in activate
+    raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+codist.activation.ActivationError: E_DRAWING_NOT_ACTIVE: drawing 'DRW-0021' revision 1 is not registered
+
+----------------------------------------------------------------------
+Ran 1 test in 0.011s
+
+FAILED (errors=1)
+exit=1
+<Python 3.12.9> -m unittest tests.activation.require_active.probe
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.091s
+
+OK
+exit=0

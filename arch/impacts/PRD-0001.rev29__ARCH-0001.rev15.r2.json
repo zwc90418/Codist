@@ -1,0 +1,73 @@
+{
+  "affected": {
+    "components": [
+      "closure",
+      "gates",
+      "ledger",
+      "review",
+      "spec-arch",
+      "spec-drawing",
+      "spec-prd"
+    ],
+    "drawings": [
+      "DRW-0016"
+    ],
+    "milestones": [],
+    "modules": [
+      "arch_impact",
+      "closure",
+      "closure_model",
+      "drawing",
+      "drawing_selfproof",
+      "ledger_core",
+      "milestones",
+      "prd",
+      "prd_registration",
+      "prd_schema",
+      "review_placeholder"
+    ]
+  },
+  "at": "2026-11-09T20:20:00+08:00",
+  "capability_ref": "operator@2026-11-09:authorize-M5B-rev29#dispatch/M5B/PLAN.md",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "95b368277f247de1aa86a8e26c782bcef71dd830fce4fc486a714e98a2441667",
+        "revision": 14
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "7493a4dbd4fc6001aaa042a911ec36ee2c624a263eedb7cdfa27f0245de71659",
+        "revision": 15
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "06429a18e09820644ea6532a09525bfafd4777f72163697fe086601c72261dbc",
+    "summary": "PRD rev29 新增 REQ-117…123 并改写 REQ-115；ARCH rev15 跟随重钉；候选影响面含 11 个模块与 DRW-0016",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 15,
+    "prd_id": "PRD-0001",
+    "prd_rev": 29
+  },
+  "rationale": "按 PRD 侧影响候选加宽 affected；DRW-0016 的 REQ-115 命中按操作员授权留到 M6 重建（dispatch/M5B/waivers/DRW-0016-stale.md）",
+  "revision": 2,
+  "schema": "codist/impact@1"
+}

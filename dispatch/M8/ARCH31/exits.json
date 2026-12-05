@@ -1,0 +1,8 @@
+[
+  {"cmd": "py -X utf8 -m codist.arch check arch/ARCH-0001.md", "exit_code": 0,
+   "note": "督导实测：rev31 草稿 check 退出 0（只读，PYTHONPATH=src）"},
+  {"cmd": "py -X utf8 -m codist.ledger verify --full", "exit_code": 0,
+   "note": "督导实测：账本整本校验通过（含 grant.recorded seq 407）"},
+  {"cmd": "py -X utf8 dispatch/M8/tools/src_slack.py", "exit_code": 0,
+   "note": "督导实测：46 行基线全部按实测重冻后无一超限"}
+]

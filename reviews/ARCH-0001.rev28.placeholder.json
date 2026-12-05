@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "4f597d58e97ad4e45d4a35c52aaaabed916a17d4ee9046ec8de9e0ff32a5aaf2",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 28
+  },
+  "at": "2026-11-22T21:00:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev28 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev28.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "ARCH rev28 只做 M7B T6 转正：6 个预登记模块全部 existing、alignment.py 落地；无新增需求、无额度增长、钉住 PRD rev36 不变。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M7B"
+}

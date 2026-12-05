@@ -1,0 +1,7 @@
+﻿
+=== acceptance round 1
+exit=  0  codes=-                                        :: {python} -m codist.drawing close tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --capability-ref e2e --root tests/fixtures/close-cycle
+exit=  0  codes=-                                        :: {python} -m codist.drawing reopen tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --approved-by operator --capability-ref e2e --scope T01
+=== acceptance round 2
+exit=  0  codes=-                                        :: {python} -m codist.drawing close tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --capability-ref e2e --root tests/fixtures/close-cycle
+exit=  2  codes=E_SCOPE_FROZEN                           :: {python} -m codist.drawing reopen tests/fixtures/close-cycle/drawings/DRW-9001.md --reason e2e --approved-by operator --capability-ref e2e --scope T01

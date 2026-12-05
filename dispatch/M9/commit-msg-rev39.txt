@@ -1,0 +1,33 @@
+M9 立项收口：PRD rev39（REQ-172…181）+ ARCH rev33（supervisor 组件与 12 planned 模块）+ 计划 rev29
+
+PRD rev39（签名 --by operator --authorized-by operator@2026-11-25:supervisor-handover#PRD39）
+- 讨论稿 reqdiscuss/codist/2026-11-24-m9-supervisor.md 13 锚点判完：10 个 prd（#02–#11）+ 3 个 out_of_scope
+  （#01 边界与 5 条不做 / #12 rev37 映射说明 / #13 八项拍板记录）；113 条条款判定按锚点继承落地
+- 新增 REQ-172…REQ-181 与 AC-198…AC-207：requirements 171→181、acceptance 197→207，
+  既有 171 条 REQ / 197 条 AC 逐条 0 改动，goal/out_of_scope/undecided/schema/title 0 改动
+- prd_hash=35fdee14…；docs/prd-contract-baseline.json 的 prd pin 重冻 rev39（53 条契约债原样）
+
+ARCH rev33（seq 419，arch_hash=a9ee91d3…）
+- 钉 PRD rev39；新增 supervisor 组件 + 12 个 planned 模块（loop/reconcile/queue/wake/budget/brief/
+  lease/handover/preview/adhoc/config + CLI），target_state 增 M9 行；layers/层间边/ADR/technology 零改动
+- supervisor.handover 进 EVENT_TYPES（42→43）与 ledger_shapes（必填 from/to_session、epoch、mode、
+  reason；mode ∈ {warm,takeover}），新增 tests/test_ledger_handover_event.py
+- 影响面 PRD-0001.rev39__ARCH-0001.rev33 记 impact@1 minor（组件/模块候选集按实记全，加性）
+
+计划 rev29（milestones.confirmed seq 420）
+- prd pin 38→39、arch pin 32→33；M9 行细化：title/to_state 重写、req_refs 5→15 条（含 REQ-172…181）
+- docs/PROGRESS.md 重生成
+
+评审债 30→32（新增 PRD rev39 / ARCH rev33 两条占位，due 2026-12-31），并入 M9 收口前一次性 astra 批次
+
+三处据实记的偏差（见 OPS-LOG §36.4）
+1. M9 新 REQ 是 10 条不是 9 条：#10 交接租约与 #11 临时任务拆开（一条 REQ 一个能力）
+2. REQ-08/11/169 未加指回句：正文已 300/294/294 字，追加即超 300 上限
+3. MILESTONES 的占位无法进 REVIEW-DEBT.json（注册对象是 {kind:milestone,id:PLAN}，评审门却按 MILESTONES 取名），
+   已在 OPS-LOG 记明；计划占位仍落盘、不静默
+
+顺带修的既有红：arch/REGISTRY.json 重建（30→31）；把 supervisor.handover 当"未知事件名"样本的两条测试
+（test_prd_consistency / test_prd_register）改用永不会登记的名字；新测试不再 import 账本 CLI（层边界）
+
+验证：14 条门禁命令全 exit 0（含 claims --strict 0、impact minor、plan --check）；
+全量 Ran 3663 tests / OK (skipped=3)，日志 dispatch/M9/fullsuite-arch33b.log

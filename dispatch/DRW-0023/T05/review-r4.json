@@ -1,0 +1,30 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 234,
+      "rule": "REQ-164 / AC-190：L2 只列生效 override；R3、R15",
+      "issue": "模块回收批准会在图纸重开后重新出现在 L2。按「模块 override → 收口 → 同修订授权重开」重放，scope 仍匹配，投影便再次列出旧批准；但既有消费者 drawing_checks._approved_reclaims 只承认最近一次重开之后的批准。该旧批准是唯一事项时，CLI 本应输出 0 字节。",
+      "fix": "对含 module 的 override 复用模块回收批准的生命周期判据，同时核对非空 reason 和 capability_ref。补一条真实 CLI 回归：重开后旧批准缺席，重开后新签的批准才出现。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 111,
+      "rule": "REQ-164：active_drawing 与 current_task 必须一致；R3、R11",
+      "issue": "裸任务事件使用最后一次 drawing.activated 归属图纸，不考虑其后发生的收口。先激活 A/T01，再激活 B 并收口 B，_drawing 会正确回到 A；此后合法的 task.completed（对象 id=T01，payload 只有 task_id）却仍按 B 归属而被丢弃。L1 会同时显示当前图是 A、已完成的 A/T01 仍是 current。",
+      "fix": "让裸任务转移和裸任务评审复用事件发生时的有效图纸上下文，与裸任务授权使用同一套收口、重开规则；保留显式图号和修订的优先校验。覆盖 B 收口后 A/T01 完成并进入评审的序列。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 169,
+      "rule": "REQ-164：尝试轮次、失败摘要和评审属于当前修订；R4、R15",
+      "issue": "相同图号和任务号的派发仅凭请求晚于当前修订激活就归入当前修订。真实 activation.require_active 仍认可曾登记并激活的 rev1；rev2 激活后向 rev1/T01 发起的新派发可以启动，而 requested_payload 只把 drawing_revision 纳入 fingerprint，没有可读的修订字段。旧修订的超时因此会增加 rev2 的尝试次数、产生 L2 失败摘要；按同一 dispatch_id 关联的评审也可能把 rev2 从 completed 推到 reviewing。",
+      "fix": "让尝试统计、失败摘要和评审关联共用可核的派发修订身份，不以请求顺序代替版本证明。现有收据在多修订间无法消歧时不要归入当前任务；若需新增生产端字段，按合同提 repair。补 rev2 激活后实际派发 rev1/T01 的回归。"
+    }
+  ],
+  "summary": "已只读逐条复核 r1–r3。r3 指出的旧图纸封套、裸任务授权换图、计划与 PRD/ARCH pin 匹配、并发旧失败迟到四个原场景均有对应修复；上述三个生命周期场景仍会误报当前事实。既有证据确认 C-01 真失败、C-02 至 C-04 通过；真实 CLI 的 help 成功，L1 为 518 字节且轮次为 2/3，活跃 L2 为 111 字节，空 L2 恰为 0 字节，非法 tier 返回 E_FIELD_OUT_OF_RANGE。架构检查仅新增 ledger_view 的预期告警。本次未运行测试、未写工作区或 Git；未将 T06、T07 或 M9 的工作计为缺陷。"
+}

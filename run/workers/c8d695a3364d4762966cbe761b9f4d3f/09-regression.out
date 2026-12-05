@@ -1,0 +1,7 @@
+..................................................................................................................................................
+----------------------------------------------------------------------
+Ran 146 tests in 91.611s
+
+OK
+L1=457 UTF-8 bytes; L2 absent/active/absent
+W-08 E_FIELD_OUT_OF_RANGE before dispatch; denylist changes={"drawings/DRW-0001.md": "modified", "ledger/added.txt": "added", "ledger/replace-me.txt": "modified", "nested/project/REGISTRY.json": "deleted", "other/REGISTRY.json": "added"}

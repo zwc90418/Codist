@@ -1,0 +1,48 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor.py:122",
+      "evidence": "显式根通过 lstat 后仍按名称重新 resolve；run 和 logs 均未绑定已校验的根目录身份。",
+      "fix": "从无跟随打开的稳定根身份完成配置读取和运行目录操作，覆盖校验后根入口变化的负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/supervisor_loop.py:195",
+      "evidence": "POSIX 仅核对旧 run 内的 supervisor 和旧 supervisor 内的锁；整个 run 被重建后，两个实例仍可分别持锁并执行 tick。",
+      "fix": "将排他权绑定到稳定项目对象，核验根到 run 的身份，并验证重建 run 不会产生两个活动循环。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:358",
+      "evidence": "整个心跳写入过程的任意 PermissionError 均可被降级，永久权限故障也可能只产生延后告警。",
+      "fix": "仅延后替换阶段可识别的共享冲突，对其他权限和持久化错误报告系统故障。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:261",
+      "evidence": "缩限迁移先复制旧日志尾部到不同 inode 的备份，再替换当前文件；期间查询会返回重复事件。",
+      "fix": "协调迁移发布与读取，或让读者验证一致代际；验证两次发布之间及第二次发布失败时的查询结果。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:259",
+      "evidence": "只有备份超过新上限时，当前文件的普通追加可成功返回，超限备份不变。",
+      "fix": "缩限时同时约束当前文件和备份，覆盖仅备份超限的用例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/supervisor_loop.py:236",
+      "evidence": "缩限迁移在判断预算前先拼出完整末行；超长末行可导致远超新上限的读取和内存分配。",
+      "fix": "按尾部预算和行边界有界读取，用超长末行断言实际读取量有界。"
+    },
+    {
+      "severity": "P3",
+      "path": "src/codist/supervisor_loop.py:347",
+      "evidence": "等待期已锁存的 stop_check 原因可在主循环取回前被信号覆盖，导致停机归因错误。",
+      "fix": "让信号和回调共同保留首次停止原因，覆盖回调先到、信号后到的顺序。"
+    }
+  ],
+  "summary": "P0=0，P1=2，P2=4，P3=1。r2 八项均有对应改动，但根身份、项目排他权及日志缩限边界尚未闭合。规模与470条基线冻结摘要相符，33/33份收据哈希匹配，05j为31/31，06c退出0并有告警。05k为37例1失败，tests/test_agents_config.py:172的调用次数差异与外部REVIEW-PATH记录一致，由督导裁定五模块门禁，不计入T02缺陷。只读复审，未改文件，未运行测试套件。"
+}

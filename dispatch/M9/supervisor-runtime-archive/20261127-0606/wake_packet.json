@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-26T22:06:24.801847+00:00","evidence":["reviews/D-66bffe5a2f47419b9d100bd7b91c30dd.json"],"reason":"T01-BIZ-01: 正文保护路径匹配未处理内部 ..，可接受指向禁写文件的指导。应在匹配前拒绝路径中的 ..，或进行不越出仓库的词法归一化，并补正文路径别名用例。","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0028/T01","trigger":"repair"}

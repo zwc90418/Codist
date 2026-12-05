@@ -1,0 +1,392 @@
+{
+  "items": [
+    {
+      "artifact": "dispatch/RUN9/codex-r1.md",
+      "due": "2026-12-31",
+      "id": "RUN9-P2-04",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：工作稿版本改为按图内机器块声明定位（drawing_id/prd_id/arch_id + revision；review_model.py:158/193/272），读不到声明才回落「最新注册+1」并标 revision_source；已注册版本的改动副本按 E_REVIEW_RECORD_STALE 拒绝并要求先升 revision；报告 input.artifact.rev 取本次 axes 的版本。tests/test_review_model.py 10 条覆盖。"
+    },
+    {
+      "artifact": "skills/codist-flow/SKILL.md",
+      "due": "2026-12-31",
+      "id": "RUN9-P2-05",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-review/SKILL.md 补图纸四问（drawing-four#1..#4 题面、questions 以题号建对象、verdict=clear|finding、第 2 问 wiring、第 4 问 tasks+预算、N4 只判声明完整性）并指向 review_rubric 源码。"
+    },
+    {
+      "artifact": "skills/codist-flow/SKILL.md",
+      "due": "2026-12-31",
+      "id": "RUN9-P2-06",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-drawing/SKILL.md 与 skills/codist-flow/SKILL.md 补 @7 checklist 固定八问 {q,ref}、步骤命令解析范围（入口/声明模块/unittest 运行器）、compileall 被拒的合同说明与合法 scaffold 示例；flow 里不存在的 codist.ledger append 假命令已换成真实 stdlib 负例，并加 FlowSkillContract 测试。"
+    },
+    {
+      "artifact": "skills/codist-flow/SKILL.md",
+      "due": "2026-12-31",
+      "id": "RUN9-P2-07",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已关闭（2026-11-16 夜，RUN9-P2B：dispatch/RUN9-P2B/report.md + codex-r1..r3 0/0/0）：skills/codist-review/SKILL.md 按实现改写 records=ok 边界：只扫描已有文件、placeholder 专用校验、@2 记录走 validate_report、其它只做部分 artifact 检查、不要求记录存在（空集合也 ok），并删除错误的 RUN9 归因。"
+    },
+    {
+      "artifact": "src/codist/review_checks.py",
+      "due": "2026-12-31",
+      "id": "HIST-P2-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已关闭（2026-11-17 夜，ARCH-REV19：dispatch/ARCH-REV19/report.md + codex r1..r5 0/0/0）：补审已成为独立的记录类别并被门消费。codist.review_debt 增加补审判定：@2 记录必须①绑定该版本注册口径的字节（drawing=drawings/<id>.md 且机器块 drawing_hash 与注册事件一致；arch=<id>.rev<n>.md；prd=<id>.rev<n>.json）；②每个 pin 指向一个真实注册过、hash 一致的上游版本；③coverage 覆盖该版本注册 scope（pin-only 空 scope 合法）；④结论 pass/pass-with-notes/fail 都算已评审。reviews/ARCH-0001.rev19.review.json 是第一条真实补审（pass、0 findings、绑定 90022 字节）。review_debt check 25 条 / 未清 0，12 条历史图纸补审全部消费（9 fail / 1 pass-with-notes / 2 pass）。"
+    },
+    {
+      "artifact": "src/codist/review_schema.py",
+      "due": "2026-12-31",
+      "id": "GAP-AC152-C5",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已关闭（2026-11-16 夜，FIX-P2A：dispatch/FIX-P2A/report.md + reviews/codex-r1..r3 0/0/0）：review_schema.TYPES 五类（prd/arch/milestones/drawing/code）、ARTIFACT_KINDS 加 code，code 走同一 codist/review@2 契约（custom 仍运行时拒绝）；tests/test_worker_contract.py::ReviewEntry.test_c1..c5 五条真测试（AC-152 的 verify.cmd 逐字命中），全量 2953 tests 仅剩已知的 P2 债红。"
+    },
+    {
+      "artifact": "src/codist/prd_revision.py",
+      "due": "2026-12-31",
+      "id": "GAP-PRD-STALE-CLOSED",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已关闭（2026-11-16 夜，FIX-P2A：dispatch/FIX-P2A/report.md + reviews/codex-r1..r3 0/0/0）：prd_revision scan 增加「已收口图不追溯」机器出口：同时认 drawing.closed 精确命中与 milestone.closed（本仓真实账本只有后者），且必须 drawing.validated 精确命中当前块 + prd pin 等于注册时 pin；6 张图进 historical，scan exit 0；未收口/哈希不符/pin 被改写仍 exit 2（tests/test_prd_revision_closed.py 6 条 + tests/test_contract_e2e.py EP-02 断言改为 pass）。"
+    },
+    {
+      "artifact": "dispatch/ARCH-REV19/report.md",
+      "due": "2026-12-31",
+      "id": "ARCH-REV19-P2-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "已修复（2026-11-17 补审裁决轮）：retro_debt_problems / legacy_debt_problems 把 review_debt.check 的全部 E_REVIEW_DEBT_SHAPE / E_REVIEW_DEBT_COVERAGE / E_REVIEW_DEBT_UNKNOWN / E_REVIEW_DEBT_UNCONSUMED 原样传给 closure，不再按 artifact 形状或 items 是否为空过滤；顶层 /schema、artifact 缺失/null/非对象、rev 字符串、非空 items 的 COVERAGE 都有经 review_checks.gates 断言为 fail 的负例。裸 owner/due 占位表保留既有兼容（仅该形态跳过补审传播，owner/due 校验仍跑）。证据：tests/test_review_debt_retro.py 28 tests OK（run/03-retro-tests.out），定向 tests.test_review_debt + tests.test_review_debt_retro 39 tests OK（run/07-targeted-tests.out），review_debt check exit 0（run/02-debt-check.out）。"
+    },
+    {
+      "artifact": "DRW-0033/T01:src/codist/review.py:1467",
+      "due": "2026-12-27",
+      "id": "D-24d8b22554354feb940cf70e3720d4f6:F-05",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_LAYER_VIOLATION] CLI 仍自行取得事务的账本锁，再用 ledger_locked=True 让债务服务跳过取锁。图纸明确要求评审入口只调用一个持锁操作；现在 CLI 和 API 仍分别决定事务从哪里开始。"
+    },
+    {
+      "artifact": "DRW-0033/T01:src/codist/review_debt.py:1183",
+      "due": "2026-12-27",
+      "id": "D-24d8b22554354feb940cf70e3720d4f6:F-06",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 只读投影在最后一次文件采样之后才读账本。同一争议回滚后重试成功时，L4 可将重试的事件套到旧债表，重新列出一条当时已经关闭的债务。应在读取账本并计算投影后复核 WAL 和主表，变化时重试。"
+    },
+    {
+      "artifact": "DRW-0032/T01:src/codist/review_debt.py:1431",
+      "due": "2026-12-27",
+      "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 同一 ID 的核销先落盘时，合并会丢弃随后提交的有效豁免；结果取决于谁先写，而不是图纸规定的 closed < waived。"
+    },
+    {
+      "artifact": "DRW-0032/T01:src/codist/review_debt.py:1203",
+      "due": "2026-12-27",
+      "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 可重试的快照竞争被写入口误报为债表损坏，调用方无法据错误码决定重试。"
+    },
+    {
+      "artifact": "DRW-0032/T01:src/codist/review_debt.py:1178",
+      "due": "2026-12-27",
+      "id": "D-ceeceaf88bb5441ab4a155183bce215a:F-32-03",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 即使债表稳定且没有恢复记录，一次 L2/L4 快照也会完整读取、解析债表两次；现有的单读回归看不到第二次 I/O。"
+    },
+    {
+      "artifact": "DRW-0031/T01:tests/test_p2_debt_gate.py:383",
+      "due": "2026-12-28",
+      "id": "D-c8f3d1067bc7422bb700642fd66487e1:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 大小写别名修复没有被回归用例锁住：即使移除 casefold 回退，现有大小写用例的结果也不会改变。"
+    },
+    {
+      "artifact": "DRW-0036/T01:src/codist/review_lenses.py:329",
+      "due": "2026-12-28",
+      "id": "D-5c37a92c782c45a59156fc9f9cdc1874:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] delta 将缺少 rule 与显式 rule:null 视为相同，允许旧 finding 增删受保护的键。"
+    },
+    {
+      "artifact": "DRW-0036/T01:tests/test_review_lenses.py:785",
+      "due": "2026-12-28",
+      "id": "D-5c37a92c782c45a59156fc9f9cdc1874:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 提示词回归测试会从输入快照匹配字段名，无法锁定发给模型的七字段指令。"
+    },
+    {
+      "artifact": "DRW-0028/T01:src/codist/supervisor_preview.py:369",
+      "due": "2026-12-28",
+      "id": "D-71858d1ee4ef416bb24fac6c0fc6749a:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 指导已经替换成功时，图纸复核失败仍只返回普通错误；调用方拿不到收据，但下一轮可以读到本次新指导。"
+    },
+    {
+      "artifact": "DRW-0028/T01:src/codist/supervisor_preview.py:262",
+      "due": "2026-12-28",
+      "id": "D-71858d1ee4ef416bb24fac6c0fc6749a:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_LAYER_VIOLATION] 图纸正文和归档绕过已有受限读取边界；预览与常规首派都可能在哈希校验前阻塞或读入任意大小的文件。"
+    },
+    {
+      "artifact": "DRW-0028/T02:src/codist/supervisor_preview.py:368",
+      "due": "2026-12-28",
+      "id": "D-7cd482aa47624f4c8ed5b259737e3c1e:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] custom_dispatch 的收口检查读取未按 at 截断的完整账本，未来时间戳的 drawing.closed 事件可能阻塞当前时刻本应合法的派工。"
+    },
+    {
+      "artifact": "DRW-0030/T02:src/codist/supervisor.py:300",
+      "due": "2026-12-28",
+      "id": "D-9b4d1b343eed4e02ac40b5c466f2b9bd:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_NOT_IMPLEMENTED] 无现有租约时的冷接管分支先调用 rotate，随后仍断言 existing 非空；该状态没有结构化拒绝路径，可能以断言异常结束并留下部分状态。"
+    },
+    {
+      "artifact": "DRW-0030/T03:src/codist/supervisor_adhoc.py:251",
+      "due": "2026-12-28",
+      "id": "D-21dc641190384708a2228c68630076c2:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_WIRING_MISSING] pause --drain/--interrupt 只持久化 adhoc 状态，没有接入 supervisor_wake 的主派工暂停、排空或中断路径；主督导仍可能启动新任务，--interrupt 也不会取消或回收已有主任务。"
+    },
+    {
+      "artifact": "DRW-0030/T04:src/codist/supervisor_adhoc.py:397",
+      "due": "2026-12-28",
+      "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 冻结期间的 tick 跳过现有唤醒包停机逻辑；即使操作员已请求介入，常驻督导也只继续报告 adhoc_frozen。"
+    },
+    {
+      "artifact": "DRW-0030/T04:src/codist/supervisor_adhoc.py:125",
+      "due": "2026-12-28",
+      "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-03",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_LAYER_VIOLATION] 行级审计限制了修改前文件的读取量，却无界读取修改后文件；终审可在持有账本锁时分配远超基线配额的内存。"
+    },
+    {
+      "artifact": "DRW-0030/T04:src/codist/supervisor_adhoc.py:93",
+      "due": "2026-12-28",
+      "id": "D-96e8c1ea69414a8e84744f72371eaa9c:F-09",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 确认已提交到仓外权威镜像后，工作区投影的写入失败仍可让 CLI 返回失败；调用方重试时令牌已被消费。"
+    },
+    {
+      "artifact": "DRW-0029/T01:src/codist/supervisor_judge.py:393",
+      "due": "2026-12-28",
+      "id": "D-2a25889b7f41474ca9a358c80e951781:F-06",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 报告的 input_hash 不绑定决定所用的事件内容，不同派工决定可以具有相同输入收据。"
+    },
+    {
+      "artifact": "DRW-0029/T03:src/codist/supervisor_authority.py:399",
+      "due": "2026-12-28",
+      "id": "D-33595e519efb41369de7d2d20e109a92:F-11",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 升级前已写入的按键 journal 没有操作标签；升级后即使其 committed_seqs 与账本完全一致，也不能重放，pending 记录也不能继续恢复。"
+    },
+    {
+      "artifact": "DRW-0029/T03:src/codist/supervisor_authority.py:399",
+      "due": "2026-12-28",
+      "id": "D-33595e519efb41369de7d2d20e109a92:F-12",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_WIRING_STRICT_PARSE_MISSING] 拒绝回执为兼容 reason 标签而跳过了整个事件 payload 的一致性检查，重放可返回与已验证账本不同的 task.blocked 业务字段。"
+    },
+    {
+      "artifact": "DRW-0029/T04:src/codist/supervisor_converge.py:193",
+      "due": "2026-12-28",
+      "id": "D-136de55612c44271a51b1da9a13702f9:F-10",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 信封冲突校验早于时间过滤；同一 run 的未来副本会让原本可回放的历史快照抛错。"
+    },
+    {
+      "artifact": "DRW-0029/T04:src/codist/supervisor_converge.py:237",
+      "due": "2026-12-28",
+      "id": "D-136de55612c44271a51b1da9a13702f9:F-11",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 首次图级激活前的无版本任务激活被归入最新注册版本，使 repair 可以针对账本未选中的任务。"
+    },
+    {
+      "artifact": "DRW-0041/T01:tests/test_supervisor_amend_budget.py:342",
+      "due": "2026-12-28",
+      "id": "D-dda81180d03144b2843f5ccc3f564d2d:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 严格非法授权串只测了一个入口；同一条带前导空格的 override 在权威层预算为 3，在收敛层却为 9，现有绿色测试不能证明 X-01。"
+    },
+    {
+      "artifact": "DRW-0041/T01:src/codist/supervisor_authority.py:181",
+      "due": "2026-12-28",
+      "id": "D-dda81180d03144b2843f5ccc3f564d2d:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 公共预算读者传入 now 时，列表或字典类型的 actor.role 会抛出裸 TypeError，而不是忽略无效事件或返回分类输入错误。"
+    },
+    {
+      "artifact": "DRW-0029/T05:src/codist/supervisor.py:265",
+      "due": "2026-12-28",
+      "id": "D-061b953385144ce0b5ff42e71e4c193d:F-09",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 无当前任务时，图级改图预算耗尽会抛出任务键格式错误，不再投递 BLOCK_AMEND_BUDGET。"
+    },
+    {
+      "artifact": "DRW-0029/T05:src/codist/supervisor.py:265",
+      "due": "2026-12-28",
+      "id": "D-061b953385144ce0b5ff42e71e4c193d:F-10",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 没有活动阻塞事件的不同停机决定共用 (0, None)，重试会投递上一次决定的轮键。"
+    },
+    {
+      "artifact": "DRW-0029/T05:src/codist/supervisor.py:265",
+      "due": "2026-12-28",
+      "id": "D-061b953385144ce0b5ff42e71e4c193d:F-11",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BREAK_API_CHANGED] 已有活动阻塞且预算耗尽时，改图拒绝包被标成另一阻塞码的待投递包，后续派工检查会误投。"
+    },
+    {
+      "artifact": "DRW-0029/T05:src/codist/supervisor.py:249",
+      "due": "2026-12-28",
+      "id": "D-061b953385144ce0b5ff42e71e4c193d:F-12",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_DUPLICATE_TRUTH] 裁决恢复把 journal 中未经核验的 wake_packet 当作投递依据，可以发布与已核验裁决不符的包并标记 committed。"
+    },
+    {
+      "artifact": "DRW-0042/T01:src/codist/supervisor.py:113",
+      "due": "2026-12-28",
+      "id": "D-7b71a743f7dc4374b2d8c8e84ca1daf2:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 同码、同轮键的再次阻塞可把上一次的唤醒包认作已投递；时间相等不能证明阻塞序号相同。"
+    },
+    {
+      "artifact": "DRW-0043/T02:tests/test_supervisor_preview.py:4954",
+      "due": "2026-12-29",
+      "id": "D-0ab6efd0d27d43439388702548df2334:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_WIRING_MISSING] 新增首派用例证明了超限图纸不会启动 worker，却没有证明它在读取或解析前被拒；实际首派会先无界读取并解析工作图纸。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1354",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 轮询能识别请求文件已被替换，却对同字节重投静默返回；应区分已知文件签名变化的重投与缓存丢失后重新发现原文件。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1013",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_WIRING_STRICT_PARSE_MISSING] 注入 runner 发布的 JSON 即使缺少整个 rubric，也能得到 completed 回执。应在确认前验证必填报告结构，而非把缺失的探针信息视为成功。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1295",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-03",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 注入 runner 的硬超时和关闭只停止等待，不停止正在执行评审的线程；收到终态后 runner 仍可继续操作。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:895",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-04",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_LAYER_VIOLATION] 32 MiB 限额在 git archive 写完整个临时文件后才生效；应在接收归档字节时计数并在越限时停止生成。"
+    },
+    {
+      "artifact": "DRW-0045/T01:src/codist/review_channel.py:1370",
+      "due": "2026-12-29",
+      "id": "D-512b3c0c18644bf48171c724d97a4343:F-05",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[BIZ_AC_MISMATCH] 冷恢复回执建议在下一轮重投，但保留在磁盘上的上一轮报告没有宿主确认，按该建议操作必然再失败并消耗一轮。此状态应直接提示 propose，或提供真正可执行的恢复路径。"
+    },
+    {
+      "artifact": "DRW-0047/T02:src/codist/supervisor.py:117",
+      "due": "2026-12-29",
+      "id": "D-281750b6021b4357895bb43f94e32830:F-07",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "closed",
+      "summary": "[ARCH_LAYER_VIOLATION] 替换包写成后若收据未写成，重试既不认新包已投递，也不能再用旧包身份替换它。"
+    }
+  ],
+  "schema": "codist/p2-debt@1"
+}

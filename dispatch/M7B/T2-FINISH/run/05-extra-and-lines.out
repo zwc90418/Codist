@@ -1,0 +1,93 @@
+﻿test_arch1_read_block_skips_prd_pin (tests.test_arch_evidence.EvidenceTest.test_arch1_read_block_skips_prd_pin) ... ok
+test_arch2_read_block_skips_prd_pin (tests.test_arch_evidence.EvidenceTest.test_arch2_read_block_skips_prd_pin) ... ok
+test_evidence_requires_line (tests.test_arch_evidence.EvidenceTest.test_evidence_requires_line) ... ok
+test_existing_path_and_line_pass (tests.test_arch_evidence.EvidenceTest.test_existing_path_and_line_pass) ... ok
+test_line_out_of_range (tests.test_arch_evidence.EvidenceTest.test_line_out_of_range) ... ok
+test_missing_evidence_and_fake_path (tests.test_arch_evidence.EvidenceTest.test_missing_evidence_and_fake_path) ... ok
+test_prd_pin_bad_registry_is_fail_closed (tests.test_arch_evidence.EvidenceTest.test_prd_pin_bad_registry_is_fail_closed) ... ok
+test_prd_pin_hash_mismatch (tests.test_arch_evidence.EvidenceTest.test_prd_pin_hash_mismatch) ... ok
+test_prd_pin_matches_registry (tests.test_arch_evidence.EvidenceTest.test_prd_pin_matches_registry) ... ok
+test_prd_pin_missing_registry_entry (tests.test_arch_evidence.EvidenceTest.test_prd_pin_missing_registry_entry) ... ok
+test_semantic_content_exemption_is_taught (tests.test_skill_tutorial_matches_tool.ArchStaleTutorialTest.test_semantic_content_exemption_is_taught) ... ok
+test_closure_codes_are_registered_and_explained_per_scenario (tests.test_skill_tutorial_matches_tool.ConsumesTutorialTest.test_closure_codes_are_registered_and_explained_per_scenario) ... ok
+test_derived_consumption_is_mentioned (tests.test_skill_tutorial_matches_tool.ConsumesTutorialTest.test_derived_consumption_is_mentioned) ... ok
+test_empty_array_message_matches_implementation (tests.test_skill_tutorial_matches_tool.ConsumesTutorialTest.test_empty_array_message_matches_implementation)
+教程说的"没有产物就删掉这个键"必须是 ``drawing_artifact`` 的原文。 ... ok
+test_no_empty_consumes_array_advice (tests.test_skill_tutorial_matches_tool.ConsumesTutorialTest.test_no_empty_consumes_array_advice) ... ok
+test_not_consumed_is_scoped_to_unused_only (tests.test_skill_tutorial_matches_tool.ConsumesTutorialTest.test_not_consumed_is_scoped_to_unused_only)
+``not_consumed`` 只豁免"产物无人消费"，不能豁免未生产/顺序/回指。 ... ok
+test_one_usable_producer_rule_is_taught (tests.test_skill_tutorial_matches_tool.ConsumesTutorialTest.test_one_usable_producer_rule_is_taught) ... ok
+test_created_coverage_code_and_section_are_cited (tests.test_skill_tutorial_matches_tool.CreatedCoverageTutorialTest.test_created_coverage_code_and_section_are_cited) ... ok
+test_created_coverage_guard_is_v7_only_and_really_used (tests.test_skill_tutorial_matches_tool.CreatedCoverageTutorialTest.test_created_coverage_guard_is_v7_only_and_really_used)
+教程写"@7 起"必须与实现的版本门一致，且门确实在函数体里。 ... ok
+test_three_exceptions_are_taught (tests.test_skill_tutorial_matches_tool.CreatedCoverageTutorialTest.test_three_exceptions_are_taught) ... ok
+test_both_steps_name_the_same_declared_entrypoint (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_both_steps_name_the_same_declared_entrypoint)
+green 的入口也要真实：只改 green 成 EP-99 也必须被这条断言拦住。 ... ok
+test_cli_instead_of_unittest_would_be_rejected (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_cli_instead_of_unittest_would_be_rejected) ... ok
+test_dropping_the_edge_name_would_be_rejected (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_dropping_the_edge_name_would_be_rejected)
+RUN8 的原形状：``expect`` 只有 ``AssertionError: AC-149/c2``。 ... ok
+test_example_is_one_red_and_one_green_step (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_example_is_one_red_and_one_green_step) ... ok
+test_example_passes_the_real_checker (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_example_passes_the_real_checker)
+直接跑 ``_check_step_intent``：示例本身必须过它教的判据，不是只在文本上像。 ... ok
+test_green_reuses_the_same_command_and_passes (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_green_reuses_the_same_command_and_passes) ... ok
+test_red_expect_names_a_real_edge_and_an_assertion (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_red_expect_names_a_real_edge_and_an_assertion) ... ok
+test_red_not_test_code_is_registered (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_red_not_test_code_is_registered) ... ok
+test_tutorial_points_to_the_edge_check (tests.test_skill_tutorial_matches_tool.RedGreenExampleTest.test_tutorial_points_to_the_edge_check)
+示例旁边的说明必须把"同一条边"和 ``E_STEP_INTENT`` 讲清，否则示例仍会漂。 ... ok
+test_coverage_and_order_codes_are_not_conflated (tests.test_skill_tutorial_matches_tool.ResolutionByTutorialTest.test_coverage_and_order_codes_are_not_conflated)
+漏跳先报 CROSS_AUTHORITY；凑数/换序才是 RESOLUTION_ORDER。 ... ok
+test_every_code_citation_pairs_with_its_section (tests.test_skill_tutorial_matches_tool.ResolutionByTutorialTest.test_every_code_citation_pairs_with_its_section)
+每个「码 + §x.y」的段落都要**逐处精确**对得上，且非法写法不能靠跳过蒙混。 ... ok
+test_example_is_two_lines_and_excludes_creator (tests.test_skill_tutorial_matches_tool.ResolutionByTutorialTest.test_example_is_two_lines_and_excludes_creator) ... ok
+test_hop_limit_matches_the_constant (tests.test_skill_tutorial_matches_tool.ResolutionByTutorialTest.test_hop_limit_matches_the_constant) ... ok
+test_resolution_codes_are_registered_and_named (tests.test_skill_tutorial_matches_tool.ResolutionByTutorialTest.test_resolution_codes_are_registered_and_named) ... ok
+test_section_teaches_first_touch_order_dedup_and_creator (tests.test_skill_tutorial_matches_tool.ResolutionByTutorialTest.test_section_teaches_first_touch_order_dedup_and_creator) ... ok
+test_shape_matches_schema_single_hop_string_still_accepted (tests.test_skill_tutorial_matches_tool.ResolutionByTutorialTest.test_shape_matches_schema_single_hop_string_still_accepted)
+``@5`` 不是"只收数组"：单跳字符串兼容，schema 的报错文案有原话。 ... ok
+test_baseline_is_exactly_the_current_inventory (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_exactly_the_current_inventory) ... ok
+test_baseline_is_frozen_snapshot (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_frozen_snapshot) ... ok
+test_claim_resolution_rejects_unknown_and_unregistered_targets (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_claim_resolution_rejects_unknown_and_unregistered_targets) ... ok
+test_every_baseline_item_has_owner_due_and_claimed_by (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_every_baseline_item_has_owner_due_and_claimed_by) ... ok
+test_every_claimed_by_resolves_to_real_prd_or_registered_drawing (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_every_claimed_by_resolves_to_real_prd_or_registered_drawing) ... ok
+test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_infrastructure_claim_must_be_produced_by_that_task) ... ok
+test_bad_drawing_fixture_is_rejected_by_the_cli (tests.test_code_capability_trace.DrawingRatchetTest.test_bad_drawing_fixture_is_rejected_by_the_cli) ... ok
+test_baseline_entries_do_not_block_registration (tests.test_code_capability_trace.DrawingRatchetTest.test_baseline_entries_do_not_block_registration) ... ok
+test_bulk_reregistration_of_the_baseline_is_rejected (tests.test_code_capability_trace.DrawingRatchetTest.test_bulk_reregistration_of_the_baseline_is_rejected) ... ok
+test_eleventh_infrastructure_for_one_owner_is_rejected (tests.test_code_capability_trace.DrawingRatchetTest.test_eleventh_infrastructure_for_one_owner_is_rejected) ... ok
+test_unclaimed_capability_in_a_drawing_is_rejected (tests.test_code_capability_trace.DrawingRatchetTest.test_unclaimed_capability_in_a_drawing_is_rejected) ... ok
+test_fixture_claims_are_not_a_repo_claim (tests.test_code_capability_trace.RepoLevelRatchetTest.test_fixture_claims_are_not_a_repo_claim) ... ok
+test_new_code_without_a_real_claim_is_rejected (tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_code_without_a_real_claim_is_rejected) ... ok
+test_new_flag_is_not_claimed_by_module_name_only (tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_flag_is_not_claimed_by_module_name_only) ... ok
+test_real_claims_leave_the_frozen_baseline_green (tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_claims_leave_the_frozen_baseline_green) ... ok
+test_real_req_claim_makes_a_removed_baseline_item_pass (tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_req_claim_makes_a_removed_baseline_item_pass) ... ok
+test_registered_drawing_infrastructure_claim_counts (tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts) ... ok
+test_unrelated_real_req_does_not_claim_a_new_code (tests.test_code_capability_trace.RepoLevelRatchetTest.test_unrelated_real_req_does_not_claim_a_new_code) ... ok
+test_arch_req_uncovered_is_a_registered_warning (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_arch_req_uncovered_is_a_registered_warning)
+RV-13：真实 emit 的 ``W_ARCH_REQ_UNCOVERED`` 必须与其它码同口径登记。 ... ok
+test_block_and_warn_codes_are_separated (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_block_and_warn_codes_are_separated) ... ok
+test_count_matches_contract (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_count_matches_contract) ... ok
+test_document_is_a_projection_of_the_constants (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_document_is_a_projection_of_the_constants) ... ok
+test_every_code_has_fix (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_has_fix) ... ok
+test_every_code_is_in_the_contract_doc (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_every_code_is_in_the_contract_doc) ... ok
+test_existing_block_codes_keep_block_severity (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_existing_block_codes_keep_block_severity) ... ok
+test_expired_portability_exemption_code_has_fix_and_a_row (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_expired_portability_exemption_code_has_fix_and_a_row)
+W2：过期豁免的码与 E_PORT_* 同处登记，且带可执行 fix。 ... ok
+test_finding_has_documented_shape (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_finding_has_documented_shape) ... ok
+test_ratchet_warning_fix_and_retired_receipt (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_ratchet_warning_fix_and_retired_receipt) ... ok
+test_registry_mismatch_is_pre_registered (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_registry_mismatch_is_pre_registered) ... ok
+test_unknown_code_rejected (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_unknown_code_rejected) ... ok
+test_warning_finding_keeps_warn_severity (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_warning_finding_keeps_warn_severity) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 67 tests in 13.204s
+System.Management.Automation.RemoteException
+OK
+
+--- LINE COUNTS ---
+src/codist/slice_digest.py: base=0 cur=350 delta=+350 cap=350 ok=True
+src/codist/prd_revision.py: base=1559 cur=1460 delta=-99 cap=1559 ok=True
+src/codist/review_checks.py: base=1831 cur=1827 delta=-4 cap=1831 ok=True
+src/codist/arch_evidence.py: base=105 cur=195 delta=+90 cap=400 ok=True
+src/codist/drawing_arch_pin.py: base=715 cur=713 delta=-2 cap=727 ok=True
+
+EXIT_CODE=0

@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_drawing_amend.AmendRepairTest.test_wrong_of_is_refused tests.test_drawing_amend.CommitAtomicityTest
+exit=0
+......
+----------------------------------------------------------------------
+Ran 6 tests in 1.094s
+
+OK

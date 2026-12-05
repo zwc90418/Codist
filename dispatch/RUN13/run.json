@@ -1,0 +1,57 @@
+{
+  "schema": "codist/run-baseline@2",
+  "run_id": "RUN13",
+  "at": "2026-12-02T08:29:30+08:00",
+  "sandbox": "run-RUN13-m10a_close_rehearsal",
+  "agent": {
+    "model": "deepseek-flash",
+    "effort": "high"
+  },
+  "commit": "e734a301b8a36a23786e0fd385b03f311fe554c5",
+  "tool_src_tree_sha256": "61c1dde9abd280412ca6734d426b56edf4cdfa7770a1bcc5283cc2124cf4c108",
+  "plugin_tree_sha256": "ad900f978270ee3adc4f1af20a03a7650c59bf6c95a4a0a464e11174700a8a2b",
+  "prefix": {
+    "from": "M10A-收口前",
+    "ledger_events": 1600,
+    "last_hash": "252ef434fec5ca290f25db5fdf1c56174890e3542bd299940d4c11f0c1f8d2d7"
+  },
+  "gate_calls": 6,
+  "gate_nonzero": 1,
+  "first_round": {
+    "total": 0,
+    "codes": {}
+  },
+  "outcome": "blocked",
+  "drawing": null,
+  "review": null,
+  "evidence": [
+    {
+      "path": "dispatch/RUN13/ledger-verify.out",
+      "sha256": "ab2e9a4e15c0f367c0239bc71286bda8f42cfe4aa18a379cdfb462e384ff5f6c"
+    },
+    {
+      "path": "dispatch/RUN13/prd-check.out",
+      "sha256": "2d57dda87bf1f76bb33d80af7a2ee372000cff78fabebe371dbd5035fa815fb8"
+    },
+    {
+      "path": "dispatch/RUN13/arch-check.out",
+      "sha256": "fe1ed9e919fd975e41285ebb2dcd23f40e1abeb522fb1779bb523d71d21fb607"
+    },
+    {
+      "path": "dispatch/RUN13/drawing-check.out",
+      "sha256": "3e06025eb663d41c61e4b085d1c6fe61a891ae1ee6858768a063e3f949bc95b5"
+    },
+    {
+      "path": "dispatch/RUN13/unittest-hygiene.out",
+      "sha256": "4351e704551aa9df6ba85f821c7b605ea63f72736f3a7526fe08fabd9c7bccfc"
+    },
+    {
+      "path": "dispatch/RUN13/closure-debt.out",
+      "sha256": "014184c75b8f42a8eee050307ecacefb0a99fe7fbfb0c5ce6ce703e6ce38e510"
+    },
+    {
+      "path": "dispatch/RUN13/gates.log",
+      "sha256": "c4f315fd3f3cbd083c5a51e8b03b8bad950b4672fc2aede3a9f27a62d6b95859"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0022",
+    "rev": 1,
+    "hash": "6b70a5e81ad4de5ff9b38e12dda95587b8ae3d9b729aa6346f3eb00131444354"
+  },
+  "status": "placeholder",
+  "owner": "supervisor",
+  "due": "2026-12-31",
+  "target_milestone": "M7B",
+  "reason": "T0 首图按 B-07 单次授权注册（账本 seq306），独立评审尚未落盘；见 reviews/DRW-0022.rev1.placeholder.json。由督导在 M7B 收口前组织补审并核销。"
+}

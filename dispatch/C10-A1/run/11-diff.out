@@ -1,0 +1,19 @@
+COMMAND: git status --short -- A1 files
+ M src/codist/checklist.py
+ M src/codist/drawing_inputs.py
+ M src/codist/drawing_readers.py
+ M src/codist/plan_inputs.py
+ M src/codist/review_model.py
+?? dispatch/C10-A1/
+?? src/codist/checklist_inputs.py
+?? src/codist/review_inputs.py
+warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+
+COMMAND: git diff --stat -- A1 files
+ src/codist/checklist.py       | 46 +++++++++++--------------------------------
+ src/codist/drawing_inputs.py  |  5 +++++
+ src/codist/drawing_readers.py |  4 ++++
+ src/codist/plan_inputs.py     | 18 +++++++++++++++++
+ src/codist/review_model.py    | 29 ++++++++++++---------------
+ 5 files changed, 52 insertions(+), 50 deletions(-)

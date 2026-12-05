@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0028",
+    "rev": 2,
+    "hash": "ef6c2503f9fbf89926f9436f7a938fbc72e601684e5db431e890340083bb2afa"
+  },
+  "reason": "M9b-3 rev2：T01 写集扩到 worker_prompt/worker，把共用底座下沉以解除 T02 的 400 行容量阻塞。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0028 rev2 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0028.rev2.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-27T00:35:00+08:00"
+}

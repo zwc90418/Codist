@@ -1,0 +1,3547 @@
+{
+  "schema": "codist/prd-review@1",
+  "artifact": {
+    "kind": "prd",
+    "id": "PRD-0001",
+    "rev": 31,
+    "hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d"
+  },
+  "reviewer": {
+    "by": "codex-independent-prd-rev31-r1",
+    "id": "codex-independent-prd-rev31-r1",
+    "role": "independent-reviewer",
+    "independence_declared": true,
+    "read_prd": false,
+    "read_first_extraction": false,
+    "blind_extractor": "codex-gpt-6-astra-r6",
+    "declaration_scope": "盲抽取身份沿用 rev29/rev30 的 codex-gpt-6-astra-r6（read_prd=false）；本轮 current_verifier 只读评审 rev31 delta，未重做盲抽取。",
+    "current_verifier": {
+      "id": "codex-independent-prd-rev31-r1",
+      "read_prd": true,
+      "read_prior_review": true,
+      "read_candidate_list": true,
+      "performed_new_blind_extraction": false
+    },
+    "scope": "delta：AC-132 c1…c6、REQ-127、REQ-130 与 rev31 版本记录；其余沿用 rev30",
+    "blind_extraction_waiver": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）"
+  },
+  "review": {
+    "role": "independent-reviewer",
+    "at": "2026-11-12T22:02:08+08:00",
+    "conclusion": "pass-with-notes",
+    "scope": {
+      "requirements": "REQ-01..REQ-139",
+      "acceptance": "AC-01..AC-164",
+      "direct_review": [
+        "AC-132（c1…c6）",
+        "REQ-127",
+        "REQ-130",
+        "顶部 rev31 版本记录与 revision 31"
+      ],
+      "inherited": "其余 137 条需求与 163 条验收沿用 rev30 判定；RV-11…RV-16 为 rev30 已披露的 P2 收口债",
+      "exclusions": [
+        "实现代码评审",
+        "测试套件执行（评审者只读、未跑套件）",
+        "注册、账本与 Git 写入",
+        "RV-13/RV-14/RV-15/RV-16 的 case 集合变更"
+      ]
+    },
+    "summary": "rev31 delta 评审：新增 p0=0、p1=0、p2=0。AC-132 的 c5 已改为「缺 type/mode/stage 任一轴的 @1 必须拒」（test_c5_incomplete_axes_rejected），c6 独立保留「合法 @2、pass-with-notes 必须可注册」（test_c6_pass_with_notes_registrable），criterion 逐字点名 c1…c6 且未放宽；REQ-127 写清评审者只读 / 督导写账本 / worker 只 propose 的主体边界；REQ-130 把逐字节可复现限定为同一输入快照与同一报告内容的校验与序列化。RV-11/RV-12 主体措辞已解决，status 按评审者机读块保留 open（剩余部分见 residuals[RV-11-residual]/[RV-12-residual]）；RV-13/14/15/16 与两条 AC 覆盖增强为既有收口债，列 residuals，不计本轮新增；RV-17 是本轮记录转写过程债。评审只读，未运行测试套件。",
+    "severity_counts": {
+      "p0": 0,
+      "p1": 0,
+      "p2": 0
+    },
+    "unresolved_count": 0,
+    "severity_counts_basis": "只统计本轮新增 issues；RV-11…RV-16 及两条 AC 覆盖增强是 rev30 已披露的收口债（残余覆盖另列 residuals），RV-17 是本轮记录转写过程债，均不计新增。",
+    "unresolved_count_basis": "本轮新增 issues 为 0；RV-11…RV-16 的继承状态与 residuals（含 RV-17）是既有或本轮登记的债务，不阻塞注册门；unresolved_count 只计本轮新增 issues。",
+    "new_open_p2_count": 0,
+    "new_open_p2_basis": "只计本轮新增 issues；RV-17 是记录转写过程债，列 residuals，不计新增 open p2。",
+    "pass_rule": "新增 p0+p1=0 且无新增 open p2 才可 pass / pass-with-notes；注册门只拒未清 P0/P1，既有 residuals 带 owner/due 保留。",
+    "operator_authorizations": {
+      "req81_waiver": "operator@2026-11-09:authorize-blind-extraction-waiver#dispatch/M5B/PLAN.md",
+      "p2_policy": "P2 必须处置：不得留下新的 open p2；既有 RV-11…RV-16 等收口债可保留并写 owner/due。",
+      "conclusion_policy": "结论：新增 p0+p1=0 且无新增 open p2 才可 pass / pass-with-notes。"
+    },
+    "inherited_open_debt_count": 6,
+    "all_issue_counts": {
+      "p0": 0,
+      "p1": 10,
+      "p2": 6
+    },
+    "inherited_open_debt_ids": [
+      "RV-11",
+      "RV-12",
+      "RV-13",
+      "RV-14",
+      "RV-15",
+      "RV-16"
+    ],
+    "inherited_open_debt_basis": "rev30 继承的 RV-11…RV-16 均按评审者机读块保持 open；RV-11/RV-12 的主体措辞已解决，剩余覆盖部分单列 residuals[RV-11-residual]/[RV-12-residual]；RV-17 是本轮新增过程债，不计入 inherited。",
+    "all_issue_counts_basis": "issues 数组含 rev30 继承的 RV-01…RV-16：p1 全部 resolved，p2 的 RV-11…RV-16 按评审者机读块保持 open（RV-11/RV-12 主体措辞已解决，剩余部分见 residuals）；RV-17 是本轮新增转写过程债、列 residuals；severity_counts 只计本轮新增。"
+  },
+  "atomicity": {
+    "basis": "115 条未变需求沿用 rev28，依据 version_comparison 的逐项比较与投影哈希；REQ-115 和七条新增需求重新判断。keep 仅表示不要求继续拆分，不表示内容已经可通过。",
+    "machine_candidate_count": 139,
+    "candidates": [
+      {
+        "req_id": "REQ-01",
+        "conclusion": "split",
+        "reason": "账本单写与派生状态属于同一真值边界；缓存失配重建另有恢复验收，应分开跟踪。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-02",
+        "conclusion": "keep",
+        "reason": "封套、闭集、签名时间例外与哈希共同定义事件格式，按一个协议维护。"
+      },
+      {
+        "req_id": "REQ-03",
+        "conclusion": "keep",
+        "reason": "准入与拒绝留痕共同形成一次能力判定的完整结果，统一能力表可承载。"
+      },
+      {
+        "req_id": "REQ-04",
+        "conclusion": "split",
+        "reason": "按序切段与冷启动恢复可独立验收；分别由追加路径和恢复路径承担。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-05",
+        "conclusion": "keep",
+        "reason": "路径、命令与哈希限制共同保证同提交换机后的可复现性。"
+      },
+      {
+        "req_id": "REQ-06",
+        "conclusion": "keep",
+        "reason": "合法出口、终态入口与依赖门槛共同构成一个集中状态机。"
+      },
+      {
+        "req_id": "REQ-07",
+        "conclusion": "keep",
+        "reason": "失败分档与阻塞码闭集是同一次失败裁决，不需另造停止机制。"
+      },
+      {
+        "req_id": "REQ-08",
+        "conclusion": "keep",
+        "reason": "重试计数、退避和单 tick 动作上限共同约束确定性调度。"
+      },
+      {
+        "req_id": "REQ-09",
+        "conclusion": "keep",
+        "reason": "requested/ended 配对定义一次派工事实与失败归因，不增加可写耗时。"
+      },
+      {
+        "req_id": "REQ-10",
+        "conclusion": "keep",
+        "reason": "note 的当前轮标志、唤醒与廉价轮询是同一通知通道的边界。"
+      },
+      {
+        "req_id": "REQ-100",
+        "conclusion": "split",
+        "reason": "占位完整性、当前会话唤醒与历史债务清单可分别验收；不新增宿主会话。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-101",
+        "conclusion": "split",
+        "reason": "多种 schema 迁移与错误码变异、影响矩阵各自需要独立收据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-102",
+        "conclusion": "keep",
+        "reason": "只读 next 的阶段建议与一次列全缺口是同一次预检输出。"
+      },
+      {
+        "req_id": "REQ-103",
+        "conclusion": "keep",
+        "reason": "空骨架初始化和重复不覆盖共同定义安全幂等入口。"
+      },
+      {
+        "req_id": "REQ-104",
+        "conclusion": "keep",
+        "reason": "统一入口与模块入口的语义/退出码一致性可做消费者对比。"
+      },
+      {
+        "req_id": "REQ-105",
+        "conclusion": "keep",
+        "reason": "重算摘要、不改内容与幂等构成一次确认事务。"
+      },
+      {
+        "req_id": "REQ-106",
+        "conclusion": "keep",
+        "reason": "增量合并保护既有判定，reset 作为显式例外共同定义更新操作。"
+      },
+      {
+        "req_id": "REQ-107",
+        "conclusion": "keep",
+        "reason": "确定性 diff 经 scope 求下界是一条完整影响候选算法。"
+      },
+      {
+        "req_id": "REQ-108",
+        "conclusion": "keep",
+        "reason": "记录完整性及 pass/pass-with-notes/fail 的注册后果是一项注册许可判据；详细报告 schema 引用 REQ-130 即可。"
+      },
+      {
+        "req_id": "REQ-109",
+        "conclusion": "keep",
+        "reason": "四种角色分离与字段绑定共同保证签名主体可核。"
+      },
+      {
+        "req_id": "REQ-11",
+        "conclusion": "split",
+        "reason": "judge 替换、常驻交接和证据分层可分别验收，保持 agent 判断与代码落账的边界。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-110",
+        "conclusion": "keep",
+        "reason": "waiver 与 grant 各有明确事件，授权来源和到期共同定义可核豁免。"
+      },
+      {
+        "req_id": "REQ-111",
+        "conclusion": "keep",
+        "reason": "重签、旧签名历史与同内容幂等组成一次合法版本重签操作。"
+      },
+      {
+        "req_id": "REQ-112",
+        "conclusion": "keep",
+        "reason": "缺源码也拒绝是可解析门的 fail-closed 边界，复用同一解析器。"
+      },
+      {
+        "req_id": "REQ-113",
+        "conclusion": "keep",
+        "reason": "模块声明与任务生产两个方向一起保证入口有合法生产者。"
+      },
+      {
+        "req_id": "REQ-114",
+        "conclusion": "split",
+        "reason": "下游历史 pin、里程碑三方 pin 与 PRD 自身锚点基线是三个消费阶段。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-115",
+        "conclusion": "keep",
+        "reason": "cases、command、manual 的适用边界属于同一验收契约；AC-141 现在分出双判据拒绝、manual 缺项拒绝及两类合法通过，可在该需求内维护。",
+        "scope": "本次直接复评扩写后的 REQ-115，保持一条验收契约；不声称相关实现已验收。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-116",
+        "conclusion": "split",
+        "reason": "动态逐 case 执行和静态步骤覆盖属于不同阶段，保留边界并分别验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-117",
+        "conclusion": "keep",
+        "reason": "步骤意图及红例引用共同描述单步施工的合法形态，与 REQ-42 的字段级 intent 分工成立；不把点名调用边等同于运行时真实命中证明。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-118",
+        "conclusion": "keep",
+        "reason": "组件引用存在性与需求覆盖 warning 是同一组件到需求映射的正反面，可以共同维护。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-119",
+        "conclusion": "keep",
+        "reason": "文件级索引是独立于任务级 DAG 的完整性要求；REQ-71 继续拥有生产消费顺序与依赖闭包判据，REQ-62 继续拥有 REQ/AC 回指。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-12",
+        "conclusion": "keep",
+        "reason": "三遍顺序及各自真相源共同规定一次评审协议。"
+      },
+      {
+        "req_id": "REQ-120",
+        "conclusion": "keep",
+        "reason": "模块、文件和测试方法可用性共享创建/引用边界，保持一条；既有文件与 AST 分支已明确，步骤级先后证据仍缺，详见 M5B-R1-04。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-121",
+        "conclusion": "keep",
+        "reason": "选型子集由已注册 ARCH 的 decision/chosen.id 投影判断；对象兼容性已修，不重复 REQ-92/93 的架构完整性判据。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-122",
+        "conclusion": "keep",
+        "reason": "声明域、逐入口 BFS 与每入口出度检查均可由同一有向图判定；新增孤立入口负例和共享边正例已消除结果歧义。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-123",
+        "conclusion": "keep",
+        "reason": "十词闭集与空集处理明确；删去相同集合即照抄的错误规则，语义适用性交评审，不引入第二套并发触发权威。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-124",
+        "conclusion": "keep",
+        "reason": "显式输入、ARCH 允许集合及拒绝规则共同定义一个技术子集判据，足够原子；批准双实现例外及 chosen 投影沿用 REQ-121。"
+      },
+      {
+        "req_id": "REQ-125",
+        "conclusion": "keep",
+        "reason": "既有与未创建文件是同一个方法证据判据的互斥分支，拆开会使豁免与主规则再次漂移。"
+      },
+      {
+        "req_id": "REQ-126",
+        "conclusion": "split",
+        "reason": "拆为注册版本及历史兼容规则、迁移与 RUN6 交付两条；前者是持续运行合同，后者是一次迁移收据，可独立验收。",
+        "owner": "supervisor",
+        "due": "M6 施工前",
+        "disposition": "tracked_debt",
+        "scope": "按评审理由拆成多条 REQ/AC，施工前裁决"
+      },
+      {
+        "req_id": "REQ-127",
+        "conclusion": "split",
+        "reason": "沿用 rev30 的结构建议：命令/type 闭集及 skill 同步，与主体权限隔离可独立变化和验收；本轮澄清未新增耦合，不要求本轮拆分。",
+        "owner": "supervisor",
+        "due": "M6 收口前",
+        "disposition": "tracked_debt",
+        "scope": "按评审理由拆成多条 REQ/AC，M6 权限契约定稿前裁决；本轮措辞未新增耦合。"
+      },
+      {
+        "req_id": "REQ-128",
+        "conclusion": "keep",
+        "reason": "三轴是一次报告选择 rubric 和影响范围的联合上下文，由同一事实快照计算及比对。"
+      },
+      {
+        "req_id": "REQ-129",
+        "conclusion": "keep",
+        "reason": "哈希绑定与 coverage 一起证明报告针对正确且完整的输入，属于同一个报告有效性门。"
+      },
+      {
+        "req_id": "REQ-13",
+        "conclusion": "keep",
+        "reason": "项目确认清单与 rule 引用合法性属于同一 pass3 准入合同。"
+      },
+      {
+        "req_id": "REQ-130",
+        "conclusion": "keep",
+        "reason": "澄清后，格式、上限、历史兼容及确定性共同约束同一报告契约；重新评审明确不属于确定性承诺，上一轮的拆分理由已消歧。"
+      },
+      {
+        "req_id": "REQ-131",
+        "conclusion": "keep",
+        "reason": "三道门应引用同一分级表，拆成三个独立需求更易产生 P2/P3 语义分叉。"
+      },
+      {
+        "req_id": "REQ-132",
+        "conclusion": "keep",
+        "reason": "六问共同构成 baseline rubric，共用固定码、证据和覆盖校验；首次 baseline/升版 delta 的触发现已明确，无需拆开同一 rubric。"
+      },
+      {
+        "req_id": "REQ-133",
+        "conclusion": "keep",
+        "reason": "diff、影响面、档位出口和删除处置共同构成一次 delta 可推进性判断，不是四套独立能力。"
+      },
+      {
+        "req_id": "REQ-134",
+        "conclusion": "keep",
+        "reason": "双线、候选缺口及 fundamental 出口共同决定一份 ARCH 报告，独立判线不要求拆成两份需求。"
+      },
+      {
+        "req_id": "REQ-135",
+        "conclusion": "split",
+        "reason": "拆为里程碑报告 rubric/图纸建议、插入重排的 after 更新/影响面/下游重确认合同；前者只读评审，后者是有授权的计划变更过程。",
+        "owner": "supervisor",
+        "due": "M6 施工前",
+        "disposition": "tracked_debt",
+        "scope": "按评审理由拆成多条 REQ/AC，施工前裁决"
+      },
+      {
+        "req_id": "REQ-136",
+        "conclusion": "keep",
+        "reason": "四问、逐 AC 结论及无实现/旧版本限制共同界定图纸评审的范围，属于同一制品 rubric。"
+      },
+      {
+        "req_id": "REQ-137",
+        "conclusion": "keep",
+        "reason": "申请、事件、提示和超期处理是同一争议生命周期；无需单拆命令，但 severity 不得被超期状态隐式改变。"
+      },
+      {
+        "req_id": "REQ-138",
+        "conclusion": "split",
+        "reason": "拆为历史报告格式兼容、存量评审债迁移、atomicity 建议裁决三个边界；历史读取不依赖拆分建议是否裁决，后两者也有不同对象与收口证据。",
+        "owner": "supervisor",
+        "due": "M6 施工前",
+        "disposition": "tracked_debt",
+        "scope": "按评审理由拆成多条 REQ/AC，施工前裁决"
+      },
+      {
+        "req_id": "REQ-139",
+        "conclusion": "keep",
+        "reason": "三段升级条件、裁决前状态保护和发回自查计数共同约束一次争议裁决生命周期，AC-164 可分别观察其分支；通道配置与重试预算已留在 REQ-19，M6/M7 的合同与实现边界明确，无需再拆本条。"
+      },
+      {
+        "req_id": "REQ-14",
+        "conclusion": "keep",
+        "reason": "append-only 评审流水及可重建展示维护同一评审权威。"
+      },
+      {
+        "req_id": "REQ-15",
+        "conclusion": "keep",
+        "reason": "四级定义及跨门槛取高组成同一个严重度分类规则，可由一张表统一表达。"
+      },
+      {
+        "req_id": "REQ-16",
+        "conclusion": "keep",
+        "reason": "改动集合与声明集合之差是同一越界判据，可集中计算。"
+      },
+      {
+        "req_id": "REQ-17",
+        "conclusion": "keep",
+        "reason": "检查输出、码闭集和失败无副作用共同定义评审 CLI 契约。"
+      },
+      {
+        "req_id": "REQ-18",
+        "conclusion": "keep",
+        "reason": "P2/P3 是同一非派工阻塞意见的清理和归档分支，P3 归档完整性已与 REQ-57 对齐，可保留为一条。"
+      },
+      {
+        "req_id": "REQ-19",
+        "conclusion": "split",
+        "reason": "M7 三段争议裁决已拆至 REQ-139，原裁决边界建议已落实；剩余建议拆为共享 reviewer 配置与探针选择、单次预算与退避失败处理，worker 启动预算归派工合同并保持数值不丢。配置与调度可独立变化；这是后续结构建议，不重新阻塞已解决的 RV-07。",
+        "owner": "supervisor",
+        "due": "M6 施工前",
+        "disposition": "tracked_debt",
+        "scope": "按评审理由拆成多条 REQ/AC，施工前裁决"
+      },
+      {
+        "req_id": "REQ-20",
+        "conclusion": "split",
+        "reason": "划分建议、确认事实及出图准入可各自验收，不能用文件存在代替确认事件。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-21",
+        "conclusion": "keep",
+        "reason": "PRD/图纸分责与 scope 内追溯共同约束图纸的引用边界。"
+      },
+      {
+        "req_id": "REQ-22",
+        "conclusion": "keep",
+        "reason": "图级必填合同在统一 schema 中校验；签字以 REQ-109 的实际身份细化。"
+      },
+      {
+        "req_id": "REQ-23",
+        "conclusion": "keep",
+        "reason": "交付物、断言与本次 run 证据共同定义一个可核的任务完成声明。"
+      },
+      {
+        "req_id": "REQ-24",
+        "conclusion": "keep",
+        "reason": "结构短路及只读/正式模式是一个检查入口的行为合同。"
+      },
+      {
+        "req_id": "REQ-25",
+        "conclusion": "keep",
+        "reason": "闭集、fix 与收据一起维护错误码准入，不复制码表规模。"
+      },
+      {
+        "req_id": "REQ-26",
+        "conclusion": "keep",
+        "reason": "写权与历史不可变性可由注册器承担；快照保留按 REQ-86 的细化解释。"
+      },
+      {
+        "req_id": "REQ-27",
+        "conclusion": "split",
+        "reason": "规模预算、例外授权、代签范围及集成任务数量可分别验证，应独立列验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-28",
+        "conclusion": "keep",
+        "reason": "源锚点与 REQ 双向指认和未决一致性共同构成覆盖门。"
+      },
+      {
+        "req_id": "REQ-29",
+        "conclusion": "split",
+        "reason": "规则注入替换、doctor 漂移判定与授权开工各有独立失败路径。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-30",
+        "conclusion": "split",
+        "reason": "交付包装与 skill 分片加载约束分属安装和交互，可分别验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-31",
+        "conclusion": "keep",
+        "reason": "doctor 集中验证 skill 命令与真实入口一致，避免第二套环境判断。"
+      },
+      {
+        "req_id": "REQ-32",
+        "conclusion": "keep",
+        "reason": "next 统一派生阶段与路由，不保存第二份调度状态。"
+      },
+      {
+        "req_id": "REQ-33",
+        "conclusion": "keep",
+        "reason": "进度是 traces 的确定性展示投影，重建及过期检查是一份输出协议。"
+      },
+      {
+        "req_id": "REQ-34",
+        "conclusion": "keep",
+        "reason": "受理后冻结和未完成任务的合法退出共同定义 revision 兼容性。"
+      },
+      {
+        "req_id": "REQ-35",
+        "conclusion": "keep",
+        "reason": "scope 变更与去向记录约束同一次范围迁移，保持已受理引用不丢失。"
+      },
+      {
+        "req_id": "REQ-36",
+        "conclusion": "split",
+        "reason": "跨图依赖与选择新图/现行图的变更策略可分别验收，交给依赖检查和治理层。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-37",
+        "conclusion": "keep",
+        "reason": "历史 pin 与影响集合约束同一次 PRD 升版的兼容边界。"
+      },
+      {
+        "req_id": "REQ-38",
+        "conclusion": "keep",
+        "reason": "repair 差集、能力范围和追加新版本是一条原子治理操作。"
+      },
+      {
+        "req_id": "REQ-39",
+        "conclusion": "keep",
+        "reason": "任务数、轮数与改图次数同属运行预算表，授权调整不回溯。"
+      },
+      {
+        "req_id": "REQ-40",
+        "conclusion": "keep",
+        "reason": "两类 skipped 与依赖改指共同定义跳过/恢复状态转换。"
+      },
+      {
+        "req_id": "REQ-41",
+        "conclusion": "keep",
+        "reason": "术语字段及来源共同定义词汇合同，可在源解析层统一验证。"
+      },
+      {
+        "req_id": "REQ-42",
+        "conclusion": "split",
+        "reason": "必填字段需求归属、red 证据和 prerequisite 闭集是独立关系判据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-43",
+        "conclusion": "keep",
+        "reason": "入口、模块与 wiring 的可达及属主关系构成同一接线一致性门。"
+      },
+      {
+        "req_id": "REQ-44",
+        "conclusion": "keep",
+        "reason": "独立干跑及缺口处置是签署的前置证据，不应进入被签内容。"
+      },
+      {
+        "req_id": "REQ-45",
+        "conclusion": "keep",
+        "reason": "baseline 任务补证据而不改实现，仍走统一受理流程。"
+      },
+      {
+        "req_id": "REQ-46",
+        "conclusion": "keep",
+        "reason": "起终状态与 after 定义里程碑依赖顺序，可由计划层承担。"
+      },
+      {
+        "req_id": "REQ-47",
+        "conclusion": "keep",
+        "reason": "唯一段读取面隐藏分段并拒绝结构损坏，不承担哈希验链职责。"
+      },
+      {
+        "req_id": "REQ-48",
+        "conclusion": "keep",
+        "reason": "恢复事件的能力和幂等键共同约束一次恢复事实。"
+      },
+      {
+        "req_id": "REQ-49",
+        "conclusion": "split",
+        "reason": "安装可用性与 package_installed 谓词扩展可独立验证。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-50",
+        "conclusion": "keep",
+        "reason": "空 current 与缺账本的分界完整定义 rotate 空操作。"
+      },
+      {
+        "req_id": "REQ-51",
+        "conclusion": "split",
+        "reason": "import_only 内容约束与测试属主派生是两个独立的越界例外规则。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-52",
+        "conclusion": "keep",
+        "reason": "闭集引用存在性是声明名称检查；与 REQ-53 共用来源但对象不同，不合并。"
+      },
+      {
+        "req_id": "REQ-53",
+        "conclusion": "keep",
+        "reason": "验收命令解析是消费者可达性检查，与 REQ-52 的枚举名称检查分开保留。"
+      },
+      {
+        "req_id": "REQ-54",
+        "conclusion": "keep",
+        "reason": "结构损坏统一向 CLI 映射为业务拒绝，读取路径不得借机修复。"
+      },
+      {
+        "req_id": "REQ-55",
+        "conclusion": "keep",
+        "reason": "DSH 适配器承担认证、会话与错误映射，凭据只驻内存。"
+      },
+      {
+        "req_id": "REQ-56",
+        "conclusion": "keep",
+        "reason": "L0/L1/L2 是同一收口事实的联合前置条件，digest 与冻结随提交产生。"
+      },
+      {
+        "req_id": "REQ-57",
+        "conclusion": "keep",
+        "reason": "各级未结意见在收口时的归宿构成一个收口门，扩到所有制品不改变这一原子边界。"
+      },
+      {
+        "req_id": "REQ-58",
+        "conclusion": "keep",
+        "reason": "跨 authority 的解析归属由声明表达，多跳的进一步细化遵循 REQ-90。"
+      },
+      {
+        "req_id": "REQ-59",
+        "conclusion": "split",
+        "reason": "真实宿主只读自检与 doctor 凭据形状探测分别有集成和环境验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-60",
+        "conclusion": "keep",
+        "reason": "锚点单调、显式退役与正文保留共同定义来源历史兼容性。"
+      },
+      {
+        "req_id": "REQ-61",
+        "conclusion": "split",
+        "reason": "声明闭集、属主派生、缺口裁决和八问是相互配合但可独立失败的检查。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-62",
+        "conclusion": "split",
+        "reason": "交付物回指与步骤执行 AC 是两种生产证据，cases 覆盖由 REQ-116 补齐。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-63",
+        "conclusion": "keep",
+        "reason": "能力基线与新增判定及 infrastructure 上限共同实现棘轮，不全仓一次性豁免。"
+      },
+      {
+        "req_id": "REQ-64",
+        "conclusion": "keep",
+        "reason": "同一可解析判据由 PRD 告警和出图/收口阻断消费者按阶段使用。"
+      },
+      {
+        "req_id": "REQ-65",
+        "conclusion": "keep",
+        "reason": "三向闭包共同定义 L0 覆盖完整性，不能分开放行。"
+      },
+      {
+        "req_id": "REQ-66",
+        "conclusion": "keep",
+        "reason": "七类变化与影响求交共同定义一次 PRD 变更的下游影响。"
+      },
+      {
+        "req_id": "REQ-67",
+        "conclusion": "keep",
+        "reason": "生成器只提候选，正式校验器独占判绿，避免双重门禁权威。"
+      },
+      {
+        "req_id": "REQ-68",
+        "conclusion": "keep",
+        "reason": "评估器读现成产物并输出确定性差距，保持度量与写操作边界。"
+      },
+      {
+        "req_id": "REQ-69",
+        "conclusion": "split",
+        "reason": "六条声明事实检查已明确各自独立，分别验收但共享声明上下文。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-70",
+        "conclusion": "keep",
+        "reason": "正文摘要和行区间让锚点内容变化可判，不以标题相同冒充不变。"
+      },
+      {
+        "req_id": "REQ-71",
+        "conclusion": "keep",
+        "reason": "生产/消费 DAG 的多种反例共同验证产物闭包，旧 schema 只读兼容。"
+      },
+      {
+        "req_id": "REQ-72",
+        "conclusion": "split",
+        "reason": "各制品 agent 评审与结论归宿可独立验收，机械字段门不代替语义评审。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-73",
+        "conclusion": "split",
+        "reason": "图纸收口冻结与写权移交分别有生命周期和能力边界。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-74",
+        "conclusion": "keep",
+        "reason": "重开、限定 repair 与再收口构成一次有授权的生命周期转换。"
+      },
+      {
+        "req_id": "REQ-75",
+        "conclusion": "keep",
+        "reason": "退出码及 stderr 首行码共同定义命令证据结果。"
+      },
+      {
+        "req_id": "REQ-76",
+        "conclusion": "split",
+        "reason": "条款抽取、双向唯一认领与存量回填可独立验收，分别留下覆盖证据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-77",
+        "conclusion": "split",
+        "reason": "结构重复的拒绝与近似重复的人审处置是不同判定路径。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-78",
+        "conclusion": "split",
+        "reason": "候选生成与逐条裁决分别由机器和评审承担，不应互相冒充。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-79",
+        "conclusion": "split",
+        "reason": "架构语义契合与引用存在性分别由评审和检查器负责。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-80",
+        "conclusion": "split",
+        "reason": "中间能力归宿登记、产物闭包对账和报告展示可分别验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-81",
+        "conclusion": "keep",
+        "reason": "盲抽取独立声明、差异处置与注册前时间关系组成一条证据链。"
+      },
+      {
+        "req_id": "REQ-82",
+        "conclusion": "split",
+        "reason": "ARCH 注册、下游 pin 与 minimal 资格及失效传播可各自验收。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-83",
+        "conclusion": "split",
+        "reason": "现状证据真实性与目标迁移/退役计划独立成立，不以计划冒充现状。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-84",
+        "conclusion": "split",
+        "reason": "质量预算校准与注入时钟的确定性是两类可测约束。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-85",
+        "conclusion": "split",
+        "reason": "模块层归属、注入上下文和组件反例各自可验证；层闭集以 REQ-94 细化。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-86",
+        "conclusion": "split",
+        "reason": "不可清理快照、提交点和索引重建分属存储与故障窗口，应分别留收据。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-87",
+        "conclusion": "split",
+        "reason": "CAS 临界区、digest 绑 head 与 worker inbox 可分别做竞态和越权验证。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-88",
+        "conclusion": "split",
+        "reason": "ADR、证据评审、影响传播与规模债逾期为独立治理约束。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-89",
+        "conclusion": "split",
+        "reason": "领域问答与推荐成本卡、复杂模式准入和 minimal 资格有不同反例。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-90",
+        "conclusion": "keep",
+        "reason": "有序多跳解析链的长度、顺序、去重及属主共同定义合法链。"
+      },
+      {
+        "req_id": "REQ-91",
+        "conclusion": "keep",
+        "reason": "ARCH pin、生效范围及 hold 是一次里程碑确认的联合条件。"
+      },
+      {
+        "req_id": "REQ-92",
+        "conclusion": "keep",
+        "reason": "十一项决定或 na 是同一选型记录的完备性字段。"
+      },
+      {
+        "req_id": "REQ-93",
+        "conclusion": "keep",
+        "reason": "候选与退出成本等字段共同支持一项复用决定，保留被否方案。"
+      },
+      {
+        "req_id": "REQ-94",
+        "conclusion": "keep",
+        "reason": "项目声明层及依赖规则构成合法层集合，不强迫其他项目沿用六层。"
+      },
+      {
+        "req_id": "REQ-95",
+        "conclusion": "split",
+        "reason": "签字授权合法性与签字排除内容哈希可独立测试。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-96",
+        "conclusion": "split",
+        "reason": "离线历史重建与回滚新版本及 stale 语义需要不同故障样例。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-97",
+        "conclusion": "split",
+        "reason": "版本对影响记录与机器候选下界可分别验证，但必须共享同一 diff。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-98",
+        "conclusion": "split",
+        "reason": "阻塞矩阵、解除通道和复验债务可独立验收，授权单任务不清除 hold。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      },
+      {
+        "req_id": "REQ-99",
+        "conclusion": "split",
+        "reason": "规模提示推导与工程切分/架构准入分别属于估算和确认。",
+        "owner": "supervisor",
+        "due": "M6 相关需求设计评审前",
+        "disposition": "tracked_debt",
+        "scope": "后续合法升版处理结构；本次不改既有 REQ/AC，不把此债务当作实现完成。"
+      }
+    ]
+  },
+  "architecture": {
+    "basis": [
+      "AGENTS.md#架构纪律（本仓已确认 R1–R22）",
+      "prd/PRD-0001.md#codist-prd",
+      "rev28 评审及其历史 ARCH 依据",
+      "src/codist/drawing_artifact.py",
+      "src/codist/drawing_arch.py",
+      "src/codist/arch_schema.py"
+    ],
+    "scope_note": "旧有 115 条沿用 rev28 原始判定；REQ-115 和七条新增直接复评。规则引用仅取本仓 AGENTS.md 确认的 R1–R22。fit 是承载性，不代表实现收口；REQ-120 的 rejected 保留注册前修订责任。",
+    "verdicts": [
+      {
+        "req_id": "REQ-01",
+        "rules": [
+          "R4",
+          "R11",
+          "R18"
+        ],
+        "conclusion": "fit",
+        "reason": "账本单写与派生状态属于同一真值边界；缓存失配重建另有恢复验收，应分开跟踪。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-02",
+        "rules": [
+          "R5",
+          "R12",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "封套、闭集、签名时间例外与哈希共同定义事件格式，按一个协议维护。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-03",
+        "rules": [
+          "R3",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "准入与拒绝留痕共同形成一次能力判定的完整结果，统一能力表可承载。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-04",
+        "rules": [
+          "R19",
+          "R21",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "按序切段与冷启动恢复可独立验收；分别由追加路径和恢复路径承担。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-05",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "路径、命令与哈希限制共同保证同提交换机后的可复现性。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-06",
+        "rules": [
+          "R11",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "合法出口、终态入口与依赖门槛共同构成一个集中状态机。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-07",
+        "rules": [
+          "R6",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "失败分档与阻塞码闭集是同一次失败裁决，不需另造停止机制。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-08",
+        "rules": [
+          "R11",
+          "R13",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "重试计数、退避和单 tick 动作上限共同约束确定性调度。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-09",
+        "rules": [
+          "R6",
+          "R8"
+        ],
+        "conclusion": "fit",
+        "reason": "requested/ended 配对定义一次派工事实与失败归因，不增加可写耗时。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-10",
+        "rules": [
+          "R8",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "note 的当前轮标志、唤醒与廉价轮询是同一通知通道的边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-100",
+        "rules": [
+          "R8",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "占位完整性、当前会话唤醒与历史债务清单可分别验收；不新增宿主会话。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-101",
+        "rules": [
+          "R12",
+          "R14",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "多种 schema 迁移与错误码变异、影响矩阵各自需要独立收据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-102",
+        "rules": [
+          "R3",
+          "R6",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "只读 next 的阶段建议与一次列全缺口是同一次预检输出。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-103",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "空骨架初始化和重复不覆盖共同定义安全幂等入口。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-104",
+        "rules": [
+          "R13",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "统一入口与模块入口的语义/退出码一致性可做消费者对比。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-105",
+        "rules": [
+          "R7",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "重算摘要、不改内容与幂等构成一次确认事务。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-106",
+        "rules": [
+          "R7",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "增量合并保护既有判定，reset 作为显式例外共同定义更新操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-107",
+        "rules": [
+          "R9",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "确定性 diff 经 scope 求下界是一条完整影响候选算法。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-108",
+        "rules": [
+          "R4",
+          "R5",
+          "R12",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "报告身份、契约升级及注册消费者兼容相关；AC-132 已收紧到非 stale 的 @2 并拒绝缺三轴 @1，RV-10 已解决。",
+        "meaning": "pass-with-notes 可以注册且 P2 转债，但必须先满足完整 @2 身份、范围与输入绑定；fail/缺项只可走债务记录，不能冒充许可。"
+      },
+      {
+        "req_id": "REQ-109",
+        "rules": [
+          "R5",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "四种角色分离与字段绑定共同保证签名主体可核。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-11",
+        "rules": [
+          "R3",
+          "R8",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "judge 替换、常驻交接和证据分层可分别验收，保持 agent 判断与代码落账的边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-110",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "waiver 与 grant 各有明确事件，授权来源和到期共同定义可核豁免。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-111",
+        "rules": [
+          "R7",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "重签、旧签名历史与同内容幂等组成一次合法版本重签操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-112",
+        "rules": [
+          "R6",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "缺源码也拒绝是可解析门的 fail-closed 边界，复用同一解析器。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-113",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "模块声明与任务生产两个方向一起保证入口有合法生产者。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-114",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "下游历史 pin、里程碑三方 pin 与 PRD 自身锚点基线是三个消费阶段。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-115",
+        "rules": [
+          "R3",
+          "R5",
+          "R12",
+          "R15",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "三类验收边界已明确，AC-141 增加只读 command 与完整 manual 正例；M6 施工时以新版本合同实现并保留历史兼容。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。",
+        "review_origin": "rev29-round3"
+      },
+      {
+        "req_id": "REQ-116",
+        "rules": [
+          "R3",
+          "R15",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "动态逐 case 执行和静态步骤覆盖属于不同阶段，保留边界并分别验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-117",
+        "rules": [
+          "R3",
+          "R5",
+          "R12",
+          "R15",
+          "R22"
+        ],
+        "rule_rationale": {
+          "R3": "步骤意图与字段 intent 分工",
+          "R5": "red/green 闭集及三字段形态",
+          "R12": "新增步骤要求走后续 drawing@7，旧图不回溯",
+          "R15": "红例必须点名真实入口或节点，未来用调用链收据证明命中",
+          "R22": "引用按稳定标识解析，不靠散文猜测"
+        },
+        "conclusion": "fit",
+        "reason": "步骤意图及红例引用共同描述单步施工的合法形态，与 REQ-42 的字段级 intent 分工成立；不把点名调用边等同于运行时真实命中证明。",
+        "meaning": "需求承载性及合同一致性判断，不宣称产品已实现。",
+        "review_origin": "rev29-round3",
+        "rules_not_directly_triggered": [
+          "R1",
+          "R2",
+          "R4",
+          "R6",
+          "R7",
+          "R8",
+          "R9",
+          "R10",
+          "R11",
+          "R13",
+          "R14",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21"
+        ],
+        "not_triggered_basis": "这些条目本身未新增服务、持久化事务、资源入口或恢复状态机；未直接触发的规则不是已验收，也不是免除未来实现责任。"
+      },
+      {
+        "req_id": "REQ-118",
+        "rules": [
+          "R3",
+          "R4",
+          "R5",
+          "R12",
+          "R15",
+          "R22"
+        ],
+        "rule_rationale": {
+          "R3": "ARCH 管组件到 REQ 的映射",
+          "R4": "REQ 标识以钉住的 PRD 为权威",
+          "R5": "引用数组与未知编号拒绝",
+          "R12": "组件形态按 arch@4 版本化",
+          "R15": "缺失承载 warning 与完整覆盖正例分别验收",
+          "R22": "覆盖计算按稳定 REQ 集合输出"
+        },
+        "conclusion": "fit",
+        "reason": "组件引用存在性与需求覆盖 warning 是同一组件到需求映射的正反面，可以共同维护。",
+        "meaning": "需求承载性及合同一致性判断，不宣称产品已实现。",
+        "review_origin": "rev29-round3",
+        "rules_not_directly_triggered": [
+          "R1",
+          "R2",
+          "R6",
+          "R7",
+          "R8",
+          "R9",
+          "R10",
+          "R11",
+          "R13",
+          "R14",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21"
+        ],
+        "not_triggered_basis": "这些条目本身未新增服务、持久化事务、资源入口或恢复状态机；未直接触发的规则不是已验收，也不是免除未来实现责任。"
+      },
+      {
+        "req_id": "REQ-119",
+        "rules": [
+          "R3",
+          "R4",
+          "R5",
+          "R9",
+          "R12",
+          "R15"
+        ],
+        "rule_rationale": {
+          "R3": "文件索引完整性与 REQ-71 关系判据分开",
+          "R4": "复用 modules/authority_of，不再另建符号真值",
+          "R5": "produces 或 infrastructure 明确形态",
+          "R9": "新图生效，既有图只读兼容",
+          "R12": "新增门禁需 drawing@7 生效点",
+          "R15": "合法索引通过、缺索引及假引用拒绝"
+        },
+        "conclusion": "fit",
+        "reason": "文件级索引是独立于任务级 DAG 的完整性要求；REQ-71 继续拥有生产消费顺序与依赖闭包判据，REQ-62 继续拥有 REQ/AC 回指。",
+        "meaning": "需求承载性及合同一致性判断，不宣称产品已实现。",
+        "review_origin": "rev29-round3",
+        "rules_not_directly_triggered": [
+          "R1",
+          "R2",
+          "R6",
+          "R7",
+          "R8",
+          "R10",
+          "R11",
+          "R13",
+          "R14",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21",
+          "R22"
+        ],
+        "not_triggered_basis": "这些条目本身未新增服务、持久化事务、资源入口或恢复状态机；未直接触发的规则不是已验收，也不是免除未来实现责任。"
+      },
+      {
+        "req_id": "REQ-12",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "三遍顺序及各自真相源共同规定一次评审协议。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-120",
+        "rules": [
+          "R2",
+          "R3",
+          "R5",
+          "R9",
+          "R12",
+          "R15",
+          "R22"
+        ],
+        "rule_rationale": {
+          "R2": "消费先决条件仍须服从 REQ-71 依赖闭包",
+          "R3": "创建事实、行为归属与入口声明不可混同",
+          "R5": "AST 明确类与方法的存在；created 到创建步骤的可解析关联仍缺",
+          "R9": "允许本图声明且工作树已存在的既有文件，不强制重新创建",
+          "R12": "新版本不能把引用既有入口强行改成重新创建",
+          "R15": "c6/c8 分别补方法缺失与合法既有文件；c4/c7 尚缺可区分的创建位置输入",
+          "R22": "跨任务用依赖闭包、同任务用步骤声明序；创建位置不能靠自然语言推断"
+        },
+        "conclusion": "rejected",
+        "reason": "模块、文件和测试方法可用性共享创建/引用边界，保持一条；既有文件与 AST 分支已明确，步骤级先后证据仍缺，详见 M5B-R1-04。",
+        "meaning": "需求承载性及合同一致性判断，不宣称产品已实现。",
+        "review_origin": "rev29-round3",
+        "rules_not_directly_triggered": [
+          "R1",
+          "R4",
+          "R6",
+          "R7",
+          "R8",
+          "R10",
+          "R11",
+          "R13",
+          "R14",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21"
+        ],
+        "not_triggered_basis": "这些条目本身未新增服务、持久化事务、资源入口或恢复状态机；未直接触发的规则不是已验收，也不是免除未来实现责任。",
+        "debt": {
+          "owner": "supervisor",
+          "due": "rev29 重新评审及注册前",
+          "waiver": false
+        }
+      },
+      {
+        "req_id": "REQ-121",
+        "rules": [
+          "R3",
+          "R4",
+          "R5",
+          "R10",
+          "R12",
+          "R15"
+        ],
+        "rule_rationale": {
+          "R3": "REQ-92 管 ARCH 完整性，本条管图纸子集",
+          "R4": "选型真值取图纸 pin 的已注册 ARCH",
+          "R5": "chosen 的字符串与对象两种合法形态必须可投影",
+          "R10": "改变选择留下决定记录",
+          "R12": "不能无迁移说明把合法 chosen 对象当非法",
+          "R15": "两种合法输入与未登记选项需消费者例证"
+        },
+        "conclusion": "fit",
+        "reason": "选型子集由已注册 ARCH 的 decision/chosen.id 投影判断；对象兼容性已修，不重复 REQ-92/93 的架构完整性判据。",
+        "meaning": "需求承载性及合同一致性判断，不宣称产品已实现。",
+        "review_origin": "rev29-round3",
+        "rules_not_directly_triggered": [
+          "R1",
+          "R2",
+          "R6",
+          "R7",
+          "R8",
+          "R9",
+          "R11",
+          "R13",
+          "R14",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21",
+          "R22"
+        ],
+        "not_triggered_basis": "这些条目本身未新增服务、持久化事务、资源入口或恢复状态机；未直接触发的规则不是已验收，也不是免除未来实现责任。"
+      },
+      {
+        "req_id": "REQ-122",
+        "rules": [
+          "R2",
+          "R3",
+          "R5",
+          "R15",
+          "R22"
+        ],
+        "rule_rationale": {
+          "R2": "有向图按入口遍历，不能用弱连通代替",
+          "R3": "本条不重写属主规则，不承担真实端口发现",
+          "R5": "节点必须属于声明集合",
+          "R15": "共享边与零出边入口需要明确验收结果",
+          "R22": "BFS 访问集合和诊断应确定性输出"
+        },
+        "conclusion": "fit",
+        "reason": "声明域、逐入口 BFS 与每入口出度检查均可由同一有向图判定；新增孤立入口负例和共享边正例已消除结果歧义。",
+        "meaning": "需求承载性及合同一致性判断，不宣称产品已实现。",
+        "review_origin": "rev29-round3",
+        "rules_not_directly_triggered": [
+          "R1",
+          "R4",
+          "R6",
+          "R7",
+          "R8",
+          "R9",
+          "R10",
+          "R11",
+          "R12",
+          "R13",
+          "R14",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21"
+        ],
+        "not_triggered_basis": "这些条目本身未新增服务、持久化事务、资源入口或恢复状态机；未直接触发的规则不是已验收，也不是免除未来实现责任。"
+      },
+      {
+        "req_id": "REQ-123",
+        "rules": [
+          "R3",
+          "R4",
+          "R5",
+          "R12",
+          "R15",
+          "R18",
+          "R22"
+        ],
+        "rule_rationale": {
+          "R3": "REQ-61 继续负责触发声明，本条不能建立冲突闭集",
+          "R4": "原文十词与 DECL_TRIGGERS 集合一致",
+          "R5": "空集合法；模块名及未知词拒绝；相同集合不作照抄判据",
+          "R12": "新增门不能无迁移改变既有合法触发词",
+          "R15": "c1/c2 拒未知词与模块名，c3/c4 允许空集与合法集合",
+          "R18": "concurrency 保留，REQ-61 并发声明检查继续生效",
+          "R22": "集合成员判定确定，不依赖任务间比较"
+        },
+        "conclusion": "fit",
+        "reason": "十词闭集与空集处理明确；删去相同集合即照抄的错误规则，语义适用性交评审，不引入第二套并发触发权威。",
+        "meaning": "需求承载性及合同一致性判断，不宣称产品已实现。",
+        "review_origin": "rev29-round3",
+        "rules_not_directly_triggered": [
+          "R1",
+          "R2",
+          "R6",
+          "R7",
+          "R8",
+          "R9",
+          "R10",
+          "R11",
+          "R13",
+          "R14",
+          "R16",
+          "R17",
+          "R19",
+          "R20",
+          "R21"
+        ],
+        "not_triggered_basis": "这些条目本身未新增服务、持久化事务、资源入口或恢复状态机；未直接触发的规则不是已验收，也不是免除未来实现责任。"
+      },
+      {
+        "req_id": "REQ-124",
+        "rules": [
+          "R3",
+          "R4",
+          "R5",
+          "R12",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "技术选型声明、权威投影与旧契约兼容相关；RV-02 的批准例外已补齐，chosen 投影沿用 REQ-121。",
+        "meaning": "从图纸显式 tech 集合对已 pin 的 ARCH 选定集合做子集判断，禁止散文抽词；应复用 REQ-121 的 chosen 投影与已批准例外。"
+      },
+      {
+        "req_id": "REQ-125",
+        "rules": [
+          "R3",
+          "R12",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "静态门与实现门的职责相关；RV-01 已通过明确替代优先级关闭，既有文件缺方法的反例仍留 RV-15。",
+        "meaning": "图纸阶段对尚未创建的测试只验证任务级生产归属，既有测试仍核方法 AST；方法实际存在性由实现验收补足。"
+      },
+      {
+        "req_id": "REQ-126",
+        "rules": [
+          "R9",
+          "R12",
+          "R14",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "版本生效与历史兼容相关；RV-03 已按 (drawing_id, revision) 消除永久豁免，RV-13 的迁移/RUN6 验收债仍开放。",
+        "meaning": "新登记版本统一执行 @7，历史已登记版本保持原契约；夹具、skill 与 RUN6 应有可核迁移证据。"
+      },
+      {
+        "req_id": "REQ-127",
+        "rules": [
+          "R3",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "主体权限与唯一授权判定直接涉及逻辑归属及安全边界；rev31 已写清评审者只读、worker 申请、督导经同一能力表落账，与 REQ-03/REQ-137/AC-152 相容。",
+        "meaning": "reviewer 不改制品或账本；worker 可经 argue 申请但不直接落账；督导经 codist.review 执行写入，权限仍由同一能力表判定。"
+      },
+      {
+        "req_id": "REQ-128",
+        "rules": [
+          "R4",
+          "R5",
+          "R11",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "mode/stage 必须由同一注册与事件快照派生；REQ-132 已取消大重构例外，RV-08 已解决。",
+        "meaning": "调用方仅声明 type；mode/stage 为可重放的派生值，报告不得自选较宽松评审范围。"
+      },
+      {
+        "req_id": "REQ-129",
+        "rules": [
+          "R4",
+          "R15",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "输入身份、生产消费接缝及可重放性相关；RV-14 指出完整输入失效矩阵不足。",
+        "meaning": "报告许可绑定完整输入快照及机器 scope，内容或有效 pin/rubric/material 改变后须重新验证，不把 coverage 声明当语义质量证明。"
+      },
+      {
+        "req_id": "REQ-13",
+        "rules": [
+          "R4",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "项目确认清单与 rule 引用合法性属于同一 pass3 准入合同。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-130",
+        "rules": [
+          "R12",
+          "R21",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "报告版本、资源上限和确定性分别对应三项规则；rev31 已把确定性限定为同一输入快照与同一报告内容的校验/序列化，与 AC-155 c3 相容。",
+        "meaning": "重放必须使用同一快照及同一报告内容，报告中的时间、通道和 findings 不得重新采样；重新评审可以产生不同报告。"
+      },
+      {
+        "req_id": "REQ-131",
+        "rules": [
+          "R3",
+          "R4",
+          "R11"
+        ],
+        "conclusion": "fit",
+        "reason": "三道门共用严重度与状态规则；AC-162 保留原 severity，REQ-18 区分 P3 意见与归档义务，RV-04/05 已解决。",
+        "meaning": "注册可带债，派工挡 P0/P1，收口处理 P2；债的登记不等于问题已清，豁免依 operator 事件。"
+      },
+      {
+        "req_id": "REQ-132",
+        "rules": [
+          "R4",
+          "R5",
+          "R15",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "六问固定码、证据定位与确定性选模相关；首次 baseline、有上一版 delta 已互斥，RV-08 已解决。",
+        "meaning": "baseline 用六问与真实锚点/REQ 证据覆盖；没有上一版时才触发，有上一版即 delta，大重构不得绕开注册事实。"
+      },
+      {
+        "req_id": "REQ-133",
+        "rules": [
+          "R4",
+          "R9",
+          "R11",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "影响面出口、下游退役与派生阶段相关；模式冲突已消除，AC-158 c5 已给合法路径，RV-08/09 已解决。",
+        "meaning": "delta 只审变更与影响面，删除 REQ 要落实图纸/代码/ARCH 三方处置；stage 到合法出口的映射应覆盖尚无 ARCH 的普通升版。"
+      },
+      {
+        "req_id": "REQ-134",
+        "rules": [
+          "R2",
+          "R3",
+          "R5",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "宏观结构、微观依赖和遗漏归属相关；AC-159 c5 补齐双线/逐候选合法报告，RV-09 已解决。",
+        "meaning": "macro/micro 各有可检验覆盖与结论，遗漏来自机器候选，fundamental 不能债化降级；总体结论须能聚合两线事实。"
+      },
+      {
+        "req_id": "REQ-135",
+        "rules": [
+          "R2",
+          "R7",
+          "R11",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "after 依赖、重确认与 closure 接缝相关；AC-160 c5 补齐可收口且带图纸建议的合法 delta，RV-09 已解决。",
+        "meaning": "评审验证顺序和可收口条件，建议指向真实图/task；计划修改与重确认由既有授权状态服务执行，报告本身不能改计划。"
+      },
+      {
+        "req_id": "REQ-136",
+        "rules": [
+          "R2",
+          "R12",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "架构依赖、版本生效与逐 AC 验证相关；AC-161 c5 补齐完整声明及替代验证的合法报告，RV-09 已解决。",
+        "meaning": "先核声明与可解析性，再审验证设计；无实现沙箱不要求运行证据，存量 @6 不被新契约回溯判红，任务预算无字段时沿用来源的 P3 边界。"
+      },
+      {
+        "req_id": "REQ-137",
+        "rules": [
+          "R3",
+          "R11",
+          "R19",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "争议状态、超期处理及裁决权限相关；AC-162 c3 保留原 severity 与未清状态，RV-04 已解决；M7 裁决前任务状态保护现由 REQ-139 / AC-164 独立承接，RV-07 已解决。",
+        "meaning": "worker 只能提交争议证据，状态从事件派生，M6 只留转交记录与提示；超期不能代替督导或 operator 裁决。"
+      },
+      {
+        "req_id": "REQ-138",
+        "rules": [
+          "R9",
+          "R12",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "历史契约迁移、只读兼容及债务收口证据相关；当前 AC-163 有读成功和拒许可两类路径。",
+        "meaning": "历史报告保留可查但不自动升级为 @2 许可，债有 owner/due，拆分建议先形成可消费裁决；不重复打开 rev29 已关闭问题。"
+      },
+      {
+        "req_id": "REQ-139",
+        "rules": [
+          "R3",
+          "R6",
+          "R11",
+          "R15",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "R3/R20 约束 worker 申请与督导裁决的权责边界，R6 要求人工冲突出口有明确码，R11 约束裁决前后任务状态转移，R15 要求 M6 争议记录与 M7 裁决消费者的合同接缝可验证；AC-164 已承接原合同的正反判据。",
+        "meaning": "M6 保留争议合同与验收，M7 依机械筛、督导判、仍反驳才问人的顺序执行；裁决前禁止改变任务状态，自查计一次重派，裁决后通过既有状态与事件边界推进。"
+      },
+      {
+        "req_id": "REQ-14",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "append-only 评审流水及可重建展示维护同一评审权威。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-15",
+        "rules": [
+          "R3",
+          "R4",
+          "R5"
+        ],
+        "conclusion": "fit",
+        "reason": "严重度闭集与跨门槛规则应只有一个权威，供提示词和门禁共同消费。",
+        "meaning": "P0/P1 挡派工，P2 留收口处理，P3 记录；分级不确定时按明确边界取高，本条不授权自动降级。"
+      },
+      {
+        "req_id": "REQ-16",
+        "rules": [
+          "R3",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "改动集合与声明集合之差是同一越界判据，可集中计算。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-17",
+        "rules": [
+          "R6",
+          "R14",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "检查输出、码闭集和失败无副作用共同定义评审 CLI 契约。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-18",
+        "rules": [
+          "R3",
+          "R4",
+          "R11"
+        ],
+        "conclusion": "fit",
+        "reason": "债状态与门禁的单一语义相关；已明文保留 P3 owner/到期归档的收口义务，与 REQ-57/AC-73 一致，RV-05 已解决。",
+        "meaning": "P2 只能修复或显式授权豁免，不能自动转 P3；P3 内容不阻塞，但关闭或 owner/到期欠账归档必须满足收口完整性规则。"
+      },
+      {
+        "req_id": "REQ-19",
+        "rules": [
+          "R3",
+          "R6",
+          "R13",
+          "R19",
+          "R21",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "全局配置、失败分类、有限重试、退避和可重放时间相关；RV-06 的预算已恢复，裁决责任已分离至 REQ-139 并由 AC-164 承接，RV-07 已解决；RV-16 的选道轨迹仍为 P2。",
+        "meaning": "全局配置及探针由制品/代码评审共享，调用预算与 retry_after 分层控制；REQ-19 仅引用争议合同，M7 裁决权限及任务状态保护由 REQ-139 约束。"
+      },
+      {
+        "req_id": "REQ-20",
+        "rules": [
+          "R3",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "划分建议、确认事实及出图准入可各自验收，不能用文件存在代替确认事件。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-21",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "PRD/图纸分责与 scope 内追溯共同约束图纸的引用边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-22",
+        "rules": [
+          "R5",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "图级必填合同在统一 schema 中校验；签字以 REQ-109 的实际身份细化。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-23",
+        "rules": [
+          "R5",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "交付物、断言与本次 run 证据共同定义一个可核的任务完成声明。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-24",
+        "rules": [
+          "R6",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "结构短路及只读/正式模式是一个检查入口的行为合同。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-25",
+        "rules": [
+          "R4",
+          "R14"
+        ],
+        "conclusion": "fit",
+        "reason": "闭集、fix 与收据一起维护错误码准入，不复制码表规模。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-26",
+        "rules": [
+          "R4",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "写权与历史不可变性可由注册器承担；快照保留按 REQ-86 的细化解释。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-27",
+        "rules": [
+          "R1",
+          "R20",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "规模预算、例外授权、代签范围及集成任务数量可分别验证，应独立列验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-28",
+        "rules": [
+          "R4",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "源锚点与 REQ 双向指认和未决一致性共同构成覆盖门。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-29",
+        "rules": [
+          "R9",
+          "R13",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "规则注入替换、doctor 漂移判定与授权开工各有独立失败路径。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-30",
+        "rules": [
+          "R1",
+          "R3"
+        ],
+        "conclusion": "fit",
+        "reason": "交付包装与 skill 分片加载约束分属安装和交互，可分别验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-31",
+        "rules": [
+          "R13",
+          "R14"
+        ],
+        "conclusion": "fit",
+        "reason": "doctor 集中验证 skill 命令与真实入口一致，避免第二套环境判断。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-32",
+        "rules": [
+          "R3",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "next 统一派生阶段与路由，不保存第二份调度状态。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-33",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "进度是 traces 的确定性展示投影，重建及过期检查是一份输出协议。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-34",
+        "rules": [
+          "R11",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "受理后冻结和未完成任务的合法退出共同定义 revision 兼容性。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-35",
+        "rules": [
+          "R9",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "scope 变更与去向记录约束同一次范围迁移，保持已受理引用不丢失。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-36",
+        "rules": [
+          "R2",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "跨图依赖与选择新图/现行图的变更策略可分别验收，交给依赖检查和治理层。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-37",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "历史 pin 与影响集合约束同一次 PRD 升版的兼容边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-38",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "repair 差集、能力范围和追加新版本是一条原子治理操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-39",
+        "rules": [
+          "R13",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "任务数、轮数与改图次数同属运行预算表，授权调整不回溯。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-40",
+        "rules": [
+          "R11"
+        ],
+        "conclusion": "fit",
+        "reason": "两类 skipped 与依赖改指共同定义跳过/恢复状态转换。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-41",
+        "rules": [
+          "R4",
+          "R5"
+        ],
+        "conclusion": "fit",
+        "reason": "术语字段及来源共同定义词汇合同，可在源解析层统一验证。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-42",
+        "rules": [
+          "R5",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "必填字段需求归属、red 证据和 prerequisite 闭集是独立关系判据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-43",
+        "rules": [
+          "R2",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "入口、模块与 wiring 的可达及属主关系构成同一接线一致性门。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-44",
+        "rules": [
+          "R15",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "独立干跑及缺口处置是签署的前置证据，不应进入被签内容。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-45",
+        "rules": [
+          "R15",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "baseline 任务补证据而不改实现，仍走统一受理流程。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-46",
+        "rules": [
+          "R11",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "起终状态与 after 定义里程碑依赖顺序，可由计划层承担。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-47",
+        "rules": [
+          "R3",
+          "R6"
+        ],
+        "conclusion": "fit",
+        "reason": "唯一段读取面隐藏分段并拒绝结构损坏，不承担哈希验链职责。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-48",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "恢复事件的能力和幂等键共同约束一次恢复事实。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-49",
+        "rules": [
+          "R13",
+          "R14"
+        ],
+        "conclusion": "fit",
+        "reason": "安装可用性与 package_installed 谓词扩展可独立验证。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-50",
+        "rules": [
+          "R7",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "空 current 与缺账本的分界完整定义 rotate 空操作。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-51",
+        "rules": [
+          "R3",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "import_only 内容约束与测试属主派生是两个独立的越界例外规则。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-52",
+        "rules": [
+          "R4",
+          "R6"
+        ],
+        "conclusion": "fit",
+        "reason": "闭集引用存在性是声明名称检查；与 REQ-53 共用来源但对象不同，不合并。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-53",
+        "rules": [
+          "R6",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "验收命令解析是消费者可达性检查，与 REQ-52 的枚举名称检查分开保留。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-54",
+        "rules": [
+          "R3",
+          "R6",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "结构损坏统一向 CLI 映射为业务拒绝，读取路径不得借机修复。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-55",
+        "rules": [
+          "R6",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "DSH 适配器承担认证、会话与错误映射，凭据只驻内存。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-56",
+        "rules": [
+          "R7",
+          "R11",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "L0/L1/L2 是同一收口事实的联合前置条件，digest 与冻结随提交产生。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-57",
+        "rules": [
+          "R3",
+          "R4",
+          "R11"
+        ],
+        "conclusion": "fit",
+        "reason": "所有制品共用同一收口规则；REQ-18 已补 P3 归档不完整拒收口，与本条及 AC-73 对齐，RV-05 已解决。",
+        "meaning": "各制品共用同一收口债清理规则，P1/P2 未结不得关闭，P3 的记录完整性必须有一致的处理结果。"
+      },
+      {
+        "req_id": "REQ-58",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "跨 authority 的解析归属由声明表达，多跳的进一步细化遵循 REQ-90。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-59",
+        "rules": [
+          "R15",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "真实宿主只读自检与 doctor 凭据形状探测分别有集成和环境验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-60",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "锚点单调、显式退役与正文保留共同定义来源历史兼容性。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-61",
+        "rules": [
+          "R3",
+          "R5",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "声明闭集、属主派生、缺口裁决和八问是相互配合但可独立失败的检查。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-62",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "交付物回指与步骤执行 AC 是两种生产证据，cases 覆盖由 REQ-116 补齐。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-63",
+        "rules": [
+          "R1",
+          "R9"
+        ],
+        "conclusion": "fit",
+        "reason": "能力基线与新增判定及 infrastructure 上限共同实现棘轮，不全仓一次性豁免。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-64",
+        "rules": [
+          "R6",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "同一可解析判据由 PRD 告警和出图/收口阻断消费者按阶段使用。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-65",
+        "rules": [
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "三向闭包共同定义 L0 覆盖完整性，不能分开放行。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-66",
+        "rules": [
+          "R9",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "七类变化与影响求交共同定义一次 PRD 变更的下游影响。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-67",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "生成器只提候选，正式校验器独占判绿，避免双重门禁权威。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-68",
+        "rules": [
+          "R3",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "评估器读现成产物并输出确定性差距，保持度量与写操作边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-69",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "六条声明事实检查已明确各自独立，分别验收但共享声明上下文。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-70",
+        "rules": [
+          "R9",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "正文摘要和行区间让锚点内容变化可判，不以标题相同冒充不变。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-71",
+        "rules": [
+          "R2",
+          "R12",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "生产/消费 DAG 的多种反例共同验证产物闭包，旧 schema 只读兼容。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-72",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "各制品 agent 评审与结论归宿可独立验收，机械字段门不代替语义评审。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-73",
+        "rules": [
+          "R3",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "图纸收口冻结与写权移交分别有生命周期和能力边界。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-74",
+        "rules": [
+          "R7",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "重开、限定 repair 与再收口构成一次有授权的生命周期转换。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-75",
+        "rules": [
+          "R5",
+          "R6"
+        ],
+        "conclusion": "fit",
+        "reason": "退出码及 stderr 首行码共同定义命令证据结果。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-76",
+        "rules": [
+          "R9",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "条款抽取、双向唯一认领与存量回填可独立验收，分别留下覆盖证据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-77",
+        "rules": [
+          "R4",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "结构重复的拒绝与近似重复的人审处置是不同判定路径。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-78",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "候选生成与逐条裁决分别由机器和评审承担，不应互相冒充。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-79",
+        "rules": [
+          "R2",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "架构语义契合与引用存在性分别由评审和检查器负责。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-80",
+        "rules": [
+          "R3",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "中间能力归宿登记、产物闭包对账和报告展示可分别验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-81",
+        "rules": [
+          "R15",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "盲抽取独立声明、差异处置与注册前时间关系组成一条证据链。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-82",
+        "rules": [
+          "R2",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "ARCH 注册、下游 pin 与 minimal 资格及失效传播可各自验收。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-83",
+        "rules": [
+          "R9",
+          "R15"
+        ],
+        "conclusion": "fit",
+        "reason": "现状证据真实性与目标迁移/退役计划独立成立，不以计划冒充现状。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-84",
+        "rules": [
+          "R21",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "质量预算校准与注入时钟的确定性是两类可测约束。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-85",
+        "rules": [
+          "R2",
+          "R3",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "模块层归属、注入上下文和组件反例各自可验证；层闭集以 REQ-94 细化。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-86",
+        "rules": [
+          "R4",
+          "R7",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "不可清理快照、提交点和索引重建分属存储与故障窗口，应分别留收据。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-87",
+        "rules": [
+          "R7",
+          "R18"
+        ],
+        "conclusion": "fit",
+        "reason": "CAS 临界区、digest 绑 head 与 worker inbox 可分别做竞态和越权验证。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-88",
+        "rules": [
+          "R1",
+          "R9",
+          "R10"
+        ],
+        "conclusion": "fit",
+        "reason": "ADR、证据评审、影响传播与规模债逾期为独立治理约束。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-89",
+        "rules": [
+          "R10",
+          "R16"
+        ],
+        "conclusion": "fit",
+        "reason": "领域问答与推荐成本卡、复杂模式准入和 minimal 资格有不同反例。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-90",
+        "rules": [
+          "R2",
+          "R3",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "有序多跳解析链的长度、顺序、去重及属主共同定义合法链。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-91",
+        "rules": [
+          "R7",
+          "R12"
+        ],
+        "conclusion": "fit",
+        "reason": "ARCH pin、生效范围及 hold 是一次里程碑确认的联合条件。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-92",
+        "rules": [
+          "R3",
+          "R5"
+        ],
+        "conclusion": "fit",
+        "reason": "十一项决定或 na 是同一选型记录的完备性字段。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-93",
+        "rules": [
+          "R9",
+          "R10"
+        ],
+        "conclusion": "fit",
+        "reason": "候选与退出成本等字段共同支持一项复用决定，保留被否方案。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-94",
+        "rules": [
+          "R2",
+          "R5"
+        ],
+        "conclusion": "fit",
+        "reason": "项目声明层及依赖规则构成合法层集合，不强迫其他项目沿用六层。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-95",
+        "rules": [
+          "R7",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "签字授权合法性与签字排除内容哈希可独立测试。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-96",
+        "rules": [
+          "R9",
+          "R12",
+          "R19"
+        ],
+        "conclusion": "fit",
+        "reason": "离线历史重建与回滚新版本及 stale 语义需要不同故障样例。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-97",
+        "rules": [
+          "R7",
+          "R12",
+          "R22"
+        ],
+        "conclusion": "fit",
+        "reason": "版本对影响记录与机器候选下界可分别验证，但必须共享同一 diff。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-98",
+        "rules": [
+          "R9",
+          "R11",
+          "R20"
+        ],
+        "conclusion": "fit",
+        "reason": "阻塞矩阵、解除通道和复验债务可独立验收，授权单任务不清除 hold。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      },
+      {
+        "req_id": "REQ-99",
+        "rules": [
+          "R16",
+          "R21"
+        ],
+        "conclusion": "fit",
+        "reason": "规模提示推导与工程切分/架构准入分别属于估算和确认。",
+        "meaning": "需求可由既有模块化 CLI/领域判据/存储适配边界承载；不声明实现已验收。"
+      }
+    ],
+    "rules_audit": [
+      {
+        "rule": "R1",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "维持既有规模基线，不因本次新增规则要求全仓拆分。"
+      },
+      {
+        "rule": "R2",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "顺序和依赖闭包复用 REQ-71；接线按有向路径检查。"
+      },
+      {
+        "rule": "R3",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "创建、属主、文件索引、接线与评审语义保持不同职责。"
+      },
+      {
+        "rule": "R4",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "触发词及 ARCH 选中值只有一份权威。"
+      },
+      {
+        "rule": "R5",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "输入须可解析；REQ-120 仍缺步骤创建位置合同。"
+      },
+      {
+        "rule": "R6",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "未知引用/词及缺字段给可定位的拒绝，历史诊断债 RV-50 保留。"
+      },
+      {
+        "rule": "R7",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "本轮不新增事务或写入口，既有幂等判定沿用。"
+      },
+      {
+        "rule": "R8",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "本轮静态检查不新增后台组件，不宣称观察能力验收。"
+      },
+      {
+        "rule": "R9",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "新合同版本生效，旧图只读兼容，不改历史图。"
+      },
+      {
+        "rule": "R10",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "选型改变须先改架构并保留决定记录。"
+      },
+      {
+        "rule": "R11",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "本轮不新增领域状态机，不把评审结论写入账本。"
+      },
+      {
+        "rule": "R12",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "后续 drawing@7/arch@4/prd@3 的实现必须保留旧版语义。"
+      },
+      {
+        "rule": "R13",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "本轮不新增 worker 启停配置。"
+      },
+      {
+        "rule": "R14",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "新测试未来实现不等于已运行，本轮仅验证评审记录。"
+      },
+      {
+        "rule": "R15",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "正反例必须击中真实判据，AC-145/c4/c7 输入不足仍阻断。"
+      },
+      {
+        "rule": "R16",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "共同变更理由明确，无需为这七条规则引入新服务。"
+      },
+      {
+        "rule": "R17",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "没有新增研究时间处理，既有判定沿用。"
+      },
+      {
+        "rule": "R18",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "concurrency 与原触发器一致，原并发声明门继续有效。"
+      },
+      {
+        "rule": "R19",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "没有新增恢复后台或租约语义，不宣称恢复测试通过。"
+      },
+      {
+        "rule": "R20",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "静态读文件以声明域和合法相对路径为边界，不增加外部认证入口。"
+      },
+      {
+        "rule": "R21",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "本轮未新增网络入口，BFS 用有限声明节点集合；运行上限仍在实现评审验证。"
+      },
+      {
+        "rule": "R22",
+        "basis": "AGENTS.md#架构纪律（M1 + R1–R22）",
+        "note": "哈希规范化保留数组顺序；步骤排序事实不可从当前文件存在性倒推。"
+      }
+    ]
+  },
+  "architecture_novice": {
+    "mode": "standard",
+    "questions": [],
+    "questions_note": "本轮没有向操作员提问；按已有明确授权与候选合同独立复核，不虚构问答。",
+    "recommendation": {
+      "name": "modular-monolith",
+      "reason": "保持已注册六层 Python 工具及单仓库账本；本轮没有引入新的服务边界的 driver。"
+    },
+    "alternatives": [],
+    "cost_card": {
+      "easy": "继续用模块化单体、显式 schema 与纯判据；新规则复用现有引用索引、ARCH pin 与触发器权威。",
+      "hard": "REQ-120 的文件创建位置必须可机读，工作树 AST 存在性不能代替步骤时序；R2 需版本化新增字段并保留旧图只读兼容。",
+      "revisit": "若同一仓库确需并行写者或已有 D8 规模预算经实测无法满足，先重审 ADR-001/003 及分区边界。"
+    },
+    "unknown_answer": false,
+    "assumptions": [
+      {
+        "assumption": "沿用已注册 ARCH：每个进程写一个仓库，主项目各自独立。",
+        "revisit": "若新增共享账本或跨项目事务需求，重审部署与一致性合同。"
+      }
+    ],
+    "high_tier": [
+      {
+        "pattern": "event-sourcing",
+        "driver": "既有 REQ-01/86/87 要求可重放真值、可恢复提交和单写；本轮未新增此模式。",
+        "cost": "维护事件兼容、历史快照、fold、CAS 与索引恢复收据。",
+        "adr": "arch/ARCH-0001.rev13.md#ADR-001; ADR-003; ADR-009"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "__main__#main",
+      "name": "__main__#main",
+      "disposition": "merge",
+      "ref": "REQ-104",
+      "producer": "DRW-0015.rev2/T04",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "bootstrap#init_skeleton",
+      "name": "bootstrap#init_skeleton",
+      "disposition": "merge",
+      "ref": "REQ-103",
+      "producer": "DRW-0015.rev2/T03",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "claims#init_merge",
+      "name": "claims#init_merge",
+      "disposition": "merge",
+      "ref": "REQ-106",
+      "producer": "DRW-0015.rev2/T06",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "codist.dispatch",
+      "name": "codist.dispatch",
+      "disposition": "merge",
+      "ref": "REQ-09",
+      "producer": "DRW-0011.rev1/T03",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "codist.flow_model",
+      "name": "codist.flow_model",
+      "disposition": "merge",
+      "ref": "REQ-06",
+      "producer": "DRW-0011.rev1/T01,DRW-0011.rev1/T02",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "codist.next_model",
+      "name": "codist.next_model",
+      "disposition": "merge",
+      "ref": "REQ-102",
+      "producer": "DRW-0015.rev2/T02",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "codist.note",
+      "name": "codist.note",
+      "disposition": "merge",
+      "ref": "REQ-10",
+      "producer": "DRW-0011.rev1/T04",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "impact#prd_candidates",
+      "name": "impact#prd_candidates",
+      "disposition": "merge",
+      "ref": "REQ-107",
+      "producer": "DRW-0015.rev2/T07",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "next#main",
+      "name": "next#main",
+      "disposition": "merge",
+      "ref": "REQ-102",
+      "producer": "DRW-0015.rev2/T01",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    },
+    {
+      "id": "prd#confirm",
+      "name": "prd#confirm",
+      "disposition": "merge",
+      "ref": "REQ-105",
+      "producer": "DRW-0015.rev2/T05",
+      "reason": "沿用 rev28 对真实图纸 deliverables[].produces 的历史核对与能力归属；本轮只保留映射，没有重新执行该能力，声明生产者不等于新增运行收据。"
+    }
+  ],
+  "capabilities_scope": "沿用 rev28 十项已登记生产能力；新规则的承载性见 architecture.verdicts，不虚构生产者或施工收据。",
+  "blind_extraction": {
+    "schema": "codist/blind-extraction@1",
+    "at": "2026-11-12T22:02:08+08:00",
+    "independence_declared": true,
+    "mode": "delta-review-inherits-rev29-extraction",
+    "extractor": "codex-gpt-6-astra",
+    "original_at": "2026-11-08T18:22:12.2971382+08:00",
+    "snapshot": "reviews/PRD-0001.rev30.review.json",
+    "snapshot_sha256": "41ddb50fc5366fe89bb0a60adfb1e24a4c0267a4cccc54445e5e58e32f136201",
+    "diff": [],
+    "diff_note": "rev31 增量来自本轮合同规定的三处对齐，不由新盲抽取产生；与 rev29/rev30 抽取的差异为空。",
+    "waiver": {
+      "requirement": "REQ-81",
+      "authorization": "operator@2026-11-11T20:20+08:00:M5C 与 M6 需求及计划由督导代签（操作员本会话明确授权）",
+      "scope": "PRD rev31 的 delta 评审（AC-132、REQ-127、REQ-130）",
+      "reason": "本轮是措辞与 case 命令的 delta 评审，未重做盲抽取；沿用 rev29/rev30 已完成的独立抽取，抽取差异清单为空。",
+      "authority_source": "操作员 2026-11-11 会话明确授权代签与按 M5C→M6 方案推进；本豁免仅覆盖 rev31 增量。"
+    }
+  },
+  "issues": [
+    {
+      "id": "RV-01",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/requirements/REQ-125",
+      "note": "已解决。prd/PRD-0001.md REQ-125 已明确“本条修正 REQ-120 的方法级判据，冲突时以本条为准”，限定尚未创建且由本图 created 覆盖的文件只核路径归属及创建任务不晚于引用任务；既有文件仍执行方法 AST。AC-150 c2 的合法输入不再与 REQ-120 相反；REQ-120 文件级覆盖、同任务不判步骤先后的其余规则继续有效。既有文件缺方法的补充负例仍按 RV-15 计 P2，不重复阻塞。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-02",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/acceptance/AC-149",
+      "note": "已解决。AC-149 c4 现同时规定“ARCH 未登记时出现双实现被拒，已登记时放行并留决定记录”，与 REQ-121 的架构先改及决定记录例外、AC-146 c4 相容，消除了无条件拒绝。REQ-124 只改技术判据的输入来源，chosen 字符串及 {id,why} 的 id 投影仍沿用 REQ-121/AC-146 c5；“已登记”应指对应双实现决定，而非仅分别登记两个库。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-03",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/requirements/REQ-126",
+      "note": "已解决。REQ-126 已把强制 @7 的范围明确为每个未注册的 (drawing_id, revision)，因此旧 id 的新 revision 也必须用 @7，不再有按图 id 永久豁免的解释；历史版本仅保留只读、审计、收口兼容，与 dispatch/M5B/PLAN.md 契约版本表一致。AC-151 c5 另覆盖已注册版本以 @6 重注册被拒。c5 不是旧 id 新 revision 的专门反例，该边界仍建议在 c1 夹具中显式覆盖，但需求本身的绕门歧义已消除；迁移收据缺口留 RV-13。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-04",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/acceptance/AC-162",
+      "note": "已解决。AC-162 c3 已限定 P0/P1 argue 超期转债仍“保留原 severity、owner 与到期，不得计为已清”，结合 REQ-15/131，原 P0/P1 finding 仍阻塞派工，新增收口债不替代该 finding，也不代表裁决。c3 现在可作为合法超期落债的正例，c2 为未裁决却计清的反例。后续夹具应同时断言原 finding 严重度不变、派工仍拒与债记录产生；不得把保留 severity 仅实现成不参与门禁的历史字段。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-05",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/requirements/REQ-18",
+      "note": "已解决。REQ-18 已明确 P3 挂账须有 owner 与到期条件，“否则收口拒绝（与 REQ-57 同一归宿）”，与 REQ-57/AC-73 一致。P3 意见本身不挡门，未按要求关闭或完成欠账归档属于独立的收口完整性缺口；不再把 REQ-131 的 P3 不阻塞解释成免除记录义务。P2 仍只可修复或经 operator.override 显式豁免，不自动降级。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-06",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/requirements/REQ-19",
+      "note": "已解决。REQ-19 已恢复“单次评审预算 ≤6 次或 15 分钟，worker ≤3 次或 90 分钟”，同时保留 15 分钟 / 1 小时 / 3 小时的 retry_after 退避，单轮预算与两轮之间的冷却不再互相替代，与 rev29 及设计输入 §11.3 的两层预算一致。此处确认需求预算恢复，不宣称探针或调用实现已受限；离线验收仍应覆盖次数/时间先到即停、探针和调用占用同一轮预算、超限落 review.failed。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-07",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/requirements/REQ-19",
+      "note": "第四轮已解决，保留原 p1 严重度。prd/PRD-0001.md:331 的 REQ-19 指向独立 REQ-139；:1731 明确机械筛 → 督导判 → 争议方仍反驳才 BLOCK_VERDICT_CONFLICT 问人、自查计一次重派、裁决前任务状态不得改变，M6 只保留合同与验收、M7 实现。:4087 的 AC-164 criterion 逐字点名 c1、c2、c3、c4，分别约束裁决后推进、条件式人工升级、裁决前改任务状态拒绝、自查计重派；四个 case 均绑定 {python} -m unittest tests.test_dispute_contract.Dispute.test_cN，expect_exit=0，拒绝行为由测试断言。原 rev29 REQ-19 与 AC-28 的争议合同已由新 REQ/AC 承接，不再依赖 AC-162 的 finding 未清间接代替任务状态保护。讨论来源 codist/2026-11-11-m6-review#15 及 coverage.json 均指向 REQ-139，与设计输入 §10.5 的升级条件一致。M7 夹具应让 c1 从机械筛进入督导判，c2 同时断言接受结论不问人和仍反驳才问人，c3 比较任务状态前后快照；本结论只确认合同修复，不宣称未来命令已实现或通过。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-08",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/requirements/REQ-132",
+      "note": "已解决。REQ-132 现明确“无上一版可比时走 baseline”“有上一版时按 REQ-128 走 delta，不得以大重构绕开机器对 mode 的判定”，与 REQ-133 及设计输入 §3.1 的注册事实判定一致。AC-153 的三轴匹配正例和无上一版不得 delta 反例已有唯一预期；已有上一版的大重构不再同时触发两种 mode。讨论文档 #07 保留的早期措辞不再充当模式判定权威；建议对应 fixture 明列已有版本的大重构。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-09",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/acceptance/AC-158",
+      "note": "已解决。AC-158、AC-159、AC-160、AC-161 均新增 c5，分别规定合法 delta、双线齐全且候选逐条判级、可收口且带 drawing_advice 的 delta、声明完整且 AC/替代验证齐全的图纸报告通过；原 c1–c4 拒绝例保留，四条 criterion 均逐字点名 c5，verify.cases 也均含对应 c5 命令。始终拒绝的校验器已不能满足这些验收。此为验收合同核对，不是未来测试已执行的证据。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-10",
+      "severity": "p1",
+      "status": "resolved",
+      "disposition": "accept",
+      "target": "/acceptance/AC-132",
+      "note": "已解决。AC-132 c1 已明确 @2、四项齐全、未 stale 且结论 pass/pass-with-notes 才放行，c5 明确缺三轴的 @1 不得放行；结合 REQ-108/128/129/130，合法 @2 必须具备完整三轴、输入绑定及覆盖，四事实不再单独构成历史 @1 放行许可。历史可读由 AC-163 c4 承接。c5 命令仍名为 test_c5_pass_with_notes_registrable，名称沿用旧语义；落地时需让其实际断言符合新的 @1 拒绝判据，本轮不据方法名推断尚未实现的测试行为。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 施工前",
+      "previous_status": "open",
+      "review_round": 1,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-11",
+      "severity": "p2",
+      "status": "open",
+      "reviewer_status": "open",
+      "disposition": "accept",
+      "target": "/requirements/REQ-127",
+      "note": "主体措辞已解决（RV-11），剩余部分见 residuals[RV-11-residual]：prd/PRD-0001.md REQ-127 已写清评审者只读、worker 不直接写账本、request/tick/argue/waive 由督导经同一张能力表（REQ-03）落账；与 REQ-137（worker 经 argue 申请）与 AC-152 c3（评审只写报告）相容，未新增能力。原条目附带的 AC-152 账本写权限成对断言受本轮 AC-152…AC-164 冻结约束，登记为 residual，不计本轮新增。",
+      "fix": "prd/PRD-0001.md 的 REQ-127 / REQ-130 文本已按措辞澄清修订并注册于 rev31",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 权限契约定稿前",
+      "previous_status": "open",
+      "review_round": 2,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-12",
+      "severity": "p2",
+      "status": "open",
+      "reviewer_status": "open",
+      "disposition": "accept",
+      "target": "/requirements/REQ-130",
+      "note": "主体措辞已解决（RV-12），剩余部分见 residuals[RV-12-residual]：prd/PRD-0001.md REQ-130 已把确定性限定为「给定同一份输入快照（制品字节 + 上游 pin + rubric + 材料哈希）与同一份报告内容时的校验与序列化结果」，明确不承诺重新评审或跨快照的字节相同；AC-155 c3 据此可读成同一快照/同一报告内容的重放。原条目附带的 brief >600 字反例受 AC-155 冻结约束，登记为 residual，不计本轮新增。",
+      "fix": "prd/PRD-0001.md 的 REQ-127 / REQ-130 文本已按措辞澄清修订并注册于 rev31",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 报告契约验收前",
+      "previous_status": "open",
+      "review_round": 2,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-13",
+      "severity": "p2",
+      "status": "open",
+      "disposition": "accept",
+      "target": "/acceptance/AC-151",
+      "note": "按本轮合同沿用既有债，不重评、不计新增；本轮措辞未使其恶化。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "previous_status": "open",
+      "review_round": 2,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-14",
+      "severity": "p2",
+      "status": "open",
+      "disposition": "accept",
+      "target": "/acceptance/AC-154",
+      "note": "按本轮合同沿用既有债，不重评、不计新增；REQ-130 仍明确绑定上游 pin、rubric 与材料哈希，未削弱输入绑定要求。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "previous_status": "open",
+      "review_round": 2,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-15",
+      "severity": "p2",
+      "status": "open",
+      "disposition": "accept",
+      "target": "/acceptance/AC-150",
+      "note": "按本轮合同沿用既有债，不重评、不计新增；本轮措辞未使其恶化。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "previous_status": "open",
+      "review_round": 2,
+      "historical_exception": false
+    },
+    {
+      "id": "RV-16",
+      "severity": "p2",
+      "status": "open",
+      "disposition": "accept",
+      "target": "/acceptance/AC-27",
+      "note": "按本轮合同沿用既有债，不重评、不计新增；报告重放确定性不取消实际通道记录或调用轨迹要求。",
+      "fix": "",
+      "evidence": [],
+      "rules": [],
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "previous_status": "open",
+      "review_round": 2,
+      "historical_exception": false
+    }
+  ],
+  "version_comparison": {
+    "rev30_source": "reviews/PRD-0001.rev30.review.json",
+    "rev31_source": "prd/PRD-0001.md#codist-prd",
+    "method": "codist.canonical.prd_hash 口径：只排除 confirmation，包含 revision；递归排序、ensure_ascii=False、UTF-8",
+    "rev30_prd_hash": "c2b9b9bbdfa1f46efc98dc698394f85736c6a842be850d9dfe85dfba4c6a9458",
+    "rev31_prd_hash": "f90f4a5efb589ede30259b73a1ad150a4f7af4aca9a497dffe167d11129f450d",
+    "excluded_keys": [
+      "confirmation"
+    ],
+    "changed_top_level_keys": [
+      "acceptance",
+      "requirements",
+      "revision"
+    ],
+    "changed_requirements": [
+      "REQ-127",
+      "REQ-130"
+    ],
+    "changed_acceptance": [
+      "AC-132"
+    ],
+    "unchanged_inherited": {
+      "requirements": 137,
+      "acceptance": 163
+    }
+  },
+  "validation": {
+    "status": "passed-review-record-shape-and-encoding-checks",
+    "writes_allowed": [
+      "reviews/PRD-0001.rev31.review.json"
+    ],
+    "prd_hash_recomputed": true,
+    "json_roundtrip": true,
+    "implementation_tests_executed": false,
+    "test_module_exists": false,
+    "read_only_probes": {
+      "hash": "59e8ef88ce45367e2aaf64bb0a6fc918a5d418a1a9e6a74715b6c6fe91d150af",
+      "parse_findings": [],
+      "trigger_difference": [],
+      "chosen_shape_findings": [],
+      "chosen_selected": "portalocker",
+      "unselected_option_is_selected": false,
+      "ast_existing_method": true,
+      "ast_missing_method": false,
+      "atomicity_machine_candidate_count": 118,
+      "blind_hashes": [
+        {
+          "path": "dispatch/AUDIT-2026-11-08/reviewer6/extraction.json",
+          "expected": "57ee7b51fadba5f61b797a8e3f692f34071c70f550ad5584abd6b079a0bae63e",
+          "actual": "57ee7b51fadba5f61b797a8e3f692f34071c70f550ad5584abd6b079a0bae63e",
+          "matches": true
+        },
+        {
+          "path": "dispatch/AUDIT-2026-11-08/reviewer6/PRD-0001.rev27.review.json",
+          "expected": "174e4cf72b2f3e6a1a47ff1ed2f259900601db4fa4632eae959ee868a24ec5b0",
+          "actual": "174e4cf72b2f3e6a1a47ff1ed2f259900601db4fa4632eae959ee868a24ec5b0",
+          "matches": true
+        },
+        {
+          "path": "reqdiscuss/codist/2026-11-08-ac-contract.md",
+          "expected": "fa5d0512599175334a861fb64e0ee4ed7c9b8e8096ac4ac7fc9f41904e02f030",
+          "actual": "fa5d0512599175334a861fb64e0ee4ed7c9b8e8096ac4ac7fc9f41904e02f030",
+          "matches": true
+        },
+        {
+          "path": "reqdiscuss/codist/2026-11-08-audit-gaps.md",
+          "expected": "3c53d5034d02b8e05ecb0cffe7129a16722d0dc037b326bf85930d17c25c3e31",
+          "actual": "3c53d5034d02b8e05ecb0cffe7129a16722d0dc037b326bf85930d17c25c3e31",
+          "matches": true
+        },
+        {
+          "path": "dispatch/AUDIT-2026-11-08/MERGED.md",
+          "expected": "3d11d1bf62270493f9ad432d82090a892690edc226e743439e8f7b24340ba0f2",
+          "actual": "3d11d1bf62270493f9ad432d82090a892690edc226e743439e8f7b24340ba0f2",
+          "matches": true
+        }
+      ],
+      "test_module_exists": false
+    },
+    "note": "只读解析、规范化哈希、真实 AST 与现有选型形状函数探针；这些探针不是 R2 新校验器的产品测试。Python 用 -B 禁止写入字节码。",
+    "coverage": {
+      "atomicity": 123,
+      "architecture": 123,
+      "previous_issues_accounted_for": 14,
+      "new_issues": 0,
+      "unchanged_inherited_requirements": 115,
+      "changed_existing_requirements": [
+        "REQ-115"
+      ],
+      "added_requirements": 7,
+      "ac_case_count": 41,
+      "severity_and_unresolved_counts_consistent": true,
+      "inherited_115_exact": true
+    },
+    "record_shape": {
+      "call": "codist.evaluate._record_findings(record, current_prd, _read_drawings(root), root)",
+      "findings": [],
+      "warnings": [],
+      "capability_findings": [],
+      "exit_code": 0,
+      "meaning": "只读评审记录形状通过，不改变合同评审 fail 结论。"
+    },
+    "acceptance_case_checks": [
+      {
+        "ac_id": "AC-141",
+        "cases": 5,
+        "numbered_criterion_matches": true
+      },
+      {
+        "ac_id": "AC-142",
+        "cases": 6,
+        "numbered_criterion_matches": true
+      },
+      {
+        "ac_id": "AC-143",
+        "cases": 4,
+        "numbered_criterion_matches": true
+      },
+      {
+        "ac_id": "AC-144",
+        "cases": 4,
+        "numbered_criterion_matches": true
+      },
+      {
+        "ac_id": "AC-145",
+        "cases": 8,
+        "numbered_criterion_matches": true
+      },
+      {
+        "ac_id": "AC-146",
+        "cases": 5,
+        "numbered_criterion_matches": true
+      },
+      {
+        "ac_id": "AC-147",
+        "cases": 5,
+        "numbered_criterion_matches": true
+      },
+      {
+        "ac_id": "AC-148",
+        "cases": 4,
+        "numbered_criterion_matches": true
+      }
+    ],
+    "read_only_probe_command": "import sys,json,ast,re,hashlib\nfrom pathlib import Path\nsys.path.insert(0,'src')\nfrom codist.canonical import prd_hash,canonical_bytes\nfrom codist.prd_parse import parse_document\nfrom codist.drawing_arch import DECL_TRIGGERS\nfrom codist.arch_schema import check_build_buy\nfrom codist.prd_duplicates import atomicity_candidates\np,findings=parse_document(Path('prd/PRD-0001.md').read_text(encoding='utf-8'))\nchosen={'need':'lock','options':['portalocker','flock'],'chosen':{'id':'portalocker','why':'portable'},'license':'MIT','maintenance':'active','exit_cost':'adapter','rejected_reason':'flock platform'}\nselected=chosen['chosen']['id']\ntree=ast.parse('class FixtureSetup:\\n    def test_a(self): pass\\n')\nklass=next(n for n in tree.body if isinstance(n,ast.ClassDef))\nmethods={n.name for n in klass.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}\nreq={r['req_id']:r for r in p['requirements']}\ntouches=re.search(r'errors/persistence/[^)）]+',req['REQ-123']['statement']).group(0).split('/')\nold=json.loads(Path('reviews/PRD-0001.rev28.review.json').read_text(encoding='utf-8'))\nb=old['blind_extraction']\nchecks=[(b['snapshot'],b['snapshot_sha256']),(b['original_review'],b['original_review_sha256'])]+[(s['path'],s['sha256']) for s in b['sources']]\nprint(json.dumps({'hash':prd_hash(p),'parse_findings':findings,'trigger_difference':sorted(set(DECL_TRIGGERS)^set(touches)),'chosen_shape_findings':check_build_buy({'build_buy':[chosen]}),'chosen_selected':selected,'unselected_option_is_selected':chosen['options'][1]==selected,'ast_existing_method': 'test_a' in methods,'ast_missing_method': 'test_prepare_cli' in methods,'atomicity_machine_candidate_count':len(atomicity_candidates(p['requirements'])),'blind_hashes':[{'path':path,'expected':expected,'actual':hashlib.sha256(Path(path).read_bytes()).hexdigest(),'matches':hashlib.sha256(Path(path).read_bytes()).hexdigest()==expected} for path,expected in checks],'test_module_exists':Path('tests/test_m5b_checks.py').exists()},ensure_ascii=False))\n",
+    "record_shape_command": "import sys,json,re,hashlib\nfrom pathlib import Path\nsys.path.insert(0,'src')\nfrom codist.prd_parse import parse_document\nfrom codist.canonical import canonical_bytes,prd_hash\nfrom codist.evaluate import _record_findings,_read_drawings\nr=json.load(sys.stdin)\np,f=parse_document(Path('prd/PRD-0001.md').read_text(encoding='utf-8'))\nfindings,warnings,cap=_record_findings(r,p,_read_drawings(Path('.')),Path('.'))\nold=json.loads(Path('prd/PRD-0001.rev28.json').read_text(encoding='utf-8'))['machine']\nnorm=lambda x:{k:v for k,v in x.items() if k not in ('revision','confirmation')}\nproject=norm(p);project['requirements']=old['requirements'];project['acceptance']=old['acceptance']\nids={x['req_id'] for x in p['requirements']}\nassert len(r['issues'])==14 and len({x['id'] for x in r['issues']})==14\nfor section,key in [('atomicity','candidates'),('architecture','verdicts')]:\n rows=r[section][key];assert len(rows)==123 and {x['req_id'] for x in rows}==ids\noldr=json.loads(Path('reviews/PRD-0001.rev28.review.json').read_text(encoding='utf-8'))\nfor section,key in [('atomicity','candidates'),('architecture','verdicts')]:\n prior={x['req_id']:x for x in oldr[section][key]}\n for row in r[section][key]:\n  if row['req_id'] in prior and row['req_id']!='REQ-115':assert row==prior[row['req_id']]\nac=[]\nfor a in p['acceptance'][-8:]:\n cases=a['verify']['cases'];cids=[c['id'] for c in cases]\n assert len(set(cids))==len(cids)\n assert set(re.findall(r'\\bc[0-9]+\\b',a['criterion']))==set(cids)\n assert all(c['cmd'].startswith('{python} -m unittest tests.test_m5b_checks.') and type(c['expect_exit']) is int for c in cases)\n ac.append({'ac_id':a['ac_id'],'cases':len(cases),'numbered_criterion_matches':True})\nprint(json.dumps({'findings':findings,'warnings':warnings,'capability_findings':cap.get('findings',[]),'normalized_rev28_sha256':hashlib.sha256(canonical_bytes(norm(old))).hexdigest(),'normalized_rev29_sha256':hashlib.sha256(canonical_bytes(norm(p))).hexdigest(),'projected_rev29_sha256':hashlib.sha256(canonical_bytes(project)).hexdigest(),'ac_checks':ac,'inherited_115_exact':True},ensure_ascii=False))\n",
+    "command_convention": "上面两段为内存 Python 源码，使用已定位的 Python 3.12 解释器加 -B -X utf8 -c 执行；record_shape_command 的 stdin 为本 JSON。命令中不登记机器绝对路径。",
+    "encoding": {
+      "codec": "UTF-8",
+      "strict_decode": true,
+      "bom": false,
+      "cjk_count": 17545,
+      "question_mark_count": 3,
+      "thresholds": "CJK > 1000 and ? < 200",
+      "passed": true,
+      "self_check_command": "python -c \"s=open('reviews/PRD-0001.rev29.review.json',encoding='utf-8').read(); print(sum(1 for c in s if 0x4e00 <= ord(c) <= 0x9fff), s.count('?'))\""
+    }
+  },
+  "previous_review_source": {
+    "path": "reviews/PRD-0001.rev30.review.json",
+    "sha256": "41ddb50fc5366fe89bb0a60adfb1e24a4c0267a4cccc54445e5e58e32f136201",
+    "issue_count": 16,
+    "conclusion": "pass-with-notes",
+    "severity_counts": {
+      "p0": 0,
+      "p1": 10,
+      "p2": 6
+    }
+  },
+  "responsibility_comparison": [
+    {
+      "pair": "REQ-119 / REQ-71 / REQ-62",
+      "conclusion": "established",
+      "reason": "文件级索引完整性、任务级 DAG、REQ/AC 回指分别负责不同断言，共享解析权威。"
+    },
+    {
+      "pair": "REQ-120 / REQ-113 / REQ-71",
+      "conclusion": "partially-established",
+      "reason": "创建事实、入口声明及依赖闭包分工成立；文件和 AST 存在性已明确，仅同任务创建步骤的可核位置仍缺。"
+    },
+    {
+      "pair": "REQ-121 / REQ-92 / REQ-93",
+      "conclusion": "established",
+      "reason": "ARCH 选型完整性与图纸选中值子集分工明确；chosen 对象按 id 投影，options 不构成已选方案。"
+    },
+    {
+      "pair": "REQ-123 / REQ-61",
+      "conclusion": "established",
+      "reason": "十词与现有 DECL_TRIGGERS 一致；本条只拒闭集外词，REQ-61 继续管触发后的声明完整性。"
+    }
+  ],
+  "acceptance_review": [
+    {
+      "ac_id": "AC-132",
+      "conclusion": "pass",
+      "positive": [
+        "c1：完整、有效、未 stale 的 @2 报告，结论 pass 或 pass-with-notes 时放行",
+        "c6：合法 @2 报告，三轴、input 绑定与 coverage 齐全且未 stale，pass-with-notes 必须可注册"
+      ],
+      "negative": [
+        "c2：只写结论的 stub 被注册门拒绝",
+        "c3：fail 结论不得作为放行依据",
+        "c4：缺时区的评审时点被拒",
+        "c5：分别缺 type / mode / stage 任一轴的 @1 报告均不得放行，测试断言拒绝码、自身退出 0"
+      ],
+      "note": "criterion 逐字点名 c1…c6，覆盖全部 cases.id；c5/c6 命令分别绑定缺轴拒绝与带债注册，expect_exit 均为 0。c1…c4 未改；c5 从「缺三轴」明确为「缺任一轴」，没有放宽；c6 独立保留 rev25 的合法 @2 带债注册。c5/c6 测试方法由 DRW-0016/T02 补齐，本轮未执行。"
+    }
+  ],
+  "acceptance_execution_scope": "AC-132 在本轮只做静态判据评审；c5/c6 的测试方法由 DRW-0016/T02 施工轮补齐，本轮不声称已实现或已通过。其余 AC 沿用 rev30 判定。",
+  "todo_disposition": [
+    {
+      "source": "docs/TODO.md#待 PRD 升版",
+      "items": "cases/manual 边界、步骤红绿意图、组件 req_refs",
+      "disposition": "本轮需求修订覆盖；实施证据未关闭。"
+    },
+    {
+      "source": "docs/M2-EXECUTABILITY-DESIGN.md#8",
+      "items": "生产索引派生与声明完整性债",
+      "disposition": "REQ-119/120 部分覆盖；旧索引债不能由 PRD 通过自动关闭。"
+    },
+    {
+      "source": "docs/M2-INPUT-GAPS.md#3.5; docs/M2-DESIGN-REVIEW.md#5",
+      "items": "评审与施工证据边界",
+      "disposition": "保留历史状态；本轮只评需求，未进行实现验收。"
+    },
+    {
+      "source": "docs/HANDOFF_TWO_MACHINES.md#状态段",
+      "items": "历史收口、引用与闭包事实",
+      "disposition": "作为既有文件复用与只读兼容背景，不把历史状态当本轮新收据。"
+    },
+    {
+      "source": "reqdiscuss/codist/coverage.json#09",
+      "items": "常量权威",
+      "disposition": "明确不做，因缺 arch@4 常量表顺延 M6。"
+    },
+    {
+      "source": "本评审 issues[]",
+      "items": "M5B-R1-04 步骤位置机器合同",
+      "disposition": "仍须在 rev29 重新评审与注册前补齐，owner=supervisor；遵守本轮唯一写文件约束只登记本评审，不修改任何 TODO 文档。"
+    }
+  ],
+  "machine_judgability": [
+    {
+      "target": "REQ-120 / 既有文件",
+      "conclusion": "established",
+      "inputs": [
+        "本图路径/模块声明",
+        "受核工作树中对应文件"
+      ],
+      "decision": "本图声明且文件存在可免 created；不在声明域或不存在时不能走此允许分支。",
+      "cases": [
+        "AC-145/c2",
+        "AC-145/c8"
+      ],
+      "limit": "这是本轮明确采用的工作树存在性合同，不额外要求历史注册创建者；它不证明同任务步骤发生时文件已存在。"
+    },
+    {
+      "target": "REQ-120 / 测试方法 AST",
+      "conclusion": "established",
+      "inputs": [
+        "引用的模块、类和方法限定名",
+        "对应 Python 文件语法树"
+      ],
+      "decision": "定位对应 ClassDef 下的 FunctionDef/AsyncFunctionDef；缺目标方法即拒，不能只测 Path.exists。",
+      "cases": [
+        "AC-145/c6",
+        "AC-145/c3",
+        "AC-145/c4"
+      ],
+      "limit": "只判静态存在性，不执行 import/test，不证明该方法曾由哪一步生产；缺源文件不可伪造 AST 通过。"
+    },
+    {
+      "target": "REQ-120 / 同任务顺序",
+      "conclusion": "not-established",
+      "inputs_present": [
+        "任务级 declarations.created[].path/reason",
+        "steps 声明顺序及运行命令"
+      ],
+      "missing_input": "created 路径关联到本任务哪个创建步骤的可解析位置或等价证据",
+      "counterexample": "T01 声明 created=[{path:tests/test_x.py,reason:新增测试}]，同一任务引用 tests.test_x.FixtureSetup.test_a。任务级清单与当前文件 AST 无论在使用前还是使用后创建都一样；只有创建动作绑定步骤位置才能比较。仅把自然语言 do 从前移到后，PRD 未给机器识别创建动作的合同。",
+      "cases": [
+        "AC-145/c4",
+        "AC-145/c7"
+      ],
+      "issue": "M5B-R1-04",
+      "not_an_implementation_demand": "不要求本轮提前写 R2 校验器；要求需求明确它必须获得哪类创建位置事实，字段具体名称与实现可留 R2。"
+    },
+    {
+      "target": "REQ-121",
+      "conclusion": "established",
+      "decision": "投影 technology[].decision 与 chosen 字符串/对象 id，按图纸所钉已注册 ARCH 检查成员；候选 options 不是已选集合。",
+      "cases": [
+        "AC-146/c1",
+        "AC-146/c2",
+        "AC-146/c5"
+      ]
+    },
+    {
+      "target": "REQ-122",
+      "conclusion": "established",
+      "decision": "校验节点声明域，逐入口按有向边 BFS；从邻接边开始，零步自身不作可达证据；每入口独立检查出度至少一。",
+      "cases": [
+        "AC-147/c1",
+        "AC-147/c2",
+        "AC-147/c3",
+        "AC-147/c4",
+        "AC-147/c5"
+      ],
+      "limit": "只证明声明图路径，不证明运行时实际使用的端口均已声明。"
+    },
+    {
+      "target": "REQ-123",
+      "conclusion": "established",
+      "decision": "touches 的每个成员属于十词闭集；空数组合法。无跨任务同集合拒绝，语义适用性交评审。",
+      "cases": [
+        "AC-148/c1",
+        "AC-148/c2",
+        "AC-148/c3",
+        "AC-148/c4"
+      ]
+    }
+  ],
+  "residuals": [
+    {
+      "id": "RV-13",
+      "severity": "p2",
+      "target": "/acceptance/AC-151",
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "why_not_this_round": "要补 RUN6 收据存在/可核验 case 与缺收据反例，须改已收口里程碑 M5C 的 AC-151 case 集合，会牵动已注册图纸的逐 case 认领；本轮合同要求不动。"
+    },
+    {
+      "id": "RV-14",
+      "severity": "p2",
+      "target": "/acceptance/AC-154",
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "why_not_this_round": "要补上游 pin / rubric / 材料哈希单独变化的拒绝例，须改 AC-154；AC-154 落在本轮「不碰 AC-152…AC-164」的冻结区。合同 §3 未单列本条，属合同缺口；本轮按同一冻结记债，建议 supervisor 裁决为 repair（并入 §3 清单）或授权下轮改 AC-154。"
+    },
+    {
+      "id": "RV-15",
+      "severity": "p2",
+      "target": "/acceptance/AC-150",
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "why_not_this_round": "要补「文件已存在但方法不存在仍须拒绝」的 case，须改已收口里程碑 M5C 的 AC-150 case 集合；本轮合同要求不动。"
+    },
+    {
+      "id": "RV-16",
+      "severity": "p2",
+      "target": "/acceptance/AC-27",
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "why_not_this_round": "要补「按优先级串行选第一个成功组」的调用轨迹 case，须改尚未出图的 AC-27 验收；本轮合同要求不动。"
+    },
+    {
+      "id": "RV-11-residual",
+      "severity": "p2",
+      "target": "/acceptance/AC-152",
+      "owner": "supervisor",
+      "due": "M6 权限契约定稿前",
+      "why_not_this_round": "AC-152 在本轮冻结区；主体边界已在 REQ-127 澄清，账本写权限成对断言留给 M6 权限契约实现。"
+    },
+    {
+      "id": "RV-12-residual",
+      "severity": "p2",
+      "target": "/acceptance/AC-155",
+      "owner": "supervisor",
+      "due": "M6 报告契约验收前",
+      "why_not_this_round": "AC-155 在本轮冻结区；REQ-130 已澄清确定性对象，brief >600 字反例与同快照重放留给M6 报告契约实现。"
+    },
+    {
+      "id": "RV-17",
+      "severity": "p2",
+      "target": "/process/review-record-transcription",
+      "owner": "supervisor",
+      "due": "M6 收口前",
+      "why_not_this_round": "本轮记录把评审者机读块中的 status: open 转写成 resolved（RV-11/RV-12）；本轮改正字段并让转换脚本默认透传评审者 status，后续记录需按机读块逐条核对 status、残债与计数。"
+    }
+  ]
+}

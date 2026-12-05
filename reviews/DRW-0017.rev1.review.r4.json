@@ -1,0 +1,54 @@
+{
+  "schema": "codist/review@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0017",
+    "rev": 1,
+    "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c"
+  },
+  "reviewer": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "independent": true
+  },
+  "at": "2026-11-09T23:56:30+08:00",
+  "conclusion": "fail",
+  "counts": {
+    "p0": 0,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0
+  },
+  "findings": [
+    {
+      "id": "RV-15",
+      "severity": "p1",
+      "path": "src/codist/drawing_checks.py:667",
+      "requirement": "REQ-119 / REQ-120 / decision4 RV-06：kind=test 只认 tests/ 归宿",
+      "summary": "tests/ 字符串前缀可用父目录段绕过，实际 src/ 文件被当作测试交付物放行",
+      "evidence": "独立临时 root 中创建 tests/ 目录及 src/codist/demo.py，created 仍只有 tests/test_demo.py。保留完整 @7 图两步 green，将交付物改为 produces=[{kind:test,ref:<ref>,step:C-01}]，consumes 绑定同 ref，重签图纸并写匹配 dry-run。ref=src/codist/demo.py 时，真实 drawing.check_file(stage='full') 与直接 check_deliverable_index 均报 E_DELIVERABLE_INDEX /tasks/0/deliverables/0/produces/0/ref；仅改为 tests/../src/codist/demo.py 或 tests/./../src/codist/demo.py，两入口均返回 []。Path.resolve() 断言三个 ref 指向同一个 src 文件。_test_ref_parts 仅检查 startswith('tests/')，_test_target_ok 第 708–709 行按 OS 路径访问后 is_file 为真，未核验规范化归宿。没有替换检查器，没有利用其他检查失败掩盖结果。此为指定四项之外的新路径绕过，单列 RV-15，不重开旧条目。",
+      "fix": "在唯一的测试归宿解析边界校验规范化路径确实位于 tests/ 内，或拒绝父目录段；随后按同一规范化路径做文件存在与 created 覆盖判定。补上述两种路径的真实 full 入口拒例，同时保留 created future、现有方法和普通 tests/ 正例。"
+    }
+  ],
+  "verdict_reason": "本轮指定 RV-05、RV-06 均 fixed，RV-14 按督导裁决已处置。独立复验新增 P1 RV-15：tests/../src/codist/demo.py 实际归宿为 src/，但真实 drawing.check_file(stage='full') 与直接索引检查均返回 []。有 P1，故 fail。独立完整副本 Python 3.12.9：2467 tests in 361.440s / OK / exit 0；drawing full、arch check 均 0 block / exit 0。RV-13 文件只有新增检查，未放宽；原仓库只新增本轮 JSON/MD，未提交。",
+  "previous": "reviews/DRW-0017.rev1.review.r3.json",
+  "dispositions": [
+    {
+      "id": "RV-05",
+      "state": "fixed",
+      "evidence": "真实 check_file(stage='full') 与直接 check_steps(version=7) 同结论：保留原两步 green 并追加第三步 red，expect_exit=0 报 E_STEP_INTENT /tasks/0/steps/2/run/expect_exit，同时附加 E_RED_EXPECT_ZERO；反引号 ok 报 E_STEP_INTENT /tasks/0/steps/0/expect，maybe/hello 同拒。完整 green、合法 red、反引号 tests/test_demo.py 均 full/direct=[]。"
+    },
+    {
+      "id": "RV-06",
+      "state": "fixed",
+      "evidence": "按本轮明确四项逐一在真实 full 入口和直接 check_deliverable_index 验证：created 覆盖不存在的 tests/test_demo.py → []；文件存在且 created 覆盖但 DemoTest.test_gone 不存在 → E_DELIVERABLE_INDEX；现有 src/codist/demo.py、created 只有另一个 tests 文件 → E_DELIVERABLE_INDEX；无 created 且无文件 → E_DELIVERABLE_INDEX（full 另报 E_CREATED_COVERAGE）。现有 DemoTest.test_present 对照 → []。新的父目录段绕过另记 RV-15。"
+    },
+    {
+      "id": "RV-14",
+      "state": "fixed",
+      "evidence": "按本轮用户说明及 decision4 的督导裁决，作为治理处置完成，不重开旧评审标题问题。decision4 明确保留 review.r2.json 的 portability 豁免；receipt §2.6 明确 RV-14 由督导处置、worker 不改该文件。豁免表实际有 reason/due，owner 责任由该督导裁决承接（表本身未含 owner 字段），到期重扫仍由督导负责。",
+      "owner": "M5B R2 supervisor",
+      "due": "2027-06-30"
+    }
+  ]
+}

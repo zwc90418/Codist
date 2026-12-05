@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-08T19:00:00+08:00",
+  "capability_ref": "dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "563f5c1176b607d37d1c062fa7b4e49533370e5d40f1fd58c47484875ae7a0a2",
+        "revision": 10
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "3d3b0403c2f2a7fad34b6a2422e7337c84aa38513f733014e554f394660629dc",
+        "revision": 11
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "9a920e111daf6bd7d434dc343bfd6c70265b552f25473a3a28100b2ecb0b3cc5",
+    "summary": "PRD rev25 + ARCH rev11：验收契约新增 cases 表达（REQ-115/116），7 条旧验收改写成带 case 编号的双向判据，REQ-114 与 REQ-37 的冲突收口",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 11,
+    "prd_id": "PRD-0001",
+    "prd_rev": 25
+  },
+  "rationale": "只改需求文本与验收表达方式，不改任何模块、层或既有需求语义；没有任何已注册图纸承载 REQ-115/116（affected 全空），major 的前提『未完工制品必须重钉』不成立。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

@@ -1,0 +1,64 @@
+﻿== run/01-ms-check.out 332 enc utf-16
+E_MS_PRD_MISMATCH /arch: 三方 pin 不一致：PRD 账本已注册 PRD-0001 rev33（133accf16225…），ARCH 注册事件钉的是 PRD-0001 rev32（ce1a577a3623…）
+
+  fix: prd 的 id / rev / hash 必须与已注册的 PRD 一致
+
+
+== run/03-arch-check.out 170 enc utf-16
+E_ARCH_PRD_NOT_LATEST /prd/rev: PRD-0001 �ѵǼǵ� rev33��pin ���붤���£���ǰ pin rev32��
+
+
+== run/04-doctor.out 844 enc utf-16
+skills 清单（五片 skill + 一片路由；每片 <=200 行，路由 <=50 行）：
+
+  slice  codist-requirements    45 行（上限 200）  记需求
+
+  slice  codist-prd             70 行（上限 200）  出 PRD
+
+  slice  codist-drawing         98 行（上限 200）  出图
+
+  slice  codist-review          71 行（上限 200）  评审
+
+  slice  codist-supervisor      58 行（上限 200）  督导
+
+  router codist-router          36 行（上限 50）  路由
+
+一次只加载一片：加载两片以上视为阶段判断错误。
+
+命令核对：32 条 {python} -m codist.* 引用全部被工具支持。
+
+
+== run/02-ms-propose.out 15768 enc utf-16
+PRD PRD-0001 rev33：152 条需求
+
+按下面的清单写 docs/MILESTONES.draft.md，每个里程碑一段，别漏 REQ：
+
+  REQ-01  真值只有 ledger/ 下的 append-only JSONL（带 pr…
+
+  REQ-02  账本事件封套固定 11 字段，type 取自事件闭集（规模由代码的单一常量决…
+
+  REQ-03  谁能发起哪类事件，由一份能力表在一处判定：事件类型 → 允许角色闭集，未登记…
+
+  REQ-04  切段用高水位，不用硬墙：段内用量达到上限的 90%（8 MiB 或 2000…
+
+  REQ-05  同一 commit 加达标环境即可在任意机器继续，机器之间不传状态文件。内容…
+
+  REQ-06  施工串联不并行：worker 派工 → completed → review…
+
+  REQ-07  失败分四档：重试换道、用声明默认值推进、降级加通知、阻塞。档 1–3 永不停…
+
+  REQ-08  重试与预算全部在 fold 里算，不新增可写字段：attempts 数本轮 …
+
+  REQ-09  dispatch 是「一次 agent 启动」：requested 记录 k…
+
+  REQ-10  note 用于 worker 报告矛盾、歧义、风险与改进，不是阻塞也不是申请…
+
+  REQ-11  督导由常驻当班 agent 会话加 Python 确定性循环构成。判断归 a…
+
+  REQ-12  评审是同一 worker 同一次派发内 biz → break → arch…
+
+  REQ-13  架构纪律由每个项目自己确认，工具不替项目决定。开工前 skill 要求 ag…
+
+  REQ-14  评审真值是 reviews/<id>/review.jsonl，append…
+
+  REQ-15

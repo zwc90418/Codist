@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-25T08:40:45+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 100,
+  "exit": 0,
+  "log": "dispatch/M9/DEBT-PIN-2/agy-out.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=1398",
+  "out_bytes": 1398,
+  "prompt_file": "dispatch/M9/DEBT-PIN-2/prompt.md",
+  "prompt_sha256": "557f2ad113e99d521caeb5f5065ffc255290a0097e1d9a998084dabe7dca16fc",
+  "report": "dispatch/M9/DEBT-PIN-2/agy-out.md",
+  "schema": "codist/worker-run@1"
+}

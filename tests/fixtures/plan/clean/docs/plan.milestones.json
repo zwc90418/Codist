@@ -1,0 +1,15 @@
+{
+  "schema": "codist/plan-milestones@1",
+  "milestones": [
+    {
+      "id": "M1",
+      "scope": "夹具范围"
+    }
+  ],
+  "requirement_milestone": {
+    "REQ-01": "M1"
+  },
+  "requirement_short": {
+    "REQ-01": "夹具需求"
+  }
+}

@@ -1,0 +1,12 @@
+M9 钉版链收口：PRD rev40 定稿（r1–r7 独立评审）+ ARCH rev34 纯钉版 + 计划 rev30 + 债 33
+
+- PRD rev40 注册（seq 422，prd_hash=54fae0af…）：REQ-172…REQ-181 / AC-198…AC-207 经 7 轮 astra 只读评审收敛
+  （r1 fail 5/16/1 → r2 fail 2/4/1 → r3 fail 0/1/1 → r4 pass → r6 字节轮 fail 0/2/0 → r7 pass 0/0/0）；
+  md 从 CRLF 混合规范为纯 LF 后，按当前字节重跑 r6/r7 并重绑 @2 记录（sha256 0fbd0235…，299250 字节，
+  materials 11 条，exits 记满 r1–r7）
+- ARCH rev34 注册（seq 423，content_digest=4e52872e…）：只换 PRD pin 与 confirmation，架构内容与 rev33 逐字节相同
+- impact@2 minor（rev39→rev40 改了已注册 REQ/AC 正文，impact@1 明令禁止）；12 个 supervisor_* 模块的
+  second_order 全部 no_break（均为 planned、文件未落盘），scope_drift/silent_degrade 各自写明理由
+- 计划 rev30 重确认（seq 424，门禁走通道①）：12 个里程碑 / 181 条需求；arch/REGISTRY 31→32
+- 评审债 32→33（ARCH rev34 占位）；test_review_debt / retro 期望同步；slice-digest 金标准重生成（56→58 条记录）
+- 全量套件 3663 tests OK（3 skipped）；12 门禁全绿；OPS-LOG §38（钉版链）与 §39（字节刷新轮）

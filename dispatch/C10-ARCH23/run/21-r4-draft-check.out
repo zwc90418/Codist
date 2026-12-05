@@ -1,0 +1,9 @@
+﻿{python} -m codist.arch check dispatch/C10-ARCH23/ARCH-0001.rev23.draft.md
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 470 增到 476，审批上限 493。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_schema.py: src/codist/arch_schema.py 从 482 增到 489，审批上限 489。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_codes.py: src/codist/drawing_codes.py 从 768 增到 808，审批上限 808。复核审批依据与行数上限
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/milestones.py: src/codist/milestones.py 从 947 增到 948，审批上限 948。复核审批依据与行数上限
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=0
+W_ARCH_RATCHET_APPROVED=4
+W_ARCH_BUDGET_UNCALIBRATED=1

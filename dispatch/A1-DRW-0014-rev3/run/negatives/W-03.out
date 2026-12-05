@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_arch_impact.RecordShapeTest.test_level_is_a_closed_set
+test_level_is_a_closed_set (tests.test_arch_impact.RecordShapeTest.test_level_is_a_closed_set) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+[asserted actual] E_IMPACT_LEVEL
+[exit 0]

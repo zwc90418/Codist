@@ -1,0 +1,117 @@
+cmd: {python} -m unittest tests.test_owner_handover
+exit: 1
+...FFFFF..FF
+======================================================================
+FAIL: test_module_tests_follow_the_module_owner (tests.test_owner_handover.OwnerHandoverTest.test_module_tests_follow_the_module_owner) (path='tests/test_prd.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 165, in test_module_tests_follow_the_module_owner
+    self.assertEqual((owner.kind, owner.drawing, owner.name),
+AssertionError: Tuples differ: ('test', 'DRW-0004', 'T04') != ('test', 'DRW-0002', 'T08')
+
+First differing element 1:
+'DRW-0004'
+'DRW-0002'
+
+- ('test', 'DRW-0004', 'T04')
+?                  ^      ^
+
++ ('test', 'DRW-0002', 'T08')
+?                  ^      ^
+
+
+======================================================================
+FAIL: test_no_module_is_owned_by_both_drawings (tests.test_owner_handover.OwnerHandoverTest.test_no_module_is_owned_by_both_drawings) (module='plan_model')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 150, in test_no_module_is_owned_by_both_drawings
+    self.assertEqual(owner.drawing, expected)
+AssertionError: 'DRW-0004' != 'DRW-0001'
+- DRW-0004
+?        ^
++ DRW-0001
+?        ^
+
+
+======================================================================
+FAIL: test_no_module_is_owned_by_both_drawings (tests.test_owner_handover.OwnerHandoverTest.test_no_module_is_owned_by_both_drawings) (module='prd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 150, in test_no_module_is_owned_by_both_drawings
+    self.assertEqual(owner.drawing, expected)
+AssertionError: 'DRW-0004' != 'DRW-0002'
+- DRW-0004
+?        ^
++ DRW-0002
+?        ^
+
+
+======================================================================
+FAIL: test_no_module_is_owned_by_both_drawings (tests.test_owner_handover.OwnerHandoverTest.test_no_module_is_owned_by_both_drawings) (module='milestones')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 150, in test_no_module_is_owned_by_both_drawings
+    self.assertEqual(owner.drawing, expected)
+AssertionError: 'DRW-0004' != 'DRW-0001'
+- DRW-0004
+?        ^
++ DRW-0001
+?        ^
+
+
+======================================================================
+FAIL: test_no_module_is_owned_by_both_drawings (tests.test_owner_handover.OwnerHandoverTest.test_no_module_is_owned_by_both_drawings) (module='plan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 150, in test_no_module_is_owned_by_both_drawings
+    self.assertEqual(owner.drawing, expected)
+AssertionError: 'DRW-0004' != 'DRW-0001'
+- DRW-0004
+?        ^
++ DRW-0001
+?        ^
+
+
+======================================================================
+FAIL: test_simulated_rev24_keeps_write_power_in_0002 (tests.test_owner_handover.OwnerHandoverTest.test_simulated_rev24_keeps_write_power_in_0002) (module='prd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 188, in test_simulated_rev24_keeps_write_power_in_0002
+    self.assertEqual((owner.drawing, owner.name), (drawing, target_task))
+AssertionError: Tuples differ: ('DRW-0004', 'T04') != ('DRW-0002', 'T08')
+
+First differing element 0:
+'DRW-0004'
+'DRW-0002'
+
+- ('DRW-0004', 'T04')
+?          ^      ^
+
++ ('DRW-0002', 'T08')
+?          ^      ^
+
+
+======================================================================
+FAIL: test_six_shared_modules_follow_the_handover_chain (tests.test_owner_handover.OwnerHandoverTest.test_six_shared_modules_follow_the_handover_chain) (module='prd')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_owner_handover.py", line 93, in test_six_shared_modules_follow_the_handover_chain
+    self.assertEqual((from_first.rule, from_first.drawing, from_first.name),
+AssertionError: Tuples differ: (1, 'DRW-0004', 'T04') != (1, 'DRW-0002', 'T08')
+
+First differing element 1:
+'DRW-0004'
+'DRW-0002'
+
+- (1, 'DRW-0004', 'T04')
+?             ^      ^
+
++ (1, 'DRW-0002', 'T08')
+?             ^      ^
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.678s
+
+FAILED (failures=7)
+

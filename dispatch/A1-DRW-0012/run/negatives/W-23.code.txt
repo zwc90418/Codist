@@ -1,0 +1,2 @@
+exit=2
+E_SCOPE_FROZEN: 只能重开已收口的图

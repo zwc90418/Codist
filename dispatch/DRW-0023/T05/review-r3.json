@@ -1,0 +1,38 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 132,
+      "rule": "R3/R11/R15 · REQ-164 当前任务的修订归属",
+      "issue": "只有 kind=task 的封套才读取显式修订。rev2/T01 激活后，若晚到的 task.accepted 封套是 {kind:drawing,id:DRW-0001,rev:1}，payload 指向同图 T01，这条账本允许的事件会被按最近激活的 rev2 折叠，清掉 rev2 的 current_task。现有晚到回归只使用 kind=task。",
+      "fix": "任务转移的封套若明确指向图纸，应同时核对图号和显式修订；只有确实没有版本身份时才回退到激活上下文。补一条旧图纸封套的晚到 accepted，断言当前任务及阻塞码不变。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 180,
+      "rule": "R4/R15 · REQ-164 生效授权与豁免的任务作用域",
+      "issue": "任务授权或豁免只要对象 id 等于裸任务号、revision 等于当前图纸修订就会入选。两张图都有 rev1/T01 时，在第一张图登记的 {kind:task,id:T01,revision:1} 会在切换到第二张图后继续出现在 L2。record_grant 和 record_waiver 都接受这种对象；同名同修订不能证明是同一个任务。",
+      "fix": "完整任务坐标按图号、任务号和修订匹配；兼容裸任务号时，用记录产生时可证明的图纸上下文绑定，不能用当前图纸补齐。增加两张图同为 rev1/T01 的回归，切图后旧授权是唯一候选时 CLI 应输出 0 字节。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 184,
+      "rule": "R4/R15 · REQ-164 里程碑授权与豁免的版本身份",
+      "issue": "milestone 分支只比较当前图纸的里程碑名，不比较对象修订。对 M8A 登记的两个不同修订会同时被当作有效；反过来，真实 milestones.confirmed 的对象是 PLAN@rev，里程碑制品评审使用 MILESTONES@rev，两者都不等于图纸上的 M8A，按当前计划版本登记的豁免又会被漏掉。",
+      "fix": "区分图纸所属的里程碑名和里程碑计划的版本身份，从匹配当前 pin 的确认事件取得可核验版本，并按生产方约定匹配评审对象。覆盖当前计划版本入选、同名旧版本排除，以及没有可证明版本时不宣称授权生效。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger_view.py",
+      "line": 162,
+      "rule": "R18/R22 · AC-190 上轮失败与恢复",
+      "issue": "同一任务的所有派发共用一个 ended，以结束事件到达顺序覆盖。若尝试 A 先启动、B 后启动并成功返回，随后 A 才超时，投影会把 A 重新列为 last_failure，并可能把其阻塞码加回 L1。真实派发在执行 runner 时不持账本锁，不同 dispatch_id 的结束顺序不保证等于尝试顺序。",
+      "fix": "按 dispatch_id 配对开始和结束事件，以任务的尝试顺序判定哪一轮结果代表当前状态，保留解阻和完成的回收边界。补 A、B 顺序启动但 B 成功先结束、A 失败后结束的夹具，验证旧失败不复活。"
+    }
+  ],
+  "summary": "前两轮点名的回归场景及落盘证据已逐项核对：三种撤销引用、同图收口重开、解阻与完成回收失败、通过评审保留豁免、小写图号、ARCH/AC 身份、授权 scope、显式任务修订，以及债务表单次读取和严格校验均有对应实现。C-01 为真 ImportError；C-02 至 C-04 通过。真实 CLI 证据显示 L1 为 518 字节、自审轮次 2/3，活跃 L2 为 111 字节，空 L2 恰为 0 字节，非法 tier 以 E_FIELD_OUT_OF_RANGE 拒绝。上述四条未覆盖路径仍会误报当前状态或有效授权。未运行测试、未写工作区或 Git；未将 T06、T07、M9 或既有架构告警计为缺陷。"
+}

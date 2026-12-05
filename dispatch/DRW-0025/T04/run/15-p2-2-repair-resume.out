@@ -1,0 +1,9 @@
+cmd=py -X utf8 -m unittest -v tests.test_supervisor_queue.RepairStack.test_pop_back_to_main
+runtime=Python 3.12.9 direct (py launcher finds no installation; workspace TEMP/TMP)
+test_pop_back_to_main (tests.test_supervisor_queue.RepairStack.test_pop_back_to_main) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.513s
+System.Management.Automation.RemoteException
+OK
+exit=0

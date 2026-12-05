@@ -1,0 +1,6 @@
+rev=42 reqs=181 acs=207 max_stmt=300
+criterion/cases bijective: True []
+baseline rev: 39
+changed REQ: ['REQ-172', 'REQ-173', 'REQ-174', 'REQ-175', 'REQ-176', 'REQ-177', 'REQ-178', 'REQ-179', 'REQ-180', 'REQ-181']
+changed AC: ['AC-198', 'AC-199', 'AC-200', 'AC-201', 'AC-202', 'AC-203', 'AC-204', 'AC-205', 'AC-206', 'AC-207']
+top-level fields otherwise same

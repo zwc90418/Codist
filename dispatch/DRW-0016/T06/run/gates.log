@@ -1,0 +1,5 @@
+﻿ANNOTATION base=dispatch/DRW-0016/T06; out paths below are relative to base; env PYTHONPATH=src PYTHONIOENCODING=utf-8
+ANNOTATION append-only: every non-ANNOTATION line is written by run_evidence.ps1 with the process exit code and the sha256 of the output file
+01 impact-channel exit=0 out=run/01-impact-channel.out sha256=f32e571a1afecf6ddab4a6f6f3688fb4033f129e7482328da6197e9265d81ed7 cmd=py -m unittest tests.test_audit_impact_channel -v
+02 grant-status exit=0 out=run/02-grant-status.out sha256=9e16efd251968f8a04d378b001e6416a392dea4c57b7d528a51fd0adc2fba744 cmd=py -m codist.impact status --root tests/fixtures/audit/grant-channel
+03 waiver-grant exit=0 out=run/03-waiver-grant.out sha256=6c8aff39ef620112607eb14149b23a82a6ed6d5f0ba7e86274c173cb0f76ec5e cmd=py -m unittest tests.test_audit_fixes.WaiverGrant -v

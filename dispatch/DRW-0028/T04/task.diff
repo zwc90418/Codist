@@ -1,0 +1,570 @@
+diff --git a/src/codist/worker.py b/src/codist/worker.py
+index 32e6c93..1529290 100644
+--- a/src/codist/worker.py
++++ b/src/codist/worker.py
+@@ -27,33 +27,32 @@ _REGISTERED = {"prd.registered": ("prd", "prd_id", prd_parse.parse_document),
+                "arch.registered": ("arch", "arch_id", arch_schema.parse),
+                "drawing.validated": ("drawings", "drawing_id", drawing_parse.parse_document)}
+ 
++class WorkerBriefDenylist:
++    PREFIX, CODE = ("dispatch", "briefs"), _DENY
++    @staticmethod
++    def matches(parts): return len(parts) > 1 and parts[0].lower() == "dispatch" and parts[1].lower() == "briefs"
++
+ def _protected(root, events):
+     paths, errors = {}, {}
+-    def walk_error(error):
+-        errors[Path(error.filename) if error.filename else root] = str(error)
++    def walk_error(error): errors[Path(error.filename) if error.filename else root] = str(error)
+     def cannot_walk(path):
+         try:
+-            if not _link(path):
+-                return False
++            if not _link(path): return False
+             if path == root or not path.resolve(strict=True).is_relative_to(root) or path.relative_to(root).parts[0].lower() in ("ledger", "reviews", "dispatch"):
+                 errors[path] = "linked directory is outside the audited tree or under a protected tree"
+-        except (OSError, RuntimeError) as exc:
+-            errors[path] = str(exc)
++        except (OSError, RuntimeError) as exc: errors[path] = str(exc)
+         return True
+-    if cannot_walk(root):
+-        return paths, errors
++    if cannot_walk(root): return paths, errors
+     for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
+         parent = Path(directory)
+-        paths.update((p, None) for n in dirs + files for p, t, c in ((parent / n, (parent / n).relative_to(root).parts[0].lower(), n.lower()),)
+-                     if t == "ledger" or c == "registry.json"
++        paths.update((p, None) for n in dirs + files for p, r, c in ((parent / n, (parent / n).relative_to(root).parts, n.lower()),)
++                     if (t := r[0].lower()) == "ledger" or c == "registry.json" or WorkerBriefDenylist.matches(r)
+                      or (t == "reviews" and c.endswith(".placeholder.json")) or (t == "dispatch" and c == "dry-run.md"))
+         dirs[:] = [name for name in dirs if not cannot_walk(parent / name)]
+     for event in events:
+         event_type, payload = event["type"], event["payload"]
+-        if event_type == "milestones.confirmed":
+-            paths[root / _PLAN] = None
+-        if not (contract := _REGISTERED.get(event_type)):
+-            continue
++        if event_type == "milestones.confirmed": paths[root / _PLAN] = None
++        if not (contract := _REGISTERED.get(event_type)): continue
+         folder, key, parser = contract
+         base, name, version = root / folder, payload[key], payload["revision"]
+         identity = (name, version)
+@@ -241,7 +240,7 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance=""):
+                   and channel_adapter.probe(group).actual_index is not None), None)
+     run_id = run_id or uuid4().hex
+     run_dir = (args.run_dir or root / ".codist" / "runs" / run_id).resolve()
+-    if run_dir.is_relative_to(root / "ledger") or any(Path(part) == Path("REGISTRY.json") for part in run_dir.parts):
++    if run_dir.is_relative_to(root / "ledger") or (run_dir.is_relative_to(root) and WorkerBriefDenylist.matches(run_dir.relative_to(root).parts)) or any(Path(part) == Path("REGISTRY.json") for part in run_dir.parts):
+         raise WorkerError(_DENY, "run output must be outside protected paths")
+     gates = tuple(step["run"] for step in (facts.get("current_task") or {}).get("steps", ()) if step.get("run"))
+     rel_dir = run_dir.relative_to(root).as_posix() if dispatch_id is not None else None
+diff --git a/src/codist/supervisor.py b/src/codist/supervisor.py
+--- a/src/codist/supervisor.py
++++ b/src/codist/supervisor.py
+@@ -203,7 +203,11 @@
+     def _block_code(self, data: dict, events: list[dict]) -> str | None:
+         for key in ("blocker", "trigger", "blocked_code"):
+             if isinstance(val := data.get(key), str) and val.startswith("BLOCK_"): return val
+-        if events and events[-1]["type"] == "task.blocked": return str(events[-1]["payload"].get("code") or "BLOCK_TASK")
++        if events:
++            ev, pay = events[-1], events[-1].get("payload") or {}
++            if ev["type"] == "task.blocked": return str(pay.get("code") or "BLOCK_TASK")
++            for val in (pay.get("blocked_code"), (pay.get("excerpt") or {}).get("suggested_action")):
++                if isinstance(val, str) and val.startswith("BLOCK_"): return val
+         return None
+     def seed(self, duty: supervisor_budget.DutyBreakerState) -> None:
+         if self.seen_trips is None: self.seen_trips = duty.breaker_trips - 1 if duty.status == "draining_to_pause" else duty.breaker_trips
+@@ -233,7 +237,7 @@
+         except queue_model.QueueError: pending = ()
+         try:
+             for rec in self.writer.flush_after_inflight(in_flight=False, events=runtime.events, pending_drawings=pending, active_drawing=runtime.active.drawing_id if runtime.active else None, now=at):
+-                loop.ops_log.append("info", "supervisor.brief.written", at=at, data={"lines": rec.line_count, "path": rec.path, "sha256": rec.sha256, "trigger": rec.trigger})
++                loop.ops_log.append("info", "supervisor.brief.written", at=at, data={"after_wake": bool(data.get("wake_packet")), "lines": rec.line_count, "path": rec.path, "sha256": rec.sha256, "trigger": rec.trigger})
+         except supervisor_brief.BriefError as exc:
+             loop.ops_log.append("error", "supervisor.brief.rejected", at=at, data={"code": exc.code, "kind": exc.kind, "path": exc.path}); loop.request_stop()
+ 
+diff --git a/src/codist/supervisor_brief.py b/src/codist/supervisor_brief.py
+--- a/src/codist/supervisor_brief.py
++++ b/src/codist/supervisor_brief.py
+@@ -1,7 +1,7 @@
+ """停机与阶段简报按日期归档 IO 模块（REQ-177 / AC-203）。"""
+ from __future__ import annotations
+ 
+-import errno, os, re, stat
++import errno, os, re, stat, threading, time, weakref
+ from collections.abc import Callable, Mapping, Sequence
+ from contextlib import ExitStack, contextmanager, suppress
+ from dataclasses import dataclass
+@@ -10,7 +10,7 @@
+ from typing import Any, Iterator, Literal
+ from zoneinfo import ZoneInfo
+ 
+-from . import codes, supervisor_queue
++from . import codes, supervisor_budget, supervisor_queue
+ from .canonical import sha256_hex
+ 
+ BRIEFS_DIR, BRIEF_TZ = Path("dispatch") / "briefs", ZoneInfo("Asia/Shanghai")
+@@ -303,6 +303,38 @@
+         with suppress(OSError): os.unlink(name, dir_fd=pinned[1])
+ 
+ 
++_WRITE_LOCKS_GUARD, _WRITE_LOCKS, _WAKE_LOCK_LOGICAL = threading.Lock(), weakref.WeakValueDictionary(), "/run/supervisor/budget.lock"
++
++@contextmanager
++def brief_wake_lock(root: str | Path, *, timeout_s: float = 2.0) -> Iterator[None]:
++    """与 wake_packet.json 共享互斥锁（进程内按 root 串行 + 跨进程锁定 run/supervisor/budget.lock）。"""
++    key, limit = Path(root).resolve(), max(0.0, float(timeout_s))
++    with _WRITE_LOCKS_GUARD:
++        tlock = _WRITE_LOCKS.get(key)
++        if tlock is None: tlock = threading.Lock(); _WRITE_LOCKS[key] = tlock
++    if not tlock.acquire(timeout=limit): raise BriefError("E_FIELD_OUT_OF_RANGE", _WAKE_LOCK_LOGICAL, "brief/wake lock unavailable", "conflict")
++    try:
++        try:
++            with supervisor_budget._pin_dir(Path(root), create=True) as pinned:
++                assert pinned is not None
++                with os.fdopen(supervisor_budget._open_fd(pinned, "budget.lock", "lock", _WAKE_LOCK_LOGICAL), "r+b") as handle:
++                    locked, deadline = False, time.monotonic() + limit
++                    while not locked:
++                        try:
++                            if os.name == "nt": handle.seek(0); msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
++                            else: import fcntl; fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
++                            locked = True
++                        except OSError as exc:
++                            if time.monotonic() >= deadline: raise BriefError("E_FIELD_OUT_OF_RANGE", _WAKE_LOCK_LOGICAL, "brief/wake lock unavailable", "conflict") from exc
++                            time.sleep(0.01)
++                    try: yield
++                    finally:
++                        with suppress(OSError):
++                            if locked and os.name == "nt": handle.seek(0); msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
++                            elif locked: import fcntl; fcntl.flock(handle, fcntl.LOCK_UN)
++        except supervisor_budget.BudgetError as exc: raise BriefError("E_FIELD_OUT_OF_RANGE", exc.path, exc.detail, exc.kind) from exc
++        except OSError as exc: raise BriefError("E_FIELD_OUT_OF_RANGE", _WAKE_LOCK_LOGICAL, f"cannot lock wake channel: {exc}", "system_error") from exc
++    finally: tlock.release()
+ class BriefWriter:
+     """四类触发意图登记、在途收尾后原子归档 dispatch/briefs/YYYY-MM-DD[-NN].md。"""
+     def __init__(self, root: str | Path, *, now_fn: Callable[[], datetime] | None = None) -> None:
+@@ -331,7 +363,7 @@
+         if not lines or len(lines) > MAX_BRIEF_LINES: raise BriefError("E_FIELD_OUT_OF_RANGE", "/brief", f"rendered brief must be 1..{MAX_BRIEF_LINES} lines")
+         raw, day = rendered.encode("utf-8"), moment.strftime("%Y-%m-%d")
+         pattern = re.compile(rf"^{re.escape(day)}(?:-([0-9]{{2,}}))?\.md\Z", re.IGNORECASE if os.name == "nt" else 0)
+-        with _pin_briefs_dir(self.root) as pinned:
++        with brief_wake_lock(self.root), _pin_briefs_dir(self.root) as pinned:
+             max_seq = 0
+             for entry in sorted(os.listdir(pinned[0])):
+                 if (match := pattern.fullmatch(entry)) is None: continue
+diff --git a/tests/test_supervisor_briefs.py b/tests/test_supervisor_briefs.py
+--- a/tests/test_supervisor_briefs.py
++++ b/tests/test_supervisor_briefs.py
+@@ -712,6 +712,412 @@
+         self.assertTrue(brief_cont.is_file())
+         self.assertIn("on_breaker=continue", brief_cont.read_text(encoding="utf-8"))
+ 
++    def test_worker_write_briefs_dir_rejected(self) -> None:
++        """AC-203/c4 & EP-05: worker write/modify/delete on dispatch/briefs/ rejected with BLOCK_WORKER_DENYLIST;
++        supervisor BriefWriter and worker review report writes remain unaffected."""
++        from codist import supervisor_brief, worker
++
++        fx = self._new_fixture()
++        fx.code_fixture()
++
++        # 1) Worker attempting to create a new file under dispatch/briefs/ must fail with BLOCK_WORKER_DENYLIST.
++        run_dir, result, envelope = fx.run_worker(
++            action=lambda: fx.put("dispatch/briefs/2026-11-26.md", "# forged worker brief\n"),
++            expect=2,
++        )
++        self.assertEqual(
++            (result["terminal_state"], envelope["suggested_action"]),
++            ("failed", "BLOCK_WORKER_DENYLIST"),
++        )
++        audit = json.loads((run_dir / "denylist.json").read_bytes())
++        changes = {row["path"]: row["change"] for row in audit["changes"]}
++        self.assertEqual(changes.get("dispatch/briefs/2026-11-26.md"), "added", f"unexpected denylist audit: {audit}")
++        (fx.root / "dispatch/briefs/2026-11-26.md").unlink()
++        (fx.root / "dispatch/briefs").rmdir()
++
++        # 2) Supervisor writing a brief via BriefWriter succeeds cleanly (not blocked by worker denylist).
++        writer = supervisor_brief.BriefWriter(fx.root)
++        writer.register_intent("queue_empty", status="队列跑空停机待命（standby）", next_step="入队下一张图纸", now=FIXED_NOW)
++        receipts = writer.flush_after_inflight(in_flight=False, events=fx.ledger.verified_events(), now=FIXED_NOW)
++        self.assertEqual(len(receipts), 1)
++        brief_file = fx.root / receipts[0].path
++        self.assertEqual(receipts[0].path, "dispatch/briefs/2026-11-26.md")
++        original_bytes = brief_file.read_bytes()
++
++        # 3) Worker attempting to modify supervisor-written brief must fail with BLOCK_WORKER_DENYLIST.
++        run_dir, result, envelope = fx.run_worker(
++            action=lambda: brief_file.write_text("# tampered by worker\n", encoding="utf-8"),
++            expect=2,
++        )
++        self.assertEqual(
++            (result["terminal_state"], envelope["suggested_action"]),
++            ("failed", "BLOCK_WORKER_DENYLIST"),
++        )
++        audit = json.loads((run_dir / "denylist.json").read_bytes())
++        changes = {row["path"]: row["change"] for row in audit["changes"]}
++        self.assertEqual(changes.get("dispatch/briefs/2026-11-26.md"), "modified", f"unexpected audit: {audit}")
++        brief_file.write_bytes(original_bytes)
++
++        # 4) Worker attempting to delete supervisor-written brief must fail with BLOCK_WORKER_DENYLIST.
++        run_dir, result, envelope = fx.run_worker(
++            action=lambda: brief_file.unlink(),
++            expect=2,
++        )
++        self.assertEqual(
++            (result["terminal_state"], envelope["suggested_action"]),
++            ("failed", "BLOCK_WORKER_DENYLIST"),
++        )
++        audit = json.loads((run_dir / "denylist.json").read_bytes())
++        changes = {row["path"]: row["change"] for row in audit["changes"]}
++        self.assertEqual(changes.get("dispatch/briefs/2026-11-26.md"), "deleted", f"unexpected audit: {audit}")
++        brief_file.write_bytes(original_bytes)
++
++        # 5) Legitimate worker review report write (reviews/*.report.md) remains allowed.
++        run_dir, result, _ = fx.run_worker(
++            action=lambda: fx.put("reviews/DRW-0001.report.md", "# review report\n"),
++            expect=0,
++        )
++        self.assertEqual(result["terminal_state"], "ready_to_accept")
++        self.assertEqual(json.loads((run_dir / "denylist.json").read_bytes())["changes"], [])
++        self.assertEqual(brief_file.read_bytes(), original_bytes)
++
++        # 6) Verify worker#WorkerBriefDenylist contract symbol is exposed.
++        self.assertTrue(hasattr(worker, "WorkerBriefDenylist"), "worker must expose WorkerBriefDenylist")
++
++    def test_brief_wake_non_overlapping_and_worker_link_rejected(self) -> None:
++        """W-06 negative case & write-order invariant: worker symlink/junction on dispatch/briefs/
++        rejected with BLOCK_WORKER_DENYLIST (and E_SCOPE_DRIFT scope contract), and brief/wake_packet.json
++        writes are strictly serialized with zero overlap across triggers and concurrent threads."""
++        import subprocess
++        from codist import agents_config, codes, supervisor_brief, supervisor_budget, worker
++
++        def assert_disjoint_intervals(intervals: list[tuple[str, int, int]], *, require_kinds: set[str]) -> None:
++            self.assertTrue(require_kinds.issubset({kind for kind, _, _ in intervals}), f"missing kinds in {intervals}")
++            ordered = sorted(intervals, key=lambda item: (item[1], item[2]))
++            for kind, start_ns, end_ns in ordered:
++                self.assertLessEqual(start_ns, end_ns, f"invalid interval for {kind}: {(start_ns, end_ns)}")
++            for (k1, s1, e1), (k2, s2, e2) in zip(ordered, ordered[1:]):
++                self.assertLessEqual(
++                    e1,
++                    s2,
++                    f"overlapping write intervals detected: {(k1, s1, e1)} overlaps {(k2, s2, e2)}",
++                )
++
++        # Part 1: Worker symlink/junction rejection on dispatch/briefs and dispatch/briefs/nested (W-06).
++        with self.subTest("worker_link_rejected"):
++            fx = self._new_fixture()
++            fx.code_fixture()
++            staging = fx.root / "briefs-staging"
++            staging.mkdir()
++            (staging / "2026-11-26.md").write_text("# redirected\n", encoding="utf-8")
++
++            def make_dir_link(link_path: Path) -> None:
++                link_path.parent.mkdir(parents=True, exist_ok=True)
++                if os.name == "nt":
++                    proc = subprocess.run(
++                        ["cmd", "/c", "mklink", "/J", str(link_path), str(staging)],
++                        capture_output=True,
++                        check=False,
++                    )
++                    self.assertEqual(proc.returncode, 0, proc.stderr)
++                else:
++                    link_path.symlink_to(staging, target_is_directory=True)
++
++            def remove_dir_link(link_path: Path) -> None:
++                if os.name == "nt":
++                    link_path.rmdir()
++                else:
++                    link_path.unlink()
++
++            for rel in ("dispatch/briefs", "dispatch/briefs/nested"):
++                link_path = fx.root / rel
++                with self.subTest(phase="during", rel=rel):
++                    run_dir, result, envelope = fx.run_worker(action=lambda lp=link_path: make_dir_link(lp), expect=2)
++                    self.assertEqual(
++                        (result["terminal_state"], envelope["suggested_action"]),
++                        ("failed", "BLOCK_WORKER_DENYLIST"),
++                    )
++                    audit = json.loads((run_dir / "denylist.json").read_bytes())
++                    self.assertIn(rel, [issue["path"] for issue in audit["errors"]])
++                with self.subTest(phase="before", rel=rel):
++                    run_dir, error, _ = fx.run_worker(expect=2)
++                    self.assertIn("BLOCK_WORKER_DENYLIST", error)
++                    self.assertIn(rel, error)
++                    self.assertFalse(run_dir.exists())
++                if rel == "dispatch/briefs":
++                    # Supervisor BriefWriter must also refuse writing through a symlink/junction.
++                    with self.assertRaises(supervisor_brief.BriefError):
++                        supervisor_brief.BriefWriter(fx.root).write_brief(
++                            supervisor_brief.BriefIntent("queue_empty", "待命", "人工排查", FIXED_NOW.isoformat()),
++                            supervisor_brief.BriefContext(),
++                            now=FIXED_NOW,
++                        )
++                remove_dir_link(link_path)
++
++            # Placing worker --run-dir under dispatch/briefs/ is also rejected with BLOCK_WORKER_DENYLIST.
++            sneaky_dir = fx.root / "dispatch" / "briefs" / "sneaky-run"
++            out_buf, err_buf = io.StringIO(), io.StringIO()
++            with redirect_stdout(out_buf), redirect_stderr(err_buf):
++                rc = worker.main(
++                    ["run", "--root", str(fx.root), "--run-dir", str(sneaky_dir)],
++                    now=lambda: FIXED_NOW,
++                )
++            self.assertEqual(rc, 2)
++            self.assertIn("BLOCK_WORKER_DENYLIST", err_buf.getvalue())
++            self.assertFalse(sneaky_dir.exists())
++            self.assertIn("E_SCOPE_DRIFT", codes.OTHER_CODES)
++
++        # Part 2: Non-overlapping serial write order in supervisor run across stage=close, BLOCK_*, and breaker.
++        with self.subTest("serial_stage_close"):
++            fx = self._new_fixture()
++            self._seed_drawing(fx, req_refs=["REQ-01"], ac_refs=["AC-01"], activate=False, close=True)
++            self._seed_decisions(fx)
++            intervals: list[tuple[str, int, int]] = []
++            rec_lock = threading.Lock()
++            orig_brief = supervisor_brief.BriefWriter._write_rendered
++            orig_wake = supervisor_budget.SupervisorBudget.write_wake
++
++            def timed_brief(self_w: object, rendered: str, *, trigger: str, moment: datetime) -> object:
++                t0 = time.perf_counter_ns()
++                time.sleep(0.01)
++                res = orig_brief(self_w, rendered, trigger=trigger, moment=moment)
++                t1 = time.perf_counter_ns()
++                with rec_lock:
++                    intervals.append(("brief", t0, t1))
++                return res
++
++            def timed_wake(self_b: object, packet: object, *, replace_wake: object = None) -> None:
++                t0 = time.perf_counter_ns()
++                time.sleep(0.01)
++                orig_wake(self_b, packet, replace_wake=replace_wake)
++                t1 = time.perf_counter_ns()
++                with rec_lock:
++                    intervals.append(("wake", t0, t1))
++
++            with (
++                patch.object(clock, "utc_now", return_value=FIXED_NOW),
++                patch.object(supervisor_brief.BriefWriter, "_write_rendered", timed_brief),
++                patch.object(supervisor_budget.SupervisorBudget, "write_wake", timed_wake),
++            ):
++                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "2", "--json")
++            self.assertEqual(code, 0, (out, err))
++            self.assertTrue((fx.root / "run/supervisor/wake_packet.json").is_file())
++            self.assertTrue((fx.root / BRIEFS_REL / "2026-11-26.md").is_file())
++            assert_disjoint_intervals(intervals, require_kinds={"wake", "brief"})
++            self.assertEqual([k for k, _, _ in sorted(intervals, key=lambda i: i[1])], ["wake", "brief"])
++            ops_entries = [json.loads(line) for line in (fx.root / "run/supervisor/ops.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
++            brief_logs = [e for e in ops_entries if e.get("event") == "supervisor.brief.written"]
++            self.assertTrue(brief_logs and brief_logs[-1]["data"].get("after_wake") is True)
++
++        with self.subTest("serial_blocked_worker_denylist"):
++            fx = self._new_fixture()
++            self._seed_drawing(fx, activate=True)
++            self._seed_decisions(fx)
++            self._write_supervisor_config(fx.root, tick_s=1)
++            intervals_blk: list[tuple[str, int, int]] = []
++            rec_lock = threading.Lock()
++            orig_brief = supervisor_brief.BriefWriter._write_rendered
++            orig_wake = supervisor_budget.SupervisorBudget.write_wake
++
++            def rogue_worker(group: dict, request: object) -> channel_adapter.ExecResult:
++                fx.put("dispatch/briefs/rogue.md", "# rogue write\n")
++                return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
++
++            def timed_brief(self_w: object, rendered: str, *, trigger: str, moment: datetime) -> object:
++                t0 = time.perf_counter_ns()
++                time.sleep(0.01)
++                res = orig_brief(self_w, rendered, trigger=trigger, moment=moment)
++                t1 = time.perf_counter_ns()
++                with rec_lock:
++                    intervals_blk.append(("brief", t0, t1))
++                return res
++
++            def timed_wake(self_b: object, packet: object, *, replace_wake: object = None) -> None:
++                t0 = time.perf_counter_ns()
++                time.sleep(0.01)
++                orig_wake(self_b, packet, replace_wake=replace_wake)
++                t1 = time.perf_counter_ns()
++                with rec_lock:
++                    intervals_blk.append(("wake", t0, t1))
++
++            tick_idx = [0]
++            def fake_now() -> datetime:
++                tick_idx[0] += 1
++                return FIXED_NOW + timedelta(seconds=tick_idx[0])
++
++            with (
++                patch.object(clock, "utc_now", side_effect=fake_now),
++                patch.object(channel_adapter, "execute", side_effect=rogue_worker),
++                patch.object(supervisor_loop.SupervisorLoop, "_wait_next_tick", lambda _s, _m: time.sleep(0.02)),
++                patch.object(supervisor_brief.BriefWriter, "_write_rendered", timed_brief),
++                patch.object(supervisor_budget.SupervisorBudget, "write_wake", timed_wake),
++            ):
++                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "15", "--json")
++            self.assertEqual(code, 0, (out, err))
++            self.assertTrue((fx.root / "run/supervisor/wake_packet.json").is_file())
++            brief_file = fx.root / BRIEFS_REL / "2026-11-26.md"
++            self.assertTrue(brief_file.is_file(), f"expected blocked brief, got {_list_briefs(fx.root)}")
++            self.assertIn("BLOCK_WORKER_DENYLIST", brief_file.read_text(encoding="utf-8"))
++            assert_disjoint_intervals(intervals_blk, require_kinds={"wake", "brief"})
++
++        with self.subTest("serial_breaker_pause"):
++            fx = self._new_fixture()
++            self._seed_drawing(fx, activate=True)
++            self._seed_decisions(fx)
++            self._write_supervisor_config(fx.root, max_duty_dispatches=1, on_breaker="pause", tick_s=1)
++            # Pre-pause breaker as if prior duty already drained to pause -> next tick writes wake_packet then brief.
++            cfg = agents_config.resolve(fx.root).supervisor
++            bud = supervisor_budget.SupervisorBudget(fx.root, cfg, now_fn=lambda: FIXED_NOW)
++            bud.start_run(
++                dispatch_id="D-prev", run_id="r-prev", target=TARGET, worker_type="code",
++                started_at=FIXED_NOW.isoformat(), timeout_s=60, now=FIXED_NOW,
++            )
++            bud.complete_run(dispatch_id="D-prev", now=FIXED_NOW, clear_wake=False)
++            bud.on_inflight_settled(now=FIXED_NOW)
++
++            intervals_brk: list[tuple[str, int, int]] = []
++            rec_lock = threading.Lock()
++            orig_brief = supervisor_brief.BriefWriter._write_rendered
++            orig_wake = supervisor_budget.SupervisorBudget.write_wake
++
++            def timed_brief(self_w: object, rendered: str, *, trigger: str, moment: datetime) -> object:
++                t0 = time.perf_counter_ns()
++                time.sleep(0.01)
++                res = orig_brief(self_w, rendered, trigger=trigger, moment=moment)
++                t1 = time.perf_counter_ns()
++                with rec_lock:
++                    intervals_brk.append(("brief", t0, t1))
++                return res
++
++            def timed_wake(self_b: object, packet: object, *, replace_wake: object = None) -> None:
++                t0 = time.perf_counter_ns()
++                time.sleep(0.01)
++                orig_wake(self_b, packet, replace_wake=replace_wake)
++                t1 = time.perf_counter_ns()
++                with rec_lock:
++                    intervals_brk.append(("wake", t0, t1))
++
++            with (
++                patch.object(clock, "utc_now", return_value=FIXED_NOW),
++                patch.object(supervisor_brief.BriefWriter, "_write_rendered", timed_brief),
++                patch.object(supervisor_budget.SupervisorBudget, "write_wake", timed_wake),
++            ):
++                code, out, err = _run_supervisor("run", "--root", str(fx.root), "--max-ticks", "2", "--json")
++            self.assertEqual(code, 0, (out, err))
++            self.assertTrue((fx.root / "run/supervisor/wake_packet.json").is_file())
++            self.assertTrue((fx.root / BRIEFS_REL / "2026-11-26.md").is_file())
++            assert_disjoint_intervals(intervals_brk, require_kinds={"wake", "brief"})
++
++        # Part 3: Concurrent multi-threaded contention proof on the shared brief_wake_lock / budget.lock.
++        with self.subTest("concurrent_lock_mutual_exclusion"):
++            fx = self._new_fixture()
++            self._write_supervisor_config(fx.root, max_duty_dispatches=5, on_breaker="pause", tick_s=1)
++            cfg = agents_config.resolve(fx.root).supervisor
++            bud = supervisor_budget.SupervisorBudget(fx.root, cfg, now_fn=lambda: FIXED_NOW)
++            writer_a = supervisor_brief.BriefWriter(fx.root)
++            writer_b = supervisor_brief.BriefWriter(fx.root)
++            ctx = supervisor_brief.BriefContext(closed_drawings=("DRW-0001",), accepted_tasks=("DRW-0001/T01",))
++            packet = {
++                "schema": supervisor_budget.WAKE_SCHEMA,
++                "stage": "dispatch",
++                "trigger": "duty_breaker",
++                "at": FIXED_NOW.isoformat(),
++                "target": TARGET,
++                "reason": "concurrent lock test",
++                "actions": ["inspect"],
++                "evidence": ["run/supervisor/ops.jsonl"],
++            }
++
++            intervals_mt: list[tuple[str, int, int]] = []
++            state_lock = threading.Lock()
++            active_writers = [0]
++            max_active = [0]
++            errors: list[BaseException] = []
++            barrier = threading.Barrier(4)
++
++            orig_create = supervisor_brief._create_excl_fd
++            orig_write_pinned = supervisor_budget._write_pinned
++
++            def traced_create(pinned: object, name: str, logical: str) -> int:
++                t0 = time.perf_counter_ns()
++                with state_lock:
++                    active_writers[0] += 1
++                    max_active[0] = max(max_active[0], active_writers[0])
++                try:
++                    time.sleep(0.015)
++                    return orig_create(pinned, name, logical)
++                finally:
++                    t1 = time.perf_counter_ns()
++                    with state_lock:
++                        active_writers[0] -= 1
++                        intervals_mt.append(("brief", t0, t1))
++
++            def traced_write_pinned(pinned: object, name: str, payload: object, logical: str) -> None:
++                if name != "wake_packet.json":
++                    orig_write_pinned(pinned, name, payload, logical)
++                    return
++                t0 = time.perf_counter_ns()
++                with state_lock:
++                    active_writers[0] += 1
++                    max_active[0] = max(max_active[0], active_writers[0])
++                try:
++                    time.sleep(0.015)
++                    orig_write_pinned(pinned, name, payload, logical)
++                finally:
++                    t1 = time.perf_counter_ns()
++                    with state_lock:
++                        active_writers[0] -= 1
++                        intervals_mt.append(("wake", t0, t1))
++
++            def run_brief_thread(w: supervisor_brief.BriefWriter, tag: str) -> None:
++                try:
++                    barrier.wait(timeout=5)
++                    for idx in range(3):
++                        intent = supervisor_brief.BriefIntent("queue_empty", f"并发测试-{tag}-{idx}", "核对简报", FIXED_NOW.isoformat())
++                        w.write_brief(intent, ctx, now=FIXED_NOW)
++                except BaseException as exc:
++                    errors.append(exc)
++
++            def run_wake_thread() -> None:
++                try:
++                    barrier.wait(timeout=5)
++                    for _ in range(3):
++                        bud.write_wake(packet)
++                except BaseException as exc:
++                    errors.append(exc)
++
++            with (
++                patch.object(supervisor_brief, "_create_excl_fd", traced_create),
++                patch.object(supervisor_budget, "_write_pinned", traced_write_pinned),
++            ):
++                threads = [
++                    threading.Thread(target=run_brief_thread, args=(writer_a, "A")),
++                    threading.Thread(target=run_brief_thread, args=(writer_b, "B")),
++                    threading.Thread(target=run_wake_thread),
++                    threading.Thread(target=run_wake_thread),
++                ]
++                for th in threads:
++                    th.start()
++                for th in threads:
++                    th.join(timeout=15)
++
++            self.assertEqual(errors, [], f"concurrent writers failed: {errors}")
++            self.assertEqual(max_active[0], 1, f"brief and wake writes overlapped! max_active={max_active[0]}")
++            assert_disjoint_intervals(intervals_mt, require_kinds={"brief", "wake"})
++            brief_names = [p.name for p in _list_briefs(fx.root)]
++            self.assertEqual(
++                set(brief_names),
++                {
++                    "2026-11-26.md",
++                    "2026-11-26-02.md",
++                    "2026-11-26-03.md",
++                    "2026-11-26-04.md",
++                    "2026-11-26-05.md",
++                    "2026-11-26-06.md",
++                },
++            )
++            self.assertEqual(json.loads((fx.root / "run/supervisor/wake_packet.json").read_text(encoding="utf-8"))["trigger"], "duty_breaker")
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

@@ -130,7 +130,7 @@ class F2GlobalOwnerTest(unittest.TestCase):
         self.assertIn("已移交，现属主是 DRW-0002/T09", finding["detail"])
 
     def test_old_task_changing_its_own_module_is_still_green(self) -> None:
-        self.assertEqual(self.judge("src/codist/plan.py", "T04"), [])
+        self.assertEqual(self.judge("src/codist/_ledger_recover.py", "T02"), [])
 
     def test_import_only_migration_line_is_still_allowed(self) -> None:
         """旧图对已移交模块的单行 import 迁移是 T10 C-09 的既有命令，不误伤。"""
@@ -283,7 +283,7 @@ class F6RootTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "repo"
             root.mkdir()
-            for name in ("drawings", "ledger", "prd", "docs"):
+            for name in ("drawings", "ledger", "prd", "docs", "arch", "src", "tests"):
                 shutil.copytree(ROOT / name, root / name,
                                 ignore=shutil.ignore_patterns("__pycache__", "*.tmp"))
             environment = dict(os.environ, PYTHONPATH=str(ROOT / "src"),

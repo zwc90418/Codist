@@ -1,0 +1,23 @@
+{
+  "verdict": "fail",
+  "counts": {"P0": 0, "P1": 2, "P2": 0},
+  "findings": [
+    {
+      "severity": "P1",
+      "rule": "R22",
+      "path": "src/codist/ledger_view.py",
+      "line": 112,
+      "detail": "Repeat test_as_of_does_not_reassign_a_backdated_skip, omitting only resume_after: make rev1/T01 current, register rev2, append its activation at 00:02, then append an unversioned deferred skip for T01 at 00:01. At the 00:01 cutoff, the hint fold resolves the skip to rev2 by sequence, but L1 bypasses those coordinates because resume_after is absent. It applies the skip to rev1 and clears its current task. The optional dependency changes which revision L1 treats as skipped.",
+      "fix": "Use the sequence-resolved scope for every registered task.skipped fact in the L1 snapshot, regardless of resume_after. Preserve the historical fallback for records with no resolvable scope. Run the cutoff fixture with and without the optional field; rev1/T01 must remain current in both cases."
+    },
+    {
+      "severity": "P1",
+      "rule": "R15",
+      "path": "src/codist/deferred_resume.py",
+      "line": 140,
+      "detail": "Extend the two-drawing fold fixture: while A is active, append the pinned A/T01 skip with resume_after, replace it with a deferred skip explicitly owned by A but without resume_after, then append a bare T01 resume. The replacement is now the latest skip, so the resume_after check prevents pin_resume from copying its owner. fold_skips(events, A) succeeds, but fold_skips(events, B) interprets the same resume as B/T01 and raises SkipStateError because B/T01 was never skipped. A valid resume thus breaks validation of an unrelated drawing.",
+      "fix": "Pin a new owner-less resume when the latest matching deferred skip has a verified, explicit drawing owner. Do not require that skip to also carry resume_after. Add the replacement to the two-drawing fixture and assert that both folds return an empty map without rewriting prior events."
+    }
+  ],
+  "summary": "The saved round-four evidence records AC-191 c1/c2, 7 focused tests, and 197 regression tests passing; the architecture check reports warnings. The exact r1–r3 reproductions are addressed, including rejection of an explicitly null drawing_id before append. W-07 rejects unknown dependencies, and SKIP_EVENT reuses task.skipped without an independent state write. Two uncovered cases still make consumers disagree about a skip’s revision or owner. Review was read-only; no tests or workers were launched and no report was written."
+}

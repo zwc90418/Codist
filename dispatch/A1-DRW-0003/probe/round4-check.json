@@ -1,0 +1,8 @@
+﻿[
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0003 rev17 既没有占位（DRW-0003.rev17.placeholder.json）也没有评审记录（DRW-0003.rev17.review.json）：注册前必须落一条"
+  }
+]

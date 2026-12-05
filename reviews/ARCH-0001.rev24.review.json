@@ -1,0 +1,70 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 24,
+      "label": "ARCH-0001 rev24（M7 T01：worker_config 落地 + M7 容量审批）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "3c6aaed85fa4a89a419adece2ade9cccbfa3d0d36337508e99bb55757a7c05f4",
+      "bytes_len": 112785
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 34,
+        "hash": "190d9c46f06af080d6db40a018170a1d0bf96065bca8decaa07881e67c62e075"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "3c6aaed85fa4a89a419adece2ade9cccbfa3d0d36337508e99bb55757a7c05f4",
+      "arch/ARCH-0001.rev23.md": "92c515a5cb6ed52c617c1119e7e7c0fd37c8c33e52b9597a5498785824e2509d",
+      "arch/ratchet.json": "a6481e5c8e7234d9f9fcfb4070897bc71b36f3e7334ead9d70150fdb747c3a02",
+      "arch/ratchet-baselines/ARCH-0001.rev23.json": "c1fc5ccf76d74b502dd02ab692a580f895a32150a2ba3c1d01ef4143a856bba4",
+      "arch/ratchet-baselines/ARCH-0001.rev24.json": "a6481e5c8e7234d9f9fcfb4070897bc71b36f3e7334ead9d70150fdb747c3a02",
+      "src/codist/worker_config.py": "b2a08242d2000a3d552b0cd5ed5366d1748b40002775c343296a657322e0ac8b",
+      "src/codist/dispatch.py": "6fa885c64bb60616c2ef64fd0369b596ef3085490695e4e865406ff74f06c5fe",
+      "src/codist/doctor.py": "2369b8263b16cb2c5750cc4521970d88814f91a95d9f7aac53a9e0470398719a",
+      "src/codist/ledger_shapes.py": "defa63f5353a85dec02471c2f061ea11452842a696ce7d3b9449a6b533fb9e6f",
+      "tests/test_worker_contract.py": "7baf81617afd2c90f2aa751fa4f92b822075c940e81cffe52fdfbce0854595c1",
+      "dispatch/C10-M7/codex-review-rev24b.md": "8a3e970b7cf41745b37a1f60f08b9a0168b0d1a64c0c0c0cb7248e22f3c3e2d7",
+      "dispatch/C10-M7/T01/codex-review-r4.md": "61e80fa0d2448c487c2f2b77752679740febdeeab015c17e64e4b296ae344a77",
+      "dispatch/C10-M7/T01/receipt.md": "86ac52751cfa411d406a83d47c5b3b0366c7de8f47c3627bdc203ed4cc809294"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-94"
+    ],
+    "ac_refs": [],
+    "tasks": []
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "python -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "0 error；7 条规模审批 warning + 1 条预算未校准"
+    },
+    {
+      "cmd": "python -m unittest tests.test_worker_contract.Types tests.test_worker_contract.PromptDocs tests.test_skills_inventory tests.test_m6_review",
+      "exit_code": 0,
+      "note": "144 tests OK"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-20T13:24:10+08:00",
+  "brief": "rev24：T01 已落地 worker_config，模块 planned→existing 并补证据；为 M7 T01-T06 / DRW-0021 中实际交付物覆盖的 doctor/ledger_shapes/dispatch/ledger_core/closure 登记容量审批（review_checks/drawing 因无交付物依据被 astra 要求撤回）。不改组件/层/其他模块/gaps/prd，不改变实现判据。"
+}

@@ -1,0 +1,88 @@
+{
+  "schema": "codist/replay-basis@1",
+  "milestone": "M9",
+  "note": "收口重放依据：只用于把「当时按受理门放行、今天重放被判红」的六条缺口核成可处置事实；不改图纸、不改断言、不放宽红绿判据。",
+  "entries": [
+    {
+      "kind": "red_reverified",
+      "drawing": "DRW-0031",
+      "task": "T01",
+      "gate": "C-01",
+      "cmd": "{python} -m unittest tests.test_p2_debt_gate",
+      "exit_code": 0,
+      "output_sha256": "a6c4f4237ffd2640a82dd54b9f0eac12c98415c8b5e9970a8b395f353e6a7dfa",
+      "output_path": "run/investigations/M9-red-reverify/0031-T01-C-01.out",
+      "verified_at": "2026-11-29T16:36:41+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-29:gate-consistency#M9",
+      "note": "受理门按「绿门覆盖红门模块」放行（C-02 含 test_p2_debt_gate），收口按命令串逐字配对；今日按原红命令复跑为 0。"
+    },
+    {
+      "kind": "red_reverified",
+      "drawing": "DRW-0037",
+      "task": "T01",
+      "gate": "C-01",
+      "cmd": "{python} -m unittest tests.test_next_cross_deps",
+      "exit_code": 0,
+      "output_sha256": "78bc986383c4e114cc03158441e603674f68b645928a19918f2de5326db6c197",
+      "output_path": "run/investigations/M9-red-reverify/0037-T01-C-01.out",
+      "verified_at": "2026-11-29T16:36:41+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-29:gate-consistency#M9",
+      "note": "红门点名跨图依赖断言，C-02 含整个红门模块；今日按原红命令复跑为 0。"
+    },
+    {
+      "kind": "red_reverified",
+      "drawing": "DRW-0046",
+      "task": "T01",
+      "gate": "C-01",
+      "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_gate tests.test_review_lenses",
+      "exit_code": 0,
+      "output_sha256": "105c71f0be87e9ce68ff9147b55da5d370b63297c796a35c4585a8b974236296",
+      "output_path": "run/investigations/M9-red-reverify/0046-T01-C-01.out",
+      "verified_at": "2026-11-29T16:36:41+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-29:gate-consistency#M9",
+      "note": "四个红门模块分布在 C-02/C-03，C-05 又包含四者；今日按原红命令复跑为 0。"
+    },
+    {
+      "kind": "red_reverified",
+      "drawing": "DRW-0044",
+      "task": "T01",
+      "gate": "C-01",
+      "cmd": "{python} -m unittest tests.test_review_debt_dispute_atomic tests.test_p2_debt_single_read tests.test_p2_debt_gate tests.test_review_lenses",
+      "exit_code": 0,
+      "output_sha256": "105c71f0be87e9ce68ff9147b55da5d370b63297c796a35c4585a8b974236296",
+      "output_path": "run/investigations/M9-red-reverify/0046-T01-C-01.out",
+      "verified_at": "2026-11-29T16:36:41+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-29:gate-consistency#M9",
+      "note": "DRW-0044/T01 只注册未施工；该红门命令今日复跑为 0。债：0044→0046 承接边未入账本（列入 M10 债）。"
+    },
+    {
+      "kind": "red_reverified",
+      "drawing": "DRW-0047",
+      "task": "T04",
+      "gate": "C-13",
+      "cmd": "{python} -m unittest tests.test_supervisor_authority tests.test_supervisor_adhoc tests.test_next tests.test_supervisor_wake",
+      "exit_code": 0,
+      "output_sha256": "a5ac4aa38c2415e5aead4dcd111eac0323fa7912b5c070d57b80512ba08c5242",
+      "output_path": "run/investigations/M9-red-reverify/0047-T04-C-13.out",
+      "verified_at": "2026-11-29T16:36:41+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-29:gate-consistency#M9",
+      "note": "红跑四模块、绿只跑 test_supervisor_wake；今日按原红命令复跑四模块为 0。"
+    },
+    {
+      "kind": "superseded",
+      "drawing": "DRW-0043",
+      "task": "T01",
+      "superseded_by": "DRW-0046/T01",
+      "ledger_seq": 1118,
+      "verified_at": "2026-11-29T16:36:41+08:00",
+      "by": "supervisor",
+      "capability_ref": "operator@2026-11-29:gate-consistency#M9",
+      "note": "账本 seq 1118：task.skipped(kind=superseded, superseded_by=DRW-0046/T01)，九条 P2 由 0046 承接。"
+    }
+  ]
+}

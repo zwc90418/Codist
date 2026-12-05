@@ -1,0 +1,30 @@
+﻿    {
+      "id": "S4",
+      "step": 4,
+      "owner": "supervisor",
+      "retire_at": "B3",
+      "scope": "dispatch/note、dispatch 事件、blocked 四档与 inbox"
+    },
+    {
+      "id": "S5",
+      "step": 5,
+      "owner": "supervisor",
+      "retire_at": "B5",
+      "scope": "evaluate 的 REQ-68 确定性 JSON"
+    },
+    {
+      "id": "S6",
+      "step": 6,
+      "owner": "supervisor",
+      "retire_at": "M3",
+      "scope": "ARCH 内容快照与 registry 重建；M3 收口前退役旧只写事件路径"
+    }
+  ],
+  "confirmation": {
+    "by": "supervisor",
+    "at": "2026-11-22T10:00:00+08:00",
+    "capability_ref": "operator@2026-11-22T09:00+08:00:M7B-T0-A",
+    "reason": "M7B T0：ARCH rev27 只把 PRD pin 从 rev35 跟到 rev36（T0 复审修订）；模块与 ADR 不变。"
+  }
+}
+```

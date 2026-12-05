@@ -1,0 +1,4 @@
+$ {python} -m codist.claims check --strict --bogus
+[exit 2]
+usage: python -m codist.claims [-h] {check,init} ...
+python -m codist.claims: error: unrecognized arguments: --bogus

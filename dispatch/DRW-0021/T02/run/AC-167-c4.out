@@ -1,0 +1,9 @@
+$env:PYTHONUTF8='1'; $env:PYTHONPATH='src'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Lifecycle.test_c4
+exit: 0
+expect_exit=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.085s
+
+OK
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2

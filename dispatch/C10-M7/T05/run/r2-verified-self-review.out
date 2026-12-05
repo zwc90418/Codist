@@ -1,0 +1,14 @@
+Python 3.12.9 | PYTHONPATH=src
+$ python -m unittest -v tests.test_worker_contract.SelfReview
+test_c1 (tests.test_worker_contract.SelfReview.test_c1) ... ok
+test_c2 (tests.test_worker_contract.SelfReview.test_c2) ... ok
+test_c3 (tests.test_worker_contract.SelfReview.test_c3) ... ok
+test_c4 (tests.test_worker_contract.SelfReview.test_c4) ... ok
+test_worker_waive_denied (tests.test_worker_contract.SelfReview.test_worker_waive_denied) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.073s
+
+OK
+
+exit=0

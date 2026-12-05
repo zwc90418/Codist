@@ -1,0 +1,116 @@
+{
+  "at": "2026-11-16T02:52:40+08:00",
+  "brief": "DRW-0021 rev1（drawing@7，M7）六轮独立评审：r1 fail（P0=0 P1=4 P2=6 P3=1，负例绑码、激活登记归属、ledger_shapes、deferred 形状、教学首次基线等）；r2 fail（P1=2 P2=2 P3=1）；r3 fail（P2=1 P3=2）；r4 pass（P3=1）；r5 pass，P0–P3 全 0；pin 定稿后 r6 在最终字节（sha256 77225459…）上复核，P0–P3 全 0。6 REQ / 6 AC / 36 case 全认领，9 模块全在 ARCH rev19，16 条 wiring 负例绑已登记码。pin 取账本最新已注册：PRD rev33、ARCH rev19（seq244/245）。上游未落地项：影响面记录（rev33×rev19）与 PRD 首图门的 @2 兼容，待督导处置。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-167",
+      "AC-168",
+      "AC-169",
+      "AC-170",
+      "AC-175",
+      "AC-177"
+    ],
+    "anchors": [
+      "codist/2026-11-15-m7-worker#01",
+      "codist/2026-11-15-m7-worker#05",
+      "codist/2026-11-15-m7-worker#06",
+      "codist/2026-11-15-m7-worker#07",
+      "codist/2026-11-15-m7-worker#08",
+      "codist/2026-11-15-m7-worker#13",
+      "codist/2026-11-15-m7-worker#14"
+    ],
+    "req_refs": [
+      "REQ-142",
+      "REQ-143",
+      "REQ-144",
+      "REQ-145",
+      "REQ-150",
+      "REQ-152"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r1.md -",
+      "exit": 0,
+      "out": "dispatch/DRW-0021/codex-r1.md"
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r2.md -",
+      "exit": 0,
+      "out": "dispatch/DRW-0021/codex-r2.md"
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r3.md -",
+      "exit": 0,
+      "out": "dispatch/DRW-0021/codex-r3.md"
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r4.md -",
+      "exit": 0,
+      "out": "dispatch/DRW-0021/codex-r4.md"
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r5.md -",
+      "exit": 0,
+      "out": "dispatch/DRW-0021/codex-r5.md"
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <repo> -o dispatch/DRW-0021/codex-r6.md -",
+      "exit": 0,
+      "out": "dispatch/DRW-0021/codex-r6.md"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 93852,
+      "id": "DRW-0021",
+      "kind": "drawing",
+      "label": "DRW-0021 M7 第二张图：派发通道、提交门、激活与干跑、教学门",
+      "path": "drawings/DRW-0021.md",
+      "rev": 1,
+      "sha256": "77225459f5ddd5e035fc07afd7893debe7daf072af1dc6190a63e9fca30a204b"
+    },
+    "materials": {
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/DRW-0021/review-task-r1.md": "ef4715113cacde4425fffd0f260ae2282615faf74e0f72d9ea72d3cd630c83b9",
+      "dispatch/DRW-0021/review-task-r5.md": "986e401dffbf12998ae9f13237e69aba994d0399b30c25a5a7e4d1239b17c14c",
+      "drawings/DRW-0021.md": "77225459f5ddd5e035fc07afd7893debe7daf072af1dc6190a63e9fca30a204b",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "reqdiscuss/codist/2026-11-15-m7-worker.md": "0eb5408f1ed55042438a072b9cea870c7bd4ddf69300b4a9a32ce4c22b325a1d"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "baseline",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已出图未开工",
+  "type": "drawing"
+}

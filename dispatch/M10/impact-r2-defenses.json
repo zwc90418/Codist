@@ -1,0 +1,804 @@
+{
+  "contract_break": [
+    {
+      "evidence": "drawings/DRW-0003.md",
+      "kind": "drawing",
+      "rationale": "DRW-0003 已注册 rev17，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0003",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0004.md",
+      "kind": "drawing",
+      "rationale": "DRW-0004 已注册 rev6，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0004",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0005.md",
+      "kind": "drawing",
+      "rationale": "DRW-0005 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0005",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0008.md",
+      "kind": "drawing",
+      "rationale": "DRW-0008 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0008",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0010.md",
+      "kind": "drawing",
+      "rationale": "DRW-0010 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0010",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0011.md",
+      "kind": "drawing",
+      "rationale": "DRW-0011 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0011",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0012.md",
+      "kind": "drawing",
+      "rationale": "DRW-0012 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0012",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0013.md",
+      "kind": "drawing",
+      "rationale": "DRW-0013 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0013",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0014.md",
+      "kind": "drawing",
+      "rationale": "DRW-0014 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0014",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "drawing",
+      "rationale": "DRW-0015 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0015",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0016.md",
+      "kind": "drawing",
+      "rationale": "DRW-0016 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0016",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0017.md",
+      "kind": "drawing",
+      "rationale": "DRW-0017 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0017",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0018.md",
+      "kind": "drawing",
+      "rationale": "DRW-0018 已注册 rev4，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0018",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0019.md",
+      "kind": "drawing",
+      "rationale": "DRW-0019 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0019",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0022.md",
+      "kind": "drawing",
+      "rationale": "DRW-0022 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0022",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0023.md",
+      "kind": "drawing",
+      "rationale": "DRW-0023 已注册 rev10，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0023",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0024.md",
+      "kind": "drawing",
+      "rationale": "DRW-0024 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0024",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0026.md",
+      "kind": "drawing",
+      "rationale": "DRW-0026 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0026",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0027.md",
+      "kind": "drawing",
+      "rationale": "DRW-0027 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0027",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0028.md",
+      "kind": "drawing",
+      "rationale": "DRW-0028 已注册 rev7，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0028",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0029.md",
+      "kind": "drawing",
+      "rationale": "DRW-0029 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0029",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0031.md",
+      "kind": "drawing",
+      "rationale": "DRW-0031 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0031",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0032.md",
+      "kind": "drawing",
+      "rationale": "DRW-0032 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0032",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0033.md",
+      "kind": "drawing",
+      "rationale": "DRW-0033 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0033",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0034.md",
+      "kind": "drawing",
+      "rationale": "DRW-0034 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0034",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0035.md",
+      "kind": "drawing",
+      "rationale": "DRW-0035 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0035",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0036.md",
+      "kind": "drawing",
+      "rationale": "DRW-0036 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0036",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0037.md",
+      "kind": "drawing",
+      "rationale": "DRW-0037 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0037",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0043.md",
+      "kind": "drawing",
+      "rationale": "DRW-0043 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0043",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0044.md",
+      "kind": "drawing",
+      "rationale": "DRW-0044 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0044",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0045.md",
+      "kind": "drawing",
+      "rationale": "DRW-0045 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0045",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0046.md",
+      "kind": "drawing",
+      "rationale": "DRW-0046 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0046",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0047.md",
+      "kind": "drawing",
+      "rationale": "DRW-0047 已注册 rev6，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+      "target": "DRW-0047",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0001.md",
+      "kind": "task",
+      "rationale": "DRW-0001/T02 在注册图 rev30 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0001/T02",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0001.md",
+      "kind": "task",
+      "rationale": "DRW-0001/T04 在注册图 rev30 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0001/T04",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0001.md",
+      "kind": "task",
+      "rationale": "DRW-0001/T06 在注册图 rev30 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0001/T06",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0011.md",
+      "kind": "task",
+      "rationale": "DRW-0011/T02 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0011/T02",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0011.md",
+      "kind": "task",
+      "rationale": "DRW-0011/T03 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0011/T03",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0011.md",
+      "kind": "task",
+      "rationale": "DRW-0011/T04 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0011/T04",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0011.md",
+      "kind": "task",
+      "rationale": "DRW-0011/T05 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0011/T05",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "DRW-0015/T02 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0015/T02",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "DRW-0015/T03 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0015/T03",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "DRW-0015/T04 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0015/T04",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "DRW-0015/T05 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0015/T05",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "DRW-0015/T06 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0015/T06",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "DRW-0015/T07 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0015/T07",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0015.md",
+      "kind": "task",
+      "rationale": "DRW-0015/T08 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0015/T08",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0021.md",
+      "kind": "task",
+      "rationale": "DRW-0021/T06 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0021/T06",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0022.md",
+      "kind": "task",
+      "rationale": "DRW-0022/T05 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0022/T05",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0022.md",
+      "kind": "task",
+      "rationale": "DRW-0022/T06 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0022/T06",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0023.md",
+      "kind": "task",
+      "rationale": "DRW-0023/T07 在注册图 rev10 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0023/T07",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0024.md",
+      "kind": "task",
+      "rationale": "DRW-0024/T04 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0024/T04",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0026.md",
+      "kind": "task",
+      "rationale": "DRW-0026/T02 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0026/T02",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0026.md",
+      "kind": "task",
+      "rationale": "DRW-0026/T03 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0026/T03",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0027.md",
+      "kind": "task",
+      "rationale": "DRW-0027/T03 在注册图 rev1 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0027/T03",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0029.md",
+      "kind": "task",
+      "rationale": "DRW-0029/T03 在注册图 rev1 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0029/T03",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "drawings/DRW-0029.md",
+      "kind": "task",
+      "rationale": "DRW-0029/T05 在注册图 rev1 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+      "target": "DRW-0029/T05",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "arch 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "arch",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "arch_cas 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "arch_cas",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "arch_cli 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "arch_cli",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "arch_register 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "arch_register",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "arch_rubric 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "arch_rubric",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "canonical 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "canonical",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "clock 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "clock",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "closure 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "closure",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "code_bundle 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "code_bundle",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "codes 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "codes",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "declarations 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "declarations",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "dispatch 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "dispatch",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "doctor 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "doctor",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_arch 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_arch",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_arch_pin 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_arch_pin",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_artifact 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_artifact",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_audit 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_audit",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_checks 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_checks",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_codes 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_codes",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_graph 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_graph",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_inputs 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_inputs",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_parse 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_parse",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_prd 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_prd",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_readers 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_readers",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_relations 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_relations",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_schema 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_schema",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_selfproof 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_selfproof",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "drawing_task 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "drawing_task",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "dry_run 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "dry_run",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "entry_authority 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "entry_authority",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "evaluate 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "evaluate",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "findings 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "findings",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "flow 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "flow",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "flow_model 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "flow_model",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "ledger_close 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "ledger_close",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "ledger_query 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "ledger_query",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "ledger_shapes 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "ledger_shapes",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "ledger_view 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "ledger_view",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "next 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "next",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "next_model 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "next_model",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "note 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "note",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "prd_registration 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "prd_registration",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_checks 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_checks",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_debt 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_debt",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_docs 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_docs",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_inputs 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_inputs",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_lenses 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_lenses",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_model 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_model",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_placeholder 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_placeholder",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_report 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_report",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_rubric 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_rubric",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_schema 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_schema",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "review_store 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "review_store",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "run_debt 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "run_debt",
+      "verdict": "no_break"
+    },
+    {
+      "evidence": "arch/ARCH-0001.rev52.md",
+      "kind": "module",
+      "rationale": "worker 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+      "target": "worker",
+      "verdict": "no_break"
+    },
+    {
+      "kind": "drawing",
+      "target": "DRW-0048",
+      "verdict": "no_break",
+      "rationale": "锚后新注册的新图，二阶命中只因声明 drawing/ledger_shapes；T01 只新增授权命令与三个可选形状字段，旧必填集、历史记录可读性与角色不变，arch_ratchet 只加只读分配门并保留旧注册门原判据；T02–T04 尚未施工，无既有契约被替换或收窄。",
+      "evidence": "drawings/DRW-0048.md"
+    }
+  ],
+  "scope_drift": "REQ-202/AC-228 是新增的 M10B 交付，仅由既有 review 组件认领，不进 M10A 或首图。对既有合同的冲击锥直接命中 DRW-0001 rev30、DRW-0002 rev26、DRW-0021 rev2：前两张只涉及 REQ-02 时间语义与 REQ-20 ID 文法澄清；DRW-0021/T02 所持旧 pin 与证据保持，AC-167/c11 以现行同派发断言为准。三张已注册图与原合同均不迁移，不把文档改动当作重验收。",
+  "silent_degrade": "REQ-187 一般注册门只在 M10B 实现任务落地并注册后切换，此前 REQ-100；首图同版独立全量 review@2 仍须先具备。AC-167/c7–c10 缺完整等价现行用例，原判据保留，不把近似测试或 PRD warning 当验收。棘轮父子逐字相同，不修改运行时或历史制品。"
+}

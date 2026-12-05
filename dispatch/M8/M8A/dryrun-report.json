@@ -1,0 +1,90 @@
+{
+  "conclusion": "issues",
+  "brief": "暂不注册。8 条 AC 的 23 个 case 均有命令、expected 和收口证据，但反例可假红，生产入口可漏接。未见越入 M8b/M9；full 门禁因只读环境无法取得 ledger/.lock，未得结论。",
+  "findings": [
+    {
+      "code": "REVIEW-LIMIT",
+      "path": "drawings/DRW-0023.md:570（T01/C-04、T01.declarations）；arch/ARCH-0001.md:28；src/codist/review.py:801",
+      "severity": "P1",
+      "message": "最早会在 T01 返工。AC-193/c3 要求第 3 次真实 review run 在调用通道前被拒；ARCH 指定 agents_config 只提供上限。T01 却只安排实现配置模块，未声明修改 review run，其现有路径会直接 probe。只测配置函数会假绿，在配置层裁决又会造出第二个权威。",
+      "fix": "T01 只验证有效上限；显式安排 review run 在首次 probe 前使用唯一轮次判定。待 notifier 可用后，从真实 review run 以 N=2 验证第 3 次请求的通道调用数为 0、终态为 max_rounds_reached、封存材料已交付；不引入 M8b 三透镜。"
+    },
+    {
+      "code": "WIRING-NEG",
+      "path": "architecture.wiring[W-01..W-08].negative.cmd、expect_exit；对照 drawings/DRW-0022.md 的 W-01.negative",
+      "severity": "P1",
+      "message": "八条反例都在完整 unittest 方法名后再拼 .test_c1。加载器会在测试方法上查找不存在的属性，尚未调用目标符号便报错；退出 1 恰好符合图纸，不能证明任何一条业务拒绝。",
+      "fix": "为每条 wiring 声明真实可加载的反例方法，在方法内断言错误码和禁止发生的副作用，unittest 预期退出 0。若直接调用拒绝型 CLI，则分别校验其非零退出码及实际输出的业务码。"
+    },
+    {
+      "code": "ROUTE-CODE",
+      "path": "architecture.wiring[W-08].negative_case、negative.error_code；src/codist/worker_runtime.py:65；prd/PRD-0001.md:4537",
+      "severity": "P1",
+      "message": "worker 自报 stage 与工具给出的 stage 不符时，W-08 要求 E_FIELD_OUT_OF_RANGE；已注册契约和现有实现都要求 BLOCK_ROUTE_MISMATCH。即使修正反例命令，照图施工仍会改坏既有派发契约。",
+      "fix": "将 W-08 的预期码改为 BLOCK_ROUTE_MISMATCH，沿用既有路由校验，并在同一反例中断言未新增 dispatch.started。"
+    },
+    {
+      "code": "FALSE-CONSUMER",
+      "path": "tasks[T07].deliverables[D-01,D-02]（drawings/DRW-0023.md:1821、1839）；tasks[T02].deliverables[D-02].consumes；architecture.wiring[W-02]",
+      "severity": "P1",
+      "message": "八个 wiring.to 都能对上计划产出的符号，但 T07 的六条 consumes 全挂在测试文件，不在 worker.py；T02 对配置的消费也只挂在测试。fixture 可以自行拼装六个模块，生产 worker 一项未调用仍满足声明。config、worker 作为外部调用的 CLI 可以标 not_consumed，但这只解释谁调用它们，不证明它们调用了谁；W-02 甚至绑定脱敏测试而非配置 CLI case。",
+      "fix": "按真实调用方登记生产 consumes，保留两个 CLI 对外入口的豁免。W-02 改绑 AC-193/c5 的真实 CLI；T07 从 worker run 发起离线派发，只替换外部通道或回调，核对请求、状态文件、信封及各接缝的可观察结果。"
+    },
+    {
+      "code": "RESUME-EVENT",
+      "path": "tasks[T06].declarations、expected[X-01,X-02]；src/codist/ledger_shapes.py:162；src/codist/ledger_core.py:821",
+      "severity": "P1",
+      "message": "T06 只创建恢复提示函数和测试；真实 task.skipped 的形状表与深校验均不接纳 resume_after。手造字典可让两条 AC-191 测试通过，但同一条 deferred 记录进不了账本，L1/L2 在实际施工中永远收不到提示。",
+      "fix": "声明并实施既有事件契约的兼容扩展，只对 deferred 接受可选依赖。用临时账本走真实追加、验收和投影，验证验收前不提示、accepted 后立即高亮、恢复或过期后滚出，以及无此字段的旧记录行为不变。"
+    },
+    {
+      "code": "LEDGER-CLI",
+      "path": "tasks[T05].declarations、architecture.wiring[W-06]；src/codist/ledger.py:39",
+      "severity": "P1",
+      "message": "REQ-164 交付的是 ledger view --tier 1|2，但现有 ledger CLI 只注册 rotate、verify、recover；T05 只创建 ledger_view.py 和测试，W-06 只验证 build_tier。投影函数全绿时，操作员运行约定命令仍会得到未知子命令。",
+      "fix": "在 T05 声明修改既有 ledger CLI，将 view 接到 build_tier；从 CLI 离线验证 tier 1、2 的输出及账本未变化，非法 tier 被拒。无需实现 L3/L4。"
+    },
+    {
+      "code": "EARLY-ACCEPT",
+      "path": "tasks[T03].expected[X-01,X-02]；tasks[T05].expected[X-03]；tasks[T07].steps、done_when.evidence",
+      "severity": "P1",
+      "message": "机器 depends_on 无环，但验收早于消费方：T03 就要证明 worker status/watch，T05 就要证明普通派发包内联 L1 且无活跃项时完全没有 L2；生产 CLI 和派发组包均到 T07 才创建。提前调用真实入口会失败，只测 helper 又不能证明交付行为。T07 没有补验这两处。",
+      "fix": "保留 T03 的增量读取、T05 的投影单测，在 T07 收口增加真实 status/watch 和派发输入包用例：无增长不读流、增长只读尾部，无活跃项时请求中没有 L2 键，有提示才出现。"
+    },
+    {
+      "code": "CASE-ASSERT",
+      "path": "tasks[T01].expected[X-01..X-06].assert（drawings/DRW-0023.md:632）；tasks[T02].expected[X-01..X-03].assert（drawings/DRW-0023.md:863）",
+      "severity": "P1",
+      "message": "23 个 PRD case 的命令都能匹配到 green 步，其测试文件也都在 created；漏的是判据。AC-193 六条断言都复制 c1 并截在“不读”，AC-194 三条都截在“全不可”。例如 AC-193/c6 未要求旧文件字节不变，AC-194/c3 未要求 DSH 显式 selectModel。仅凭方法名和退出 0 无法识别测试漏检。",
+      "fix": "逐 case 填写自己的输入、可观察输出和反例，不复制整段 criterion。将旧文件前后字节、通道调用次数、退避序列及业务轮次、录制 argv、selectModel 请求和终态收据分别落实为对应方法的断言。"
+    },
+    {
+      "code": "DENYLIST-DIFF",
+      "path": "tasks[T07].expected[X-04,X-05]（drawings/DRW-0023.md:1787、1793）；prd/PRD-0001.md 的 REQ-161",
+      "severity": "P1",
+      "message": "T07 只明确测试“修改”受保护对象。若实现只遍历派发前已存在的路径，会漏掉新注册表；若对注册制品整文件取哈希，又会误拒只改草稿正文的合法施工。两种实现均可能通过当前写明的用例。",
+      "fix": "以临时项目对保护对象分别做新增、删除、改内容，断言精确定位、留痕并拒绝；另做同一注册制品仅改正文通过、只改确认块拒绝的对照。明确区分本图施工禁区与产品运行时禁止写集。"
+    },
+    {
+      "code": "RED-IMPORT",
+      "path": "tasks[T01..T07].steps[0].do、expect、run；例如 drawings/DRW-0023.md:535、1684",
+      "severity": "P2",
+      "message": "每个 red 步都要求先写测试，又要求运行时该测试文件不存在，同时预期业务 AssertionError。文件不存在时 unittest 只能加载失败，也会返回 1；按当前证据，连测试名拼错都能当成有效 red。",
+      "fix": "将前置状态改为“测试方法已存在、生产行为尚未实现”；收据要求运行指定测试一次、出现预期断言失败且无加载错误，再以同一测试名取得 green。"
+    },
+    {
+      "code": "TASK-ORDER",
+      "path": "drawings/DRW-0023.md:25、29；tasks[T01..T07].order_reason；handover[T05..T07]",
+      "severity": "P2",
+      "message": "散文把 T05/T06/T07 分给 worker/ledger_view/deferred_resume，所有 order_reason 也称 T05 编排；机器任务与 handover 实际顺序是 ledger_view/deferred_resume/worker。按散文派 T05 会提前消费尚未生产的符号。",
+      "fix": "以机器块统一表格、顺序说明和各任务的 order_reason：T05 投影、T06 恢复提示、T07 组装；明确跨模块验收落在相应生产者和消费者都已就绪之后。"
+    },
+    {
+      "code": "MIN-CONTEXT",
+      "path": "tasks[T07].expected[X-01]（drawings/DRW-0023.md:1769）；prd/PRD-0001.md 的 REQ-160",
+      "severity": "P2",
+      "message": "AC-186/c1 要求四类输入“均取最小权威依据”，但只写了路由数，没有为非 code 路由列出哪些材料应出现、哪些必须排除。五种路由和 align 都选对，requirements 却漏掉覆盖缺口，仍可能被判通过。",
+      "fix": "按 REQ-160 为各路由准备带不同标记的最小夹具，对 fake 通道实际收到的上下文逐项断言必含和排除项。图纸路由使用骨架夹具即可，不把 M8b 的骨架生产并入本图。"
+    }
+  ]
+}

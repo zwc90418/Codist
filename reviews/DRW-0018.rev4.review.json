@@ -1,0 +1,89 @@
+{
+  "at": "2026-11-17T02:10:01+08:00",
+  "brief": "DRW-0018 rev4（drawing@7）delta 评审：只修 rev3 补审 3 条 P2 并迁 @7。F1 把 X-01/X-02/X-03 分别绑到跑整个测试类的 C-10/C-16/C-17，X-03/D-06 改五条；F2 把 C-05 降级为兼容性证据，注册门迁到 EP-02，并补隔离副本真实入口正反探针 C-20/W-02；F3 把夹具迁移表、skill 核对与 RUN6 收据写进 T03 done_when.materials。PRD 重钉 rev33、ARCH 重钉 rev19，任务/步骤/scope 未作无关改动。codex gpt-6-astra 只读评审。",
+  "conclusion": "pass",
+  "coverage": {
+    "ac_refs": [
+      "AC-149",
+      "AC-150",
+      "AC-151"
+    ],
+    "anchors": [],
+    "req_refs": [
+      "REQ-124",
+      "REQ-125",
+      "REQ-126"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03"
+    ]
+  },
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/A1-DRW-0018/codex-r1.md -",
+      "exit": 0,
+      "out": "dispatch/A1-DRW-0018/codex-r1.md",
+      "result": "VERDICT: changes-requested; P0=0 P1=0 P2=2 P3=0（W-02 未走声明入口；干跑缺当前哈希的逐步骤收据）",
+      "round": "r1"
+    },
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/A1-DRW-0018/codex-r2.md -",
+      "exit": 0,
+      "out": "dispatch/A1-DRW-0018/codex-r2.md",
+      "result": "VERDICT: pass; P0=0 P1=0 P2=0 P3=0（r1 两条 P2 均已闭环）",
+      "round": "r2"
+    }
+  ],
+  "findings": [],
+  "input": {
+    "artifact": {
+      "bytes_len": 27949,
+      "id": "DRW-0018",
+      "kind": "drawing",
+      "label": "M5C：图纸契约提升",
+      "path": "drawings/DRW-0018.md",
+      "rev": 4,
+      "sha256": "3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638"
+    },
+    "materials": {
+      "arch/ARCH-0001.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A1-DRW-0018/codex-r1.md": "a658571a59ffd403447acab4d8966fd14e274d2a290c1cf5fd2c2874c81b6404",
+      "dispatch/A1-DRW-0018/codex-r2.md": "696cf1d6543016f6a12ec70ae08467c86bb7c9208ab8f125d9af5070ba293220",
+      "dispatch/A1-DRW-0018/review-task-r1.md": "97354f5a086c00771c1e9c435f40287b7f92cff0e89ea0609266927e7f459d58",
+      "dispatch/A1-DRW-0018/review-task-r2.md": "6d3073135a48c8822e89e4189f45e0b862afe49febeb94926c615f9e649a0a26",
+      "dispatch/A1-DRW-0018/run/04-full-copy.out": "6ea2f28cd58aab6817514693bedbe3ac97eff4e94be68f33bd7f1c4f69e47f22",
+      "dispatch/DRW-0018/T03/receipt.md": "7b3eb1003110a176b6bd3afbe8614f5467a59e5a3cc4fb7320b5a79f071a29ed",
+      "dispatch/DRW-0018/T03/run6-check.log": "d7e964d9b3bec14bcde241943cfb73e09687cb3ffeef80a7f28f8249f54006ec",
+      "dispatch/DRW-0018/dry-run.md": "0ef0f9ca8f47152ad080e6ffa7869fcc4a1bd56e3e4fb8b6165b35b797c120a1",
+      "drawings/DRW-0018.md": "3a37fc9009ea0d2e2f509455ba7cdde4a9105cf0934925c9724d8892c41ba638",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "reviews/DRW-0018.rev3.review.json": "5b07daf81d952189d280a182aa5ea54e476a90d85a687b75f986285a3cd0fb4b"
+    },
+    "pins": [
+      {
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 33
+      },
+      {
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 19
+      }
+    ],
+    "rubric": "codist/review-rubric@1"
+  },
+  "mode": "delta",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "independence_declared": true,
+    "role": "独立评审"
+  },
+  "schema": "codist/review@2",
+  "stage": "已完工",
+  "type": "drawing"
+}

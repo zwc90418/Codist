@@ -1,0 +1,38 @@
+[cmd] python -m codist.prd_revision scan --root tests/fixtures/prd-revision-impact/bad --json
+{
+  "findings": [
+    {
+      "code": "E_PRD_HASH_MISMATCH",
+      "message": "DRW-9002 钉 PRD-9001 rev1，rev1→rev2 的变更命中本图 scope：AC-901、REQ-901；需升 revision 重钉 rev2",
+      "path": "/prd",
+      "severity": "block"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "E_PRD_HASH_MISMATCH",
+      "message": "DRW-9002 钉 PRD-9001 rev1，rev1→rev2 的变更命中本图 scope：AC-901、REQ-901；需升 revision 重钉 rev2",
+      "path": "/prd",
+      "severity": "block"
+    }
+  ],
+  "historical": [],
+  "stale_drawings": [
+    {
+      "changed_refs": [
+        "AC-901",
+        "REQ-901"
+      ],
+      "drawing_hash": "8e3927a88f5cf22e066da6680e978a8885beaf05c57bb38428edc99d99dfcc40",
+      "drawing_id": "DRW-9002",
+      "latest_prd_rev": 2,
+      "prd": {
+        "hash": "11fd925ed93fc426c13005324f6000fe240ef218a102a85650159c5620625e0e",
+        "id": "PRD-9001",
+        "rev": 1
+      },
+      "revision": 1
+    }
+  ]
+}
+[exit 2]

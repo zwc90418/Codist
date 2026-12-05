@@ -1,0 +1,7 @@
+﻿ANNOTATION base=dispatch/DRW-0016/T05; out paths below are relative to base; env PYTHONPATH=src PYTHONIOENCODING=utf-8
+ANNOTATION append-only: every non-ANNOTATION line is written by run_evidence.ps1 with the process exit code and the sha256 of the output file
+01 upstream-pin exit=0 out=run/01-upstream-pin.out sha256=58158cbc39d7eb0c6c852bb1a5e4178a09b8d1d1ddb5dfc2bdedf95835445d4f cmd=py -m unittest tests.test_audit_fixes.UpstreamPin -v
+02 stale-pin-probe exit=0 out=run/02-stale-pin-probe.out sha256=809cdd186e6f472a1293da74fdc9a7fcffe16395df27e4bfa92aaf2f05eb89c8 cmd=py -m unittest tests.milestones.check.stale_pin.probe -v
+03 milestones-check exit=0 out=run/03-milestones-check.out sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 cmd=py -m codist.milestones check --root .
+ANNOTATION r1 P3 fix: corrected the positive-control docstring to state that the temp ledger is rebuilt with PRD rev2 artifacts/REGISTRY/ARCH; 02b supersedes 02 for that file, old row kept.
+02b stale-pin-probe exit=0 out=run/02b-stale-pin-probe.out sha256=35407196a01f9335b63cfc7a3e9f8d0674c52cf0635eb23f7dce387521290c9a cmd=py -m unittest tests.milestones.check.stale_pin.probe -v

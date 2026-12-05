@@ -1,0 +1,43 @@
+[cmd] python -m codist.arch check arch/ARCH-0001.md --json
+{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py 从 470 增到 493，审批上限 493"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_schema.py",
+      "message": "src/codist/arch_schema.py 从 482 增到 489，审批上限 489"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_arch_pin.py",
+      "message": "src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/drawing_codes.py",
+      "message": "src/codist/drawing_codes.py 从 768 增到 808，审批上限 808"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/milestones.py",
+      "message": "src/codist/milestones.py 从 947 增到 948，审批上限 948"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "预算尚未校准"
+    }
+  ]
+}
+[exit 0]

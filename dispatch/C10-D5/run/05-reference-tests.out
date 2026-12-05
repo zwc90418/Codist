@@ -1,0 +1,239 @@
+[before]
+$ python -m unittest tests.test_entrypoint_reference -v
+exit_code=0
+test_indirect_hash_must_match_the_registry (tests.test_entrypoint_reference.ChainRegistrationTest.test_indirect_hash_must_match_the_registry) ... ok
+test_indirect_revision_must_be_registered (tests.test_entrypoint_reference.ChainRegistrationTest.test_indirect_revision_must_be_registered)
+REGISTRY 只登记 C rev99、引用 C rev1 → 仍必须拒。 ... ok
+test_registered_chain_from_real_loader_passes (tests.test_entrypoint_reference.ChainRegistrationTest.test_registered_chain_from_real_loader_passes) ... ok
+test_unregistered_indirect_drawing_is_rejected (tests.test_entrypoint_reference.ChainRegistrationTest.test_unregistered_indirect_drawing_is_rejected)
+C 的账本已注册（view 能加载）但 REGISTRY 完全没有它 → 仍必须拒。 ... ok
+test_artifact_wins_and_markdown_supplies_handover (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_artifact_wins_and_markdown_supplies_handover) ... ok
+test_artifact_without_authentic_markdown_does_not_guess_contract (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_artifact_without_authentic_markdown_does_not_guess_contract)
+历史产物没有原图版本/声明序：md 不可信时不猜，宁可不做整链复核。 ... ok
+test_authentic_markdown_carries_schema_and_declaration_order_wiring (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_authentic_markdown_carries_schema_and_declaration_order_wiring)
+codex round9 P1-2：可信 view 必须带原图 schema 与声明序 wiring。 ... ok
+test_broken_files_never_raise (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_broken_files_never_raise) ... ok
+test_chain_views_are_loaded_recursively (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_chain_views_are_loaded_recursively)
+本块引用 B，B 的入口又引用 C：C 的 view 也必须被加载（长环检测的前提）。 ... ok
+test_historical_snapshot_must_match_the_registered_hash (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_historical_snapshot_must_match_the_registered_hash)
+快照被改过（hash 对不上事件）时仍不猜：view 不带 schema 与声明序 wiring。 ... ok
+test_historical_snapshot_restores_contract_after_main_md_advances (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_historical_snapshot_restores_contract_after_main_md_advances)
+主 md 升版后，旧 revision 的原图 schema 与声明序 wiring 由历史快照补回。 ... ok
+test_markdown_identity_must_match_the_referenced_drawing (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_markdown_identity_must_match_the_referenced_drawing)
+B 产物合法但 B.md 装着“已注册的 C 块”：C 的 handover 不许挂到 B 上。 ... ok
+test_markdown_is_the_fallback_when_artifact_is_missing (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_markdown_is_the_fallback_when_artifact_is_missing) ... ok
+test_markdown_revision_must_match (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_markdown_revision_must_match) ... ok
+test_missing_drawing_returns_empty (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_missing_drawing_returns_empty) ... ok
+test_no_events_means_nothing_is_trusted (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_no_events_means_nothing_is_trusted)
+没有账本事件可核验：产物与 md 都不能当证据，返回空。 ... ok
+test_registered_markdown_handover_takes_effect (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_registered_markdown_handover_takes_effect) ... ok
+test_tampered_artifact_content_is_rejected (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_tampered_artifact_content_is_rejected)
+改产物入口但保留 drawing_hash：json_hash 对不上，不许当证据。 ... ok
+test_tampered_artifact_falls_back_to_registered_markdown (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_tampered_artifact_falls_back_to_registered_markdown) ... ok
+test_unregistered_markdown_handover_is_empty (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_unregistered_markdown_handover_is_empty)
+改 md 的 handover（hash 变了）后未重新注册：不许拿它当依赖边证据。 ... ok
+test_at4_reference_keeps_legacy_unknown_target_semantics (tests.test_entrypoint_reference.ReferenceCheckTest.test_at4_reference_keeps_legacy_unknown_target_semantics)
+@4 引用只做现状核验：最终 view 没有 schema 时仍按旧口径放行。 ... ok
+test_at5_reference_cannot_pass_when_target_contract_is_unknown (tests.test_entrypoint_reference.ReferenceCheckTest.test_at5_reference_cannot_pass_when_target_contract_is_unknown)
+codex round10 P1-2：@5 引用的最终入口缺 schema/声明序 wiring 时，失败方向是拒绝。 ... ok
+test_chain_cycle_not_through_this_drawing_is_still_a_cycle (tests.test_entrypoint_reference.ReferenceCheckTest.test_chain_cycle_not_through_this_drawing_is_still_a_cycle)
+B→C→B：不经过本图的重复跳也是环，不能靠“未回到本图”放行。 ... ok
+test_chain_final_creator_must_exist_in_the_final_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_chain_final_creator_must_exist_in_the_final_drawing) ... ok
+test_chain_with_missing_view_is_reported_not_silently_passed (tests.test_entrypoint_reference.ReferenceCheckTest.test_chain_with_missing_view_is_reported_not_silently_passed)
+A→B→C 但 C 的 view 缺失：必须报一条 unknown，不能 `[]`。 ... ok
+test_chained_e2e_is_compared_with_the_final_invoke (tests.test_entrypoint_reference.ReferenceCheckTest.test_chained_e2e_is_compared_with_the_final_invoke) ... ok
+test_missing_creator_in_referenced_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_missing_creator_in_referenced_drawing) ... ok
+test_ref_is_unknown_before_at4 (tests.test_entrypoint_reference.ReferenceCheckTest.test_ref_is_unknown_before_at4) ... ok
+test_reference_cycle_back_to_this_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_cycle_back_to_this_drawing) ... ok
+test_reference_e2e_blank_covers_is_not_a_declaration (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_blank_covers_is_not_a_declaration) ... ok
+test_reference_e2e_cmd_must_byte_equal_canonical_unittest_command (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_cmd_must_byte_equal_canonical_unittest_command) ... ok
+test_reference_e2e_covers_accepts_dotted_class_and_method_targets (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_accepts_dotted_class_and_method_targets) ... ok
+test_reference_e2e_covers_declared_module_is_accepted_with_warning (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_declared_module_is_accepted_with_warning) ... ok
+test_reference_e2e_covers_does_not_turn_a_product_command_into_a_test (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_does_not_turn_a_product_command_into_a_test) ... ok
+test_reference_e2e_covers_is_a_module_boundary_not_a_prefix (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_is_a_module_boundary_not_a_prefix) ... ok
+test_reference_e2e_covers_must_point_at_the_final_invoke_module (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_must_point_at_the_final_invoke_module) ... ok
+test_reference_e2e_covers_uses_the_final_chain_invoke (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_uses_the_final_chain_invoke)
+多跳引用：covers 比的是链上**最终** invoke，不是中间图的 invoke。 ... ok
+test_reference_e2e_must_match_the_referenced_invoke (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_must_match_the_referenced_invoke) ... ok
+test_reference_e2e_old_spelling_without_covers_is_unchanged (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_old_spelling_without_covers_is_unchanged)
+不带 covers 的旧写法：不同签名仍拒；同签名过。 ... ok
+test_reference_e2e_target_is_required (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_target_is_required) ... ok
+test_reference_e2e_target_shape_is_dotted_only (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_target_shape_is_dotted_only) ... ok
+test_reference_id_formats_are_checked (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_id_formats_are_checked) ... ok
+test_reference_kind_must_match (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_kind_must_match) ... ok
+test_reference_must_not_also_create (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_must_not_also_create) ... ok
+test_reference_needs_nonempty_resolution_array (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_needs_nonempty_resolution_array) ... ok
+test_reference_resolution_order_is_checked_at5 (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_resolution_order_is_checked_at5)
+codex round9 P1-3：@5 引用形式自己的 resolution_by 顺序也要判。 ... ok
+test_reference_shape_is_structural (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_shape_is_structural) ... ok
+test_referenced_final_chain_is_rechecked_when_view_carries_contract (tests.test_entrypoint_reference.ReferenceCheckTest.test_referenced_final_chain_is_rechecked_when_view_carries_contract)
+codex round9 P1-2：view 带原图 schema+声明序 wiring 时，@5 最终入口整链复核生效。 ... ok
+test_registered_chain_passes (tests.test_entrypoint_reference.ReferenceCheckTest.test_registered_chain_passes)
+A→B→C 全部登记且 hash 一致时，链式引用必须放行。 ... ok
+test_resolution_duplicate_is_rejected (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_duplicate_is_rejected) ... ok
+test_resolution_must_cover_the_wiring_owner (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_must_cover_the_wiring_owner) ... ok
+test_resolution_task_must_be_one_of_this_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_task_must_be_one_of_this_drawing) ... ok
+test_resolution_task_must_claim_a_wiring_target (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_task_must_claim_a_wiring_target) ... ok
+test_three_node_chain_cycle_back_to_this_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_three_node_chain_cycle_back_to_this_drawing)
+A→B→C→A：链上每个 view 都在内存里，必须报环而不是放行。 ... ok
+test_unknown_creator_in_referenced_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_unknown_creator_in_referenced_drawing) ... ok
+test_check_file_passes_ledger_events_to_the_loader (tests.test_entrypoint_reference.ReferenceFixtureCliTest.test_check_file_passes_ledger_events_to_the_loader)
+真实性核验的数据来源：``check_file`` 必须把账本已校验事件交给加载层。 ... ok
+test_each_fixture_reports_only_its_target_code (tests.test_entrypoint_reference.ReferenceFixtureCliTest.test_each_fixture_reports_only_its_target_code) ... ok
+test_fixture_files_are_at4_and_pin_prd_rev16 (tests.test_entrypoint_reference.ReferenceFixtureCliTest.test_fixture_files_are_at4_and_pin_prd_rev16) ... ok
+test_reference_entrypoint_passes_validate_machine (tests.test_entrypoint_reference.ReferencePositiveTest.test_reference_entrypoint_passes_validate_machine) ... ok
+test_without_referenced_data_every_reference_is_unreadable (tests.test_entrypoint_reference.ReferencePositiveTest.test_without_referenced_data_every_reference_is_unreadable)
+没传 ``referenced_drawings`` 时不能静默放过：至少报“读不到产物”。 ... ok
+test_one_resolution_defect_reports_only_one_code (tests.test_entrypoint_reference.ResolutionSingleCodeTest.test_one_resolution_defect_reports_only_one_code) ... ok
+
+----------------------------------------------------------------------
+Ran 61 tests in 2.946s
+
+OK
+
+[regressions before fix]
+$ python -m unittest -v tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_uses_the_referenced_revision tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_is_empty_without_the_referenced_snapshot
+exit_code=1
+test_handover_uses_the_referenced_revision (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_uses_the_referenced_revision) ... FAIL
+test_handover_is_empty_without_the_referenced_snapshot (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_is_empty_without_the_referenced_snapshot) ... FAIL
+
+======================================================================
+FAIL: test_handover_uses_the_referenced_revision (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_uses_the_referenced_revision)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_entrypoint_reference.py", line 1088, in test_handover_uses_the_referenced_revision
+    self.assertEqual(data["handover"], self.reference_block["handover"])
+AssertionError: Lists differ: [{'mo[35 chars]W-0003', 'to_task': 'T01', 'capability_ref': '[30 chars]re'}] != [{'mo[35 chars]W-0001', 'to_task': 'T01', 'capability_ref': '[30 chars]re'}]
+
+First differing element 0:
+{'mod[34 chars]W-0003', 'to_task': 'T01', 'capability_ref': '[29 chars]ure'}
+{'mod[34 chars]W-0001', 'to_task': 'T01', 'capability_ref': '[29 chars]ure'}
+
+  [{'capability_ref': 'operator@2026-11-03:test-fixture',
+    'module': 'drawing',
+-   'to_drawing': 'DRW-0003',
+?                         ^
+
++   'to_drawing': 'DRW-0001',
+?                         ^
+
+    'to_task': 'T01'}]
+
+======================================================================
+FAIL: test_handover_is_empty_without_the_referenced_snapshot (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_is_empty_without_the_referenced_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_entrypoint_reference.py", line 1098, in test_handover_is_empty_without_the_referenced_snapshot
+    self.assertEqual(data["handover"], [])
+AssertionError: Lists differ: [{'module': 'drawing', 'to_drawing': 'DRW-[74 chars]re'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'module': 'drawing', 'to_drawing': 'DRW-0003', 'to_task': 'T01', 'capability_ref': 'operator@2026-11-03:test-fixture'}
+
++ []
+- [{'capability_ref': 'operator@2026-11-03:test-fixture',
+-   'module': 'drawing',
+-   'to_drawing': 'DRW-0003',
+-   'to_task': 'T01'}]
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.047s
+
+FAILED (failures=2)
+
+[after]
+$ python -m unittest tests.test_entrypoint_reference -v
+exit_code=0
+test_indirect_hash_must_match_the_registry (tests.test_entrypoint_reference.ChainRegistrationTest.test_indirect_hash_must_match_the_registry) ... ok
+test_indirect_revision_must_be_registered (tests.test_entrypoint_reference.ChainRegistrationTest.test_indirect_revision_must_be_registered)
+REGISTRY 只登记 C rev99、引用 C rev1 → 仍必须拒。 ... ok
+test_registered_chain_from_real_loader_passes (tests.test_entrypoint_reference.ChainRegistrationTest.test_registered_chain_from_real_loader_passes) ... ok
+test_unregistered_indirect_drawing_is_rejected (tests.test_entrypoint_reference.ChainRegistrationTest.test_unregistered_indirect_drawing_is_rejected)
+C 的账本已注册（view 能加载）但 REGISTRY 完全没有它 → 仍必须拒。 ... ok
+test_artifact_wins_and_markdown_supplies_handover (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_artifact_wins_and_markdown_supplies_handover) ... ok
+test_artifact_without_authentic_markdown_does_not_guess_contract (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_artifact_without_authentic_markdown_does_not_guess_contract)
+历史产物没有原图版本/声明序：md 不可信时不猜，宁可不做整链复核。 ... ok
+test_authentic_markdown_carries_schema_and_declaration_order_wiring (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_authentic_markdown_carries_schema_and_declaration_order_wiring)
+codex round9 P1-2：可信 view 必须带原图 schema 与声明序 wiring。 ... ok
+test_broken_files_never_raise (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_broken_files_never_raise) ... ok
+test_chain_views_are_loaded_recursively (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_chain_views_are_loaded_recursively)
+本块引用 B，B 的入口又引用 C：C 的 view 也必须被加载（长环检测的前提）。 ... ok
+test_handover_is_empty_without_the_referenced_snapshot (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_is_empty_without_the_referenced_snapshot) ... ok
+test_handover_uses_the_referenced_revision (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_handover_uses_the_referenced_revision) ... ok
+test_historical_snapshot_must_match_the_registered_hash (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_historical_snapshot_must_match_the_registered_hash)
+快照被改过（hash 对不上事件）时仍不猜：view 不带 schema 与声明序 wiring。 ... ok
+test_historical_snapshot_restores_contract_after_main_md_advances (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_historical_snapshot_restores_contract_after_main_md_advances)
+主 md 升版后，旧 revision 的原图 schema 与声明序 wiring 由历史快照补回。 ... ok
+test_markdown_identity_must_match_the_referenced_drawing (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_markdown_identity_must_match_the_referenced_drawing)
+B 产物合法但 B.md 装着“已注册的 C 块”：C 的 handover 不许挂到 B 上。 ... ok
+test_markdown_is_the_fallback_when_artifact_is_missing (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_markdown_is_the_fallback_when_artifact_is_missing) ... ok
+test_markdown_revision_must_match (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_markdown_revision_must_match) ... ok
+test_missing_drawing_returns_empty (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_missing_drawing_returns_empty) ... ok
+test_no_events_means_nothing_is_trusted (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_no_events_means_nothing_is_trusted)
+没有账本事件可核验：产物与 md 都不能当证据，返回空。 ... ok
+test_registered_markdown_handover_takes_effect (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_registered_markdown_handover_takes_effect) ... ok
+test_tampered_artifact_content_is_rejected (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_tampered_artifact_content_is_rejected)
+改产物入口但保留 drawing_hash：json_hash 对不上，不许当证据。 ... ok
+test_tampered_artifact_falls_back_to_registered_markdown (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_tampered_artifact_falls_back_to_registered_markdown) ... ok
+test_unregistered_markdown_handover_is_empty (tests.test_entrypoint_reference.LoadReferencedDrawingsTest.test_unregistered_markdown_handover_is_empty)
+改 md 的 handover（hash 变了）后未重新注册：不许拿它当依赖边证据。 ... ok
+test_at4_reference_keeps_legacy_unknown_target_semantics (tests.test_entrypoint_reference.ReferenceCheckTest.test_at4_reference_keeps_legacy_unknown_target_semantics)
+@4 引用只做现状核验：最终 view 没有 schema 时仍按旧口径放行。 ... ok
+test_at5_reference_cannot_pass_when_target_contract_is_unknown (tests.test_entrypoint_reference.ReferenceCheckTest.test_at5_reference_cannot_pass_when_target_contract_is_unknown)
+codex round10 P1-2：@5 引用的最终入口缺 schema/声明序 wiring 时，失败方向是拒绝。 ... ok
+test_chain_cycle_not_through_this_drawing_is_still_a_cycle (tests.test_entrypoint_reference.ReferenceCheckTest.test_chain_cycle_not_through_this_drawing_is_still_a_cycle)
+B→C→B：不经过本图的重复跳也是环，不能靠“未回到本图”放行。 ... ok
+test_chain_final_creator_must_exist_in_the_final_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_chain_final_creator_must_exist_in_the_final_drawing) ... ok
+test_chain_with_missing_view_is_reported_not_silently_passed (tests.test_entrypoint_reference.ReferenceCheckTest.test_chain_with_missing_view_is_reported_not_silently_passed)
+A→B→C 但 C 的 view 缺失：必须报一条 unknown，不能 `[]`。 ... ok
+test_chained_e2e_is_compared_with_the_final_invoke (tests.test_entrypoint_reference.ReferenceCheckTest.test_chained_e2e_is_compared_with_the_final_invoke) ... ok
+test_missing_creator_in_referenced_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_missing_creator_in_referenced_drawing) ... ok
+test_ref_is_unknown_before_at4 (tests.test_entrypoint_reference.ReferenceCheckTest.test_ref_is_unknown_before_at4) ... ok
+test_reference_cycle_back_to_this_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_cycle_back_to_this_drawing) ... ok
+test_reference_e2e_blank_covers_is_not_a_declaration (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_blank_covers_is_not_a_declaration) ... ok
+test_reference_e2e_cmd_must_byte_equal_canonical_unittest_command (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_cmd_must_byte_equal_canonical_unittest_command) ... ok
+test_reference_e2e_covers_accepts_dotted_class_and_method_targets (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_accepts_dotted_class_and_method_targets) ... ok
+test_reference_e2e_covers_declared_module_is_accepted_with_warning (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_declared_module_is_accepted_with_warning) ... ok
+test_reference_e2e_covers_does_not_turn_a_product_command_into_a_test (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_does_not_turn_a_product_command_into_a_test) ... ok
+test_reference_e2e_covers_is_a_module_boundary_not_a_prefix (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_is_a_module_boundary_not_a_prefix) ... ok
+test_reference_e2e_covers_must_point_at_the_final_invoke_module (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_must_point_at_the_final_invoke_module) ... ok
+test_reference_e2e_covers_uses_the_final_chain_invoke (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_covers_uses_the_final_chain_invoke)
+多跳引用：covers 比的是链上**最终** invoke，不是中间图的 invoke。 ... ok
+test_reference_e2e_must_match_the_referenced_invoke (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_must_match_the_referenced_invoke) ... ok
+test_reference_e2e_old_spelling_without_covers_is_unchanged (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_old_spelling_without_covers_is_unchanged)
+不带 covers 的旧写法：不同签名仍拒；同签名过。 ... ok
+test_reference_e2e_target_is_required (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_target_is_required) ... ok
+test_reference_e2e_target_shape_is_dotted_only (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_e2e_target_shape_is_dotted_only) ... ok
+test_reference_id_formats_are_checked (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_id_formats_are_checked) ... ok
+test_reference_kind_must_match (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_kind_must_match) ... ok
+test_reference_must_not_also_create (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_must_not_also_create) ... ok
+test_reference_needs_nonempty_resolution_array (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_needs_nonempty_resolution_array) ... ok
+test_reference_resolution_order_is_checked_at5 (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_resolution_order_is_checked_at5)
+codex round9 P1-3：@5 引用形式自己的 resolution_by 顺序也要判。 ... ok
+test_reference_shape_is_structural (tests.test_entrypoint_reference.ReferenceCheckTest.test_reference_shape_is_structural) ... ok
+test_referenced_final_chain_is_rechecked_when_view_carries_contract (tests.test_entrypoint_reference.ReferenceCheckTest.test_referenced_final_chain_is_rechecked_when_view_carries_contract)
+codex round9 P1-2：view 带原图 schema+声明序 wiring 时，@5 最终入口整链复核生效。 ... ok
+test_registered_chain_passes (tests.test_entrypoint_reference.ReferenceCheckTest.test_registered_chain_passes)
+A→B→C 全部登记且 hash 一致时，链式引用必须放行。 ... ok
+test_resolution_duplicate_is_rejected (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_duplicate_is_rejected) ... ok
+test_resolution_must_cover_the_wiring_owner (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_must_cover_the_wiring_owner) ... ok
+test_resolution_task_must_be_one_of_this_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_task_must_be_one_of_this_drawing) ... ok
+test_resolution_task_must_claim_a_wiring_target (tests.test_entrypoint_reference.ReferenceCheckTest.test_resolution_task_must_claim_a_wiring_target) ... ok
+test_three_node_chain_cycle_back_to_this_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_three_node_chain_cycle_back_to_this_drawing)
+A→B→C→A：链上每个 view 都在内存里，必须报环而不是放行。 ... ok
+test_unknown_creator_in_referenced_drawing (tests.test_entrypoint_reference.ReferenceCheckTest.test_unknown_creator_in_referenced_drawing) ... ok
+test_check_file_passes_ledger_events_to_the_loader (tests.test_entrypoint_reference.ReferenceFixtureCliTest.test_check_file_passes_ledger_events_to_the_loader)
+真实性核验的数据来源：``check_file`` 必须把账本已校验事件交给加载层。 ... ok
+test_each_fixture_reports_only_its_target_code (tests.test_entrypoint_reference.ReferenceFixtureCliTest.test_each_fixture_reports_only_its_target_code) ... ok
+test_fixture_files_are_at4_and_pin_prd_rev16 (tests.test_entrypoint_reference.ReferenceFixtureCliTest.test_fixture_files_are_at4_and_pin_prd_rev16) ... ok
+test_reference_entrypoint_passes_validate_machine (tests.test_entrypoint_reference.ReferencePositiveTest.test_reference_entrypoint_passes_validate_machine) ... ok
+test_without_referenced_data_every_reference_is_unreadable (tests.test_entrypoint_reference.ReferencePositiveTest.test_without_referenced_data_every_reference_is_unreadable)
+没传 ``referenced_drawings`` 时不能静默放过：至少报“读不到产物”。 ... ok
+test_one_resolution_defect_reports_only_one_code (tests.test_entrypoint_reference.ResolutionSingleCodeTest.test_one_resolution_defect_reports_only_one_code) ... ok
+
+----------------------------------------------------------------------
+Ran 63 tests in 2.819s
+
+OK
+

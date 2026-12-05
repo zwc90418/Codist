@@ -1,0 +1,47 @@
+﻿checklist -> drawing_registry
+  608: from .drawing_registry import load_registry
+drawing_relations -> drawing_registry
+  28: from .drawing_registry import load_registry
+drawing_relations -> ledger_store
+  30: from .ledger_store import Ledger, LedgerError
+drawing_task -> run_debt
+  24: from . import run_debt
+plan_model -> ledger_store
+  13: from . import ledger_store
+review_model -> ledger_store
+  28: from . import review_schema, review_store
+  29: from .ledger_store import Ledger
+review_model -> review_store
+  28: from . import review_schema, review_store
+review_model -> milestones
+  28: from . import review_schema, review_store
+  30: from .milestones import PLAN_PATH
+sources_model -> claims_check
+  19: from . import claims_check
+review_channel -> code_registry
+  74: from .code_registry import is_known_reject_code
+drawing_arch_pin -> arch_impact
+  27: from . import arch_impact, arch_snapshot
+  578: from . import review_record_gate
+  601: from . import review_record_gate
+drawing_arch_pin -> review_record_gate
+  27: from . import arch_impact, arch_snapshot
+  578: from . import review_record_gate
+  601: from . import review_record_gate
+review_store -> milestones
+  400: from . import arch_schema
+  760: from . import arch_schema
+  847: from .milestones import PLAN_SCHEMA
+  900: from . import arch_schema
+closure -> __main__
+  25: from . import (
+  326: from .__main__ import FORWARD
+  957: from . import review_checks
+  980: from . import review_checks
+drawing_audit -> drawing
+  33: from .drawing import (
+drawing_checks -> code_registry
+  25: from . import arch_schema, arch_snapshot
+  27: from .code_registry import is_known_reject_code
+drawing_prd -> prd
+  17: from .prd import read_document as read_prd_document

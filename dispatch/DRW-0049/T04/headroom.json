@@ -1,0 +1,687 @@
+{
+  "arch.line_limit": 400,
+  "files": [
+    {
+      "file": "src/codist/__init__.py",
+      "lines": 6
+    },
+    {
+      "file": "src/codist/__main__.py",
+      "lines": 107
+    },
+    {
+      "file": "src/codist/_ledger_recover.py",
+      "lines": 102
+    },
+    {
+      "file": "src/codist/activation.py",
+      "lines": 95
+    },
+    {
+      "file": "src/codist/agents_config.py",
+      "lines": 372
+    },
+    {
+      "file": "src/codist/alignment.py",
+      "lines": 365
+    },
+    {
+      "file": "src/codist/anchor_claims.py",
+      "lines": 176
+    },
+    {
+      "file": "src/codist/arch.py",
+      "lines": 169
+    },
+    {
+      "file": "src/codist/arch_cas.py",
+      "lines": 27
+    },
+    {
+      "file": "src/codist/arch_cli.py",
+      "lines": 8
+    },
+    {
+      "file": "src/codist/arch_clock.py",
+      "lines": 144
+    },
+    {
+      "file": "src/codist/arch_contract.py",
+      "lines": 144
+    },
+    {
+      "file": "src/codist/arch_drivers.py",
+      "lines": 57
+    },
+    {
+      "file": "src/codist/arch_evidence.py",
+      "lines": 195
+    },
+    {
+      "file": "src/codist/arch_headroom.py",
+      "lines": 189
+    },
+    {
+      "file": "src/codist/arch_impact.py",
+      "lines": 1571,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/arch_layers.py",
+      "lines": 397
+    },
+    {
+      "file": "src/codist/arch_model.py",
+      "lines": 99
+    },
+    {
+      "file": "src/codist/arch_ratchet.py",
+      "lines": 326
+    },
+    {
+      "file": "src/codist/arch_register.py",
+      "lines": 489,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/arch_review.py",
+      "lines": 351
+    },
+    {
+      "file": "src/codist/arch_rubric.py",
+      "lines": 247
+    },
+    {
+      "file": "src/codist/arch_schema.py",
+      "lines": 489,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/arch_snapshot.py",
+      "lines": 318
+    },
+    {
+      "file": "src/codist/arch_truth.py",
+      "lines": 34
+    },
+    {
+      "file": "src/codist/bootstrap.py",
+      "lines": 87
+    },
+    {
+      "file": "src/codist/canonical.py",
+      "lines": 54
+    },
+    {
+      "file": "src/codist/channel_adapter.py",
+      "lines": 450,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/channel_probe.py",
+      "lines": 268
+    },
+    {
+      "file": "src/codist/check_context.py",
+      "lines": 18
+    },
+    {
+      "file": "src/codist/checklist.py",
+      "lines": 1222,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/checklist_inputs.py",
+      "lines": 40
+    },
+    {
+      "file": "src/codist/claims.py",
+      "lines": 195
+    },
+    {
+      "file": "src/codist/claims_check.py",
+      "lines": 328
+    },
+    {
+      "file": "src/codist/claims_store.py",
+      "lines": 129
+    },
+    {
+      "file": "src/codist/clock.py",
+      "lines": 19
+    },
+    {
+      "file": "src/codist/closure.py",
+      "lines": 1476,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/closure_model.py",
+      "lines": 906,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/code_bundle.py",
+      "lines": 168
+    },
+    {
+      "file": "src/codist/code_registry.py",
+      "lines": 69
+    },
+    {
+      "file": "src/codist/codes.py",
+      "lines": 272
+    },
+    {
+      "file": "src/codist/config.py",
+      "lines": 91
+    },
+    {
+      "file": "src/codist/debt_due.py",
+      "lines": 183
+    },
+    {
+      "file": "src/codist/decision.py",
+      "lines": 387
+    },
+    {
+      "file": "src/codist/declarations.py",
+      "lines": 397
+    },
+    {
+      "file": "src/codist/deferred_resume.py",
+      "lines": 244
+    },
+    {
+      "file": "src/codist/dispatch.py",
+      "lines": 791,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/doctor.py",
+      "lines": 1380,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing.py",
+      "lines": 1650,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_arch.py",
+      "lines": 335
+    },
+    {
+      "file": "src/codist/drawing_arch_pin.py",
+      "lines": 713,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_archive.py",
+      "lines": 57
+    },
+    {
+      "file": "src/codist/drawing_artifact.py",
+      "lines": 601,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_audit.py",
+      "lines": 280
+    },
+    {
+      "file": "src/codist/drawing_checks.py",
+      "lines": 2358,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_codes.py",
+      "lines": 746,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_graph.py",
+      "lines": 641,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_inputs.py",
+      "lines": 384
+    },
+    {
+      "file": "src/codist/drawing_parse.py",
+      "lines": 95
+    },
+    {
+      "file": "src/codist/drawing_prd.py",
+      "lines": 364
+    },
+    {
+      "file": "src/codist/drawing_readers.py",
+      "lines": 147
+    },
+    {
+      "file": "src/codist/drawing_registry.py",
+      "lines": 524,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_relations.py",
+      "lines": 395
+    },
+    {
+      "file": "src/codist/drawing_schema.py",
+      "lines": 1011,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_selfproof.py",
+      "lines": 2004,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/drawing_task.py",
+      "lines": 536,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/dry_run.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/dsh_bridge.py",
+      "lines": 386
+    },
+    {
+      "file": "src/codist/entry_authority.py",
+      "lines": 278
+    },
+    {
+      "file": "src/codist/evaluate.py",
+      "lines": 644,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/findings.py",
+      "lines": 71
+    },
+    {
+      "file": "src/codist/flow.py",
+      "lines": 274
+    },
+    {
+      "file": "src/codist/flow_model.py",
+      "lines": 413,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/grant.py",
+      "lines": 255
+    },
+    {
+      "file": "src/codist/host_selfcheck.py",
+      "lines": 105
+    },
+    {
+      "file": "src/codist/impact.py",
+      "lines": 613,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/impact_cone.py",
+      "lines": 292
+    },
+    {
+      "file": "src/codist/impact_cone_inputs.py",
+      "lines": 216
+    },
+    {
+      "file": "src/codist/impact_points.py",
+      "lines": 396
+    },
+    {
+      "file": "src/codist/impact_prd.py",
+      "lines": 207
+    },
+    {
+      "file": "src/codist/ledger.py",
+      "lines": 143
+    },
+    {
+      "file": "src/codist/ledger_close.py",
+      "lines": 397
+    },
+    {
+      "file": "src/codist/ledger_codes.py",
+      "lines": 16
+    },
+    {
+      "file": "src/codist/ledger_core.py",
+      "lines": 1046,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/ledger_query.py",
+      "lines": 392
+    },
+    {
+      "file": "src/codist/ledger_shapes.py",
+      "lines": 578,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/ledger_store.py",
+      "lines": 396
+    },
+    {
+      "file": "src/codist/ledger_view.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/milestones.py",
+      "lines": 948,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/next.py",
+      "lines": 637,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/next_model.py",
+      "lines": 407,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/note.py",
+      "lines": 399
+    },
+    {
+      "file": "src/codist/ownership.py",
+      "lines": 1206,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/plan.py",
+      "lines": 175
+    },
+    {
+      "file": "src/codist/plan_inputs.py",
+      "lines": 230
+    },
+    {
+      "file": "src/codist/plan_model.py",
+      "lines": 547,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/plan_render.py",
+      "lines": 290
+    },
+    {
+      "file": "src/codist/portability.py",
+      "lines": 358
+    },
+    {
+      "file": "src/codist/prd.py",
+      "lines": 816,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/prd_checks.py",
+      "lines": 694,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/prd_consistency.py",
+      "lines": 471,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/prd_contract_baseline.py",
+      "lines": 362
+    },
+    {
+      "file": "src/codist/prd_duplicates.py",
+      "lines": 148
+    },
+    {
+      "file": "src/codist/prd_parse.py",
+      "lines": 76
+    },
+    {
+      "file": "src/codist/prd_registration.py",
+      "lines": 616,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/prd_registry.py",
+      "lines": 122
+    },
+    {
+      "file": "src/codist/prd_revision.py",
+      "lines": 1491,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/prd_schema.py",
+      "lines": 427,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/process_tree.py",
+      "lines": 254
+    },
+    {
+      "file": "src/codist/ratchet_inputs.py",
+      "lines": 295
+    },
+    {
+      "file": "src/codist/review.py",
+      "lines": 2090,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_channel.py",
+      "lines": 1402,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_checks.py",
+      "lines": 1817,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_debt.py",
+      "lines": 1985,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_inputs.py",
+      "lines": 136
+    },
+    {
+      "file": "src/codist/review_lenses.py",
+      "lines": 398
+    },
+    {
+      "file": "src/codist/review_model.py",
+      "lines": 616,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_placeholder.py",
+      "lines": 554,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_record_gate.py",
+      "lines": 235
+    },
+    {
+      "file": "src/codist/review_report.py",
+      "lines": 399
+    },
+    {
+      "file": "src/codist/review_rubric.py",
+      "lines": 1625,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_schema.py",
+      "lines": 974,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/review_store.py",
+      "lines": 1293,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/rules.py",
+      "lines": 90
+    },
+    {
+      "file": "src/codist/run_debt.py",
+      "lines": 353
+    },
+    {
+      "file": "src/codist/scaffold.py",
+      "lines": 66
+    },
+    {
+      "file": "src/codist/scaffold_model.py",
+      "lines": 71
+    },
+    {
+      "file": "src/codist/scope_drift.py",
+      "lines": 280
+    },
+    {
+      "file": "src/codist/slice_digest.py",
+      "lines": 362
+    },
+    {
+      "file": "src/codist/sources.py",
+      "lines": 439,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/sources_inputs.py",
+      "lines": 62
+    },
+    {
+      "file": "src/codist/sources_model.py",
+      "lines": 448,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/submit.py",
+      "lines": 712,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/supervisor.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/supervisor_adhoc.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/supervisor_authority.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/supervisor_brief.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/supervisor_budget.py",
+      "lines": 396
+    },
+    {
+      "file": "src/codist/supervisor_config.py",
+      "lines": 131
+    },
+    {
+      "file": "src/codist/supervisor_converge.py",
+      "lines": 412,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/supervisor_handover.py",
+      "lines": 380
+    },
+    {
+      "file": "src/codist/supervisor_judge.py",
+      "lines": 506,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/supervisor_lease.py",
+      "lines": 397
+    },
+    {
+      "file": "src/codist/supervisor_loop.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/supervisor_preview.py",
+      "lines": 399
+    },
+    {
+      "file": "src/codist/supervisor_queue.py",
+      "lines": 367
+    },
+    {
+      "file": "src/codist/supervisor_reconcile.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/supervisor_wake.py",
+      "lines": 398
+    },
+    {
+      "file": "src/codist/teaching.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/teaching_cards.py",
+      "lines": 168
+    },
+    {
+      "file": "src/codist/worker.py",
+      "lines": 457,
+      "remaining": 200
+    },
+    {
+      "file": "src/codist/worker_budget.py",
+      "lines": 27
+    },
+    {
+      "file": "src/codist/worker_config.py",
+      "lines": 172
+    },
+    {
+      "file": "src/codist/worker_notifier.py",
+      "lines": 136
+    },
+    {
+      "file": "src/codist/worker_prompt.py",
+      "lines": 399
+    },
+    {
+      "file": "src/codist/worker_receipt.py",
+      "lines": 400
+    },
+    {
+      "file": "src/codist/worker_runtime.py",
+      "lines": 329
+    },
+    {
+      "file": "src/codist/worker_status.py",
+      "lines": 311
+    }
+  ]
+}

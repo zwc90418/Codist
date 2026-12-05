@@ -96,5 +96,33 @@ class CapabilityDeniedTest(unittest.TestCase):
             self.assertFalse(copy.deepcopy(denial["payload"]).get("note"))
 
 
+class ImpersonationTest(unittest.TestCase):
+    """F-04 的负例：``capability.denied`` 只能由 validator 写。
+
+    留痕的写者只能是工具自身；发起角色（worker）直接写这条事件就是冒充写者，
+    必须被 ``E_CAPABILITY`` 拒绝——否则任何被拒者都能伪造自己的留痕。
+    """
+
+    def test_initiator_cannot_forge_the_denial(self) -> None:
+        with TemporaryDirectory() as temporary:
+            root = make_root(temporary)
+            ledger = Ledger(root)
+            with self.assertRaises(CapabilityError) as caught:
+                ledger.append(
+                    "capability.denied",
+                    {"role": "worker", "id": "worker-1"},
+                    {"kind": "system", "id": "probe"},
+                    {"attempted_type": "prd.registered", "actor_role": "worker",
+                     "actor_id": "worker-1", "reason": "forged"},
+                )
+            self.assertEqual(caught.exception.code, "E_CAPABILITY")
+            denials = [event for event in ledger.verified_events()
+                       if event["type"] == "capability.denied"]
+            self.assertEqual(len(denials), 1)
+            self.assertEqual(denials[0]["actor"], {"role": "validator", "id": "codist.ledger"})
+            self.assertEqual(denials[0]["payload"]["attempted_type"], "capability.denied")
+            self.assertEqual(denials[0]["payload"]["actor_role"], "worker")
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

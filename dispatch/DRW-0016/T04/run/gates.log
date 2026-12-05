@@ -1,0 +1,8 @@
+﻿ANNOTATION base=dispatch/DRW-0016/T04; out paths below are relative to base; env PYTHONPATH=src PYTHONIOENCODING=utf-8
+ANNOTATION append-only: every non-ANNOTATION line is written by run_evidence.ps1 with the process exit code and the sha256 of the output file
+01 ac-resolvability exit=0 out=run/01-ac-resolvability.out sha256=b339287040ee5a63195774cefd5350424a5c2141b1c6d69e7673c45f6851f45e cmd=py -m unittest tests.test_audit_fixes.AcResolvability -v
+02 entry-producer exit=0 out=run/02-entry-producer.out sha256=a85be505ee5b4495837ed4eac918f739158bda5c391463260608fca0a48323d0 cmd=py -m unittest tests.test_audit_fixes.EntryProducer -v
+03 no-src-probe exit=0 out=run/03-no-src-probe.out sha256=178f95cf8c1d693bcb88779f728525f09492f1095d1c0b71e7e7fe661caff6be cmd=py -m unittest tests.drawing.check_file.no_src.probe -v
+04 ghost-probe exit=0 out=run/04-ghost-probe.out sha256=2075a2852ca784aea549ac42dc0de24c8371bd68a7e1ddda639071a0ef1f007a cmd=py -m unittest tests.drawing_selfproof.check_selfproof.ghost.probe -v
+ANNOTATION r1 P3 fix: ghost probe now asserts the first finding code from check_selfproof; 04b supersedes 04 for that file, old row kept.
+04b ghost-probe exit=0 out=run/04b-ghost-probe.out sha256=f5290657db8621d016296758173a7e1cb778030708827ee32f734f7ce4ff0436 cmd=py -m unittest tests.drawing_selfproof.check_selfproof.ghost.probe -v

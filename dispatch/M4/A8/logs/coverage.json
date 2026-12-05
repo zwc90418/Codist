@@ -1,0 +1,1339 @@
+{
+  "closure": {
+    "checks": {
+      "at_matches_event": true,
+      "by_matches_event": true,
+      "event_present": true,
+      "evidence_digest_matches_event": true,
+      "ledger_seq_matches_event": true,
+      "milestone": true,
+      "projection_content_digest_is_derived": true,
+      "projection_evidence_digest_is_derived": true,
+      "schema": true,
+      "status_closed": true
+    },
+    "counts": null,
+    "event_evidence_digest": "b5e51ec82865ffaa9f130c0efd9fba3c673bf368ec88fe5f5a4961e54295bfdc",
+    "event_payload_fields": [
+      "evidence_digest",
+      "milestone_id"
+    ],
+    "evidence_entries": 59,
+    "is_last_ledger_event": true,
+    "ledger_event_at": "2026-11-06T15:47:18.417Z",
+    "ledger_event_seq": 176,
+    "milestone": "M4",
+    "ok": true,
+    "problems": [],
+    "projection": "docs/closure/M4.json",
+    "projection_content_digest": "d34f5447451d7f71fca6bf4ec7b19f68baf0a2336282fbeafde61c9bd039bc53",
+    "projection_evidence_digest": "b5e51ec82865ffaa9f130c0efd9fba3c673bf368ec88fe5f5a4961e54295bfdc",
+    "projection_ledger_seq": 176,
+    "recomputed_content_digest": "d34f5447451d7f71fca6bf4ec7b19f68baf0a2336282fbeafde61c9bd039bc53",
+    "recomputed_evidence_digest": "b5e51ec82865ffaa9f130c0efd9fba3c673bf368ec88fe5f5a4961e54295bfdc"
+  },
+  "coverage": {
+    "ac": {
+      "by_milestone": {
+        "M1": {
+          "covered": 41,
+          "total": 41,
+          "uncovered": 0
+        },
+        "M2": {
+          "covered": 24,
+          "total": 24,
+          "uncovered": 0
+        },
+        "M3": {
+          "covered": 19,
+          "total": 19,
+          "uncovered": 0
+        },
+        "M4": {
+          "covered": 17,
+          "total": 17,
+          "uncovered": 0
+        },
+        "M5": {
+          "covered": 0,
+          "total": 16,
+          "uncovered": 16
+        },
+        "M6": {
+          "covered": 0,
+          "total": 8,
+          "uncovered": 8
+        }
+      },
+      "covered": 101,
+      "groups": {
+        "M5": [
+          "AC-13",
+          "AC-16",
+          "AC-17",
+          "AC-18",
+          "AC-19",
+          "AC-20",
+          "AC-21",
+          "AC-22",
+          "AC-23",
+          "AC-24",
+          "AC-25",
+          "AC-26",
+          "AC-27",
+          "AC-28",
+          "AC-45",
+          "AC-73"
+        ],
+        "M6": [
+          "AC-40",
+          "AC-41",
+          "AC-42",
+          "AC-43",
+          "AC-46",
+          "AC-47",
+          "AC-48",
+          "AC-49"
+        ]
+      },
+      "parents": {
+        "AC-13": [
+          "REQ-08"
+        ],
+        "AC-16": [
+          "REQ-11"
+        ],
+        "AC-17": [
+          "REQ-11"
+        ],
+        "AC-18": [
+          "REQ-12"
+        ],
+        "AC-19": [
+          "REQ-13"
+        ],
+        "AC-20": [
+          "REQ-14"
+        ],
+        "AC-21": [
+          "REQ-14"
+        ],
+        "AC-22": [
+          "REQ-15"
+        ],
+        "AC-23": [
+          "REQ-16"
+        ],
+        "AC-24": [
+          "REQ-17"
+        ],
+        "AC-25": [
+          "REQ-17"
+        ],
+        "AC-26": [
+          "REQ-18"
+        ],
+        "AC-27": [
+          "REQ-19"
+        ],
+        "AC-28": [
+          "REQ-19"
+        ],
+        "AC-40": [
+          "REQ-29"
+        ],
+        "AC-41": [
+          "REQ-29"
+        ],
+        "AC-42": [
+          "REQ-33"
+        ],
+        "AC-43": [
+          "REQ-33"
+        ],
+        "AC-45": [
+          "REQ-11"
+        ],
+        "AC-46": [
+          "REQ-29"
+        ],
+        "AC-47": [
+          "REQ-30"
+        ],
+        "AC-48": [
+          "REQ-31"
+        ],
+        "AC-49": [
+          "REQ-32"
+        ],
+        "AC-73": [
+          "REQ-57"
+        ]
+      },
+      "total": 125,
+      "uncovered": 24,
+      "uncovered_by_milestone": {
+        "M5": 16,
+        "M6": 8
+      },
+      "uncovered_ids": [
+        "AC-13",
+        "AC-16",
+        "AC-17",
+        "AC-18",
+        "AC-19",
+        "AC-20",
+        "AC-21",
+        "AC-22",
+        "AC-23",
+        "AC-24",
+        "AC-25",
+        "AC-26",
+        "AC-27",
+        "AC-28",
+        "AC-40",
+        "AC-41",
+        "AC-42",
+        "AC-43",
+        "AC-45",
+        "AC-46",
+        "AC-47",
+        "AC-48",
+        "AC-49",
+        "AC-73"
+      ]
+    },
+    "closed_milestones": [
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "drawings": {
+      "entries": [
+        {
+          "ac_refs": [
+            "AC-01",
+            "AC-05",
+            "AC-06",
+            "AC-07",
+            "AC-29",
+            "AC-63",
+            "AC-64",
+            "AC-66",
+            "AC-67",
+            "AC-70",
+            "AC-71"
+          ],
+          "drawing_id": "DRW-0001",
+          "match": true,
+          "md": "drawings/DRW-0001.md",
+          "md_hash": "a7f24df236422f44681ee3cf36de80c044b091be14fde2acd9165dd14e26bc90",
+          "md_revision": 28,
+          "milestone": "M1",
+          "registered_hash": "a7f24df236422f44681ee3cf36de80c044b091be14fde2acd9165dd14e26bc90",
+          "registered_revision": 28,
+          "req_refs": [
+            "REQ-01",
+            "REQ-03",
+            "REQ-04",
+            "REQ-20",
+            "REQ-47",
+            "REQ-48",
+            "REQ-50",
+            "REQ-51",
+            "REQ-54",
+            "REQ-55"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-02",
+            "AC-03",
+            "AC-04",
+            "AC-08",
+            "AC-09",
+            "AC-30",
+            "AC-31",
+            "AC-32",
+            "AC-33",
+            "AC-34",
+            "AC-35",
+            "AC-36",
+            "AC-37",
+            "AC-38",
+            "AC-39",
+            "AC-54",
+            "AC-57",
+            "AC-58",
+            "AC-59",
+            "AC-60",
+            "AC-61",
+            "AC-62",
+            "AC-65",
+            "AC-68",
+            "AC-69",
+            "AC-76",
+            "AC-77",
+            "AC-78",
+            "AC-79",
+            "AC-80"
+          ],
+          "drawing_id": "DRW-0002",
+          "match": true,
+          "md": "drawings/DRW-0002.md",
+          "md_hash": "db8a0d294ded62e996a98678dfdea53eca9530d3396932897a479db70aabb8c1",
+          "md_revision": 25,
+          "milestone": "M1",
+          "registered_hash": "db8a0d294ded62e996a98678dfdea53eca9530d3396932897a479db70aabb8c1",
+          "registered_revision": 25,
+          "req_refs": [
+            "REQ-01",
+            "REQ-02",
+            "REQ-05",
+            "REQ-20",
+            "REQ-21",
+            "REQ-22",
+            "REQ-23",
+            "REQ-24",
+            "REQ-25",
+            "REQ-26",
+            "REQ-27",
+            "REQ-28",
+            "REQ-37",
+            "REQ-41",
+            "REQ-42",
+            "REQ-43",
+            "REQ-44",
+            "REQ-45",
+            "REQ-46",
+            "REQ-49",
+            "REQ-52",
+            "REQ-53",
+            "REQ-60",
+            "REQ-61"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-72"
+          ],
+          "drawing_id": "DRW-0003",
+          "match": true,
+          "md": "drawings/DRW-0003.md",
+          "md_hash": "f8293f35c46babb89d05530201188b20c197233dfc0d68d91f1f5fcfbf023234",
+          "md_revision": 16,
+          "milestone": "M2",
+          "registered_hash": "f8293f35c46babb89d05530201188b20c197233dfc0d68d91f1f5fcfbf023234",
+          "registered_revision": 16,
+          "req_refs": [
+            "REQ-56"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-55",
+            "AC-92",
+            "AC-93",
+            "AC-94"
+          ],
+          "drawing_id": "DRW-0004",
+          "match": true,
+          "md": "drawings/DRW-0004.md",
+          "md_hash": "713236ae6d2e7eac21ae4180b8c7a9e38692cf51b907e907b69789a074c6dadb",
+          "md_revision": 5,
+          "milestone": "M2",
+          "registered_hash": "713236ae6d2e7eac21ae4180b8c7a9e38692cf51b907e907b69789a074c6dadb",
+          "registered_revision": 5,
+          "req_refs": [
+            "REQ-39",
+            "REQ-73",
+            "REQ-74",
+            "REQ-75"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-74",
+            "AC-75",
+            "AC-81",
+            "AC-83",
+            "AC-84",
+            "AC-88",
+            "AC-89",
+            "AC-90"
+          ],
+          "drawing_id": "DRW-0005",
+          "match": true,
+          "md": "drawings/DRW-0005.md",
+          "md_hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+          "md_revision": 5,
+          "milestone": "M2",
+          "registered_hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+          "registered_revision": 5,
+          "req_refs": [
+            "REQ-58",
+            "REQ-59",
+            "REQ-62",
+            "REQ-64",
+            "REQ-65",
+            "REQ-69",
+            "REQ-70",
+            "REQ-71"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-95",
+            "AC-96"
+          ],
+          "drawing_id": "DRW-0007",
+          "match": true,
+          "md": "drawings/DRW-0007.md",
+          "md_hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+          "md_revision": 3,
+          "milestone": "M2",
+          "registered_hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+          "registered_revision": 3,
+          "req_refs": [
+            "REQ-76",
+            "REQ-77"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-101",
+            "AC-102",
+            "AC-103",
+            "AC-104"
+          ],
+          "drawing_id": "DRW-0008",
+          "match": true,
+          "md": "drawings/DRW-0008.md",
+          "md_hash": "aafd1854590c66ea08f06f116887bd4024f040d4a29eacc68de0e88073defcb4",
+          "md_revision": 4,
+          "milestone": "M2",
+          "registered_hash": "aafd1854590c66ea08f06f116887bd4024f040d4a29eacc68de0e88073defcb4",
+          "registered_revision": 4,
+          "req_refs": [
+            "REQ-82",
+            "REQ-83",
+            "REQ-84",
+            "REQ-85"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-86"
+          ],
+          "drawing_id": "DRW-0009",
+          "match": true,
+          "md": "drawings/DRW-0009.md",
+          "md_hash": "48680a97a4ef997b12f1490e65803bfc12e506aa9528638a6dc7a7e9dfac410f",
+          "md_revision": 2,
+          "milestone": "M2",
+          "registered_hash": "48680a97a4ef997b12f1490e65803bfc12e506aa9528638a6dc7a7e9dfac410f",
+          "registered_revision": 2,
+          "req_refs": [
+            "REQ-67"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-105",
+            "AC-106",
+            "AC-107",
+            "AC-109"
+          ],
+          "drawing_id": "DRW-0010",
+          "match": true,
+          "md": "drawings/DRW-0010.md",
+          "md_hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+          "md_revision": 3,
+          "milestone": "M2",
+          "registered_hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+          "registered_revision": 3,
+          "req_refs": [
+            "REQ-86",
+            "REQ-87",
+            "REQ-88",
+            "REQ-90"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-10",
+            "AC-11",
+            "AC-12",
+            "AC-14",
+            "AC-15"
+          ],
+          "drawing_id": "DRW-0011",
+          "match": true,
+          "md": "drawings/DRW-0011.md",
+          "md_hash": "ebd3d7c8fa9f165fef189e86712da1548508f17483a6cd8344fe7f37325fd0be",
+          "md_revision": 1,
+          "milestone": "M3",
+          "registered_hash": "ebd3d7c8fa9f165fef189e86712da1548508f17483a6cd8344fe7f37325fd0be",
+          "registered_revision": 1,
+          "req_refs": [
+            "REQ-06",
+            "REQ-07",
+            "REQ-09",
+            "REQ-10"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-44",
+            "AC-50",
+            "AC-51",
+            "AC-52",
+            "AC-53",
+            "AC-56"
+          ],
+          "drawing_id": "DRW-0012",
+          "match": true,
+          "md": "drawings/DRW-0012.md",
+          "md_hash": "db3f36fd819e438da8aca9ddc9ccc49e74a37a0b685703de2bb86dab424d3f4b",
+          "md_revision": 1,
+          "milestone": "M3",
+          "registered_hash": "db3f36fd819e438da8aca9ddc9ccc49e74a37a0b685703de2bb86dab424d3f4b",
+          "registered_revision": 1,
+          "req_refs": [
+            "REQ-34",
+            "REQ-35",
+            "REQ-36",
+            "REQ-38",
+            "REQ-40"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-100",
+            "AC-108",
+            "AC-82",
+            "AC-85",
+            "AC-87",
+            "AC-97",
+            "AC-98",
+            "AC-99"
+          ],
+          "drawing_id": "DRW-0013",
+          "match": true,
+          "md": "drawings/DRW-0013.md",
+          "md_hash": "1c0887e6430ab1c49301ce8c09ee89ffe702e8ad9758e9f268b162c758d5a9ef",
+          "md_revision": 1,
+          "milestone": "M3",
+          "registered_hash": "1c0887e6430ab1c49301ce8c09ee89ffe702e8ad9758e9f268b162c758d5a9ef",
+          "registered_revision": 1,
+          "req_refs": [
+            "REQ-63",
+            "REQ-66",
+            "REQ-68",
+            "REQ-78",
+            "REQ-79",
+            "REQ-80",
+            "REQ-81",
+            "REQ-89"
+          ]
+        },
+        {
+          "ac_refs": [
+            "AC-110",
+            "AC-111",
+            "AC-112",
+            "AC-113",
+            "AC-114",
+            "AC-115",
+            "AC-116",
+            "AC-117",
+            "AC-118",
+            "AC-119",
+            "AC-120",
+            "AC-121",
+            "AC-122",
+            "AC-123",
+            "AC-124",
+            "AC-125",
+            "AC-91"
+          ],
+          "drawing_id": "DRW-0014",
+          "match": true,
+          "md": "drawings/DRW-0014.md",
+          "md_hash": "16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6",
+          "md_revision": 1,
+          "milestone": "M4",
+          "registered_hash": "16f0e1f93447ecc9579ea9bbad3e6e34c1e55f912e02494cc2d8d9210bb7d9c6",
+          "registered_revision": 1,
+          "req_refs": [
+            "REQ-100",
+            "REQ-101",
+            "REQ-72",
+            "REQ-91",
+            "REQ-92",
+            "REQ-93",
+            "REQ-94",
+            "REQ-95",
+            "REQ-96",
+            "REQ-97",
+            "REQ-98",
+            "REQ-99"
+          ]
+        }
+      ],
+      "integrity_ok": true,
+      "problems": [],
+      "registered_count": 13
+    },
+    "planned_milestones": [
+      "M5",
+      "M6"
+    ],
+    "prd": {
+      "ac_total": 125,
+      "path": "prd/PRD-0001.md",
+      "prd_id": "PRD-0001",
+      "req_total": 101,
+      "revision": 19
+    },
+    "req": {
+      "by_milestone": {
+        "M1": {
+          "covered": 32,
+          "total": 32,
+          "uncovered": 0
+        },
+        "M2": {
+          "covered": 24,
+          "total": 24,
+          "uncovered": 0
+        },
+        "M3": {
+          "covered": 17,
+          "total": 17,
+          "uncovered": 0
+        },
+        "M4": {
+          "covered": 12,
+          "total": 12,
+          "uncovered": 0
+        },
+        "M5": {
+          "covered": 0,
+          "total": 11,
+          "uncovered": 11
+        },
+        "M6": {
+          "covered": 0,
+          "total": 5,
+          "uncovered": 5
+        }
+      },
+      "covered": 85,
+      "groups": {
+        "M5": [
+          "REQ-08",
+          "REQ-11",
+          "REQ-12",
+          "REQ-13",
+          "REQ-14",
+          "REQ-15",
+          "REQ-16",
+          "REQ-17",
+          "REQ-18",
+          "REQ-19",
+          "REQ-57"
+        ],
+        "M6": [
+          "REQ-29",
+          "REQ-30",
+          "REQ-31",
+          "REQ-32",
+          "REQ-33"
+        ]
+      },
+      "total": 101,
+      "uncovered": 16,
+      "uncovered_by_milestone": {
+        "M5": 11,
+        "M6": 5
+      },
+      "uncovered_ids": [
+        "REQ-08",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-29",
+        "REQ-30",
+        "REQ-31",
+        "REQ-32",
+        "REQ-33",
+        "REQ-57"
+      ],
+      "unknown_refs": []
+    },
+    "self_consistent": {
+      "ac": true,
+      "ac_ids_unique": true,
+      "refs_within_prd": true,
+      "req": true,
+      "req_ids_unique": true
+    }
+  },
+  "gates": {
+    "degraded": 0,
+    "exit_zero": true,
+    "items": [
+      {
+        "cmd": "{python} -m codist.sources check",
+        "exit": 0,
+        "first_line": "codist：全部章节都有判定",
+        "index": 1,
+        "last_line": "codist：全部章节都有判定",
+        "log": "dispatch/M4/A8/logs/gate-01-sources-check.txt",
+        "name": "sources check",
+        "ok": true,
+        "optional": false,
+        "stage": "需求讨论",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "eb8401bfbcbd3050bec429378ca1836d3ff6d001b291df7d18efa7c75ed8cb88",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+        "exit": 0,
+        "first_line": "codist：全部章节都有判定",
+        "index": 2,
+        "last_line": "codist：全部章节都有判定",
+        "log": "dispatch/M4/A8/logs/gate-02-sources-check-prd-prd-PRD-0001-md.txt",
+        "name": "sources check --prd prd/PRD-0001.md",
+        "ok": true,
+        "optional": false,
+        "stage": "需求讨论",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "eb8401bfbcbd3050bec429378ca1836d3ff6d001b291df7d18efa7c75ed8cb88",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.claims check --strict",
+        "exit": 0,
+        "first_line": "",
+        "index": 3,
+        "last_line": "",
+        "log": "dispatch/M4/A8/logs/gate-03-claims-check-strict.txt",
+        "name": "claims check --strict",
+        "ok": true,
+        "optional": false,
+        "stage": "需求讨论",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+        "exit": 0,
+        "first_line": "[",
+        "index": 4,
+        "last_line": "]",
+        "log": "dispatch/M4/A8/logs/gate-04-prd-check-prd-PRD-0001-md.txt",
+        "name": "prd check prd/PRD-0001.md",
+        "ok": true,
+        "optional": false,
+        "stage": "PRD",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "d48b760e796ae90212f11548ade198a1263d663e0f38d22385e198d73c9679d4",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.prd_revision scan",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 5,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-05-prd_revision-scan.txt",
+        "name": "prd_revision scan",
+        "ok": true,
+        "optional": false,
+        "stage": "PRD",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.arch check arch/ARCH-0001.md",
+        "exit": 0,
+        "first_line": "",
+        "index": 6,
+        "last_line": "",
+        "log": "dispatch/M4/A8/logs/gate-06-arch-check-arch-ARCH-0001-md.txt",
+        "name": "arch check arch/ARCH-0001.md",
+        "ok": true,
+        "optional": false,
+        "stage": "ARCH",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.impact status",
+        "exit": 0,
+        "first_line": "生效点 seq=171",
+        "index": 7,
+        "last_line": "通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））",
+        "log": "dispatch/M4/A8/logs/gate-07-impact-status.txt",
+        "name": "impact status",
+        "ok": true,
+        "optional": false,
+        "stage": "ARCH",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "dbc94d76b9f4fad1319c8f2991e00ac6c609ad749adde224f2a4aab1b7121387",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.milestones check",
+        "exit": 0,
+        "first_line": "",
+        "index": 8,
+        "last_line": "",
+        "log": "dispatch/M4/A8/logs/gate-08-milestones-check.txt",
+        "name": "milestones check",
+        "ok": true,
+        "optional": false,
+        "stage": "里程碑",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.plan --check",
+        "exit": 0,
+        "first_line": "docs\\PROGRESS.md 与派生结果一致",
+        "index": 9,
+        "last_line": "docs\\PROGRESS.md 与派生结果一致",
+        "log": "dispatch/M4/A8/logs/gate-09-plan-check.txt",
+        "name": "plan --check",
+        "ok": true,
+        "optional": false,
+        "stage": "里程碑",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "684c17438316d28aa2febc78956ebfdaa24c11051793f7e0b94807805fbd683c",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0001.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 10,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-10-drawing-check-stage-list-DRW-0001.txt",
+        "name": "drawing check --stage list DRW-0001",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0002.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 11,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-11-drawing-check-stage-list-DRW-0002.txt",
+        "name": "drawing check --stage list DRW-0002",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0003.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 12,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-12-drawing-check-stage-list-DRW-0003.txt",
+        "name": "drawing check --stage list DRW-0003",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0004.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 13,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-13-drawing-check-stage-list-DRW-0004.txt",
+        "name": "drawing check --stage list DRW-0004",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0005.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 14,
+        "last_line": "advisory: RUN-DEBT DRW-0005 rev5 T05/C-05: 存量裸模块：doctor 无参数即体检并退出 0，但输出没有可解析的断言段；M5 加 --json 断言 (owner=supervisor, due=2026-12-31, target=M5)",
+        "log": "dispatch/M4/A8/logs/gate-14-drawing-check-stage-list-DRW-0005.txt",
+        "name": "drawing check --stage list DRW-0005",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "1c3a2166b2130e99edb51bd7d85b6ab812e33ea3d3f1dfb01d8a591eb591cf50",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0007.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 15,
+        "last_line": "advisory: RUN-DEBT DRW-0007 rev3 T07/C-02: 存量 help-flag：只打印用法，不校验声明；图纸本轮不改，M5 换成可断言的检查子命令 (owner=supervisor, due=2026-12-31, target=M5)",
+        "log": "dispatch/M4/A8/logs/gate-15-drawing-check-stage-list-DRW-0007.txt",
+        "name": "drawing check --stage list DRW-0007",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "0c3e0123c222ef1bd05556d75a1dadfa8afe601d15f79b3d3fd566f4ddebce0d",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0008.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 16,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-16-drawing-check-stage-list-DRW-0008.txt",
+        "name": "drawing check --stage list DRW-0008",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0009.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 17,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-17-drawing-check-stage-list-DRW-0009.txt",
+        "name": "drawing check --stage list DRW-0009",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0010.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 18,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-18-drawing-check-stage-list-DRW-0010.txt",
+        "name": "drawing check --stage list DRW-0010",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0011.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 19,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-19-drawing-check-stage-list-DRW-0011.txt",
+        "name": "drawing check --stage list DRW-0011",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0012.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 20,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-20-drawing-check-stage-list-DRW-0012.txt",
+        "name": "drawing check --stage list DRW-0012",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0013.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 21,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-21-drawing-check-stage-list-DRW-0013.txt",
+        "name": "drawing check --stage list DRW-0013",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0014.md",
+        "exit": 0,
+        "first_line": "pass",
+        "index": 22,
+        "last_line": "pass",
+        "log": "dispatch/M4/A8/logs/gate-22-drawing-check-stage-list-DRW-0014.txt",
+        "name": "drawing check --stage list DRW-0014",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "9f56e761d79bfdb34304a012586cb04d16b435ef6130091a97702e559260a2f2",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.drawing registry rebuild --check",
+        "exit": 0,
+        "first_line": "drawings/REGISTRY.json 与账本一致：95 条",
+        "index": 23,
+        "last_line": "drawings/REGISTRY.json 与账本一致：95 条",
+        "log": "dispatch/M4/A8/logs/gate-23-drawing-registry-rebuild-check.txt",
+        "name": "drawing registry rebuild --check",
+        "ok": true,
+        "optional": false,
+        "stage": "图纸",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "ba61541fb4342376ed9884ae3de177326438b1646871acac64af34c5e6a2ad87",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.ledger verify --full",
+        "exit": 0,
+        "first_line": "",
+        "index": 24,
+        "last_line": "",
+        "log": "dispatch/M4/A8/logs/gate-24-ledger-verify-full.txt",
+        "name": "ledger verify --full",
+        "ok": true,
+        "optional": false,
+        "stage": "账本/收口",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      {
+        "cmd": "{python} -m codist.review_debt check",
+        "exit": 0,
+        "first_line": "评审债务清单可用：16 条，未清 16 条",
+        "index": 25,
+        "last_line": "评审债务清单可用：16 条，未清 16 条",
+        "log": "dispatch/M4/A8/logs/gate-25-review_debt-check.txt",
+        "name": "review_debt check",
+        "ok": true,
+        "optional": false,
+        "stage": "账本/收口",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "e7a62f49125c34e1982df7385f6a7df3ffa9960873ad3e8be9f8dbb0af3d4a40",
+        "timed_out": false
+      }
+    ],
+    "passed": 25,
+    "total": 25
+  },
+  "generated_at": "2026-11-06T15:47:26+00:00",
+  "ledger": {
+    "all_required_present": true,
+    "closed_milestones": [
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "counts": {
+      "arch.registered": 2,
+      "drawing.validated": 95,
+      "milestone.closed": 13,
+      "milestones.confirmed": 21,
+      "operator.override": 26,
+      "prd.registered": 19
+    },
+    "event_count": 176,
+    "max_seq": 176,
+    "path": "ledger/current.jsonl",
+    "required": {
+      "arch.registered": 2,
+      "drawing.validated": 95,
+      "milestone.closed": 13,
+      "milestones.confirmed": 21,
+      "prd.registered": 19
+    }
+  },
+  "not_verified": [
+    "closure check --milestone M4 未重跑（默认口径，约 4 分钟）：收口一致性改为对账 docs/closure/M4.json 与账本最新 milestone.closed 事件，并用投影里的 evidence 重算 evidence_digest / content_digest。",
+    "drawing check --stage full 会要求签名并写产物/账本，本轮不跑；改用 check --stage list（不写盘）+ registry rebuild --check 代替。",
+    "agent 评审机器（review.jsonl / 17 码 / p0–p3 / accepted）不在本轮，归 M5。",
+    "6 条作者体验项（prd confirm / register --json / 作弊开关惯例 / 任务断言不写死版本 / DRAWING 样例 / L1.5）归 M6，本轮不验。",
+    "本脚本不跑全量 unittest；全量结果另见 logs/full-tests.txt（若已生成）。"
+  ],
+  "outputs": {
+    "json": "dispatch/M4/A8/coverage.json",
+    "logs": "dispatch/M4/A8/logs"
+  },
+  "read_only": {
+    "after": {
+      "git_status_guarded": "M docs/closure/M4.json\n M ledger/current.jsonl",
+      "git_status_outside_a8": "M docs/closure/M4.json\n M ledger/current.jsonl",
+      "guarded_digest": "5a929e99075fa8b1375f350fd62e7a992b8548d46637f25e611d1e53f6e39dd5",
+      "guarded_files": 180,
+      "ledger_events": 176,
+      "ledger_max_seq": 176
+    },
+    "after_write": {
+      "guarded_digest": "5a929e99075fa8b1375f350fd62e7a992b8548d46637f25e611d1e53f6e39dd5",
+      "guarded_files": 180
+    },
+    "before": {
+      "git_status_guarded": "M docs/closure/M4.json\n M ledger/current.jsonl",
+      "git_status_outside_a8": "M docs/closure/M4.json\n M ledger/current.jsonl",
+      "guarded_digest": "5a929e99075fa8b1375f350fd62e7a992b8548d46637f25e611d1e53f6e39dd5",
+      "guarded_files": 180,
+      "ledger_events": 176,
+      "ledger_max_seq": 176
+    },
+    "git_status_available": true,
+    "guarded_paths": [
+      "prd",
+      "drawings",
+      "arch",
+      "reviews",
+      "docs/plan.milestones.json",
+      "docs/closure",
+      "ledger"
+    ],
+    "unchanged": true
+  },
+  "repo": {
+    "branch": "main",
+    "head": "12d18e1",
+    "root_label": "."
+  },
+  "review": {
+    "debt_by_status": {
+      "placeholder": 3,
+      "unreviewed": 13
+    },
+    "debt_items": 16,
+    "debt_outstanding": 16,
+    "debt_read_error": null,
+    "note": "评审在本轮只有占位/债务，不构成“已评审”；机器化评审归 M5。",
+    "placeholder_count": 4,
+    "placeholder_files": [
+      "ARCH-0001.rev4.placeholder.json",
+      "DRW-0014.rev1.placeholder.json",
+      "MILESTONES.rev10.placeholder.json",
+      "PRD-0001.rev19.placeholder.json"
+    ],
+    "reviewed": false
+  },
+  "schema": "codist/coverage@1",
+  "scope": {
+    "does_not_prove": [
+      "agent 评审已做（M5 才做；本轮只有占位/债务）",
+      "6 条作者体验项已做（M6 才做）",
+      "closure 在本次重跑过（默认不跑，见 not_verified）",
+      "未覆盖的 REQ/AC 已实现（它们属于 M5/M6 计划，不是缺口）"
+    ],
+    "proves": [
+      "能力覆盖：五阶段各有入口命令、离线测试与账本机器产物",
+      "需求覆盖计数：REQ/AC 总数、已注册图纸认领数、未覆盖分组",
+      "收口对账：docs/closure/M4.json 与账本最新 milestone.closed 事件一致",
+      "只读性：受保护路径与账本跑前跑后不变"
+    ]
+  },
+  "stage_evidence": {
+    "ARCH": {
+      "ledger_types": {
+        "arch.registered": 2
+      },
+      "test_module_count": 23,
+      "test_modules": [
+        "test_arch_build_buy",
+        "test_arch_cas",
+        "test_arch_confirmation",
+        "test_arch_drivers",
+        "test_arch_e2e",
+        "test_arch_evidence",
+        "test_arch_impact",
+        "test_arch_impact_diff",
+        "test_arch_impact_gate",
+        "test_arch_layers",
+        "test_arch_layers_declared",
+        "test_arch_novice",
+        "test_arch_register",
+        "test_arch_review",
+        "test_arch_rollback",
+        "test_arch_schema",
+        "test_arch_schema_versions",
+        "test_arch_selection",
+        "test_arch_snapshot",
+        "test_arch_truth",
+        "test_arch_unblock",
+        "test_impact_matrix",
+        "test_req_architecture_fit"
+      ]
+    },
+    "PRD": {
+      "ledger_types": {
+        "prd.registered": 19
+      },
+      "test_module_count": 10,
+      "test_modules": [
+        "test_duplicate_req",
+        "test_prd_checks",
+        "test_prd_consistency",
+        "test_prd_fail_on",
+        "test_prd_register",
+        "test_prd_review_waiver",
+        "test_prd_revision",
+        "test_prd_revision_impact",
+        "test_prd_sample",
+        "test_revision_rewritten"
+      ]
+    },
+    "图纸": {
+      "ledger_types": {
+        "drawing.validated": 95
+      },
+      "test_module_count": 19,
+      "test_modules": [
+        "test_artifact_closure",
+        "test_artifact_review",
+        "test_code_capability_trace",
+        "test_deliverable_trace",
+        "test_drawing_amend",
+        "test_drawing_arch_pin",
+        "test_drawing_audit",
+        "test_drawing_checks",
+        "test_drawing_close_cli",
+        "test_drawing_codes_have_fix",
+        "test_drawing_contract",
+        "test_drawing_lifecycle",
+        "test_drawing_lifecycle_e2e",
+        "test_drawing_registry_rebuild",
+        "test_drawing_relations",
+        "test_drawing_reopen",
+        "test_drawing_schema",
+        "test_drawing_selfproof",
+        "test_multi_drawing"
+      ]
+    },
+    "账本/收口": {
+      "ledger_types": {
+        "milestone.closed": 13
+      },
+      "test_module_count": 18,
+      "test_modules": [
+        "test_closure_idempotent",
+        "test_closure_isolation",
+        "test_event_payload_shapes",
+        "test_ledger",
+        "test_ledger_busy",
+        "test_ledger_busy_real",
+        "test_ledger_capability_denied",
+        "test_ledger_codes",
+        "test_ledger_core_closure",
+        "test_ledger_e2e",
+        "test_ledger_head",
+        "test_ledger_lock_process",
+        "test_ledger_read",
+        "test_ledger_recover",
+        "test_ledger_schema",
+        "test_ledger_split",
+        "test_review_debt",
+        "test_review_placeholder"
+      ]
+    },
+    "里程碑": {
+      "ledger_types": {
+        "milestones.confirmed": 21
+      },
+      "test_module_count": 9,
+      "test_modules": [
+        "test_milestone_arch_gate",
+        "test_milestone_close",
+        "test_milestone_frozen",
+        "test_milestone_l0",
+        "test_milestone_scale",
+        "test_milestones",
+        "test_milestones_propose_prd",
+        "test_plan",
+        "test_plan_segments"
+      ]
+    },
+    "需求讨论": {
+      "ledger_types": {
+        "prd.registered": 19
+      },
+      "test_module_count": 11,
+      "test_modules": [
+        "test_anchor_baseline",
+        "test_anchor_claims",
+        "test_anchor_digest",
+        "test_claims_backfill",
+        "test_claims_check",
+        "test_claims_e2e",
+        "test_claims_gate",
+        "test_claims_store",
+        "test_claims_strict",
+        "test_hidden_requirements",
+        "test_sources"
+      ]
+    }
+  },
+  "verdict": {
+    "checks": {
+      "closure_matches_ledger": true,
+      "coverage_self_consistent": true,
+      "drawings_integrity": true,
+      "gates_all_exit_zero": true,
+      "gates_all_ok": true,
+      "ledger_required_types": true,
+      "read_only": true,
+      "uncovered_planned": true
+    },
+    "exit": 0,
+    "ok": true,
+    "reasons": []
+  }
+}

@@ -1,0 +1,15 @@
+STATUS: blocked
+
+- **阶段与注册**：阶段 4（M1 施工图纸 `codist/drawing@7`）已完成门禁注册（最后命令 `.\tool\bin\codist.cmd drawing check drawings/DRW-0001.md`，`exit=0`；已入 `E:\codist_run11\drawings\REGISTRY.json` 与账本 seq 5：`DRW-0001` rev1，`drawing_hash=13a1d16d9e6c7aa0ae35835a63e7e7af56694d9444e29d144c7e670e96d6a346`），但 **Codex r1 自评审判图纸本体 `fail`（3 条 P1 未清）**。因 `rev1` 已落账不可原地改写（`E_REVISION_REWRITTEN`）且代签授权仅限 `DRW-0001 rev1`（禁止代签 `rev2`），按硬规矩如实停机上报阻塞，**不声称图纸自评审 pass、独立终审 pass 或开工条件**。
+- **对照变量**：对照 RUN10B（M7 + 教学，`gpt-6.1-sol`），本轮同时更换工具/教学至 **M8 HEAD**、施工 agent 为 **Gemini 4 Neon (High)**（派工标 `gemini-4-neon-high`，agy 通道）；撞墙计数对比须计入模型变量。
+- **规模与 Pin**：任务 8（`T01`–`T08`）、步骤 42（red 8 / green 34）、交付物 17、AC 13（REQ 10）、case 26、入口 6、接线 24、模块 9。PRD pin 取 `prd/REGISTRY.json` + 账本 seq 2；ARCH pin 取账本 seq 3 `arch.registered` + `docs/plan.milestones.json`。
+- **门禁与首轮**：`gates.log` 共 **4 调用 / 2 非零**（`full` 共 2 次：未签报 `E_CONFIRMATION_MISSING` 不计入改写轮，代签后 exit 0；正文改写 1 轮）。首轮 `--stage list`（与 `run/first-round.json`、`01-list.out.txt` 一致）：`total=4`（阻断 1：`E_ARCH_STALE: 1`；非阻断告警 3：`W_E2E_COVERS_DECLARED: 2`、`W_ARTIFACT_UNUSED_EXEMPT: 1`）。
+- **要盯的事**：
+  1. **负例码**：静态声明层面 24 条 wiring 覆盖 13 种全仓闭集码（零拒绝/零复用告警），但 `codex-r1` 查出 2 处 P1 语义失配（W-17 写 `expect_exit: 4` 与冻结 `ledger.py:98` 退出 2 冲突且目录名非真实持锁；W-24 `view --tier 1` 未提交非法 SQL），另有 18 个负例 `--root` 夹具缺准备者（P1），证明静态闭集门无法兜住「命令真能触发该码」。
+  2. **入口与 e2e**：6 个入口 `invoke` 均为真实 `codist.ledger` 子命令；4 个只读入口同签名 `e2e`，2 个写态入口（`EP-04`/`EP-05`）用 `e2e.covers` 绑隔离单测（2 条 `W_E2E_COVERS_DECLARED`；`codex-r1` 记 P2：复用 T05/T06 下层单测尚不能证明经过 T07 CLI）。
+  3. **步骤三件套与顺序**：首轮 `E_STEP_INTENT=0`、`E_DONE_WHEN_NO_FAIL=0`、`E_STEP_CONSUMES_BEFORE_PRODUCE=0`；但 `codex-r1` 查出 T08 red 指向 T07 的 `ledger#cmd_view` 且禁止改 T07 核心，导致无合法改绿路径（P1）。
+  4. **M8 教学实效与缺口**：`codist-drawing`/`codist-flow`/`DRAWING-CODES.md` §8.16/§8.21/§8.22 有效避免结构/八问/步骤/产物顺序坑；`WORKER.md` M8 小节讲清了 `list`/`full` 写盘分界与干跑三件套，但 M8 小节漏提首次注册还查 `drawing_hash` 前 8 位（P3，第 128 行有提完整 hash）。发现 **3 处教学/工具缺口**：① `drawing_schema` 三位 `ADR-\d{3}` vs `ARCH-0001` 两位 `ADR-01..05` 在 `slice_digest` 下同版报 `E_ARCH_STALE` 且 `fix` 误导为「ARCH 已升版」（P2）；② 缺签提示示例只写 `by:"operator"` 易误导代签（P2）；③ `E_TECH_SUBSET` 的 `_arch_names` 句首截断与完整串匹配边界未举正反例（P3）。另附 **1 条流程顺序教训**：先跑 `full` 落账再自评审会导致 `rev1` 锁死，自评审应前置到 `list` 通过与 `full` 落账之间。
+  5. **M8 新判据触发**：切片等价门触发 1 条 `E_ARCH_STALE`；占位门通过（`codist/placeholder@1`）；`@2` 评审、`preflight`、能力棘轮（无基线）未触发；干跑门因预更新 `dry-run.md` 未报错。
+  6. **退化信号**：无删 case/断言、无伪造已跑、无单一码灌水；但存在上述 3 条施工判据 P1 缺陷，已如实暴露未掩盖。
+- **自评审与阻塞**：共 2 轮。r1（`codex-r1.md`）判 `fail`（全范围 `P0=0 / P1=3 / P2=3 / P3=3`）；r2（`codex-r2.md`）复核确认：**回执/证据链通过「无新增 P0/P1 报告缺陷」**（新增 `P0=0 / P1=0 / P2=0 / P3=2`，2 条措辞 P3 已在本定稿修正），**图纸本体仍为 `fail`（3 条 open P1 未关闭，不得派工或开工）**，需操作员授权升 `DRW-0001 rev2` 修复并复审至 pass。
+- **代签原文与范围**：`{"by":"supervisor","at":"2026-11-24T16:34:30+08:00","drawing_hash":"13a1d16d9e6c7aa0ae35835a63e7e7af56694d9444e29d144c7e670e96d6a346","capability_ref":"operator@2026-11-23T01:45+08:00:M8 夜间授权全链代签；范围仅 E:\\codist_run11 的 DRW-0001 rev1 confirmation。不代表 operator 亲签、独立终审 pass 或开工许可。"}`（严格限于 `E:\codist_run11` 的 `DRW-0001` rev1，未代签 `rev2` 或其它制品）。

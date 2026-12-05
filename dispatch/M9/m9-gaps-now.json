@@ -1,0 +1,2754 @@
+﻿{
+  "appended": false,
+  "closed": false,
+  "command": "check",
+  "content_digest": "4b005df2bfb9cf417d12b427c3df06e9d2902577a49395a663ead26fdaa3179f",
+  "counts": {
+    "ac_evidence": 17,
+    "acs": 17,
+    "case_evidence": 57,
+    "command_substitutions": 0,
+    "reqs": 15,
+    "setup_evidence": 0,
+    "task_evidence": 27
+  },
+  "deferred": {
+    "acs": [],
+    "reqs": []
+  },
+  "digest": "4e1041c1078956e2a4b68e1d206a09947f0157e1b2aac05e8fe2b3a11363cc99",
+  "event": null,
+  "event_digest_matches": null,
+  "evidence": [
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.Config.test_invalid_supervisor_section_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m codist.supervisor check-config --json",
+      "code_undeclared": true,
+      "content_sha256": "5d06537c145e92e02ce2a597a68476a4104ed0ad5a6d97874f0bdf9e2729900c",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "abb68a95cdb97012bda5b8a1cad066274ce0ece324e98c06a3cb1aa1e132c279",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.SupervisorCli.test_unknown_subcommand_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T01"
+    },
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.SingleInstance.test_second_instance_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.SingleInstance.test_second_instance_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Telemetry.test_idle_zero_ledger_heartbeat_throttle_rotation_and_logs_filter",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.LoopAndLogs.test_invalid_logs_filter_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T02"
+    },
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_with_envelope",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_with_envelope",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_dead_process_reconciled_without_ended_or_backoff",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.SingleInstance.test_second_instance_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_corrupt_envelope_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T03"
+    },
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.RepairStack.test_pop_back_to_main",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T04"
+    },
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_ready_to_accept_without_supervisor",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_ready_to_accept_without_supervisor",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.WakePacket.test_three_triggers_and_risk_note_with_unrelated_control",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.Stall.test_channel_switch",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T05"
+    },
+    {
+      "actual": 0,
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.SoftBudget.test_kill_and_extend",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect": 1,
+      "expect_code": null,
+      "expect_exit": 1,
+      "id": "C-01",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.SoftBudget.test_kill_and_extend",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-02",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.Breaker.test_pause_and_continue",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-03",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-04",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.SoftBudget.test_invalid_intervene_action_rejected",
+      "code_undeclared": true,
+      "content_sha256": "6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18",
+      "drawing": "DRW-0025",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "C-05",
+      "kind": "command",
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "task",
+      "task": "T06"
+    },
+    {
+      "actual_code": "E_FIELD_OUT_OF_RANGE",
+      "actual_exit": 2,
+      "cmd": "{python} -m codist.supervisor dry-run --ticks 1",
+      "code_undeclared": true,
+      "content_sha256": "5449a690da159857f33d5d5ddb1aed84491b15c595b0f6f08cd8a3a6818635ae",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-13",
+      "kind": "command",
+      "output_sha256": "5449a690da159857f33d5d5ddb1aed84491b15c595b0f6f08cd8a3a6818635ae",
+      "scope": "ac"
+    },
+    {
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_judge",
+      "code_undeclared": true,
+      "content_sha256": "addc38fb47ebf317bb71f0f7e5ad63fcb75ae064cf611649623f750dfb9f65b7",
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-16",
+      "kind": "command",
+      "output_sha256": "f61561976caf3c120c8603c6d3b8d269de7262b9416746f4757f2bb87b66bae0",
+      "scope": "ac"
+    },
+    {
+      "actual": false,
+      "actual_exit": 1,
+      "id": "AC-17",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "unverified"
+    },
+    {
+      "actual": false,
+      "actual_exit": 1,
+      "id": "AC-45",
+      "kind": "manual",
+      "scope": "ac",
+      "status": "unverified"
+    },
+    {
+      "ac": "AC-195",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-195/c1",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "2f1648dd4b53f9ef5f2767274282f37d616a215ce2cd73715b325775866a2a36",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-195",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-195/c2",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "2f1648dd4b53f9ef5f2767274282f37d616a215ce2cd73715b325775866a2a36",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-195",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-195/c3",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "2f1648dd4b53f9ef5f2767274282f37d616a215ce2cd73715b325775866a2a36",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-196",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_recorded_native_channel_argv_workspace_root_and_terminal_state",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-196/c1",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-196",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_agy_false_green_denial_stream_json_and_prompt_guard",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-196/c2",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-196",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_channel_adapter.ChannelAdapter.test_unsafe_placeholder_and_budget_free_backoff",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-196/c3",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-197",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_worker_entry.WorkerEntry.test_denylist_blocks_placeholder_and_dry_run_but_allows_review_report",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-197/c1",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-197",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_relations.DryRunGate.test_dry_run_header_requires_full_hash_and_tz_at",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-197/c2",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-197",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_adr_id_format.AdrIdFormatTest.test_same_rev_arch_with_two_digit_adr_and_three_digit_pin_no_stale",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-197/c3",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-197",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_impact_cone.ImpactCone.test_r05c_amend_repair_with_json_only_and_impact_v2_e2e",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-197/c4",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-197",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_drawing_archive.DrawingArchiveRegistrationTest.test_full_check_and_amend_archive_exact_source_bytes_without_overwrite",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-197/c5",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-198",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.SingleInstance.test_second_instance_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-198/c1",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-198",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_with_envelope",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-198/c2",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-198",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_dead_process_reconciled_without_ended_or_backoff",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-198/c3",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-198",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_orphan_alive_process_not_settled_or_redispatched",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-198/c4",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-198",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Telemetry.test_idle_zero_ledger_heartbeat_throttle_rotation_and_logs_filter",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-198/c5",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-198",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_loop.Reconcile.test_reconciled_event_preserves_attempts_backoff_and_history_replay",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-198/c6",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-199",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-199/c1",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-199",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-199/c2",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-199",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.RepairStack.test_pop_back_to_main",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-199/c3",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-199",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-199/c4",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-199",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-199/c5",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-200",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.DirectDispatch.test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-200/c1",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-200",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.WakePacket.test_three_triggers_and_risk_note_with_unrelated_control",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-200/c2",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-200",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.PushDelivery.test_dsh_push_success_fallback_and_non_dsh_skip",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-200/c3",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-200",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_wake.Stall.test_channel_switch",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-200/c4",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-201",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-201/c1",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "9e3b09a70291dd8a9a4a50d38b335081de4907eb463dc04b3d93cb4669be7a66",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-201",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_first_attempt_not_blocked",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-201/c2",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "9e3b09a70291dd8a9a4a50d38b335081de4907eb463dc04b3d93cb4669be7a66",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-201",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_custom_prompt_recorded",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-201/c3",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "9e3b09a70291dd8a9a4a50d38b335081de4907eb463dc04b3d93cb4669be7a66",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-201",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_invalid_three_axes_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-201/c4",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "9e3b09a70291dd8a9a4a50d38b335081de4907eb463dc04b3d93cb4669be7a66",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-201",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_preview.Preview.test_weakened_denylist_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-201/c5",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "9e3b09a70291dd8a9a4a50d38b335081de4907eb463dc04b3d93cb4669be7a66",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-202",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-202/c1",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-202",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.SoftBudget.test_kill_and_extend",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-202/c2",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-202",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.SoftBudget.test_unreachable_safety_net_three_states",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-202/c3",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-202",
+      "actual_code": null,
+      "actual_exit": 0,
+      "cmd": "{python} -m unittest tests.test_supervisor_budget.Breaker.test_pause_and_continue",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-202/c4",
+      "kind": "case",
+      "ok": true,
+      "output_sha256": "7ab149b1789ddcd9b755ff1bca55b42bed059e8d5008c289cc39a6e5f7b784b3",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-203",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-203/c1",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "5dc680f5ef8abc663e983bb9588df7eceb8fbb59d8072ab5267469a066d66dd0",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-203",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_second_trigger_creates_numbered_file",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-203/c2",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "5dc680f5ef8abc663e983bb9588df7eceb8fbb59d8072ab5267469a066d66dd0",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-203",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_no_credentials_or_abs_path",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-203/c3",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "5dc680f5ef8abc663e983bb9588df7eceb8fbb59d8072ab5267469a066d66dd0",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-203",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_briefs.Brief.test_worker_write_briefs_dir_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-203/c4",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "5dc680f5ef8abc663e983bb9588df7eceb8fbb59d8072ab5267469a066d66dd0",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-204",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_authority.Denied.test_four_zones_blocked",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-204/c1",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "0dd018b2a0a3efe287a690293082597001bcddc3c6436c8968fa5223b5ed28e2",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-204",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_authority.LedgerView.test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-204/c2",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "0dd018b2a0a3efe287a690293082597001bcddc3c6436c8968fa5223b5ed28e2",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-204",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_authority.Denied.test_no_self_signed_review",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-204/c3",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "0dd018b2a0a3efe287a690293082597001bcddc3c6436c8968fa5223b5ed28e2",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-204",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_authority.Denied.test_supervisor_direct_code_edit_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-204/c4",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "0dd018b2a0a3efe287a690293082597001bcddc3c6436c8968fa5223b5ed28e2",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-204",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_authority.Allowed.test_authorized_prd_arch_neighbor_and_repair_exception",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-204/c5",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "0dd018b2a0a3efe287a690293082597001bcddc3c6436c8968fa5223b5ed28e2",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-205",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_cumulative_k_with_intervening_convergence_blocks_resend",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-205/c1",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "8b0d5b6aaba791cd7140ab15b05437eabfa2e2c984675642ce8040f7504f1e58",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-205",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_repair_and_deferred_paths",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-205/c2",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "8b0d5b6aaba791cd7140ab15b05437eabfa2e2c984675642ce8040f7504f1e58",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-205",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_post_intervention_reset_and_second_nonconvergence_blocks",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-205/c3",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "8b0d5b6aaba791cd7140ab15b05437eabfa2e2c984675642ce8040f7504f1e58",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-205",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_amend_budget_exhausted_blocks",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-205/c4",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "8b0d5b6aaba791cd7140ab15b05437eabfa2e2c984675642ce8040f7504f1e58",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-205",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_converge.Ladder.test_round_key_dedup_and_reset",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-205/c5",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "8b0d5b6aaba791cd7140ab15b05437eabfa2e2c984675642ce8040f7504f1e58",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-206",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-206/c1",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "3a723a1aaad4c2c7342f598cbb84fbc5213d77b78dba5aa0da30caa229db435a",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-206",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_handover.Lease.test_same_session_second_project_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-206/c2",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "3a723a1aaad4c2c7342f598cbb84fbc5213d77b78dba5aa0da30caa229db435a",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-206",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_handover.Handover.test_warm_check_refuses_then_succeeds_with_legacy_view_compat",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-206/c3",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "3a723a1aaad4c2c7342f598cbb84fbc5213d77b78dba5aa0da30caa229db435a",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-206",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_handover.Handover.test_cold_takeover_requires_auth_then_succeeds",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-206/c4",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "3a723a1aaad4c2c7342f598cbb84fbc5213d77b78dba5aa0da30caa229db435a",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-207",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_adhoc.Adhoc.test_reuses_best_channel_and_events",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-207/c1",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "4890f6af7d89508b3b5926a30b243ef8ee485c4281a7b1c108f3f0c46b8d441e",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-207",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_adhoc.Adhoc.test_readonly_concurrent",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-207/c2",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "4890f6af7d89508b3b5926a30b243ef8ee485c4281a7b1c108f3f0c46b8d441e",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-207",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_adhoc.Adhoc.test_write_drain_exec_and_confirmed_resume_once",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-207/c3",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "4890f6af7d89508b3b5926a30b243ef8ee485c4281a7b1c108f3f0c46b8d441e",
+      "scope": "ac"
+    },
+    {
+      "ac": "AC-207",
+      "actual_code": null,
+      "actual_exit": 1,
+      "cmd": "{python} -m unittest tests.test_supervisor_adhoc.Adhoc.test_drained_without_write_authority_rejected",
+      "code_undeclared": true,
+      "executed": true,
+      "expect_code": null,
+      "expect_exit": 0,
+      "id": "AC-207/c4",
+      "kind": "case",
+      "ok": false,
+      "output_sha256": "4890f6af7d89508b3b5926a30b243ef8ee485c4281a7b1c108f3f0c46b8d441e",
+      "scope": "ac"
+    }
+  ],
+  "findings": [
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-13 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-13"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-16 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-16"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-17 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-17"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-195 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-196 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-196"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-197 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-197"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-201 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-203 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-204 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-205 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-206 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-207 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-45 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-45"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-08 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-08"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-11 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-11"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-169 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-169"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-170 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-170"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-171 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-171"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-175 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-175"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-177 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-177"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-178 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-178"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-179 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-179"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-180 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-180"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-181 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-181"
+    },
+    {
+      "code": "E_ARCH_RATCHET",
+      "detail": "例外已到期（M9@2027-03-31：锚定在当前收口里程碑 M9）",
+      "gap": true,
+      "level": "L0",
+      "subject": "arch/ratchet.json#src/codist/ownership.py"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-13 实际退出 2，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-13"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-16 实际退出 1，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-16"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-16"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-17 没有有效的人工记录（谁/何时/依据缺失或已过期）",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-17"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-195 的 unittest 目标 tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-195 的 unittest 目标 tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-195 的 unittest 目标 tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-195 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-195 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-195 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195/c3"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_custom_prompt_recorded 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_first_attempt_not_blocked 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_invalid_three_axes_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_weakened_denylist_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c5 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c5"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_no_credentials_or_abs_path 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_second_trigger_creates_numbered_file 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_worker_write_briefs_dir_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c4"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Allowed.test_authorized_prd_arch_neighbor_and_repair_exception 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Denied.test_four_zones_blocked 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Denied.test_no_self_signed_review 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Denied.test_supervisor_direct_code_edit_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.LedgerView.test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c5 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c5"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_amend_budget_exhausted_blocks 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_cumulative_k_with_intervening_convergence_blocks_resend 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_post_intervention_reset_and_second_nonconvergence_blocks 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_repair_and_deferred_paths 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_round_key_dedup_and_reset 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c5 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c5"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Handover.test_cold_takeover_requires_auth_then_succeeds 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Handover.test_warm_check_refuses_then_succeeds_with_legacy_view_compat 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Lease.test_same_session_second_project_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c4"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_drained_without_write_authority_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_readonly_concurrent 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_reuses_best_channel_and_events 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_write_drain_exec_and_confirmed_resume_once 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-45 没有有效的人工记录（谁/何时/依据缺失或已过期）",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-45"
+    },
+    {
+      "code": "E_TEACHING_MISSING",
+      "detail": "无法读取教学材料 docs/teaching/M9.json",
+      "gap": true,
+      "level": "L1",
+      "subject": "teaching:M9"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T01/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T02/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T03/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T04/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T05/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T06/C-01"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-13 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-13"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-16 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-16"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-17 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-17"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-195 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-196 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-196"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-197 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-197"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-201 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-203 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-204 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-205 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-206 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-207 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-45 没有被任何已注册图的任务 traces.ac_refs 认领",
+      "gap": true,
+      "level": "L0",
+      "subject": "AC-45"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-08 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-08"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-11 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-11"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-169 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-169"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-170 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-170"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-171 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-171"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-175 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-175"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-177 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-177"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-178 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-178"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-179 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-179"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-180 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-180"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "REQ-181 没有被任何已注册图的 scope.req_refs 覆盖",
+      "gap": true,
+      "level": "L0",
+      "subject": "REQ-181"
+    },
+    {
+      "code": "E_ARCH_RATCHET",
+      "detail": "例外已到期（M9@2027-03-31：锚定在当前收口里程碑 M9）",
+      "gap": true,
+      "level": "L0",
+      "subject": "arch/ratchet.json#src/codist/ownership.py"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-13 实际退出 2，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-13"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-16 实际退出 1，期望 0",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-16"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-16 的 unittest 目标 tests.test_supervisor_judge 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-16"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-17 没有有效的人工记录（谁/何时/依据缺失或已过期）",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-17"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-195 的 unittest 目标 tests.test_ledger_query.LedgerQuery.test_close_projection_no_self_waiver 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-195 的 unittest 目标 tests.test_ledger_query.LedgerQuery.test_query_filters_archive_receipt_references 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-195 的 unittest 目标 tests.test_ledger_query.LedgerQuery.test_view_tiers_3_and_4_and_rebuilds_all_tiers 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-195 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-195 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-195 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-195/c3"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_custom_prompt_recorded 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_first_attempt_not_blocked 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_invalid_three_axes_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-201 的 unittest 目标 tests.test_supervisor_preview.Preview.test_weakened_denylist_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c5 实际退出 1，期望 0；AC-201 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-201/c5"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_no_credentials_or_abs_path 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_second_trigger_creates_numbered_file 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-203 的 unittest 目标 tests.test_supervisor_briefs.Brief.test_worker_write_briefs_dir_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-203 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-203/c4"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Allowed.test_authorized_prd_arch_neighbor_and_repair_exception 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Denied.test_four_zones_blocked 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Denied.test_no_self_signed_review 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.Denied.test_supervisor_direct_code_edit_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-204 的 unittest 目标 tests.test_supervisor_authority.LedgerView.test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c5 实际退出 1，期望 0；AC-204 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-204/c5"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_amend_budget_exhausted_blocks 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_cumulative_k_with_intervening_convergence_blocks_resend 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_post_intervention_reset_and_second_nonconvergence_blocks 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_repair_and_deferred_paths 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-205 的 unittest 目标 tests.test_supervisor_converge.Ladder.test_round_key_dedup_and_reset 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c5 实际退出 1，期望 0；AC-205 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-205/c5"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Handover.test_cold_takeover_requires_auth_then_succeeds 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Handover.test_warm_check_refuses_then_succeeds_with_legacy_view_compat 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-206 的 unittest 目标 tests.test_supervisor_handover.Lease.test_same_session_second_project_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-206 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-206/c4"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_drained_without_write_authority_rejected 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_readonly_concurrent 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_reuses_best_channel_and_events 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_AC_UNREACHABLE",
+      "detail": "AC-207 的 unittest 目标 tests.test_supervisor_adhoc.Adhoc.test_write_drain_exec_and_confirmed_resume_once 解析不到对应的测试模块或文件",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c1 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c1"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c2 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c2"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c3 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c3"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "case c4 实际退出 1，期望 0；AC-207 不通过",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-207/c4"
+    },
+    {
+      "code": "E_MILESTONE_NOT_READY",
+      "detail": "AC-45 没有有效的人工记录（谁/何时/依据缺失或已过期）",
+      "gap": true,
+      "level": "L1",
+      "subject": "AC-45"
+    },
+    {
+      "code": "E_TEACHING_MISSING",
+      "detail": "无法读取教学材料 docs/teaching/M9.json",
+      "gap": true,
+      "level": "L1",
+      "subject": "teaching:M9"
+    }
+  ],
+  "idempotent": false,
+  "milestone": "M9",
+  "ok": false,
+  "red_control_flipped": [
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T01/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T02/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T03/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T04/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T05/C-01"
+    },
+    {
+      "actual": 0,
+      "detail": "红转绿控制：修前 expect=1、修后实际 0；配对绿灯 C-02",
+      "expect": 1,
+      "gap": false,
+      "level": "L1",
+      "pair_id": "C-02",
+      "red_control_flipped": true,
+      "subject": "DRW-0025/T06/C-01"
+    }
+  ],
+  "self_skipped": []
+}

@@ -1,0 +1,6 @@
+before sha256=0f9d656ed259b6974a87fca22e169d236d389d83b0404428b279fbdc6e3c7d72 bytes=302 bind_ok=True stale=False
+after  sha256=a6dcafd739b31642ac29d2b768681efbf4ba1ebc3f459b0529305563d8449fb2 bytes=311 bind_ok=False stale=True code=E_REVIEW_RECORD_STALE
+coverage anchors: covered=['codist/2026-11-11-m6-review#03'] missing=[]
+coverage req_refs: covered=['REQ-128', 'REQ-129'] missing=[]
+coverage ac_refs: covered=['AC-153', 'AC-154'] missing=[]
+coverage tasks: covered=['DRW-0001/T01'] missing=[]

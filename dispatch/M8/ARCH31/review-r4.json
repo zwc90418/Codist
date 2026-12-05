@@ -1,0 +1,21 @@
+{
+  "conclusion": "fail",
+  "brief": "签字理由所列数字和两类分法准确，未发现本轮改写引入新错；正文第 18、61 行仍与理由及快照矛盾。",
+  "coverage_req_refs": ["REQ-94", "REQ-12", "REQ-13", "REQ-14", "REQ-16", "REQ-17", "REQ-158", "REQ-159", "REQ-160", "REQ-161", "REQ-162", "REQ-163", "REQ-164", "REQ-165", "REQ-166", "REQ-167", "REQ-168"],
+  "findings": [
+    {
+      "code": "DUE-ALL",
+      "path": "arch/ARCH-0001.md:18",
+      "severity": "P2",
+      "message": "正文写“删除全部 `approval` 与 `due`”，但 rev31 快照仍有一个 `due`：`ownership.py → M9@2027-03-31`。",
+      "fix": "改为“删除全部 `approval`，移除 5 个 M8 临时 `due`，为 `ownership.py` 设置唯一的 M9 到期锚”。"
+    },
+    {
+      "code": "DUE-COUNT",
+      "path": "arch/ARCH-0001.md:61",
+      "severity": "P2",
+      "message": "正文把其余 45 行写成既“删掉 `due`”又“本来就没有到期约束”。实际只有 5 行移除了 M8 到期约束，另外 40 行原本就没有 `due`。",
+      "fix": "分开说明：5 行移除 M8 临时到期锚，40 行仍无到期锚；不要把移除到期约束称为行数额度收紧。"
+    }
+  ]
+}

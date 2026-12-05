@@ -1,0 +1,14 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger_view.py",
+      "line": 203,
+      "rule": "ruling.md §1：上轮失败摘要取该 task_id 最近一次 dispatch.ended 的结果与失败码。",
+      "issue": "选取 last_failure 时比较的是 dispatch.started 的 seq，而不是 dispatch.ended 的 seq。同一任务的 A、B 依次启动，若 B 先失败、A 后失败，且中间没有成功或恢复事件，最近落账的收尾是 A，投影却返回 B 的摘要和阻塞码。现有乱序用例只覆盖 B 成功后 A 迟到失败，不能验证两次均失败的情形。",
+      "fix": "将恢复边界与失败排序分开：继续排除已被成功或恢复事件淘汰的旧尝试，对仍有效的收尾按 dispatch.ended.seq 选取最近结果。补一条 A、B 均失败且逆序收尾、失败码不同的回归，断言 L2 摘要和 L1 阻塞码均来自 A，并保留成功后旧失败不复活的用例。"
+    }
+  ],
+  "summary": "第五轮两项发现均已修复：派发关联评审与轮次、失败摘要共用 _dispatch_identity；冲突或迟到补证不会推进旧评审，补证后新发的评审才进入 reviewing。真实账本中 target=\"offline\" 的无键 worker 请求与收尾按 seq 列为 missing_task_id，不计轮次，也不产生失败摘要。最终源码差异不含 dispatch.py 或生产写入端。原始 C-01 为导入失败，r6 证据中 C-02 至 C-04 均通过；CLI help 成功，两种方法复算真实 L1/L2 正文均为 506/111 字节，空 L2 为 0 字节。三份 L1 实测为 575、503、506 字节，均不超过 1 KB。架构门禁退出 0，相比基线仅新增 ledger_view 的计划模块告警。本轮只读，未运行测试、未写工作区或 Git；因上述 P2 不予通过。"
+}

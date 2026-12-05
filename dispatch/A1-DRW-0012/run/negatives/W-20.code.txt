@@ -1,0 +1,4 @@
+exit=0
+PayloadSchemaError.code=E_SEGMENT_TAMPERED
+event_written=0
+message=task.skipped payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['capability_ref']

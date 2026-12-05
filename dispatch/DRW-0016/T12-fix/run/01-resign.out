@@ -1,0 +1,9 @@
+# 取自 C:\Users\cui\AppData\Local\Temp\t12fix-copy 副本（整仓复制；真实仓库根未执行，resign 会写账本）
+# cwd: C:\Users\cui\AppData\Local\Temp\t12fix-copy
+# cmd: py -m codist.prd confirm --resign tests/fixtures/audit/resign/PRD-0001.md
+# exit: 0
+PRD-0001 rev1 已写 confirmation：digest=4c94442ad9c3e50f18b6ef8b148a8298adee8fb865d639315a56d1416c6d2c38 prd_hash=c0978607e2aedc8661f559a75b6651c99fe479e3319b495bc30a1569bb451e7c
+旧签名入账本历史：digest=defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19 at=2026-11-07T00:00:00+08:00
+
+# --- 副本账本新增事件（tool-appended；before_seq=240 after_seq=241）---
+{"actor": {"id": "codist.prd", "role": "validator"}, "at": "2026-11-14T23:19:32+08:00", "cause_seq": null, "event_id": "01a1daa4-71fc-753b-a044-a61978b44921", "hash": "7d55052332d0c318dbda9c2f6a114167de32359e11c16c222577a432533088a1", "object": {"id": "PRD-0001", "kind": "prd", "rev": 1}, "payload": {"confirmed_at": "2026-11-14T23:19:32+08:00", "confirmed_by": "agent", "digest": "4c94442ad9c3e50f18b6ef8b148a8298adee8fb865d639315a56d1416c6d2c38", "prd_hash": "c0978607e2aedc8661f559a75b6651c99fe479e3319b495bc30a1569bb451e7c", "prd_id": "PRD-0001", "revision": 1, "superseded": {"at": "2026-11-07T00:00:00+08:00", "digest": "defa5886f9f9989dccf7fa0e189607eb1173da21e7d38ee465b6e00ef0ee6d19"}, "validator": "codist.prd"}, "prev_hash": "2c6a09db61d52a749926f71c55f03dd4e6d021da7dee04fad9a4012399e397c7", "seq": 241, "type": "prd.resigned", "v": 1}

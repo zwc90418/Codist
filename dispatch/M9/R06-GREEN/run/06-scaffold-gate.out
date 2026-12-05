@@ -1,0 +1,18 @@
+test_completed_scaffold_registers_and_missing_dependency_is_refused (tests.test_scaffold_gate.ScaffoldTest.test_completed_scaffold_registers_and_missing_dependency_is_refused) ... ok
+test_deliverables_are_sorted_and_deduplicated_with_explicit_gaps (tests.test_scaffold_gate.ScaffoldTest.test_deliverables_are_sorted_and_deduplicated_with_explicit_gaps) ... ok
+test_deliverables_reject_backslash_in_module_name (tests.test_scaffold_gate.ScaffoldTest.test_deliverables_reject_backslash_in_module_name) ... ok
+test_deliverables_use_module_path_and_report_discovery_gap (tests.test_scaffold_gate.ScaffoldTest.test_deliverables_use_module_path_and_report_discovery_gap) ... ok
+test_empty_milestone_is_rejected (tests.test_scaffold_gate.ScaffoldTest.test_empty_milestone_is_rejected) ... ok
+test_missing_model_dependency_rejected_by_graph (tests.test_scaffold_gate.ScaffoldTest.test_missing_model_dependency_rejected_by_graph) ... ok
+test_propose_from_plan (tests.test_scaffold_gate.ScaffoldTest.test_propose_from_plan) ... ok
+test_registered_m2_is_read_only_and_deterministic (tests.test_scaffold_gate.ScaffoldTest.test_registered_m2_is_read_only_and_deterministic) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.975s
+
+OK
+AC-86 temporary registration: drawing.validated DRW-9002 rev1 drawing_hash=22aa360141191726f458047c8daef290a9a94b3109d9aedc92e9c3da18186413 json_hash=40e43cb3816ff7210ced129a7d3ebf574d935da8a0ad00275f8a7f776d974665
+AC-86 temporary registration refused: {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}
+{"affected_tasks": 23, "missing_dependency": {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}, "repaired_graph": []}
+AC-86 M2: stdout sha256=f5af348a85223994d61e998a2939d4b4ac7cf719db48c32808d7e3f356c59dae; checked 302 registered-artifact tree files and plan for byte changes
+AC-86 M2: raw stdout deliverables for REQ-67: tests/test_scaffold_gate.py

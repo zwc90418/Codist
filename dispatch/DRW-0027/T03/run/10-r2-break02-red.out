@@ -1,0 +1,131 @@
+FFFFFFF
+======================================================================
+FAIL: test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) (case='basic_sec_z', at='20261117T160000Z')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 121, in test_dry_run_at_before_or_equal_registration_passes
+    self.assertEqual(_dry_run_findings(findings), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) (case='basic_min_z', at='20261117T1600Z')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 121, in test_dry_run_at_before_or_equal_registration_passes
+    self.assertEqual(_dry_run_findings(findings), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) (case='basic_no_colon_tz', at='20261117T160000+0000')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 121, in test_dry_run_at_before_or_equal_registration_passes
+    self.assertEqual(_dry_run_findings(findings), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) (case='basic_hour_tz', at='20261118T000000+08')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 121, in test_dry_run_at_before_or_equal_registration_passes
+    self.assertEqual(_dry_run_findings(findings), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) (case='hour_only_z', at='2026-11-17T16Z')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 121, in test_dry_run_at_before_or_equal_registration_passes
+    self.assertEqual(_dry_run_findings(findings), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) (case='week_date_z', at='2026-W47-2T16:00:00Z')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 121, in test_dry_run_at_before_or_equal_registration_passes
+    self.assertEqual(_dry_run_findings(findings), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+======================================================================
+FAIL: test_dry_run_at_before_or_equal_registration_passes (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_before_or_equal_registration_passes) (case='comma_frac_basic', at='20261117T160000,000+0000')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 121, in test_dry_run_at_before_or_equal_registration_passes
+    self.assertEqual(_dry_run_findings(findings), [])
+AssertionError: Lists differ: [{'code': 'E_DRY_RUN_OPEN', 'severity': 'b[127 chars] 行'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}
+
++ []
+- [{'code': 'E_DRY_RUN_OPEN',
+-   'message': '干跑记录缺少合法带时区 at: 行',
+-   'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp4h3oc3a1\\dispatch\\DRW-9910\\dry-run.md',
+-   'severity': 'block'}]
+
+----------------------------------------------------------------------
+Ran 1 test in 1.406s
+
+FAILED (failures=7)

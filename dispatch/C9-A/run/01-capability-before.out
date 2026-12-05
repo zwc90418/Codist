@@ -1,0 +1,14 @@
+﻿PYTHONPATH=.;src
+command: python -m unittest tests.test_capability_claim_binding -v
+exit: 1
+
+test_injected_capabilities_each_report_no_req (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_injected_capabilities_each_report_no_req) ... FAIL
+test_real_inventory_of_391_has_no_unclaimed_capability (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_real_inventory_of_391_has_no_unclaimed_capability) ... FAIL
+test_generic_subcommand_word_does_not_claim_a_new_capability (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_generic_subcommand_word_does_not_claim_a_new_capability) ... ok
+test_real_subcommands_are_claimed_by_their_command_phrase (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_real_subcommands_are_claimed_by_their_command_phrase) ... ok
+FAIL: test_injected_capabilities_each_report_no_req (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_injected_capabilities_each_report_no_req)
+AssertionError: 5 != 3 : [{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.__main__#frobnicate', 'message': 'REQ-63：新增能力 cli:codist.__main__#frobnicate 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.next#check', 'message': 'REQ-63：新增能力 cli:codist.next#check 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.next_extra', 'message': 'REQ-63：新增能力 cli:codist.next_extra 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.portability#opt:--now', 'message': 'REQ-63：新增能力 cli:codist.portability#opt:--now 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}, {'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.prd#opt:--now', 'message': 'REQ-63：新增能力 cli:codist.prd#opt:--now 没有 REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}]
+FAIL: test_real_inventory_of_391_has_no_unclaimed_capability (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_real_inventory_of_391_has_no_unclaimed_capability)
+AssertionError: 393 != 391
+Ran 4 tests in 4.044s
+FAILED (failures=2)

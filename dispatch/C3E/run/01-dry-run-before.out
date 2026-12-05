@@ -1,0 +1,8 @@
+﻿dry-run arch/REGISTRY.json：17 个 revision，0 个孤儿快照（不删）
+existing: 2
+projected: 17
+added (15): ARCH-0001 rev5, ARCH-0001 rev6, ARCH-0001 rev7, ARCH-0001 rev8, ARCH-0001 rev9, ARCH-0001 rev10, ARCH-0001 rev11, ARCH-0001 rev12, ARCH-0001 rev13, ARCH-0001 rev14, ARCH-0001 rev15, ARCH-0001 rev16, ARCH-0001 rev17, ARCH-0001 rev18, ARCH-0001 rev19
+removed (0): 
+changed existing (0): 
+registry sha256 before: CBBC59EF86EB72D2F6C6D7753B550744189D00A448F3472529436EAAD55E7576
+registry untouched by dry runs: True

@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_arch_rollback
+[exit 0]
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.288s
+
+OK

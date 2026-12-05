@@ -1,0 +1,8 @@
+$env:PYTHONUTF8='1'; $env:PYTHONPATH='src'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Lifecycle.test_c3
+exit: 0
+expect_exit=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.097s
+
+OK

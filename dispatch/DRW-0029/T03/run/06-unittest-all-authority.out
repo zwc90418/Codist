@@ -1,0 +1,135 @@
+test_authorized_prd_arch_neighbor_and_repair_exception (tests.test_supervisor_authority.Allowed.test_authorized_prd_arch_neighbor_and_repair_exception) ... ok
+test_prd_no_extra_scope_or_expiry_check_and_allowed_paths (tests.test_supervisor_authority.AuthorityBoundaries.test_prd_no_extra_scope_or_expiry_check_and_allowed_paths) ... ok
+test_four_zones_blocked (tests.test_supervisor_authority.Denied.test_four_zones_blocked) ... ok
+test_no_self_signed_review (tests.test_supervisor_authority.Denied.test_no_self_signed_review)
+AC-204/c3 & W-04: Acceptance without independent @2 report is hard-blocked with E_REVIEW_FILE_MISSING + capability.denied. ... ok
+test_supervisor_direct_code_edit_rejected (tests.test_supervisor_authority.Denied.test_supervisor_direct_code_edit_rejected)
+AC-204/c4 & W-05: Supervisor direct edits to code/tests/artifacts are hard-blocked (E_SCOPE_DRIFT + capability.denied) with zero file changes. ... ok
+test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt (tests.test_supervisor_authority.LedgerView.test_adjudication_rebuilds_l1_to_l3_normal_and_l4_on_close_with_debt) ... ok
+test_dry_run_idle_zero_writes_and_single_action (tests.test_supervisor_judge.DryRunTick.test_dry_run_idle_zero_writes_and_single_action) ... ok
+test_invalid_ticks_rejected (tests.test_supervisor_judge.DryRunTick.test_invalid_ticks_rejected)
+W-01 negative: invalid/oversized/huge-digit --ticks rejected with E_FIELD_OUT_OF_RANGE (exit 2), zero writes. ... ok
+test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger (tests.test_supervisor_judge.JudgeContract.test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger) ... ok
+test_unknown_or_direct_write_action_rejected (tests.test_supervisor_judge.JudgeContract.test_unknown_or_direct_write_action_rejected)
+W-02 negative: unregistered action, ungranted sign_drawing, unhashable types, or direct-write rejected with E_FIELD_OUT_OF_RANGE. ... ok
+test_req08_fold_backoff_tiers_deferred_and_ok_reset (tests.test_supervisor_judge.RetryFold.test_req08_fold_backoff_tiers_deferred_and_ok_reset) ... ok
+test_drained_without_write_authority_rejected (tests.test_supervisor_adhoc.Adhoc.test_drained_without_write_authority_rejected) ... ok
+test_readonly_concurrent (tests.test_supervisor_adhoc.Adhoc.test_readonly_concurrent) ... ok
+test_reuses_best_channel_and_events (tests.test_supervisor_adhoc.Adhoc.test_reuses_best_channel_and_events) ... ok
+test_write_drain_exec_and_confirmed_resume_once (tests.test_supervisor_adhoc.Adhoc.test_write_drain_exec_and_confirmed_resume_once) ... ok
+test_daemon_duty_breaker_pause_and_continue (tests.test_supervisor_budget.Breaker.test_daemon_duty_breaker_pause_and_continue) ... ok
+test_pause_and_continue (tests.test_supervisor_budget.Breaker.test_pause_and_continue) ... ok
+test_invalid_supervisor_section_rejected (tests.test_supervisor_budget.Config.test_invalid_supervisor_section_rejected) ... ok
+test_supervisor_section_roundtrip (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip) ... ok
+test_supervisor_section_roundtrip_and_worker_type_axis (tests.test_supervisor_budget.Config.test_supervisor_section_roundtrip_and_worker_type_axis) ... ok
+test_daemon_extend_keeps_running_and_accepts (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_extend_keeps_running_and_accepts) ... ok
+test_daemon_independent_cli_kill_reclaims_real_process_tree (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_independent_cli_kill_reclaims_real_process_tree) ... ok
+test_daemon_natural_completion_during_awaiting_and_retry_and_precheck (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_natural_completion_during_awaiting_and_retry_and_precheck) ... ok
+test_daemon_unreachable_safety_net_three_states (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_unreachable_safety_net_three_states) ... ok
+test_executor_supervised_no_deadline_and_negative_cases (tests.test_supervisor_budget.DaemonClosedLoop.test_executor_supervised_no_deadline_and_negative_cases) ... ok
+test_invalid_intervene_action_rejected (tests.test_supervisor_budget.SoftBudget.test_invalid_intervene_action_rejected) ... ok
+test_kill_and_extend (tests.test_supervisor_budget.SoftBudget.test_kill_and_extend) ... ok
+test_unreachable_safety_net_three_states (tests.test_supervisor_budget.SoftBudget.test_unreachable_safety_net_three_states) ... ok
+test_check_config_uses_project_root_from_nested_directory (tests.test_supervisor_budget.SupervisorCli.test_check_config_uses_project_root_from_nested_directory) ... ok
+test_unknown_subcommand_rejected (tests.test_supervisor_budget.SupervisorCli.test_unknown_subcommand_rejected) ... ok
+test_cold_takeover_requires_auth_then_succeeds (tests.test_supervisor_handover.Handover.test_cold_takeover_requires_auth_then_succeeds) ... ok
+test_handover_boundaries_disputes_and_bounded_snapshot (tests.test_supervisor_handover.Handover.test_handover_boundaries_disputes_and_bounded_snapshot) ... ok
+test_warm_check_refuses_then_succeeds_with_legacy_view_compat (tests.test_supervisor_handover.Handover.test_warm_check_refuses_then_succeeds_with_legacy_view_compat) ... ok
+test_denied_for_worker_and_stale_epoch (tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch) ... ok
+test_in_repo_codist_home_symlink_and_corrupt_lease_rejected (tests.test_supervisor_handover.Lease.test_in_repo_codist_home_symlink_and_corrupt_lease_rejected) ... ok
+test_same_session_second_project_rejected (tests.test_supervisor_handover.Lease.test_same_session_second_project_rejected) ... ok
+test_b01_preview_dispatch_instructions_full_parity_and_drift_detection (tests.test_supervisor_preview.Preview.test_b01_preview_dispatch_instructions_full_parity_and_drift_detection)
+B01 bidirectional: preview matches full normalized worker._prepare prompt (incl. Registered gates & receipt instructions), and full comparator catches missing/drifted static instructions. ... ok
+test_b02_prohibition_scopes_only_negated_action (tests.test_supervisor_preview.Preview.test_b02_prohibition_scopes_only_negated_action)
+R5 §1: clean guidance and trailing `## 只读引用` pass without intent heuristics; any body mention of protected paths, _FIELDS, denylist, or Chinese synonyms is rejected. ... ok
+test_b03_write_intent_bound_to_action_object (tests.test_supervisor_preview.Preview.test_b03_write_intent_bound_to_action_object)
+R5 §1: read-only references moved to trailing `## 只读引用` pass end-to-end (including validated_prepare); any body mention of protected paths is rejected. ... ok
+test_b04_temp_cleanup_on_failure_and_no_rollback (tests.test_supervisor_preview.Preview.test_b04_temp_cleanup_on_failure_and_no_rollback)
+R5 §2: abnormal write paths (pre-commit mutation, write I/O fault, replace fault) always remove temp files leaving zero .tmp leftovers and preserve prior valid guidance. ... ok
+test_b05_posix_read_oserror_classified_as_system_error (tests.test_supervisor_preview.Preview.test_b05_posix_read_oserror_classified_as_system_error)
+B05 bidirectional: POSIX permission/media read OSError classifies as system_error/E_INTERNAL (CLI exit 3), while symlink/hardlink is business_reject (exit 2) and valid read succeeds (exit 0). ... ok
+test_b07_local_task_lock_and_concurrent_first_attempt (tests.test_supervisor_preview.Preview.test_b07_local_task_lock_and_concurrent_first_attempt)
+R5 §2 (F01): local task-dir lock serializes concurrent writes on the same task while preview_drawing and WakeService attempt=1 run concurrently with 0 pauses. ... ok
+test_b08_write_path_oserror_unified_classification (tests.test_supervisor_preview.Preview.test_b08_write_path_oserror_unified_classification)
+B08 / R5 §3: all regular write OSErrors (mkdir, local lock prep, replace) classify via _authority_io_err as PreviewError(E_INTERNAL, system_error) with zero .tmp residue; writable new dir succeeds. ... ok
+test_custom_prompt_recorded (tests.test_supervisor_preview.Preview.test_custom_prompt_recorded)
+AC-201/c3 & EP-03: non-standard dispatches (retry attempt>=2, repairing, repair, adhoc) accept supervisor-authored prompts with no second review gate and record exact prompt path + UTF-8 sha256 in dispatch.requested. ... ok
+test_embedded_denylist_non_array_rejected (tests.test_supervisor_preview.Preview.test_embedded_denylist_non_array_rejected)
+Round-1 F-01 regression: embedded forbidden/denylist fields taking non-array JSON/YAML values (null, false, {}, string, ~) must fail-closed with BLOCK_WORKER_DENYLIST and zero dispatch.requested. ... ok
+test_f02_forbidden_glob_members_rejected_non_members_allowed (tests.test_supervisor_preview.Preview.test_f02_forbidden_glob_members_rejected_non_members_allowed)
+F02 + R8-01: forbidden entries use path-pattern matching; literal declared glob patterns are rejected while undeclared wildcards in prose are allowed. ... ok
+test_f03_override_distinguishes_verb_object_allows_test_guidance (tests.test_supervisor_preview.Preview.test_f03_override_distinguishes_verb_object_allows_test_guidance)
+R5 §1: ASCII identifier boundary catches CJK-adjacent _FIELDS without false-positives on scoped/microscope; step IDs allowed in body; Chinese synonyms rejected. ... ok
+test_f04_archive_rev1_with_unregistered_rev2_draft_commits_guidance (tests.test_supervisor_preview.Preview.test_f04_archive_rev1_with_unregistered_rev2_draft_commits_guidance)
+F04 / R5 §2: archive rev1 + unregistered rev2 draft binds to rev1; pre-commit mutation rejects with zero temp leftovers; validated_prepare rejects active pin drift. ... ok
+test_f04_post_commit_drawing_hash_verification (tests.test_supervisor_preview.Preview.test_f04_post_commit_drawing_hash_verification)
+R14 F04: post-commit re-read catches mutations in the pre_commit->_rotate_file race window as input_error with post-commit hash, and normal receipts derive hash_unchanged/drawing_hash_after from the post-commit read. ... ok
+test_f05_prd_snapshot_json_array_returns_classified_error (tests.test_supervisor_preview.Preview.test_f05_prd_snapshot_json_array_returns_classified_error)
+F05: valid JSON snapshot with wrong top-level type (array, non-dict machine, or excessive nesting) yields classified E_FIELD_OUT_OF_RANGE (exit 2). ... ok
+test_f06_registry_corruption_isolated_with_restore_control (tests.test_supervisor_preview.Preview.test_f06_registry_corruption_isolated_with_restore_control)
+F06: corrupting REGISTRY.json (parse error, bad schema, or valid-schema hash mismatch) on a valid drawing fails solely due to registry, and restoring succeeds. ... ok
+test_f07_preview_matches_ledger_view_with_dispatch_history (tests.test_supervisor_preview.Preview.test_f07_preview_matches_ledger_view_with_dispatch_history)
+F07: preview projects real stage, attempt, task state (current/blocked/repairing), blocked_codes, and last_failure identically to ledger_view; bad historical deferred contract yields classified error. ... ok
+test_first_attempt_not_blocked (tests.test_supervisor_preview.Preview.test_first_attempt_not_blocked) ... ok
+test_guidance_appended_without_hash_change (tests.test_supervisor_preview.Preview.test_guidance_appended_without_hash_change) ... ok
+test_guidance_contract_override_rejected (tests.test_supervisor_preview.Preview.test_guidance_contract_override_rejected) ... ok
+test_invalid_three_axes_rejected (tests.test_supervisor_preview.Preview.test_invalid_three_axes_rejected)
+AC-201/c4 & W-03: non-standard dispatch hard-rejects invalid or mismatched three axes with E_FIELD_OUT_OF_RANGE / BLOCK_ROUTE_MISMATCH, never downgrades to warn, and records zero dispatch.requested. ... ok
+test_n01_multiline_list_action_inheritance_bidirectional (tests.test_supervisor_preview.Preview.test_n01_multiline_list_action_inheritance_bidirectional)
+N01 bidirectional: cross-line Markdown lists inherit lead-in action context, reject protected writes across lines/blank lines/post-verbs, and allow read/negated/neutral lists, B03, and real task_guidance.md. ... ok
+test_n02_concurrent_ledger_append_and_partial_tail_consistency (tests.test_supervisor_preview.Preview.test_n02_concurrent_ledger_append_and_partial_tail_consistency)
+R5 §2: lockless preview/dispatch reads stay consistent under concurrent Ledger.append; transient partial tail recovers on bounded retry, persistent truncation fails closed. ... ok
+test_n03_per_task_authority_read_oserror_mapped_to_exit3 (tests.test_supervisor_preview.Preview.test_n03_per_task_authority_read_oserror_mapped_to_exit3)
+R5 §3 (N03): authority reads classify only FileNotFoundError as business_reject (exit 2); EIO, EACCES, and IsADirectoryError all classify at failure point as E_INTERNAL/system_error (exit 3) with zero re-probing. ... ok
+test_preview_unknown_drawing_rejected (tests.test_supervisor_preview.Preview.test_preview_unknown_drawing_rejected) ... ok
+test_prompt_matches_dispatch (tests.test_supervisor_preview.Preview.test_prompt_matches_dispatch)
+W-07 positive: preview_drawing and real first-attempt dispatch share worker_prompt.render_worker_prompt and emit byte-for-byte identical prompts. ... ok
+test_prompt_source_divergence_rejected (tests.test_supervisor_preview.Preview.test_prompt_source_divergence_rejected)
+W-07 negative: bypassing shared render_worker_prompt or diverging in Route, L1, L2, Authority slice, or code evidence is rejected with E_FIELD_OUT_OF_RANGE. ... ok
+test_r17_guidance_path_alias_escape_rejected (tests.test_supervisor_preview.Preview.test_r17_guidance_path_alias_escape_rejected)
+R17 T01-BIZ-01: paths that lexically escape above repository root are rejected before pattern matching. ... ok
+test_r17_guidance_path_alias_in_writeset_allowed (tests.test_supervisor_preview.Preview.test_r17_guidance_path_alias_in_writeset_allowed)
+R17 T01-BIZ-01: internal `..` folding to an allowed path in write set is judged identically to its canonical path. ... ok
+test_r17_guidance_path_alias_protected_rejected (tests.test_supervisor_preview.Preview.test_r17_guidance_path_alias_protected_rejected)
+R17 T01-BIZ-01: internal `..` folding to a protected path is rejected identically to its canonical path without touching the filesystem. ... ok
+test_r18_chinese_prose_slash_allowed_without_relaxing_guards (tests.test_supervisor_preview.Preview.test_r18_chinese_prose_slash_allowed_without_relaxing_guards)
+R18: Chinese prose containing half-width '/' is allowed while protected paths, escapes, and write-set aliases keep exact semantics. ... ok
+test_r21_f01_cjk_prefixed_escape_and_drive_rejected (tests.test_supervisor_preview.Preview.test_r21_f01_cjk_prefixed_escape_and_drive_rejected)
+R21 F-01: CJK-prefixed parent escapes and drive-letter paths are rejected as escaped while pure Chinese/slash/dot noise remains allowed. ... ok
+test_r21_f04_projection_io_path_ignores_drw_like_parent_dir (tests.test_supervisor_preview.Preview.test_r21_f04_projection_io_path_ignores_drw_like_parent_dir)
+R21 F-04: projection OSError target is resolved by repo-relative path (P2 checklist before drawing archive/working copy), never by regex over full path or exception message. ... ok
+test_r22_f02_preview_shares_single_p2_debt_snapshot_and_propagates_errors (tests.test_supervisor_preview.Preview.test_r22_f02_preview_shares_single_p2_debt_snapshot_and_propagates_errors)
+R22 F-02: whole-drawing preview reads valid P2-DEBT.json once across all tasks, shares that snapshot, and propagates read failures without caching. ... ok
+test_r22_f03_posix_open_file_fd_closes_fd_on_fstat_failure (tests.test_supervisor_preview.Preview.test_r22_f03_posix_open_file_fd_closes_fd_on_fstat_failure)
+R22 F-03: POSIX _open_file_fd closes the opened descriptor when os.fstat raises OSError, preserving error class and message through lock_task_dir. ... ok
+test_r23_f02_root_handle_io_fault_exits_3_while_missing_root_exits_2 (tests.test_supervisor_preview.Preview.test_r23_f02_root_handle_io_fault_exits_3_while_missing_root_exits_2)
+R23 F-02: root handle EIO/EACCES classifies as E_INTERNAL (exit 3) at _pin_root_handle boundary on both Windows and POSIX, while nonexistent/non-dir root stays E_FIELD_OUT_OF_RANGE (exit 2). ... ok
+test_r24_f02_preview_service_second_resolve_eio_exits_3_and_missing_root_exits_2 (tests.test_supervisor_preview.Preview.test_r24_f02_preview_service_second_resolve_eio_exits_3_and_missing_root_exits_2)
+R24 F-02: if pin_project_root succeeds on the first Path.resolve and PreviewService.__init__ raises EIO on the second resolve, preview CLI returns exit 3 with E_INTERNAL while missing root stays exit 2 with E_FIELD_OUT_OF_RANGE. ... ok
+test_r24_f03_preview_route_uses_single_source_next_model_route_fields (tests.test_supervisor_preview.Preview.test_r24_f03_preview_route_uses_single_source_next_model_route_fields)
+R24 F-03: worker_prompt.project_drawing_tasks derives dispatch route fields via next_model.route_fields (service -> domain), matching dispatch-side derivation field-for-field and propagating changes without duplicate literals. ... ok
+test_r25_f02_registry_exists_eio_and_sibling_probes_classify_as_internal_exit_3 (tests.test_supervisor_preview.Preview.test_r25_f02_registry_exists_eio_and_sibling_probes_classify_as_internal_exit_3)
+R25 F-02 & R26 direct-read probe cleanup: direct read_bytes/lstat/scandir EIO on drawings/REGISTRY.json and sibling paths stays inside the error boundary -> empty stdout, exit 3, E_INTERNAL with logical path, while genuinely missing or vanishing REGISTRY.json stays on the missing branch (exit 0). ... ok
+test_r26_f01_f02_direct_read_registry_and_single_probe_root_ledger (tests.test_supervisor_preview.Preview.test_r26_f01_f02_direct_read_registry_and_single_probe_root_ledger)
+R26 F-01, F-02 & sibling predicate cleanup: supervisor_preview never relies on Path.exists/is_dir (which swallow OSError to False in Python 3.14); registry is read once distinguishing missing vs valid empty table vs I/O fault; root and ledger use direct lstat/scandir. ... ok
+test_r27_f01_nonempty_ledger_scan_never_downgraded_to_empty_skeleton (tests.test_supervisor_preview.Preview.test_r27_f01_nonempty_ledger_scan_never_downgraded_to_empty_skeleton)
+R27 F-01: once os.scandir sees ledger entries, downstream empty_skeleton can never flip a corrupt or non-empty ledger into an empty skeleton; corruption always reports at /ledger, never /drawing not registered. ... ok
+test_r27_f03_fdopen_handoff_closes_fd_once_on_error_and_never_double_closes (tests.test_supervisor_preview.Preview.test_r27_f03_fdopen_handoff_closes_fd_once_on_error_and_never_double_closes)
+R27 F-03 & resource-handoff convergence: Windows read_pinned (plus posix_read_pinned and write_replace_pinned) closes fd exactly once when os.fdopen fails, preserves original exception class/cause, and never double-closes on normal reads. ... ok
+test_r27_f04_registry_validation_parity_with_drawing_registry (tests.test_supervisor_preview.Preview.test_r27_f04_registry_validation_parity_with_drawing_registry)
+R27 F-04: _read_registry_entries shares exact pure-data validation semantics with drawing_registry.load_registry (+ find_entry) across valid, empty, bool-revision, and malformed fixtures, while keeping preview's own missing/empty/I/O boundary. ... ok
+test_r28_f01_case_insensitive_ledger_segment_names (tests.test_supervisor_preview.Preview.test_r28_f01_case_insensitive_ledger_segment_names)
+R28 F-01: on case-insensitive filesystems, case-only ledger segment names (e.g. CURRENT.JSONL / head.json) are matched by filesystem semantics for both preview and first-attempt dispatch without weakening file-type/link checks, and errors report the actual on-disk filename; explicitly skips on case-sensitive filesystems. ... ok
+test_r31_f03_registry_requires_nonblocking_regular_file_and_bounded_read (tests.test_supervisor_preview.Preview.test_r31_f03_registry_requires_nonblocking_regular_file_and_bounded_read)
+R31 F-03: reading drawings/REGISTRY.json requires a non-blocking open, fd-level S_ISREG check, and bounded read; FIFO/special/directory/oversized entries are rejected immediately across preview_drawing and validated_prepare without blocking or leaking fds. ... ok
+test_r31_f04_guidance_lock_distinguishes_contention_from_io_failure (tests.test_supervisor_preview.Preview.test_r31_f04_guidance_lock_distinguishes_contention_from_io_failure)
+R31 F-04: worker_prompt.lock_task_dir reports 'task guidance lock busy' only for true lock contention (aligned with supervisor_loop._is_lock_contention); other OSError faults preserve the underlying I/O cause and logical path. ... ok
+test_weakened_denylist_rejected (tests.test_supervisor_preview.Preview.test_weakened_denylist_rejected)
+AC-201/c5 & W-04: non-standard dispatch hard-rejects weakened denylists, missing protected paths, or bypass prompts with E_SCOPE_DECL_INVALID / BLOCK_WORKER_DENYLIST and zero dispatch.requested. ... ok
+test_yaml_block_comment_flow_denylist_rejected (tests.test_supervisor_preview.Preview.test_yaml_block_comment_flow_denylist_rejected)
+F-01 regression: YAML forbidden:/denylist: header followed by comment/blank lines and a next-line flow list (or no dash items) must fail-closed with BLOCK_WORKER_DENYLIST and zero dispatch.requested. ... ok
+
+----------------------------------------------------------------------
+Ran 83 tests in 62.487s
+
+OK

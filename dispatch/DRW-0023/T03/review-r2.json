@@ -1,0 +1,10 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/worker_status.py:224",
+      "reason": "上轮 P1 部分闭合：替换失败时会截回旧偏移，watch 不消费未提交尾部，该分支重试不会重复。但成功发布 status.json 并更新内存偏移后，才退出 stream.log 的写句柄上下文。若关闭句柄时报 OSError，调用者看到 append 失败，块却已提交；重试同一块会从新偏移再写一份。可用夹具让写句柄的 __exit__ 在实际关闭后抛一次 OSError，再重试并检查流内容。上轮其余三项 P2 均已闭合：临时句柄先关闭再清理（tests/test_worker_status.py:105）；watch 缓存实际读取句柄的 fstat 标记，下一轮不重复返回快照（tests/test_worker_status.py:219）；尾读夹具在读句柄仍打开时追加第二块，并断言两次偏移、读长及第三轮不再打开流（tests/test_worker_status.py:207）。Windows、WSL 的 AC-188 均通过是任务给出的结果，本轮未重跑。"
+    }
+  ]
+}

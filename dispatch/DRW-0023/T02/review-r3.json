@@ -1,0 +1,30 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "scripts/dispatch_session.py:55",
+      "reason": "DSH 桥把请求路径和已登记路径都转为小写，再取第一个匹配项。在 WSL Linux 上，若先登记 /work/App、后登记 /work/app，请求后者会在前者创建会话并投递 prompt。适配器传入解析后的根、显式 selectModel 和事后返回 terminal_state_unverifiable，都不能纠正已经投递到错误项目的请求。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:152",
+      "reason": "找到可执行入口后又用 Path.resolve() 解引用符号链接，第 191 行把链接目标替换为 argv[0]。Linux 项目若配置 .venv/bin/python，且该入口链接到系统 Python，实际启动的是系统解释器，不再按虚拟环境入口加载项目依赖。项目根解析正确，但命中的命令没有按配置执行。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:144",
+      "reason": "Windows PATH 搜索先用 next() 取第一个 shutil.which 命中项，到第 151 行才过滤 .exe/.com。若 PATH 前一目录只有 tool.cmd、后一目录有 tool.exe，且 PATHEXT 包含 .CMD，裸命令 tool 会被判为不可用，不会继续查找可直接启动的 tool.exe。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:281",
+      "reason": "T01 的 src/codist/agents_config.py:238 为兼容读取的 worker 配置生成 timeout_s=None。这里要求正整数，第 301 行又在探针阶段调用该检查，因此即使项目存在、Codex 可执行文件可用，旧 worker 组也一律返回 E_FIELD_OUT_OF_RANGE；若只有该组，选择器会进入退避。排除 legacy_probe 的序列化修复没有覆盖这条兼容路径。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:298",
+      "reason": "fake 分支在检查 project 之前返回，且默认 fake_available 为真。优先级 1 的 fake 组指向不存在的目录、优先级 2 的组指向有效目录时，选择器仍锁定第一组；第 322 行的 execute 还会直接返回 succeeded。现有缺失目录用例只覆盖 custom-cli。"
+    }
+  ]
+}

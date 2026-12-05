@@ -1,0 +1,1 @@
+E_FIELD_OUT_OF_RANGE: /channel/probe: 通道必须是 1–5 组（REQ-19），实际 6 组；条数越界在探针与发起之前拒绝

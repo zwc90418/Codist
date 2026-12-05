@@ -1,0 +1,26 @@
+﻿new keys: ['digest', 'machine', 'prd_hash', 'prd_id', 'revision', 'schema']
+digest: cef9d6bda8f61f2109eb35cdadc9a821e494e7bdb0de3afbbfa25ae3984de5d6
+revision: 30 -> 31
+confirmation: {"at": "2026-11-12T22:02:19+08:00", "authorization": "operator@2026-11-12T21:55+08:00:PRD rev31（AC-132/c5 判据与命令对齐、RV-11/RV-12 措辞）由督导代签（操作员本会话明确授权：第一件，你代我签）", "by": "operator", "digest": "cef9d6bda8f61f2109eb35cdadc9a821e494e7bdb0de3afbbfa25ae3984de5d6"}
+
+-- AC-132 --
+criterion: 评审记录必须可核：c1 @2 报告四项齐全、未 stale、结论 pass 或 pass-with-notes 时放行；c2 只写结论的 stub 被注册门拒绝；c3 结论为 fail 的记录不得作为放行依据；c4 缺少时区的评审时点被拒；c5 缺 type/mode/stage 任一轴的 @1 报告不得放行（测试断言拒绝码，测试自身退出 0）；c6 合法 @2 报告（三轴、input 绑定与 coverage 齐全且未 stale）结论为 pass-with-notes 时必须可注册，其 P2 findings 转收口债。
+   c1 {python} -m unittest tests.test_audit_fixes.ReviewRecord.test_c1_complete_record_accepted expect 0
+   c2 {python} -m unittest tests.test_audit_fixes.ReviewRecord.test_c2_stub_record_rejected expect 0
+   c3 {python} -m unittest tests.test_audit_fixes.ReviewRecord.test_c3_fail_conclusion_not_releasing expect 0
+   c4 {python} -m unittest tests.test_audit_fixes.ReviewRecord.test_c4_naive_timestamp_rejected expect 0
+   c5 {python} -m unittest tests.test_audit_fixes.ReviewRecord.test_c5_incomplete_axes_rejected expect 0
+   c6 {python} -m unittest tests.test_audit_fixes.ReviewRecord.test_c6_pass_with_notes_registrable expect 0
+
+-- changed ACs --
+  AC changed: AC-132
+
+-- changed REQs --
+  REQ changed: REQ-127
+  REQ changed: REQ-130
+
+-- other top-level diffs --
+
+REQ-127: 提供唯一评审入口 codist.review（run / check / status / request / tick / argue / waive），type 闭集为 prd|arch|milestones|drawing，custom 只留字段位且运行时明确不支持。评审者只读：不得改制品或账本，只写报告文件；worker 不直接写账本，只能 propose 或经 argue 入口申请；request / tick / argue / waive 等事件由督导经 codist.review 按同一张能力表（REQ-03）落账。命令面与 skill 一致，doctor 无漂移。
+
+REQ-130: 报告契约为 codist/review@2：单份 ≤64 KB、findings ≤40 条、brief ≤600 字；排序稳定。确定性只约束报告本身：给定同一份输入快照（制品字节 + 上游 pin + rubric + 材料哈希）与同一份报告内容，校验与序列化结果逐字节可复现；不承诺重新评审或跨快照的字节相同。@1 只读，不得作为放行依据。

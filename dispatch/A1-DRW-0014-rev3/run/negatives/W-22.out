@@ -1,0 +1,9 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py test tests.test_milestone_scale.ScaleMutationTest.test_removing_the_checker_removes_the_code
+test_removing_the_checker_removes_the_code (tests.test_milestone_scale.ScaleMutationTest.test_removing_the_checker_removes_the_code) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+[asserted actual] E_MS_SCALE_MISMATCH
+[exit 0]

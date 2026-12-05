@@ -1,0 +1,19 @@
+cmd: {python} -m unittest tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked
+expected_exit: 1
+actual_exit: 1
+
+F
+======================================================================
+FAIL: test_dry_run_at_after_registration_is_blocked (tests.test_dry_run_timestamp_gate.DryRunTimestampGate.test_dry_run_at_after_registration_is_blocked) (case='cross_tz_hour_only_late')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 90, in test_dry_run_at_after_registration_is_blocked
+    self._assert_blocked(_check_findings(block, root), contains="晚于注册时刻")
+  File "F:\codist\tests\test_dry_run_timestamp_gate.py", line 69, in _assert_blocked
+    self.assertTrue(ok, findings)
+AssertionError: False is not true : [{'code': 'E_DRY_RUN_OPEN', 'severity': 'block', 'path': 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmpl5bevtse\\dispatch\\DRW-9971\\dry-run.md', 'message': '干跑记录缺少合法带时区 at: 行'}]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.094s
+
+FAILED (failures=1)

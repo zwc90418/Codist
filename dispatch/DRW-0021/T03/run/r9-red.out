@@ -1,0 +1,138 @@
+﻿Python 3.12.9 (PYTHONPATH=src, PYTHONUTF8=1) -m unittest tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch
+FFFFFFFFFFF
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='C:DRW-0022/T03')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='file:DRW-0022/T03')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='./DRW-0022/T03')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='.\\DRW-0022/T03')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='././DRW-0022/T03')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='.offline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='DRW-0022//T03')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='DRW-0022/T03/')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='DRW-0022/.')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='DRW-0022/..')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+======================================================================
+FAIL: test_drawing_target_variants_without_axes_do_not_dispatch (tests.test_dispatch_events.DispatchPairTest.test_drawing_target_variants_without_axes_do_not_dispatch) (target='DRW-0022\\T03')
+----------------------------------------------------------------------
+codist.worker_runtime.DispatchError: invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "F:\codist\tests\test_dispatch_events.py", line 146, in test_drawing_target_variants_without_axes_do_not_dispatch
+    with self.assertRaisesRegex(dispatch.DispatchError, code):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_OUT_OF_RANGE" does not match "invalid_input: E_DISPATCH_NO_STAGE: code dispatch requires the three axes"
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 1 test in 0.268s
+System.Management.Automation.RemoteException
+FAILED (failures=11)
+exit=1

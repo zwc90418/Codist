@@ -1,0 +1,9 @@
+CMD: {python} -m unittest tests.test_code_capability_trace
+EXIT: 0
+--- output ---
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 16.745s
+
+OK
+

@@ -1,0 +1,6 @@
+py -m unittest tests.test_worker_contract.DryRun.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.033s
+OK
+exit=0

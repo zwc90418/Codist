@@ -1,0 +1,7 @@
+你是 RUN9 定向只读复核者，复审 r1 作者可修的三项；禁止跑任何测试/图纸证据/codist CLI，禁止改文件，禁止读 F:\codist 除 dispatch/RUN9 内本轮报告/评审原文外的路径。每条命令先 Set-Location E:\codist_run9。输入：F:\codist\dispatch\RUN9\codex-r1.md、worker-report.md、receipt.md，以及沙箱 drawings/DRW-0001.md、drawings/DRW-0001.rev1.json、drawings/REGISTRY.json、run/gates.log 的 RUN9 后半段、docs/progress.md 的 RUN9 最新段。必要时只定向读 tool/src 合同，不要全文件大批加载。
+
+这不是全新全仓评审。请优先用 PowerShell ConvertFrom-Json 定向提取字段，只读必要行；终端中文若乱码，先 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)，也可输出转义。py -3 在子沙箱可能不可用；若需要 Python 可用 C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe，禁止导入/执行测试。不要为了输出而转储全部 ARCH/工具源码。
+
+核查：1 r1 的 plan 最终消费者证据是否补齐：AC-07 整条认领/原 case 已移至 T08；T02 改认 AC-02（从 T01 全量移交），所有 26 原 case/8红绿组未删；W-15 与3条plan多段/缺段/空洞 subprocess 步骤绑定；case完成时点是否诚实。2 JSON/SQL 的实际 argv、输出/拒绝矩阵是否足够具体，依然是真实 CLI invoke，未把没跑写已跑。3 原 logs 的摘要错误是否以追加注释更正而非重写。4 rev1已注册而 rev2 list/full 因 E_DRY_RUN_OPEN 被拒、没有rev2快照/注册，最新报告是否如实说明已停。用户硬边界不允许本轮修改既有 dispatch 干跑记录、工具/skill；不要要求伪造独立干跑或自行放宽门。5 新增顶层 title 修复、revision2/confirmation/placeholder、统计8任务64步17交付13AC26case和8调用3非零是否一致。
+
+r1工具/skill四个P2应继续保留：不要求worker改被测对象，也不能算作已清零。新 E_DRY_RUN_OPEN 是本轮被测门禁阻断，应单列归属，不误称图纸注册完成。请给出作者可修项的复核结论，若还有作者问题写P0-P3/定位/最小修法；分别给作者未关闭数、工具skill未关闭数、干跑阻断事实。简洁（建议不超过1200中文字），不要再输出全套原始材料；确认是否需要再复审。本文件只是忠实性/N4声明复核，不是正式 @2 或产品终审。

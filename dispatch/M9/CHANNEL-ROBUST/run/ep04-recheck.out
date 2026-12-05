@@ -1,0 +1,35 @@
+F
+======================================================================
+FAIL: test_each_entrypoint_exits_expected (tests.test_contract_e2e.EightEntrypointsE2ETest.test_each_entrypoint_exits_expected) (entrypoint='EP-04')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 256, in test_each_entrypoint_exits_expected
+    self.assertEqual(
+AssertionError: 2 != 0 : EP-04 exit=2
+stdout:
+清理 17 处，冻结 80 处
+E_PORT_PATH drawings/DRW-0028.rev2.json:1 POSIX absolute path
+E_PORT_PATH drawings/DRW-0028.rev3.json:1 POSIX absolute path
+E_PORT_PATH drawings/DRW-0028.rev4.json:1 POSIX absolute path
+E_PORT_PATH drawings/DRW-0028.rev5.json:1 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev2.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev2.md:970 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev3.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev3.md:978 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev4.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev4.md:986 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev5.md:57 POSIX absolute path
+E_PORT_PATH drawings/archive/DRW-0028.rev5.md:998 POSIX absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:1713 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2559 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2560 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2626 drive or absolute path
+E_PORT_PATH tests/test_supervisor_preview.py:2627 drive or absolute path
+
+stderr:
+
+
+----------------------------------------------------------------------
+Ran 1 test in 63.288s
+
+FAILED (failures=1)

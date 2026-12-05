@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0057",
+    "rev": 10,
+    "hash": "e5e53c7fa8936e3e4ec20b5c5f0f7c10c2917e9c538be4952bae302a80fb759d"
+  },
+  "reason": "REQ-100：DRW-0057 rev10（repair：新增 T14 承接 AC-214 四处真实消费、T04 补两处存量红）以占位注册，图纸级独立评审另行组织",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：图纸 DRW-0057 rev10 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0057.rev10.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-02T03:49:50+08:00"
+}

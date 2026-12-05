@@ -1,0 +1,10 @@
+cmd=py -X utf8 -m unittest tests.test_supervisor_queue tests.test_supervisor_loop tests.test_supervisor_budget tests.test_gate_decoupling
+runtime=Python 3.12.9 direct (py launcher finds no installation; workspace TEMP/TMP)
+...............warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+...................
+----------------------------------------------------------------------
+Ran 34 tests in 13.866s
+System.Management.Automation.RemoteException
+OK
+exit=0

@@ -1,0 +1,27 @@
+..E.............................F....
+======================================================================
+ERROR: test_second_instance_rejected (tests.test_supervisor_loop.SingleInstance.test_second_instance_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_loop.py", line 140, in test_second_instance_rejected
+    out1, err1 = proc1.communicate(timeout=5)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 1211, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 1632, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['C:\\Users\\cui\\AppData\\Local\\Programs\\Python\\Python312\\python.exe', '-m', 'codist.supervisor', 'run', '--root', 'C:\\Users\\cui\\AppData\\Local\\Temp\\tmp8b287qzv\\project']' timed out after 5 seconds
+
+======================================================================
+FAIL: test_configured_review_limit_blocks_next_run_before_channel (tests.test_agents_config.AgentsConfig.test_configured_review_limit_blocks_next_run_before_channel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_agents_config.py", line 172, in test_configured_review_limit_blocks_next_run_before_channel
+    self.assertEqual(channel.call_count, 2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 37 tests in 35.366s
+
+FAILED (failures=1, errors=1)

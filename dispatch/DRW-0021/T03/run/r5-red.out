@@ -1,0 +1,16 @@
+﻿python3.12 -m unittest tests.test_dispatch_events.DispatchPairTest.test_code_target_with_leading_space_requires_stage
+F
+======================================================================
+FAIL: test_code_target_with_leading_space_requires_stage (tests.test_dispatch_events.DispatchPairTest.test_code_target_with_leading_space_requires_stage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_dispatch_events.py", line 111, in test_code_target_with_leading_space_requires_stage
+    with self.assertRaisesRegex(dispatch.DispatchError, "E_DISPATCH_NO_STAGE"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.102s
+
+FAILED (failures=1)
+exit=1

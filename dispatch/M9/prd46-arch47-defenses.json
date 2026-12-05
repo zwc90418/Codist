@@ -1,0 +1,13 @@
+{
+  "contract_break": [
+    {
+      "kind": "task",
+      "target": "DRW-0045/T01",
+      "verdict": "no_break",
+      "evidence": "dispatch/M9/DRAW-0045/DRW-0045.draft.md",
+      "rationale": "PRD rev46 相对 rev45 只改 REQ-182 与 AC-208 的措辞（补请求/回执路径、type 缺省口径、ignored_fields、用例交付责任），既有 181 REQ / 207 AC 逐字不变；ARCH rev47 的层、层间边、ADR、technology 与 target_state 零改动。DRW-0045/T01 只在既有 review_channel / worker / worker_prompt 三个模块内加宿主评审会话与提示词段落，不新增模块、不改依赖方向。"
+    }
+  ],
+  "scope_drift": "不适用：本对 PRD rev46 × ARCH rev47 没有增删模块、层或层间边，也没有改目标态；PRD 侧的 REQ-182/AC-208 与 DRW-0045/T01 的范围一一对应，ARCH 侧只换 pin。",
+  "silent_degrade": "没有降级路径：门禁强度不变（请求绑定校验只会更严；c2 的 ignored_fields 是「忽略 worker 指定值」而不是放宽选组）；行数棘轮未放宽（review_channel 1351/1415、worker 399/400、worker_prompt 396/400）；本记录与 PRD rev46 的 prd_hash 一起进注册事件，钉版可核。"
+}

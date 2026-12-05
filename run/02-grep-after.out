@@ -1,0 +1,42 @@
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)__main__[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+__main__\b|import[[:space:]]+codist\.__main__\b)' -- src/codist/closure.py
+(no match)
+exit=1
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)code_registry[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+code_registry\b|import[[:space:]]+codist\.code_registry\b)' -- src/codist/review_channel.py
+(no match)
+exit=1
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)code_registry[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+code_registry\b|import[[:space:]]+codist\.code_registry\b)' -- src/codist/drawing_checks.py
+(no match)
+exit=1
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)milestones[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+milestones\b|import[[:space:]]+codist\.milestones\b)' -- src/codist/review_store.py
+(no match)
+exit=1
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)prd[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+prd\b|import[[:space:]]+codist\.prd\b)' -- src/codist/drawing_prd.py
+(no match)
+exit=1
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)drawing[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+drawing\b|import[[:space:]]+codist\.drawing\b)' -- src/codist/drawing_audit.py
+src/codist/drawing_audit.py:28:from .drawing import (
+exit=0
+
+git grep -nE '(^|[[:space:]])(from[[:space:]]+(\.|codist\.)ledger_store[[:space:]]+import|from[[:space:]]+(\.|codist)[[:space:]]+import[[:space:]]+ledger_store\b|import[[:space:]]+codist\.ledger_store\b)' -- src/codist/plan_model.py
+src/codist/plan_model.py:12:from . import ledger_store
+exit=0
+
+git grep -nE 'ledger_store|Path\(' -- src/codist/plan_model.py
+src/codist/plan_model.py:12:from . import ledger_store
+src/codist/plan_model.py:47:    return ledger_store.events(root)
+exit=0
+
+codist.arch_layers.scan_imports (AST) and object identity
+closure -> __main__: absent
+review_channel -> code_registry: absent
+drawing_checks -> code_registry: absent
+review_store -> milestones: absent
+drawing_prd -> prd: absent
+drawing_audit -> drawing: [('src/codist/drawing_audit.py', 28)]
+plan_model -> ledger_store: [('src/codist/plan_model.py', 12)]
+identity checks: 8 passed

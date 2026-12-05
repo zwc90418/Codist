@@ -1,0 +1,28 @@
+usage: codist [-h]
+              {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,review,findings,portability,doctor}
+              ...
+
+施工链工具统一入口；与 python -m codist.<module> 同语义同退出码。
+
+positional arguments:
+  {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,review,findings,portability,doctor}
+    init                在空目录生成项目骨架（幂等、不写账本）
+    next                只读阶段判定与阶段预检
+    prd                 PRD 校验、注册与确认
+    claims              条款覆盖门与增量合并
+    impact              影响面状态、diff 与 PRD 候选
+    drawing             图纸校验、amend 与收口
+    arch                ARCH 校验与注册
+    milestones          里程碑划分、校验与确认
+    plan                进度报告生成与校验
+    ledger              账本自检与切段
+    sources             需求讨论覆盖门
+    prd_revision        PRD 升版影响面扫描
+    review_debt         评审债务清单
+    review              评审唯一入口（run/check/status/request/tick/argue/waive）
+    findings            P0–P3 评审债清单
+    portability         可移植性检查
+    doctor              环境自检
+
+options:
+  -h, --help            show this help message and exit

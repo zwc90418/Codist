@@ -1,0 +1,74 @@
+[
+  {
+    "code": "E_TRACE_OUT_OF_SCOPE",
+    "severity": "block",
+    "path": "/scope/req_refs/0",
+    "message": "REQ-149 属于里程碑 M7，不在本图 milestone M10A 的划分里"
+  },
+  {
+    "code": "E_TRACE_OUT_OF_SCOPE",
+    "severity": "block",
+    "path": "/scope/req_refs/1",
+    "message": "REQ-159 属于里程碑 M8，不在本图 milestone M10A 的划分里"
+  },
+  {
+    "code": "E_TRACE_OUT_OF_SCOPE",
+    "severity": "block",
+    "path": "/scope/req_refs/2",
+    "message": "REQ-174 属于里程碑 M9，不在本图 milestone M10A 的划分里"
+  },
+  {
+    "code": "E_TRACE_OUT_OF_SCOPE",
+    "severity": "block",
+    "path": "/scope/req_refs/3",
+    "message": "REQ-178 属于里程碑 M9，不在本图 milestone M10A 的划分里"
+  },
+  {
+    "code": "E_OWNER_DUPLICATE",
+    "severity": "block",
+    "path": "/architecture/modules/supervisor_budget",
+    "message": "模块 supervisor_budget 同时被 DRW-0025 与 DRW-0054 声明，且没有移交条目"
+  },
+  {
+    "code": "E_ARCH_MODULE_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/modules/2/id",
+    "message": "模块 review_bundle_prepare 不在 ARCH-0001 的 modules 里"
+  },
+  {
+    "code": "E_ARCH_MODULE_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/modules/4/id",
+    "message": "模块 worker_protected 不在 ARCH-0001 的 modules 里"
+  },
+  {
+    "code": "E_ARCH_MODULE_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/modules/6/id",
+    "message": "模块 terminal_disposition 不在 ARCH-0001 的 modules 里"
+  },
+  {
+    "code": "E_ARCH_MODULE_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/modules/8/id",
+    "message": "模块 supervisor_dispatch_tick 不在 ARCH-0001 的 modules 里"
+  },
+  {
+    "code": "E_ARCH_MODULE_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/modules/9/id",
+    "message": "模块 supervisor_dispatch_intent 不在 ARCH-0001 的 modules 里"
+  },
+  {
+    "code": "E_ARCH_MODULE_UNKNOWN",
+    "severity": "block",
+    "path": "/architecture/modules/10/id",
+    "message": "模块 supervisor_redispatch 不在 ARCH-0001 的 modules 里"
+  },
+  {
+    "code": "E_PLACEHOLDER_MISSING",
+    "severity": "block",
+    "path": "/",
+    "message": "DRW-0054 rev1 既没有占位（DRW-0054.rev1.placeholder.json）也没有评审记录（DRW-0054.rev1.review.json）：注册前必须落一条"
+  }
+]

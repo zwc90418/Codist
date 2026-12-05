@@ -1,0 +1,6 @@
+$ {python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-out-of-scope/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-out-of-scope
+exit=2
+E_AMEND_OUT_OF_SCOPE /tasks/1/traces: repair 任务 T02 的 traces 越出 scope：AC-02；repair 不许悄悄扩大范围
+  fix: repair 新增任务的 traces 只能落在本图 scope 内；scope 缩减必须写全 scope_change.removed_refs 里每条的 ref/to/approved_by/at，且旧任务不得再认领已移出的条目
+E_TRACE_OUT_OF_SCOPE /tasks/1/traces/ac_refs/0: AC-02 不在本图 scope 内
+  fix: 把该条加进 scope 对应数组，或留给负责它的里程碑图纸

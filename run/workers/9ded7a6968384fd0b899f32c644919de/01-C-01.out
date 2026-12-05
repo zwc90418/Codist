@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_amend_budget_exhausted_blocks (tests.test_supervisor_converge.Ladder.test_amend_budget_exhausted_blocks)
+AC-205/c4 & W-07: hitting REQ-39 amend budget triggers BLOCK_AMEND_BUDGET + task.blocked stop, and any BLOCK_* hard-rejects same-round-key or auto-resend bypass with E_AMEND_OUT_OF_SCOPE.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_converge.py", line 692, in test_amend_budget_exhausted_blocks
+    gate_cls = _require_gate(self, sc)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_converge.py", line 49, in _require_gate
+    case.fail("codist.supervisor_converge.ConvergenceAuthorityGate is not implemented yet")
+AssertionError: codist.supervisor_converge.ConvergenceAuthorityGate is not implemented yet
+
+----------------------------------------------------------------------
+Ran 1 test in 0.013s
+
+FAILED (failures=1)

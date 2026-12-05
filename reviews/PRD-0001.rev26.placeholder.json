@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "3414a819f410b6d9e897625400792b069e535849e86d4ea63c33a53fcef6a000",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 26
+  },
+  "at": "2026-11-08T19:20:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev26 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev26.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev26 = rev25 + 两处收口：cases 验收必须由任务整条认领（RV-30），AC-140 补 c6（setup 成功路径入收据）与 c7（只认领一条 case 判缺覆盖）（RV-20 余项）。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "517a9eb1866b6705599d1f649a0b9f232537e1f9f6f2442681e788aeadf55e78",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 37
+  },
+  "at": "2026-11-25T16:38:51+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev37 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev37.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev37 只把已落盘的 supervisor_reconcile 由 planned 转 existing，并在 prose 登记 dispatch.reconciled 的加性闭集；PRD pin 仍 rev40，其余模块与层/边/ADR/technology 一字未改、零删除。独立复核并入 M9 收口前一次性 astra 批次。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

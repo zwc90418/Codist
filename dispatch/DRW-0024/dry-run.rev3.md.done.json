@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-24T05:34:27+00:00",
+  "effort": "high",
+  "elapsed_s": 363,
+  "exit": 0,
+  "log": "dispatch/DRW-0024/dry-run.rev3.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=2686",
+  "out_bytes": 2686,
+  "preflight": {
+    "reason": "干跑是只读评审（--sandbox read-only），不是施工派工；它不消费图纸任务路由，也不写任何文件，所以 route/写集两轴都不适用（写集为空）",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/M8/M8B/dryrun-rev3-prompt.md",
+  "prompt_sha256": "3fe5cf2d9c05310678c382233d66f7dab415ea28470e9bd66bfe6966f23e479d",
+  "report": "dispatch/DRW-0024/dry-run.rev3.md",
+  "sandbox": "read-only",
+  "schema": "codist/worker-run@1"
+}

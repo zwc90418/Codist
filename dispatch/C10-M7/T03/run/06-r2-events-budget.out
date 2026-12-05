@@ -1,0 +1,7 @@
+$ python -m unittest tests.test_worker_contract.Events tests.test_worker_contract.Budget
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 1.355s
+
+OK
+exit=0

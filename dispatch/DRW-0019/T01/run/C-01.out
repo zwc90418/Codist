@@ -1,0 +1,14 @@
+test_c1_list_open (tests.review_debt.open_p2.Probe.test_c1_list_open) ... FAIL
+
+======================================================================
+FAIL: test_c1_list_open (tests.review_debt.open_p2.Probe.test_c1_list_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\review_debt\open_p2.py", line 36, in test_c1_list_open
+    self.fail(
+AssertionError: test_c1_list_open 期待 review_debt#open_p2 列出 p2 债并拒绝降级，清单查询尚未实现
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)

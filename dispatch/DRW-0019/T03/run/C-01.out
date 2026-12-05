@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_c1_stale_version (tests.doctor.rules_check.Probe.test_c1_stale_version)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\doctor\rules_check.py", line 36, in test_c1_stale_version
+    self.fail(
+AssertionError: test_c1_stale_version 期待 doctor#rules_check 报过期，规则块判定尚未实现，AC-41
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

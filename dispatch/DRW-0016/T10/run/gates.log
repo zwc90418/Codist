@@ -1,0 +1,13 @@
+01 prd-baseline-probe exit=1 out=run/01-prd-baseline-probe.out sha256=93bc7ecc982b6bd192e502d228e48ad0823a8a8cb030ace621bf60513bbb054b cmd=py -m unittest tests.review_rubric.prd_baseline.probe
+02 prd-baseline exit=0 out=run/02-prd-baseline.out sha256=15f49598330a67692ebaeeefe08dfda45ec7c24f0639bd6e9e1837034d03b07d cmd=py -m unittest tests.test_m6_review.PrdBaseline -v
+03 prd-delta exit=0 out=run/03-prd-delta.out sha256=5b58e80ccb50df84da7767427d04d4979b9481957e6d76aea24ed052fa71cd6b cmd=py -m unittest tests.test_m6_review.PrdDelta -v
+01 prd-baseline-probe-r2 exit=1 out=run/01r2-prd-baseline-probe.out sha256=cf464bf8b1f0bd65f144bd995ac89b907aae75b77720a694cef58b44ec6110e9 cmd=py -m unittest tests.review_rubric.prd_baseline.probe
+02 prd-baseline-r2 exit=0 out=run/02r2-prd-baseline.out sha256=5a7ec2ef630b79b5640aa73cd8bef2018a9a075aa14b240673fc20659227a42c cmd=py -m unittest tests.test_m6_review.PrdBaseline -v
+03 prd-delta-r2 exit=0 out=run/03r2-prd-delta.out sha256=fc562d5eb94139b981ac56fc56add0741d9c9bb19d4c45139a5c0b67a807b6b1 cmd=py -m unittest tests.test_m6_review.PrdDelta -v
+01 prd-baseline-probe-r3 exit=1 out=run/01r3-prd-baseline-probe.out sha256=fc266504cb3c2c43111e5a0686eb61f4cb0c96c24e19e5d4668459e8bc15e3db cmd=py -m unittest tests.review_rubric.prd_baseline.probe
+02 prd-baseline-r3 exit=0 out=run/02r3-prd-baseline.out sha256=fa7fa837cea5c74fccaac5e7f6b35f0ce68bf363dc3cbffef0078b9ddd750af3 cmd=py -m unittest tests.test_m6_review.PrdBaseline -v
+03 prd-delta-r3 exit=0 out=run/03r3-prd-delta.out sha256=a3493fd144b03a0b32d0bbd6e92cfdbde2bf128e277df94739199565366fb87d cmd=py -m unittest tests.test_m6_review.PrdDelta -v
+01 prd-baseline-probe-r4 exit=1 out=run/01r4-prd-baseline-probe.out sha256=1a531e5d5e83e40e85605761b91ac189f8fd069641c75bcc4eed9ca0ce8f4d80 cmd=py -m unittest tests.review_rubric.prd_baseline.probe
+02 prd-baseline-r4 exit=0 out=run/02r4-prd-baseline.out sha256=18e5284f6e96aaad94cf6aec700a4bdb30c6f1acb757f2a87d1ccd8a10d345f9 cmd=py -m unittest tests.test_m6_review.PrdBaseline -v
+03 prd-delta-r4 exit=0 out=run/03r4-prd-delta.out sha256=2b647e140e113d772ee3c2589bdd165c94ead2fb2a4a377a8956429439969c58 cmd=py -m unittest tests.test_m6_review.PrdDelta -v
+ANNOTATION 01…03 是 r1 自评审前的捕获，01r2…/01r3… 是 r2/r3 修复过程中的中间捕获；最终证据以 01r4/02r4/03r4 为准（r4 自评审 0 P0 / 0 P1 / 0 P2）。旧 .out 与旧行保留不改写。

@@ -1,0 +1,5 @@
+﻿{
+    "archived_at":  "2026-11-28T21:25:11.4458144+08:00",
+    "verdict":  "DRW-0041/T01 验收通过(pass-with-notes 0 P1)；随后假 stage=close（missing_projection REQ-169），未自动 drawing.closed",
+    "packet_sha256":  "f38755bb9a02f643168d249b0b8bd5f9410c6b0f04ff60bfe623257ca577e0a7"
+}

@@ -1,0 +1,69 @@
+test_all_real_events_pass_the_shape_table_one_by_one (tests.test_event_payload_shapes.HistoricalEventsTest.test_all_real_events_pass_the_shape_table_one_by_one) ... ok
+test_ledger_verify_full_is_zero (tests.test_event_payload_shapes.HistoricalEventsTest.test_ledger_verify_full_is_zero) ... ok
+test_a_dropped_shape_is_not_treated_as_any_object (tests.test_event_payload_shapes.MutationTest.test_a_dropped_shape_is_not_treated_as_any_object) ... ok
+test_append_input_error_and_chain_corruption_are_distinguishable (tests.test_event_payload_shapes.MutationTest.test_append_input_error_and_chain_corruption_are_distinguishable)
+两条读路径：``append`` 的坏 payload 是 PayloadSchemaError； ... ok
+test_deep_validation_rejection_is_also_structurally_classified (tests.test_event_payload_shapes.MutationTest.test_deep_validation_rejection_is_also_structurally_classified) ... ok
+test_milestone_id_accepts_the_m5b_suffix (tests.test_event_payload_shapes.MutationTest.test_milestone_id_accepts_the_m5b_suffix)
+M5B 是真实里程碑 id：``milestone.closed`` 的深校验必须接受字母后缀。 ... ok
+test_relaxing_a_shape_to_object_only_is_caught_by_missing_key (tests.test_event_payload_shapes.MutationTest.test_relaxing_a_shape_to_object_only_is_caught_by_missing_key) ... ok
+test_removing_a_shape_makes_its_positive_example_fail (tests.test_event_payload_shapes.MutationTest.test_removing_a_shape_makes_its_positive_example_fail) ... ok
+test_shape_error_is_structurally_classified (tests.test_event_payload_shapes.MutationTest.test_shape_error_is_structurally_classified) ... ok
+test_every_type_has_a_positive_example (tests.test_event_payload_shapes.PerTypeShapeTest.test_every_type_has_a_positive_example) ... ok
+test_missing_required_key_code_is_segment_tampered (tests.test_event_payload_shapes.PerTypeShapeTest.test_missing_required_key_code_is_segment_tampered)
+W-02 负例要能证明声明的拒绝码，不只证明“抛了异常”。 ... ok
+test_missing_required_key_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_missing_required_key_is_refused) ... ok
+test_non_object_payload_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_non_object_payload_is_refused) ... ok
+test_unknown_key_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_unknown_key_is_refused) ... ok
+test_wrong_type_is_refused (tests.test_event_payload_shapes.PerTypeShapeTest.test_wrong_type_is_refused) ... ok
+test_event_type_names_are_domain_dot_action (tests.test_event_payload_shapes.ShapeTableTotalityTest.test_event_type_names_are_domain_dot_action) ... ok
+test_every_shape_declares_required_and_typed_keys (tests.test_event_payload_shapes.ShapeTableTotalityTest.test_every_shape_declares_required_and_typed_keys) ... ok
+test_shapes_cover_the_event_closed_set (tests.test_event_payload_shapes.ShapeTableTotalityTest.test_shapes_cover_the_event_closed_set) ... ok
+test_new_event_types_are_registered_everywhere (tests.test_ledger_core.EventRegistrationTest.test_new_event_types_are_registered_everywhere) ... ok
+test_only_supervisor_may_waive_or_record_a_grant (tests.test_ledger_core.EventRegistrationTest.test_only_supervisor_may_waive_or_record_a_grant) ... ok
+test_registered_type_with_a_bad_payload_is_refused (tests.test_ledger_core.PayloadReportTest.test_registered_type_with_a_bad_payload_is_refused) ... ok
+test_unknown_type_is_refused_by_the_payload_gate (tests.test_ledger_core.PayloadReportTest.test_unknown_type_is_refused_by_the_payload_gate) ... ok
+test_signer_and_validator_are_two_fields (tests.test_ledger_core.ResignEventShapeTest.test_signer_and_validator_are_two_fields) ... ok
+test_superseded_must_carry_digest_and_at (tests.test_ledger_core.ResignEventShapeTest.test_superseded_must_carry_digest_and_at) ... ok
+test_superseded_must_differ_from_the_new_digest (tests.test_ledger_core.ResignEventShapeTest.test_superseded_must_differ_from_the_new_digest) ... ok
+test_valid_resign_payload (tests.test_ledger_core.ResignEventShapeTest.test_valid_resign_payload) ... ok
+test_both_events_accept_the_same_five_facts (tests.test_ledger_core.ReviewFactShapeTest.test_both_events_accept_the_same_five_facts) ... ok
+test_missing_fact_is_refused_and_named (tests.test_ledger_core.ReviewFactShapeTest.test_missing_fact_is_refused_and_named) ... ok
+test_object_carries_object_and_version (tests.test_ledger_core.ReviewFactShapeTest.test_object_carries_object_and_version) ... ok
+test_unknown_event_type_is_still_refused (tests.test_ledger_core.ReviewFactShapeTest.test_unknown_event_type_is_still_refused) ... ok
+test_unreadable_values_are_refused (tests.test_ledger_core.ReviewFactShapeTest.test_unreadable_values_are_refused) ... ok
+test_non_passing_review_is_not_a_release (tests.test_ledger_core.ReviewFoldTest.test_non_passing_review_is_not_a_release) ... ok
+test_revision_is_part_of_the_identity (tests.test_ledger_core.ReviewFoldTest.test_revision_is_part_of_the_identity) ... ok
+test_three_states_are_distinct (tests.test_ledger_core.ReviewFoldTest.test_three_states_are_distinct) ... ok
+test_waiver_wins_over_a_passing_review (tests.test_ledger_core.ReviewFoldTest.test_waiver_wins_over_a_passing_review) ... ok
+test_closed_set_size_is_derived_from_the_constant (tests.test_ledger_core_closure.MilestoneClosedContractTest.test_closed_set_size_is_derived_from_the_constant) ... ok
+test_milestone_closed_is_in_the_event_closed_set (tests.test_ledger_core_closure.MilestoneClosedContractTest.test_milestone_closed_is_in_the_event_closed_set) ... ok
+test_only_milestone_closed_was_added_to_the_legacy_set (tests.test_ledger_core_closure.MilestoneClosedContractTest.test_only_milestone_closed_was_added_to_the_legacy_set) ... ok
+test_only_validator_may_append (tests.test_ledger_core_closure.MilestoneClosedContractTest.test_only_validator_may_append) ... ok
+test_payload_must_be_exactly_milestone_id_and_evidence_digest (tests.test_ledger_core_closure.MilestoneClosedContractTest.test_payload_must_be_exactly_milestone_id_and_evidence_digest) ... ok
+test_worker_is_refused_and_the_denial_is_recorded (tests.test_ledger_core_closure.MilestoneClosedContractTest.test_worker_is_refused_and_the_denial_is_recorded) ... ok
+test_append_unknown_type_reports_capability (tests.test_capability_table.AppendRejectionTest.test_append_unknown_type_reports_capability) ... ok
+test_append_wrong_role_reports_capability (tests.test_capability_table.AppendRejectionTest.test_append_wrong_role_reports_capability) ... ok
+test_every_type_has_a_named_role (tests.test_capability_table.CapabilityTableTest.test_every_type_has_a_named_role) ... ok
+test_legacy_mappings_are_unchanged (tests.test_capability_table.CapabilityTableTest.test_legacy_mappings_are_unchanged) ... ok
+test_table_covers_every_event_type (tests.test_capability_table.CapabilityTableTest.test_table_covers_every_event_type) ... ok
+test_unknown_type_allows_nobody (tests.test_capability_table.CapabilityTableTest.test_unknown_type_allows_nobody) ... ok
+test_envelope_codes_are_registered_with_owner_t09 (tests.test_ledger_schema.LedgerSchemaTest.test_envelope_codes_are_registered_with_owner_t09) ... ok
+test_hash_that_does_not_recompute_is_refused (tests.test_ledger_schema.LedgerSchemaTest.test_hash_that_does_not_recompute_is_refused) ... ok
+test_infinite_number_is_a_coded_refusal_not_a_crash (tests.test_ledger_schema.LedgerSchemaTest.test_infinite_number_is_a_coded_refusal_not_a_crash)
+`1e400` 解析成 inf：规范化的 allow_nan=False 抛 ValueError，必须归为 E_LEDGER_SCHEMA。 ... ok
+test_lone_surrogate_is_a_coded_refusal_not_a_crash (tests.test_ledger_schema.LedgerSchemaTest.test_lone_surrogate_is_a_coded_refusal_not_a_crash)
+JSON 转义的孤立代理字符在 UTF-8 编码时失败，必须归为 E_LEDGER_SCHEMA。 ... ok
+test_missing_envelope_field_is_refused (tests.test_ledger_schema.LedgerSchemaTest.test_missing_envelope_field_is_refused) ... ok
+test_oversize_fixture_is_refused_by_payload_mode (tests.test_ledger_schema.LedgerSchemaTest.test_oversize_fixture_is_refused_by_payload_mode) ... ok
+test_payload_limit_is_measured_in_canonical_utf8_bytes (tests.test_ledger_schema.LedgerSchemaTest.test_payload_limit_is_measured_in_canonical_utf8_bytes) ... ok
+test_report_counts_come_from_the_closed_sets (tests.test_ledger_schema.LedgerSchemaTest.test_report_counts_come_from_the_closed_sets) ... ok
+test_report_is_pure_and_takes_only_events (tests.test_ledger_schema.LedgerSchemaTest.test_report_is_pure_and_takes_only_events) ... ok
+test_schema_mode_does_not_trust_the_head_cache (tests.test_ledger_schema.LedgerSchemaTest.test_schema_mode_does_not_trust_the_head_cache) ... ok
+test_schema_mode_reads_every_segment (tests.test_ledger_schema.LedgerSchemaTest.test_schema_mode_reads_every_segment) ... ok
+test_unknown_type_is_refused (tests.test_ledger_schema.LedgerSchemaTest.test_unknown_type_is_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 59 tests in 0.619s
+
+OK

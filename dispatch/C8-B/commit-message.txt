@@ -1,0 +1,17 @@
+C8-B：7 条越层边搬代码（含 plan_model 拆纯 fold）
+
+- closure→__main__：FORWARD 下沉到 domain entry_authority。
+- review_channel/drawing_checks→code_registry：改为注入 known_codes（调用方传全集），
+  新增 codes.is_known，避免 io/service 反向依赖 cli。
+- review_store→milestones：PLAN_SCHEMA 下沉到 domain plan_model。
+- drawing_prd→prd：read_document/read_source 下沉到 io prd_registry。
+- drawing_audit→drawing：装载器下沉到新 io drawing_inputs，读盘入口下沉到新 io
+  drawing_readers，判定留在 service；drawing.py 2054→约 1470 行。
+- plan_model→ledger_store：五个装载器与 derive(root) 下沉到新 io plan_inputs；
+  plan_model 只留纯 fold（不再 import ledger_store、不再读盘），仍是 domain
+  （drawing_graph/plan_render 依赖它的纯函数）。
+- layers-allowlist.json 删除上述 7 行；新增 drawing_inputs/drawing_readers/plan_inputs
+  三个 io 模块，等 rev21 注册归层。
+
+复审：dispatch/C8-B/codex-r1.md（P2/P3 各修一轮）、codex-r2.md pass。
+arch check 现为 27 条 error，全部是「新模块未归层」与既有 PRD pin 过期，由 rev21 关闭。

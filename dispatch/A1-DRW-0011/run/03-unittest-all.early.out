@@ -1,0 +1,247 @@
+﻿py : ..................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................F...............................................
+.....................F..........F................................................................F.......F.............
+.......................................................................................................................
+.......................usage: {python} -m codist.drawing [-h]
+所在位置 行:1 字符: 197
++ ... OENCODING="utf-8"; py -m unittest discover -s tests -t . 2>&1 | Out-F ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (..................st.drawing [-h]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                  {check,audit,close,reopen,amend,registry}
+                                  ...
+codist.drawing: argument --reason: invalid choice: 'build' (choose from repair, scope)
+pass
+E_REVISION_NOT_MONOTONIC /revision: --of 必须是上一版 rev1（候选块声明 rev2，实际 --of 9）
+  fix: 把 revision 改成 drawings/REGISTRY.json 里最大 revision + 1
+.......................F...............................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........................................................................................................E_IMPACT_HOLD 
+/milestone_close: PRD-0001.rev19__ARCH-0001.rev4 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已存在（未改动）
+E_MS_SCHEMA_NOT_REGISTERABLE /schema: confirm 必须 codist/milestones@2；codist/milestones@1 只能 check（补齐 arch 与 scale_hint）
+  fix: confirm 只接受 "codist/milestones@2"：补 arch 与 scale_hint 后重跑
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，2 条需求
+账本事件 milestones.confirmed seq=3
+E_MS_ARCH_HOLD /arch: PRD-0001.rev19__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+E_MS_ARCH_HOLD /arch: PRD-0001.rev1__ARCH-0001.rev1 的影响面是 major：major 判定：未完工制品必须重钉/重确认，阻塞点一律不放行
+  fix: 当前 (prd, arch) 对有未解除的影响面 hold：走四条通道之一再确认
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=3
+影响面 gate=none（影响面等级 none，不需要授权）
+已写 docs\plan.milestones.json：2 个里程碑，3 条需求
+账本事件 milestones.confirmed seq=4
+..............F........................................................................................................
+.........................................................F.............................F...............................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................E_PROGRESS_MISSING: docs\PROGRESS.md 不存在；先跑 --write
+已写入 docs\PROGRESS.md
+.E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+已写入 docs\PROGRESS.md
+docs\PROGRESS.md 与派生结果一致
+C:\Users\cui\AppData\Local\Temp\tmp5e54cbil\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpe0oyuabm\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpemnmv_sl\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个章节锚点
+
+| 锚点 | 行 | 标题 |
+|---|---|---|
+| demo/sample#01 | 3 | 背景 |
+| demo/sample#02 | 7 | 待确认 |
+| demo/sample#03 | 15 | 讨论结论 |
+C:\Users\cui\AppData\Local\Temp\tmp35s3gn75\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：3 个问题
+  E_SRC_NO_DISPOSITION  demo/sample#01  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#02  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+  E_SRC_NO_DISPOSITION  demo/sample#03  判定仍是 pending
+      → 给该章节写一个判定：prd / to_prd / merged / out_of_scope / undecided，不要留 pending
+C:\Users\cui\AppData\Local\Temp\tmp4cmjqk65\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+C:\Users\cui\AppData\Local\Temp\tmpbwtfq6o5\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpobxcc762\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：1 个问题
+  E_SRC_BACKREF_MISSING  demo/sample#01  锚点 demo/sample#01 判定为 prd 指向 REQ-01，但 REQ-01 没回指它
+      → 给该需求的 source_refs 补上这个锚点 id（两个方向都要有）
+C:\Users\cui\AppData\Local\Temp\tmp_jd7e0g5\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+demo：全部章节都有判定
+alpha：全部章节都有判定
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+.......................................................................................................................
+........................................................................................................E..............
+.......................................................................................................................
+.......................................................................................................................
+.............................................reqdiscuss/ 下没有项目目录：nope
+C:\Users\cui\AppData\Local\Temp\tmpd_rkzjkz\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.PRD 机器块不可用：E_BLOCK_MISSING；先跑 codist.prd check --stage list
+C:\Users\cui\AppData\Local\Temp\tmp0j2bnnte\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpq5hjqo_7\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmp2f9wslp_\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+C:\Users\cui\AppData\Local\Temp\tmpctj6mu0u\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+.............................................................................................................
+======================================================================
+ERROR: test_real_root_with_real_record_has_zero_findings 
+(tests.test_review_record.ReviewRecordShapeTest.test_real_root_with_real_record_has_zero_findings)
+真实记录 + 它绑定的那一版 PRD（rev17）跑全链：0 finding、机器 8/8、pending 为空。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_record.py", line 290, in test_real_root_with_real_record_has_zero_findings
+    report = run_chain(root, REVIEW_JSON)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\evaluate.py", line 557, in run_chain
+    raise InputError(f"评审记录不合法（{detail}）")
+codist.evaluate.InputError: 评审记录不合法（E_DELIVERABLE_NO_REQ /capabilities/0: REQ-80：中间能力 codist.dispatch 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/1: REQ-80：中间能力 codist.flow_model 无人生产，也未出现在任何图的 
+produces[] 或 infrastructure 里；E_DELIVERABLE_NO_REQ /capabilities/2: REQ-80：中间能力 codist.note 无人生产，也未出现在任何图的 produces[] 
+或 infrastructure 里）
+
+======================================================================
+FAIL: test_clean_copy_commands_succeed (tests.test_cli_exit.CliExitTest.test_clean_copy_commands_succeed) 
+(command=('codist.plan', '--check'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_cli_exit.py", line 107, in test_clean_copy_commands_succeed
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_infrastructure_claim_must_be_produced_by_that_task (tests.test_code_capability_trace.BaselineMatchesEnumerat
+ionTest.test_infrastructure_claim_must_be_produced_by_that_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 125, in 
+test_infrastructure_claim_must_be_produced_by_that_task
+    self.assertEqual(capability_claim_issues(ok, _prd(), drawings), [])
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [119 chars]图纸'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/items/0/claimed_by', 'message': 'REQ-63：codist.flow_model 的 claimed_by 
+infrastructure:DRW-0011/T01 指向的 DRW-0011 不是已注册图纸'}
+
++ []
+- [{'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：codist.flow_model 的 claimed_by '
+-              'infrastructure:DRW-0011/T01 指向的 DRW-0011 不是已注册图纸',
+-   'path': '/items/0/claimed_by'}]
+
+======================================================================
+FAIL: test_registered_drawing_infrastructure_claim_counts 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_registered_drawing_infrastructure_claim_counts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 170, in 
+test_registered_drawing_infrastructure_claim_counts
+    self.assertEqual(
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [115 chars]re'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/codist.flow_model', 'message': 'REQ-63：新增能力 codist.flow_model 没有 
+REQ/AC 认领，也没有任何已注册图把它登记成 infrastructure'}
+
++ []
+- [{'code': 'E_DELIVERABLE_NO_REQ',
+-   'message': 'REQ-63：新增能力 codist.flow_model 没有 REQ/AC 认领，也没有任何已注册图把它登记成 '
+-              'infrastructure',
+-   'path': '/capability/codist.flow_model'}]
+
+======================================================================
+FAIL: test_first_line_matches_entrypoint 
+(tests.test_contract_e2e.EightEntrypointsE2ETest.test_first_line_matches_entrypoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 288, in test_first_line_matches_entrypoint
+    self.assertIn("historical: 2 张已收口图不追溯", ep02.stdout)
+AssertionError: 'historical: 2 张已收口图不追溯' not found in 'pass\nhistorical: 1 张已收口图不追溯（REQ-37 / A5 D4）\n  DRW-0015 rev2 钉 
+PRD-0001 rev22（最新 rev33） milestone=M5 closure=milestone.closed changed=REQ-103、REQ-32\n'
+
+======================================================================
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_contract_e2e.py", line 406, in test_plan_check_is_green
+    self.assertEqual(result.returncode, 0, self.detail("plan --check"))
+AssertionError: 2 != 0 : plan --check exit=2
+stdout:
+
+stderr:
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+
+
+======================================================================
+FAIL: test_registered_drawings_stay_clean 
+(tests.test_drawing_arch_pin.IntegrationTest.test_registered_drawings_stay_clean) (drawing='DRW-0004')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_drawing_arch_pin.py", line 326, in test_registered_drawings_stay_clean
+    self.assertEqual(
+AssertionError: 'codist/drawing@7' != 'codist/drawing@5'
+- codist/drawing@7
+?                ^
++ codist/drawing@5
+?                ^
+
+
+======================================================================
+FAIL: test_candidates_write_nothing_and_are_deterministic 
+(tests.test_impact_prd_readonly.ReadonlyTest.test_candidates_write_nothing_and_are_deterministic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_impact_prd_readonly.py", line 55, in test_candidates_write_nothing_and_are_deterministic
+    self.assertEqual(code, 0)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_ep07_impact_prd_candidates (tests.test_m5_integration.SevenEntrypointsTest.test_ep07_impact_prd_candidates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5_integration.py", line 106, in test_ep07_impact_prd_candidates
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : PRD 候选集：requirements=0 acceptance=0
+  requirements: added=[] removed=[] changed=[]
+  acceptance: added=[] removed=[] changed=[]
+  drawings: []
+  modules: []
+  components: []
+两版 PRD 的 REQ/AC 无变化
+C:\Users\cui\AppData\Local\Temp\tmpqqji3zxj\reqdiscuss\demo\coverage.json：3 个锚点，其中 0 个保留原判定
+E_IMPACT_PRD_DRAWING drawings/DRW-0011.md: DRW-0011 的正文 revision/drawing_hash 与 registry 不一致：候选集不能拿漂移后的 scope 计算
+
+
+======================================================================
+FAIL: test_latest_registered_drawings_are_not_backscanned 
+(tests.test_m5b_checks.Legacy.test_latest_registered_drawings_are_not_backscanned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_m5b_checks.py", line 1680, in test_latest_registered_drawings_are_not_backscanned
+    self.assertEqual(block.get("revision"), latest[drawing_id])
+AssertionError: 2 != 1
+
+----------------------------------------------------------------------
+Ran 3038 tests in 609.264s
+
+FAILED (failures=9, errors=1)

@@ -1,0 +1,85 @@
+$env:PYTHONPATH='src'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Lifecycle
+exit: 1
+expect_exit=1
+FFFFFFF
+======================================================================
+FAIL: test_c1 (tests.test_worker_contract.Lifecycle.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2063, in test_c1
+    api = self._api("discussion must submit without a report")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : discussion must submit without a report
+
+======================================================================
+FAIL: test_c2 (tests.test_worker_contract.Lifecycle.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2068, in test_c2
+    api = self._api("PRD without a review must refuse with E_SUBMIT_NO_REVIEW")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : PRD without a review must refuse with E_SUBMIT_NO_REVIEW
+
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.Lifecycle.test_c3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2072, in test_c3
+    api = self._api("PRD must follow discussion")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : PRD must follow discussion
+
+======================================================================
+FAIL: test_c4 (tests.test_worker_contract.Lifecycle.test_c4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2081, in test_c4
+    api = self._api("content changed after submission must be stale")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : content changed after submission must be stale
+
+======================================================================
+FAIL: test_c5 (tests.test_worker_contract.Lifecycle.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2093, in test_c5
+    api = self._api("registration must follow submission and signature")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : registration must follow submission and signature
+
+======================================================================
+FAIL: test_c6 (tests.test_worker_contract.Lifecycle.test_c6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2108, in test_c6
+    api = self._api("signature must only update confirmation")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : signature must only update confirmation
+
+======================================================================
+FAIL: test_c7 (tests.test_worker_contract.Lifecycle.test_c7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 2122, in test_c7
+    api = self._api("code must complete first and accept only from reviewing")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests\test_worker_contract.py", line 1969, in _api
+    self.assertTrue(self.has_submit, expected)
+AssertionError: False is not true : code must complete first and accept only from reviewing
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.063s
+
+FAILED (failures=7)

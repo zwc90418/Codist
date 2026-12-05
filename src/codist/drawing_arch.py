@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from .drawing_schema import (
@@ -21,6 +22,7 @@ from .drawing_schema import (
     strings,
     tasks_of,
 )
+from .drawing_selfproof import _cli_module_of, _module_name_of
 
 DECL_TRIGGERS = {
     "persistence": "idempotency",
@@ -134,12 +136,12 @@ def _check_declarations(tasks: list[dict[str, Any]], findings: list[dict[str, st
             and bool(authorities)
             and all(nonempty(authority) for authority in authorities)
         )
-        if task.get("kind") in {"build", "fix"} and not complete:
+        if task.get("kind") in {"build", "fix", "repair", "fix-only"} and not complete:
             add(
                 findings,
                 "E_AUTHORITY_EMPTY",
                 f"{path}/authority_of",
-                "build/fix 任务必须声明至少 1 个 authority_of",
+                "build/fix/repair 任务必须声明至少 1 个 authority_of",
             )
 
 
@@ -169,7 +171,7 @@ def _check_authority_duplicates(
 
 
 def check_wiring(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
-    """接线：节点可解析、正负例齐全、authority 被消费、层依赖不越界。"""
+    """接线：节点可解析、正负例齐全、authority 被消费；接线和消费的层依赖不越界。"""
     arch = arch_of(block)
     entrypoints = items(arch.get("entrypoints"))
     wiring = items(arch.get("wiring"))
@@ -219,7 +221,10 @@ def check_wiring(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
             )
         if is_str(edge.get("to")):
             to_nodes.add(edge["to"])
-        _check_layer_edge(edge, position, modules, layers, forbidden, findings)
+        _check_layer_edge(
+            _module_of(edge.get("from"), modules), _module_of(edge.get("to"), modules),
+            f"/architecture/wiring/{position}/to", layers, forbidden, findings,
+        )
     for authority, position in authorities:
         if authority not in to_nodes:
             add(
@@ -228,6 +233,67 @@ def check_wiring(block: dict[str, Any], findings: list[dict[str, str]]) -> None:
                 f"/tasks/{position}/declarations/authority_of",
                 f"{authority} 没有任何 wiring 的 to 引用",
             )
+    for source, path, consumes in _consume_sources(block, modules):
+        for position, consume in _indexed_objects(consumes):
+            _check_layer_edge(
+                source, _consume_target(consume.get("ref"), modules), f"{path}/{position}",
+                layers, forbidden, findings,
+            )
+
+
+def _indexed_objects(value: Any) -> Iterator[tuple[int, dict[str, Any]]]:
+    if is_list(value):
+        for position, item in enumerate(value):
+            if is_dict(item):
+                yield position, item
+
+
+def _consume_sources(
+    block: dict[str, Any], modules: dict[str, dict[str, Any]],
+) -> Iterator[tuple[dict[str, Any], str, list[Any]]]:
+    for position, task in _indexed_objects(block.get("tasks")):
+        for offset, deliverable in _indexed_objects(task.get("deliverables")):
+            consumes = deliverable.get("consumes")
+            infrastructure = deliverable.get("infrastructure")
+            owner = infrastructure.get("owner") if is_dict(infrastructure) else None
+            if is_list(consumes) and is_str(owner) and owner in modules:
+                path = f"/tasks/{position}/deliverables/{offset}/consumes"
+                yield modules[owner], path, consumes
+
+    entrypoints = [
+        (position, entrypoint) for position, entrypoint in _indexed_objects(arch_of(block).get("entrypoints"))
+        if is_list(entrypoint.get("consumes")) and entrypoint["consumes"]
+    ]
+    if not entrypoints:
+        return
+    declared_modules = {
+        module_id: (name, not module["path_prefix"].rstrip("/").endswith(".py"))
+        for module_id, module in modules.items()
+        if (name := _module_name_of(module.get("path_prefix"))) is not None
+    }
+    for position, entrypoint in entrypoints:
+        invoked = _cli_module_of(entrypoint)
+        if invoked is None or not all(part.isidentifier() for part in invoked.split(".")):
+            continue
+        matches = {
+            module_id: name for module_id, (name, is_package) in declared_modules.items()
+            if invoked == name or (is_package and invoked.startswith(name + "."))
+        }
+        closest = max(matches.values(), key=len, default=None)
+        owners = [module_id for module_id, name in matches.items() if name == closest]
+        if len(owners) == 1:
+            yield modules[owners[0]], f"/architecture/entrypoints/{position}/consumes", entrypoint["consumes"]
+
+
+def _consume_target(ref: Any, modules: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    if not is_str(ref):
+        return None
+    module_id, separator, symbol = ref.strip().partition("#")
+    if not (module_id and separator and symbol) or any(
+        character == "#" or character.isspace() for character in symbol
+    ):
+        return None
+    return modules.get(module_id)
 
 
 def _module_of(node: Any, modules: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
@@ -237,20 +303,18 @@ def _module_of(node: Any, modules: dict[str, dict[str, Any]]) -> dict[str, Any] 
 
 
 def _check_layer_edge(
-    edge: dict[str, Any],
-    position: int,
-    modules: dict[str, dict[str, Any]],
+    source: dict[str, Any] | None,
+    target: dict[str, Any] | None,
+    path: str,
     layers: dict[str, dict[str, Any]],
-    forbidden: set[tuple[Any, Any]],
+    forbidden: set[tuple[str, str]],
     findings: list[dict[str, str]],
 ) -> None:
-    source = _module_of(edge.get("from"), modules)
-    target = _module_of(edge.get("to"), modules)
     if source is None or target is None:
         return
     from_layer = source.get("layer")
     to_layer = target.get("layer")
-    if from_layer not in layers or to_layer not in layers:
+    if not is_str(from_layer) or not is_str(to_layer) or from_layer not in layers or to_layer not in layers:
         return
     rules = layers[from_layer]
     may = strings(rules.get("may_depend_on"))
@@ -266,6 +330,6 @@ def _check_layer_edge(
         add(
             findings,
             "E_LAYER_VIOLATION",
-            f"/architecture/wiring/{position}/to",
+            path,
             f"{from_layer} 不得依赖 {to_layer}：违反 may_depend_on / must_not_depend_on / forbidden_edges",
         )

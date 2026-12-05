@@ -1,0 +1,363 @@
+{
+  "T01-C-01": {
+    "cmd": "{python} -m unittest tests.test_arch_confirmation",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "7d669e52a4588f17a37a5d6ad48cc95ab6feb4574ed4a36fa83abfe17e5fcd98"
+  },
+  "T01-C-02": {
+    "cmd": "{python} -m unittest tests.test_arch_rollback",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "3a0987fd79f47a73fe3975740e4a7f76f9b06d1e8200035800b9e99289623e6a"
+  },
+  "T01-C-03": {
+    "cmd": "{python} -m unittest tests.test_arch_snapshot",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "a7b9660bd469ce62eb0230f9addf8941465b26e744e6b324615aa5d4af72fc3b"
+  },
+  "T01-C-04": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_rebuild",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "20971466c4ad3fdebc9097afbbb93bcfdf2a8c75defc1536baddbab462da66f2"
+  },
+  "T01-C-05": {
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.rev19.md",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "2cfe760201c701c1ed9adedf04493fcf15b2367d869a7ee35897e158a6652d34"
+  },
+  "T02-C-01": {
+    "cmd": "{python} -m unittest tests.test_arch_selection",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "770f08d5535a8471eb6ee574933d739f7298230b3666f45a1f650a6559f00e23"
+  },
+  "T02-C-02": {
+    "cmd": "{python} -m unittest tests.test_arch_build_buy",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "e532b7b4310314977448c0054cc6e9914c8488e108e5ddf3042120c6a6928597"
+  },
+  "T02-C-03": {
+    "cmd": "{python} -m unittest tests.test_arch_layers_declared",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "70c5ef13af521bfce411ca2c9d8412fffac77133ebb284479de6b117f9ddee0e"
+  },
+  "T02-C-04": {
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.rev19.md",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "2cfe760201c701c1ed9adedf04493fcf15b2367d869a7ee35897e158a6652d34"
+  },
+  "T03-C-01": {
+    "cmd": "{python} -m unittest tests.test_milestone_arch_gate",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "63b2442b8bdccbf80fc6b68a7f6a02089aa7c200a45d58f2a2baaf7a616df544"
+  },
+  "T03-C-02": {
+    "cmd": "{python} -m unittest tests.test_milestone_scale",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "ac281f85bc26c51b7a350867283de735d5e10f94f843f714a747170b72dbba41"
+  },
+  "T03-C-03": {
+    "cmd": "{python} -m codist.milestones check",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "05a167a8ea16feb55a2bc95e2b8ff10dca10cd6a9a7fe63148242cdf8ccf8af1"
+  },
+  "T03-C-04": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.PlanTest.test_rev2_registered_then_rev3_draft",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "ef2bda9fff81401fa332c53ebecb27eb90d158f15477c96688d5546b32174e28"
+  },
+  "T04-C-01": {
+    "cmd": "{python} -m unittest tests.test_arch_impact",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "840c58c8b6d48e7994cd74bde7422f7cc481e0ea8225c3a7b72e297490ca4398"
+  },
+  "T04-C-02": {
+    "cmd": "{python} -m unittest tests.test_arch_impact_diff",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "958a9b2aa8794ad977805efc326feba99277022d72f83514299d3c7b3e2c1e63"
+  },
+  "T04-C-03": {
+    "cmd": "{python} -m codist.impact status",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "9ba2461fddaf60974971ecadae9b8a884bac69b96ce07ef0c782d3fea2c70349"
+  },
+  "T05-C-01": {
+    "cmd": "{python} -m unittest tests.test_arch_impact_gate",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "68dd7e8385774f298cd182eddcdcfddb6cde0087c9abb57f72c5c9d742199364"
+  },
+  "T05-C-02": {
+    "cmd": "{python} -m unittest tests.test_arch_unblock",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "87b226a03a1264337dbca991cd042925230395347751d9f7492024ca1bde5346"
+  },
+  "T05-C-03": {
+    "cmd": "{python} -m unittest tests.test_impact_matrix",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "72cf20f69f5bdfcc255dfd5d0ecbcf3d6a67e6ec19cb8d3cc2625d72306d405c"
+  },
+  "T05-C-04": {
+    "cmd": "{python} -m codist.impact status",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "9ba2461fddaf60974971ecadae9b8a884bac69b96ce07ef0c782d3fea2c70349"
+  },
+  "T06-C-01": {
+    "cmd": "{python} -m unittest tests.test_artifact_review",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "6d2625b61e209ef1db8ccaf9ae57863b6f3761d23412b954ab716712317a99db"
+  },
+  "T06-C-02": {
+    "cmd": "{python} -m unittest tests.test_review_placeholder",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "84df6f214776982211ee7a72ad1d412abc96705e9a003562cbbf6021b89dc4af"
+  },
+  "T06-C-03": {
+    "cmd": "{python} -m unittest tests.test_review_debt",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "58238d5d9e5de39883ef88bb2c71ae0015ee33bd5d88826718c600febe34a3d0"
+  },
+  "T06-C-04": {
+    "cmd": "{python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "a44d1a7c2f27abe15c08531318716bdd27a57e2e0385eb550d4bf16a931e74d7"
+  },
+  "T06-C-05": {
+    "cmd": "{python} -m codist.review_debt check",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "cf48aa0a12dd958b19db50156bb17b6a755b485969f8b80b0b1a53e44073c0a6"
+  },
+  "T07-C-01": {
+    "cmd": "{python} -m unittest tests.test_arch_schema_versions",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "a028cf460e1ae7e2a8af3000e4ca3a4f6f105c78dadcb21aea7ad11d9d3996bd"
+  },
+  "T07-C-02": {
+    "cmd": "{python} -m unittest tests.test_impact_matrix tests.test_prd_registration tests.test_arch_register",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "46c430b18de7b9c8e00cb58fb958675f5b91267d5d5dd68c3a4cfa03c7004d71"
+  },
+  "T08-C-01": {
+    "cmd": "{python} -m unittest tests.test_impact_matrix",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "c7a3bb06172a2ca32c673d5c658b83a27e916db926110f18aae5c9f9da6ce538"
+  },
+  "T08-C-02": {
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.rev19.md",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "2cfe760201c701c1ed9adedf04493fcf15b2367d869a7ee35897e158a6652d34"
+  },
+  "T08-C-03": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_rebuild",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "204b5d0705e822f77ab0e1914ce4c536a15de2d626bd8c3b29ec88d2222dd582"
+  },
+  "T08-C-04": {
+    "cmd": "{python} -m codist.milestones check",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "05a167a8ea16feb55a2bc95e2b8ff10dca10cd6a9a7fe63148242cdf8ccf8af1"
+  },
+  "T08-C-05": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.PlanTest.test_rev2_registered_then_rev3_draft",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "caa4da2db51565600525360a185d7d1888d594e6cb40d6493bf91949dafe6a89"
+  },
+  "T08-C-06": {
+    "cmd": "{python} -m codist.impact status",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "9ba2461fddaf60974971ecadae9b8a884bac69b96ce07ef0c782d3fea2c70349"
+  },
+  "T08-C-07": {
+    "cmd": "{python} -m codist.prd_revision scan",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "346e90128fa231248d27580fdd7c78ce6e43a8aa72f3331ef36a404ffaa59c33"
+  },
+  "T08-C-08": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_claims_baseline",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "a32d3359c6d67ae096b02cbcf39bbc1bc71206f7f13a83cdc97942bcb0c36668"
+  },
+  "T08-C-09": {
+    "cmd": "{python} -m codist.sources check",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "4a2d4e05c3c3ebcda9ba0480e1fb83a7d26a31a1559a89157a01382fd546b265"
+  },
+  "T08-C-10": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_ledger_full",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "12e320df51f9b50e04b07f6ca2dbbee77fd4f88569a035e03e0a9e8c9944c844"
+  },
+  "T08-C-11": {
+    "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0014.md",
+    "exit": 2,
+    "expect_exit": 0,
+    "ok": false,
+    "output_sha256": "47668549223494bdb73f6af750e97342256fa70aa3a69032da039bc597a1ae89",
+    "review_codes": [
+      "E_PLACEHOLDER_MISSING"
+    ],
+    "pending": "review-not-landed"
+  },
+  "T08-C-12": {
+    "cmd": "{python} -m codist.review_placeholder show reviews/ARCH-0001.rev4.placeholder.json",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "a44d1a7c2f27abe15c08531318716bdd27a57e2e0385eb550d4bf16a931e74d7"
+  },
+  "T08-C-13": {
+    "cmd": "{python} -m codist.review_debt check",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "cf48aa0a12dd958b19db50156bb17b6a755b485969f8b80b0b1a53e44073c0a6"
+  },
+  "T08-C-14": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_findings",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "20185d46968b7a8bab983298935846e96a83c9ff783cc6472ca250ac1b851d69"
+  },
+  "T08-C-15": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_prd_pin",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "64f32b119b7fb1160fa5a2b9c2fd584a7b694ded3b5ec02304085b78d3011f5c"
+  },
+  "T08-C-16": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_dispatch_replay",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "134ff69138b7a59eb497fd078cc5a024c3677187ca638b085a88db6b8a5407e2"
+  },
+  "T08-C-17": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_closure_pass",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "d06caca54ef698666f5ce4b0c363429be4b0d3b70b12f857bf9253232ad909a0"
+  },
+  "T08-C-18": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_dispatch_hold",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "0021a668056a2a4b82e892101f8565a44561d885e437298628dc0fb4d54aa733"
+  },
+  "T08-C-19": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_closure_hold",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "e7e9866724419da4616cf2b32f1e214ef794fc43d5dde8454348f1f3a13bd3da"
+  },
+  "T08-C-20": {
+    "cmd": "{python} -m unittest tests.test_artifact_review tests.test_milestone_arch_gate tests.test_arch_selection tests.test_arch_build_buy tests.test_arch_layers_declared tests.test_arch_confirmation tests.test_arch_rollback tests.test_arch_snapshot tests.test_arch_impact tests.test_arch_impact_diff tests.test_arch_impact_gate tests.test_arch_unblock tests.test_milestone_scale tests.test_review_placeholder tests.test_review_debt tests.test_arch_schema_versions tests.test_impact_matrix",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "80bc8290d93bde3c4d21ff35fd2340a3edae3574886f2e1a3b3c05090337b706"
+  },
+  "T08-C-21": {
+    "cmd": "{python} -m unittest tests.test_claims_strict",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "ffe8970427363abdb2694d8a30707d882e904a8cbdffbcdbc8a3e8caed0b6692"
+  },
+  "T08-C-22": {
+    "cmd": "{python} -m unittest tests.drw0014_rev3_probes.Evidence.test_plan_fixture",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "c911c5205edfeca9f4d89bb2b2481fac40538c412bc679325de0d3ac02509d5b"
+  },
+  "T08-C-23": {
+    "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "871044a49638d9fbc811dd74130f1181291605e6ca899628428a32fec8afe169"
+  },
+  "T08-C-24": {
+    "cmd": "{python} -m codist.arch rebuild --dry-run",
+    "exit": 0,
+    "expect_exit": 0,
+    "ok": true,
+    "output_sha256": "d8f02d97028f4a5679cf0a0730c40e31cab94f40a43d10696e79b83cf1d14b4a"
+  }
+}

@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow dispatch --once --root tests/fixtures/dispatch-once
+executed: py -m codist.flow dispatch --once --root tests/fixtures/dispatch-once
+expect_exit: 0
+exit: 0
+--- stdout ---
+dispatch D-FIXTURE-0001: duplicate(no-op) outcome=returned tier=- duration=0.016s
+--- stderr ---

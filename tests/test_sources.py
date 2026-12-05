@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from codist.sources import main
+from codist import sources_inputs
 from codist.sources_model import (
     SOURCE_CODES,
     check,
@@ -119,6 +120,34 @@ class AnchorTest(unittest.TestCase):
             root = Path(tmp)
             build_repo(root)
             self.assertEqual([path.name for path in (root / "reqdiscuss").iterdir() if path.is_dir()], ["demo"])
+
+    def test_document_anchors_reload_replaced_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.md"
+            path.write_text("## first\n", encoding="utf-8")
+            first = document_anchors(path, "demo")
+            path.write_text("## second\n", encoding="utf-8")
+            second = document_anchors(path, "demo")
+        self.assertEqual(first[0]["title"], "first")
+        self.assertEqual(second[0]["title"], "second")
+
+
+class InputTest(unittest.TestCase):
+    def test_coverage_reader_distinguishes_missing_and_null(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.assertEqual(sources_inputs.read_coverage_json(directory), (False, None))
+            (directory / "coverage.json").write_text("null", encoding="utf-8")
+            self.assertEqual(sources_inputs.read_coverage_json(directory), (True, None))
+
+    def test_bad_coverage_json_is_left_as_json_error_for_service(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "coverage.json").write_text("{", encoding="utf-8")
+            with self.assertRaises(json.JSONDecodeError):
+                sources_inputs.read_coverage_json(directory)
+            with self.assertRaisesRegex(ValueError, "coverage.json"):
+                load_coverage(directory)
 
 
 class SkeletonTest(unittest.TestCase):
@@ -428,6 +457,21 @@ class CommandTest(unittest.TestCase):
         path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         self.assertEqual(main(["check", "--root", str(self.root)]), 0)
         self.assertEqual(load_coverage(self.directory)[A1]["verdict"], "prd")
+
+    def test_claims_findings_are_printed_not_crashing(self) -> None:
+        """claims gate 的 finding 只有 path、没有 anchor；打印时不得 KeyError。"""
+        self._aligned()
+        self._write_baseline()
+        (self.directory / "claims.json").write_text(
+            json.dumps({"schema": "codist/source-claims@2", "claims": {}}),
+            encoding="utf-8",
+        )
+        prd = self.root / "prd" / "PRD-0001.md"
+        prd.parent.mkdir(parents=True, exist_ok=True)
+        write_prd(prd, [{"req_id": "REQ-01", "source_refs": [A1]}])
+        code, output = run_cli(self.root, "check", "--prd", "prd/PRD-0001.md")
+        self.assertEqual(code, 2, output)
+        self.assertIn("E_CLAIM_UNDECIDED", output)
 
     def test_index_lists_anchors(self) -> None:
         self.assertEqual(main(["index", "--root", str(self.root)]), 0)

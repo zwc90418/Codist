@@ -15,6 +15,14 @@ FENCE_OPEN = "```codist-drawing"
 FENCE_CLOSE = "```"
 
 
+def split_machine_body(raw: bytes) -> tuple[bytes, bytes]:
+    """Return the exact prefix and suffix, including the fences, of a parsed drawing."""
+    lines = raw.decode("utf-8").splitlines(keepends=True)
+    start = next(index for index, line in enumerate(lines) if line.strip() == FENCE_OPEN)
+    end = next(index for index in range(start + 1, len(lines)) if lines[index].strip() == FENCE_CLOSE)
+    return "".join(lines[:start + 1]).encode("utf-8"), "".join(lines[end:]).encode("utf-8")
+
+
 def _collect_blocks(lines: list[str]) -> list[str] | None:
     """收集全部围栏内容；``None`` 表示有围栏没有闭合。"""
     blocks: list[str] = []
@@ -84,3 +92,12 @@ def parse_document(text: str) -> tuple[dict[str, Any] | None, list[dict[str, str
         findings.append(drawing_finding("E_TYPE_MISMATCH", "/", "机器块必须是 JSON 对象"))
         return None, findings
     return block, findings
+
+
+def parse_document_bytes(raw: bytes) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+    """按 UTF-8 解码图纸字节，并沿用文本解析的返回契约。"""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, [drawing_finding("E_BLOCK_NOT_JSON", "/", "文件不是合法 UTF-8，无法解析机器块")]
+    return parse_document(text)

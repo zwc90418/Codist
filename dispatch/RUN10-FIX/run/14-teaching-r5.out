@@ -1,0 +1,19 @@
+test_baseline_without_previous_run (tests.test_worker_contract.Teaching.test_baseline_without_previous_run) ... ok
+test_c1 (tests.test_worker_contract.Teaching.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Teaching.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Teaching.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Teaching.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Teaching.test_c5) ... 
+  test_c5 (tests.test_worker_contract.Teaching.test_c5) (path='root-external symlink') ... skipped 'symlink unavailable'
+test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged (tests.test_worker_contract.Teaching.test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged) ... ok
+test_comparison_requires_previous_run_and_hits (tests.test_worker_contract.Teaching.test_comparison_requires_previous_run_and_hits) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.723s
+
+OK (skipped=1)
+M7 rerun: {'run_id': 'RUN10', 'wall_hits': 3, 'baseline': True, 'record': {'path': 'dispatch/RUN10/run.json', 'sha256': 'd8a6f2b6cd742325b6d7a4b6794ee25c530550d529832cb4c16ba683022763d3'}}
+T-01 open: rejected
+T-01 debt: rejected
+T-01 argued: rejected
+T-01 unknown: rejected

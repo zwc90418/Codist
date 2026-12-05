@@ -1,0 +1,26 @@
+$ python -
+Python 3.12.9
+Baseline: aae5828bf72ff495f88d8f2307f84b79a409ae3a, no src/codist/worker_config.py
+$ python -m unittest tests.worker_config.type_map.probe
+Baseline probe exit: 1
+F
+======================================================================
+FAIL: test_unknown_type_rejected (tests.worker_config.type_map.probe.TypeMapProbe.test_unknown_type_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\worker_config\type_map\probe.py", line 7, in test_unknown_type_rejected
+    from codist.worker_config import WorkerConfigError, type_map
+ModuleNotFoundError: No module named 'codist.worker_config'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "tests\worker_config\type_map\probe.py", line 11, in test_unknown_type_rejected
+    self.fail("worker_config#type_map is missing; cannot reject an unknown worker_type")
+AssertionError: worker_config#type_map is missing; cannot reject an unknown worker_type
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+FAILED (failures=1)
+exit: 1

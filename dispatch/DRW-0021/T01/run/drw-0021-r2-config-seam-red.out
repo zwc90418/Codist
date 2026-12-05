@@ -1,0 +1,35 @@
+$ python -m unittest -v tests.test_worker_contract.Channels.test_c1 tests.test_worker_contract.Receipt.test_requested_plan_digest_yields_to_actual_group
+test_c1 (tests.test_worker_contract.Channels.test_c1) ... ERROR
+test_requested_plan_digest_yields_to_actual_group (tests.test_worker_contract.Receipt.test_requested_plan_digest_yields_to_actual_group) ... ERROR
+
+======================================================================
+ERROR: test_c1 (tests.test_worker_contract.Channels.test_c1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1767, in test_c1
+    self.assertIsNone(worker_receipt.require_receipt_for_submit({
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\worker_receipt.py", line 226, in require_receipt_for_submit
+    check_receipt(receipt, requested)
+  File "src\codist\worker_receipt.py", line 167, in check_receipt
+    raise ReceiptError("E_RECEIPT_CONFIG_MISMATCH", "config.config_digest")
+codist.worker_receipt.ReceiptError: E_RECEIPT_CONFIG_MISMATCH: config.config_digest
+
+======================================================================
+ERROR: test_requested_plan_digest_yields_to_actual_group (tests.test_worker_contract.Receipt.test_requested_plan_digest_yields_to_actual_group)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1361, in test_requested_plan_digest_yields_to_actual_group
+    self.assertIsNone(require(self._submission(case), requested))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src\codist\worker_receipt.py", line 226, in require_receipt_for_submit
+    check_receipt(receipt, requested)
+  File "src\codist\worker_receipt.py", line 167, in check_receipt
+    raise ReceiptError("E_RECEIPT_CONFIG_MISMATCH", "config.config_digest")
+codist.worker_receipt.ReceiptError: E_RECEIPT_CONFIG_MISMATCH: config.config_digest
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.166s
+
+FAILED (errors=2)
+exit_code=1

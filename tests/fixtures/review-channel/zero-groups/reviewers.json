@@ -1,0 +1,12 @@
+{
+  "schema": "codist/reviewers@1",
+  "channels": [],
+  "probe": {
+    "timeout_s": 10,
+    "cache_s": 600
+  },
+  "budget": {
+    "max_attempts": 6,
+    "max_wall_s": 900
+  }
+}

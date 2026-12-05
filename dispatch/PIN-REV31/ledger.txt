@@ -1,0 +1,2 @@
+﻿234 arch.registered {"arch_hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c", "arch_id": "ARCH-0001", "component_count": 13, "confirmation": {"at": "2026-11-12T22:22:00+08:00", "by": "supervisor", "capability_ref": "
+235 milestones.confirmed {"arch": {"hash": "aa524085d37d896457b625e6fc216997b15d43037e122ab08119eb0eceffa77c", "id": "ARCH-0001", "rev": 17}, "milestone_count": 10, "prd_id": "PRD-0001", "prd_rev": 31, "requirement_count": 139, "scale_hint": {"d

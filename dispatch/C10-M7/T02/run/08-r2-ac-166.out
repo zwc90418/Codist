@@ -1,0 +1,63 @@
+python -m unittest tests.test_worker_contract.Stage.test_c1
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.177s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_c2
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.179s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_c3
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.175s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_c4
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.224s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_stage_not_string_rejected
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.059s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_stage_out_of_closed_set_rejected
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.086s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_artifacts_not_list_rejected
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.088s
+
+OK
+
+python -m unittest tests.test_worker_contract.Stage.test_operator_cli_denial_is_audited
+exit: 0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.407s
+
+OK

@@ -1,0 +1,4 @@
+$ {python} -c "from pathlib import Path; count = len(Path('src/codist/closure.py').read_text(encoding='utf-8').splitlines()); print(count); assert count == 1208"
+Exit code: 0
+
+1208

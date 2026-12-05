@@ -1,0 +1,59 @@
+FFFFF
+======================================================================
+FAIL: test_four_triggers_after_inflight_finish (tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish) [trigger=breaker]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_briefs.py", line 393, in test_four_triggers_after_inflight_finish
+    self.assertTrue(brief_path.is_file(), f"expected breaker brief at {brief_path}, got {_list_briefs(fx.root)}")
+AssertionError: False is not true : expected breaker brief at C:\Users\cui\AppData\Local\Temp\tmpzvrzkuen\dispatch\briefs\2026-11-26.md, got []
+
+======================================================================
+FAIL: test_four_triggers_after_inflight_finish (tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish) [trigger=BLOCK_*]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_briefs.py", line 422, in test_four_triggers_after_inflight_finish
+    self.assertTrue(brief_path.is_file(), f"expected BLOCK_* brief at {brief_path}")
+AssertionError: False is not true : expected BLOCK_* brief at C:\Users\cui\AppData\Local\Temp\tmp_83xgp7u\dispatch\briefs\2026-11-26.md
+
+======================================================================
+FAIL: test_four_triggers_after_inflight_finish (tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish) [trigger=queue_empty]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_briefs.py", line 454, in test_four_triggers_after_inflight_finish
+    self.assertTrue(brief_path.is_file(), f"expected queue_empty brief at {brief_path}")
+AssertionError: False is not true : expected queue_empty brief at C:\Users\cui\AppData\Local\Temp\tmpi1nib490\dispatch\briefs\2026-11-26.md
+
+======================================================================
+FAIL: test_four_triggers_after_inflight_finish (tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish) [trigger=stage_close]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_briefs.py", line 482, in test_four_triggers_after_inflight_finish
+    self.assertTrue(brief_path.is_file(), f"expected stage=close brief at {brief_path}")
+AssertionError: False is not true : expected stage=close brief at C:\Users\cui\AppData\Local\Temp\tmpb5uvanab\dispatch\briefs\2026-11-26.md
+
+======================================================================
+FAIL: test_four_triggers_after_inflight_finish (tests.test_supervisor_briefs.Brief.test_four_triggers_after_inflight_finish)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_briefs.py", line 491, in test_four_triggers_after_inflight_finish
+    mod = importlib.import_module("codist.supervisor_brief")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1324, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'codist.supervisor_brief'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_briefs.py", line 493, in test_four_triggers_after_inflight_finish
+    self.fail(f"supervisor_brief module not implemented yet: {exc}")
+AssertionError: supervisor_brief module not implemented yet: No module named 'codist.supervisor_brief'
+
+----------------------------------------------------------------------
+Ran 1 test in 1.576s
+
+FAILED (failures=5)

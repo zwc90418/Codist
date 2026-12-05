@@ -1,0 +1,3 @@
+$ {python} -m codist.ledger verify --full --bogus
+[exit 3]
+E_USAGE: unrecognized arguments: --bogus

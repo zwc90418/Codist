@@ -1,0 +1,51 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [],
+    "modules": []
+  },
+  "at": "2026-11-08T19:30:00+08:00",
+  "capability_ref": "dispatch/AUDIT-2026-11-08/impact-authorization.md#授权来源",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "3d3b0403c2f2a7fad34b6a2422e7337c84aa38513f733014e554f394660629dc",
+        "revision": 11
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "1dacba01d5577225b9357961f8d146744c60f126e10f8c8473199aacf104f9e7",
+        "revision": 12
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "f6137dac12a8370e55f75793be01712835dfb80125c7a4cb277509bfb49f9540",
+    "summary": "PRD rev26 + ARCH rev12：cases 验收必须由任务整条认领（RV-30），AC-140 补 setup 成功路径与整条认领两条 case（RV-20 余项）",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 12,
+    "prd_id": "PRD-0001",
+    "prd_rev": 26
+  },
+  "rationale": "只改需求文本与验收 case 清单，不改模块、层或既有需求语义；没有已注册图纸承载 REQ-115/116，affected 全空。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

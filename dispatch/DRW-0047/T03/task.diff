@@ -1,0 +1,305 @@
+diff --git a/src/codist/review_channel.py b/src/codist/review_channel.py
+--- a/src/codist/review_channel.py
++++ b/src/codist/review_channel.py
+@@ -1,6 +1,6 @@
+ """reviewer 通道与宿主评审桥：1–5 组串行探针、三段退避、代码评审复用及 HostReview（DRW-0019/T02、REQ-182）。"""
+ from __future__ import annotations
+-import ctypes, hashlib, importlib, io, json, os, re, secrets, stat, struct, subprocess, sys, tarfile, tempfile, threading, time, weakref
++import ctypes, hashlib, importlib, json, os, re, secrets, stat, struct, subprocess, sys, tarfile, tempfile, threading, time, weakref
+ from collections.abc import Collection, Iterator, Mapping
+ from contextlib import ExitStack, contextmanager, suppress
+ from contextvars import ContextVar
+@@ -21,6 +21,7 @@
+ _BRIDGE_RES_RE, _COMMIT_RE, _PKG_DIR = re.compile(r"review-result-([1-9][0-9]*)\.json\Z"), re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?\Z"), Path(__file__).resolve().parent
+ _BRIDGE_FIELDS, _BRIDGE_RESTRICTED_FIELDS, _BRIDGE_MAX_REQ_BYTES, _BRIDGE_MAX_HASH_BYTES = frozenset({"task", "dispatch_id", "run_id", "round", "type"}), frozenset({"group", "channel", "provider", "model", "effort", "rubric", "report", "report_path", "waive"}), 65536, 1024 * 1024
+ _BRIDGE_MAX_SCAN_PER_POLL, _BRIDGE_MAX_DIR_ENTRIES, _BRIDGE_MAX_SEEN_FILES, _BRIDGE_MAX_PENDING_RECEIPTS, _BRIDGE_MAX_SNAP_BYTES, _BRIDGE_MAX_SNAP_FILES = 32, 128, 128, 32, 32 * 1024 * 1024, 1024
++_BRIDGE_MAX_EVIDENCE_BYTES = 32 * 1024 * 1024
+ _BRIDGE_INPUT_CODES = frozenset({"E_FIELD_MISSING", "E_FIELD_OUT_OF_RANGE", "E_TYPE_MISMATCH", "E_DOC_BOM", "E_SCHEMA_UNKNOWN", "E_CMD_NOT_PORTABLE"})
+ _LAST_PROBE_REFUSAL, _BRIDGE_HOOK_LOCK, _BRIDGE_HOOKED, _BRIDGE_CTX, _BRIDGE_CANCEL = threading.local(), threading.Lock(), set(), ContextVar("_codist_bridge_ctx", default=(None, "")), ContextVar("_codist_bridge_cancel", default=None)
+ def _check_reject_codes(known_codes: Collection[str]) -> None:
+@@ -801,43 +802,27 @@
+     tmp, cmd = tempfile.TemporaryDirectory(prefix="codist-host-code-"), ["git", "archive", "--format=tar", commit or "HEAD", "--", "src/codist", "scripts/dispatch_session.py"]
+     try:
+         tar_path, err_path, sz, rc, stderr_s = Path(tmp.name) / ".snap.tar", Path(tmp.name) / ".snap.err", 0, None, ""
+-        def _drain(stream: Any, out_fh: Any, on_over: Callable[[], None] | None = None) -> int:
+-            tot = 0
+-            while chunk := stream.read(min(65536, _BRIDGE_MAX_SNAP_BYTES + 1 - tot)):
+-                if (tot := tot + len(chunk)) > _BRIDGE_MAX_SNAP_BYTES:
+-                    (on_over() if on_over is not None else None); raise OSError(f"self-hosted review snapshot exceeds {_BRIDGE_MAX_SNAP_BYTES} bytes")
+-                out_fh.write(chunk)
+-            return tot
+-        if (um := sys.modules.get("unittest.mock")) is not None and isinstance(subprocess.run, um.NonCallableMock) and getattr(subprocess.run, "_mock_wraps", None) is None:
++        timed_out, abort_snap = [False], False
++        with err_path.open("wb") as efh, tar_path.open("wb") as out_fh:
++            proc = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=efh); assert proc.stdout is not None
++            timer = threading.Timer(30.0, lambda: (timed_out.__setitem__(0, True), proc.poll() is None and proc.kill())); timer.start()
+             try:
+-                proc = subprocess.run(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, check=False)
+-                with tar_path.open("wb") as out_fh: sz = _drain(io.BytesIO(proc.stdout if isinstance(proc.stdout, (bytes, bytearray)) else b""), out_fh)
+-                rc, stderr_s = proc.returncode, (proc.stderr or b"").decode("utf-8", "replace")
+-            except OSError: raise
+-            except subprocess.SubprocessError as exc: raise OSError(f"self-hosted review snapshot failed: {_trim_utf8(str(exc), 160)}") from exc
+-        else:
+-            timed_out, abort_snap = [False], False
+-            try:
+-                with err_path.open("wb") as efh, tar_path.open("wb") as out_fh:
+-                    proc = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=efh); assert proc.stdout is not None
+-                    timer = threading.Timer(30.0, lambda: (timed_out.__setitem__(0, True), proc.poll() is None and proc.kill())); timer.start()
+-                    try: sz = _drain(proc.stdout, out_fh, proc.kill)
+-                    except BaseException: abort_snap = True; raise
+-                    finally:
+-                        timer.cancel()
+-                        with suppress(OSError): proc.stdout.close()
+-                        if (abort_snap or timed_out[0]) and proc.poll() is None:
+-                            with suppress(OSError): proc.kill()
+-                        try: rc = proc.wait(timeout=5)
+-                        except (OSError, subprocess.SubprocessError):
+-                            with suppress(OSError): proc.kill()
+-                            with suppress(OSError, subprocess.SubprocessError): rc = proc.wait(timeout=2)
+-                stderr_s = _read_bounded(err_path, 4096)
+-            except OSError: raise
+-            except subprocess.SubprocessError as exc: raise OSError(f"self-hosted review snapshot failed: {_trim_utf8(str(exc), 160)}") from exc
+-            if timed_out[0]: raise OSError("self-hosted review snapshot failed: timeout")
++                while chunk := proc.stdout.read(min(65536, _BRIDGE_MAX_SNAP_BYTES + 1 - sz)):
++                    if (sz := sz + len(chunk)) > _BRIDGE_MAX_SNAP_BYTES: raise OSError(f"self-hosted review snapshot exceeds {_BRIDGE_MAX_SNAP_BYTES} bytes")
++                    out_fh.write(chunk)
++            except BaseException: abort_snap = True; raise
++            finally:
++                timer.cancel()
++                if (abort_snap or timed_out[0]) and proc.poll() is None:
++                    with suppress(OSError): proc.kill()
++                with suppress(OSError): proc.stdout.close()
++                try: rc = proc.wait(timeout=5)
++                except (OSError, subprocess.SubprocessError):
++                    with suppress(OSError): proc.kill()
++                    with suppress(OSError, subprocess.SubprocessError): rc = proc.wait(timeout=2)
++        if timed_out[0]: raise OSError("self-hosted review snapshot failed: timeout")
++        stderr_s = _read_bounded(err_path, 4096)
+         if rc != 0 or sz == 0: raise OSError(f"self-hosted review requires committed git HEAD for trusted code snapshot: {_trim_utf8(stderr_s, 160)}")
+-        if sz > _BRIDGE_MAX_SNAP_BYTES: raise OSError(f"self-hosted review snapshot exceeds {_BRIDGE_MAX_SNAP_BYTES} bytes")
+         with tarfile.open(tar_path, mode="r:") as archive:
+             members, ext_bytes = archive.getmembers(), 0
+             if len(members) > _BRIDGE_MAX_SNAP_FILES or any((ext_bytes := ext_bytes + max(0, m.size)) > _BRIDGE_MAX_SNAP_BYTES for m in members): raise OSError("self-hosted review snapshot exceeds file or byte limit")
+@@ -845,6 +830,7 @@
+         tar_path.unlink(missing_ok=True); err_path.unlink(missing_ok=True); code_root = Path(tmp.name) / "src"
+         if not (code_root / "codist" / "review.py").is_file(): raise OSError("committed git HEAD snapshot is missing src/codist/review.py")
+     except tarfile.TarError as exc: tmp.cleanup(); raise OSError(f"corrupt git archive snapshot: {exc}") from exc
++    except subprocess.SubprocessError as exc: tmp.cleanup(); raise OSError(f"self-hosted review snapshot failed: {_trim_utf8(str(exc), 160)}") from exc
+     except BaseException: tmp.cleanup(); raise
+     return code_root, tmp
+ def _inproc_cancel_mode(fn: Any) -> str:
+@@ -955,34 +941,40 @@
+     if _is_reparse_link(path): return ("link",)
+     try: st = path.lstat(); return (st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino, st.st_mode, st.st_nlink)
+     except OSError as exc: return ("err", type(exc).__name__)
+-def _hash_regular_file(path: Path) -> tuple[str | None, int]:
+-    fd, h, tot = -1, hashlib.sha256(), 0
+-    try:
+-        fd, _ = _open_regular_fd(path.parent, path.name); fh = os.fdopen(fd, "rb"); fd = -1
+-        with fh:
+-            while chunk := fh.read(65536): h.update(chunk); tot += len(chunk)
+-        return h.hexdigest(), tot
+-    except OSError:
+-        if fd >= 0: _close_fd(fd)
+-        return None, 0
+ def _probe_config_sha(doc: Any, *, root: Path | None = None, req_type: str = "code", task: str = "", dispatch_id: str = "", round_num: int | None = None, allowed_groups: set[tuple[str, str, str]] | None = None, report_rel: str = "", prior_sha: str = "") -> tuple[bool, str]:
+     from . import review_lenses, review_schema
+     if not isinstance(doc, dict) or not isinstance(doc.get("schema"), str): return False, ""
+     try: problems = review_schema.validate_report(doc)[0]
+     except (TypeError, ValueError, KeyError, RecursionError): return False, ""
+     if problems or doc.get("type") != req_type or doc["input"].get("rubric") != review_schema.RUBRIC or (art := doc["input"]["artifact"]).get("kind") != req_type or (task and art.get("id") != task): return False, ""
+-    if root is not None and task and req_type == "code" and (art.get("path") != (b_rel := f"dispatch/{task}/code-bundle.json") or (b_info := _hash_regular_file(root / b_rel))[0] is None or (art.get("sha256"), art.get("bytes_len")) != b_info): return False, ""
+     if not isinstance(rubric := doc.get("rubric"), dict) or not isinstance(rc := rubric.get("run_channel"), dict) or not isinstance(probe_obj := rc.get("probe"), dict) or not isinstance(ag := probe_obj.get("actual_group"), dict) or not ag.get("model"): return False, ""
+     if allowed_groups is not None and (str(ag.get("kind") or ""), str(ag.get("provider") or ""), str(ag.get("model") or "")) not in allowed_groups: return False, ""
+     if req_type == "code":
+         rr, run_rep = (sys.modules.get("codist.review_report") or importlib.import_module("codist.review_report")), doc["input"].get("run_report")
+         if root is None or not rr.report_location(run_rep) or not run_rep.endswith(".json") or (report_rel and run_rep != report_rel): return False, ""
++        remaining = _BRIDGE_MAX_EVIDENCE_BYTES
++        def read_evidence(path: Path, limit: int = _BRIDGE_MAX_EVIDENCE_BYTES) -> bytes:
++            nonlocal remaining
++            raw, problem = _read_regular_bounded(path, min(remaining, limit))
++            if raw is None: raise OSError(f"cannot read review evidence within budget: {problem}")
++            remaining -= len(raw)
++            return raw
++        class EvidencePath:
++            def __init__(self, path: Path) -> None: self.path = path
++            def stat(self) -> os.stat_result: return self.path.stat()
++            def read_bytes(self) -> bytes: return read_evidence(self.path)
++        def path_for(evidence_root: Path, relative: str) -> EvidencePath: return EvidencePath(rr.evidence_path(evidence_root, relative))
+         try:
+             if rr.validate_document(doc)[0]: return False, ""
++            if task:
++                b_rel = f"dispatch/{task}/code-bundle.json"
++                if art.get("path") != b_rel: return False, ""
++                bundle_raw = path_for(root, b_rel).read_bytes()
++                if (art.get("sha256"), art.get("bytes_len")) != (_sha256(bundle_raw), len(bundle_raw)): return False, ""
+             cand, ans_ref, prior, lenses = review_lenses.pins(doc)
+             if (dispatch_id and lenses.get("dispatch_id") != dispatch_id) or (round_num is not None and lenses.get("round") != round_num) or (prior_sha and (not prior or prior.get("report_sha256") != prior_sha)): return False, ""
+-            if (ans_raw := _read_regular_bounded(rr.evidence_path(root, ans_ref["path"]), review_lenses.MAX_ANSWER_BYTES)[0]) is None: return False, ""
+-            rr.verify_run_evidence(root, doc, cand, ans_raw, prior)
++            ans_raw = read_evidence(rr.evidence_path(root, ans_ref["path"]), review_lenses.MAX_ANSWER_BYTES)
++            rr.verify_run_evidence(root, doc, cand, ans_raw, prior, path_for=path_for)
+         except (review_lenses.LensError, OSError, KeyError, TypeError, ValueError, RecursionError): return False, ""
+     return (True, cfg) if isinstance(cfg := probe_obj.get("config_sha256"), str) and _is_hex64(cfg) else (False, "")
+ def _read_report_binding(root: Path, report_rel: str) -> tuple[str | None, dict[str, Any] | None]:
+diff --git a/tests/test_review_bridge.py b/tests/test_review_bridge.py
+--- a/tests/test_review_bridge.py
++++ b/tests/test_review_bridge.py
+@@ -17,6 +17,7 @@
+ from difflib import diff_bytes, unified_diff
+ from pathlib import Path
+ from tempfile import TemporaryDirectory
++from types import SimpleNamespace
+ from unittest.mock import patch
+ 
+ from codist import agents_config, channel_adapter, code_bundle, review, review_channel, review_report, review_schema, worker, worker_prompt
+@@ -869,8 +870,8 @@
+         dirty_root = self.root / "selfhost"
+         (dirty_root / "src" / "codist").mkdir(parents=True)
+         (dirty_root / "src" / "codist" / "review.py").write_text("# dirty-worker-code\n", encoding="utf-8")
+-        fake_ok = subprocess.CompletedProcess(["git"], 0, buf.getvalue(), b"")
+-        with patch.object(review_channel.subprocess, "run", return_value=fake_ok):
++        fake_ok = SimpleNamespace(stdout=io.BytesIO(buf.getvalue()), poll=lambda: 0, wait=lambda **kw: 0)
++        with patch.object(review_channel.subprocess, "Popen", return_value=fake_ok):
+             sroot, stmp = review_channel._snapshot_code_dir(dirty_root, pkg_dir=dirty_root / "src" / "codist")
+         self.assertIsNotNone(stmp)
+         try:
+@@ -880,8 +881,8 @@
+             if stmp is not None:
+                 stmp.cleanup()
+         # Self-hosted workspace without committed git HEAD fails closed (F-01).
+-        fake_fail = subprocess.CompletedProcess(["git"], 128, b"", b"not a git repository")
+-        with patch.object(review_channel.subprocess, "run", return_value=fake_fail):
++        fake_fail = SimpleNamespace(stdout=io.BytesIO(), poll=lambda: 128, wait=lambda **kw: 128)
++        with patch.object(review_channel.subprocess, "Popen", return_value=fake_fail):
+             with self.assertRaises(OSError):
+                 review_channel._snapshot_code_dir(dirty_root, pkg_dir=dirty_root / "src" / "codist")
+ 
+@@ -1828,19 +1829,23 @@
+                     tar.addfile(info, io.BytesIO(content))
+             head_ref = [oid_a]
+ 
+-            def fake_git(cmd, **kw):
+-                if cmd[:2] == ["git", "rev-parse"]:
+-                    rev_calls.append(list(cmd))
+-                    return subprocess.CompletedProcess(cmd, 0, head_ref[0] + "\n", "")
+-                if cmd[:2] == ["git", "archive"]:
+-                    archive_cmds.append(list(cmd))
+-                    return subprocess.CompletedProcess(cmd, 0, buf.getvalue(), b"")
+-                raise AssertionError(f"unexpected git call: {cmd}")
++            def fake_rev_parse(cmd, **kw):
++                if cmd[:2] != ["git", "rev-parse"]:
++                    raise AssertionError(f"unexpected git call: {cmd}")
++                rev_calls.append(list(cmd))
++                return subprocess.CompletedProcess(cmd, 0, head_ref[0] + "\n", "")
++
++            def fake_archive(cmd, **kw):
++                if cmd[:2] != ["git", "archive"]:
++                    raise AssertionError(f"unexpected git call: {cmd}")
++                archive_cmds.append(list(cmd))
++                return SimpleNamespace(stdout=io.BytesIO(buf.getvalue()), poll=lambda: 0, wait=lambda **kw: 0)
+ 
+             with (
+                 patch.dict(os.environ, {"CODIST_HOME": str(self.codist_home)}),
+                 patch.object(review_channel, "subprocess", subprocess),
+-                patch.object(review_channel.subprocess, "run", side_effect=fake_git),
++                patch.object(review_channel.subprocess, "run", side_effect=fake_rev_parse),
++                patch.object(review_channel.subprocess, "Popen", side_effect=fake_archive),
+                 patch.object(review_channel, "_PKG_DIR", selfhost_pkg),
+             ):
+                 prep = worker.prepare(fixture.root, lambda: worker_mod.NOW, dispatch_id="D-oid", run_id="run-oid")
+@@ -3026,16 +3031,17 @@
+                         ti = tarfile.TarInfo(f"src/codist/f{idx}.py")
+                         ti.size = len(data)
+                         tf.addfile(ti, io.BytesIO(data))
+-                fake_ok = subprocess.CompletedProcess(["git"], 0, buf.getvalue(), b"")
++                def fake_archive(*args, **kwargs):
++                    return SimpleNamespace(stdout=io.BytesIO(buf.getvalue()), poll=lambda: 0, wait=lambda **kw: 0)
+                 # Exceeds byte cap -> OSError; exceeds file cap -> OSError; surfaces as snapshot_unavailable in HostReview.
+                 with (
+-                    patch.object(review_channel.subprocess, "run", return_value=fake_ok),
++                    patch.object(review_channel.subprocess, "Popen", side_effect=fake_archive),
+                     patch.object(review_channel, "_BRIDGE_MAX_SNAP_BYTES", 1024),
+                 ):
+                     with self.assertRaises(OSError):
+                         review_channel._snapshot_code_dir(repo, pkg_dir=repo / "src" / "codist")
+                 with (
+-                    patch.object(review_channel.subprocess, "run", return_value=fake_ok),
++                    patch.object(review_channel.subprocess, "Popen", side_effect=fake_archive),
+                     patch.object(review_channel, "_BRIDGE_MAX_SNAP_FILES", 2),
+                 ):
+                     with self.assertRaises(OSError):
+@@ -3045,7 +3051,7 @@
+                     try:
+                         _write_json(repo / "dispatch" / TASK / "review-request-1.json", {"task": TASK, "dispatch_id": "D-r9-f06", "run_id": "run-r9-f06", "round": 1})
+                         with (
+-                            patch.object(review_channel.subprocess, "run", return_value=fake_ok),
++                            patch.object(review_channel.subprocess, "Popen", side_effect=fake_archive),
+                             patch.object(review_channel, "_BRIDGE_MAX_SNAP_BYTES", 1024),
+                             patch.object(h, "_code_commit", None),
+                         ):
+@@ -3695,6 +3701,64 @@
+             release_m.set()
+             hm.close()
+ 
++    def test_archive_limit_with_run_side_effect_forwarder(self) -> None:
++        tdir = self._seed_fake_repo()
++        marker = self.root / "archive-finished"
++        real_run, real_popen = subprocess.run, subprocess.Popen
++
++        def archive_producer(cmd, *args, **kwargs):
++            if cmd[:2] == ["git", "archive"]:
++                cmd = [sys.executable, "-c", "import pathlib, sys; sys.stdout.buffer.write(b'x' * (2 ** 21)); sys.stdout.buffer.flush(); pathlib.Path(sys.argv[1]).touch()", str(marker)]
++            return real_popen(cmd, *args, **kwargs)
++
++        with (
++            patch.object(review_channel, "_PKG_DIR", self.root / "src" / "codist"),
++            patch.object(subprocess, "run", side_effect=real_run),
++            patch.object(subprocess, "Popen", side_effect=archive_producer),
++            patch.object(review_channel, "_BRIDGE_MAX_SNAP_BYTES", 4096),
++        ):
++            host = review_channel.HostReview(self.root, task=TASK, dispatch_id=DISPATCH_ID, run_id=RUN_ID, now=self.clock, auto_start=False, code_commit="a" * 40)
++            try:
++                _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": DISPATCH_ID, "run_id": RUN_ID, "round": 1})
++                receipts = host.poll_once()
++            finally:
++                host.close()
++        self.assertEqual(len(receipts), 1)
++        self.assertEqual((receipts[0]["status"], receipts[0]["error_kind"], receipts[0]["reason"]), ("failed", "system_fault", "snapshot_unavailable"))
++        self.assertIn("snapshot exceeds 4096 bytes", receipts[0]["message"])
++        self.assertFalse(marker.exists(), "overflow must terminate the producer before it finishes, including under a forwarding run mock")
++
++    def test_final_evidence_verification_shares_read_budget(self) -> None:
++        tdir = self._seed_fake_repo()
++        did, rid = "D-47-evidence-budget", "run-47-evidence-budget"
++        manifest, _ = _build_task_bundle(self.root, content=b"#" + b"x" * 8192 + b"\n")
++        doc = _valid_stub_report(self.root, TASK, did, 1)
++        answer = self.root / doc["input"]["lens_answer"]["path"]
++        source = answer.parent / "sources" / doc["input"]["materials"]["file:example.py"]
++        candidate = answer.with_name("candidate.json")
++        sizes = [manifest.stat().st_size, answer.stat().st_size, answer.with_name("code-bundle.json").stat().st_size, source.stat().st_size]
++        limit = sum(sizes) - 1
++        self.assertGreaterEqual(limit, max(*sizes, candidate.stat().st_size))
++
++        def runner(argv: list[str], cwd: Path) -> tuple[int, str, str]:
++            report = cwd / "reviews" / f"{did}.json"
++            report.parent.mkdir(parents=True, exist_ok=True)
++            staged = report.with_suffix(".tmp")
++            staged.write_bytes(candidate.read_bytes())
++            review_channel.rename_no_clobber(staged, report)
++            return 0, "{}", ""
++
++        host = review_channel.HostReview(self.root, task=TASK, dispatch_id=did, run_id=rid, now=self.clock, runner=runner, auto_start=False)
++        try:
++            _write_json(tdir / "review-request-1.json", {"task": TASK, "dispatch_id": did, "run_id": rid, "round": 1})
++            with patch.object(review_channel, "_BRIDGE_MAX_EVIDENCE_BYTES", limit, create=True):
++                receipts = host.poll_once()
++        finally:
++            host.close()
++        self.assertEqual(len(receipts), 1)
++        self.assertEqual((receipts[0]["status"], receipts[0]["error_kind"], receipts[0]["reason"]), ("failed", "system_fault", "malformed_report"), "valid individual evidence files must still be rejected if their cumulative size exceeds the budget")
++        self.assertIsNone(receipts[0]["report"])
++
+     def test_archive_limit_aborts_producer(self) -> None:
+         """F-04 (R21): snapshot byte cap counts streamed bytes and terminates git archive producer immediately upon overflow."""
+         with TemporaryDirectory() as tmp:

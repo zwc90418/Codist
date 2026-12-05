@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "bc6700265fdbe30f9b547181a34054d8c70a67483cd0014563dd454a65cd4796",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 16
+  },
+  "at": "2026-11-08T19:02:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev16 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev16.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "rev16 只跟随 PRD rev25 / ARCH rev11 重钉，并把 REQ-115、REQ-116 归到 M6；里程碑切分与其余归属未改。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M6"
+}

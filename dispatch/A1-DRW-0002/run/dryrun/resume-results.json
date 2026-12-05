@@ -1,0 +1,1122 @@
+{
+ "mode": "resume",
+ "timeout_s": 120,
+ "started": "2026-11-17T23:51:44+0800",
+ "elapsed_s": 0.0,
+ "results": [
+  {
+   "task": "T01",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_plan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-02",
+   "cmd": "{python} -m codist.plan --check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_declaration_model",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_declaration_at2",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-05",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-06",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-07",
+   "cmd": "{python} -m unittest tests.test_drawing_codes_have_fix",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-08",
+   "cmd": "{python} -m unittest tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-09",
+   "cmd": "{python} -m unittest discover -s tests -t .",
+   "expect_exit": 0,
+   "exit": "deferred",
+   "seconds": 0,
+   "summary": [
+    "DEFERRED: 全量套件由督导在注册后跑；干跑不执行 unittest discover"
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-10",
+   "cmd": "{python} -m unittest tests.test_check_registry",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-11",
+   "cmd": "{python} -m unittest tests.test_registration_idempotent",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T01",
+   "run": "C-12",
+   "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_ownership",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_scope_drift_owners",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-03",
+   "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_other_task_path_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_scope_drift_illegal_writes_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-06",
+   "cmd": "{python} -m unittest tests.test_scope_drift",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-07",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T02",
+   "run": "C-08",
+   "cmd": "{python} -m unittest tests.test_owner_handover",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_decision_record",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-02",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-03",
+   "cmd": "{python} -m codist.drawing check --stage list drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T03",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_declaration_model tests.test_decision_record",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_contract_checklist",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-02",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_contract_checklist tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T04",
+   "run": "C-05",
+   "cmd": "{python} -m codist.plan --check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_prd_revision",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-02",
+   "cmd": "{python} -m codist.prd_revision scan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_stale_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_early_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_prd_revision_unknown_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-06",
+   "cmd": "{python} -m codist.prd_revision scan --root tests/fixtures/prd-revision/close-bootstrap",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-07",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T05",
+   "run": "C-08",
+   "cmd": "{python} -m codist.milestones check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_portability",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-04",
+   "cmd": "{python} -m codist.portability check --all",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_portability_leaky_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-06",
+   "cmd": "{python} -m unittest tests.test_portability tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T06",
+   "run": "C-07",
+   "cmd": "{python} -m codist.doctor --json",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_drawing_relations",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-02",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-03",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_step_uses_later_entrypoint_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_baseline_without_mustnot_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T07",
+   "run": "C-06",
+   "cmd": "{python} -m unittest tests.test_drawing_contract",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_anchor_baseline",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-02",
+   "cmd": "{python} -m codist.sources baseline --write",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-03",
+   "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_prd_checks",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_sources",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-06",
+   "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T08",
+   "run": "C-07",
+   "cmd": "{python} -m codist.sources check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_ledger_schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-02",
+   "cmd": "{python} -m codist.ledger verify --schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-03",
+   "cmd": "{python} -m codist.ledger verify --payload-limit",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-04",
+   "cmd": "{python} -m unittest tests.test_ledger_head",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T09",
+   "run": "C-05",
+   "cmd": "{python} -m codist.ledger verify --full",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_plan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-02",
+   "cmd": "{python} -m codist.plan --check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-03",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-04",
+   "cmd": "{python} -m codist.prd_revision scan",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-05",
+   "cmd": "{python} -m unittest tests.test_doctor",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-06",
+   "cmd": "{python} -m codist.portability check --all",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-07",
+   "cmd": "{python} -m codist.sources check --prd prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-08",
+   "cmd": "{python} -m codist.ledger verify --schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-09",
+   "cmd": "{python} -m codist.scope_drift check --diff tests/fixtures/scope-drift/import-only.diff --drawing drawings/DRW-0001.md --task T01",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-10",
+   "cmd": "{python} -m codist.prd check prd/PRD-0001.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-11",
+   "cmd": "{python} -m codist.drawing check --require-checks drawings/DRW-0002.md",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-12",
+   "cmd": "{python} -m unittest tests.test_contract_e2e",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-13",
+   "cmd": "{python} -m unittest tests.test_declaration_model tests.test_declaration_at2 tests.test_ownership tests.test_decision_record tests.test_contract_checklist",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-14",
+   "cmd": "{python} -m unittest tests.test_prd_revision tests.test_drawing_relations tests.test_doctor tests.test_portability",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-15",
+   "cmd": "{python} -m unittest tests.test_ledger_schema tests.test_ledger_head tests.test_prd_checks tests.test_sources tests.test_anchor_baseline",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-16",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_install_clean_env_has_no_skips",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-17",
+   "cmd": "{python} -m unittest discover -s tests -t .",
+   "expect_exit": 0,
+   "exit": "deferred",
+   "seconds": 0,
+   "summary": [
+    "DEFERRED: 全量套件由督导在注册后跑；干跑不执行 unittest discover"
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-18",
+   "cmd": "{python} -m codist.doctor --json",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T10",
+   "run": "C-19",
+   "cmd": "{python} -m codist.milestones check",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T11",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_owner_handover_data",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T11",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_ownership tests.test_owner_handover tests.test_scope_drift_owners tests.test_drawing_schema",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T11",
+   "run": "C-03",
+   "cmd": "{python} -m codist.drawing check drawings/DRW-0002.md --require-checks",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "STDERR:",
+    ""
+   ]
+  },
+  {
+   "task": "T12",
+   "run": "C-01",
+   "cmd": "{python} -m unittest tests.test_negative_cli.NegativeCliTest.test_milestone_not_ready_is_coded",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  },
+  {
+   "task": "T12",
+   "run": "C-02",
+   "cmd": "{python} -m unittest tests.test_drawing_relations",
+   "expect_exit": 0,
+   "exit": 0,
+   "seconds": 0,
+   "summary": [
+    "",
+    "OK",
+    ""
+   ]
+  }
+ ]
+}

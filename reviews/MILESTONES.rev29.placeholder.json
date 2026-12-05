@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "5f886ed2aff68d89fedd14043371af612c8e426d63d88c7aee20ca12deb097bd",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 29
+  },
+  "at": "2026-11-25T02:47:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev29 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev29.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "PRD rev39（REQ-172…REQ-181）与 ARCH rev33（supervisor 组件 + 12 个 planned 模块）落地后重确认计划：prd pin 38→39、arch pin 32→33，M9 行细化（title/to_state/req_refs 补到 15 条）。M1–M8 行与各自 req_refs 一字未动。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M9"
+}

@@ -1,0 +1,6 @@
+$ python -m codist.drawing check drawings/DRW-0005.md --stage full
+exit_code=0
+pass
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-03: 存量 help-flag：只打印用法，不校验收口；图纸本轮不改，M5 换成可断言的检查子命令 (owner=supervisor, due=2026-12-31, target=M5)
+advisory: RUN-DEBT DRW-0005 rev5 T05/C-05: 存量裸模块：doctor 无参数即体检并退出 0，但输出没有可解析的断言段；M5 加 --json 断言 (owner=supervisor, due=2026-12-31, target=M5)
+

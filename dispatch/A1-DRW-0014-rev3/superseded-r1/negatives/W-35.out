@@ -1,0 +1,90 @@
+[cmd] python dispatch/A1-DRW-0014-rev3/run/probe.py stale-plan
+[cli] python -m codist.plan --check --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-plan-78haewac
+docs\PROGRESS.md 与派生结果一致
+[cli exit 0]
+[cli] python -m codist.plan --stdout --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-plan-78haewac
+# 施工进度
+
+> 本文是**生成物，不要手改**。重新生成即可同步。
+> 状态口径见 §9；未出图需求的里程碑归属是编辑判断（见 §9 第 3 条），需要操作员确认。
+
+## 1. 一句话现状
+
+当前没有已注册的图纸在施工；下一步是先为未覆盖的需求出一张图。
+
+## 2. 里程碑总览
+
+| 里程碑 | 交付范围 | 图纸 | 覆盖需求 | 覆盖验收 | 状态 |
+|---|---|---|---|---|---|
+| M1 | 夹具范围 | 无 | 1 / 1 | 1 / 1 | 未出图 |
+
+M2–M4 的交付范围取自 `docs/HANDOFF.md` §7；里程碑只定顺序，最终口径仍是 PRD 的 acceptance。
+
+## 3. 需求全表
+
+| 需求 | 内容 | 来源 | 里程碑 | 状态 | 交付它的任务 |
+|---|---|---|---|---|---|
+| REQ-01 | 夹具需求 | 用户 | M1 | PRD 已注册 | — |
+
+## 4. 图纸
+
+| 图纸 | 里程碑 | 版本 | 注册状态 | 覆盖需求 | 任务 | 入口 |
+|---|---|---|---|---|---|---|
+
+## 5. 任务映射
+
+| 任务 | 名称 | 依赖 | 覆盖需求 | 覆盖验收 | 交付物 | 验收项 | 状态 |
+|---|---|---|---|---|---|---|---|
+
+## 6. 验收覆盖
+
+| 需求 | 验收项 | 已认领 | 认领任务 | 缺口 |
+|---|---|---|---|---|
+| REQ-01 | AC-01 | 0 / 1 | — | AC-01 |
+
+合计：1 条验收，0 条已由任务认领，1 条待出图。
+
+## 7. 底层支撑与实现缺口
+
+这些要么是你没明说但必须有（推断项），要么是已确认却还没实现的支撑面。它们不改变需求清单，但会决定里程碑能否真收口。
+
+| 项 | 隶属需求 | 现状 | 卡住什么 |
+|---|---|---|---|
+（暂无）
+
+## 8. 未决项
+
+这些还没定，不要在图纸里假装已定。
+
+| # | 项 | 来源 | 为什么没定 |
+|---|---|---|---|
+（暂无）
+
+## 9. 口径与生成规则
+
+**状态六档**
+
+| 状态 | 判据 |
+|---|---|
+| 需求未决 | 只在草稿文档或待办里出现，PRD 没有对应条目 |
+| 需求明确 | PRD 有该条目，但所属 revision 未落 `prd.registered` |
+| PRD 已注册 | 账本存在覆盖它的 `prd.registered`，且没有图纸认领 |
+| 图纸已注册 | 有已注册图纸的 `scope` 覆盖它，且该图纸尚无任务开工 |
+| 当前实施图纸 | 覆盖它的图纸正在施工，但不是当前任务所在的那条需求 |
+| 当前任务 | 覆盖它的任务就是当前开工任务 |
+
+**各列来源**
+
+| 列 | 来源 |
+|---|---|
+| 需求内容、来源、验收项 | `prd/PRD-0001.md` 机器块的 `requirements` 与 `acceptance` |
+| 图纸、里程碑、覆盖范围、任务依赖 | `drawings/*.md` 机器块的 `milestone`、`scope`、`tasks` |
+| 任务覆盖需求与验收 | 任务自己的 `traces.req_refs` 与 `traces.ac_refs`（已由校验器强制在 scope 内） |
+| 注册状态 | `prd/REGISTRY.json`、`drawings/REGISTRY.json` 与 `ledger/current.jsonl` |
+| 未出图需求的里程碑 | 编辑判断，权威在同目录 `plan.milestones.json` |
+| 底层缺口与未决项 | 编辑判断，权威在同目录 `plan.gaps.json` |
+[cli exit 0]
+[cli] python -m codist.plan --check --root dispatch/A1-DRW-0014-rev3/run/codist-rev3-plan-78haewac
+E_PROGRESS_STALE: docs\PROGRESS.md 与派生结果不一致（逐字节比对）；跑 --write 重新生成
+[cli exit 2]
+[exit 2]

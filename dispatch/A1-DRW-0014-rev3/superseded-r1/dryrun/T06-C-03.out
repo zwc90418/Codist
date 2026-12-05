@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_review_debt
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.250s
+
+OK
+[exit 0]

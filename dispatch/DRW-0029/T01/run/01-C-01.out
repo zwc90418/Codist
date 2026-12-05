@@ -1,0 +1,114 @@
+FFFFF
+======================================================================
+FAIL: test_dry_run_idle_zero_writes_and_single_action (tests.test_supervisor_judge.DryRunTick.test_dry_run_idle_zero_writes_and_single_action)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 119, in test_dry_run_idle_zero_writes_and_single_action
+    self.assertEqual(code, 0, f"dry-run --ticks 1 failed: out={out!r} err={err!r}")
+AssertionError: 2 != 0 : dry-run --ticks 1 failed: out='' err="E_FIELD_OUT_OF_RANGE: /command: unknown subcommand 'dry-run'\n"
+
+======================================================================
+FAIL: test_invalid_ticks_rejected (tests.test_supervisor_judge.DryRunTick.test_invalid_ticks_rejected)
+W-01 negative: --ticks 0 / -1 / abc rejected immediately with E_FIELD_OUT_OF_RANGE (exit 2), zero writes.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 29, in _require_judge
+    return importlib.import_module("codist.supervisor_judge")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1324, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'codist.supervisor_judge'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 167, in test_invalid_ticks_rejected
+    _require_judge(self)
+  File "F:\codist\tests\test_supervisor_judge.py", line 31, in _require_judge
+    case.fail(f"codist.supervisor_judge is not implemented yet: {exc}")
+AssertionError: codist.supervisor_judge is not implemented yet: No module named 'codist.supervisor_judge'
+
+======================================================================
+FAIL: test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger (tests.test_supervisor_judge.JudgeContract.test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 29, in _require_judge
+    return importlib.import_module("codist.supervisor_judge")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1324, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'codist.supervisor_judge'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 184, in test_offline_fake_judge_full_round_all_six_actions_and_code_owned_ledger
+    sj = _require_judge(self)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_judge.py", line 31, in _require_judge
+    case.fail(f"codist.supervisor_judge is not implemented yet: {exc}")
+AssertionError: codist.supervisor_judge is not implemented yet: No module named 'codist.supervisor_judge'
+
+======================================================================
+FAIL: test_unknown_or_direct_write_action_rejected (tests.test_supervisor_judge.JudgeContract.test_unknown_or_direct_write_action_rejected)
+W-02 negative: unregistered action or direct-write attempt rejected with E_FIELD_OUT_OF_RANGE, zero writes.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 29, in _require_judge
+    return importlib.import_module("codist.supervisor_judge")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1324, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'codist.supervisor_judge'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 318, in test_unknown_or_direct_write_action_rejected
+    sj = _require_judge(self)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_judge.py", line 31, in _require_judge
+    case.fail(f"codist.supervisor_judge is not implemented yet: {exc}")
+AssertionError: codist.supervisor_judge is not implemented yet: No module named 'codist.supervisor_judge'
+
+======================================================================
+FAIL: test_req08_fold_backoff_tiers_deferred_and_ok_reset (tests.test_supervisor_judge.RetryFold.test_req08_fold_backoff_tiers_deferred_and_ok_reset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 29, in _require_judge
+    return importlib.import_module("codist.supervisor_judge")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\cui\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1324, in _find_and_load_unlocked
+ModuleNotFoundError: No module named 'codist.supervisor_judge'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_judge.py", line 377, in test_req08_fold_backoff_tiers_deferred_and_ok_reset
+    sj = _require_judge(self)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_supervisor_judge.py", line 31, in _require_judge
+    case.fail(f"codist.supervisor_judge is not implemented yet: {exc}")
+AssertionError: codist.supervisor_judge is not implemented yet: No module named 'codist.supervisor_judge'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.016s
+
+FAILED (failures=5)

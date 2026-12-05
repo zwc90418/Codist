@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow note post --affects-current --root tests/fixtures/note-inbox --note-id N-20261106T120327511Z-44a6a5 --at 2026-11-18T03:00:00Z --kind risk --text dup
+expect_exit: 2
+error_code: E_ID_DUPLICATE
+exit: 2
+--- stdout ---
+--- stderr ---
+note: conflict: note 已存在：N-20261106T120327511Z-44a6a5

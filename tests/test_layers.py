@@ -67,7 +67,7 @@ class LayersTest(unittest.TestCase):
                 self.assertEqual(ledger.last(), expected[-1])
                 self.assertEqual(scan.call_count, 0)
                 self.assertEqual(tail.call_count, 1)
-                ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {})
+                ledger.append("loop.started", {"role": "supervisor", "id": "sup"}, {"kind": "system", "id": "loop"}, {"degraded": False})
                 self.assertEqual(scan.call_count, 0)
 
     def test_archived_head_hit_uses_zero_full_reads(self) -> None:

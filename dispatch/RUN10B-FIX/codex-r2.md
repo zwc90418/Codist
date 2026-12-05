@@ -1,0 +1,9 @@
+**pass｜P0=0 / P1=0 / P2=0 / P3=2**（两条 P3 均沿用 r1，不阻塞提交）。
+
+1. **P2-1 已修正。** `skills/codist-drawing/SKILL.md:105` 不再把零退出归到 `E_STEP_RED_NOT_TEST`。按实现，命令不符合测试形式，或**非空** `expect` 未点名断言，才触发该码；若命令和断言都合规，只把红灯的 `expect_exit` 改为 `0`，则报 `E_STEP_INTENT`，另报 `E_RED_EXPECT_ZERO`。空 `expect` 单独报 `E_RED_NO_EXPECT`，不能仅凭空值推断 `E_STEP_RED_NOT_TEST`。见 `src/codist/drawing_checks.py:500`、`src/codist/drawing_checks.py:1781`、`src/codist/drawing_checks.py:1788`、`src/codist/drawing_checks.py:1829`。本轮两类条件没有新的错配。
+2. **P2-2 已修正。** `skills/codist-drawing/SKILL.md:108` 写清：同任务自证时，`produces[].step` 填生产步的 `run.id`，不是数字 `n`；步骤消费用解析出的 `n` 比较，生产步必须**严格早于**消费步，同一步不算。显式交付物级 `consumes` 没有消费步号，但同一产物仍须至少一个有效的显式生产步；只声明产物、不填有效 `step`，不能自证。与 `src/codist/drawing_artifact.py:201`、`src/codist/drawing_artifact.py:225`、`src/codist/drawing_artifact.py:284`、`src/codist/drawing_artifact.py:375` 一致。
+3. **无本轮回归。** C11 保留原六个词项及逐项 `assertIn`，只追加 `E_STEP_INTENT`、`E_RED_EXPECT_ZERO`、`run.id`、`交付物级`；没有放宽断言，也没有把它变成语义测试（`tests/test_skills_inventory.py:126`）。对照 r1 原文和当前差异，C12 与 review 片未见 **r2 新增改动**；它们相对 `HEAD` 的差异属于 r1（`tests/test_skills_inventory.py:143`、`skills/codist-review/SKILL.md:44`、`dispatch/RUN10B-FIX/codex-r1.md:17`）。独立只读计数为 drawing **165 行**、review **137 行**，均 ≤200；与 `dispatch/RUN10B-FIX/run/08-doctor-skills-r2.out:4` 一致。两片 `_contract_offenders=[]` 见 `dispatch/RUN10B-FIX/run/09-slice-contract-r2.out:1`。
+4. **无剩余 P0/P1/P2。** r1 的两条 P3 仅记录：drawing 片的其他 `@7` 自查索引、review 片的三轴异常排查指路（`dispatch/RUN10B-FIX/codex-r1.md:25`、`dispatch/RUN10B-FIX/codex-r1.md:26`）。
+5. **只读声明。** 已核对 `dispatch/RUN10B-FIX/report-r2.md:3`、`dispatch/RUN10B-FIX/receipt-r2.md:14` 及 07–09 原始证据。07 的 65 项通过是已有记录（`dispatch/RUN10B-FIX/run/07-skills-inventory-r2.out:86`）；我没有跑测试套件、改文件、写账本或执行会写盘的 codist 命令。两条 P2 的放行依据是文案与实现分支一致，不是 `records=ok`、关键词命中或空 offenders。
+
+**建议督导提交本次 RUN10B-FIX 修复。**

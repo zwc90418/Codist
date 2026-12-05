@@ -1,0 +1,7 @@
+﻿<Python 3.12.9> -m unittest tests.test_worker_contract.Activation.test_c1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.064s
+
+OK
+exit=0

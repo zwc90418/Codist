@@ -1,0 +1,4 @@
+# DRW-0027/T01 (kind=align, touches=[]): zero code/test modifications.
+# git diff -- src/ tests/ is empty.
+# Existing implementation verified in-place: src/codist/channel_adapter.py (397 lines)
+# Existing tests verified in-place: tests/test_channel_adapter.py (561 lines)

@@ -1,0 +1,15 @@
+{
+  "schema": "codist/run-baseline@1",
+  "run_id": "RUN10",
+  "at": "2026-11-20T13:30:00+08:00",
+  "command": "python -m unittest discover -s tests -t .",
+  "commit": "f64c9d1",
+  "tests": 3220,
+  "skipped": 2,
+  "failures": 0,
+  "wall_hits": 0,
+  "baseline": true,
+  "test_log": "dispatch/C10-M7/T01/run/18-full-suite.out",
+  "wall_hits_source": "dispatch/C10-M7/T01/run/18-full-suite.out:113-115（Ran 3220 tests / OK, skipped=2；无失败即 0 次撞墙）",
+  "note": "本轮 M7 施工前的冷启动基线（f64c9d1）。历史日志记录 3220 tests OK（2 skipped）。wall_hits=0 的原始记录见 wall_hits_source。"
+}

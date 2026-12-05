@@ -1,0 +1,25 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_plan_segments
+[exit 1] [1.9s]
+
+......F....
+======================================================================
+FAIL: test_current_segment_references_have_explicit_repository_allowlist (tests.test_plan_segments.PlanSegmentsTest.test_current_segment_references_have_explicit_repository_allowlist)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_plan_segments.py", line 214, in test_current_segment_references_have_explicit_repository_allowlist
+    self.assertEqual(unexpected, [], "未登记的 current.jsonl 代码引用")
+AssertionError: Lists differ: ['tests/drawing/main/probe.py:29: (root / [129 chars]结果在'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'tests/drawing/main/probe.py:29: (root / "ledger/current.jsonl").unlink()'
+
++ []
+- ['tests/drawing/main/probe.py:29: (root / "ledger/current.jsonl").unlink()',
+-  'tests/plan_model/load_events/probe.py:3: 修前 ``load_events`` 只读 '
+-  'current.jsonl：切段之后归档里的事件读不到，派生结果在'] : 未登记的 current.jsonl 代码引用
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.706s
+
+FAILED (failures=1)

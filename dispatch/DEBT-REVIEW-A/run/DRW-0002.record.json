@@ -1,0 +1,190 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0002",
+      "rev": 25,
+      "label": "M1 契约收尾：声明闭集、属主派生、裁决留痕与注册清单",
+      "sha256": "482590d7e31941b76eddf47ecf52660a696621678a11090fc167d0da5394b6df",
+      "bytes_len": 221041,
+      "path": "drawings/DRW-0002.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 18,
+        "hash": "fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0002.md": "482590d7e31941b76eddf47ecf52660a696621678a11090fc167d0da5394b6df",
+      "drawings/DRW-0002.rev25.json": "356c72a6610d3229c7c12e5d163c782d095f88ac964981a95b3a35b9694e0efa",
+      "arch/ARCH-0001.md": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "dispatch/DEBT-REVIEW-A/prompts/DRW-0002.r1.md": "b078f5c780480976c55a47a138677f75006a4154379de2e318f6a48209376c5a"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-01",
+      "REQ-02",
+      "REQ-05",
+      "REQ-20",
+      "REQ-21",
+      "REQ-22",
+      "REQ-23",
+      "REQ-24",
+      "REQ-25",
+      "REQ-26",
+      "REQ-27",
+      "REQ-28",
+      "REQ-37",
+      "REQ-41",
+      "REQ-42",
+      "REQ-43",
+      "REQ-44",
+      "REQ-45",
+      "REQ-46",
+      "REQ-49",
+      "REQ-52",
+      "REQ-53",
+      "REQ-60",
+      "REQ-61"
+    ],
+    "ac_refs": [
+      "AC-02",
+      "AC-03",
+      "AC-04",
+      "AC-08",
+      "AC-09",
+      "AC-30",
+      "AC-31",
+      "AC-32",
+      "AC-33",
+      "AC-34",
+      "AC-35",
+      "AC-36",
+      "AC-37",
+      "AC-38",
+      "AC-39",
+      "AC-54",
+      "AC-57",
+      "AC-58",
+      "AC-59",
+      "AC-60",
+      "AC-61",
+      "AC-62",
+      "AC-65",
+      "AC-68",
+      "AC-69",
+      "AC-76",
+      "AC-77",
+      "AC-78",
+      "AC-79",
+      "AC-80"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T11",
+      "T12"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "summary": "里程碑负例的首行拒绝码未被自动验收，同为退出 2 的错误原因可假绿；T07/C-05 同受影响。",
+      "path": "drawings/DRW-0002.md#codist-drawing.tasks[11].expected[0]",
+      "code": "REVIEW-FINDING",
+      "message": "里程碑负例的首行拒绝码未被自动验收，同为退出 2 的错误原因可假绿；T07/C-05 同受影响。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-02",
+      "severity": "P1",
+      "summary": "干净安装测试可跳过关键验证并返回 0，步骤未拒绝 skip。",
+      "path": "drawings/DRW-0002.md#codist-drawing.tasks[9].steps[15]",
+      "code": "REVIEW-FINDING",
+      "message": "干净安装测试可跳过关键验证并返回 0，步骤未拒绝 skip。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-03",
+      "severity": "P1",
+      "summary": "T10 交付 AC-65 收据，但任务追溯缺 REQ-49／AC-65，D-03 仅引用 REQ-05。",
+      "path": "drawings/DRW-0002.md#codist-drawing.tasks[9].traces",
+      "code": "REVIEW-FINDING",
+      "message": "T10 交付 AC-65 收据，但任务追溯缺 REQ-49／AC-65，D-03 仅引用 REQ-05。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-04",
+      "severity": "P2",
+      "summary": "正文仍要求真仓库 plan --write，机器步骤已换成临时根单测；任务概览也未同步新增任务。",
+      "path": "drawings/DRW-0002.md:274",
+      "code": "REVIEW-FINDING",
+      "message": "正文仍要求真仓库 plan --write，机器步骤已换成临时根单测；任务概览也未同步新增任务。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-05",
+      "severity": "P2",
+      "summary": "T12 已改为读取当前根的 M6 夹具方案，仍保留禁止读取本仓账本/PRD 的旧约束。",
+      "path": "drawings/DRW-0002.md:4583",
+      "code": "REVIEW-FINDING",
+      "message": "T12 已改为读取当前根的 M6 夹具方案，仍保留禁止读取本仓账本/PRD 的旧约束。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-06",
+      "severity": "P2",
+      "summary": "ownership、scope_drift、prd_revision、sources 的 layer 与当前 ARCH 登记不一致。",
+      "path": "drawings/DRW-0002.md#codist-drawing.architecture.modules",
+      "code": "REVIEW-FINDING",
+      "message": "ownership、scope_drift、prd_revision、sources 的 layer 与当前 ARCH 登记不一致。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <path> -o dispatch/DEBT-REVIEW-A/reviews/DRW-0002.rev25.r1.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:50:37+08:00",
+  "brief": "DRW-0002 rev25 独立评审（codex gpt-6-astra，reasoning_effort=high，只读）。结论 fail；p0=0 p1=3 p2=3 p3=0。评审时 ARCH 为 rev18（尚未注册，按当前正文机器块）。该图只读，findings 登记不修。"
+}

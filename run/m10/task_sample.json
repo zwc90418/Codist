@@ -1,0 +1,177 @@
+{
+ "task_id": "T05",
+ "title": "唤醒边回归：预算套件的评审桩缺身份、评审请求被外层 patch 劫持",
+ "kind": "fix-only",
+ "depends_on": [
+  "T04"
+ ],
+ "order_reason": "M9 收口重放时发现 T04 的唤醒边回归没修净：`tests.test_supervisor_budget` 的桩是 `SimpleNamespace`，缺 `request.read_only` 与 `request.request_id`（1 fail + 2 error）；既有的 duty-breaker 用例全局 patch `channel_adapter.execute`，连评审请求也被它截走，`review.main` 抛 StopIteration 被桥记成 E_INTERNAL。三处修法都只在激活共享夹具内：缺 `read_only` 按 False、缺 `request_id` 按 run_dir 名派生、评审 runner 自备只读分流；不动任何断言、不改门禁，所以另开本任务承接。",
+ "prerequisite": [
+  "prd_registered(PRD-0001,47)",
+  "milestone_confirmed(M9)"
+ ],
+ "expected": [
+  {
+   "id": "X-01",
+   "kind": "machine",
+   "run": "C-01",
+   "assert": "`tests.test_supervisor_budget` 15 条用例全绿：原先 1 条 failure 与 2 条 error 消失；`read_only` 的语义仍是「评审请求是否只读」，取不到时按 False 处理而不是抛 AttributeError。"
+  },
+  {
+   "id": "X-02",
+   "kind": "machine",
+   "run": "C-02",
+   "assert": "`tests.test_supervisor_wake` 30 条用例全绿，T04 新增的替换包用例仍在且仍绿。"
+  },
+  {
+   "id": "X-03",
+   "kind": "machine",
+   "run": "C-03",
+   "assert": "`codist.arch check` 的 findings 为空；两个被测套件的既有断言一条不删。"
+  }
+ ],
+ "must_not": [
+  "不得删除或弱化既有断言，也不得改测试的允许输入白名单或 `tests/test_supervisor_budget.py` 的用例内容",
+  "不得改门禁判据、码表或任何 closure 相关规则",
+  "不得改账本、图纸、评审记录、计划或队列状态",
+  "不得改 `src/codist/supervisor.py` 与 `src/codist/supervisor_wake.py`",
+  "不得执行任何 Git 写操作"
+ ],
+ "deliverables": [
+  {
+   "id": "D-01",
+   "kind": "artifact",
+   "name": "tests/test_supervisor_wake.py",
+   "shape": "`publish_fake_review` 对缺 `read_only` 的请求按 False、对缺 `request_id` 的请求按 `log_dir.name` 派生；`enable_host_review` 装的评审 runner 在跑 `review.main` 期间把 `channel_adapter.execute` 指向夹具的假评审适配器，使外层 `execute` patch 劫持不到评审请求；既有用例与断言一条不删",
+   "infrastructure": {
+    "owner": "T05",
+    "reason": "既有回归套件；只补夹具对被读对象缺省的容忍与评审分流，不改断言"
+   },
+   "req_refs": [
+    "REQ-174",
+    "REQ-175",
+    "REQ-178",
+    "REQ-180",
+    "REQ-181"
+   ]
+  },
+  {
+   "id": "D-02",
+   "kind": "artifact",
+   "name": "tests/test_supervisor_budget.py",
+   "shape": "既有回归套件；T05 只跑它取证，用例内容不动（若确需改动，先停手 raise propose）",
+   "infrastructure": {
+    "owner": "T05",
+    "reason": "既有回归套件，仅作证据复用"
+   },
+   "req_refs": [
+    "REQ-174",
+    "REQ-175",
+    "REQ-178",
+    "REQ-180",
+    "REQ-181"
+   ]
+  }
+ ],
+ "done_when": {
+  "evidence": [
+   "C-01",
+   "C-02",
+   "C-03"
+  ],
+  "fail": [
+   "预算套件仍 1 fail 或 2 error",
+   "为过测试删了断言、改了白名单，或放宽了门禁",
+   "唤醒套件出现连带回归，或 arch findings 非空"
+  ]
+ },
+ "traces": {
+  "prd": {
+   "id": "PRD-0001",
+   "rev": 47,
+   "hash": "71a06c7ec40ebb6caaf55e0275a4fb045fd86f8bb7c95502084fe720d1739ae9"
+  },
+  "req_refs": [
+   "REQ-174",
+   "REQ-175",
+   "REQ-178",
+   "REQ-180",
+   "REQ-181"
+  ],
+  "ac_refs": [
+   "AC-206"
+  ]
+ },
+ "touches": [],
+ "declarations": {
+  "authority_of": [
+   "supervisor#_wake_receipt"
+  ],
+  "owners": [],
+  "writes": [],
+  "created": [],
+  "modified": [
+   {
+    "path": "tests/test_supervisor_wake.py",
+    "reason": "T05：唤醒夹具容忍缺读位/缺请求身份，并让评审 runner 自备只读分流"
+   }
+  ],
+  "contracts": [
+   {
+    "name": "codist/drawing@7",
+    "version": "7",
+    "breaking": false
+   }
+  ],
+  "time": {
+   "clock": "用例注入固定时钟，不读系统墙钟",
+   "tz": "Asia/Shanghai",
+   "snapshot": "同一事件流下重放结果、拒绝码与唤醒收据确定性重放"
+  },
+  "determinism": {
+   "sort_keys": true,
+   "clock": "注入时钟",
+   "input_hash": "唤醒收据按 canonical 键序比较"
+  },
+  "error_taxonomy": [
+   "business_reject",
+   "input_error",
+   "system_fault"
+  ]
+ },
+ "steps": [
+  {
+   "n": 1,
+   "intent": "green",
+   "do": "改 `tests/test_supervisor_wake.py` 三处：`publish_fake_review` 读只读位时缺省按 False；`request_host_review` 的 run id 缺省时按 `request.log_dir.name` 派生；`enable_host_review` 的 in-process runner 在跑 `review.main` 期间把 `channel_adapter.execute` 指向 `self._review_adapter.execute`。不动任何断言，然后跑预算套件确认 1 failure 与 2 error 消失。",
+   "expect": "C-01 退出 0：`tests.test_supervisor_budget` 15 条用例全绿；`test_daemon_duty_breaker_pause_and_continue` 不再出现 E_INTERNAL `StopIteration:`；两条 `publish_fake_review` 的 error 不再出现；AC-206/c1、AC-206/c2、AC-206/c3、AC-206/c4 的既有用例仍全绿。",
+   "run": {
+    "id": "C-01",
+    "cmd": "{python} -m unittest tests.test_supervisor_budget",
+    "expect_exit": 0
+   }
+  },
+  {
+   "n": 2,
+   "intent": "green",
+   "do": "跑唤醒套件确认没有连带回归：`{python} -m unittest tests.test_supervisor_wake`。",
+   "expect": "C-02 退出 0：唤醒套件 30 条用例全绿，T04 新增的替换包用例仍在且仍绿。",
+   "run": {
+    "id": "C-02",
+    "cmd": "{python} -m unittest tests.test_supervisor_wake",
+    "expect_exit": 0
+   }
+  },
+  {
+   "n": 3,
+   "intent": "green",
+   "do": "跑 ARCH 门：`{python} -m codist.arch check arch/ARCH-0001.md --root . --json` 的 findings 必须为空。",
+   "expect": "C-03 退出 0：arch findings 为空（无 E_ARCH_RATCHET*），四个 supervisor 模块行数预算不变。",
+   "run": {
+    "id": "C-03",
+    "cmd": "{python} -m codist.arch check arch/ARCH-0001.md --root . --json",
+    "expect_exit": 0
+   }
+  }
+ ]
+}

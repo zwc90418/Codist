@@ -1,0 +1,39 @@
+.E.FE.
+======================================================================
+ERROR: test_bare_task_uses_the_active_registered_drawing (tests.test_deferred_resume.DeferredResume.test_bare_task_uses_the_active_registered_drawing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 150, in test_bare_task_uses_the_active_registered_drawing
+    skip = self.append("task.skipped", payload, obj=obj)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_deferred_resume.py", line 34, in append
+    return self.store.append(kind, {"role": role, "id": "offline"}, obj, payload, at=at)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\src\codist\ledger_store.py", line 329, in append
+    validate_append_predecessors(event_type, obj, payload, predecessors)
+  File "F:\codist\src\codist\ledger_core.py", line 233, in validate_append_predecessors
+    raise PayloadSchemaError(issue.detail, code=issue.code)
+codist.ledger_core.PayloadSchemaError: task.skipped.resume_after 必须是本图已存在的任务 id，且仅用于 deferred
+
+======================================================================
+ERROR: test_no_early_or_retired_resume_hint (tests.test_deferred_resume.DeferredResume.test_no_early_or_retired_resume_hint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 114, in test_no_early_or_retired_resume_hint
+    self.assertEqual(refused.exception.code, "E_FIELD_OUT_OF_RANGE")
+                     ^^^^^^^^^^^^^^^^^
+AttributeError: '_AssertRaisesContext' object has no attribute 'exception'
+
+======================================================================
+FAIL: test_no_early_or_retired_resume_hint (tests.test_deferred_resume.DeferredResume.test_no_early_or_retired_resume_hint) (resume_after='T05')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_deferred_resume.py", line 112, in test_no_early_or_retired_resume_hint
+    with self.subTest(resume_after=invalid), self.assertRaises(PayloadSchemaError) as refused:
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PayloadSchemaError not raised
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.942s
+
+FAILED (failures=1, errors=2)

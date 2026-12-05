@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-26T02:16:39+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 269,
+  "exit": 0,
+  "log": "dispatch/M9/FIXTURES-DRYRUN/worker-r1.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=3514",
+  "out_bytes": 3514,
+  "prompt_file": "dispatch/M9/FIXTURES-DRYRUN/prompt.md",
+  "prompt_sha256": "85c91e7546347596e8ec8e958b488bed98fcf8679c30feb7ce5b7cdd215555ec",
+  "report": "dispatch/M9/FIXTURES-DRYRUN/worker-r1.md",
+  "schema": "codist/worker-run@1"
+}

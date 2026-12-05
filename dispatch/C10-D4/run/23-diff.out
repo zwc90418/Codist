@@ -1,0 +1,58 @@
+$ git status --short
+Exit code: 0
+
+ M src/codist/closure.py
+?? dispatch/C10-D4/
+?? dispatch/C10-D5/
+?? dispatch/C10-DESIGN/
+?? dispatch/C10-KICKOFF/
+?? dispatch/DRW-0019/T03/run/inspect_arch.py
+?? dispatch/DRW-0019/T03/run/inspect_parsers.py
+?? dispatch/DRW-0019/T03/run/list_cli.py
+?? dispatch/DRW-0019/T03/run/list_codes.py
+?? dispatch/DRW-0019/T03/run/make_fixtures.py
+?? dispatch/DRW-0019/T03/run/new_surface_block.py.txt
+?? dispatch/DRW-0019/T03/run/patch_lexer.py
+?? dispatch/DRW-0019/T03/run/patch_lexer10.py
+?? dispatch/DRW-0019/T03/run/patch_lexer11.py
+?? dispatch/DRW-0019/T03/run/patch_lexer12.py
+?? dispatch/DRW-0019/T03/run/patch_lexer2.py
+?? dispatch/DRW-0019/T03/run/patch_lexer3.py
+?? dispatch/DRW-0019/T03/run/patch_lexer4.py
+?? dispatch/DRW-0019/T03/run/patch_lexer5.py
+?? dispatch/DRW-0019/T03/run/patch_lexer6.py
+?? dispatch/DRW-0019/T03/run/patch_lexer7.py
+?? dispatch/DRW-0019/T03/run/patch_lexer8.py
+?? dispatch/DRW-0019/T03/run/patch_lexer9.py
+?? dispatch/DRW-0019/T03/run/patch_real_parser.py
+?? dispatch/DRW-0019/T03/run/patch_real_parser2.py
+?? dispatch/DRW-0019/T03/run/patch_surface.py
+?? dispatch/DRW-0019/T03/run/patch_surface10.py
+?? dispatch/DRW-0019/T03/run/patch_surface2.py
+?? dispatch/DRW-0019/T03/run/patch_surface3.py
+?? dispatch/DRW-0019/T03/run/patch_surface4.py
+?? dispatch/DRW-0019/T03/run/patch_surface5.py
+?? dispatch/DRW-0019/T03/run/patch_surface6.py
+?? dispatch/DRW-0019/T03/run/patch_surface7.py
+?? dispatch/DRW-0019/T03/run/patch_surface8.py
+?? dispatch/DRW-0019/T03/run/patch_surface9.py
+?? dispatch/DRW-0019/T03/run/patch_tests.py
+?? dispatch/DRW-0019/T03/run/patch_tests2.py
+?? dispatch/DRW-0019/T03/run/patch_tests3.py
+?? dispatch/DRW-0019/T03/run/probe_real_parser.py
+?? dispatch/DRW-0019/T03/run/probe_surface.py
+?? dispatch/DRW-0019/T03/run/receipt_facts.py
+?? dispatch/DRW-0019/T03/run/run_gates.py
+?? dispatch/DRW-0019/T03/run/run_steps.py
+?? tests/test_closure_clock.py
+warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+
+$ git diff --stat
+Exit code: 0
+
+ src/codist/closure.py | 20 +++++++++++---------
+ 1 file changed, 11 insertions(+), 9 deletions(-)
+
+$ git diff --check
+Exit code: 0

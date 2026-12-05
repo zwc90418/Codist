@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "3b5383404d67ee31dbf85c15609e23a3d53406d346735b5abb2562ee55ed708a",
+    "id": "DRW-0018",
+    "kind": "drawing",
+    "rev": 2
+  },
+  "at": "2026-11-11T22:10:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0018 rev2 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0018.rev2.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M5C 过渡图 rev2（repair）：统一测试文件命名，补 tech 声明字段交付；评审在 M6 机器化前先落占位债。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M5C"
+}

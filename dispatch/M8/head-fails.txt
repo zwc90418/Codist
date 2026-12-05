@@ -1,0 +1,22 @@
+﻿FAIL: test_all_is_clean_and_frozen_count_is_not_zero 
+FAIL: test_baseline_is_exactly_the_current_inventory 
+FAIL: test_baseline_items_match_findings_one_to_one 
+FAIL: test_c5 (tests.test_gate_liveness.GateLiveness.test_c5)
+FAIL: test_c5 (tests.test_slice_digest_backfill.SliceDigestBackfill.test_c5)
+FAIL: test_current_prd_block_is_operator_signed 
+FAIL: test_each_entrypoint_exits_expected 
+FAIL: test_every_prd_revision_is_confirmed_by_the_operator 
+FAIL: test_first_line_matches_entrypoint 
+FAIL: test_historical_records_are_consumed_under_the_reviewed_semantics (tests.test_review_debt_retro.RealRepositoryRet
+FAIL: test_injected_capabilities_each_report_no_req 
+FAIL: test_ledger_verify_full_is_read_only 
+FAIL: test_m6_check_adds_no_prd_resigned_to_copy_ledger 
+FAIL: test_new_code_without_a_real_claim_is_rejected 
+FAIL: test_plan_check_is_green (tests.test_contract_e2e.RealRepoE2ETest.test_plan_check_is_green)
+FAIL: test_real_claims_leave_the_frozen_baseline_green 
+FAIL: test_real_debt_document_is_valid (tests.test_review_debt.RealRepositoryDebtTest.test_real_debt_document_is_valid)
+FAIL: test_real_debt_enumerates_every_drawing 
+FAIL: test_real_inventory_of_393_has_no_unclaimed_capability (tests.test_capability_claim_binding.MigratedBaselineRatch
+FAIL: test_real_req_claim_makes_a_removed_baseline_item_pass 
+FAIL: test_real_root_enters_m8_drawing_after_m7b_closed 
+FAIL: test_registry_matches_all_registered_revisions 

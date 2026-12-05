@@ -1,0 +1,180 @@
+{
+  "counts": {
+    "scanned": 419,
+    "state_gates": 30,
+    "state_gates_human_only": 8,
+    "state_gates_executable": 22,
+    "corrupt_env": 26,
+    "edit_candidate": 363
+  },
+  "blocked_points": {
+    "E_ALIGNMENT_REQUIRED": [
+      "arch_impact.check_hold:dispatch_request",
+      "codist.closure check",
+      "codist.drawing check"
+    ],
+    "E_ALIGN_RETIRE_REQUIRED": [
+      "codist.closure check"
+    ],
+    "E_ARCH_CLOCK_READ": [
+      "codist.arch check"
+    ],
+    "E_ARCH_LAYER_IMPORT_OVERDUE": [
+      "codist.arch check"
+    ],
+    "E_ARCH_PRD_NOT_LATEST": [
+      "codist.arch check"
+    ],
+    "E_ARCH_RATCHET": [
+      "codist.closure check"
+    ],
+    "E_ARCH_STALE": [
+      "codist.drawing check"
+    ],
+    "E_DRAWING_NOT_ACTIVE": [
+      "activation.require_active"
+    ],
+    "E_IMPACT_CONE_MISMATCH": [
+      "codist.impact_cone check"
+    ],
+    "E_IMPACT_CONE_UNANSWERED": [
+      "codist.impact_cone check"
+    ],
+    "E_IMPACT_HOLD": [
+      "arch_impact.check_hold:dispatch_request",
+      "codist.drawing check"
+    ],
+    "E_IMPACT_MISSING": [
+      "codist.impact_cone check"
+    ],
+    "E_LEDGER_EMPTY": [
+      "codist.plan --check"
+    ],
+    "E_MILESTONE_NOT_READY": [
+      "codist.closure check"
+    ],
+    "E_MS_ARCH_HOLD": [
+      "codist.milestones confirm",
+      "milestones.arch_gate_report"
+    ],
+    "E_MS_ARCH_STALE": [
+      "codist.milestones confirm",
+      "milestones.arch_gate_report"
+    ],
+    "E_PLACEHOLDER_MISSING": [
+      "codist.arch check --placeholder"
+    ],
+    "E_PORT_EXEMPTION_EXPIRED": [
+      "codist.portability check"
+    ],
+    "E_PROGRESS_MISSING": [
+      "codist.plan --check"
+    ],
+    "E_PROGRESS_STALE": [
+      "codist.plan --check"
+    ],
+    "E_REVIEW_RECORD_STALE": [
+      "review_checks._check_pins"
+    ],
+    "E_RUN_DEBT_EXPIRED": [
+      "codist.closure check"
+    ]
+  },
+  "families": [
+    {
+      "family": "F1",
+      "triggered": [],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F2",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_IMPACT_HOLD",
+        "E_IMPACT_MISSING"
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F3",
+      "triggered": [
+        "E_IMPACT_CONE_MISMATCH",
+        "E_IMPACT_CONE_UNANSWERED"
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F4",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_ARCH_PRD_NOT_LATEST",
+        "E_ARCH_STALE",
+        "E_IMPACT_HOLD"
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F5",
+      "triggered": [
+        "E_PLACEHOLDER_MISSING",
+        "E_REVIEW_RECORD_STALE"
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F6",
+      "triggered": [
+        "E_ARCH_CLOCK_READ",
+        "E_ARCH_LAYER_IMPORT_OVERDUE",
+        "E_ARCH_RATCHET",
+        "E_PORT_EXEMPTION_EXPIRED",
+        "E_RUN_DEBT_EXPIRED"
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F7",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_IMPACT_HOLD"
+      ],
+      "final_active": [],
+      "override_count": 0,
+      "corrupt_env_verified": [
+        "E_HEAD_MISMATCH",
+        "E_ARCH_SNAPSHOT_MISSING",
+        "E_ARCH_SNAPSHOT_HASH",
+        "E_REGISTRY_DRIFT"
+      ]
+    },
+    {
+      "family": "F8",
+      "triggered": [
+        "E_ALIGNMENT_REQUIRED",
+        "E_ALIGN_RETIRE_REQUIRED",
+        "E_MILESTONE_NOT_READY"
+      ],
+      "final_active": [],
+      "override_count": 0
+    },
+    {
+      "family": "F9",
+      "triggered": [
+        "E_DRAWING_NOT_ACTIVE",
+        "E_LEDGER_EMPTY",
+        "E_MS_ARCH_HOLD",
+        "E_MS_ARCH_STALE",
+        "E_PROGRESS_MISSING",
+        "E_PROGRESS_STALE"
+      ],
+      "final_active": [],
+      "override_count": 0
+    }
+  ]
+}

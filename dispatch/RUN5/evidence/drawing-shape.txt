@@ -1,0 +1,8 @@
+﻿schema codist/drawing@7
+tasks 8 steps 89
+with_do 89 with_expect 89
+intent {'red': 31, 'green': 58}
+deliverables 43 produces 41 infrastructure 2
+created_paths 43
+wiring 17 entrypoints 5
+scope_req 10 scope_ac 13

@@ -1,0 +1,5 @@
+cmd: py -X utf8 -m codist.arch check arch/ARCH-0001.md
+expected_exit: 0
+actual_exit: 0
+
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准

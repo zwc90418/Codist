@@ -1,0 +1,11 @@
+VERDICT: fail  
+COUNTS: P0=0 P1=2 P2=4 P3=0  
+FINDINGS:
+- [P1] `src/codist/test_isolation.py:17`、`src/codist/closure.py:752` | c2 隔离门接在真实收口路径上，但不是必经门。 | `tests/test_m10_runtime.py:100` 的直接读、经 `Ledger` 间接读、子进程读及夹具放行都是真路径；但入口只识别特定参数排列，合法的 `python -B -m unittest …` 会原样执行，不安装隔离门。
+- [P1] `src/codist/test_isolation.py:138`、`src/codist/closure_model.py:302` | c2 拒绝了读取，收口却可能把它记成通过。 | 隔离违规退出 `1`；对于声明 `expect_exit=1` 且没有 `expect_code` 的反例，收口只看退出码相等。`tests/test_m10_runtime.py:132` 只验到 `actual_exit`，没有验证这种违规不能成为合格证据。
+- [P2] `src/codist/test_isolation.py:39`、`tests/test_m10_runtime.py:109` | c2 子进程违规未必让父测试失败。 | 违规清单只在本进程内；用例靠 `check=True` 传播子进程失败。若父测试忽略返回码，正本读取仍被拒绝，但整条测试可以报绿。
+- [P2] `tests/test_supervisor_queue.py:417`、`tests/test_m10_runtime.py:182` | c3 已授权的队列测试改动合理，覆盖门保住了，但仍不能排除写死缺口。 | `tests/test_supervisor_queue.py:401` 保留了覆盖不足时 standby、无包的断言；补齐后精确比较目标、两条完整命令和缺口，能拒空缺口、旧 M9/REQ-169 和错误目标或命令。但只有 M17 比较 `gaps`；M9 和活动图用例都不比较该字段。把缺口对象固定为 M17 仍能过。这是测试缺口，不是现有构造器写死：生产实现确实按事实分支取值（`src/codist/supervisor_close_packet.py:23`、`src/codist/supervisor_close_packet.py:38`）。
+- [P2] `tests/test_m10_runtime.py:195`、`tests/test_m10_runtime.py:205` | c4 证明了分类和绕行，没有完整证明“不动验证开关或凭据”。 | 两种探针分别断言诊断及可信宿主绕行；测试也比较了环境变量和临时根文件。但可用性探针被替换，没有观察进程内 TLS 验证设置或根外凭据。新增诊断代码本身只以 `rb` 读收据，未见修复动作（`src/codist/doctor.py:155`）。
+- [P2] `tests/test_supervisor_wake.py:527`、`dispatch/DRW-0057/T02/prompt-r2.md:20` | 假评审组是必要的离线夹具，不是为过测而放宽断言；但它仍是未先获准的写集偏离。 | 改动只补前置配置，冷启动的远端不确定性断言和旧通道超时断言仍在（`tests/test_supervisor_wake.py:549`、`tests/test_supervisor_wake.py:573`）。r2 明确新增的文件只有队列测试，不能据此认定 wake 测试也已获准。
+
+COVERAGE: 已静态逐条核过 AC-222/c1–c4 及兜底三项，未运行测试、未写文件或账本。c1 通过：同一根上两次调用真实 `closure check`，逐字比较完整输出；扰动后原始输出哈希不同，公开摘要不含该哈希或路径标记，改判据后摘要也改变（`tests/test_m10_runtime.py:34`、`tests/test_m10_runtime.py:49`、`tests/test_m10_runtime.py:73`）；缓存每轮新建，不是同值自比（`src/codist/closure.py:804`）。c2–c4 见 findings。兜底：未见新增 `skip`、`expectedFailure` 或生产逻辑移入测试；确有一条旧 `seq == 310` 断言随历史正本改夹具而删除，M7B→M8 的行为断言保留（`tests/test_next_stage.py:244`）。按图纸基线独立计数，`closure.py` 1476→1469、`closure_model.py` 906→902、`supervisor_wake.py` 400→400、`doctor.py` 1380→1380；新模块分别为 144、60 行，均合规（`drawings/DRW-0057.md:473`、`src/codist/test_isolation.py:144`、`src/codist/supervisor_close_packet.py:60`）。五个保护目录均有工作树差异，但未发现可归因于 T02 的越权写入；共享工作树不能独立证明零写入，两轮回执只是自述（`dispatch/DRW-0057/T02/report.md:44`、`dispatch/DRW-0057/T02/report-r2.md:24`）。

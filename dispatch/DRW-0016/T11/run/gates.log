@@ -1,0 +1,17 @@
+01 arch-macro-probe exit=1 out=run/01-arch-macro-probe.out sha256=92d81fe12d0383ec52f6da98e7c4c2578dfe0a6a9c0d2809c495963235b1f4cc cmd=py -m unittest tests.review_rubric.arch_macro.probe
+02 arch-review exit=0 out=run/02-arch-review.out sha256=771b8e4d3083324dc9e517a3d9f0950e6cc5f3e7d7bbebecb7dea16856219cea cmd=py -m unittest tests.test_m6_review.ArchReview -v
+03 milestone-review exit=0 out=run/03-milestone-review.out sha256=5e57172423a4732f652692acec08d0d3b89fcf3fae9fd12b5894a09756e003d7 cmd=py -m unittest tests.test_m6_review.MilestoneReview -v
+04 drawing-review exit=0 out=run/04-drawing-review.out sha256=11a04fb8539e7b5c52e53d0452bf305a6b17f30a8427356c5324cd92e129016e cmd=py -m unittest tests.test_m6_review.DrawingReview -v
+01 arch-macro-probe-r2 exit=1 out=run/01r2-arch-macro-probe.out sha256=2205f15a116ed7ecf80e694d7e36f8b294de09411bef74b010099ea07e03fa10 cmd=py -m unittest tests.review_rubric.arch_macro.probe
+02 arch-review-r2 exit=0 out=run/02r2-arch-review.out sha256=71e10d6b80a0f1bb2601780e72635f2f36c7fd429c38bd5be693e0b9a00d2be3 cmd=py -m unittest tests.test_m6_review.ArchReview -v
+03 milestone-review-r2 exit=0 out=run/03r2-milestone-review.out sha256=5e57172423a4732f652692acec08d0d3b89fcf3fae9fd12b5894a09756e003d7 cmd=py -m unittest tests.test_m6_review.MilestoneReview -v
+04 drawing-review-r2 exit=0 out=run/04r2-drawing-review.out sha256=1333fd46a89d4368505bc449fff6b9b8958a3be9d13d5d2c02dfc14aa4954be0 cmd=py -m unittest tests.test_m6_review.DrawingReview -v
+01 arch-macro-probe-r3 exit=1 out=run/01r3-arch-macro-probe.out sha256=ba8650d4c318b58cf9f00d8c096b2de8d26ac97f18ce6f3e8158d456da5092ff cmd=py -m unittest tests.review_rubric.arch_macro.probe
+02 arch-review-r3 exit=0 out=run/02r3-arch-review.out sha256=7cc8c7aa41e0cbc78d34a222e5e5042002ac9c26d614c808c8af178cf02d437c cmd=py -m unittest tests.test_m6_review.ArchReview -v
+03 milestone-review-r3 exit=0 out=run/03r3-milestone-review.out sha256=0aa354a672323c5b6ee17b4a1c7deda64ce0fc0d861f20cd8e00a7d37ec36e21 cmd=py -m unittest tests.test_m6_review.MilestoneReview -v
+04 drawing-review-r3 exit=0 out=run/04r3-drawing-review.out sha256=1333fd46a89d4368505bc449fff6b9b8958a3be9d13d5d2c02dfc14aa4954be0 cmd=py -m unittest tests.test_m6_review.DrawingReview -v
+01 arch-macro-probe-r4 exit=1 out=run/01r4-arch-macro-probe.out sha256=92d81fe12d0383ec52f6da98e7c4c2578dfe0a6a9c0d2809c495963235b1f4cc cmd=py -m unittest tests.review_rubric.arch_macro.probe
+02 arch-review-r4 exit=0 out=run/02r4-arch-review.out sha256=48fd8518f98f0c5618039542b43e92615e42aa607086d0ca0c1a04e2ae0735dd cmd=py -m unittest tests.test_m6_review.ArchReview -v
+03 milestone-review-r4 exit=0 out=run/03r4-milestone-review.out sha256=6acef647b9e7bc7d7829437e2f8c78219177ad426ae907ba2af289fc416c2187 cmd=py -m unittest tests.test_m6_review.MilestoneReview -v
+04 drawing-review-r4 exit=0 out=run/04r4-drawing-review.out sha256=1333fd46a89d4368505bc449fff6b9b8958a3be9d13d5d2c02dfc14aa4954be0 cmd=py -m unittest tests.test_m6_review.DrawingReview -v
+ANNOTATION 01…04 是 r1 自评审前的捕获，*r2/*r3 是 r2/r3 修复过程中的中间捕获；最终证据以 01r4…04r4 为准（r4 自评审 0 P0 / 0 P1 / 0 P2）。旧 .out 与旧行保留不改写。

@@ -1,0 +1,64 @@
+test_conflicting_same_rev_prior_bindings_rejected (tests.test_doc_review_run.DocReviewRun.test_conflicting_same_rev_prior_bindings_rejected)
+R32 P1-4：prior_report 与 prior_chain[rev] 同版绑定冲突必 stale 零派发；一致则共用节点。 ... ok
+test_delta_confirmed_milestone_round_trip (tests.test_doc_review_run.DocReviewRun.test_delta_confirmed_milestone_round_trip)
+真实 milestones confirm 端到端：合法 rev2 执行+回放通过、四代中间版通过、拒计划 JSON 候选、拒重复确认/改摘要/删原文。 ... ok
+test_delta_coverage_needs_prior_evidence (tests.test_doc_review_run.DocReviewRun.test_delta_coverage_needs_prior_evidence)
+C-03（AC-234/c3 & W-04）：delta 仅继承可信前报未变项并留来源；篡改前报/改输入/错候选版均拒；等价切片 pin 换版不拒。 ... ok
+test_delta_drawing_projection_is_not_source (tests.test_doc_review_run.DocReviewRun.test_delta_drawing_projection_is_not_source)
+图纸正式 JSON 投影与正文哈希不同：合法图纸走归档正文不误拒；拿投影当候选或删归档仅剩投影均拒。 ... ok
+test_delta_equivalent_repin_with_valid_task_traces (tests.test_doc_review_run.DocReviewRun.test_delta_equivalent_repin_with_valid_task_traces)
+等价换钉正例同步更新顶层 prd 与任务 traces.prd 仍可继承；漏换任务 traces.prd 则拒。 ... ok
+test_delta_middle_hop_changed_slice_only (tests.test_doc_review_run.DocReviewRun.test_delta_middle_hop_changed_slice_only)
+三代图纸中 T01 业务行摘要完全相同，仅中间跳消费切片（显式 PRD pin 与未定版跨图 depends_on）变化 → 均被拦截。 ... ok
+test_delta_missing_prior_keeps_unchanged_rows_missing (tests.test_doc_review_run.DocReviewRun.test_delta_missing_prior_keeps_unchanged_rows_missing)
+无前报或坏前报时，即便模型主动答全，未改项仍记 missing + 原因、不进顶层 coverage；重放亦拒未改项伪称 current。 ... ok
+test_delta_object_chain_gap_precedes_later_difference (tests.test_doc_review_run.DocReviewRun.test_delta_object_chain_gap_precedes_later_difference)
+S4 端到端：缺中间原文不可被 rev1/rev3 差异覆盖；中间跳变化后恢复记链缺口；篡改快照与执行 SHA 均拒 stale。 ... ok
+test_delta_object_equivalence_is_budget_independent (tests.test_doc_review_run.DocReviewRun.test_delta_object_equivalence_is_budget_independent)
+S4 端到端：改预算移出分片/改上游选行排名不改变继承结论；删冻结计划后换预算必拒 E_REVIEW_RECORD_STALE。 ... ok
+test_delta_object_identity_and_raw_bytes (tests.test_doc_review_run.DocReviewRun.test_delta_object_identity_and_raw_bytes)
+S4 端到端：相邻 T01/T02 的 [] 不可互代、CR→CRLF 证变、上游 U+2028 继承、重复 id/外层逗号不可核、traces.prd 引文控制。 ... ok
+test_delta_prior_replay_requires_historical_facts (tests.test_doc_review_run.DocReviewRun.test_delta_prior_replay_requires_historical_facts)
+历史重放需要 facts_file 且题面序列化确定性；正文引文实质改变不得继承；缺失/退化事实与补出 rubric/lines 均拒。 ... ok
+test_delta_rebound_bundle_needs_trusted_execution (tests.test_doc_review_run.DocReviewRun.test_delta_rebound_bundle_needs_trusted_execution)
+缺少宿主受信事实、同改所有副本、同 worker 双方自报独立均拒 E_REVIEW_RECORD_STALE 且未改行列 missing。 ... ok
+test_delta_reverted_item_cannot_skip_registered_predecessor (tests.test_doc_review_run.DocReviewRun.test_delta_reverted_item_cannot_skip_registered_predecessor)
+A→B→A 场景：rev3 相对已注册 rev2 的真实变化不得跳到 rev1 继承，生产与消费重放双拒伪造继承。 ... ok
+test_effective_point_and_probe_not_execution (tests.test_doc_review_run.DocReviewRun.test_effective_point_and_probe_not_execution)
+AC-235/c3：生效点只认宿主受信的 EffectivePolicy；只探针/无执行收据不得当作执行证据。 ... ok
+test_exec_binds_upstream_material_raw_sha256 (tests.test_doc_review_run.DocReviewRun.test_exec_binds_upstream_material_raw_sha256)
+R32 P1-2：同 prd_hash 的等价转义换掉上游整件字节、只改前报 materials → 必拒 stale 且零派发。 ... ok
+test_failed_attempt_does_not_touch_formal_report_path (tests.test_doc_review_run.DocReviewRun.test_failed_attempt_does_not_touch_formal_report_path)
+AC-235/c4：入口输入失败只落 reviews/attempts/，正式报告路径不出现、不覆盖。 ... ok
+test_fallback_exhaustion_fails_without_fake_exit (tests.test_doc_review_run.DocReviewRun.test_fallback_exhaustion_fails_without_fake_exit)
+C-04（传输前置，端到端由 T03 验证）：启动失败、非零退出、超时直至耗尽，无退出码记 null 且不补 0。 ... ok
+test_fallback_records_actual_exits (tests.test_doc_review_run.DocReviewRun.test_fallback_records_actual_exits)
+C-03（传输前置，端到端由 T03 验证）：第一组退出 7，第二组退出 0 且解码成功，依序保留退出码与实际 reviewer。 ... ok
+test_four_document_types_execute_then_register (tests.test_doc_review_run.DocReviewRun.test_four_document_types_execute_then_register)
+C-01（传输前置，端到端由 T03 验证）：四类文档中性题面与既有 code 包装器共用只读传输与候选字节预算。 ... ok
+test_incomplete_shard_plan_and_fallback_error_code (tests.test_doc_review_run.DocReviewRun.test_incomplete_shard_plan_and_fallback_error_code)
+R32 P2-1/P3/P2-2：缺 pair_shard 必拒零派发；裸 CR ARCH 可解析；空 findings 的 ok=False 不抛 ValueError。 ... ok
+test_invalid_inputs_make_zero_transport_calls (tests.test_doc_review_run.DocReviewRun.test_invalid_inputs_make_zero_transport_calls)
+R30 统一派题门：非法 pin+已变项、早期失败缺 artifact、空继承/非空继承冻结计划冲突均零传输调用且计划冲突只报 /input/shard_plan。 ... ok
+test_missing_raw_does_not_mask_exec_conflict_or_io_error (tests.test_doc_review_run.DocReviewRun.test_missing_raw_does_not_mask_exec_conflict_or_io_error)
+R32 P1-3：错版 exec + 缺 .raw 必 stale；PermissionError 必阻断；均零派发。 ... ok
+test_nonindependent_reviewer_rejected (tests.test_doc_review_run.DocReviewRun.test_nonindependent_reviewer_rejected)
+AC-235/c1：评审通道与作者通道相同时消费端必须拒绝，不得凭报告自报独立性放行。 ... ok
+test_pin_snapshot_read_once (tests.test_doc_review_run.DocReviewRun.test_pin_snapshot_read_once)
+R30 单读快照管线：review_store 新接口 + 上游 pin 仅读盘一次 + 读后替换不可进入展示/材料 + 矛盾绑定判 stale。 ... ok
+test_probe_only_or_empty_answer_fails (tests.test_doc_review_run.DocReviewRun.test_probe_only_or_empty_answer_fails)
+C-02（传输前置，端到端由 T03 验证）：仅探针与模拟 fake 不产生真实退出码；退出 0 无答卷拒绝 E_FIELD_MISSING。 ... ok
+test_scope_is_local_and_missing_one_ac_fails (tests.test_doc_review_run.DocReviewRun.test_scope_is_local_and_missing_one_ac_fails)
+C-01（AC-234/c1 & W-04）：本地 scope 漏答第二个 AC 只投影第一个、真实注册门拒绝；四类文档共用既有 rubric 与候选身份。 ... ok
+test_sharded_receipts_rebuild_coverage_within_size (tests.test_doc_review_run.DocReviewRun.test_sharded_receipts_rebuild_coverage_within_size)
+C-04（AC-234/c4）：超容量正文与逐项证据确定性分片，主报告 ≤64 KB，收据可重建全量覆盖，缺损/篡改/截断失败。 ... ok
+test_tampered_receipt_rejected (tests.test_doc_review_run.DocReviewRun.test_tampered_receipt_rejected)
+AC-235/c2：改执行收据的退出码后，消费端独立重算哈希并拒绝，不信任报告自报。 ... ok
+test_unknown_duplicate_or_forged_evidence_rejected (tests.test_doc_review_run.DocReviewRun.test_unknown_duplicate_or_forged_evidence_rejected)
+C-02（AC-234/c2）：未知键、重复键、伪造材料、错引行号与快照不匹配均拒绝；doc_review 不反向导入 review_checks。 ... [doc_review] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): 执行失败：terminal=terminal_state_unverifiable error=terminal_state_unverifiable exit=7 stderr='force fallback to group 1'
+ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 16.445s
+
+OK

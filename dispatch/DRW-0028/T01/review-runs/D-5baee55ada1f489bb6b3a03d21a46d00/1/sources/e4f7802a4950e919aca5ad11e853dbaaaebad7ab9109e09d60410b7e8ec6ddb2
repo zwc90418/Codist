@@ -1,0 +1,357 @@
+"""Pre-kickoff offline drawing prompt preview and additive task_guidance management (REQ-175)."""
+from __future__ import annotations
+
+import json, os, re, stat, time
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from . import (deferred_resume, drawing_parse, drawing_registry, drawing_schema, ledger_core, ledger_query,
+               ledger_store, ledger_view, ownership, supervisor_loop, supervisor_queue, worker_prompt)
+from .canonical import sha256_hex
+from .worker_prompt import (
+    Category, DISPATCH_ID_PLACEHOLDER, GUIDANCE_HEADER, LOCAL_LOCK_NAME, MAX_GUIDANCE_BYTES, PROMPT_HEADER, RUN_ID_PLACEHOLDER, PromptIOError as PreviewError,
+    _TASK_ID, authority_io_err as _authority_io_err, guidance_link_err as _guidance_link_err, io_err as _err, is_link as _is_link, lock_task_dir as _lock_task_dir,
+    mkdir_checked as _mkdir_checked, pin_dir as _pin_dir, posix_read_pinned as _posix_read_pinned, read_pinned as _read_pinned, write_replace_pinned as _write_replace_pinned,
+)
+PREVIEW_SCHEMA, GUIDANCE_FILENAME, READONLY_SECTION = "codist/supervisor-preview@1", "task_guidance.md", "## 只读引用"
+_FIELDS = r"scope|forbidden|steps|done_when|must_not|deliverables|expected|declarations|drawing_hash|traces|confirmation"
+_EN_META = re.compile(rf"(?<![A-Za-z0-9_-])(?:{_FIELDS}|denylist)(?![A-Za-z0-9_-])", re.I)
+_ZH_META = re.compile(r"禁写集|禁止写集|契约字段|图纸哈希")
+_AUTH_HEADER = re.compile(r"^\s*(?:Route|L1|L2|Authority|Registered\s+gates|Dispatch\s+ID|Run\s+ID)\s*:", re.I)
+_MACHINE_FENCE, _RO_LINE = re.compile(r"^\s*(?:`{3,}|~{3,})\s*codist-", re.I), re.compile(r"^- ([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*/?)\Z")
+_TOK_SPLIT = re.compile(r"""[\s`'"()（）{}<>,;；。，、：\[\]「」『』*]+""")
+_DRIVE_COLON = re.compile(r"(?<![A-Za-z0-9_-])[A-Za-z]:(?=[/\\.]|[A-Za-z0-9._-]+[/\\.])")
+_ASCII_SEG = re.compile(r"[A-Za-z0-9_-]")
+_RAW_SPLIT, _EDGE_CJK = re.compile(r"""[\s`'"()（）{}<>,;；。，、:：「」『』]+"""), re.compile(r"^[\u4e00-\u9fff]+|[\u4e00-\u9fff]+$")
+_BASE_FORBIDDEN = (
+    "prd/**", "arch/**", "drawings/**", "ledger/**", "reviews/**", "reqdiscuss/**", "docs/plan.milestones.json", "plan.milestones.json",
+    "docs/milestones.draft.md", "milestones.draft.md", "docs/prd-contract-baseline.json", "prd-contract-baseline.json", "drawings/registry.json",
+    "registry.json", "dispatch/**/dry-run.md", "reviews/**/*.placeholder.json", "dispatch/briefs/**", "src/codist/supervisor_wake.py",
+)
+
+@dataclass(frozen=True, slots=True)
+class TaskPreview:
+    task_id: str; target: str; kind: str; title: str; route: dict[str, Any]; l1_bytes: int
+    guidance_path: str; has_guidance: bool; guidance_sha256: str | None; prompt: str; prompt_sha256: str
+@dataclass(frozen=True, slots=True)
+class DrawingPreview:
+    drawing_id: str; revision: int; drawing_hash: str; milestone: str | None
+    prd: dict[str, Any]; arch: dict[str, Any]; at: str; tasks: tuple[TaskPreview, ...]; schema: str = PREVIEW_SCHEMA
+    def document(self) -> dict[str, Any]: return {**asdict(self), "ok": True}
+@dataclass(frozen=True, slots=True)
+class GuidanceReceipt:
+    drawing_id: str; revision: int; task_id: str; target: str; guidance_path: str
+    guidance_sha256: str; drawing_hash_before: str; drawing_hash_after: str; hash_unchanged: bool; at: str; drawing_bytes_sha256_after: str = ""
+
+def render_preview_text(preview: DrawingPreview) -> str:
+    rows = [f"\n## {i.task_id} [{i.kind}] {i.title} (guidance={'yes' if i.has_guidance else 'no'})\n{i.prompt.rstrip(chr(10))}" for i in preview.tasks]
+    return "\n".join([f"# Preview {preview.drawing_id} rev{preview.revision} ({preview.drawing_hash})", *rows])
+
+def _norm_path(raw: str) -> str | None:
+    normalized = raw.strip().replace("\\", "/")
+    if normalized.startswith("/") or (len(normalized) >= 2 and normalized[1] == ":"):
+        return None
+    parts: list[str] = []
+    for seg in normalized.lower().split("/"):
+        if not seg or seg == ".": continue
+        if seg == "..":
+            if not parts: return None
+            parts.pop()
+        else: parts.append(seg)
+    return "/".join(parts)
+
+def _trim_tok(raw: str) -> str:
+    s = raw.rstrip(",;:!?")
+    return s if s == ".." or s.endswith(("/..", "\\..")) else s.rstrip(".,;:!?")
+
+def _protected_patterns(block: Mapping[str, Any]) -> tuple[str, ...]:
+    pats: set[str] = set()
+    for raw in (*_BASE_FORBIDDEN, *(block.get("forbidden") or ())):
+        if isinstance(raw, str) and (p := _norm_path(raw)):
+            pats.update((p, *([p.replace("/**/", "/")] if "/**/" in p else ()), *([p[3:]] if p.startswith("**/") else ()),
+                         *([f"**/{p}"] if "/" not in p and not any(c in p for c in "*?[") else ())))
+    return tuple(sorted(pats))
+
+def _has_ascii_path_seg(cand: str) -> bool:
+    norm = cand.strip().replace("\\", "/")
+    if len(norm) >= 2 and norm[0].isascii() and norm[0].isalpha() and norm[1] == ":":
+        return True
+    return ("/" in norm) and any(_ASCII_SEG.search(seg) for seg in norm.split("/") if seg not in ("", ".", ".."))
+
+def _split_non_drive_colons(chunk: str) -> list[str]:
+    if ":" not in chunk: return [chunk]
+    keep = {m.end() - 1 for m in _DRIVE_COLON.finditer(chunk)}
+    parts, start = [], 0
+    for idx, ch in enumerate(chunk):
+        if ch == ":" and idx not in keep:
+            parts.append(chunk[start:idx])
+            start = idx + 1
+    parts.append(chunk[start:])
+    return [p for p in parts if p]
+
+def _matches_forbidden(token: str, patterns: tuple[str, ...]) -> str | None:
+    if (raw_probe := _norm_path(token)) is None: return "escaped"
+    stripped = _EDGE_CJK.sub("", token).lstrip("/\\")
+    stripped_probe = _norm_path(stripped) if stripped else ""
+    if stripped and stripped_probe is None and _has_ascii_path_seg(stripped):
+        return "escaped"
+    for cand, probe in ((token, raw_probe), (stripped, stripped_probe)):
+        if not cand or not probe: continue
+        if ("/" in cand or "\\" in cand) and (probe in patterns or ownership.is_forbidden(probe, patterns)): return "protected"
+        if "/" not in cand and "\\" not in cand and any(not p.endswith("/**") and ownership.is_forbidden(probe, (p,)) for p in patterns): return "protected"
+    return None
+def _match_glob_literal(raw: str, glob_pats: frozenset[str]) -> str | None:
+    s = _trim_tok(raw)
+    return next((c for c in (_EDGE_CJK.sub("", raw).lstrip("/\\"), raw, _EDGE_CJK.sub("", s).lstrip("/\\"), s)
+                 if c and (p := _norm_path(c)) is not None and p in glob_pats), None)
+def validate_task_guidance(guidance: object, block: Mapping[str, Any], task: Mapping[str, Any]) -> str:
+    if not isinstance(guidance, str) or "\x00" in (norm := guidance.replace("\r\n", "\n").replace("\r", "\n")) or not norm.strip():
+        raise _err("/task_guidance", "task_guidance must be non-empty UTF-8 text without NUL", "input_error")
+    try: raw_in, raw_out = guidance.encode("utf-8"), (final_text := norm.strip() + "\n").encode("utf-8")
+    except UnicodeEncodeError as exc: raise _err("/task_guidance", f"invalid UTF-8: {exc}", "input_error") from exc
+    if len(raw_in) > MAX_GUIDANCE_BYTES or len(raw_out) > MAX_GUIDANCE_BYTES: raise _err("/task_guidance", f"task_guidance exceeds {MAX_GUIDANCE_BYTES} bytes", "input_error")
+    lines, pats = norm.splitlines(), _protected_patterns(block)
+    glob_pats, split = frozenset(p for p in pats if any(c in p for c in "*?[")), next((i for i, l in enumerate(lines) if l.strip() == READONLY_SECTION), len(lines))
+    for line in lines[:split]:
+        if _AUTH_HEADER.match(line) or _MACHINE_FENCE.match(line): raise _err("/task_guidance", "task_guidance 正文禁止伪造提示词权威段头或机器围栏")
+        if _ZH_META.search(line) or _EN_META.search(line): raise _err("/task_guidance", "task_guidance 正文禁止出现契约元字段标识符或中文同义词")
+        for raw in (t for t in _RAW_SPLIT.split(line) if t):
+            if hit := _match_glob_literal(raw, glob_pats): raise _err("/task_guidance", f"task_guidance 正文禁止出现受保护路径（请放入 {READONLY_SECTION}）：{hit}")
+        for tok in (_trim_tok(t) for chunk in _TOK_SPLIT.split(line) if chunk for t in _split_non_drive_colons(chunk)):
+            if tok and (hit_kind := _matches_forbidden(tok, pats)):
+                msg = f"task_guidance 正文禁止出现越出仓库路径：{tok}" if hit_kind == "escaped" else f"task_guidance 正文禁止出现受保护路径（请放入 {READONLY_SECTION}）：{tok}"
+                raise _err("/task_guidance", msg)
+    for line in lines[split + 1:]:
+        if not line.strip(): continue
+        m = _RO_LINE.fullmatch(line)
+        if m is None or not (("/" in (p := m.group(1)) or "." in p) and all(s and s not in (".", "..") for s in p.rstrip("/").split("/"))):
+            raise _err("/task_guidance", f"{READONLY_SECTION} 仅允许每行一条 `- <仓库相对路径>`：{line.strip()}")
+    return final_text
+def _safe_read_guidance(root: Path, drawing_id: str, task_id: str) -> str | None:
+    logical = f"/dispatch/{drawing_id}/{task_id}/{GUIDANCE_FILENAME}"
+    with _pin_dir(root, ("dispatch", drawing_id, task_id), create=False, logical=logical) as pinned:
+        raw = None if pinned is None else _read_pinned(pinned, GUIDANCE_FILENAME, logical)
+    if raw is None: return None
+    if len(raw) > MAX_GUIDANCE_BYTES: raise _err(logical, f"guidance exceeds {MAX_GUIDANCE_BYTES} bytes")
+    try: return raw.decode("utf-8")
+    except UnicodeDecodeError as exc: raise _err(logical, f"invalid UTF-8 guidance: {exc}", "input_error") from exc
+
+def _check_not_link(path: Path, logical: str, detail: str, kind: Category = "business_reject", *, io_logical: str | None = None) -> None:
+    try: linked = _is_link(path)
+    except PreviewError as exc: raise PreviewError(exc.code, io_logical or logical, exc.detail, exc.kind) from exc
+    if linked: raise _err(logical, detail, kind)
+
+def _find_task(block: Mapping[str, Any], task_id: str) -> Mapping[str, Any] | None:
+    ts = block.get("tasks")
+    return next((r for r in (ts if isinstance(ts, list) else ()) if isinstance(r, Mapping) and r.get("task_id") == task_id), None)
+
+def _read_registry_entries(rpath: Path, logical: str) -> list[dict[str, Any]] | None:
+    try:
+        _check_not_link(rpath, "/drawing", "REGISTRY.json cannot be a link", io_logical=logical)
+        raw = rpath.read_bytes()
+    except FileNotFoundError: return None
+    except PreviewError: raise
+    except OSError as exc: raise _authority_io_err(exc, logical, "cannot read drawing registry") from exc
+    try: data = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, ValueError, RecursionError) as exc: raise _err(logical, f"drawings registry 不是合法 JSON：{logical}", "input_error") from exc
+    # Pure-data validation matches drawing_registry.load_registry 1:1 (drawing_registry is read-only in T01).
+    if not isinstance(data, dict) or data.get("schema") != drawing_registry.REGISTRY_SCHEMA:
+        raise _err(logical, f"drawings registry schema 必须是 {drawing_registry.REGISTRY_SCHEMA}：{logical}", "input_error")
+    entries = data.get("entries")
+    if not isinstance(entries, list): raise _err(logical, f"drawings registry entries 必须是数组：{logical}", "input_error")
+    for row in entries:
+        if not isinstance(row, dict) or not isinstance(row.get("drawing_id"), str) or not isinstance(row.get("revision"), int) or not isinstance(row.get("drawing_hash"), str):
+            raise _err(logical, f"drawings registry 条目缺 drawing_id / revision / drawing_hash：{logical}", "input_error")
+    return entries
+
+class PreviewService:
+    def __init__(self, root: str | Path, *, now_fn: Callable[[], datetime] | None = None) -> None:
+        raw_root = Path(root)
+        try:
+            st = raw_root.lstat()
+            if supervisor_loop._is_link(st): raise _err("/root", "project root symlink or reparse point rejected")
+            if not stat.S_ISDIR(st.st_mode): raise _err("/root", "project root must be an existing directory", "input_error")
+            resolved = raw_root.resolve()
+        except (FileNotFoundError, NotADirectoryError): raise _err("/root", "project root must be an existing directory", "input_error") from None
+        except PreviewError: raise
+        except OSError as exc: raise _guidance_link_err(exc, "/root", "cannot inspect or resolve project root") from exc
+        self.root, self.now_fn = resolved, now_fn
+    def _resolve_now(self, now: datetime | None) -> datetime:
+        c = now if now is not None else (self.now_fn() if self.now_fn is not None else None)
+        if not isinstance(c, datetime) or c.tzinfo is None or c.utcoffset() is None: raise _err("/now", "an injected timezone-aware clock is required", "input_error")
+        return c
+    def _load_events(self, at: datetime) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        ledger_dir = self.root / "ledger"
+        for attempt in range(3):
+            try:
+                try: st = ledger_dir.lstat()
+                except FileNotFoundError: return [], []
+                if supervisor_loop._is_link(st): raise _err("/ledger", "ledger directory cannot be a link")
+                if not stat.S_ISDIR(st.st_mode): raise _err("/ledger", "ledger path is not a directory")
+                try:
+                    with os.scandir(ledger_dir) as it:
+                        entries = {e.name: e for e in it if e.name in ("current.jsonl", "HEAD.json", "archive")}
+                except FileNotFoundError: return [], []
+                if not entries: return [], []
+                if (cur := entries.get("current.jsonl")) is None:
+                    raise _err("/ledger", "ledger verification failed: current.jsonl missing")
+                cur_st = cur.stat(follow_symlinks=False)
+                if supervisor_loop._is_link(cur_st) or not stat.S_ISREG(cur_st.st_mode):
+                    raise _err("/ledger", "ledger verification failed: current.jsonl must be a regular file")
+                if (arch := entries.get("archive")) is not None:
+                    arch_st = arch.stat(follow_symlinks=False)
+                    if supervisor_loop._is_link(arch_st) or not stat.S_ISDIR(arch_st.st_mode):
+                        raise _err("/ledger", "ledger verification failed: archive must be a directory")
+                verified, events = ledger_query.load_verified_events(self.root, now=at)
+                if not verified and (cur_st.st_size > 0 or len(entries) > 1):
+                    ledger = ledger_store.Ledger(self.root)
+                    ledger.verify()
+                    stored = ledger.verified_events()
+                    verified = [e for e in stored if e["actor"]["role"] in ledger_core.allowed_roles(e["type"])]
+                    events = [e for e in verified if (t := ledger_query.moment(e["at"])) is not None and t <= at]
+                return verified, events
+            except PreviewError: raise
+            except OSError as exc: raise _authority_io_err(exc, "/ledger", "ledger I/O error") from exc
+            except (ledger_core.LedgerError, ValueError, RecursionError) as exc:
+                if isinstance(exc.__cause__, OSError) and not isinstance(exc.__cause__, FileNotFoundError): raise _authority_io_err(exc.__cause__, "/ledger", "ledger I/O error") from exc
+                if attempt < 2 and isinstance(exc, ledger_core.LedgerError): time.sleep(0.005); continue
+                raise _err("/ledger", f"ledger verification failed: {exc}", "input_error" if isinstance(exc, RecursionError) else "business_reject") from exc
+        raise AssertionError("unreachable")
+    def _read_drawing_source(self, path: Path, pin: supervisor_queue.DrawingPin, *, strict_same_rev: bool, expected_sha: str | None = None) -> tuple[dict[str, Any], Path, str] | None:
+        logical = f"/{path.relative_to(self.root).as_posix()}"
+        try:
+            _check_not_link(path, "/drawing", "drawing file cannot be a link", io_logical=logical)
+            raw = path.read_bytes()
+        except FileNotFoundError: return None
+        except PreviewError: raise
+        except OSError as exc: raise _authority_io_err(exc, logical, "cannot read drawing file") from exc
+        raw_sha = sha256_hex(raw)
+        if expected_sha is not None and raw_sha != expected_sha: raise _err("/drawing", "registered drawing bytes changed before guidance commit")
+        try:
+            blk, err = drawing_parse.parse_document(raw.decode("utf-8"))
+            h = None if (blk is None or err or (blk.get("drawing_id"), blk.get("revision")) != (pin.drawing_id, pin.revision)) else drawing_schema.drawing_hash(blk)
+        except (UnicodeError, ValueError, TypeError, RecursionError) as exc: raise _err("/drawing", f"cannot parse drawing file: {exc}", "input_error") from exc
+        if h is None or (h != pin.drawing_hash and not strict_same_rev): return None
+        if h != pin.drawing_hash: raise _err("/drawing", f"{pin.drawing_id} rev{pin.revision} working drawing hash mismatch")
+        return blk, path, raw_sha
+    def _load_registered_drawing(self, drawing_id: object, at: datetime, *, expected_pin: supervisor_queue.DrawingPin | None = None,
+                                 snapshot: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None = None) -> tuple[Any, ...]:
+        if not isinstance(drawing_id, str) or not supervisor_queue.DRAWING_ID.fullmatch(drawing_id): raise _err("/drawing", f"{drawing_id!r} is not a valid drawing id", "input_error")
+        verified, events = self._load_events(at) if snapshot is None else snapshot
+        reg_map = supervisor_queue.drawing_facts(events).registered
+        pin = (reg_map.get((expected_pin.drawing_id, expected_pin.revision)) if expected_pin is not None
+               else max((p for p in reg_map.values() if p.drawing_id == drawing_id), key=lambda p: p.revision, default=None))
+        if pin is None or (expected_pin is not None and pin != expected_pin): raise _err("/drawing", f"{drawing_id} is not registered at {at.isoformat()}")
+        ddir, rpath, reg_logical = self.root / "drawings", self.root / drawing_registry.REGISTRY_PATH, f"/{drawing_registry.REGISTRY_PATH.as_posix()}"
+        _check_not_link(ddir, "/drawing", "drawings directory cannot be a link", io_logical="/drawings")
+        entries = _read_registry_entries(rpath, reg_logical)
+        if entries is not None:
+            entry = drawing_registry.find_entry(entries, pin.drawing_id, pin.revision)
+            if entry is None or entry.get("drawing_hash") != pin.drawing_hash: raise _err(reg_logical, f"{drawing_id} rev{pin.revision} registry hash mismatch")
+        loaded = self._read_drawing_source(ddir / f"{pin.drawing_id}.md", pin, strict_same_rev=True)
+        if loaded is None:
+            _check_not_link(adir := ddir / "archive", "/drawing", "drawings archive directory cannot be a link", io_logical="/drawings/archive")
+            loaded = self._read_drawing_source(adir / f"{pin.drawing_id}.rev{pin.revision}.md", pin, strict_same_rev=False)
+        if loaded is None or not isinstance(loaded[0].get("tasks"), list) or not loaded[0]["tasks"]: raise _err("/drawing", f"registered drawing source unavailable for {drawing_id}")
+        block, src_path, src_sha = loaded
+        prd_pin, arch_pin = block.get("prd"), ((block.get("architecture") or {}).get("arch") if isinstance(block.get("architecture"), Mapping) else None)
+        if not isinstance(prd_pin, Mapping) or not isinstance(arch_pin, Mapping): raise _err("/drawing/pins", "drawing must declare PRD and ARCH pins")
+        pk, ak = (prd_pin.get("id"), prd_pin.get("rev"), prd_pin.get("hash")), (arch_pin.get("arch_id"), arch_pin.get("revision"), arch_pin.get("hash"))
+        if not (any(e["type"] == "prd.registered" and (e["payload"].get("prd_id"), e["payload"].get("revision"), e["payload"].get("prd_hash")) == pk for e in events)
+                and any(e["type"] == "arch.registered" and (e["payload"].get("arch_id"), e["payload"].get("revision"), e["payload"].get("arch_hash")) == ak for e in events)):
+            raise _err("/drawing/pins", "drawing PRD/ARCH pin is not registered in ledger")
+        try: prd, arch = worker_prompt.load_registered_pins(self.root, prd_pin, arch_pin)
+        except OSError as exc: raise _authority_io_err(exc, "/drawing/pins", "cannot read authority pin") from exc
+        except (worker_prompt.WorkerError, KeyError, TypeError, AttributeError) as exc:
+            raise _err("/drawing/pins", str(exc), "business_reject" if isinstance(exc, worker_prompt.WorkerError) else "input_error") from exc
+        return pin, block, prd, arch, verified, events, (src_path, src_sha)
+    def _render_preview(self, drawing_id: str, at: datetime, *, dispatch_id: str = DISPATCH_ID_PLACEHOLDER, run_id: str = RUN_ID_PLACEHOLDER,
+                        rel_run_dir: str | None = None, expected_pin: supervisor_queue.DrawingPin | None = None, only_task: str | None = None) -> DrawingPreview:
+        pin, block, prd, arch, verified, events, _ = self._load_registered_drawing(drawing_id, at, expected_pin=expected_pin)
+        rows = worker_prompt.project_drawing_tasks(self.root, pin.drawing_id, pin.revision, pin.drawing_hash, block, verified, events, now=at, only_task=only_task)
+        previews: list[TaskPreview] = []
+        for row in rows:
+            tid, task = row["task_id"], row["task"]
+            try: ev = worker_prompt.code_evidence(prd, arch, block, task)
+            except (worker_prompt.WorkerError, KeyError, TypeError, AttributeError) as exc:
+                raise _err(f"/tasks/{tid}", str(exc), "business_reject" if isinstance(exc, worker_prompt.WorkerError) else "input_error") from exc
+            grel, graw = f"dispatch/{row['target']}/{GUIDANCE_FILENAME}", _safe_read_guidance(self.root, pin.drawing_id, tid)
+            if graw is not None: validate_task_guidance(graw, block, task)
+            prompt = worker_prompt.render_worker_prompt(row["route"], row["l1"], row["l2"], {**ev, "forbidden": row["forbidden"]},
+                                                        dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_run_dir, gates=row["gates"], guidance=graw)
+            gsha = None if graw is None else sha256_hex(graw.encode("utf-8"))
+            previews.append(TaskPreview(tid, row["target"], row["kind"], str(task.get("title") or ""), row["route"],
+                                        len(row["l1"]), grel, graw is not None, gsha, prompt, sha256_hex(prompt.encode("utf-8"))))
+        return DrawingPreview(pin.drawing_id, pin.revision, pin.drawing_hash, block.get("milestone"),
+                              dict(block["prd"]), dict(block["architecture"]["arch"]), at.isoformat(), tuple(previews))
+    def preview_drawing(self, drawing_id: str, *, now: datetime | None = None) -> DrawingPreview: return self._render_preview(drawing_id, self._resolve_now(now))
+    def _validate_active_bound(self, guidance: str = "", *, now: datetime | None = None) -> tuple[str, supervisor_queue.DrawingPin, str]:
+        at = self._resolve_now(now)
+        verified, events = self._load_events(at)
+        if (active := supervisor_queue.drawing_facts(events).active) is None: raise _err("/drawing", "no active registered drawing")
+        pin, block, _, _, _, _, _ = self._load_registered_drawing(active.drawing_id, at, expected_pin=active, snapshot=(verified, events))
+        _, _, tfd, valid_act = ledger_view._drawing(events)
+        scopes = deferred_resume.task_scopes(verified, {e["seq"] for e in events})
+        if not (tid := ledger_view._task_snapshot(events, {"id": pin.drawing_id, "rev": pin.revision}, scopes, tfd, valid_act)[0]): raise _err("/task_id", "no active task for guidance validation")
+        if (disk := _safe_read_guidance(self.root, pin.drawing_id, tid)) is None and not guidance: return "", pin, tid
+        if disk != guidance: raise _err("/task_guidance", "task_guidance changed or unreadable during dispatch preparation")
+        validate_task_guidance(disk, block, _find_task(block, tid) or {})
+        return disk, pin, tid
+    def validate_active_guidance(self, guidance: str = "", *, now: datetime | None = None) -> str: return self._validate_active_bound(guidance, now=now)[0]
+    def _verify_after_commit(self, path: Path, pin: supervisor_queue.DrawingPin, expected_sha: str) -> tuple[str, str]:
+        logical = f"/{path.relative_to(self.root).as_posix()}"
+        try:
+            _check_not_link(path, "/drawing", "registered drawing replaced by link after guidance commit (after=link)", "input_error", io_logical=logical)
+            raw = path.read_bytes()
+        except FileNotFoundError: raise _err("/drawing", "registered drawing missing after guidance commit (after=missing)", "input_error") from None
+        except PreviewError: raise
+        except OSError as exc: raise _authority_io_err(exc, logical, "cannot read drawing file after guidance commit") from exc
+        raw_sha = sha256_hex(raw)
+        try:
+            blk, err = drawing_parse.parse_document(raw.decode("utf-8"))
+            h = drawing_schema.drawing_hash(blk) if isinstance(blk, Mapping) else None
+        except (UnicodeError, ValueError, TypeError, KeyError, RecursionError): blk, err, h = None, ["parse"], None
+        rev_ok = isinstance(blk, Mapping) and not err and (blk.get("drawing_id"), blk.get("revision")) == (pin.drawing_id, pin.revision)
+        if rev_ok and isinstance(h, str) and h == pin.drawing_hash and raw_sha == expected_sha: return h, raw_sha
+        raise _err("/drawing", f"registered drawing changed after guidance commit (drawing_hash_after={h or 'unparseable'}, bytes_sha256_after={raw_sha})", "input_error")
+    def write_task_guidance(self, drawing_id: str, task_id: str, guidance: str, *, now: datetime | None = None) -> GuidanceReceipt:
+        at = self._resolve_now(now)
+        if not isinstance(task_id, str) or not _TASK_ID.fullmatch(task_id): raise _err("/task_id", f"invalid task id {task_id!r}", "input_error")
+        pin, block, _, _, _, _, (src_path, src_sha) = self._load_registered_drawing(drawing_id, at)
+        before_hash = drawing_schema.drawing_hash(block)
+        task = _find_task(block, task_id)
+        if task is None: raise _err("/task_id", f"task {task_id} not found in {drawing_id}")
+        raw, rel = validate_task_guidance(guidance, block, task).encode("utf-8"), f"dispatch/{pin.drawing_id}/{task_id}/{GUIDANCE_FILENAME}"
+        def check_source() -> None:
+            if self._read_drawing_source(src_path, pin, strict_same_rev=True, expected_sha=src_sha) is None: raise _err("/drawing", "registered drawing source changed before guidance commit")
+        with _pin_dir(self.root, ("dispatch", pin.drawing_id, task_id), create=True, logical=f"/{rel}") as pinned:
+            assert pinned is not None
+            with _lock_task_dir(pinned, f"/dispatch/{pin.drawing_id}/{task_id}/{LOCAL_LOCK_NAME}"):
+                check_source()
+                after_hash, after_sha = _write_replace_pinned(pinned, GUIDANCE_FILENAME, raw, f"/{rel}", check_source, lambda: self._verify_after_commit(src_path, pin, src_sha))
+        return GuidanceReceipt(pin.drawing_id, pin.revision, task_id, f"{pin.drawing_id}/{task_id}", rel, sha256_hex(raw),
+                               before_hash, after_hash, after_hash == before_hash and after_sha == src_sha, at.isoformat(), after_sha)
+
+def validated_prepare(prepare_fn: Callable[..., Any]) -> Callable[..., Any]:
+    def _prepare(root: Path, now: Callable[[], datetime], *, dispatch_id: str, run_id: str, guidance: str = "") -> Any:
+        svc = PreviewService(root)
+        verified, pin1, task1 = svc._validate_active_bound(guidance, now=now())
+        with worker_prompt.capture_rendered_prompts() as rendered_prompts:
+            prepared = prepare_fn(root, now, dispatch_id=dispatch_id, run_id=run_id, guidance=verified)
+        at2 = now()
+        verified2, pin2, task2 = svc._validate_active_bound(verified, now=at2)
+        if (pin1, task1, verified) != (pin2, task2, verified2): raise _err("/drawing", "active drawing pin or guidance changed during dispatch preparation")
+        prompt = getattr(prepared, "prompt", None)
+        if not isinstance(prompt, str) or not prompt: raise _err("/prompt", "prepared dispatch must provide a text prompt")
+        if not rendered_prompts or prompt not in rendered_prompts: raise _err("/prompt", "dispatched prompt was not produced by shared render_worker_prompt")
+        rel_dir = prepared.run_dir.relative_to(prepared.root).as_posix() if hasattr(prepared, "run_dir") and hasattr(prepared, "root") else None
+        preview = svc._render_preview(pin1.drawing_id, at2, dispatch_id=dispatch_id, run_id=run_id, rel_run_dir=rel_dir, expected_pin=pin1, only_task=task1)
+        if next((t.prompt for t in preview.tasks if t.task_id == task1), None) != prompt: raise _err("/prompt", "dispatched prompt diverged from preview source")
+        return prepared
+    return _prepare
+def preview_drawing(root: str | Path, drawing_id: str, *, now: datetime) -> DrawingPreview: return PreviewService(root).preview_drawing(drawing_id, now=now)
+def write_task_guidance(root: str | Path, drawing_id: str, task_id: str, guidance: str, *, now: datetime) -> GuidanceReceipt:
+    return PreviewService(root).write_task_guidance(drawing_id, task_id, guidance, now=now)

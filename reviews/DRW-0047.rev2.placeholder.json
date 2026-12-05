@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0047",
+    "rev": 2,
+    "hash": "2556f4d6786ce44de1251e6b317fee97eb3339deb1478d9724b4a9d4ac7b2e54"
+  },
+  "reason": "rev2：新增 T03 承接收窄后的 X-03（退出确认按真实运行边界表述），T01 由 superseded 让位；T01 的 traces/expected/done_when.evidence 逐字未动",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0047 rev2 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0047.rev2.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T09:55:05+08:00"
+}

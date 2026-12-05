@@ -1,0 +1,8 @@
+$ {python} -m codist.drawing amend tests/fixtures/scope-change/bad-missing/drawings/DRW-9004.md --reason scope --of 1 --root tests/fixtures/scope-change/bad-missing
+exit=2
+E_AMEND_OUT_OF_SCOPE /scope_change/removed_refs: scope 移出 AC-02 必须写一条 removed_refs（ref/to/approved_by/at），否则范围记录没有去向
+  fix: repair 新增任务的 traces 只能落在本图 scope 内；scope 缩减必须写全 scope_change.removed_refs 里每条的 ref/to/approved_by/at，且旧任务不得再认领已移出的条目
+E_AMEND_OUT_OF_SCOPE /scope_change/removed_refs: scope 移出 REQ-02 必须写一条 removed_refs（ref/to/approved_by/at），否则范围记录没有去向
+  fix: repair 新增任务的 traces 只能落在本图 scope 内；scope 缩减必须写全 scope_change.removed_refs 里每条的 ref/to/approved_by/at，且旧任务不得再认领已移出的条目
+E_SCOPE_FROZEN /scope: --reason scope 必须真的增删 scope；只是修描述请用 --reason repair
+  fix: scope / milestone / 已派发任务的改动不能靠 amend 顺带完成：先把这些字段恢复成上一版，要改就由 operator 授权重开或另开图（amend 只允许 repair/fix-only 的新增任务）

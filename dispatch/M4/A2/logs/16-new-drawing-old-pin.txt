@@ -1,0 +1,6 @@
+﻿[cmd] py -3 dispatch/M4/A2/tools/probe_stale.py
+pin rev3 + 引用 rev4 新增模块 → ['E_ARCH_STALE']
+pin rev3 + 只引用未受影响模块 → []
+VERDICT ok
+
+[exit] 0

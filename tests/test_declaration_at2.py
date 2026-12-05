@@ -13,6 +13,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from codist import drawing
@@ -22,6 +23,7 @@ from codist.drawing_registry import append_registry, artifact_bytes
 from codist.ledger_store import Ledger
 
 from tests.support import ROOT, codes_of
+from tests.registration_support import fixture_append
 
 REAL_FILES = (
     "drawings/DRW-0002.md",
@@ -54,10 +56,57 @@ def read_block() -> dict:
     return block
 
 
-def reissue_at2(block: dict, revision: int = 15) -> dict:
+def reissue_at2(block: dict, revision: int | None = None) -> dict:
     copy_block = copy.deepcopy(block)
     copy_block["schema"] = "codist/drawing@2"
-    copy_block["revision"] = revision
+    # ``arch`` 是 ``@6`` 的 pin；``@2`` 的闭集不认识它，降级副本必须一起去掉。
+    (copy_block.get("architecture") or {}).pop("arch", None)
+    copy_block["revision"] = block["revision"] if revision is None else revision
+    # ``ref`` 是 ``@4`` 起才有的入口形式：``@2`` 的机器块表达不了“引用既有入口”，
+    # 结构层会按未定义字段拒。隔离副本要验的是 ``@2`` 的旧口径（结构/追溯/架构/接线/
+    # 步骤），语义层（REQ-62/REQ-69/引用）在 ``@3`` 起才跑，所以引用入口在这里整条去掉。
+    entries = (copy_block.get("architecture") or {}).get("entrypoints")
+    if isinstance(entries, list):
+        removed = {
+            f"entrypoint:{entry.get('id')}"
+            for entry in entries
+            if isinstance(entry.get("ref"), dict) and isinstance(entry.get("id"), str)
+        }
+        copy_block["architecture"]["entrypoints"] = [
+            entry for entry in entries if not isinstance(entry.get("ref"), dict)
+        ]
+        # 引用入口被降级副本删掉后，指向它的 wiring 也不能留：@2 没有 ref 形式。
+        copy_block["architecture"]["wiring"] = [
+            edge for edge in copy_block["architecture"].get("wiring") or []
+            if edge.get("from") not in removed and edge.get("to") not in removed
+        ]
+        # authority_of 里只被删掉 wiring 引用的符号也要一起去掉，否则 @2 重放会报
+        # E_ORPHAN_AUTHORITY（它引用了一个本副本里已不存在的接线端点）。
+        to_nodes = {
+            edge.get("to") for edge in copy_block["architecture"].get("wiring") or []
+        }
+        for task in copy_block.get("tasks") or []:
+            declarations = task.get("declarations")
+            if not isinstance(declarations, dict):
+                continue
+            symbols = declarations.get("authority_of")
+            if isinstance(symbols, list):
+                declarations["authority_of"] = [
+                    symbol for symbol in symbols if symbol in to_nodes
+                ]
+    # @5 的 resolution_by 是数组；@2 只接受单字符串。隔离副本是“把现行图按 @2 重放”，
+    # 所以要把多跳数组降成单跳字符串（取第一跳），否则结构层会先报 E_TYPE_MISMATCH。
+    for entry in (copy_block.get("architecture") or {}).get("entrypoints") or []:
+        resolution = entry.get("resolution_by")
+        if isinstance(resolution, list):
+            entry["resolution_by"] = resolution[0] if resolution else None
+            if entry["resolution_by"] is None:
+                entry.pop("resolution_by", None)
+    # `do` 是 `@7` 的步骤字段：@2 的闭集不认识它，降级副本必须一起去掉。
+    for task in copy_block.get("tasks") or []:
+        for step in task.get("steps") or []:
+            if isinstance(step, dict):
+                step.pop("do", None)
     copy_block.pop("confirmation", None)
     copy_block["confirmation"] = {
         "by": "operator",
@@ -68,7 +117,10 @@ def reissue_at2(block: dict, revision: int = 15) -> dict:
 
 
 def prepare_isolated_root(root: Path, block: dict) -> Path:
-    for name in ("prd", "drawings", "ledger", "docs"):
+    # REQ-112：AC 可解析门不再因 ``root/src`` 不存在整段短路；隔离副本要把本项目的
+    # 源码与测试一起搬过去，AC 的 ``-m codist.*`` / ``-m unittest tests.*`` 才解析得到
+    # （这条收据验的是 ``@2`` 重放口径，不是“缺源码树也能过”）。
+    for name in ("prd", "drawings", "ledger", "docs", "src", "tests"):
         source = ROOT / name
         if source.is_dir():
             shutil.copytree(
@@ -88,7 +140,7 @@ def prepare_isolated_root(root: Path, block: dict) -> Path:
         "prd": block["prd"],
         "task_ids": sorted(task["task_id"] for task in block["tasks"]),
     }
-    event = ledger.append(
+    event = fixture_append(ledger,
         "drawing.validated",
         {"role": "validator", "id": "codist.drawing"},
         {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]},
@@ -110,39 +162,43 @@ def prepare_isolated_root(root: Path, block: dict) -> Path:
 class DeclarationAt2Test(unittest.TestCase):
     def test_at2_copy_passes_full_in_isolation(self) -> None:
         before = digest_files(ROOT)
-        block = reissue_at2(read_block())
+        real = read_block()
+        # 用“真图 revision + 1”的隔离副本：registry/账本里没有这一版，
+        # 先写一条同 (id, rev, hash) 的 validated 事件把它变成“已注册重放”，
+        # 才不会被“首次注册必须 @5”挡住（@2 的 legacy 判定要验的就是重放路径）。
+        block = reissue_at2(real, real["revision"] + 1)
         self.assertEqual(block["schema"], "codist/drawing@2")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "repo"
             root.mkdir()
             path = prepare_isolated_root(root, block)
-            self.assertEqual(drawing.check_file(path, root=root), [])
-            self.assertTrue((root / "drawings" / "DRW-0002.rev15.json").is_file())
+            self.assertEqual(drawing.check_file(path, root=root, today=date(2026, 11, 19)), [])
+            self.assertTrue((root / "drawings" / f"DRW-0002.rev{block['revision']}.json").is_file())
         self.assertEqual(digest_files(ROOT), before, "真仓库字节必须前后不变")
 
     def test_at2_copy_still_judges_forced(self) -> None:
         block = reissue_at2(read_block())
         block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
-        findings = drawing.validate_machine(block, stage="list")
+        findings = drawing.validate_machine(block, stage="list", today=date(2026, 11, 19))
         self.assertIn("E_DECL_UNKNOWN", codes_of(findings))
 
     def test_same_copy_under_at1_does_not_judge_the_closed_set(self) -> None:
         block = copy.deepcopy(read_block())
-        block["schema"] = "codist/drawing@1"  # rev15 之后真图是 @2；这条只测 @1 的兼容
+        block["schema"] = "codist/drawing@1"  # 现行真图是 @5；这条只测 @1 的兼容
         block["tasks"][0]["declarations"]["forced"] = ["legacy.py"]
-        findings = drawing.validate_machine(block, stage="list")
+        findings = drawing.validate_machine(block, stage="list", today=date(2026, 11, 19))
         self.assertNotIn("E_DECL_UNKNOWN", codes_of(findings))
 
     def test_source_file_is_untouched(self) -> None:
         path = ROOT / "drawings" / "DRW-0002.md"
         before = hashlib.sha256(path.read_bytes()).hexdigest()
         block = read_block()
-        reissued = reissue_at2(block, 16)
+        reissued = reissue_at2(block, block["revision"] + 1)
         after = hashlib.sha256(path.read_bytes()).hexdigest()
         self.assertEqual(before, after, "读块与重签不得改真仓库文件")
-        self.assertEqual(block["schema"], "codist/drawing@2")
-        self.assertEqual(block["revision"], 15)
-        self.assertEqual(reissued["revision"], 16)
+        self.assertEqual(block["schema"], "codist/drawing@7")
+        self.assertGreaterEqual(block["revision"], 22)
+        self.assertEqual(reissued["revision"], block["revision"] + 1)
         self.assertNotEqual(drawing_hash(block), drawing_hash(reissued))
 
     def test_digest_files_tolerates_absent_file_and_records_it(self) -> None:

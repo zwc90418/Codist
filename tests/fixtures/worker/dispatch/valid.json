@@ -1,0 +1,15 @@
+{
+  "dispatch_id": "D-stage-valid",
+  "kind": "worker",
+  "target": "offline-stage-fixture",
+  "runner": {
+    "channel": "local",
+    "vendor": "fixture",
+    "model": "fixture"
+  },
+  "timeout_s": 60,
+  "prompt": "prompt.md",
+  "worker_type": "requirements",
+  "artifact_kind": "reqdiscuss",
+  "stage": "prd"
+}

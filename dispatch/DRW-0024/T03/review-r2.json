@@ -1,0 +1,24 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/arch_rubric.py",
+      "line": 147,
+      "message": "四种已修状态都已排除，但报告自填的 waived 仍能满足“当前反例有未关闭 finding”。review_checks.py:1323 直接复制报告内的 waiver；当 review_record_gate.gate 显式收到 now 时，注册门仅凭未来的 expires_at 就把该 P1 当作已清，不核对督导授权。当前 arch_register 调用未传 now，不走这个分支。最小修复：报告自报的 waived 不得充当该反例的未清 finding；合法豁免另由权威记录判定。给真实 gate 补一条传入 now、没有授权记录时仍拒收的回归。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/arch_rubric.py",
+      "line": 73,
+      "message": "单一定位字段下已能区分不同 observation，但一条证据同时给出 module 和 design_point 时，_proofs 会把它拆成两个键。护城河与 finding 若模块、观察文字相同而设计点不同，第 147 行仍因模块键相交而认定匹配，第 150 行还会输出护城河的证据而非 finding 实际引用的设计点。最小修复：将一条证据的全部已声明定位字段与 observation 合成一个键，补“同模块、同观察文字、不同设计点”负例。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/arch_rubric.py",
+      "line": 118,
+      "message": "三栏测试覆盖了空对象，却没有覆盖字段存在、作答为空。沿用 tests/test_arch_rubric.py:37 的合法形状，只将 biz.evidence 改为空白字符串或 break.evidence 改为空列表，两栏仍是非空 Mapping，后续也不再检查其内容。最小修复：校验 biz、break 的实际作答或证据非空，在真实注册门断言拒收并指向对应栏。"
+    }
+  ],
+  "summary": "无来源的普通入口已默认严格；四种已修状态的真实注册门回归、单一定位下不同观察的负例，以及 W-03 的 E_FIELD_MISSING 与 /findings/0/evidence 精确断言均已补齐。仍有 1 条 P1、2 条 P2。related-initial.out 的 7 个失败属于写集外旧合成夹具缺栏，应迁移夹具，不应放宽生产门或扩充历史清单。本轮仅静态复核，未跑测试，未写文件、Git 或账本。"
+}

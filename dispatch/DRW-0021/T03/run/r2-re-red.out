@@ -1,0 +1,77 @@
+﻿$env:PYTHONPATH='src'; <Python 3.12.9> -m unittest -v tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected tests.test_worker_contract.Activation.test_unregistered_revision_is_rejected tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags
+test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) ... 
+  test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) (target='DRW-0022/T03') ... FAIL
+  test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) (target='DRW-0022') ... FAIL
+test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) ... FAIL
+test_unregistered_revision_is_rejected (tests.test_worker_contract.Activation.test_unregistered_revision_is_rejected) ... FAIL
+test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) ... 
+  test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--drawing-id') ... FAIL
+  test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--revision') ... FAIL
+  test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--at') ... FAIL
+======================================================================
+FAIL: test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) (target='DRW-0022/T03')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1268, in test_mismatched_target_drawing_is_rejected
+    with self.assertRaises(activation.ActivationError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ActivationError not raised
+======================================================================
+FAIL: test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) (target='DRW-0022')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1268, in test_mismatched_target_drawing_is_rejected
+    with self.assertRaises(activation.ActivationError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ActivationError not raised
+======================================================================
+FAIL: test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1275, in test_mismatched_target_drawing_is_rejected
+    self.assertEqual(calls, [])
+AssertionError: Lists differ: ['D-mismatch-1', 'D-mismatch-2'] != []
+First list contains 2 additional elements.
+First extra element 0:
+'D-mismatch-1'
+- ['D-mismatch-1', 'D-mismatch-2']
++ []
+======================================================================
+FAIL: test_unregistered_revision_is_rejected (tests.test_worker_contract.Activation.test_unregistered_revision_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1287, in test_unregistered_revision_is_rejected
+    with self.assertRaises(activation.ActivationError) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ActivationError not raised
+======================================================================
+FAIL: test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--drawing-id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1302, in test_cli_activate_missing_required_flags
+    self.assertTrue(stderr.getvalue().startswith("E_FIELD_MISSING:"), stderr.getvalue())
+AssertionError: False is not true : usage: codist.dispatch activate [-h] --drawing-id DRAWING_ID --revision
+                                REVISION --at AT [--root ROOT]
+E_USAGE: the following arguments are required: --drawing-id
+======================================================================
+FAIL: test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--revision')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1302, in test_cli_activate_missing_required_flags
+    self.assertTrue(stderr.getvalue().startswith("E_FIELD_MISSING:"), stderr.getvalue())
+AssertionError: False is not true : usage: codist.dispatch activate [-h] --drawing-id DRAWING_ID --revision
+                                REVISION --at AT [--root ROOT]
+E_USAGE: the following arguments are required: --revision
+======================================================================
+FAIL: test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--at')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests\test_worker_contract.py", line 1302, in test_cli_activate_missing_required_flags
+    self.assertTrue(stderr.getvalue().startswith("E_FIELD_MISSING:"), stderr.getvalue())
+AssertionError: False is not true : usage: codist.dispatch activate [-h] --drawing-id DRAWING_ID --revision
+                                REVISION --at AT [--root ROOT]
+E_USAGE: the following arguments are required: --at
+----------------------------------------------------------------------
+Ran 3 tests in 0.250s
+FAILED (failures=7)
+exit=1

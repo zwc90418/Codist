@@ -1,0 +1,5 @@
+interpreter: ok (3.12.9)
+package: ok (0.1.0)
+repository: ok
+credentials: set
+host: ok (credentials: set)

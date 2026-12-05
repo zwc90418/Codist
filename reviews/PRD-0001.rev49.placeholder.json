@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "0f4bd188cbe6487781b08d3480b4baba457d36a8e96f7a758c5e536274f3e0ac",
+    "id": "PRD-0001",
+    "kind": "prd",
+    "rev": 49
+  },
+  "at": "2026-11-29T22:48:19.236305+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：PRD PRD-0001 rev49 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/PRD-0001.rev49.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M10 首图前合同修复：仅为现行注册器的登记占位，明确不是首图独立评审或放行收据。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10A"
+}

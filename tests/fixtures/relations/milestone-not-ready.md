@@ -8,7 +8,7 @@
   "drawing_id": "DRW-9990",
   "revision": 1,
   "title": "milestone not ready",
-  "milestone": "M2",
+  "milestone": "M6",
   "prd": {
     "id": "PRD-0001",
     "rev": 11,
@@ -179,7 +179,7 @@
   "confirmation": {
     "by": "operator",
     "at": "2026-10-24T00:00:00.000Z",
-    "drawing_hash": "d8c6ab707c41a2505fc77fc82948219e7a5047f166b2f9880b2656c52f3e0a3f"
+    "drawing_hash": "7da5e72e4141b096eea2368ce97503c7e285a5718f9de2838f7947dff6526290"
   }
 }
 ```

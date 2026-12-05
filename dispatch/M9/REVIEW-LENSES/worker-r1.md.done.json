@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-26T05:37:52+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 7200,
+  "exit": 124,
+  "log": "dispatch/M9/REVIEW-LENSES/worker-r1.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "timeout 7200s",
+  "out_bytes": 0,
+  "prompt_file": "dispatch/M9/REVIEW-LENSES/prompt.md",
+  "prompt_sha256": "9a1d2e333069dd8461c6d5e479e27c3ab5057aadd8742abba2b2ac72a60f700e",
+  "report": "dispatch/M9/REVIEW-LENSES/worker-r1.md",
+  "schema": "codist/worker-run@1"
+}

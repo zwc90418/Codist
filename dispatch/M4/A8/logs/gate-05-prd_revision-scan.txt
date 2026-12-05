@@ -1,0 +1,6 @@
+cmd: {python} -m codist.prd_revision scan
+exit: 0
+timed_out: False
+--- stdout ---
+pass
+--- stderr ---

@@ -1,0 +1,101 @@
+{
+  "affected": {
+    "components": [
+      "closure",
+      "gates",
+      "ledger",
+      "ownership",
+      "plan",
+      "review",
+      "spec-arch",
+      "spec-drawing",
+      "spec-prd",
+      "spec-sources"
+    ],
+    "drawings": [
+      "DRW-0013",
+      "DRW-0018",
+      "DRW-0022"
+    ],
+    "milestones": [
+      "M3",
+      "M5C",
+      "M6",
+      "M7B"
+    ],
+    "modules": [
+      "alignment",
+      "arch",
+      "arch_clock",
+      "arch_evidence",
+      "arch_impact",
+      "arch_layers",
+      "arch_model",
+      "arch_register",
+      "arch_review",
+      "checklist",
+      "closure",
+      "codes",
+      "debt_due",
+      "declarations",
+      "drawing",
+      "drawing_arch_pin",
+      "drawing_checks",
+      "drawing_codes",
+      "drawing_prd",
+      "drawing_schema",
+      "evaluate",
+      "impact_cone",
+      "impact_cone_inputs",
+      "impact_points",
+      "plan_inputs",
+      "prd_duplicates",
+      "prd_revision",
+      "review_checks",
+      "slice_digest"
+    ]
+  },
+  "at": "2026-11-22T21:30:00+08:00",
+  "capability_ref": "operator@2026-11-22T21:00+08:00:M7B-T6",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "ffb76a232169538a1b8389e3340bc3ba7a175fd42b1d705bef007848435a6930",
+        "revision": 27
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "4f597d58e97ad4e45d4a35c52aaaabed916a17d4ee9046ec8de9e0ff32a5aaf2",
+        "revision": 28
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "a008ce55585a9a75bff692def3b836fdfe2b4db77a895fa0e84e2e39ae1fa1db",
+    "summary": "M7B T6: six modules planned->existing, alignment.py landed; no REQ/AC change",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 28,
+    "prd_id": "PRD-0001",
+    "prd_rev": 36
+  },
+  "rationale": "Only flips already-built and accepted modules to existing; components and req claims unchanged",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

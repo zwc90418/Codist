@@ -1,0 +1,24 @@
+test_accepted_task_and_closed_milestone_is_done (tests.test_next_stage.StageBoundaryTest.test_accepted_task_and_closed_milestone_is_done) ... ok
+test_all_closed_drawings_fallback_to_last_validated_close_stage (tests.test_next_stage.StageBoundaryTest.test_all_closed_drawings_fallback_to_last_validated_close_stage)
+裁定 R1：当前里程碑无未闭图时兜底最后 validated，仍派生 close / done 阶段。 ... ok
+test_cli_and_model_agree_on_four_facts (tests.test_next_stage.StageBoundaryTest.test_cli_and_model_agree_on_four_facts) ... ok
+test_closed_drawing_excluded_and_latest_event_unclosed_selected (tests.test_next_stage.StageBoundaryTest.test_closed_drawing_excluded_and_latest_event_unclosed_selected)
+裁定 R1：闭图不得进入候选集，未闭图按 validated/activated 最晚 seq 选出。 ... ok
+test_closed_milestone_advances_to_next_plan_item (tests.test_next_stage.StageBoundaryTest.test_closed_milestone_advances_to_next_plan_item) ... ok
+test_confirmed_milestone_without_drawing_is_drawing_stage (tests.test_next_stage.StageBoundaryTest.test_confirmed_milestone_without_drawing_is_drawing_stage) ... ok
+test_drawing_drift_is_blocked_not_dispatched (tests.test_next_stage.StageBoundaryTest.test_drawing_drift_is_blocked_not_dispatched) ... ok
+test_empty_repository_is_prd_stage (tests.test_next_stage.StageBoundaryTest.test_empty_repository_is_prd_stage) ... ok
+test_milestone_to_prd_pin_is_a_named_gap (tests.test_next_stage.StageBoundaryTest.test_milestone_to_prd_pin_is_a_named_gap) ... ok
+test_pending_task_is_dispatch_stage_with_one_action (tests.test_next_stage.StageBoundaryTest.test_pending_task_is_dispatch_stage_with_one_action) ... ok
+test_read_drawing_rejects_unverified_body (tests.test_next_stage.StageBoundaryTest.test_read_drawing_rejects_unverified_body) ... ok
+test_ready_task_respects_depends_on (tests.test_next_stage.StageBoundaryTest.test_ready_task_respects_depends_on)
+可派工任务必须等依赖受理：T01 受理后只放行 T04，T02/T03 仍被拦住。 ... ok
+test_real_root_enters_m8_drawing_after_m7b_closed (tests.test_next_stage.StageBoundaryTest.test_real_root_enters_m8_drawing_after_m7b_closed)
+M7B 收口（seq310）后，真实根进入 M8 出图阶段。 ... ok
+test_registered_arch_is_milestones_stage (tests.test_next_stage.StageBoundaryTest.test_registered_arch_is_milestones_stage) ... ok
+test_registered_prd_is_arch_stage (tests.test_next_stage.StageBoundaryTest.test_registered_prd_is_arch_stage) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.202s
+
+OK

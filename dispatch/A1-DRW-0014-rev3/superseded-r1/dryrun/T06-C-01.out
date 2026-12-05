@@ -1,0 +1,7 @@
+[cmd] python -m unittest tests.test_artifact_review
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.245s
+
+OK
+[exit 0]

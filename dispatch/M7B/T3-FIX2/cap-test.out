@@ -1,0 +1,84 @@
+﻿python.exe : F...........F.FF..
+所在位置 行:1 字符: 152
++ ... PATH='src'; & 'C:\Users\cui\AppData\Local\Programs\Python\Python312\p ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (F...........F.FF..:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+======================================================================
+FAIL: test_baseline_is_exactly_the_current_inventory 
+(tests.test_code_capability_trace.BaselineMatchesEnumerationTest.test_baseline_is_exactly_the_current_inventory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 76, in test_baseline_is_exactly_the_current_inventory
+    self.assertEqual(baseline, current, "���߱����뵱ǰö��������ȣ��������ּ���Ŀϴ��������")
+AssertionError: Items in the second set but not the first:
+'code:E_IMPACT_CONE_UNANSWERED'
+'code:E_ALIGNMENT_REQUIRED'
+'cli:codist.impact_cone#opt:--milestones'
+'code:E_IMPACT_CONE_MISMATCH'
+'code:E_ALIGN_RETIRE_REQUIRED' : ���߱����뵱ǰö��������ȣ��������ּ���Ŀϴ��������
+
+======================================================================
+FAIL: test_new_code_without_a_real_claim_is_rejected 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_new_code_without_a_real_claim_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 154, in test_new_code_without_a_real_claim_is_rejected
+    self.assertEqual(_codes(findings), ["E_DELIVERABLE_NO_REQ"])
+AssertionError: Lists differ: ['E_D[13 chars]_REQ', 'E_DELIVERABLE_NO_REQ', 'E_DELIVERABLE_[75 chars]REQ'] != ['E_D[13 
+chars]_REQ']
+
+First list contains 5 additional elements.
+First extra element 1:
+'E_DELIVERABLE_NO_REQ'
+
+- ['E_DELIVERABLE_NO_REQ',
+?                        ^
+
++ ['E_DELIVERABLE_NO_REQ']
+?                        ^
+
+-  'E_DELIVERABLE_NO_REQ',
+-  'E_DELIVERABLE_NO_REQ',
+-  'E_DELIVERABLE_NO_REQ',
+-  'E_DELIVERABLE_NO_REQ',
+-  'E_DELIVERABLE_NO_REQ']
+
+======================================================================
+FAIL: test_real_claims_leave_the_frozen_baseline_green 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_claims_leave_the_frozen_baseline_green)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 148, in test_real_claims_leave_the_frozen_baseline_green
+    self.assertEqual(findings, [])
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [889 chars]re'}] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.impact_cone#opt:--milestones', 'message': 
+'REQ-63���������� cli:codist.impact_cone#opt:--milestones û�� REQ/AC ���죬Ҳû���κ���ע��ͼ�����Ǽǳ� infrastructure'}
+
+Diff is 1086 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_real_req_claim_makes_a_removed_baseline_item_pass 
+(tests.test_code_capability_trace.RepoLevelRatchetTest.test_real_req_claim_makes_a_removed_baseline_item_pass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_code_capability_trace.py", line 164, in 
+test_real_req_claim_makes_a_removed_baseline_item_pass
+    self.assertEqual(findings, [], claimed)
+AssertionError: Lists differ: [{'code': 'E_DELIVERABLE_NO_REQ', 'path': [889 chars]re'}] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+{'code': 'E_DELIVERABLE_NO_REQ', 'path': '/capability/cli:codist.impact_cone#opt:--milestones', 'message': 
+'REQ-63���������� cli:codist.impact_cone#opt:--milestones û�� REQ/AC ���죬Ҳû���κ���ע��ͼ�����Ǽǳ� infrastructure'}
+
+Diff is 1086 characters long. Set self.maxDiff to None to see it. : cli:codist.__main__#init
+
+----------------------------------------------------------------------
+Ran 18 tests in 16.896s
+
+FAILED (failures=4)

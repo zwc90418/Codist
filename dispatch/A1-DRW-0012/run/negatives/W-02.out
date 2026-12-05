@@ -1,0 +1,6 @@
+$ {python} -m codist.drawing amend tests/fixtures/amend-cycle/bad-scope/drawings/DRW-9002.md --reason repair --of 1 --root tests/fixtures/amend-cycle/bad-scope
+exit=2
+E_SCOPE_FROZEN /scope: repair 不能改 scope；scope 增删要走 --reason scope，并由 operator 批准
+  fix: scope / milestone / 已派发任务的改动不能靠 amend 顺带完成：先把这些字段恢复成上一版，要改就由 operator 授权重开或另开图（amend 只允许 repair/fix-only 的新增任务）
+E_SCOPE_FROZEN /tasks/1/kind: amend --reason repair 新增任务 T02 的 kind='build'；只允许 repair / fix-only，新增 build 任务要另开图或升版后走 scope 门
+  fix: scope / milestone / 已派发任务的改动不能靠 amend 顺带完成：先把这些字段恢复成上一版，要改就由 operator 授权重开或另开图（amend 只允许 repair/fix-only 的新增任务）

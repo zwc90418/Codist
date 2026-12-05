@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "73517a26bd5c23ae6479090b4c2501992e1f373f9c62fd72a42c441c8f08564d",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 26
+  },
+  "at": "2026-11-22T10:05:00+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev26 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev26.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "M7B 计划 rev26 只重钉 PRD36/ARCH27；独立评审待 T0 复审轮。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M7B"
+}

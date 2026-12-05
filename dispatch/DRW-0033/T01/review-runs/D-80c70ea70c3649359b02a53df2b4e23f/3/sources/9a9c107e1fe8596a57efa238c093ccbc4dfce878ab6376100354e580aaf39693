@@ -1,0 +1,393 @@
+"""DRW-0033/T01 原子性回归：争议事件与债表状态同锁原子（REQ-169 / AC-195）。
+
+覆盖 W-01（锁前争议/并发登记不覆盖 closed→waived）、W-02（CLI 单次持锁、热/冷同序 ledger→p2）、
+写盘/首次验链失败与消费返回值、F-01 三态独立用例（已落盘含段尾核对/确定没落盘/真不可核）及前报校验与轮次守卫。
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import json
+import os
+import tempfile
+import threading
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from codist import agents_config, code_bundle, review, review_channel, review_debt, review_lenses, review_report
+from codist.ledger_core import LedgerBusy
+from codist.ledger_store import Ledger
+
+
+def _row(item_id: str, *, severity: str = "p2", status: str = "open", owner: str = "supervisor", due: str = "2026-12-31", waiver: dict[str, str] | None = None) -> dict[str, object]:
+    row: dict[str, object] = {"id": item_id, "severity": severity, "status": status, "owner": owner, "due": due, "artifact": "DRW-0033/T01:src/codist/review_debt.py:1", "summary": "dispute atomic regression"}
+    return row | ({"waiver": dict(waiver)} if waiver is not None else {})
+
+
+def _seed_ledger(root: Path) -> Ledger:
+    store = Ledger(root)
+    store.append("note.recorded", {"role": "worker", "id": "test"}, {"kind": "note", "id": "seed"}, {"note_id": "seed", "kind": "note", "text": "seed", "affects_current": False}, at="2026-11-27T17:00:00+08:00")
+    return store
+
+
+def _dispute_events(root: Path, fid: str | None = None) -> list[dict[str, object]]:
+    events = [ev for ev in Ledger(root).verified_events() if ev.get("type") == "finding.disputed"]
+    if fid is None: return events
+    wanted = fid.strip().casefold()
+    return [ev for ev in events if str((ev.get("payload") or {}).get("fid", "")).strip().casefold() == wanted]
+
+
+def _call_cli(argv: list[str]) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = review.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+def _debt_lock_is_held(root: Path) -> bool:
+    lock_path = review_debt.p2_path(root).with_name(review_debt.P2_PATH.name + ".lock")
+    if not lock_path.exists(): return False
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        try: review_debt._flock(fd, False)
+        except (PermissionError if os.name == "nt" else BlockingIOError): return True
+        review_debt._flock(fd, True)
+        return False
+    finally: os.close(fd)
+
+
+def _row_of(root: Path, item_id: str) -> dict[str, object]:
+    return {str(item["id"]): item for item in review_debt.p2_rows(root)}[item_id]
+
+
+def _status_of(root: Path, item_id: str) -> str:
+    return str(_row_of(root, item_id)["status"])
+
+
+def _fail_second_verify():
+    calls, real_verify = 0, Ledger.verified_events
+    def _fn(self_ledger: Ledger) -> list[dict[str, object]]:
+        nonlocal calls
+        calls += 1
+        if calls > 1: raise OSError("second verify failed")
+        return real_verify(self_ledger)
+    return _fn
+
+
+def _interleave_before_flock(test: unittest.TestCase, first_fn, concurrent_fn) -> tuple[list[BaseException], list[BaseException]]:
+    paused, done = threading.Event(), threading.Event()
+    first_tid, first_errs, other_errs = [], [], []
+    real_flock = review_debt._flock
+
+    def pause_lock(fd: int, unlock: bool) -> None:
+        if not unlock and first_tid and threading.get_ident() == first_tid[0] and not paused.is_set():
+            paused.set()
+            test.assertTrue(done.wait(timeout=5.0), "并发线程超时未完成")
+        real_flock(fd, unlock)
+
+    def run_first() -> None:
+        first_tid.append(threading.get_ident())
+        try: first_fn()
+        except BaseException as exc: first_errs.append(exc)
+
+    def run_other() -> None:
+        try:
+            test.assertTrue(paused.wait(timeout=5.0), "首线程未进入拿锁前窗口")
+            concurrent_fn()
+        except BaseException as exc: other_errs.append(exc)
+        finally: done.set()
+
+    with mock.patch.object(review_debt, "_flock", side_effect=pause_lock):
+        ta, tb = threading.Thread(target=run_first), threading.Thread(target=run_other)
+        ta.start(); tb.start(); ta.join(timeout=10.0); tb.join(timeout=10.0)
+    return first_errs, other_errs
+
+
+class Atomic(unittest.TestCase):
+    """DRW-0033/T01 争议与债表状态同锁原子性回归。"""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="codist-argue-atomic-")
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_dispute_before_lock_is_observed(self) -> None:
+        """W-01：核销、并发登记与 argue 串行；窗口内争议不漏且已核销 closed 不被旧快照 waived 覆盖（F-02）。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-0001"), _row("P2-0002"), _row("P2-0003"), _row("P2-0004")])
+
+        before_replace, release_replace = threading.Event(), threading.Event()
+        argue_entered, argue_appended = threading.Event(), threading.Event()
+        close_tid, argue_res, argue_errs, close_errs = [], [], [], []
+        real_replace, real_append = os.replace, Ledger.append
+
+        def paused_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+            if close_tid and threading.get_ident() == close_tid[0] and Path(dst) == review_debt.p2_path(self.root) and not before_replace.is_set():
+                before_replace.set()
+                self.assertTrue(release_replace.wait(timeout=5.0))
+            real_replace(src, dst)
+
+        def tracked_append(self_ledger: Ledger, event_type: str, *args: object, **kwargs: object) -> dict[str, object]:
+            out = real_append(self_ledger, event_type, *args, **kwargs)
+            if event_type == "finding.disputed":
+                argue_appended.set()
+            return out
+
+        def closer() -> None:
+            close_tid.append(threading.get_ident())
+            try: review_debt.close_p2(self.root, "P2-0001")
+            except BaseException as exc: close_errs.append(exc)  # pragma: no cover
+
+        def arguer() -> None:
+            try:
+                self.assertTrue(before_replace.wait(timeout=5.0))
+                argue_entered.set()
+                argue_res.append(review.argue(self.root, fid="P2-0001", review_id="RV-01", reason="证据不成立", evidence=["reviews/RV-01/argue/p2-0001.md"], at="2026-11-27T17:10:00+08:00"))
+            except BaseException as exc: argue_errs.append(exc)
+
+        with mock.patch.object(os, "replace", side_effect=paused_replace), mock.patch.object(Ledger, "append", side_effect=tracked_append, autospec=True):
+            t_close, t_argue = threading.Thread(target=closer), threading.Thread(target=arguer)
+            t_close.start(); t_argue.start()
+            self.assertTrue(argue_entered.wait(timeout=5.0))
+            appended_while_locked = argue_appended.wait(timeout=0.15)
+            release_replace.set()
+            t_close.join(timeout=10.0); t_argue.join(timeout=10.0)
+
+        self.assertEqual((close_errs, appended_while_locked, _status_of(self.root, "P2-0001")), ([], False, "closed"))
+        self.assertEqual((_dispute_events(self.root, "P2-0001"), argue_res, len(argue_errs)), ([], [], 1))
+        self.assertIsInstance(argue_errs[0], review.ArgueError)
+        self.assertEqual(argue_errs[0].code, "E_FIELD_OUT_OF_RANGE")
+
+        argue2_res: list[dict[str, object]] = []
+        close2_errs, argue2_errs = _interleave_before_flock(
+            self, lambda: review_debt.close_p2(self.root, "P2-0002"),
+            lambda: argue2_res.append(review.argue(self.root, fid="P2-0002", review_id="RV-02", reason="窗口内争议", evidence=["reviews/RV-02/argue/p2-0002.md"], at="2026-11-27T17:11:00+08:00")),
+        )
+        self.assertEqual((argue2_errs, argue2_res[0]["status"]), ([], "argued"))
+        self.assertIsInstance(close2_errs[0], ValueError)
+        self.assertIn("E_DECISION_MISSING", str(close2_errs[0]))
+        self.assertEqual((_status_of(self.root, "P2-0002"), len(_dispute_events(self.root, "P2-0002"))), ("argued", 1))
+
+        waiver = {"authorization": "operator@2026-11-27:risk", "expires_at": "2026-12-01T00:00:00+08:00"}
+        e1, e2 = _interleave_before_flock(
+            self, lambda: review_debt.add_rows(self.root, [_row("P2-0003", status="closed")]),
+            lambda: review.argue(self.root, fid="P2-0003", review_id="RV-03", reason="并发争议", evidence=["reviews/RV-03/argue/p2-0003.md"], at="2026-11-27T17:11:30+08:00"),
+        )
+        e3, e4 = _interleave_before_flock(
+            self, lambda: review_debt.add_rows(self.root, [_row("P2-0004", status="waived", waiver=waiver)]),
+            lambda: review_debt.close_p2(self.root, "P2-0004"),
+        )
+        self.assertEqual((e1 + e2 + e3 + e4, _status_of(self.root, "P2-0003"), _status_of(self.root, "P2-0004")), ([], "argued", "closed"))
+        self.assertNotIn("waiver", _row_of(self.root, "P2-0004"))
+        gate_findings = review_debt.closure_gate(self.root, now="2027-01-01T00:00:00+08:00")
+        self.assertTrue(any(item["code"] == "E_MILESTONE_NOT_READY" and "P2-0002" in item["message"] for item in gate_findings))
+        self.assertFalse(any("P2-0004" in item["message"] for item in gate_findings))
+
+    def test_cli_argue_holds_debt_lock(self) -> None:
+        """W-02：CLI argue 写账本期间持债表锁且单次持锁；首次建账 API 与 CLI 同锁序 ledger→p2（F-03）。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-0001")])
+        lock_states, acquires = [], 0
+        real_append, real_flock = Ledger.append, review_debt._flock
+
+        def probe_append(self_ledger: Ledger, event_type: str, *args: object, **kwargs: object) -> dict[str, object]:
+            if event_type == "finding.disputed":
+                lock_states.append(_debt_lock_is_held(self.root))
+            return real_append(self_ledger, event_type, *args, **kwargs)
+
+        def count_flock(fd: int, unlock: bool) -> None:
+            nonlocal acquires
+            real_flock(fd, unlock)
+            if not unlock:
+                acquires += 1
+
+        with (
+            mock.patch.object(Ledger, "append", side_effect=probe_append, autospec=True),
+            mock.patch.object(review_debt, "_flock", side_effect=count_flock),
+            mock.patch.object(review_debt, "set_status", side_effect=AssertionError("CLI argue 不得单独调 set_status")),
+        ):
+            code, out, err = _call_cli(["argue", "--fid", "P2-0001", "--reason", "证据见 reviews/RV-01/argue/p2-0001.md", "--review-id", "RV-01", "--root", str(self.root), "--at", "2026-11-27T17:12:00+08:00"])
+
+        self.assertEqual((code, lock_states, acquires), (0, [True], 1), err)
+        self.assertIn("status=argued", out)
+        self.assertEqual((_status_of(self.root, "P2-0001"), len(_dispute_events(self.root, "P2-0001")), _debt_lock_is_held(self.root)), ("argued", 1, False))
+
+        cold = self.root / "cold-order"
+        review_debt.add_rows(cold, [_row("P2-COLD")])
+        self.assertFalse((cold / "ledger").exists())
+        lock_order: list[str] = []
+        real_locked, real_p2_lock = Ledger.locked, review_debt._p2_lock
+
+        def trace_ledger(self_ledger: Ledger):
+            lock_order.append("ledger")
+            with real_locked(self_ledger): yield
+        def trace_p2(root: str | Path):
+            lock_order.append("p2")
+            with real_p2_lock(root) as path: yield path
+        with mock.patch.object(Ledger, "locked", contextlib.contextmanager(trace_ledger)), mock.patch.object(review_debt, "_p2_lock", contextlib.contextmanager(trace_p2)):
+            result = review.argue(cold, fid="P2-COLD", review_id="RV-COLD", reason="冷启动同序", evidence=["reviews/x.md"], at="2026-11-27T17:12:30+08:00")
+        self.assertEqual((lock_order, result["status"]), (["ledger", "p2"], "argued"))
+        review_debt.add_rows(self.root, [_row("P2-BUSY")])
+        with Ledger(self.root).locked():
+            with mock.patch.object(review_debt, "_replace_p2", side_effect=AssertionError("账本忙时不得先写债表")):
+                with self.assertRaises(LedgerBusy):
+                    review.argue(self.root, fid="P2-BUSY", review_id="RV-BUSY", reason="反证", evidence=["reviews/x.md"])
+        self.assertEqual(_status_of(self.root, "P2-BUSY"), "open")
+
+    def test_status_write_failure_leaves_no_partial_dispute(self) -> None:
+        """债表落盘/首次验链失败均上抛不留半截；评审入口消费返回值且不放宽已清拒绝判据。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-0001"), _row("P2-0002"), _row("P2-CLOSED", status="closed")])
+        real_replace = os.replace
+
+        def fail_debt_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+            if Path(dst) == review_debt.p2_path(self.root):
+                raise OSError("injected debt replace failure")
+            real_replace(src, dst)
+
+        with mock.patch.object(os, "replace", side_effect=fail_debt_replace):
+            with self.assertRaises(OSError):
+                review.argue(self.root, fid="P2-0001", review_id="RV-FAIL-1", reason="反证", evidence=["reviews/x.md"], at="2026-11-27T17:13:00+08:00")
+            code, _out, err = _call_cli(["argue", "--fid", "P2-0001", "--reason", "反证 reviews/x.md", "--review-id", "RV-FAIL-2", "--root", str(self.root), "--at", "2026-11-27T17:14:00+08:00"])
+        self.assertEqual((code, _status_of(self.root, "P2-0001"), _dispute_events(self.root, "P2-0001")), (3, "open", []))
+
+        with mock.patch.object(Ledger, "verified_events", side_effect=OSError("injected verify failure")), mock.patch.object(Ledger, "append") as m_app:
+            with self.assertRaises(OSError):
+                review.argue(self.root, fid="P2-0002", review_id="RV-VER", reason="反证", evidence=["reviews/x.md"])
+        self.assertEqual((m_app.call_count, _status_of(self.root, "P2-0002")), (0, "open"))
+
+        fake_event = {"seq": 99, "payload": {"fid": "P2-0001", "review_id": "RV-RET", "reason": "反证", "evidence": ["reviews/x.md"]}, "actor": {"role": "worker"}}
+        with mock.patch.object(review_debt, "argue", return_value=(fake_event, _row("P2-0001", status="closed"))):
+            with self.assertRaises(review.ArgueError):
+                review.argue(self.root, fid="P2-0001", review_id="RV-RET", reason="反证", evidence=["reviews/x.md"])
+            code, _out, err = _call_cli(["argue", "--fid", "P2-0001", "--reason", "反证 reviews/x.md", "--review-id", "RV-RET", "--root", str(self.root)])
+            self.assertEqual(code, 3, err)
+
+        with self.assertRaises(review.ArgueError) as caught:
+            review.argue(self.root, fid="P2-CLOSED", review_id="RV-CLOSED", reason="反证", evidence=["reviews/x.md"])
+        self.assertEqual((caught.exception.code, _dispute_events(self.root, "P2-CLOSED")), ("E_FIELD_OUT_OF_RANGE", []))
+
+    def test_append_failure_persisted_keeps_argued(self) -> None:
+        """F-01 三态①（已落盘）：_write_head 失败后，无论二次验链成功还是降级段尾核对，均确认已落盘并保留 argued。"""
+        _seed_ledger(self.root); review_debt.add_rows(self.root, [_row("P2-PERSIST")])
+        with mock.patch.object(Ledger, "_write_head", side_effect=OSError("injected head failure")):
+            with self.assertRaises(OSError) as caught:
+                review.argue(self.root, fid="P2-PERSIST", review_id="RV-HEAD", reason="反证", evidence=["reviews/x.md"], at="2026-11-27T17:15:30+08:00")
+        self.assertNotIsInstance(caught.exception, review_debt.ArguePersistError)
+        self.assertEqual((len(_dispute_events(self.root, "P2-PERSIST")), _status_of(self.root, "P2-PERSIST")), (1, "argued"))
+
+        # 双故障（_write_head 失败 + 二次验链抛错）：通过段尾新增字节核验确认事件已落盘，绝不误回滚成 open。
+        tail_root = self.root / "tail-persist"; _seed_ledger(tail_root); review_debt.add_rows(tail_root, [_row("P2-PERSIST-TAIL")])
+        with mock.patch.object(Ledger, "verified_events", side_effect=_fail_second_verify(), autospec=True), mock.patch.object(Ledger, "_write_head", side_effect=OSError("head failed")):
+            with self.assertRaises(OSError) as caught2:
+                review.argue(tail_root, fid="P2-PERSIST-TAIL", review_id="RV-TAIL", reason="反证", evidence=["reviews/x.md"], at="2026-11-27T17:16:00+08:00")
+        self.assertNotIsInstance(caught2.exception, review_debt.ArguePersistError)
+        self.assertEqual((len(_dispute_events(tail_root, "P2-PERSIST-TAIL")), _status_of(tail_root, "P2-PERSIST-TAIL")), (1, "argued"))
+
+    def test_append_failure_not_persisted_rolls_back(self) -> None:
+        """F-01 三态②（确定没落盘）：append 写前抛错（含二次验链抛错但段未增长）均确认未落盘并回滚 open。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-NOP"), _row("P2-NOP-TAIL")])
+        with mock.patch.object(Ledger, "append", side_effect=OSError("injected append failure")):
+            with self.assertRaises(OSError) as caught:
+                review.argue(self.root, fid="P2-NOP", review_id="RV-NOP", reason="反证", evidence=["reviews/x.md"], at="2026-11-27T17:15:00+08:00")
+        self.assertNotIsInstance(caught.exception, review_debt.ArguePersistError)
+        self.assertEqual((_status_of(self.root, "P2-NOP"), _dispute_events(self.root, "P2-NOP")), ("open", []))
+
+        with mock.patch.object(Ledger, "verified_events", side_effect=_fail_second_verify(), autospec=True), mock.patch.object(Ledger, "append", side_effect=OSError("append failed before write")):
+            with self.assertRaises(OSError) as caught2:
+                review.argue(self.root, fid="P2-NOP-TAIL", review_id="RV-NOP2", reason="反证", evidence=["reviews/x.md"])
+        self.assertNotIsInstance(caught2.exception, review_debt.ArguePersistError)
+        self.assertEqual((_status_of(self.root, "P2-NOP-TAIL"), _dispute_events(self.root, "P2-NOP-TAIL")), ("open", []))
+
+    def test_append_failure_unverified_rolls_back_with_structured_error(self) -> None:
+        """F-01 三态③（判不了）与 F-03/F-05：不可核落恢复记录并按账本自动对账；段尾假链被 verify_chain 拒绝。"""
+        _seed_ledger(self.root)
+        review_debt.add_rows(self.root, [_row("P2-UNVER"), _row("P2-RBFAIL")])
+
+        # (a)-(b) 写前失败 + 不可核（API 与 CLI --json）：落 P2-DEBT.json.pending，故障解除后首次读取自动对账回滚为 open。
+        for mode in ("api", "cli"):
+            with (
+                mock.patch.object(Ledger, "verified_events", side_effect=_fail_second_verify(), autospec=True),
+                mock.patch.object(Ledger, "append", side_effect=OSError("append failed")),
+                mock.patch.object(review_debt, "_tail_state", side_effect=OSError("tail unreadable")),
+            ):
+                if mode == "api":
+                    with self.assertRaises(review_debt.ArguePersistError) as caught:
+                        review.argue(self.root, fid="P2-UNVER", review_id="RV-UNV", reason="反证", evidence=["reviews/x.md"])
+                    self.assertEqual((caught.exception.code, caught.exception.state, caught.exception.rolled_back, caught.exception.pending), ("E_LEDGER_BUSY", "unverified", False, True))
+                else:
+                    code, out, err = _call_cli(["argue", "--fid", "P2-UNVER", "--reason", "反证 reviews/x.md", "--review-id", "RV-UNV-CLI", "--root", str(self.root), "--json"])
+                    payload = json.loads(out)
+                    self.assertEqual((code, payload[0]["code"], payload[0]["state"], payload[0]["rolled_back"], payload[0]["pending"]), (3, "E_LEDGER_BUSY", "unverified", False, True))
+                    self.assertNotIn("发布 argue 反证失败", err)
+            self.assertTrue(review_debt._pending_path(self.root).exists())
+            self.assertEqual((_status_of(self.root, "P2-UNVER"), _dispute_events(self.root, "P2-UNVER"), review_debt._pending_path(self.root).exists()), ("open", [], False))
+
+        # (c) F-01 已落账 + 两种读取均失败：落恢复记录（不误回滚），故障解除后首次读取自动对账为 argued + 1 事件。
+        p_root = self.root / "unver-persisted"
+        _seed_ledger(p_root); review_debt.add_rows(p_root, [_row("P2-UNVER-W")])
+        with mock.patch.object(Ledger, "verified_events", side_effect=_fail_second_verify(), autospec=True), mock.patch.object(Ledger, "_write_head", side_effect=OSError("head failed")), mock.patch.object(review_debt, "_tail_state", side_effect=OSError("tail unreadable")):
+            with self.assertRaises(review_debt.ArguePersistError) as caught_w:
+                review.argue(p_root, fid="P2-UNVER-W", review_id="RV-UNV-W", reason="反证", evidence=["reviews/x.md"], at="2026-11-27T17:16:00+08:00")
+        self.assertEqual((caught_w.exception.state, caught_w.exception.rolled_back, caught_w.exception.pending, review_debt._pending_path(p_root).exists()), ("unverified", False, True, True))
+        self.assertEqual((_status_of(p_root, "P2-UNVER-W"), len(_dispute_events(p_root, "P2-UNVER-W")), review_debt._pending_path(p_root).exists()), ("argued", 1, False))
+
+        # (d) F-05 回归：段尾新增事件若自哈希合法但 prev_hash 不接已验链尾，verify_chain 拒绝而非误判 persisted。
+        from codist.ledger_core import envelope_hash
+        f_root = self.root / "forged-tail"
+        store = _seed_ledger(f_root); snap = review_debt._ledger_snap(store)
+        forged = {"v": 1, "seq": 2, "event_id": "01999999-0000-7000-8000-000000000001", "type": "finding.disputed", "at": "2026-11-27T17:20:00+08:00", "actor": {"role": "worker", "id": "x"}, "object": {"kind": "review", "id": "RV-F", "rev": 1}, "cause_seq": None, "payload": {"fid": "P2-F", "reason": "r", "review_id": "RV-F"}, "prev_hash": "f" * 64}
+        forged["hash"] = envelope_hash(forged)
+        with store.path.open("ab") as fh: fh.write((json.dumps(forged, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8"))
+        with self.assertRaises(Exception):
+            review_debt._tail_state(store, snap, 2, store.events()[0]["hash"], "finding.disputed", "P2-F", "RV-F", False)
+
+        # (e) 恢复记录写盘失败时，CLI --json 显式标记 rolled_back=False, pending=False。
+        replace_calls, real_replace = 0, review_debt._replace_p2
+        def fail_second_replace(path: Path, doc: object) -> None:
+            nonlocal replace_calls; replace_calls += 1
+            if replace_calls == 2: raise OSError("recovery write failed")
+            real_replace(path, doc)
+        with mock.patch.object(Ledger, "verified_events", side_effect=_fail_second_verify(), autospec=True), mock.patch.object(Ledger, "append", side_effect=OSError("append failed")), mock.patch.object(review_debt, "_tail_state", side_effect=OSError("tail unreadable")), mock.patch.object(review_debt, "_replace_p2", side_effect=fail_second_replace):
+            code_rb, out_rb, _err_rb = _call_cli(["argue", "--fid", "P2-RBFAIL", "--reason", "反证 reviews/x.md", "--review-id", "RV-RB", "--root", str(self.root), "--json"])
+        rb_payload = json.loads(out_rb)
+        self.assertEqual((code_rb, rb_payload[0]["code"], rb_payload[0]["state"], rb_payload[0]["rolled_back"], rb_payload[0]["pending"]), (3, "E_LEDGER_BUSY", "unverified", False, False))
+
+    def test_prior_review_validation_and_round_limit(self) -> None:
+        """F-02/F-04/F-05：reviews/ 前报先过结构校验，拒绝过旧前报，且覆写轮次后复核上限。"""
+        (self.root / "reviews").mkdir(parents=True, exist_ok=True)
+        (self.root / "reviews" / "bad-shape.json").write_text(json.dumps({"rubric": [1]}), encoding="utf-8")
+        bundle = code_bundle.CodeBundle("DRW-0033", "T01", (), "a" * 64, (), (), {"diff_path": "dispatch/DRW-0033/T01/task.diff"}, "2026-11-27T18:00:00+08:00")
+        args = argparse.Namespace(root=str(self.root), type="code", artifact="dispatch/DRW-0033/T01/code-bundle.json", prior_review="reviews/bad-shape.json", at="2026-11-27T18:00:00+08:00")
+        cfg = types.SimpleNamespace(max_self_review_rounds=3, review={"code": {}})
+        with self.assertRaises(review_lenses.LensError) as caught_shape:
+            review._run_report(args, "b" * 64, {}, 10, bundle, ["R4"], (1, "D-1", cfg, ()))
+        self.assertEqual(caught_shape.exception.path, "/prior-review")
+
+        # F-02（过旧前报）与 F-04（轮次上限）：在调用 review_once 前分别以 LensError / ConfigError 拒绝。
+        for fname, prior_round, completed, exc_type, check in (
+            ("reviews/r1.json", 1, 2, review_lenses.LensError, lambda e: self.assertEqual((e.code, e.path), ("E_FIELD_OUT_OF_RANGE", "/prior-review"))),
+            ("reviews/r3.json", 3, 3, agents_config.ConfigError, lambda e: self.assertIn("max_rounds_reached", e.message)),
+        ):
+            sub_args = argparse.Namespace(**(vars(args) | {"prior_review": fname}))
+            with (
+                mock.patch.object(review_report, "prior_receipt", return_value=(b"{}", {"input": {"materials": {}}}, b"{}", {"report_sha256": "c" * 64})),
+                mock.patch.object(review_lenses, "pins", return_value=(f"dispatch/DRW-0033/T01/review-runs/D-1/{prior_round}/candidate.json", {}, {}, {"round": prior_round})),
+                mock.patch.object(review_report, "verify_run_evidence", return_value=None),
+                mock.patch.object(review_report, "latest_completed_round", return_value=completed),
+                mock.patch.object(review_channel, "review_once", side_effect=AssertionError("非法前报不得触发评审通道")),
+            ):
+                with self.assertRaises(exc_type) as caught_prior:
+                    review._run_report(sub_args, "b" * 64, {}, 10, bundle, ["R4"], (3, "D-1", cfg, ()))
+            check(caught_prior.exception)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

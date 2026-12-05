@@ -1,0 +1,7 @@
+cmd: {python} -m codist.flow check --dead-ends
+executed: py -m codist.flow check --dead-ends
+expect_exit: 0
+exit: 0
+--- stdout ---
+flow check --dead-ends: 8 个状态，0 死路
+--- stderr ---

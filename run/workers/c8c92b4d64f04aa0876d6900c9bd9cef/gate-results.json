@@ -1,0 +1,17 @@
+[
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch",
+    "exit_code": 1,
+    "output": "01-C-01.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_handover.Lease.test_denied_for_worker_and_stale_epoch",
+    "exit_code": 0,
+    "output": "02-C-02.out"
+  },
+  {
+    "cmd": "{python} -m unittest tests.test_supervisor_handover.Lease.test_same_session_second_project_rejected",
+    "exit_code": 0,
+    "output": "03-C-03.out"
+  }
+]

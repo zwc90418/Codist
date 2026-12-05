@@ -1,0 +1,29 @@
+{
+  "round": 1,
+  "conclusion": "propose",
+  "counts": {"P0": 0, "P1": 2, "P2": 0},
+  "findings": [
+    {
+      "severity": "P1",
+      "location": "src/codist/impact_points.py:359",
+      "finding": "The current-pin exemption works for a supplied candidate, but a real dispatch against a valid minor impact@1 record cannot use it. Dispatch supplies no candidate (src/codist/dispatch.py:487). The caller loads the registered drawing at src/codist/arch_impact.py:1329, but passes only the cone-derived pinned map to alignment_gate; that map is always empty for @1 (src/codist/arch_impact.py:1289). An affected drawing with all four pins current therefore still receives E_IMPACT_HOLD. The new dispatch test injects the map directly and does not exercise this path.",
+      "fix": "Propose adding src/codist/arch_impact.py to the write set. For candidate-less @1 dispatch, supply the verified registered target as the pin fallback without changing @2 cone-snapshot semantics. Add a public dispatch regression pairing current pins with stale pins; an unavailable registered target must remain fail-closed."
+    },
+    {
+      "severity": "P1",
+      "location": "tests/test_arch_impact_gate.py:70",
+      "finding": "This added test is listed in F03/prompt.md:54 and F03/order.json:13, but not in the controlling SPEC.md:38 write set. SPEC.md:5 explicitly gives the SPEC precedence. The patch therefore has a write-set conflict independent of the forbidden impact-cone test.",
+      "fix": "Have the supervisor reconcile the authorization before acceptance, or move this regression into tests/test_alignment_flow.py, which both contracts authorize, and withdraw only the worker's addition from tests/test_arch_impact_gate.py."
+    }
+  ],
+  "known_blockers": [
+    {
+      "location": "tests/test_impact_cone.py:799",
+      "blocker": "The unchanged assertion requires an obsolete E_IMPACT_HOLD. The candidate pins PRD-0001 rev20 and ARCH-0001 rev5 (lines 670–675). The worker's recorded output at dispatch/M8/REPAIR-01/F03/report.md.log:4993 shows E_ALIGNMENT_REQUIRED /scope for REQ-01 and other independent rejections; the exit-code-2 assertion at line 798 still holds.",
+      "next_step": "Leave the forbidden file untouched and request a narrow write-set ruling. If authorized, retain the exit-code assertion, assert E_ALIGNMENT_REQUIRED /scope is present and E_IMPACT_HOLD is absent for this candidate, and preserve the separate dispatch and milestone assertions. Do not restore the production hold to satisfy line 799."
+    },
+    {
+      "verification": "Static review only; no files edited, tests run, or agents dispatched. Where pin evidence reaches the gate, a supplied candidate takes precedence even if malformed; the fallback is used only when the candidate is absent. Both IDs and both positive, non-boolean integer revisions must match. For ordinary repair/build, invalid records are rejected before the exemption. Scope and cross-drawing checks remain at src/codist/alignment.py:251 and :256; major impact still falls back to the global hold at src/codist/impact_points.py:383. The production files are within the 400-line limit: alignment.py is 365 lines and impact_points.py is 396 (net −4)."
+    }
+  ]
+}

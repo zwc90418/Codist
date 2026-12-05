@@ -1,0 +1,10 @@
+$env:PYTHONUTF8='1'; $env:PYTHONPATH='src'; & "$env:LOCALAPPDATA/Programs/Python/Python312/python.exe" -m unittest tests.test_worker_contract.Submit.test_c9
+exit: 0
+expect_exit=0
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.156s
+
+OK
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=2e11dee30af3594a14bca3802b1c1a6edf9ebca04527e808987f98bb2b5a8af2 id=P2-submit-fixture owner=fixture-maintainer due=2026-12-15 acceptance.seq=5

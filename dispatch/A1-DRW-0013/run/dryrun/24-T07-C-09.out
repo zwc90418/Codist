@@ -1,0 +1,9 @@
+CMD: {python} -m unittest tests.test_evaluate
+EXIT: 0
+--- output ---
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.041s
+
+OK
+

@@ -1,0 +1,11 @@
+cmd: {python} -m unittest tests.test_dispatch_events
+executed: py -m unittest tests.test_dispatch_events
+expect_exit: 0
+exit: 0
+--- stdout ---
+--- stderr ---
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 2.776s
+
+OK

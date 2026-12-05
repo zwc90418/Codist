@@ -1,0 +1,36 @@
+--- a/tests/test_supervisor_wake.py
++++ b/tests/test_supervisor_wake.py
+@@ -88,8 +88,13 @@
+ 
+     def enable_host_review(self):
+         self._review_adapter = None
++
++        def runner(argv, cwd):
++            with patch.object(channel_adapter, "execute", side_effect=self._review_adapter.execute):
++                return _in_process_review_runner(argv, cwd)
++
+         self.enterContext(patch.object(
+-            review_channel.HostReview, "_DEFAULT_RUNNER", staticmethod(_in_process_review_runner),
++            review_channel.HostReview, "_DEFAULT_RUNNER", staticmethod(runner),
+         ))
+ 
+     def request_host_review(self, dispatch_id, run_id, answer, *, round_number=1):
+@@ -129,7 +134,7 @@
+ 
+ class DirectDispatch(Fixture):
+     def publish_fake_review(self, group, request, *, fail=False, red_evidence=None):
+-        if request.read_only:
++        if getattr(request, "read_only", False):
+             return self._review_adapter.execute(group, request)
+         dispatch_id = next(line.removeprefix("Dispatch ID: ") for line in request.prompt.splitlines()
+                            if line.startswith("Dispatch ID: "))
+@@ -190,7 +195,8 @@
+             answer["findings"] = [dict(id="F1", lens="break", path="example.py", line=1,
+                                       severity="P1", code="BREAK_API_CHANGED", message="restore the original behavior",
+                                       evidence="value = 1 on line 1")]
+-        self.request_host_review(dispatch_id, request.request_id, answer, round_number=1)
++        run_id = getattr(request, "request_id", None) or request.log_dir.name
++        self.request_host_review(dispatch_id, run_id, answer, round_number=1)
+         return channel_adapter.ExecResult(True, "succeeded", exit_code=0)
+ 
+     def configure_review(self):

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0046",
+    "rev": 1,
+    "hash": "48a2b2d54f006700d81dc752d39904ddf57681e5efdd3b674031eecbd2c9b5cd"
+  },
+  "reason": "M9 收口：评审/债务/透镜 8 条 P2 修复（DRW-0044 的引脚对齐后继版，PRD rev47 / ARCH rev48）。占位文件 reviews/DRW-0046.rev1.placeholder.json。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0046 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0046.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T04:56:17+08:00"
+}

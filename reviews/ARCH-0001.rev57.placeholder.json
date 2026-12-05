@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 57,
+    "hash": "be0257f77b7767de20e55d6b1bb30f1e66c4d157bb4afaefff85426558f77978"
+  },
+  "reason": "REQ-100/REQ-184：ARCH rev57 把棘轮基线结算到实测并把 prd pin 重钉到 rev52；层/边/模块不动，待独立评审",
+  "target_milestone": "M10B",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev57 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev57.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-01T08:34:43+08:00"
+}

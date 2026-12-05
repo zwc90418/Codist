@@ -1,0 +1,20 @@
+﻿{python} -m unittest tests.test_arch_rollback -v
+test_removing_the_checker_removes_the_code_from_the_register_chain (tests.test_arch_rollback.RollbackMutationTest.test_removing_the_checker_removes_the_code_from_the_register_chain)
+抽掉 ``check_rollback`` 后，``arch_schema.validate``（注册链第一步）的码必须消失。 ... ok
+test_first_registration_cannot_be_a_rollback_without_a_target (tests.test_arch_rollback.RollbackShapeTest.test_first_registration_cannot_be_a_rollback_without_a_target) ... ok
+test_new_rollback_checks_target_and_comparison_snapshots (tests.test_arch_rollback.RollbackShapeTest.test_new_rollback_checks_target_and_comparison_snapshots) ... ok
+test_new_rollback_rejects_an_object_in_a_diff_string_list (tests.test_arch_rollback.RollbackShapeTest.test_new_rollback_rejects_an_object_in_a_diff_string_list) ... ok
+test_rollback_is_part_of_the_content_hash (tests.test_arch_rollback.RollbackShapeTest.test_rollback_is_part_of_the_content_hash) ... ok
+test_rollback_must_point_at_an_earlier_revision (tests.test_arch_rollback.RollbackShapeTest.test_rollback_must_point_at_an_earlier_revision) ... ok
+test_rollback_registers_as_a_new_revision (tests.test_arch_rollback.RollbackShapeTest.test_rollback_registers_as_a_new_revision) ... ok
+test_rollback_reuses_arch_registered_event_type (tests.test_arch_rollback.RollbackShapeTest.test_rollback_reuses_arch_registered_event_type) ... ok
+test_rollback_still_needs_confirmation (tests.test_arch_rollback.RollbackShapeTest.test_rollback_still_needs_confirmation) ... ok
+test_valid_rollback_shape (tests.test_arch_rollback.RollbackShapeTest.test_valid_rollback_shape) ... ok
+test_changed_content_does_report_stale (tests.test_arch_rollback.RollbackStaleTest.test_changed_content_does_report_stale) ... ok
+test_rollback_to_the_same_content_does_not_report_stale (tests.test_arch_rollback.RollbackStaleTest.test_rollback_to_the_same_content_does_not_report_stale) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.972s
+
+OK
+exit=0

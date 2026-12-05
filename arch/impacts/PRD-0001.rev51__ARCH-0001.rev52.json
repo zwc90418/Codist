@@ -1,0 +1,1963 @@
+{
+  "affected": {
+    "components": [
+      "dispatch",
+      "ledger",
+      "review",
+      "spec-drawing",
+      "submit-gate"
+    ],
+    "drawings": [
+      "DRW-0001",
+      "DRW-0002",
+      "DRW-0021"
+    ],
+    "milestones": [
+      "M1",
+      "M10B",
+      "M7"
+    ],
+    "modules": [
+      "_ledger_recover",
+      "drawing",
+      "dsh_bridge",
+      "ledger",
+      "ledger_codes",
+      "ledger_core",
+      "ledger_store",
+      "milestones",
+      "plan",
+      "plan_model",
+      "prd",
+      "prd_revision",
+      "scope_drift",
+      "submit"
+    ]
+  },
+  "at": "2026-11-29T23:41:42.8135704+08:00",
+  "capability_ref": "operator@2026-11-29T23:31+08:00:prd51-impact",
+  "cone": {
+    "base_pair": {
+      "arch_id": "ARCH-0001",
+      "arch_rev": 51,
+      "prd_id": "PRD-0001",
+      "prd_rev": 50
+    },
+    "first_order": {
+      "acs": [
+        "AC-167",
+        "AC-178",
+        "AC-213"
+      ],
+      "components": [
+        "dispatch",
+        "ledger",
+        "review",
+        "spec-drawing",
+        "submit-gate"
+      ],
+      "drawings": [
+        "DRW-0001",
+        "DRW-0002",
+        "DRW-0021"
+      ],
+      "modules": [
+        "_ledger_recover",
+        "drawing",
+        "dsh_bridge",
+        "ledger",
+        "ledger_codes",
+        "ledger_core",
+        "ledger_store",
+        "milestones",
+        "plan",
+        "plan_model",
+        "prd",
+        "prd_revision",
+        "scope_drift",
+        "submit"
+      ],
+      "reqs": [
+        "REQ-02",
+        "REQ-142",
+        "REQ-187",
+        "REQ-20"
+      ],
+      "tasks": [
+        "DRW-0001/T03",
+        "DRW-0002/T05",
+        "DRW-0002/T09",
+        "DRW-0002/T10",
+        "DRW-0021/T02"
+      ]
+    },
+    "inputs": [
+      {
+        "hash": "ee985ddfd8ba3e0acf971091ff307c8c5c60189f4bddc03a92236645275257a6",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 51
+      },
+      {
+        "hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328",
+        "id": "ARCH-0001",
+        "kind": "arch",
+        "rev": 52
+      },
+      {
+        "hash": "058659a318d160753a85252a7223a092a75a43043545c26b4862aba8625e191f",
+        "id": "DRW-0001",
+        "kind": "drawing",
+        "rev": 30
+      },
+      {
+        "hash": "89c02af6a951a370c2d8b2e083148669d12188ead46cd1f5146956cbedfec4fa",
+        "id": "DRW-0002",
+        "kind": "drawing",
+        "rev": 26
+      },
+      {
+        "hash": "3f0cdfaffeb411e793c2d1b5a02dd2470a3e62425743da5185937335cb4a43d5",
+        "id": "DRW-0003",
+        "kind": "drawing",
+        "rev": 17
+      },
+      {
+        "hash": "888d07746391f342c3ea6bf27433c18c1d8a4ef114247aac3d0f91d6c59c9393",
+        "id": "DRW-0004",
+        "kind": "drawing",
+        "rev": 6
+      },
+      {
+        "hash": "d05a0f83c12e9b119883797911b36ecb1942cfa427afff5eeec174e27bd38e43",
+        "id": "DRW-0005",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "68d02b9c5d2c1f82804ef50ba6d59018073f12a6255b036c2b051f897acae0f6",
+        "id": "DRW-0007",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "8351a14baa39db2b258d5ff6f6a9b2964cda7f6f344008adbf5e19e8ac1476d4",
+        "id": "DRW-0008",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "4324391cdfbf59b8df9674e7f8871ad2b926884f3e8e2a0e784bba7a57f62bf6",
+        "id": "DRW-0009",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "e42ad59d3d93b005a27065e0089fd172ea5bde6731a78cc6f23ee7ae94c678f1",
+        "id": "DRW-0010",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "1d8be3febe3028f1c5b5bad4a078db2379a11117cd9716470ca3c7f3d9cc2972",
+        "id": "DRW-0011",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a33906cb8554030930432533839159dbc152bd96fced01dbdf06cb01907b00e4",
+        "id": "DRW-0012",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "a695503e20de18b40da07b14cfd9d5b49c357e5f7065572b42ad9be71ba2f4c9",
+        "id": "DRW-0013",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "9621d1583306a42dc6062844d7d2441494642538d8868c8c6aa8e0efa0b0b3d6",
+        "id": "DRW-0014",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "58b5ecee0c45a4cc8109e52520fa7b304b3f1da815afdf90982ae20404cf2e34",
+        "id": "DRW-0015",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "30f834ac83879eb5b1efe2ded46cfafce4ecb78536c230311e2b1a1dfa73c414",
+        "id": "DRW-0016",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "fb9ca2444421746df4b1ebfe6677b6779ffac50aee652dd12acbcd83dcf6af9c",
+        "id": "DRW-0017",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "98fcdcaca8e9a0e5fd2d597b8c54ed368c9ab34e1df7a5dc16ea8c7346269662",
+        "id": "DRW-0018",
+        "kind": "drawing",
+        "rev": 4
+      },
+      {
+        "hash": "9deb2cf71b5fceed452bc1ea7c5e9a0d28b15dcb32cca132517376aae1bccebf",
+        "id": "DRW-0019",
+        "kind": "drawing",
+        "rev": 5
+      },
+      {
+        "hash": "b0fbcd5f0cdf004b33d9ade6aa5a711ea6144b8add95e288040b87271a3daf82",
+        "id": "DRW-0020",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "d253d48a141104210125149e847d5387ed54c9ce445becc4968cbe40b2417a4a",
+        "id": "DRW-0021",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "3a16d9e558009687b6b8c2fe8913085160e59500268ba425cfe77ee17f517ed9",
+        "id": "DRW-0022",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "915156fa67da630ed987fa08a7ff5a63840214f4330f692fc1bfafd75396f6c2",
+        "id": "DRW-0023",
+        "kind": "drawing",
+        "rev": 10
+      },
+      {
+        "hash": "1640c8b1bd3d86f691ca8e1165b349c223bfb054fb81df2137651dc1032a3247",
+        "id": "DRW-0024",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "bfc7db209fc36478d7e8e136bdd4e8b0029a6bc5687476da0d23b45e02897c3e",
+        "id": "DRW-0025",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "8faf9d3386d26dbb63048f847634edc10f38bfefa9f317507fe9be47e0267ec8",
+        "id": "DRW-0026",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "eb48e239b6fb329a85d32589f22373fd23dbc04e9433c5cc3f315d04dedd6966",
+        "id": "DRW-0027",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "0d1fa089577e8e3cf187c36c5c35c6965076851e0e68aaa24b7eb7c2dc513110",
+        "id": "DRW-0028",
+        "kind": "drawing",
+        "rev": 7
+      },
+      {
+        "hash": "1cb122a5db4d6a33dd9abeae160c9a9b1b811ec5c4b7a4e2f12618a1591bb4b5",
+        "id": "DRW-0029",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "6cc8388d29650e66656d7c7df60e2d41a481131d89c1f0acfb75198cbb72e00d",
+        "id": "DRW-0030",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "f84997dacba09954f3807ced1778ce57776c2f89c1b5555c4d56befa7041ac0a",
+        "id": "DRW-0031",
+        "kind": "drawing",
+        "rev": 3
+      },
+      {
+        "hash": "173f990469e3574ceb5db775394cba622a1052db2bdcd3e9126b5062e1614a0d",
+        "id": "DRW-0032",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "bbf2501e1108d999a84f5d9a4985cbf692b4519e06a672c156694c6968ee98bf",
+        "id": "DRW-0033",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "711abcfbedbb97011870aab940273ac903cba259e2e37f807673389a355bc9a5",
+        "id": "DRW-0034",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "002ded63d2e0b051b0eee3638fbe818e90f2d3bc91e2e37c61149a19196692f8",
+        "id": "DRW-0035",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "058569dbd1df9dabc6b7ec223fc75499f4b959bf827a40d8e7d531fbd3c755d8",
+        "id": "DRW-0036",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "af7e926098b2b9aba070e89f63012e43fcfb43343675319732cd6cfc150ba7aa",
+        "id": "DRW-0037",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "b3576564750b007d8b71dcd868f6afa5bd7211363ec0dccce94b5b5e287d962d",
+        "id": "DRW-0038",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "b16265d5c26634a58ec67a8830284ad4cf52cbde7688086b4e3c7e45443eb093",
+        "id": "DRW-0039",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "1757d3aeebabbdc4391991f6fbcd4218a045d026a0480702fabe23aa24770dcf",
+        "id": "DRW-0040",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "5bff36a1f07272fd3a1a9cdd6c5d81318ce455e0f0c41ca1ddf6d07a0e3e3302",
+        "id": "DRW-0041",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "79211b2abaf1316bad321e5ffecd48ce56e12993a8a60b1221e63b3eddcf4fa6",
+        "id": "DRW-0042",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "954297193e1285e21221b72c57a37d12a164694dd1dea3ff2f552f6a43446ac1",
+        "id": "DRW-0043",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "22a7b350a26cf3918fa40c47470cabace809030b51d812460d5b3e56ba2224b3",
+        "id": "DRW-0044",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "826e1503e76f26962cd97b947214f5a7c7ea21d9eb9546fe2486519a6213f7b8",
+        "id": "DRW-0045",
+        "kind": "drawing",
+        "rev": 1
+      },
+      {
+        "hash": "c1222be1a42d3e9810282ec2f856f63cd26a738866e1f2f13cd44193550d90f9",
+        "id": "DRW-0046",
+        "kind": "drawing",
+        "rev": 2
+      },
+      {
+        "hash": "e502b332fa2c39b2353a004cefa4b7bc1327b1cce0bcfc4731a94958ce6f5067",
+        "id": "DRW-0047",
+        "kind": "drawing",
+        "rev": 6
+      },
+      {
+        "hash": "80932ec424990efd426b1860854da3ccac3380281c031cf5b57d75b5412b920f",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 50
+      },
+      {
+        "hash": "7f839cd52383df2d494fbef45d2a08d3a981fe85ae3e88cd2d7dd4ae0d3feca7",
+        "id": "PRD-0001",
+        "kind": "prd",
+        "rev": 51
+      }
+    ],
+    "ledger_seq": 1306,
+    "second_order": {
+      "adrs": [],
+      "drawings": [
+        "DRW-0003",
+        "DRW-0004",
+        "DRW-0005",
+        "DRW-0008",
+        "DRW-0010",
+        "DRW-0011",
+        "DRW-0012",
+        "DRW-0013",
+        "DRW-0014",
+        "DRW-0015",
+        "DRW-0016",
+        "DRW-0017",
+        "DRW-0018",
+        "DRW-0019",
+        "DRW-0022",
+        "DRW-0023",
+        "DRW-0024",
+        "DRW-0026",
+        "DRW-0027",
+        "DRW-0028",
+        "DRW-0029",
+        "DRW-0031",
+        "DRW-0032",
+        "DRW-0033",
+        "DRW-0034",
+        "DRW-0035",
+        "DRW-0036",
+        "DRW-0037",
+        "DRW-0043",
+        "DRW-0044",
+        "DRW-0045",
+        "DRW-0046",
+        "DRW-0047"
+      ],
+      "modules": [
+        "arch",
+        "arch_cas",
+        "arch_cli",
+        "arch_register",
+        "arch_rubric",
+        "canonical",
+        "clock",
+        "closure",
+        "code_bundle",
+        "codes",
+        "declarations",
+        "dispatch",
+        "doctor",
+        "drawing_arch",
+        "drawing_arch_pin",
+        "drawing_artifact",
+        "drawing_audit",
+        "drawing_checks",
+        "drawing_codes",
+        "drawing_graph",
+        "drawing_inputs",
+        "drawing_parse",
+        "drawing_prd",
+        "drawing_readers",
+        "drawing_relations",
+        "drawing_schema",
+        "drawing_selfproof",
+        "drawing_task",
+        "dry_run",
+        "entry_authority",
+        "evaluate",
+        "findings",
+        "flow",
+        "flow_model",
+        "ledger_close",
+        "ledger_query",
+        "ledger_shapes",
+        "ledger_view",
+        "next",
+        "next_model",
+        "note",
+        "prd_registration",
+        "review",
+        "review_checks",
+        "review_debt",
+        "review_docs",
+        "review_inputs",
+        "review_lenses",
+        "review_model",
+        "review_placeholder",
+        "review_report",
+        "review_rubric",
+        "review_schema",
+        "review_store",
+        "run_debt",
+        "worker"
+      ],
+      "tasks": [
+        "DRW-0001/T02",
+        "DRW-0001/T04",
+        "DRW-0001/T06",
+        "DRW-0011/T02",
+        "DRW-0011/T03",
+        "DRW-0011/T04",
+        "DRW-0011/T05",
+        "DRW-0015/T02",
+        "DRW-0015/T03",
+        "DRW-0015/T04",
+        "DRW-0015/T05",
+        "DRW-0015/T06",
+        "DRW-0015/T07",
+        "DRW-0015/T08",
+        "DRW-0021/T06",
+        "DRW-0022/T05",
+        "DRW-0022/T06",
+        "DRW-0023/T07",
+        "DRW-0024/T04",
+        "DRW-0026/T02",
+        "DRW-0026/T03",
+        "DRW-0027/T03",
+        "DRW-0029/T03",
+        "DRW-0029/T05"
+      ]
+    },
+    "sha256": "0a9acefee0cfb15e465e2bb7a8f12b99580bed5fd64616640d0fe2526141de5b",
+    "status": "complete"
+  },
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "ee985ddfd8ba3e0acf971091ff307c8c5c60189f4bddc03a92236645275257a6",
+        "revision": 51
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328",
+        "revision": 52
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "87a4ac67accada5d4802d7b4b8d9c3076f6b58a39260d64e3e63c0e7587decf5",
+    "summary": "M10 A3：rev51 合同纠偏、M10B 单列 REQ-202，ARCH rev52 跟 pin 与认领；不改运行时和既有图纸。",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 52,
+    "prd_id": "PRD-0001",
+    "prd_rev": 51
+  },
+  "rationale": "既有合同措辞与验收命令修正；AC-167/c11 收敛到当前实现，跨派发另列待交付。三张直接命中的历史图不迁移；无模块、层、依赖或棘轮变化。",
+  "revision": 1,
+  "schema": "codist/impact@2",
+  "source_callers_hint": [
+    {
+      "caller": "supervisor",
+      "locations": [
+        "src/codist/supervisor.py:4"
+      ],
+      "target": "drawing"
+    },
+    {
+      "caller": "doctor",
+      "locations": [
+        "src/codist/doctor.py:35"
+      ],
+      "target": "dsh_bridge"
+    },
+    {
+      "caller": "supervisor_wake",
+      "locations": [
+        "src/codist/supervisor_wake.py:10"
+      ],
+      "target": "dsh_bridge"
+    },
+    {
+      "caller": "closure",
+      "locations": [
+        "src/codist/closure.py:27"
+      ],
+      "target": "ledger_codes"
+    },
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:39"
+      ],
+      "target": "ledger_codes"
+    },
+    {
+      "caller": "review_schema",
+      "locations": [
+        "src/codist/review_schema.py:18"
+      ],
+      "target": "ledger_codes"
+    },
+    {
+      "caller": "activation",
+      "locations": [
+        "src/codist/activation.py:9"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "arch_ratchet",
+      "locations": [
+        "src/codist/arch_ratchet.py:15"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "closure",
+      "locations": [
+        "src/codist/closure.py:27"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "dispatch",
+      "locations": [
+        "src/codist/dispatch.py:26"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "drawing_registry",
+      "locations": [
+        "src/codist/drawing_registry.py:203"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "flow",
+      "locations": [
+        "src/codist/flow.py:176"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "ledger_query",
+      "locations": [
+        "src/codist/ledger_query.py:12"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "ledger_view",
+      "locations": [
+        "src/codist/ledger_view.py:6"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "next",
+      "locations": [
+        "src/codist/next.py:16",
+        "src/codist/next.py:20"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "prd_checks",
+      "locations": [
+        "src/codist/prd_checks.py:10"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "prd_consistency",
+      "locations": [
+        "src/codist/prd_consistency.py:11"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "review",
+      "locations": [
+        "src/codist/review.py:26",
+        "src/codist/review.py:721",
+        "src/codist/review.py:1444"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "review_debt",
+      "locations": [
+        "src/codist/review_debt.py:1538",
+        "src/codist/review_debt.py:1568"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "review_schema",
+      "locations": [
+        "src/codist/review_schema.py:19"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor",
+      "locations": [
+        "src/codist/supervisor.py:4"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_adhoc",
+      "locations": [
+        "src/codist/supervisor_adhoc.py:4"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_authority",
+      "locations": [
+        "src/codist/supervisor_authority.py:4"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_converge",
+      "locations": [
+        "src/codist/supervisor_converge.py:5"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_handover",
+      "locations": [
+        "src/codist/supervisor_handover.py:12"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_judge",
+      "locations": [
+        "src/codist/supervisor_judge.py:10"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_lease",
+      "locations": [
+        "src/codist/supervisor_lease.py:12"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_preview",
+      "locations": [
+        "src/codist/supervisor_preview.py:6"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "supervisor_reconcile",
+      "locations": [
+        "src/codist/supervisor_reconcile.py:11"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "worker",
+      "locations": [
+        "src/codist/worker.py:17"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "worker_runtime",
+      "locations": [
+        "src/codist/worker_runtime.py:12"
+      ],
+      "target": "ledger_core"
+    },
+    {
+      "caller": "activation",
+      "locations": [
+        "src/codist/activation.py:10"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "arch_evidence",
+      "locations": [
+        "src/codist/arch_evidence.py:18"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "arch_impact",
+      "locations": [
+        "src/codist/arch_impact.py:218",
+        "src/codist/arch_impact.py:1313",
+        "src/codist/arch_impact.py:1478"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "arch_ratchet",
+      "locations": [
+        "src/codist/arch_ratchet.py:16"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "arch_register",
+      "locations": [
+        "src/codist/arch_register.py:29"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "closure",
+      "locations": [
+        "src/codist/closure.py:27"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "dispatch",
+      "locations": [
+        "src/codist/dispatch.py:26"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "drawing_audit",
+      "locations": [
+        "src/codist/drawing_audit.py:45"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "drawing_relations",
+      "locations": [
+        "src/codist/drawing_relations.py:32"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "dry_run",
+      "locations": [
+        "src/codist/dry_run.py:17"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "evaluate",
+      "locations": [
+        "src/codist/evaluate.py:135"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "flow",
+      "locations": [
+        "src/codist/flow.py:202"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "impact",
+      "locations": [
+        "src/codist/impact.py:265",
+        "src/codist/impact.py:382",
+        "src/codist/impact.py:559"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "impact_cone_inputs",
+      "locations": [
+        "src/codist/impact_cone_inputs.py:16"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "ledger_query",
+      "locations": [
+        "src/codist/ledger_query.py:12"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "next",
+      "locations": [
+        "src/codist/next.py:16",
+        "src/codist/next.py:21"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "ownership",
+      "locations": [
+        "src/codist/ownership.py:32"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "plan_inputs",
+      "locations": [
+        "src/codist/plan_inputs.py:11"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "review",
+      "locations": [
+        "src/codist/review.py:688",
+        "src/codist/review.py:1798"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "review_channel",
+      "locations": [
+        "src/codist/review_channel.py:756"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "review_checks",
+      "locations": [
+        "src/codist/review_checks.py:39"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "review_debt",
+      "locations": [
+        "src/codist/review_debt.py:288",
+        "src/codist/review_debt.py:389",
+        "src/codist/review_debt.py:1124",
+        "src/codist/review_debt.py:1338",
+        "src/codist/review_debt.py:1569"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "review_model",
+      "locations": [
+        "src/codist/review_model.py:28"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "review_store",
+      "locations": [
+        "src/codist/review_store.py:303",
+        "src/codist/review_store.py:440",
+        "src/codist/review_store.py:519",
+        "src/codist/review_store.py:620",
+        "src/codist/review_store.py:819",
+        "src/codist/review_store.py:1086"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "supervisor",
+      "locations": [
+        "src/codist/supervisor.py:4"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "supervisor_adhoc",
+      "locations": [
+        "src/codist/supervisor_adhoc.py:4"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "supervisor_lease",
+      "locations": [
+        "src/codist/supervisor_lease.py:12"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "supervisor_loop",
+      "locations": [
+        "src/codist/supervisor_loop.py:6"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "supervisor_preview",
+      "locations": [
+        "src/codist/supervisor_preview.py:6"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "worker",
+      "locations": [
+        "src/codist/worker.py:18"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "worker_runtime",
+      "locations": [
+        "src/codist/worker_runtime.py:15"
+      ],
+      "target": "ledger_store"
+    },
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:40"
+      ],
+      "target": "milestones"
+    },
+    {
+      "caller": "review_checks",
+      "locations": [
+        "src/codist/review_checks.py:40"
+      ],
+      "target": "milestones"
+    },
+    {
+      "caller": "supervisor",
+      "locations": [
+        "src/codist/supervisor.py:4"
+      ],
+      "target": "milestones"
+    },
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:41"
+      ],
+      "target": "plan"
+    },
+    {
+      "caller": "drawing_checks",
+      "locations": [
+        "src/codist/drawing_checks.py:67"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "drawing_graph",
+      "locations": [
+        "src/codist/drawing_graph.py:24"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "drawing_selfproof",
+      "locations": [
+        "src/codist/drawing_selfproof.py:32"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "ledger_close",
+      "locations": [
+        "src/codist/ledger_close.py:15"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "ledger_view",
+      "locations": [
+        "src/codist/ledger_view.py:6"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "next",
+      "locations": [
+        "src/codist/next.py:16",
+        "src/codist/next.py:24"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "next_model",
+      "locations": [
+        "src/codist/next_model.py:16"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "plan_inputs",
+      "locations": [
+        "src/codist/plan_inputs.py:12"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "plan_render",
+      "locations": [
+        "src/codist/plan_render.py:11"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "review_store",
+      "locations": [
+        "src/codist/review_store.py:27"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "supervisor_adhoc",
+      "locations": [
+        "src/codist/supervisor_adhoc.py:4"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "supervisor_preview",
+      "locations": [
+        "src/codist/supervisor_preview.py:6"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "supervisor_wake",
+      "locations": [
+        "src/codist/supervisor_wake.py:10"
+      ],
+      "target": "plan_model"
+    },
+    {
+      "caller": "drawing_audit",
+      "locations": [
+        "src/codist/drawing_audit.py:87"
+      ],
+      "target": "prd_revision"
+    },
+    {
+      "caller": "code_registry",
+      "locations": [
+        "src/codist/code_registry.py:43"
+      ],
+      "target": "scope_drift"
+    },
+    {
+      "caller": "supervisor",
+      "locations": [
+        "src/codist/supervisor.py:4"
+      ],
+      "target": "submit"
+    },
+    {
+      "caller": "supervisor_wake",
+      "locations": [
+        "src/codist/supervisor_wake.py:10"
+      ],
+      "target": "submit"
+    }
+  ],
+  "three_defenses": {
+    "contract_break": [
+      {
+        "evidence": "drawings/DRW-0003.md",
+        "kind": "drawing",
+        "rationale": "DRW-0003 已注册 rev17，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0003",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0004.md",
+        "kind": "drawing",
+        "rationale": "DRW-0004 已注册 rev6，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0004",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0005.md",
+        "kind": "drawing",
+        "rationale": "DRW-0005 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0005",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0008.md",
+        "kind": "drawing",
+        "rationale": "DRW-0008 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0008",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0010.md",
+        "kind": "drawing",
+        "rationale": "DRW-0010 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0010",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "drawing",
+        "rationale": "DRW-0011 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0011",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0012.md",
+        "kind": "drawing",
+        "rationale": "DRW-0012 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0012",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0013.md",
+        "kind": "drawing",
+        "rationale": "DRW-0013 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0013",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0014.md",
+        "kind": "drawing",
+        "rationale": "DRW-0014 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0014",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "drawing",
+        "rationale": "DRW-0015 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0015",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0016.md",
+        "kind": "drawing",
+        "rationale": "DRW-0016 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0016",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0017.md",
+        "kind": "drawing",
+        "rationale": "DRW-0017 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0017",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0018.md",
+        "kind": "drawing",
+        "rationale": "DRW-0018 已注册 rev4，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0018",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0019.md",
+        "kind": "drawing",
+        "rationale": "DRW-0019 已注册 rev5，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0019",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "drawing",
+        "rationale": "DRW-0022 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0022",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0023.md",
+        "kind": "drawing",
+        "rationale": "DRW-0023 已注册 rev10，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0023",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0024.md",
+        "kind": "drawing",
+        "rationale": "DRW-0024 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0024",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0026.md",
+        "kind": "drawing",
+        "rationale": "DRW-0026 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0026",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0027.md",
+        "kind": "drawing",
+        "rationale": "DRW-0027 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0027",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0028.md",
+        "kind": "drawing",
+        "rationale": "DRW-0028 已注册 rev7，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0028",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "drawing",
+        "rationale": "DRW-0029 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0029",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0031.md",
+        "kind": "drawing",
+        "rationale": "DRW-0031 已注册 rev3，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0031",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0032.md",
+        "kind": "drawing",
+        "rationale": "DRW-0032 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0032",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0033.md",
+        "kind": "drawing",
+        "rationale": "DRW-0033 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0033",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0034.md",
+        "kind": "drawing",
+        "rationale": "DRW-0034 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0034",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0035.md",
+        "kind": "drawing",
+        "rationale": "DRW-0035 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0035",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0036.md",
+        "kind": "drawing",
+        "rationale": "DRW-0036 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0036",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0037.md",
+        "kind": "drawing",
+        "rationale": "DRW-0037 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0037",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0043.md",
+        "kind": "drawing",
+        "rationale": "DRW-0043 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0043",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0044.md",
+        "kind": "drawing",
+        "rationale": "DRW-0044 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0044",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0045.md",
+        "kind": "drawing",
+        "rationale": "DRW-0045 已注册 rev1，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0045",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0046.md",
+        "kind": "drawing",
+        "rationale": "DRW-0046 已注册 rev2，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0046",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0047.md",
+        "kind": "drawing",
+        "rationale": "DRW-0047 已注册 rev6，仅二阶命中；保留既有图纸 pin、范围与历史状态，不替换验收。",
+        "target": "DRW-0047",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "task",
+        "rationale": "DRW-0001/T02 在注册图 rev30 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0001/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "task",
+        "rationale": "DRW-0001/T04 在注册图 rev30 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0001/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0001.md",
+        "kind": "task",
+        "rationale": "DRW-0001/T06 在注册图 rev30 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0001/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T02 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0011/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T03 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0011/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T04 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0011/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0011.md",
+        "kind": "task",
+        "rationale": "DRW-0011/T05 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0011/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T02 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0015/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T03 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0015/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T04 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0015/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T05 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0015/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T06 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0015/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T07 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0015/T07",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0015.md",
+        "kind": "task",
+        "rationale": "DRW-0015/T08 在注册图 rev3 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0015/T08",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0021.md",
+        "kind": "task",
+        "rationale": "DRW-0021/T06 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0021/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T05 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0022/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0022.md",
+        "kind": "task",
+        "rationale": "DRW-0022/T06 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0022/T06",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0023.md",
+        "kind": "task",
+        "rationale": "DRW-0023/T07 在注册图 rev10 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0023/T07",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0024.md",
+        "kind": "task",
+        "rationale": "DRW-0024/T04 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0024/T04",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0026.md",
+        "kind": "task",
+        "rationale": "DRW-0026/T02 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0026/T02",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0026.md",
+        "kind": "task",
+        "rationale": "DRW-0026/T03 在注册图 rev2 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0026/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0027.md",
+        "kind": "task",
+        "rationale": "DRW-0027/T03 在注册图 rev1 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0027/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "task",
+        "rationale": "DRW-0029/T03 在注册图 rev1 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0029/T03",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "drawings/DRW-0029.md",
+        "kind": "task",
+        "rationale": "DRW-0029/T05 在注册图 rev1 的范围内仅二阶命中；保留原任务合同、图纸 pin 与收据。",
+        "target": "DRW-0029/T05",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "arch 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "arch",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "arch_cas 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "arch_cas",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "arch_cli 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "arch_cli",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "arch_register 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "arch_register",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "arch_rubric 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "arch_rubric",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "canonical 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "canonical",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "clock 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "clock",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "closure 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "closure",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "code_bundle 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "code_bundle",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "codes 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "codes",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "declarations 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "declarations",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "dispatch 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "dispatch",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "doctor 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "doctor",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_arch 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_arch",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_arch_pin 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_arch_pin",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_artifact 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_artifact",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_audit 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_audit",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_checks 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_checks",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_codes 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_codes",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_graph 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_graph",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_inputs 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_parse 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_parse",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_prd 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_prd",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_readers 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_readers",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_relations 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_relations",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_schema 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_schema",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_selfproof 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_selfproof",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "drawing_task 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "drawing_task",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "dry_run 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "dry_run",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "entry_authority 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "entry_authority",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "evaluate 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "evaluate",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "findings 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "findings",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "flow 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "flow",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "flow_model 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "flow_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "ledger_close 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "ledger_close",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "ledger_query 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "ledger_query",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "ledger_shapes 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "ledger_shapes",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "ledger_view 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "ledger_view",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "next 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "next",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "next_model 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "next_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "note 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "note",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "prd_registration 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "prd_registration",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_checks 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_checks",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_debt 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_debt",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_docs 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_docs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_inputs 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_inputs",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_lenses 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_lenses",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_model 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_model",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_placeholder 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_placeholder",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_report 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_report",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_rubric 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_rubric",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_schema 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_schema",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "review_store 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "review_store",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "run_debt 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "run_debt",
+        "verdict": "no_break"
+      },
+      {
+        "evidence": "arch/ARCH-0001.rev52.md",
+        "kind": "module",
+        "rationale": "worker 仅由二阶闭包命中；rev52 未改其模块声明、层或依赖，本轮无运行时改动。",
+        "target": "worker",
+        "verdict": "no_break"
+      }
+    ],
+    "scope_drift": "REQ-202/AC-228 是新增的 M10B 交付，仅由既有 review 组件认领，不进 M10A 或首图。对既有合同的冲击锥直接命中 DRW-0001 rev30、DRW-0002 rev26、DRW-0021 rev2：前两张只涉及 REQ-02 时间语义与 REQ-20 ID 文法澄清；DRW-0021/T02 所持旧 pin 与证据保持，AC-167/c11 以现行同派发断言为准。三张已注册图与原合同均不迁移，不把文档改动当作重验收。",
+    "silent_degrade": "REQ-187 一般注册门只在 M10B 实现任务落地并注册后切换，此前 REQ-100；首图同版独立全量 review@2 仍须先具备。AC-167/c7–c10 缺完整等价现行用例，原判据保留，不把近似测试或 PRD warning 当验收。棘轮父子逐字相同，不修改运行时或历史制品。"
+  }
+}

@@ -1,0 +1,9 @@
+[cmd] python -m unittest tests.drw0014_rev3_probes.Evidence.test_prd_pin
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.026s
+
+OK
+seq244 PRD-0001 rev33 prd_hash=133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5
+snapshot bytes sha256=3a9682d7cdc87bf04bf167654e00c73ba6fe6d5d944a0bc66ee2dfc55481f62c
+[exit 0]

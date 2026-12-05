@@ -1,0 +1,8 @@
+CMD: {python} -m codist.ledger verify --full
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+

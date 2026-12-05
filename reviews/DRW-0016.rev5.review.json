@@ -1,0 +1,142 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0016",
+      "rev": 5,
+      "label": "M6 评审工具与审计缺口修复：@7 迁移、review@2 三轴/绑定/门、REQ-127…139",
+      "sha256": "54d6408922a4f2f11d6d1551509bee5e3435e769853db580fcde73b884545ac9",
+      "bytes_len": 168408,
+      "path": "drawings/DRW-0016.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 33,
+        "hash": "133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 19,
+        "hash": "9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.rev19.md": "d1bcb6e4f2e769c083352cb3a9ab00f349748326d96f4f682df2d72f443b4a2f",
+      "dispatch/A3-DRW-0016/codex-r1.md": "f0996d2f16d3ffb1f1ee721480d7b82cab183da368e4280f09448d106f9584fd",
+      "dispatch/A3-DRW-0016/codex-r2b.md": "70509ebcf496cabd10fc5d7acb7d138cd95803430091d036c2b6dd46d64b5c97",
+      "dispatch/A3-DRW-0016/review-task-r1.md": "002bd4f67785b5a8f6b543933ea125763f8e611c327119c86bc59171430b8384",
+      "dispatch/A3-DRW-0016/review-task-r2b.md": "afb9a977a9947573ce5836e0d87579119b190f972faf23f6786b90a84c453559",
+      "dispatch/DRW-0016/dry-run.md": "6acf30311a2b8514316b45c9bdcbc8415a254ed95cedda6685ce4078531a97fe",
+      "drawings/DRW-0016.md": "54d6408922a4f2f11d6d1551509bee5e3435e769853db580fcde73b884545ac9",
+      "prd/PRD-0001.md": "ea7a8fc25d0b3092e3106545f5501ebc1e5350d50a3ae52ee5156951bc458532",
+      "reviews/DRW-0016.rev4.review.json": "734596ae5a21b4c5cae59feca80b5cf456f45d476bd54c4283052353cf42d19b",
+      "tests/fixtures/review/report-overlimit/reviews/DRW-9901.rev1.review.json": "415f5e87f44f5f3313ca77f865620f6c715af3e456bb5b3590788ac32bfe3b17",
+      "tests/review/main/probe.py": "8cd61051b5213c91147c84e4cfc6431aad695d9fec0ceb6be0b537a799b5b295",
+      "tests/review_model/axes/probe.py": "0becb32c2e50b3d9266122270a3cd9fbf7eb0e72bda1184c92440967c3b9480c",
+      "tests/review_checks/bind_inputs/probe.py": "3f209335b5de20de239e92ad4fc6f78e4b44576559d7975cafdf06aaa5cb1ce1",
+      "tests/review_rubric/arch_macro/probe.py": "0e9ef5862fde6a9c25e6ce2a3a2a16cec07ca9497e05f13eb0163010241736a1",
+      "tests/review_rubric/prd_baseline/probe.py": "bc367eef68d40a5b95addd4d21611ad588c1d7090033364e4f3086f8ac9aabca",
+      "tests/review/gates/probe.py": "9d88a7a5cbad9df92984dba59fba8479aaf1afb10b1cf7cbea18230568e65e45",
+      "tests/test_drw0016_rev5_contracts.py": "60e7efd0009be60b3ff3f1bbec6f2861d883bc37f2ac5e2f0ca8b303d4021ba0"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-108",
+      "REQ-109",
+      "REQ-110",
+      "REQ-111",
+      "REQ-112",
+      "REQ-113",
+      "REQ-114",
+      "REQ-115",
+      "REQ-116",
+      "REQ-127",
+      "REQ-128",
+      "REQ-129",
+      "REQ-130",
+      "REQ-131",
+      "REQ-132",
+      "REQ-133",
+      "REQ-134",
+      "REQ-135",
+      "REQ-136",
+      "REQ-137",
+      "REQ-138",
+      "REQ-139"
+    ],
+    "ac_refs": [
+      "AC-132",
+      "AC-133",
+      "AC-134",
+      "AC-135",
+      "AC-136",
+      "AC-137",
+      "AC-138",
+      "AC-139",
+      "AC-140",
+      "AC-141",
+      "AC-152",
+      "AC-153",
+      "AC-154",
+      "AC-155",
+      "AC-156",
+      "AC-157",
+      "AC-158",
+      "AC-159",
+      "AC-160",
+      "AC-161",
+      "AC-162",
+      "AC-163",
+      "AC-164"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T11",
+      "T12"
+    ]
+  },
+  "findings": [],
+  "exits": [
+    {
+      "cmd": "Get-Content dispatch/A3-DRW-0016/review-task-r1.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/A3-DRW-0016/codex-r1.md -",
+      "exit": 0,
+      "out": "dispatch/A3-DRW-0016/codex-r1.md",
+      "result": "VERDICT: changes-requested; P0=0 P1=0 P2=1 P3=0",
+      "round": "r1"
+    },
+    {
+      "cmd": "Get-Content dispatch/A3-DRW-0016/review-task-r2b.md -Raw -Encoding UTF8 | codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=\"high\" -s read-only -C <repo> -o dispatch/A3-DRW-0016/codex-r2b.md -",
+      "exit": 0,
+      "out": "dispatch/A3-DRW-0016/codex-r2b.md",
+      "result": "VERDICT: pass; P0=0 P1=0 P2=0 P3=0",
+      "round": "r2b"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-17T04:45:00+08:00",
+  "brief": "DRW-0016 rev5（drawing@7，M6）delta 只读评审：重钉 PRD rev33（133accf1…）与 ARCH rev19（9377c816…），confirmation 四键合规、drawing_hash 30f834ac… 重算一致。按 rev4 补审 5 条逐条修：F1 T07 五类 type（含 code）并对齐 tests.test_worker_contract.ReviewEntry.test_c1..c5；F2 T09 含 confirmation 的完整文件与先签后评，ConfirmationBinding 三例覆盖有效/只改 confirmation stale/改正文 stale；F3 T07–T12 红绿配对，六个探针去掉无条件 self.fail；F4 W-16…W-29 负例对齐真实 CLI/测试入口，W-22/W-24/W-25 按 r1 改绑真实缺 macro/反模式/替代验证测试；F5 T08/T10/T11/T12 machine expected 按执行入口拆分。codex r1 提 1 P2（三处负例错绑），修后 r2b pass：P0=0 P1=0 P2=0 P3=0。干跑 51 步逐条留 cmd/exit；T04 C-02 在评审落盘后同命令复跑 exit 0。"
+}

@@ -1,0 +1,95 @@
+{
+  "schema": "codist/run-baseline@2",
+  "run_id": "RUN10B",
+  "at": "2026-11-21T21:18:14+08:00",
+  "sandbox": "codist_run10b",
+  "agent": {
+    "model": "gpt-6.1-sol",
+    "effort": "high"
+  },
+  "commit": "5206dbdb53b47e2e74624ed4a81e4b3b14d4819d",
+  "tool_src_tree_sha256": "98fd75979c748983073e4c364803065a07e237be0866865313d660e187838616",
+  "plugin_tree_sha256": "bea764d155b28215fc326a5a3f95c39b94812700f60d650793ddfdef0a3dc532",
+  "prefix": {
+    "from": "run5-04",
+    "ledger_events": 4,
+    "last_hash": "214263b9dcb295f2b5cca742065df9ae99acd6d0b3a488cd837e72438bb664a8"
+  },
+  "gate_calls": 6,
+  "gate_nonzero": 3,
+  "first_round": {
+    "total": 76,
+    "codes": {
+      "E_CHECKLIST_MISSING": 64,
+      "E_STEP_USES_LATER_ENTRYPOINT": 11,
+      "E_INTEGRATION_NOT_LAST": 1
+    }
+  },
+  "outcome": "registered",
+  "drawing": {
+    "id": "DRW-0001",
+    "revision": 1,
+    "hash": "1bb122b58d85f5b80b9e7a51032ac98a6b0b64f15d90f0c396839d1cb94a6260",
+    "tasks": 8,
+    "steps": 57,
+    "deliverables": 36,
+    "acs": 13,
+    "cases": 26,
+    "entrypoints": 8,
+    "wiring": 14
+  },
+  "review": {
+    "status": "attempted",
+    "rounds": 2,
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0
+  },
+  "evidence": [
+    {
+      "path": "dispatch/RUN10B/run/gates.log",
+      "sha256": "6b468778334792a9fcf50352ba341273228bd2c7e632777a644127d587b82b3a"
+    },
+    {
+      "path": "dispatch/RUN10B/worker-report.md",
+      "sha256": "6f88a5fb54b9103444f0fbb38cae4b99bb90d4ab56f90a40a08e827cb944430e"
+    },
+    {
+      "path": "dispatch/RUN10B/receipt.md",
+      "sha256": "6d42490f9552f80a27796517a8283e9ad6fc219e71d64961933afe0f14a00d94"
+    },
+    {
+      "path": "dispatch/RUN10B/run/00-freeze-run10b.txt",
+      "sha256": "381cb43d577223b2d287ff448f541171ca6363709a70e99c3893707211097af0"
+    },
+    {
+      "path": "dispatch/RUN10B/codex-r1.md",
+      "sha256": "353e49dbfb7ef6f64481916ec1468f122cc75d1fe84c0f4bb2e67fc47ec815fd"
+    },
+    {
+      "path": "dispatch/RUN10B/codex-r2.md",
+      "sha256": "96517ee06f83e9bcb9bec3c0e5847a7f2844146f7b831c12c013b95603f33ee7"
+    },
+    {
+      "path": "dispatch/RUN10B/review-task-post.md",
+      "sha256": "e20f9bd3c892289bee866b76a5b6e91aecffa83cb2ac5524f188f37cf0ad2f78"
+    },
+    {
+      "path": "dispatch/RUN10B/codex-post.md",
+      "sha256": "595e6e1865ab070dda900098dd32f50b43bc6df12d36616b24ef89b5bff2a0ea"
+    },
+    {
+      "path": "dispatch/RUN10B/DRW-0001.candidate.md",
+      "sha256": "2011cf947dff94b2de8039b44b8dca2d0566adf8d93c704d44746682a0140fe3"
+    },
+    {
+      "path": "dispatch/RUN10B/run/REGISTRY.json",
+      "sha256": "a25d687ea6f8e508eb128310feb9d78ed7d5bf1d76922f1d7e6e4abf9c49fa2e"
+    },
+    {
+      "path": "dispatch/RUN10B/run/ledger-current.jsonl",
+      "sha256": "577815c73d21413ae97312e6d0d799488c96185a1b4db244cbd5b05970e26956"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "file": "src/codist/channel_adapter.py:150",
+      "reason": "DSH 已区分大小写并显式传递工作区 ID，但登记路径用 normpath 做词法折叠，请求根则按文件系统实际解析。若 /work/link 指向 /other/sub，登记路径 /work/link/../app 实际指向 /other/app，却会匹配请求根 /work/app。即使它是唯一匹配项，桥也会把 prompt 投给错误工作区；事后返回 terminal_state_unverifiable 不能撤回投递。应拒绝这种非规范登记路径，或严格解析后再按区分大小写的路径唯一匹配。"
+    },
+    {
+      "severity": "P2",
+      "file": "src/codist/channel_adapter.py:280",
+      "reason": "Codex 收据的 result 若含 JSON 转义的孤立代理码位，json.loads 会接受，非空检查也会通过，但 content_hash 在编码 UTF-8 时会抛出 UnicodeEncodeError。第 365 行只捕获 OSError，因此 execute 不会按协议返回 ExecResult。此时终态事件仍可验证，应保留 session_terminal，并把无法计算哈希的收据判为 receipt_unverifiable。"
+    }
+  ]
+}

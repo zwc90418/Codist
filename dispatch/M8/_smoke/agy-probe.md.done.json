@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-24T06:41:16+00:00",
+  "channel": "agy",
+  "effort": "high",
+  "elapsed_s": 45,
+  "exit": 0,
+  "log": "dispatch/M8/_smoke/agy-probe.md.log",
+  "mode": "accept-edits",
+  "model": "gemini-4-neon-high",
+  "note": "ok out_bytes=628",
+  "out_bytes": 628,
+  "prompt_file": "dispatch/M8/_smoke/agy-probe-prompt.md",
+  "prompt_sha256": "d370e67e32ea10d1e9962ba11bcd2698c703fcc584d802135ebe400d393519c5",
+  "report": "dispatch/M8/_smoke/agy-probe.md",
+  "schema": "codist/worker-run@1"
+}

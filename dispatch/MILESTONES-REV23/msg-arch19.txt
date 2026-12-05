@@ -1,0 +1,11 @@
+﻿再更新一次（最后一条，pin 定了）：ARCH 已升 **rev19**（2026-11-16T03:10，账本 seq245，`arch_hash=9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d`；只把 PRD pin 从 rev32 换到 rev33，组件/模块/层/ADR 与 rev18 逐字相同）。
+
+所以最终上游 pin：
+
+- `prd = {id:"PRD-0001", rev:33, hash:"133accf162259510c299b9aa6e9f53af3bc6e1b913310a0cb1197e83be9c29a5"}`
+- `arch = {arch_id:"ARCH-0001", revision:19, hash:"9377c816663a4f264945071e4c75e271d3b6ceb62735f26d76ae5ea41d9cef2d"}`
+
+用 `PYTHONPATH=src py -c "from codist import review_store; print(review_store.latest_revision('.','arch','ARCH-0001')); print(review_store.registered_content_hash('.','arch','ARCH-0001',19))"` 复核，以打印为准。
+
+如果你已经按 rev18 写过 pin，改这两处（机器块 `architecture.arch`、评审记录的 `input.pins`）再重跑 `drawing check` 与最后一轮 codex 评审；**评审记录必须绑最终字节**。
+

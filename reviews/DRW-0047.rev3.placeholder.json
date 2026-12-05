@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0047",
+    "rev": 3,
+    "hash": "af7bca34411cefaeed14c95fd3022adba12efd4e092c9a5329cad6ca4c8d6080"
+  },
+  "reason": "rev3：把两处基线回归（review_channel 取组口径、preview 测试文案）并入 T02 声明写集",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：图纸 DRW-0047 rev3 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0047.rev3.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-29T10:57:05+08:00"
+}

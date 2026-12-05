@@ -1,0 +1,8 @@
+[cmd] python -m unittest tests.test_scaffold_gate.ScaffoldTest.test_missing_model_dependency_rejected_by_graph
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.006s
+
+OK
+{"affected_tasks": 23, "missing_dependency": {"code": "E_ENTRY_UNREACHABLE", "message": "T02 也没有依赖；入口只能有一个", "path": "/tasks/1/depends_on", "severity": "block"}, "repaired_graph": []}
+[exit 0]

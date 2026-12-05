@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-25T22:32:21+08:00",
+  "channel": "agy",
+  "model": "gemini-4-neon-high",
+  "exit": 0,
+  "probe_attempts": [
+    {
+      "channel": "agy",
+      "attempt": 1,
+      "ok": true,
+      "detail": "[agy] ok out_bytes=3 elapsed=10s model=gemini-4-neon-high done=C:/Users/cui/AppData/Local/Temp/tmpp9w8l7y1/probe.out.done.json"
+    }
+  ],
+  "prompt_file": "dispatch/M9/RATCHET-T05/ruling-1.md",
+  "out": "dispatch/M9/RATCHET-T05/worker-r2.md",
+  "schema": "codist/worker-dispatch@1"
+}

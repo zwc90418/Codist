@@ -1,0 +1,183 @@
+{
+  "source_baseline": {
+    "deleted_anchor": "codist/2026-10-21-decisions#02",
+    "standalone_baseline": [
+      "E_ANCHOR_MISSING"
+    ],
+    "registration_coverage_gate": [],
+    "method": "in-memory source and PRD mutation; real gate_findings"
+  },
+  "confirmation": {
+    "revision": 2,
+    "result": {
+      "exception": "ConfirmationMismatch",
+      "message": "已有 confirmation.digest='f476ef632114de8ec587528dfc47a1b4d9d61f1c38cea6d59acd469af4f84ab4' 与正文重算值 bce8a9f082c306a2784fda18163f53c28dcabc6dc292e83091e35f704f553ba9 不符；拒绝签入不一致的摘要（先升 revision 再确认）"
+    },
+    "unchanged": true
+  },
+  "milestone_prd": {
+    "registered_hash": "99833b676a611ee139ada188873fc86888ae67ecb65f7e42f6b83d29e4a47df0",
+    "edited_hash": "4a0ff76449a183c3f283707923f421654f3f807e93e5e242e2f359b90b3cea97",
+    "same_revision": 1,
+    "content_gate": [],
+    "upstream_gate": [],
+    "method": "real check(registering=True) and arch_gate; no review bypass or writes"
+  },
+  "bootstrap": {
+    "closed_milestones": [],
+    "same_input_except_drawing_id": {
+      "DRW-0002": [
+        "E_MILESTONE_NOT_READY",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE"
+      ],
+      "DRW-0003": [
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE"
+      ],
+      "DRW-0004": [
+        "E_MILESTONE_NOT_READY",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE",
+        "E_TRACE_OUT_OF_SCOPE"
+      ]
+    },
+    "method": "real milestone checker; unrelated scope findings are retained"
+  },
+  "next_states": [
+    {
+      "T01": "current",
+      "domain_dependency_gate": "pending",
+      "next_default": "派工 DRW-9000/T01",
+      "next_preflight": "派工 DRW-9000/T01"
+    },
+    {
+      "T01": "blocked",
+      "domain_dependency_gate": "pending",
+      "next_default": "派工 DRW-9000/T01",
+      "next_preflight": "派工 DRW-9000/T01"
+    },
+    {
+      "T01": "completed",
+      "domain_dependency_gate": "pending",
+      "next_default": "派工 DRW-9000/T01",
+      "next_preflight": "派工 DRW-9000/T01"
+    },
+    {
+      "T01": "reviewing",
+      "domain_dependency_gate": "pending",
+      "next_default": "派工 DRW-9000/T01",
+      "next_preflight": "派工 DRW-9000/T01"
+    },
+    {
+      "T01": "skipped",
+      "domain_dependency_gate": "pending",
+      "next_default": "派工 DRW-9000/T02",
+      "next_preflight": "派工 DRW-9000/T02"
+    },
+    {
+      "T01": "accepted",
+      "domain_dependency_gate": "ready",
+      "next_default": "派工 DRW-9000/T02",
+      "next_preflight": "派工 DRW-9000/T02"
+    }
+  ],
+  "plan_authority": {
+    "confirmed_payload": {
+      "arch": {
+        "hash": "5837f090f00d0c42c6ddbfa0db49b47d9553ed4287f5a9cc6f570a8b0f0397d9",
+        "id": "ARCH-0001",
+        "rev": 1
+      },
+      "milestone_count": 13,
+      "prd_id": "PRD-0001",
+      "prd_rev": 1,
+      "requirement_count": 108,
+      "scale_hint": {
+        "derived_count": 13,
+        "mode": "na"
+      }
+    },
+    "before_current_milestone": "M1",
+    "after_current_milestone": "M2",
+    "after_next": {
+      "schema": "codist/next-preflight@1",
+      "stage": "drawing",
+      "action": "写 M2 的第一张图纸并用 {python} -m codist.drawing check 注册",
+      "skill": "codist-drawing",
+      "missing": [
+        {
+          "kind": "artifact",
+          "object": "图纸",
+          "reason": "缺图纸文档/注册事实：评审记录与占位无从核对"
+        },
+        {
+          "kind": "dry_run",
+          "object": "图纸",
+          "reason": "缺干跑记录 dispatch/图纸/dry-run.md"
+        }
+      ],
+      "blocked_by": [
+        "缺图纸文档/注册事实：评审记录与占位无从核对",
+        "缺干跑记录 dispatch/图纸/dry-run.md"
+      ]
+    },
+    "scope_probe_req": "REQ-01",
+    "scope_gate_before": [
+      "E_TRACE_OUT_OF_SCOPE"
+    ],
+    "scope_gate_after": [],
+    "method": "two independent read overlays: swap plan order, or change one requirement owner; real events unchanged"
+  },
+  "full_check": {
+    "findings": [],
+    "commit_boundary": [
+      "would_commit"
+    ],
+    "tests_directory_exists": false,
+    "method": "real full checks, write sink, audit hook rejects subprocesses"
+  },
+  "arch_race": {
+    "registrations": [
+      {
+        "ok": true,
+        "already": false
+      },
+      {
+        "ok": true,
+        "already": false
+      }
+    ],
+    "appended_events": 2,
+    "snapshot_verification": [
+      [
+        "E_ARCH_SNAPSHOT_HASH"
+      ],
+      []
+    ],
+    "method": "two real register_file calls with in-memory IO and deterministic race barriers; same content digest, different valid signatures"
+  }
+}

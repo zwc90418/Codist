@@ -1,0 +1,3 @@
+claim_id	old_verdict	old_target	new_verdict	new_target	reason
+codist/2026-11-09-review-reqs#09#c01	out_of_scope	REQ-122	out_of_scope		strict 不接受 out_of_scope 带 target/targets；该锚点不在任何 REQ 的 source_refs 里，删 target、保留原 out_of_scope 理由
+codist/2026-11-09-review-reqs#09#c02	out_of_scope	REQ-122	out_of_scope		strict 不接受 out_of_scope 带 target/targets；该锚点不在任何 REQ 的 source_refs 里，删 target、保留原 out_of_scope 理由

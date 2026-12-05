@@ -1,0 +1,5 @@
+src\codist\supervisor_preview.py: lines=240 over_200=0
+src\codist\worker_prompt.py: lines=382 over_200=0
+src\codist\ledger_view.py: lines=392 over_200=0
+src\codist\drawing_inputs.py: lines=384 over_200=0
+src\codist\review_debt.py: lines=1984 over_200=0

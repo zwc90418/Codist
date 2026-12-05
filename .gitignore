@@ -8,4 +8,8 @@ ledger/HEAD.json
 ledger/snapshot.json
 *.log
 .tmp-*
+.tmp/
+*.bak-*
 .review/
+run/
+dispatch/**/tmp/

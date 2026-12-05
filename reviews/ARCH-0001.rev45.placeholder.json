@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 45,
+    "hash": "4488baf5a003a7c1fcd04ab24741c589ac5e3000007c77ae3cd3f6e36d7c3207"
+  },
+  "reason": "M9b：ledger_close 已落盘（DRW-0026/T02 已落盘 src/codist/ledger_close.py（387 行）与 tests/test_ledger_query.py 的 L4 用例（50 例全绿）），由 planned 转 existing。PRD pin 仍 rev40；其余模块、层、层间边、ADR、technology、build_buy、current_state、gaps、migrations、target_state 一字未改，零删除——不命中四条 ARCH 禁区。。占位文件 reviews/ARCH-0001.rev45.placeholder.json。",
+  "target_milestone": "M9",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev45 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev45.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-11-26T05:25:18+08:00"
+}

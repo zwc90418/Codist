@@ -1,0 +1,13 @@
+CMD: {python} -m unittest tests.test_owner_handover
+EXIT: 0
+
+STDOUT:
+
+
+STDERR:
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 1.957s
+
+OK
+

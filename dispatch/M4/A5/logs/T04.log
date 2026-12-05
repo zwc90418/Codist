@@ -1,0 +1,79 @@
+# A5 补记复跑（post-hoc，2026-11-06） T04
+# 仓库 F:\codist   HEAD 8b05603   started 2026-11-06T20:09:04+0800
+# 工作树起始状态：?? dispatch/M4/A5/rerun_evidence.py
+# 逐条 started_at 是该条命令的实际启动时刻（同一次运行，未重跑）。
+
+
+=== T04 C-01 ===
+cmd         : {python} -m unittest tests.test_arch_impact
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_arch_impact
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.34s
+started_at  : 2026-11-06T20:09:10+0800
+closure.output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3
+rerun  .output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3   [MATCH]
+closure.content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18
+rerun  .content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : 04b869e0d3b06f60d1e40b18cb604316965b61c690c17761ace7a2cdcaf062a8 (123 B)
+raw combined sha256    : c869f37f76e42c180c7cb4d6f2cfa6f49db5d867dadad2ea2fee0e2b5947e451
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | ...................
+  | ----------------------------------------------------------------------
+  | Ran 19 tests in 0.074s
+tail:
+  | ----------------------------------------------------------------------
+  | Ran 19 tests in 0.074s
+  | OK
+
+=== T04 C-02 ===
+cmd         : {python} -m unittest tests.test_arch_impact_diff
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_arch_impact_diff
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.4s
+started_at  : 2026-11-06T20:09:10+0800
+closure.output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3
+rerun  .output_sha256  : a281ffd96c892d8dddd3779131fa06043d96e9afe3af9a5fa81c60f23306c4e3   [MATCH]
+closure.content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18
+rerun  .content_sha256 : 6798c27d65e4abe2c507da4b625065413a071f66f6a185a233b96630bafdfa18   [MATCH]
+raw stdout sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw stderr sha256      : 451dfbba300a98a27cb5cf761ffe0fda4e05fbf666964811a5bcd1ae0581311d (120 B)
+raw combined sha256    : c8f0ca5196673596966d8e4dcee867156f2817661336bf701148c0e4dc0a55b4
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | ................
+  | ----------------------------------------------------------------------
+  | Ran 16 tests in 0.146s
+tail:
+  | ----------------------------------------------------------------------
+  | Ran 16 tests in 0.146s
+  | OK
+
+=== T04 C-03 ===
+cmd         : {python} -m codist.impact status
+argv        : C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m codist.impact status
+expect_exit : 0   closure.actual_exit : 0
+rerun_exit  : 0   [OK]   duration 0.22s
+started_at  : 2026-11-06T20:09:10+0800
+closure.output_sha256  : 1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a
+rerun  .output_sha256  : 1b33083f209519baf53a15bb25f8d4e9988912ae325b6d0a920a30f5d552a05a   [MATCH]
+closure.content_sha256 : b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c
+rerun  .content_sha256 : b7b1e637ada0a4e369f8c2441a9017a76310e9bb5117606d84e0e1f2d211b85c   [MATCH]
+raw stdout sha256      : 3b0eb28f6395479efa3dccea26c4d5644655b6e52e0652110abd2f484200d13c (855 B)
+raw stderr sha256      : e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (0 B)
+raw combined sha256    : f0d0e93d903d1a6ac1df2791c6903c35c83662750f11855a7b26af7a80d19ba7
+git status before      : ?? dispatch/M4/A5/rerun_evidence.py
+git status after       : ?? dispatch/M4/A5/rerun_evidence.py
+head:
+  | 生效点 seq=171
+  | 当前对 PRD-0001.rev19__ARCH-0001.rev4：等级 minor（自举，不参与阻塞）
+  |   affected.components: —
+tail:
+  |   通道② PRD 回滚（新 revision + revert_of）：不可用（revert_of=None（该 rev 的语义内容必须等于当前 PRD 的内容））
+  |   通道③ 再升版后判定非 major：不可用（PRD rev19 再判 minor）
+  |   通道④ operator 授权的独立任务：不可用（0 条未过期授权（只放行授权项，不清除全局 hold））
+
+汇总：3 条；exit 与 closure 一致 3/3；归一化 output hash 一致 3/3；content hash 一致 3/3；工作树变动 0 条。

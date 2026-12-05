@@ -1,0 +1,112 @@
+{
+  "python": "3.12.9",
+  "prd_hash": "fa9722df070d8ed2c377a9cea826d8e8daff63bffa27dff681bb289819555218",
+  "revision": 25,
+  "requirements_diff": {
+    "changed": [
+      "REQ-114"
+    ],
+    "added": [
+      "REQ-115",
+      "REQ-116"
+    ],
+    "removed": []
+  },
+  "acceptance_diff": {
+    "changed": [
+      "AC-132",
+      "AC-133",
+      "AC-134",
+      "AC-135",
+      "AC-136",
+      "AC-137",
+      "AC-138"
+    ],
+    "added": [
+      "AC-139",
+      "AC-140"
+    ],
+    "removed": []
+  },
+  "shape_probes": {
+    "bare_case_id_no_business_criterion": [],
+    "c1_not_bound_by_c10": [
+      {
+        "code": "E_AC_CASE_UNBOUND",
+        "severity": "block",
+        "path": "/acceptance/0/criterion",
+        "message": "criterion 没有点名 case id c1；每条 case 都必须在 criterion 里逐个出现"
+      }
+    ],
+    "verify_level_setup": [
+      {
+        "code": "E_FIELD_UNKNOWN",
+        "severity": "block",
+        "path": "/acceptance/0/verify/setup",
+        "message": "cases 验收不接受字段 setup"
+      }
+    ],
+    "case_level_setup": [],
+    "duplicate_id": [
+      {
+        "code": "E_AC_UNVERIFIABLE",
+        "severity": "block",
+        "path": "/acceptance/0/verify/cases/1/id",
+        "message": "case id 重复：c1"
+      }
+    ],
+    "boolean_exit": [
+      {
+        "code": "E_AC_UNVERIFIABLE",
+        "severity": "block",
+        "path": "/acceptance/0/verify/cases/0/expect_exit",
+        "message": "expect_exit 必须是整数"
+      }
+    ],
+    "runner_help_no_assertions": [],
+    "embedded_absolute_path_option": []
+  },
+  "help_unreachable_findings": [],
+  "current_cases_l1": [
+    {
+      "level": "L1",
+      "gap": true,
+      "code": "E_MILESTONE_NOT_READY",
+      "subject": "AC-01",
+      "detail": "AC-01 的证据种类 'cases' 不可判定"
+    }
+  ],
+  "deferred_cases_l1": [
+    {
+      "level": "L1",
+      "gap": false,
+      "deferred": true,
+      "kind": "ac",
+      "subject": "AC-01",
+      "owner": "review-fixture",
+      "due_milestone": "M2",
+      "destination": "AC-01",
+      "detail": "AC-01 由 ac_deferred 计入覆盖，未验证"
+    }
+  ],
+  "red_fixture": {
+    "run": 33,
+    "failures": 0,
+    "errors": 33,
+    "skipped": 0,
+    "all_errors_not_implemented": true,
+    "successful": false
+  },
+  "runner_semantics": {
+    "EmptyGreen": {
+      "run": 1,
+      "skipped": 0,
+      "successful": true
+    },
+    "SkippedGreen": {
+      "run": 1,
+      "skipped": 1,
+      "successful": true
+    }
+  }
+}

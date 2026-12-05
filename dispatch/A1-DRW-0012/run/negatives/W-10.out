@@ -1,0 +1,3 @@
+$ {python} -m codist.drawing check --stage full tests/fixtures/skip-resume/bad-state/drawings/DRW-9007.md --root tests/fixtures/skip-resume/bad-state
+exit=2
+E_SEGMENT_TAMPERED: current.jsonl seq=4: task.skipped payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['capability_ref', 'reason']

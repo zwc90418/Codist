@@ -1,0 +1,14 @@
+test_c1 (tests.test_gate_decoupling.DebtDue.test_c1) ... ok
+test_c2 (tests.test_gate_decoupling.DebtDue.test_c2) ... ok
+test_c3 (tests.test_gate_decoupling.DebtDue.test_c3) ... ok
+test_c4 (tests.test_gate_decoupling.DebtDue.test_c4) ... ok
+test_c1 (tests.test_gate_decoupling.LegacyAndPlanned.test_c1) ... ok
+test_c2 (tests.test_gate_decoupling.LegacyAndPlanned.test_c2) ... ok
+test_c3 (tests.test_gate_decoupling.LegacyAndPlanned.test_c3) ... ok
+test_c4 (tests.test_gate_decoupling.LegacyAndPlanned.test_c4) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.905s
+
+OK
+EXIT=0

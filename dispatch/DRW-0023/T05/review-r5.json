@@ -1,0 +1,22 @@
+{
+  "verdict": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/ledger_view.py",
+      "line": 111,
+      "rule": "REQ-164 / AC-190；R3：派发关联的评审状态不得使用无法证实的任务身份",
+      "issue": "评审状态只从 dispatch.requested 建立关联，不核对同一 dispatch_id 的收尾。单修订下，若请求指向 T01、收尾却写 T02，轮次投影会报告 conflicting_task_id 并排除这次尝试，但随后仅凭 dispatch_id 发出的旧评审请求仍会把已完成的 T01 推到 reviewing。反过来，若请求缺键、收尾已补证 T01，尝试可以归属，评审状态却读不到这份证据。",
+      "fix": "让轮次、失败摘要与派发关联的评审状态共用任务身份判定。评审转移只使用截至该评审 seq 已落账的请求和收尾：键冲突时保持 completed；收尾已补证且图纸上下文匹配时允许进入 reviewing。为这两个序列分别补回归。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/ledger_view.py",
+      "line": 188,
+      "rule": "ruling.md §2：无法归属的旧派发必须按 seq 显式列入 ambiguous_history",
+      "issue": "请求和收尾都缺 task_id 时，只有请求目标能解析为任务坐标，才会记录两条歧义。现有派发回归明确允许旧 worker 使用 target=\"offline\"；这种请求有对应收尾时，两条 seq 都被静默跳过。若没有其他事项，CLI 会输出空 L2，而不是暴露身份缺口。",
+      "fix": "对没有稳定任务键的旧 worker 派发，不以 target 能否解析为列出歧义的前提。补 target=\"offline\" 的请求与收尾回归，断言两条 seq 按序列出 missing_task_id，且不增加尝试轮次、不产生失败摘要。"
+    }
+  ],
+  "summary": "r4 的模块重开、收口后裸任务回退、可解析目标的无键旧派发三个原场景均有对应修复与回归；仍有上述两个身份判定缺口。自审上限取有效 agents 配置，自审轮次独立计 review.requested，旧评审缺键时为 null 而非 0。已核对 C-01 真红及 C-02 至 C-04 复跑证据：新格式 L1 分别为 c1 575、c3 503、真实 CLI 506 字节，均不超过 1KB；CLI help 成功，活跃 L2 为 111 字节，空 L2 为 0 字节。已从日志正文独立复算 CLI 两层 UTF-8 字节数。本次只读，未运行测试套件、未写工作区或 Git。"
+}

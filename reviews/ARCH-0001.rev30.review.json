@@ -1,0 +1,125 @@
+{
+  "schema": "codist/review@2",
+  "type": "arch",
+  "mode": "delta",
+  "stage": "已完工",
+  "input": {
+    "artifact": {
+      "kind": "arch",
+      "id": "ARCH-0001",
+      "rev": 30,
+      "label": "ARCH-0001 rev30（棘轮基线按批准额度重铺，机器块不动）",
+      "path": "arch/ARCH-0001.md",
+      "sha256": "9c425a7d329e2e8e97ad55d19563f123edbe4861e30a8b45f5a4dc9da99d6875",
+      "bytes_len": 139544
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 37,
+        "hash": "0fe9b7a3f007bce842b5d40df89a6707be28c0be6e259163e8d93fbf46c5d9c4"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "arch/ARCH-0001.md": "9c425a7d329e2e8e97ad55d19563f123edbe4861e30a8b45f5a4dc9da99d6875",
+      "arch/ratchet.json": "d66260fd242d50495e730acc91629aed7d3949449b0f1251c78fdbaf22dddb77",
+      "arch/ratchet-baselines/ARCH-0001.rev30.json": "d66260fd242d50495e730acc91629aed7d3949449b0f1251c78fdbaf22dddb77",
+      "arch/ratchet-baselines/ARCH-0001.rev25.json": "bac74d8ad3e7b07129d9e86f2eed79a82b5eacd05698cfb1f8203121f577aa1c",
+      "src/codist/arch_ratchet.py": "6a969d0030ccef82106e9a9a92fae5291d79f7b56d7517b07f766606aa9f5763",
+      "src/codist/arch_review.py": "22b2a059b279325c8a3b0760f7675cc491ef391ee0dc470cd93fdf3d4d55123e",
+      "docs/MILESTONES.draft.md": "2f2f15abf5c01cfccfe624bee5ac25056405fec110cc6a32a5aae0385296916a"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-12",
+      "REQ-13",
+      "REQ-14",
+      "REQ-158",
+      "REQ-159",
+      "REQ-16",
+      "REQ-160",
+      "REQ-161",
+      "REQ-162",
+      "REQ-163",
+      "REQ-164",
+      "REQ-165",
+      "REQ-166",
+      "REQ-167",
+      "REQ-168",
+      "REQ-17",
+      "REQ-94"
+    ],
+    "ac_refs": [
+      "AC-18",
+      "AC-19",
+      "AC-20",
+      "AC-21",
+      "AC-23",
+      "AC-24",
+      "AC-25",
+      "AC-113",
+      "AC-184",
+      "AC-185",
+      "AC-186",
+      "AC-187",
+      "AC-188",
+      "AC-189",
+      "AC-190",
+      "AC-191",
+      "AC-192",
+      "AC-193",
+      "AC-194"
+    ],
+    "tasks": []
+  },
+  "findings": [
+    {
+      "code": "CAP_BASIS",
+      "path": "arch/ARCH-0001.md:18、:26 至 :30、/confirmation/reason；src/codist/arch_review.py:311",
+      "severity": "P2",
+      "message": "五行分项分别合计 60、50、30、40、42，均等于净增列。但净增是相对父基线，不全是相对实测：review_model.py 实测 616，上限 647，差 31；review_channel.py 实测 1371，上限 1415，差 44。沿用的 1 行、2 行余量不会告警。只有超过基线且未超过批准上限才报 W_ARCH_RATCHET_APPROVED；再多一行即报 E_ARCH_RATCHET_GROWTH。；修法：保留已授权额度，把第 18 行、表头和 confirmation.reason 统一写为“上限 = 父基线 + 本次批准净增”；在两行分别注明继承余量 1 行、2 行，由 rev31 整表重冻时回收。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "code": "PIN_NEXT_CONDITIONAL",
+      "path": "arch/ARCH-0001.md:35；src/codist/drawing_arch_pin.py:119、:201、:216",
+      "severity": "P2",
+      "message": "两图的 pin.hash 均匹配已注册 rev29（c889055e…）；rev30 改了 10 个模块的 status，哈希变为 c9ed2391…，两图实算均为 slice_changed。现版不需重钉是因为注册在先，不是切片等价。新图版失去时序豁免，但“仍钉 rev29 就会 stale”仍不成立：影响面为 none 时不报；minor 未命中图纸或其模块时也不报。；修法：把第 36 行改为“新图版重新走切片与影响面判定；切片有变不等于必报 E_ARCH_STALE”。保留 DRW-0024 rev2 主动重钉的施工决定，并与机器拒绝条件分开写。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "code": "ALIGN_RETIRE_PREDICATE",
+      "path": "arch/ARCH-0001.md:42；src/codist/drawing_prd.py:161；src/codist/alignment.py:234",
+      "severity": "P3",
+      "message": "先补 PRD37×ARCH30 的 impact@2、再分别做 align 和 repair 的顺序已写清。rev2 的“新增重钉任务”还缺一个可执行条件：kind=align 的任务若没有非空 declarations.retires，即使 pin 已换对，仍报 E_ALIGN_RETIRE_REQUIRED。；修法：在 rev2 步骤注明：新增 kind=align 任务，声明可核验的非空 declarations.retires，例如用 absent_literal 核验工作图纸中旧 ARCH pin 哈希已移除；普通任务保持不变。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "py -X utf8 -m codist.arch check arch/ARCH-0001.md",
+      "exit_code": 0,
+      "note": "督导实测：rev30 草稿 check 退出 0（只读，PYTHONPATH=src）"
+    },
+    {
+      "cmd": "py -X utf8 scripts/review.py --prompt-file dispatch/M8/ARCH30/review-prompt-r2.md --out dispatch/M8/ARCH30/review-r2.json --model gpt-6.2-astra --effort high --timeout 900 --retries 2",
+      "exit_code": 0,
+      "note": "独立只读评审（codex exec，stdin 写毕即关、-o 落盘、超时杀进程树）"
+    }
+  ],
+  "conclusion": "pass",
+  "reviewer": {
+    "by": "codex-gpt-6.2-astra",
+    "role": "independent-reviewer",
+    "independence_declared": true
+  },
+  "at": "2026-11-24T02:26:30+08:00",
+  "brief": "arch check 退出 0。工作基线与 rev30 快照逐字节相同；5 项差额匹配 #393，均有 supervisor 和 M8@2026-12-31。400 行硬限未绕开；M8 收口须清例外、按实测重冻整表。R1/R14 无阻断项。"
+}

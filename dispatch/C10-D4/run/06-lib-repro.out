@@ -1,0 +1,29 @@
+$ {python} -
+Python 3.12.9 | PYTHONPATH=.;src
+Exit code: 0
+
+stdin:
+from tempfile import TemporaryDirectory
+
+from codist import closure
+from tests.test_milestone_close import build_root, events
+
+with TemporaryDirectory() as temporary:
+    root = build_root(temporary)
+    for operation in (closure.check, closure.confirm):
+        before = len(events(root))
+        try:
+            operation('M1', root, now='2026-11-18T20:00:00')
+        except ValueError as exc:
+            assert '时区' in str(exc), str(exc)
+            print(f'{operation.__name__}: ValueError: {exc}')
+        else:
+            raise AssertionError(f'{operation.__name__} accepted a naive clock')
+        after = len(events(root))
+        print(f'{operation.__name__}: events {before} -> {after}')
+        assert after == before, (before, after)
+
+check: ValueError: closure 的 now 必须是带时区的 ISO-8601 字符串（--now '2026-11-18T20:00:00' 不是带时区的 ISO-8601 时间串）
+check: events 0 -> 0
+confirm: ValueError: closure 的 now 必须是带时区的 ISO-8601 字符串（--now '2026-11-18T20:00:00' 不是带时区的 ISO-8601 时间串）
+confirm: events 0 -> 0

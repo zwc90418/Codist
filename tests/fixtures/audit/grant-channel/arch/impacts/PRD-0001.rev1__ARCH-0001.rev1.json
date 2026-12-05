@@ -1,0 +1,52 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M6"
+    ],
+    "modules": []
+  },
+  "at": "2026-11-05T00:00:00+08:00",
+  "decided_by": "operator",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "revision": 0
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "revision": 1
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "126954f766f185d4406da1b13600ce8712e73e880c766f03fe46e2e280f7da6f",
+    "summary": "夹具判定",
+    "verified_content": true
+  },
+  "level": "major",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 1,
+    "prd_id": "PRD-0001",
+    "prd_rev": 1
+  },
+  "rationale": "夹具理由",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

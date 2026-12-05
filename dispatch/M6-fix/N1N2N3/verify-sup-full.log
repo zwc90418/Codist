@@ -1,0 +1,4 @@
+﻿FAIL: test_document_is_a_projection_of_the_constants (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_document_is_a_projection_of_the_constants) (code='E_E2E_MISMATCH')
+FAIL: test_document_is_a_projection_of_the_constants (tests.test_drawing_codes_have_fix.DrawingCodesHaveFixTest.test_document_is_a_projection_of_the_constants) (code='W_E2E_COVERS_DECLARED')
+Ran 2560 tests in 283.748s
+FAILED (failures=2)

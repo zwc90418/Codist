@@ -1,0 +1,3 @@
+[cmd] python -m codist.arch check arch/ARCH-0001.rev19.md
+
+[exit 0]

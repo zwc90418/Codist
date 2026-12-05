@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "08e53c736a64e2bc2c7d95c54127baa935f25fee1637685045c06427c239d328",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 52
+  },
+  "at": "2026-11-29T23:39:23.995766+08:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev52 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev52.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "REQ-100：ARCH rev52 跟 PRD rev51，待独立评审；不作为首图放行证据。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10A"
+}

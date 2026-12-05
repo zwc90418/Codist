@@ -1,0 +1,41 @@
+{
+  "verdict": "fail",
+  "counts": {"p0": 0, "p1": 2, "p2": 3, "p3": 0},
+  "findings": [
+    {
+      "severity": "p1",
+      "rule": "R20",
+      "location": "src/codist/agents_config.py:54",
+      "fact": "收据和摘要已共用 `_identity`，但该投影仍把未命中前缀表的字符串当作公开标识。例如 `hf_` 开头的访问令牌符合允许的字符格式，放在 provider 或 model 时会原样进入 actual；更换令牌也会改变 config_digest。现有反例只验证了 `sk-`。",
+      "fix": "将可公开的标识与不受信任的配置值区分开，无法确认可公开的值使用固定遮蔽值。补充非 `sk-` 凭据用例，同时断言 actual 不含原值、轮换凭据不改变摘要。"
+    },
+    {
+      "severity": "p1",
+      "rule": "R18/R20",
+      "location": "src/codist/agents_config.py:343",
+      "fact": "POSIX 临时文件、替换和清理已正确使用同一个 dir_fd，不会跟随新链接。但 `_check_directory` 是发布前的最后一次身份检查；若已打开的目录在检查后被移走，`os.replace` 会在移走的目录中成功，write 仍返回成功，而当前项目的 agents.json 并未更新。换位测试只覆盖检查前发生的移动。",
+      "fix": "明确发布时的目录身份保证，至少在替换后复核身份，不能把已发生换位的写入报告为成功；若要求绝不改动已移出项目的目录，还须在发布期间约束父目录改名。补充覆盖最后一次检查与替换之间换位的反例。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R3/R15",
+      "location": "src/codist/review.py:799",
+      "fact": "旧 code 声明缺失时，`config probe --review code` 已在调用传输前拒绝，`reuse` 的既有拒绝码与文案也未变。但 `review run` 仍先调用 probe，再调用 reuse：可用通道会被实际探测，不可用通道则可能先落 review.failed。该入口的回归断言只检查最终拒绝码，没有检查探针次数。",
+      "fix": "让旧 code 入口在实际探测前复用声明缺失判据，保留原拒绝码与文案；用同一旧布局夹具断言两个入口的传输调用均为零，且没有新增失败记录。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R13/R20",
+      "location": "src/codist/config.py:23",
+      "fact": "由近到远选择标记修复了嵌套项目用例，但默认全局配置目录 `~/.codist` 也会被当作项目标记。从主目录下一个没有项目标记的普通目录执行默认 write 时，项目根会被认作主目录，项目写入实际替换全局 agents.json。",
+      "fix": "自动发现时区分全局配置目录与项目标记；两种写目标重合时拒绝隐式项目写入。用临时主目录验证：非项目目录中默认 write 被拒绝，全局文件字节不变。"
+    },
+    {
+      "severity": "p2",
+      "rule": "R6",
+      "location": "src/codist/agents_config.py:208",
+      "fact": "新布局的读取权限错误已映射为 E_INTERNAL／退出 3，但旧 worker 配置没有保持该分类。`load_worker_plan` 将读取时的 OSError 包成 ChannelConfigError，统一解析器再一律转成 E_CHANNEL_CONFIG，导致已存在但不可读的合法 worker 配置被 CLI 报为输入错误／退出 2。",
+      "fix": "在旧 worker 读取接缝保留结构化的系统故障类型，只有内容或形状无效时才返回 E_CHANNEL_CONFIG。对已存在的旧 worker 文件注入 PermissionError，断言退出 3 且不写配置。"
+    }
+  ]
+}

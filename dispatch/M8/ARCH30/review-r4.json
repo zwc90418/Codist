@@ -1,0 +1,27 @@
+{
+  "conclusion": "pass",
+  "brief": "arch check 退出 0。工作基线与 rev30 快照逐字节相同；5 项差额匹配 #393，均有 supervisor 和 M8@2026-12-31。400 行硬限未绕开；M8 收口须清例外、按实测重冻整表。R1/R14 无阻断项。",
+  "findings": [
+    {
+      "code": "CAP_BASIS",
+      "path": "arch/ARCH-0001.md:18、:26 至 :30、/confirmation/reason；src/codist/arch_review.py:311",
+      "severity": "P2",
+      "message": "五行分项分别合计 60、50、30、40、42，均等于净增列。但净增是相对父基线，不全是相对实测：review_model.py 实测 616，上限 647，差 31；review_channel.py 实测 1371，上限 1415，差 44。沿用的 1 行、2 行余量不会告警。只有超过基线且未超过批准上限才报 W_ARCH_RATCHET_APPROVED；再多一行即报 E_ARCH_RATCHET_GROWTH。",
+      "fix": "保留已授权额度，把第 18 行、表头和 confirmation.reason 统一写为“上限 = 父基线 + 本次批准净增”；在两行分别注明继承余量 1 行、2 行，由 rev31 整表重冻时回收。"
+    },
+    {
+      "code": "PIN_NEXT_CONDITIONAL",
+      "path": "arch/ARCH-0001.md:35；src/codist/drawing_arch_pin.py:119、:201、:216",
+      "severity": "P2",
+      "message": "两图的 pin.hash 均匹配已注册 rev29（c889055e…）；rev30 改了 10 个模块的 status，哈希变为 c9ed2391…，两图实算均为 slice_changed。现版不需重钉是因为注册在先，不是切片等价。新图版失去时序豁免，但“仍钉 rev29 就会 stale”仍不成立：影响面为 none 时不报；minor 未命中图纸或其模块时也不报。",
+      "fix": "把第 36 行改为“新图版重新走切片与影响面判定；切片有变不等于必报 E_ARCH_STALE”。保留 DRW-0024 rev2 主动重钉的施工决定，并与机器拒绝条件分开写。"
+    },
+    {
+      "code": "ALIGN_RETIRE_PREDICATE",
+      "path": "arch/ARCH-0001.md:42；src/codist/drawing_prd.py:161；src/codist/alignment.py:234",
+      "severity": "P3",
+      "message": "先补 PRD37×ARCH30 的 impact@2、再分别做 align 和 repair 的顺序已写清。rev2 的“新增重钉任务”还缺一个可执行条件：kind=align 的任务若没有非空 declarations.retires，即使 pin 已换对，仍报 E_ALIGN_RETIRE_REQUIRED。",
+      "fix": "在 rev2 步骤注明：新增 kind=align 任务，声明可核验的非空 declarations.retires，例如用 absent_literal 核验工作图纸中旧 ARCH pin 哈希已移除；普通任务保持不变。"
+    }
+  ]
+}

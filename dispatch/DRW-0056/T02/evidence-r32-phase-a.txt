@@ -1,0 +1,11 @@
+# R32 Phase A（纯搬迁，测试未改）
+# 命令：$env:PYTHONPATH='src'; E:\python\python.exe -X utf8 -m unittest tests.test_doc_review_run
+# 时间：2026-12-03
+# 判定：tests.test_doc_review_run 全绿
+
+..........................[doc_review] fallback to priority=2 agy/gemini-4-carbon after 1 failed channel(s): 执行失败：terminal=terminal_state_unverifiable error=terminal_state_unverifiable exit=7 stderr='force fallback to group 1'
+.
+----------------------------------------------------------------------
+Ran 27 tests in 15.839s
+
+OK

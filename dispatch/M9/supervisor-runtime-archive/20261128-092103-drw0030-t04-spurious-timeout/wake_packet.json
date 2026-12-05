@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-28T01:20:45.640382+00:00","evidence":["run/inbox/a4e2ea510e9644f7847c7f9766e593d9.done.json"],"reason":"terminal worker result requires attention","schema":"codist/supervisor-wake@1","stage":"dispatch","target":"DRW-0030/T04","trigger":"timed_out"}

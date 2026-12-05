@@ -1,0 +1,1 @@
+{"actions":["inspect","repair","continue"],"at":"2026-11-26T11:19:37.482249+00:00","evidence":["run/supervisor/ops.jsonl"],"reason":"E_FIELD_OUT_OF_RANGE: /task_guidance: task_guidance cannot modify or weaken registered contract fields or denylist","schema":"codist/supervisor-wake@1","stage":"dispatch","target":null,"trigger":"E_SUPERVISOR_WAKE_INVALID"}

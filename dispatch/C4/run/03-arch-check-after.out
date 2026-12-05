@@ -1,0 +1,61 @@
+$ python -B -X utf8 -m codist.arch check arch/ARCH-0001.md
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 470 增到 493，审批上限 493
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_schema.py: src/codist/arch_schema.py 从 482 增到 489，审批上限 489
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_arch_pin.py: src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_codes.py: src/codist/drawing_codes.py 从 768 增到 808，审批上限 808
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/milestones.py: src/codist/milestones.py 从 947 增到 948，审批上限 948
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=0 same_bytes=true blocking={} warnings={'W_ARCH_BUDGET_UNCALIBRATED': 1, 'W_ARCH_RATCHET_APPROVED': 5}
+$ python -B -X utf8 -m codist.arch check arch/ARCH-0001.md --placeholder
+E_REVIEW_RECORD_STALE /input/artifact/sha256: 报告绑定 sha256=aa23ae619b355f9ed2c721598d1f751ebc43009ceb30963b0f82d6f720ded4ba，arch/ARCH-0001.md 当前是 9c8ff01382a847d0d37a18c9b745c50edc85ba56a3aae85906368ddf36abe8c2：内容在评审后改过，结论作废
+  fix: 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位
+E_REVIEW_RECORD_STALE /input/artifact/bytes_len: 报告绑定 bytes_len=106280，arch/ARCH-0001.md 当前是 106301
+  fix: 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位
+E_REVIEW_RECORD_STALE /input/artifact/sha256: 本次注册声明的 sha256=9c8ff01382a847d0d37a18c9b745c50edc85ba56a3aae85906368ddf36abe8c2 与报告的 aa23ae619b355f9ed2c721598d1f751ebc43009ceb30963b0f82d6f720ded4ba 不一致
+  fix: 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位
+E_REVIEW_RECORD_STALE /input/artifact/bytes_len: 本次注册声明的 bytes_len=106301 与报告的 106280 不一致
+  fix: 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位
+E_REVIEW_RECORD_STALE /input/materials/arch/ARCH-0001.md: 材料 arch/ARCH-0001.md 的 sha256=9c8ff01382a847d0d37a18c9b745c50edc85ba56a3aae85906368ddf36abe8c2 与报告绑定的 aa23ae619b355f9ed2c721598d1f751ebc43009ceb30963b0f82d6f720ded4ba 不符：材料清单在评审后改过，结论作废
+  fix: 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位
+E_REVIEW_RECORD_STALE /input/materials/dispatch/C4/run/04-target-tests.out: 材料 dispatch/C4/run/04-target-tests.out 的 sha256=ed94301c7dd18636b4248ddd3a4ea6b34fe519e0a0576a02224108f58e50faee 与报告绑定的 c345b2c9dadeaf88232e0ddd9911eaca02c518801694d5f8619f7dc8109489e8 不符：材料清单在评审后改过，结论作废
+  fix: 评审记录的 artifact{kind,id,rev,hash} 与本次注册不一致：补本版本的评审或占位
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-03 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-04 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-07 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-09 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-10 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-28 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-39 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-40 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-42 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-43 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-44 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-46 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-68 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+E_FIELD_MISSING /coverage/req_refs: scope 的 REQ-70 没有被 coverage 覆盖：必须逐项覆盖锚点 / REQ / AC / task（AC-154/c3）
+  fix: 按 path 指向的位置补上该必填字段
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_register.py: src/codist/arch_register.py 从 470 增到 493，审批上限 493
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/arch_schema.py: src/codist/arch_schema.py 从 482 增到 489，审批上限 489
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_arch_pin.py: src/codist/drawing_arch_pin.py 从 723 增到 727，审批上限 727
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/drawing_codes.py: src/codist/drawing_codes.py 从 768 增到 808，审批上限 808
+W_ARCH_RATCHET_APPROVED /ratchet/src/codist/milestones.py: src/codist/milestones.py 从 947 增到 948，审批上限 948
+W_ARCH_BUDGET_UNCALIBRATED /drivers/7/calibrated: 预算尚未校准
+exit=2 same_bytes=true blocking={'E_FIELD_MISSING': 14, 'E_REVIEW_RECORD_STALE': 6} warnings={'W_ARCH_BUDGET_UNCALIBRATED': 1, 'W_ARCH_RATCHET_APPROVED': 5}
+arch_hash=77086050a68b881f74882ce34d0a94bc33c2c6adfd41a24aa1b0bbfb29287ddc bytes=106301 sha256=9c8ff01382a847d0d37a18c9b745c50edc85ba56a3aae85906368ddf36abe8c2
+components=16 modules=107 status={'existing': 99, 'planned': 8}
+r15_delta=14 unique component req_refs and one prose line; reversing them restores r14 file SHA-256
+review_scope_before={'anchors': [], 'req_refs': [], 'ac_refs': [], 'tasks': []}
+review_scope_after={'anchors': [], 'req_refs': ['REQ-03', 'REQ-04', 'REQ-07', 'REQ-09', 'REQ-10', 'REQ-28', 'REQ-39', 'REQ-40', 'REQ-42', 'REQ-43', 'REQ-44', 'REQ-46', 'REQ-68', 'REQ-70'], 'ac_refs': [], 'tasks': []}

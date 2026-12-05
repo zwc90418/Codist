@@ -1,0 +1,116 @@
+$ Python 3.12.9 -m unittest tests.test_worker_contract.Events.test_start_requires_a_request_for_the_same_dispatch tests.test_worker_contract.Events.test_duplicate_end_in_archive_is_rejected_without_writing tests.test_worker_contract.Events.test_direct_writes_require_matching_dispatch_identity tests.test_worker_contract.Events.test_deferred_cannot_follow_started_or_ended tests.test_worker_contract.Budget.test_ended_payload_missing_key_rejected tests.test_worker_contract.Budget.test_c5
+FFFFFFFFF
+======================================================================
+FAIL: test_start_requires_a_request_for_the_same_dispatch (tests.test_worker_contract.Events.test_start_requires_a_request_for_the_same_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 880, in test_start_requires_a_request_for_the_same_dispatch
+    self._assert_append_rejected(
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchLifecycleError not raised
+
+======================================================================
+FAIL: test_duplicate_end_in_archive_is_rejected_without_writing (tests.test_worker_contract.Events.test_duplicate_end_in_archive_is_rejected_without_writing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 891, in test_duplicate_end_in_archive_is_rejected_without_writing
+    self._assert_append_rejected(
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchLifecycleError not raised
+
+======================================================================
+FAIL: test_direct_writes_require_matching_dispatch_identity (tests.test_worker_contract.Events.test_direct_writes_require_matching_dispatch_identity) (event_type='dispatch.ended')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 913, in test_direct_writes_require_matching_dispatch_identity
+    self._assert_append_rejected(event_type, other, payload, self.core.DispatchLifecycleError, "object")
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchLifecycleError not raised
+
+======================================================================
+FAIL: test_direct_writes_require_matching_dispatch_identity (tests.test_worker_contract.Events.test_direct_writes_require_matching_dispatch_identity) (event_type='dispatch.requested')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 913, in test_direct_writes_require_matching_dispatch_identity
+    self._assert_append_rejected(event_type, other, payload, self.core.DispatchLifecycleError, "object")
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchLifecycleError not raised
+
+======================================================================
+FAIL: test_direct_writes_require_matching_dispatch_identity (tests.test_worker_contract.Events.test_direct_writes_require_matching_dispatch_identity) (event_type='dispatch.started')
+----------------------------------------------------------------------
+codist.ledger_core.DispatchLifecycleError: dispatch.started 已存在：D-complete
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 913, in test_direct_writes_require_matching_dispatch_identity
+    self._assert_append_rejected(event_type, other, payload, self.core.DispatchLifecycleError, "object")
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "object" does not match "dispatch.started 已存在：D-complete"
+
+======================================================================
+FAIL: test_direct_writes_require_matching_dispatch_identity (tests.test_worker_contract.Events.test_direct_writes_require_matching_dispatch_identity) (event_type='dispatch.deferred')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 913, in test_direct_writes_require_matching_dispatch_identity
+    self._assert_append_rejected(event_type, other, payload, self.core.DispatchLifecycleError, "object")
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchLifecycleError not raised
+
+======================================================================
+FAIL: test_deferred_cannot_follow_started_or_ended (tests.test_worker_contract.Events.test_deferred_cannot_follow_started_or_ended)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 924, in test_deferred_cannot_follow_started_or_ended
+    self._assert_append_rejected(self.core.DISPATCH_DEFERRED, self._obj(case), deferred,
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchLifecycleError not raised
+
+======================================================================
+FAIL: test_ended_payload_missing_key_rejected (tests.test_worker_contract.Budget.test_ended_payload_missing_key_rejected)
+----------------------------------------------------------------------
+codist.ledger_core.PayloadSchemaError: dispatch.ended payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['outcome']
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1216, in test_ended_payload_missing_key_rejected
+    error = self._assert_append_rejected(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "E_FIELD_MISSING.*outcome" does not match "dispatch.ended payload 形状不合（E_PAYLOAD_SCHEMA）：缺必填键 ['outcome']"
+
+======================================================================
+FAIL: test_c5 (tests.test_worker_contract.Budget.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_worker_contract.py", line 1200, in test_c5
+    self._assert_append_rejected(
+  File "F:\codist\tests\test_worker_contract.py", line 871, in _assert_append_rejected
+    with self.assertRaisesRegex(error_type, diagnostic) as caught:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DispatchLifecycleError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.311s
+
+FAILED (failures=9)
+
+exit=1

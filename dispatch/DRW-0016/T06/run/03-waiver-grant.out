@@ -1,0 +1,8 @@
+test_c1_waiver_event (tests.test_audit_fixes.WaiverGrant.test_c1_waiver_event) ... ok
+test_c2_grant_event (tests.test_audit_fixes.WaiverGrant.test_c2_grant_event) ... ok
+test_c3_ledger_distinguishes (tests.test_audit_fixes.WaiverGrant.test_c3_ledger_distinguishes) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.198s
+
+OK

@@ -1,0 +1,296 @@
+﻿### T01/C-01
+$ py -3 -m codist.next
+exit=0
+ran=-
+阶段: dispatch
+建议动作: 派工 DRW-0015/T01「next 阶段判定与唯一建议动作」
+skill: codist-supervisor
+阻塞原因:
+- DRW-0015/T01 尚未受理（账本缺 task.completed / task.accepted 事件）
+
+### T01/C-02
+$ py -3 -m unittest tests.test_next
+exit=0
+ran=5
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.841s
+System.Management.Automation.RemoteException
+OK
+
+### T01/C-03
+$ py -3 -m unittest tests.test_next_stage
+exit=0
+ran=13
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.119s
+System.Management.Automation.RemoteException
+OK
+
+### T02/C-01
+$ py -3 -m codist next --preflight --json
+exit=0
+ran=-
+{
+  "action": "派工 DRW-0015/T01「next 阶段判定与唯一建议动作」",
+  "blocked_by": [
+    "DRW-0015/T01 尚未受理（账本缺 task.completed / task.accepted 事件）"
+  ],
+  "missing": [],
+  "schema": "codist/next-preflight@1",
+  "skill": "codist-supervisor",
+
+### T02/C-02
+$ py -3 -m unittest tests.test_next_model_preflight
+exit=0
+ran=7
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.009s
+System.Management.Automation.RemoteException
+OK
+
+### T02/C-03
+$ py -3 -m unittest tests.test_next_model_preflight_readonly
+exit=0
+ran=2
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.021s
+System.Management.Automation.RemoteException
+OK
+
+### T03/C-01
+$ py -3 -m codist init demo
+exit=0
+ran=-
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+
+### T03/C-02
+$ py -3 -m unittest tests.test_bootstrap
+exit=0
+ran=4
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.016s
+System.Management.Automation.RemoteException
+OK
+
+### T03/C-03
+$ py -3 -m unittest tests.test_init_idempotent
+exit=0
+ran=4
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.049s
+System.Management.Automation.RemoteException
+OK
+已创建 demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+  OWNERS.json: 已创建
+已存在（未改动） demo 骨架：prd, arch, drawings, docs, reviews, dispatch, ledger, reqdiscuss/demo
+
+### T04/C-01
+$ py -3 -m codist --help
+exit=0
+ran=-
+usage: codist [-h]
+              {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,portability,doctor}
+              ...
+
+施工链工具统一入口；与 python -m codist.<module> 同语义同退出码。
+
+positional arguments:
+  {init,next,prd,claims,impact,drawing,arch,milestones,plan,ledger,sources,prd_revision,review_debt,portability,doctor}
+
+### T04/C-02
+$ py -3 -m unittest tests.test_cli_entry
+exit=0
+ran=7
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 2.233s
+System.Management.Automation.RemoteException
+OK
+
+### T04/C-03
+$ py -3 -m unittest tests.test_cli_help
+exit=0
+ran=3
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.293s
+System.Management.Automation.RemoteException
+OK
+
+### T04/C-04
+$ py -3 -m unittest tests.test_cli_install
+exit=0
+ran=2
+..
+----------------------------------------------------------------------
+Ran 2 tests in 20.937s
+System.Management.Automation.RemoteException
+OK
+
+### T04/C-05
+$ py -3 -m unittest tests.test_cli_errors
+exit=0
+ran=9
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 2.294s
+System.Management.Automation.RemoteException
+OK
+
+### T05/C-01
+$ py -3 -m codist prd confirm prd/PRD-0001.md
+exit=0
+ran=-
+PRD-0001 rev22 已确认（未改动）：digest=1fd5189e1f133ed4d28775bf921b7a51b4d7f43452c446be0efa243281cf9d74 prd_hash=82003cb6fdc931402b3ea2f7d29ce8431cd28e5fc82e1197a854c4171216e1de
+
+### T05/C-02
+$ py -3 -m unittest tests.test_prd_confirm
+exit=0
+ran=5
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.205s
+System.Management.Automation.RemoteException
+OK
+
+### T05/C-03
+$ py -3 -m unittest tests.test_prd_confirm_mismatch
+exit=0
+ran=3
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.168s
+System.Management.Automation.RemoteException
+OK
+
+### T05/C-04
+$ py -3 -m unittest tests.test_prd_confirm_idempotent
+exit=0
+ran=2
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.238s
+System.Management.Automation.RemoteException
+OK
+
+### T06/C-01
+$ py -3 -m codist.claims init --write
+exit=0
+ran=-
+reqdiscuss/codist/claims.json：未改动（新增 0 条，保留 1217 条，共 1217 条）
+
+### T06/C-02
+$ py -3 -m unittest tests.test_claims_init_merge
+exit=0
+ran=4
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.212s
+System.Management.Automation.RemoteException
+OK
+
+### T06/C-03
+$ py -3 -m unittest tests.test_claims_init_reset_gate
+exit=0
+ran=3
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.152s
+System.Management.Automation.RemoteException
+OK
+
+### T06/C-04
+$ py -3 -m unittest tests.test_claims_init_idempotent
+exit=0
+ran=3
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.049s
+System.Management.Automation.RemoteException
+OK
+
+### T07/C-01
+$ py -3 -m codist.impact prd-candidates prd/PRD-0001.md
+exit=0
+ran=-
+PRD 候选集：requirements=0 acceptance=0
+  requirements: added=[] removed=[] changed=[]
+  acceptance: added=[] removed=[] changed=[]
+  drawings: []
+  modules: []
+  components: []
+两版 PRD 的 REQ/AC 无变化
+
+### T07/C-02
+$ py -3 -m unittest tests.test_impact_prd_candidates
+exit=0
+ran=9
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.000s
+System.Management.Automation.RemoteException
+OK
+
+### T07/C-03
+$ py -3 -m unittest tests.test_impact_prd_no_mapping
+exit=0
+ran=3
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.289s
+System.Management.Automation.RemoteException
+OK
+
+### T07/C-04
+$ py -3 -m unittest tests.test_impact_prd_readonly
+exit=0
+ran=-
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.059s
+System.Management.Automation.RemoteException
+OK
+
+### T07/C-05
+$ py -3 -m unittest tests.test_impact_affected_lower_bound
+exit=0
+ran=8
+........
+----------------------------------------------------------------------
+Ran 8 tests in 1.059s
+System.Management.Automation.RemoteException
+OK
+
+### T07/C-06
+$ py -3 -m codist.impact check
+exit=0
+ran=-
+记录可用：arch/impacts/PRD-0001.rev22__ARCH-0001.rev8.json（等级 none）
+
+### T08/C-09
+$ py -3 -m unittest tests.test_m5_gates
+exit=0
+ran=5
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.594s
+System.Management.Automation.RemoteException
+OK
+
+### T08/C-10
+$ py -3 -m unittest tests.test_m5_progress
+exit=0
+ran=-
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.565s
+System.Management.Automation.RemoteException
+OK
+

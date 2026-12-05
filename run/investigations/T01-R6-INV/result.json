@@ -1,0 +1,10 @@
+{
+ "ok": true,
+ "terminal": "succeeded",
+ "error": "",
+ "exit_code": 0,
+ "session_terminal": "succeeded",
+ "receipt_hash": "9cf30e5a10739e98ea88aa8d49a3a42d962447345998c136366438624e94947c",
+ "stdout": "F:\\codist\\run\\investigations\\T01-R6-INV\\channel-htkgsuzt\\stdout.log",
+ "stderr": "F:\\codist\\run\\investigations\\T01-R6-INV\\channel-htkgsuzt\\stderr.log"
+}

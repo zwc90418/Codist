@@ -1,0 +1,18 @@
+PASS
+
+**F-06 在设计 §10 的有界故障模型内关闭。F-04、F-05 与风险 6.1、6.2、6.3 均维持关闭。** 本轮结论为 `pass-with-notes`。P0、P1、P3 各 0 条，P2 共 1 条，涉及损坏记录的错误分类。
+
+**P2 · `BIZ_AC_MISMATCH` · 非 ASCII 伪 MAC 会丢失约定错误码。** 新增的孤立 `bl-*` 读取路径调用 `_read_signed`。该函数只检查 `mac` 是字符串，随后直接调用 `hmac.compare_digest`。沿用现有 `forged mac` 夹具，把 MAC 换成含非 ASCII 字符的字符串，直接调用方会收到 `TypeError`。我用当前解释器的纯内存调用确认了这一比较行为。拒绝仍早于扫描，累计制品仍受保护，但调用方拿不到 `E_REVIEW_RECORD_STALE /host-state`。最小修法是在共享验签入口先校验 MAC 为 64 位 ASCII 小写十六进制，将格式错误归入现有认证失败分支，并补一个共用零副作用断言的子例。该入口属于本轮冻结的 state 文件，此项列为收口债。[新调用点:259](F:/codist/src/codist/supervisor_bundle.py:259) · [验签:287](F:/codist/src/codist/supervisor_bundle_state.py:287) · [现有伪 MAC 子例:1501](F:/codist/tests/test_supervisor_bundle.py:1501)
+
+| 项 | 终审裁决 |
+|---|---|
+| 1. astra r5 P1 | **关闭。** 缺 `ca-*` 时，非空内存标记立即触发拒绝。内存无标记且 `load_persisted_baseline` 返回 `None` 时，守卫按当前三元身份定位 `bl-*`，显式传入 `BASELINE_SCHEMA` 和 `MAX_BASELINE_BYTES`。只要签名记录含累计标记键，同值、异值、`null`、非法串均在 `_extract_snapshot` 前拒绝。[守卫:259](F:/codist/src/codist/supervisor_bundle.py:259) |
+| 2. 身份与损坏 | **拒绝成立。** 代码先逐项比较 `(task, dispatch_id, run_id)`，再检查标记键。同仓另一派工的合法无标记签名也无法顶替。截断、缺 MAC、测试中的伪 MAC、签名正确但 schema 错误、缺 `host.key` 均有拒绝断言。缺 key 还直接调用 `_snapshot`，排除了请求入口提前报错造成的假阳性。错误分类有上述 P2。[异身份:1457](F:/codist/tests/test_supervisor_bundle.py:1457) · [损坏与缺 key:1471](F:/codist/tests/test_supervisor_bundle.py:1471) |
+| 3. 有界故障模型 | **边界明确。** 任一绑定本派工的累计证据仍可识别时，缺失或不一致的授权链不能回退为普通发布。若内存标记、`ca-*` 和带累计标记的 `bl-*` 全部灭失，剩余状态可以与 `baseline_doc=None` 或未注册普通派工相同。设计已显式接受这个边界；合法累计首轮仍可按授权采纳。[设计 §10:123](F:/codist/dispatch/M10/toolfix-b32/design.md:123) · [注册记录字段:315](F:/codist/src/codist/supervisor_bundle_state.py:315) |
+| 4. 普通派工 | **四类均通过。** 未注册、注册但 `baseline_doc=None`、已注册普通基线、仅丢 `mreg-*` 留无标记 `bl-*`，均先断言文件存在组合，再验证零改动报 `E_FIELD_OUT_OF_RANGE /changed`。加入真实 delta 后，逐例核对发布字节、admission、claim、完成记录和评审恰好一次。[四类对照:1073](F:/codist/tests/test_supervisor_bundle.py:1073) |
+| 5. 有授权平面 | **通过。** `:263` 和冷恢复继续要求已提交基线。合法 `ca-*`、同值内存和同值 `bl-*` 都在场时，单独移除 `mreg-*` 即在扫描前报 `STALE /host-state`。冷恢复返回 `None`。[冷恢复:253](F:/codist/src/codist/supervisor_bundle.py:253) · [授权守卫:263](F:/codist/src/codist/supervisor_bundle.py:263) · [缺 mreg 回归:1379](F:/codist/tests/test_supervisor_bundle.py:1379) |
+| 6. 错误与副作用 | **拒绝时序通过，错误分类有上述 P2。** 首次请求的 `rb-*` 首绑可先发生。守卫随后拒绝，早于工作树扫描、快照物化、门禁、持久化 admission、发布、round claim 和评审。共用断言检查扫描与评审均为 0 次、无 `adm-*` 和 `rd-*`，并逐字节比较原累计 bundle 与 diff。[调用顺序:274](F:/codist/src/codist/supervisor_bundle.py:274) · [共用断言:1029](F:/codist/tests/test_supervisor_bundle.py:1029) |
+| 7. 既有安全面 | **维持关闭。** 直接签发仍依赖已提交的同值累计标记。正式链仍在持锁期间校验账本头、签发 `ca-*`、消费 `cs-*`，然后才启动 worker。round 2/3 限制、`pub-*` 保护、请求首绑、未知结果禁止重调及只读快照门禁均保留。Windows 原始输出记录 `winerr=32`，冷重放断言核对同一报告摘要和 runner 总调用 1 次。[持锁签发:391](F:/codist/src/codist/supervisor_bundle.py:391) · [Windows 收据:7](F:/codist/dispatch/M10/toolfix-b32/run/70-r5-unittest-bundle.out:7) · [冷重放:982](F:/codist/tests/test_supervisor_bundle.py:982) |
+| 8. 测试与写集 | **11 个指定红例属实**，分别为 4 个标记值、2 个异身份、5 个损坏或无法验签子例。已核对原始红、绿输出及其 SHA-256，修复后记录为 bundle 25 项、state 7 项通过。当前生产文件恰好 400 行，在内存中仅还原 `:259` 后，整文件 SHA-256 与 r5 基线 `244889bd…fd0cb5bb` 一致。独立重算确认 state 两文件、T02 五文件、1,492 字节 bundle、110,451 字节 diff 及图纸和账本目录摘要均匹配。未见本轮新增模块或修改 schema。[红例:180](F:/codist/dispatch/M10/toolfix-b32/run/69-r5-red.out:180) · [bundle:62](F:/codist/dispatch/M10/toolfix-b32/run/70-r5-unittest-bundle.out:62) · [state:34](F:/codist/dispatch/M10/toolfix-b32/run/71-r5-unittest-bundle-state.out:34) · [冻结清单:1](F:/codist/dispatch/M10/toolfix-b32/run/74-r5-t02-before.out:1) |
+
+本轮未运行测试套件，未写 Git。工作区只读，指定报告文件核查时为 0 字节，以上报告及 P2 均未落盘。[astra-r6.md](F:/codist/dispatch/M10/toolfix-b32/astra-r6.md)

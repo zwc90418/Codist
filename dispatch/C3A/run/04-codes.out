@@ -1,0 +1,16 @@
+﻿test_count_matches_contract (tests.test_codes_have_fix.CodesHaveFixTest.test_count_matches_contract) ... ok
+test_every_code_has_fix (tests.test_codes_have_fix.CodesHaveFixTest.test_every_code_has_fix) ... ok
+test_every_code_is_in_the_contract_doc (tests.test_codes_have_fix.CodesHaveFixTest.test_every_code_is_in_the_contract_doc) ... ok
+test_finding_has_documented_shape (tests.test_codes_have_fix.CodesHaveFixTest.test_finding_has_documented_shape) ... ok
+test_capability_error_preserves_legacy_type_and_code (tests.test_ledger_codes.LedgerCodesTest.test_capability_error_preserves_legacy_type_and_code) ... ok
+test_closed_codes_have_actionable_fix (tests.test_ledger_codes.LedgerCodesTest.test_closed_codes_have_actionable_fix) ... ok
+test_system_recovered_allows_only_validator (tests.test_ledger_codes.LedgerCodesTest.test_system_recovered_allows_only_validator) ... ok
+test_usage_and_unknown_codes_are_rejected (tests.test_ledger_codes.LedgerCodesTest.test_usage_and_unknown_codes_are_rejected) ... ok
+test_validator_can_append_system_recovered (tests.test_ledger_codes.LedgerCodesTest.test_validator_can_append_system_recovered) ... ok
+test_worker_and_system_cannot_append_system_recovered (tests.test_ledger_codes.LedgerCodesTest.test_worker_and_system_cannot_append_system_recovered) ... ok
+test_source_reject_codes_are_registered (tests.test_flow_note_codes.FlowNoteCodesTest.test_source_reject_codes_are_registered) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 11 tests in 0.067s
+System.Management.Automation.RemoteException
+OK

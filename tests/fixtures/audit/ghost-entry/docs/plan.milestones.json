@@ -1,0 +1,12 @@
+{
+  "schema": "codist/plan-milestones@1",
+  "milestones": [
+    {
+      "id": "M1",
+      "after": []
+    }
+  ],
+  "requirement_milestone": {
+    "REQ-01": "M1"
+  }
+}

@@ -1,0 +1,16 @@
+cmd: py -m unittest tests.review.gates.probe	exit=1	expect=1	out=run/01-gates-probe.out	sha256=5bcfdf4862cf9c46feff80a7880e22608e3d0d58a2fe993672a13b7d27ad2bc3
+cmd: py -m unittest tests.test_m6_review.ReviewGates -v	exit=0	expect=0	out=run/02-review-gates.out	sha256=4cc9a1c1dbac9967d06f2c1dfbcabada906f9081ce5de966cb1af692b1ff0192
+cmd: py -m unittest tests.test_m6_review.ReviewArgue -v	exit=0	expect=0	out=run/03-review-argue.out	sha256=fc2c00f46c15261159597b1614fa0008a47cb74b024e36723eb1003991cb807a
+cmd: py -m unittest tests.test_m6_review.ReviewHistory -v	exit=0	expect=0	out=run/04-review-history.out	sha256=c3ff19539888390ba55cab3c8906b4df7cadba3817b83676e7bf203f681d53c2
+cmd: py -m unittest tests.test_dispute_contract.Dispute -v	exit=0	expect=0	out=run/05-dispute.out	sha256=11561fe0e4fe2cbf2b541fe715e26a7035fcac606252919203e76d3f0ed64d29
+cmd: py -m unittest tests.test_m6_review.ReviewGatesConsumers -v	exit=0	expect=0	out=run/06-consumers.out	sha256=98908042382b1fffb899dd04b17833e920d4c85fccd41ea254c42bd822e18951
+cmd: py -m unittest tests.test_dispute_contract.DisputeFilter -v	exit=0	expect=0	out=run/07-dispute-filter.out	sha256=81183b0389875b83255cdb47f5694c1243899ea5f710e5f1ad84150a1f81bd04
+cmd: py -m unittest tests.test_review_closure -v	exit=0	expect=0	out=run/08-review-closure-regress.out	sha256=9cb5b0bcef8ca4f3a2669034a58472eda8c94be58b600a1f73783184ce4494a3
+cmd: py -m unittest discover -s tests -t .	exit=0	expect=0	out=run/90-unittest-all.out	sha256=3ea039f1f95c1f861284986d3e285d9f76390583125fe8ca9a8f3e8272e52762
+cmd: py -m codist.plan --check	exit=0	expect=0	out=run/91-plan.out	sha256=07c32765d121cf8a24fdccce555354e793512db6fb5d0d883ed33d826e7d03b7
+cmd: py -m codist.claims check	exit=0	expect=0	out=run/92-claims.out	sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+cmd: py -m codist.drawing registry rebuild --check	exit=0	expect=0	out=run/93-registry.out	sha256=9c429deb0465a117c08c91fe8ca5be6373709949dced239115fe2b72fec495ff
+cmd: py -m codist.drawing check drawings/DRW-0016.md	exit=0	expect=0	out=run/94-drawing16.out	sha256=e0ba8b72f361b6f4f71dc78a0b7a570475bdd44e176caad604ba134208475403
+cmd: py -m codist.prd check prd/PRD-0001.md	exit=0	expect=0	out=run/95-prd.out	sha256=4441c76c521d8c21f71dfa7337ebea6f588dcd3faf7f49c50f1b118e9e5be4a3
+cmd: py -m codist.review_debt check	exit=0	expect=0	out=run/96-review-debt.out	sha256=baf70a299bfaae72a5ae280c935bdf489cfe694bebafc3165b082ab458a0a2cd
+cmd: py -m codist.doctor --skills	exit=0	expect=0	out=run/97-doctor.out	sha256=a3f9d5582505beac1aba028b5522ab69c6d80c0395066ebe91f5d4545134d1e7

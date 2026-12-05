@@ -1,0 +1,4 @@
+[cmd] python -m codist.drawing check --stage list drawings/DRW-0009.md
+E_PLACEHOLDER_MISSING /: DRW-0009 rev3 既没有占位（DRW-0009.rev3.placeholder.json）也没有评审记录（DRW-0009.rev3.review.json）：注册前必须落一条
+  fix: 写 reviews/<id>.rev<n>.placeholder.json（用 codist.review_placeholder），或补该版本的评审记录
+[exit 2]

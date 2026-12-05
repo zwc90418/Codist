@@ -1,0 +1,6 @@
+[
+  {"worker_type": "requirements", "label": "需求", "artifact_kind": "prd", "stage": "prd", "writes": {"reqdiscuss": "append_discussion", "prd": "write_draft"}},
+  {"worker_type": "arch", "label": "架构设计", "artifact_kind": "arch", "stage": "arch", "writes": {"arch": "write_draft"}},
+  {"worker_type": "management", "label": "工程管理", "artifact_kind": "drawing", "stage": "drawing", "writes": {"milestones": "write_draft", "drawing": "write_draft"}},
+  {"worker_type": "code", "label": "代码", "artifact_kind": "code", "stage": "build", "writes": {"code": "write_active_current_code"}}
+]

@@ -1,0 +1,8 @@
+﻿<Python 3.12.9> -m unittest tests.test_worker_contract.Activation.test_c3
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.161s
+
+OK
+rev1=active rev2_before=E_DRAWING_NOT_ACTIVE rev2_after=active dispatch_exit=0
+exit=0

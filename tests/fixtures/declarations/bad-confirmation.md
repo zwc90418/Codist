@@ -5,7 +5,7 @@
 ```codist-drawing
 {
   "schema": "codist/drawing@2",
-  "drawing_id": "DRW-0009",
+  "drawing_id": "DRW-9999",
   "revision": 1,
   "title": "最小图纸",
   "milestone": "M1",

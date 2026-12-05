@@ -1,0 +1,75 @@
+{
+  "conclusion": "fail",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 143,
+      "problem": "R1 的运行收据降级问题未核销。是否重验作答仍由文件名、报告自述和旁边是否还留有候选或作答决定。非 RV-code 名称的 baseline 报告在收据字段和轮目录缺失时会退回只验活束；这条豁免不只适用于裁定授权的 RV-0007。",
+      "fix": "运行报告默认必须有完整收据。仅按受信任的夹具身份或冻结清单中的路径与原字节摘要进入静态、历史分支；增加普通文件名且轮目录缺失时 check 与 submit 均拒的负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/submit.py",
+      "line": 696,
+      "problem": "验收没有把报告所属派发与本次提交绑定。第 694 行按 submission.dispatch_id 查请求，随后只把束传给报告校验；第 698 行核对任务和报告摘要，也不核对报告的 dispatch_id。专项测试第 114–119 行实际上把 D-original 的二轮报告交给默认 D-submit-build 派发并断言 accepted。",
+      "fix": "从本次提交的可信请求和收据取得派发及适用轮次，与运行报告核对；将现有正例改为同派发，另保留同任务、同束、同报告摘要但不同派发的拒绝例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 125,
+      "problem": "第二轮及以后的 delta 可被改报为 baseline。删除前报收据和两个 delta 摘要后，pins 允许正整数轮次的 baseline；这里在 prior 为空时只验作答便返回。即使实际仍是第二轮的作答和快照，也不再检查紧邻前报，与生产端第 916 行的规则相反。",
+      "fix": "在共享运行证据校验中按可信轮次决定是否必须有前报；增加保留二轮作答与快照、仅改成 baseline 并删除前报绑定的双入口负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_report.py",
+      "line": 116,
+      "problem": "是否核验实际送审组选取由待验报告中 run_report 的后缀决定。当前正式 JSON 只要声明一个 reviews/ 下的 .report.md 名称，就会跳过探针比对；此处既不读取该历史文件，也不要求它存在。作答和束收据未变时，通道证明仍可失去核验。",
+      "fix": "按可信生产来源选择格式。正式 JSON 必验实际选组；只读历史分支必须核对真实旧文件及其通道收据。补充改后缀、旧文件不存在及探针不一致的负例。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 999,
+      "problem": "check --view 直接写派生文件，绕过唯一能力表。review_schema.py:133 将 check 登记为只读、writes 为空；目前任何获准观察的角色也能触发写盘。视图不是放行依据，并不意味着写视图无需授权。",
+      "fix": "先申请裁定允许登记派生视图写能力，或使用已授权的独立发布入口；写前经过统一能力判定，并保留普通 check 零写入及只读角色拒写的断言。"
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/submit.py",
+      "line": 155,
+      "problem": "正式报告的路径边界仍不一致。check_report_target 要求报告是 reviews/ 的直接子文件，submit 却接受其任意子目录中的 JSON。因此同一束、同一报告字节放在子目录后，check 会拒绝路径，accept_code 仍可通过其余放行条件。",
+      "fix": "让两入口复用正式报告的直接子文件和链接边界检查；保留 submit 对同次读取字节计算收据摘要的做法。"
+    },
+    {
+      "severity": "P1",
+      "path": "tests/test_review_channel.py",
+      "line": 84,
+      "problem": "裁定二指定的通道回归仍只枚举 *.report.md，第 105 行又只解析 Markdown 围栏。正式生产现只写 JSON，第 229–231 行的成功例必然找不到报告；多个失败例也无法发现误写的 JSON。tests/test_code_bundle.py:53 和 tests/test_review_lenses.py:59 同样按围栏读取新生产结果。",
+      "fix": "另行申请迁移这些消费者的授权，用 run 返回的路径读取正式 JSON，从 rubric.run_channel 核验通道；失败例检查新增 JSON、候选和作答。旧 Markdown 只保留独立的历史读取用例，不恢复双写。"
+    },
+    {
+      "severity": "P1",
+      "path": "tests/test_arch_rubric.py",
+      "line": 208,
+      "problem": "旧 RV-0007 字节已原样冻结，清单也已迁址，但回放消费者仍断言 pre_gate 必须包含 reviews/RV-0007.json。它会在读取冻结文件、核对旧摘要和原判之前失败，历史回放验收仍未闭合。",
+      "fix": "申请对该消费者的单点迁移授权，只更新预期路径为 tests/fixtures/arch-history/RV-0007.json；保留路径集合、原摘要、原 findings 和原结论断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_channel.py",
+      "line": 1242,
+      "problem": "首次发布某轮时先创建 .publish.lock，再逐文件发布。若正式 JSON 目标已被不同字节占用，批次会回滚本轮新写的证据，但锁文件不在 created 中，会留在工作树。未知码在发布前被拒的专项测试覆盖不到这个失败零产物断点。",
+      "fix": "申请发布器修改授权，让协调锁不成为失败轮的新产物，同时保持并发互斥；增加首次发布目标冲突时整棵证据目录前后相同的断言。"
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_report.py",
+      "line": 59,
+      "problem": "run --report 允许任意直接子文件的 .json 名称，但按类型扫描只读取 RV-*.json 和另一分支的 *.review.json。例如果正式报告命名为 reviews/build.json，显式 check 会校验它，check --type 却可完全漏掉该文件并输出 records=ok。",
+      "fix": "统一生产与发现的命名契约：限制新正式报告的名称，或让扫描识别所有允许名称的 @2 文件并区分占位等其他 JSON；用自定义名称的无效报告对照按路径与按类型检查。"
+    }
+  ]
+}

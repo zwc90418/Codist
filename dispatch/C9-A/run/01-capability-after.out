@@ -1,0 +1,11 @@
+PYTHONPATH=.;src
+command: python -m unittest tests.test_capability_claim_binding -v
+exit: 0
+
+test_injected_capabilities_each_report_no_req (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_injected_capabilities_each_report_no_req) ... ok
+test_real_inventory_of_393_has_no_unclaimed_capability (tests.test_capability_claim_binding.MigratedBaselineRatchetTest.test_real_inventory_of_393_has_no_unclaimed_capability) ... ok
+test_generic_subcommand_word_does_not_claim_a_new_capability (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_generic_subcommand_word_does_not_claim_a_new_capability) ... ok
+test_real_subcommands_are_claimed_by_their_command_phrase (tests.test_capability_claim_binding.SubcommandClaimBindingTest.test_real_subcommands_are_claimed_by_their_command_phrase) ... ok
+----------------------------------------------------------------------
+Ran 4 tests in 5.557s
+OK

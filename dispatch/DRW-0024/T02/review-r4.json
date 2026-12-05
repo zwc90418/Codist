@@ -1,0 +1,61 @@
+{
+  "conclusion": "changes-required",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 1120,
+      "message": "A targeted check lets the report decide whether its own code-review evidence must be verified.",
+      "evidence": "In an otherwise valid generated code report, change only input.artifact.path to example.py. The generic schema accepts that nonempty path. With check --type code --report <that report>, line 1089 selects only the Markdown file, is_code_run returns false, and the checker skips the candidate, answer, snapshot, prior hashes, and declared report path. An untargeted check can catch the mismatch via the candidate; the explicit check can return success."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review_lenses.py",
+      "line": 336,
+      "message": "Delta treats additions in the supplied task diff as changes since the prior review, even when the reviewed file is byte-identical across rounds.",
+      "evidence": "Start with a baseline diff that adds line 1. For round two, retain the same file and diff, supply the valid prior, and add a new P1 at line 1. _added_lines still includes that line, so line 348 accepts it. Both hashes are genuine, but no code changed between rounds. The c4 fixture changes both the file and diff before its positive case and misses this distinction."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 923,
+      "message": "A missing candidate silently converts a later round into a baseline and drops the obligation to address prior findings.",
+      "evidence": "Consider a first-round candidate with an open P1 whose report and answer still exist, but whose candidate.json is missing. After one review.requested event for that dispatch, round_context returns 2. Omitting --prior-review finds no candidate in the glob, so axes receives prior_report=None and ReviewLenses receives no pending findings. A clean baseline answer can then be published as round 2 instead of failing for missing prior evidence."
+    },
+    {
+      "severity": "P1",
+      "path": "src/codist/review.py",
+      "line": 850,
+      "message": "A rejected report publication can leave a candidate that prevents retrying the same round.",
+      "evidence": "Choose --report pointing to an existing, different regular file in reviews/. The target passes the location and link checks. Lines 988–989 publish the snapshot and answer, line 850 publishes candidate.json, and only line 851 rejects the occupied report. A retry with a free report name and the same dispatch now requires a prior because the candidate exists; at round 1, prior_path refuses any prior. The failed run has consumed the round without producing its report."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 268,
+      "message": "Missing task traces turn baseline REQ/AC coverage verification off rather than marking coverage unverifiable.",
+      "evidence": "A missing drawing or task makes trace_scope return {}. The truthiness guard then skips both coverage comparisons, so a single syntactically valid row for an unrelated REQ/AC is accepted. The default fixture at tests/test_review_lenses.py:18 does not create a task drawing. This is the missing-trace case identified in ruling 15."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review.py",
+      "line": 809,
+      "message": "A ledger verification failure now escapes the code-review CLI as an uncaught exception.",
+      "evidence": "review_model._events translates an unreadable or invalid ledger into AxisError(E_SEGMENT_TAMPERED). The new round lookup calls it before _run_report's AxisError handler, and command_run does not catch AxisError. A code run with green preflight and a damaged ledger therefore produces a traceback instead of the structured rejection, including under --json."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/review_lenses.py",
+      "line": 327,
+      "message": "A legitimate delta finding on a Git-quoted path is rejected as an unchanged-line finding.",
+      "evidence": "For a non-ASCII filename, a Git diff can quote the +++ path and encode its UTF-8 bytes as octal escapes. The parser strips only an unquoted b/ prefix; it never decodes the quoted path. That string cannot match the actual filename in changed, so line 329 skips the hunk and a new P1 on a genuinely added line fails c4."
+    },
+    {
+      "severity": "P3",
+      "path": "src/codist/review_channel.py",
+      "line": 1218,
+      "message": "The narrow fake-Adapter path is viable; it is not evidence that unchanged native Codex can deliver a file answer.",
+      "evidence": "tests/review_fakes.py:53 writes request.log_dir/lens-answer.json directly. Native Codex instead receives --sandbox read-only and --output-last-message pointing to its private spool/output.json (channel_adapter.py:228 and :336). The prompt cannot grant a write exception for lens-answer.json. If that file is absent, review_once returns empty bytes and evaluate rejects the missing lenses. This is the required ruling-10 failure behavior, not a reason to accept stdout or last-message."
+    }
+  ]
+}

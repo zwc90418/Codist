@@ -1,0 +1,5 @@
+P1：`arch register` 之后的 impact 门会因缺少 rev22 影响面记录而 fail-closed。rev21→rev22 的机器块差分确实只有 3 个新增 `existing/io` 模块，组件、层、PRD pin、ADR、`current_state` 等均未变。§2.1 也已核对为 106 行，编号连续且与机器块逐项一致。可是仓库没有 `arch/impacts/PRD-0001.rev34__ARCH-0001.rev22.json`。`src/codist/arch_impact.py:880` 在当前 `(PRD-0001, rev34, ARCH-0001, rev22)` 没有记录时直接判 `major`，`src/codist/impact.py:374` 会继续校验该当前 pair。现有 rev21 impact 记录不能覆盖 rev22。需先生成 rev22 impact 记录，并把 `checklist_inputs`、`review_inputs`、`sources_inputs` 纳入候选影响模块及相应受影响集合。
+
+P1：债务登记仍与 rev22 正文和代码状态矛盾。`arch/ARCH-0001.md:416`–`420` 已声明五个 service 模块的直接读盘清零，目标模块当前也没有 `read_text`/`read_bytes`，且调用方向已迁入 `checklist_inputs`、`drawing_inputs`、`drawing_readers`、`review_inputs`、`sources_inputs`、`arch_snapshot`。但 `docs/TODO.md:1020`–`1021` 仍写着“五个 service 模块仍直接读盘、到期 M4 收口前”，`docs/HANDOFF-C10.md:43` 和 `docs/HANDOFF-C10.md:62`–`63` 也仍把这项列为未完成施工。rev22 变更说明又明确把债登记指向 `docs/TODO.md`，当前形成两个相反事实源，不能按 `REVIEW: pass` 收口。
+
+REVIEW: block

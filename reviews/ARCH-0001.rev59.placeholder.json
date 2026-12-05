@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 59,
+    "hash": "7200f522ef21a5d7f1c60ff1b151160d38770f7b2725aee75f6b3000990d72c2"
+  },
+  "reason": "REQ-100：ARCH rev59 预登记 T02/T03 的三个 planned 模块，待独立评审",
+  "target_milestone": "M10A",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev59 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev59.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-01T10:17:56+08:00"
+}

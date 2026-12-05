@@ -1,0 +1,3 @@
+review check: type=drawing root=. records=ok
+review-check exit=0
+list exit=0

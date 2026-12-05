@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-25T10:48:34+00:00",
+  "effort": "high",
+  "elapsed_s": 150,
+  "exit": 0,
+  "log": "dispatch/M9/DEBT-PIN-3/codex-out.md.log",
+  "model": "gpt-6.2-sol",
+  "note": "ok out_bytes=607",
+  "out_bytes": 607,
+  "preflight": {
+    "reason": "只改 tests/support.py 两个常量，不需要预检",
+    "skipped": true
+  },
+  "prompt_file": "dispatch/M9/DEBT-PIN-3/prompt.md",
+  "prompt_sha256": "9a826ee8b644eb54b2eed8eef7d09d98400ec376218b218a56320c8ebe788bea",
+  "report": "dispatch/M9/DEBT-PIN-3/codex-out.md",
+  "sandbox": "workspace-write",
+  "schema": "codist/worker-run@1"
+}

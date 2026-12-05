@@ -1,0 +1,7 @@
+test_c1_declared_module_suffices (tests.test_audit_fixes.AcResolvability.test_c1_declared_module_suffices) ... ok
+test_c2_unresolvable_rejected (tests.test_audit_fixes.AcResolvability.test_c2_unresolvable_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.197s
+
+OK

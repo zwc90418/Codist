@@ -1,0 +1,13 @@
+# DRW-0027/T02 (kind=align, touches=[]): zero code/test modifications.
+# git diff -- src/ tests/ is empty.
+# Existing implementations verified in-place:
+#   src/codist/worker.py (399 lines)
+#   src/codist/review_placeholder.py (554 lines)
+#   src/codist/slice_digest.py (362 lines)
+#   src/codist/impact_cone_inputs.py (216 lines)
+#   src/codist/drawing_archive.py (57 lines)
+# Existing tests verified in-place:
+#   tests/test_worker_entry.py (629 lines)
+#   tests/test_adr_id_format.py (89 lines)
+#   tests/test_impact_cone.py (1508 lines)
+#   tests/test_drawing_archive.py (153 lines)

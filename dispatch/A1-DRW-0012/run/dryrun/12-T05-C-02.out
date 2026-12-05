@@ -1,0 +1,7 @@
+$ {python} -m unittest tests.test_skip_resume.ResumeOrderTest
+exit=0
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK

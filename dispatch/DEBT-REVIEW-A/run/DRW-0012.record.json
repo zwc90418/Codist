@@ -1,0 +1,141 @@
+{
+  "schema": "codist/review@2",
+  "type": "drawing",
+  "mode": "delta",
+  "stage": "已出图未开工",
+  "input": {
+    "artifact": {
+      "kind": "drawing",
+      "id": "DRW-0012",
+      "rev": 1,
+      "label": "DRW-0012 M3 变更与依赖：冻结、scope、跨图依赖、amend 与 skip/resume",
+      "sha256": "dd4d67fa7833c7e5946686babd0877209e7437b8492607827ab9b9a57ce3a59c",
+      "bytes_len": 56541,
+      "path": "drawings/DRW-0012.md"
+    },
+    "pins": [
+      {
+        "kind": "prd",
+        "id": "PRD-0001",
+        "rev": 32,
+        "hash": "ce1a577a3623609536b749c899088957d0ac68cfba977a96a9d339e2cde0076a"
+      },
+      {
+        "kind": "arch",
+        "id": "ARCH-0001",
+        "rev": 18,
+        "hash": "fed7b623684d4364120008a86bd2ecce82fcc261815e078742d5bf58adf4bd5a"
+      }
+    ],
+    "rubric": "codist/review-rubric@1",
+    "materials": {
+      "drawings/DRW-0012.md": "dd4d67fa7833c7e5946686babd0877209e7437b8492607827ab9b9a57ce3a59c",
+      "drawings/DRW-0012.rev1.json": "30bef9d22e988301a7c4a1011c18af75b61eaa9d6c01e17d0b5948f98b3986cd",
+      "arch/ARCH-0001.md": "246fc920e423f828b35f960ff5befc8cb8256fabe146032849de6165d217f1c6",
+      "prd/PRD-0001.md": "5384d56b4d263c2d0567cb18ec827922fb407e1991cbb6c53a986e814214ff15",
+      "dispatch/DEBT-REVIEW-A/prompts/DRW-0012.r1.md": "7bd3377e63b527ed2872fe49fbf17aefbe9a8f22ef8743fec13afc472e00b61f"
+    }
+  },
+  "coverage": {
+    "anchors": [],
+    "req_refs": [
+      "REQ-34",
+      "REQ-35",
+      "REQ-36",
+      "REQ-38",
+      "REQ-40"
+    ],
+    "ac_refs": [
+      "AC-44",
+      "AC-50",
+      "AC-51",
+      "AC-52",
+      "AC-53",
+      "AC-56"
+    ],
+    "tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "P1",
+      "summary": "W-11～W-14 将业务拒绝退出码误写为 3，且未约束拒绝码，存在假红及无关错误假绿。",
+      "path": "drawings/DRW-0012.md:417",
+      "code": "REVIEW-FINDING",
+      "message": "W-11～W-14 将业务拒绝退出码误写为 3，且未约束拒绝码，存在假红及无关错误假绿。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-02",
+      "severity": "P1",
+      "summary": "T04 要求拒绝全部 n−1/n/n+1，与合法上一版 --of 正例冲突，绑定测试也未证明该断言。",
+      "path": "drawings/DRW-0012.md:1088",
+      "code": "REVIEW-FINDING",
+      "message": "T04 要求拒绝全部 n−1/n/n+1，与合法上一版 --of 正例冲突，绑定测试也未证明该断言。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-03",
+      "severity": "P2",
+      "summary": "T05 C-03 指向通用封套测试，目标字段断言实际在 C-01 已包含的 SkipLedgerShapeTest，属于证据映射漂移。",
+      "path": "drawings/DRW-0012.md:1298",
+      "code": "REVIEW-FINDING",
+      "message": "T05 C-03 指向通用封套测试，目标字段断言实际在 C-01 已包含的 SkipLedgerShapeTest，属于证据映射漂移。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-04",
+      "severity": "P1",
+      "summary": "T06 close/reopen 直接复用持久夹具，重复验收耗尽重开预算后会假红。",
+      "path": "drawings/DRW-0012.md:1486",
+      "code": "REVIEW-FINDING",
+      "message": "T06 close/reopen 直接复用持久夹具，重复验收耗尽重开预算后会假红。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-05",
+      "severity": "P2",
+      "summary": "T04 事件先于产物的提交合同违反当前 ARCH ADR-009，且失败三处均不变的描述未区分提交阶段。",
+      "path": "drawings/DRW-0012.md:1176",
+      "code": "REVIEW-FINDING",
+      "message": "T04 事件先于产物的提交合同违反当前 ARCH ADR-009，且失败三处均不变的描述未区分提交阶段。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "F-06",
+      "severity": "P3",
+      "summary": "W-16～W-20 的 negative_case 文本仍引用旧编号 W-18～W-22。",
+      "path": "drawings/DRW-0012.md:480",
+      "code": "REVIEW-FINDING",
+      "message": "W-16～W-20 的 negative_case 文本仍引用旧编号 W-18～W-22。",
+      "owner": "supervisor",
+      "due": "2026-12-31"
+    }
+  ],
+  "exits": [
+    {
+      "cmd": "codex exec --skip-git-repo-check -m gpt-6-astra -c model_reasoning_effort=high -s read-only -C <path> -o dispatch/DEBT-REVIEW-A/reviews/DRW-0012.rev1.r1.md -",
+      "exit": 0
+    }
+  ],
+  "conclusion": "fail",
+  "reviewer": {
+    "by": "codex-gpt-6-astra",
+    "role": "独立评审",
+    "independence_declared": true
+  },
+  "at": "2026-11-16T01:42:32+08:00",
+  "brief": "DRW-0012 rev1 独立评审（codex gpt-6-astra，reasoning_effort=high，只读）。结论 fail；p0=0 p1=3 p2=2 p3=1。评审时 ARCH 为 rev18（尚未注册，按当前正文机器块）。该图只读，findings 登记不修。"
+}

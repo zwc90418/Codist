@@ -1,0 +1,6 @@
+cmd: {python} -m codist.drawing registry rebuild --check
+exit: 0
+timed_out: False
+--- stdout ---
+drawings/REGISTRY.json 与账本一致：95 条
+--- stderr ---

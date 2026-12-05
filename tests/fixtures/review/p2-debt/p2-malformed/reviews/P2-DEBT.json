@@ -1,0 +1,12 @@
+{
+  "schema": "codist/p2-debt@1",
+  "items": [
+    {
+      "id": "P2-9001",
+      "severity": "p2",
+      "status": "open",
+      "artifact": "src/codist/findings.py",
+      "summary": "p2 欠账记录缺 owner 与 due：形状不成立"
+    }
+  ]
+}

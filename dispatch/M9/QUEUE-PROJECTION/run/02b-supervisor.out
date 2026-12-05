@@ -1,0 +1,44 @@
+test_add_then_drop_stops_in_standby (tests.test_supervisor_queue.Delegation.test_add_then_drop_stops_in_standby) ... ok
+test_other_grant_for_same_arch_does_not_confirm_stage (tests.test_supervisor_queue.Delegation.test_other_grant_for_same_arch_does_not_confirm_stage) ... ok
+test_pending_does_not_bypass_confirmation (tests.test_supervisor_queue.Delegation.test_pending_does_not_bypass_confirmation) ... ok
+test_stage_delegation_advances_and_missing_blocks_confirm (tests.test_supervisor_queue.Delegation.test_stage_delegation_advances_and_missing_blocks_confirm) ... ok
+test_timestamped_grant_confirms_stage (tests.test_supervisor_queue.Delegation.test_timestamped_grant_confirms_stage) ... ok
+test_milestone_coverage_gates_stage_close (tests.test_supervisor_queue.QueueExhausted.test_milestone_coverage_gates_stage_close) ... ok
+test_dependency_inversion_rejected (tests.test_supervisor_queue.QueueOrder.test_dependency_inversion_rejected) ... ok
+test_drop_keeps_dependencies_and_injected_clock (tests.test_supervisor_queue.QueueOrder.test_drop_keeps_dependencies_and_injected_clock) ... ok
+test_duplicate_corruption_and_schema_are_invalid (tests.test_supervisor_queue.QueueOrder.test_duplicate_corruption_and_schema_are_invalid) ... ok
+test_registry_tuple_must_match_ledger_before_enqueue (tests.test_supervisor_queue.QueueOrder.test_registry_tuple_must_match_ledger_before_enqueue) ... ok
+test_three_drawings_in_order (tests.test_supervisor_queue.QueueOrder.test_three_drawings_in_order) ... ok
+test_pop_back_to_main (tests.test_supervisor_queue.RepairStack.test_pop_back_to_main) ... ok
+test_cold_start_consumes_envelope_arriving_on_next_tick (tests.test_supervisor_wake.DirectDispatch.test_cold_start_consumes_envelope_arriving_on_next_tick) ... ok
+test_failed_report_pauses_for_repair_with_task_and_reason (tests.test_supervisor_wake.DirectDispatch.test_failed_report_pauses_for_repair_with_task_and_reason) ... ok
+test_gate_output_changed_fails_closed (tests.test_supervisor_wake.DirectDispatch.test_gate_output_changed_fails_closed) ... ok
+test_missing_report_is_explained_and_fails_closed (tests.test_supervisor_wake.DirectDispatch.test_missing_report_is_explained_and_fails_closed) ... ok
+test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor (tests.test_supervisor_wake.DirectDispatch.test_one_action_per_tick_reviewing_chain_zero_new_review_and_supervisor) ... ok
+test_other_task_grant_issued_and_proposal_decided_during_validation_advance (tests.test_supervisor_wake.DirectDispatch.test_other_task_grant_issued_and_proposal_decided_during_validation_advance) ... ok
+test_ready_to_accept_without_supervisor (tests.test_supervisor_wake.DirectDispatch.test_ready_to_accept_without_supervisor) ... ok
+test_real_gate_failure_overrides_worker_exit_zero (tests.test_supervisor_wake.DirectDispatch.test_real_gate_failure_overrides_worker_exit_zero) ... ok
+test_red_and_green_same_command_advances_with_historical_red_evidence (tests.test_supervisor_wake.DirectDispatch.test_red_and_green_same_command_advances_with_historical_red_evidence) ... ok
+test_red_evidence_same_path_other_command_rejected (tests.test_supervisor_wake.DirectDispatch.test_red_evidence_same_path_other_command_rejected) ... ok
+test_red_step_missing_or_invalid_evidence_wakes (tests.test_supervisor_wake.DirectDispatch.test_red_step_missing_or_invalid_evidence_wakes) ... ok
+test_report_changed_after_reviewing_fails_closed (tests.test_supervisor_wake.DirectDispatch.test_report_changed_after_reviewing_fails_closed) ... ok
+test_same_task_event_or_evidence_change_during_validation_pauses (tests.test_supervisor_wake.DirectDispatch.test_same_task_event_or_evidence_change_during_validation_pauses) ... ok
+test_unbound_envelope_fails_closed (tests.test_supervisor_wake.DirectDispatch.test_unbound_envelope_fails_closed) ... ok
+test_unrelated_note_between_snapshots_does_not_block_completion (tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_between_snapshots_does_not_block_completion) ... ok
+test_unrelated_note_during_validation_still_advances_to_accept (tests.test_supervisor_wake.DirectDispatch.test_unrelated_note_during_validation_still_advances_to_accept) ... ok
+test_scrub_dsh_env_filters_in_place_and_assert_catches_leak (tests.test_supervisor_wake.DshIsolation.test_scrub_dsh_env_filters_in_place_and_assert_catches_leak) ... ok
+test_scrubbed_process_env_disables_dsh_transport (tests.test_supervisor_wake.DshIsolation.test_scrubbed_process_env_disables_dsh_transport) ... ok
+test_tests_package_import_scrubs_inherited_dsh_env_in_fresh_process (tests.test_supervisor_wake.DshIsolation.test_tests_package_import_scrubs_inherited_dsh_env_in_fresh_process) ... ok
+test_dsh_push_success_fallback_and_non_dsh_skip (tests.test_supervisor_wake.PushDelivery.test_dsh_push_success_fallback_and_non_dsh_skip) ... ok
+test_channel_switch (tests.test_supervisor_wake.Stall.test_channel_switch) ... ok
+test_consecutive_stalls_persist_across_pause_and_restart (tests.test_supervisor_wake.Stall.test_consecutive_stalls_persist_across_pause_and_restart) ... ok
+test_soft_budget_pause_still_reclaims_and_cools_silent_channel (tests.test_supervisor_wake.Stall.test_soft_budget_pause_still_reclaims_and_cools_silent_channel) ... ok
+test_soft_budget_pauses_without_cancelling_inflight_tree (tests.test_supervisor_wake.Stall.test_soft_budget_pauses_without_cancelling_inflight_tree) ... ok
+test_cold_start_does_not_use_local_pid_as_remote_termination (tests.test_supervisor_wake.WakePacket.test_cold_start_does_not_use_local_pid_as_remote_termination) ... ok
+test_legacy_channel_records_effective_timeout (tests.test_supervisor_wake.WakePacket.test_legacy_channel_records_effective_timeout) ... ok
+test_three_triggers_and_risk_note_with_unrelated_control (tests.test_supervisor_wake.WakePacket.test_three_triggers_and_risk_note_with_unrelated_control) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 31.818s
+
+OK

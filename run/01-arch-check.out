@@ -1,0 +1,28 @@
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-03 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-04 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-07 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-09 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-10 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-28 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-39 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-40 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-42 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-43 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-44 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-46 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-68 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载
+W_ARCH_REQ_UNCOVERED /components: REQ REQ-70 没有被任何组件承载；先在某个组件的 req_refs 里认领它
+  fix: 钉住的 PRD 里有 REQ 没有被任何组件的 req_refs 认领：在承载它的组件 req_refs 里补上该 REQ，或在评审里说明为何无组件承载

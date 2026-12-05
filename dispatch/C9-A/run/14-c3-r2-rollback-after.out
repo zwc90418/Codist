@@ -1,0 +1,32 @@
+﻿PYTHONPATH=.;src
+command: python - (inline probe below)
+exit: 1
+
+import json
+import unittest
+from unittest.mock import patch
+from tests import test_audit_fixes as audit
+
+artifact = audit.ROOT / 'drawings' / 'DRW-0015.rev2.json'
+historical = json.loads(artifact.read_text(encoding='utf-8'))
+print(f'Substitute read_document result with DRW-0015 rev{historical["revision"]}, PRD rev{historical["prd"]["rev"]}', flush=True)
+test = audit.UpstreamPin('test_c3_historical_drawing_pin')
+with patch.object(audit.drawing, 'read_document', return_value=(historical, [])):
+    result = unittest.TextTestRunner().run(test)
+raise SystemExit(not result.wasSuccessful())
+
+Substitute read_document result with DRW-0015 rev2, PRD rev22
+F
+======================================================================
+FAIL: test_c3_historical_drawing_pin (tests.test_audit_fixes.UpstreamPin.test_c3_historical_drawing_pin)
+REQ-37 / REQ-114 前半句：历史图纸钉住的旧版本仍可取 hash、仍可校验。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_audit_fixes.py", line 1201, in test_c3_historical_drawing_pin
+    self.assertEqual(drawing_block["revision"], registered["revision"],
+AssertionError: 2 != 3 : 当前图纸 revision 须匹配账本最新注册事件
+
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+FAILED (failures=1)

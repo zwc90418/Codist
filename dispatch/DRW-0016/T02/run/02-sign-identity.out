@@ -1,0 +1,10 @@
+test_c1_default_by_agent (tests.test_audit_fixes.SignIdentity.test_c1_default_by_agent) ... ok
+test_c2_no_impersonation (tests.test_audit_fixes.SignIdentity.test_c2_no_impersonation) ... ok
+test_c3_unauthorized_substitution_rejected (tests.test_audit_fixes.SignIdentity.test_c3_unauthorized_substitution_rejected) ... ok
+test_c4_delegated_with_grant (tests.test_audit_fixes.SignIdentity.test_c4_delegated_with_grant) ... ok
+test_c5_readonly_verifiable (tests.test_audit_fixes.SignIdentity.test_c5_readonly_verifiable) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.505s
+
+OK

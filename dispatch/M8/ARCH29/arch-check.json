@@ -1,0 +1,29 @@
+﻿{
+  "findings": [],
+  "warnings": [
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/arch_register.py",
+      "message": "src/codist/arch_register.py �� 476 ���� 489���������� 493������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/closure.py",
+      "message": "src/codist/closure.py �� 1211 ���� 1438���������� 1440������������������������"
+    },
+    {
+      "code": "W_ARCH_RATCHET_APPROVED",
+      "severity": "warn",
+      "path": "/ratchet/src/codist/doctor.py",
+      "message": "src/codist/doctor.py �� 1029 ���� 1041���������� 1120������������������������"
+    },
+    {
+      "code": "W_ARCH_BUDGET_UNCALIBRATED",
+      "severity": "warn",
+      "path": "/drivers/7/calibrated",
+      "message": "Ԥ����δУ׼"
+    }
+  ]
+}

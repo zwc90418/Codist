@@ -1,0 +1,11 @@
+$ {python} -m unittest tests.test_milestone_close
+exit=0  seconds=1.6
+--- stdout ---
+
+--- stderr ---
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.444s
+
+OK
+

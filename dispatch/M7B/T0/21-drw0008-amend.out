@@ -1,0 +1,8 @@
+﻿[
+  {
+    "code": "E_MILESTONE_NOT_READY",
+    "severity": "block",
+    "path": "/milestone",
+    "message": "M2������̱����տڣ����ᣩ��Ҫ���� operator.override �������տ�"
+  }
+]

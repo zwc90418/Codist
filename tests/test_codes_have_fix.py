@@ -30,7 +30,8 @@ class CodesHaveFixTest(unittest.TestCase):
                 self.assertIn(name, text, f"{name} 没写进 docs/PRD.draft.md")
 
     def test_count_matches_contract(self) -> None:
-        self.assertEqual(len(CODES), 31)
+        # 随 99298ed 更新：预检新增 3 个阻断码。
+        self.assertEqual(len(CODES), 35)
 
 
 if __name__ == "__main__":  # pragma: no cover

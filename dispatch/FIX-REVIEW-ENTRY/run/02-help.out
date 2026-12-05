@@ -1,0 +1,13 @@
+usage: review_sandbox.py [-h] --root ROOT --prompt PROMPT --out OUT
+                         [--add-dir ADD_DIR] [--model MODEL] [--dry-run]
+
+Run a read-only Codex review from outside the target sandbox.
+
+options:
+  -h, --help         show this help message and exit
+  --root ROOT
+  --prompt PROMPT
+  --out OUT
+  --add-dir ADD_DIR
+  --model MODEL      review model (default: gpt-6.2-astra)
+  --dry-run          print argv without running Codex

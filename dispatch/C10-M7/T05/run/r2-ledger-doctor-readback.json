@@ -1,0 +1,116 @@
+{
+  "refusal_codes": [
+    "E_CAPABILITY",
+    "E_FIELD_OUT_OF_RANGE",
+    "E_CAPABILITY"
+  ],
+  "verified_events": [
+    {
+      "actor": {
+        "id": "codist.worker_runtime",
+        "role": "validator"
+      },
+      "at": "2026-11-20T00:00:00.000Z",
+      "cause_seq": null,
+      "event_id": "01a1f7cf-a357-7476-a55f-ad23adca600b",
+      "hash": "c606a3af8524be2a0efe94103edf52a4d774e5f1b3912cf5d6f848ab27817033",
+      "object": {
+        "id": "PRD-fixture",
+        "kind": "prd"
+      },
+      "payload": {
+        "actor_id": "offline-req-23",
+        "actor_role": "worker",
+        "attempted_type": "prd.registered",
+        "reason": "event is not allowed for this actor type"
+      },
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seq": 1,
+      "type": "capability.denied",
+      "v": 1
+    },
+    {
+      "actor": {
+        "id": "codist.worker_runtime",
+        "role": "validator"
+      },
+      "at": "2026-11-20T00:00:00.000Z",
+      "cause_seq": null,
+      "event_id": "01a1f7cf-a367-7b47-bea7-9a42d3ddb658",
+      "hash": "530cd569f16b9a44d42abee64effaba82503a9447368bfacd941a4e79fc03fff",
+      "object": {
+        "id": "T06",
+        "kind": "task"
+      },
+      "payload": {
+        "actor_id": "offline-code-17",
+        "actor_role": "worker",
+        "attempted_type": "code.write",
+        "reason": "target is not the active current task"
+      },
+      "prev_hash": "c606a3af8524be2a0efe94103edf52a4d774e5f1b3912cf5d6f848ab27817033",
+      "seq": 2,
+      "type": "capability.denied",
+      "v": 1
+    },
+    {
+      "actor": {
+        "id": "codist.worker_runtime",
+        "role": "validator"
+      },
+      "at": "2026-11-20T00:00:00.000Z",
+      "cause_seq": null,
+      "event_id": "01a1f7cf-a381-746b-bc94-4de47f17f37e",
+      "hash": "160e16266123629106bc7fbf6858ef5ee01e6bd2ea298e35ed1fa2bb0089fd49",
+      "object": {
+        "id": "fixture",
+        "kind": "review"
+      },
+      "payload": {
+        "actor_id": "offline-code-17",
+        "actor_role": "worker",
+        "attempted_type": "review.report.write",
+        "reason": "event is not allowed for this actor type"
+      },
+      "prev_hash": "530cd569f16b9a44d42abee64effaba82503a9447368bfacd941a4e79fc03fff",
+      "seq": 3,
+      "type": "capability.denied",
+      "v": 1
+    },
+    {
+      "actor": {
+        "id": "offline-code-17",
+        "role": "worker"
+      },
+      "at": "2026-11-20T00:00:00.000Z",
+      "cause_seq": null,
+      "event_id": "01a1f7cf-a38e-7346-ba9f-2d43f5716583",
+      "hash": "6c976bdf64350bdddcca593c8386b9b4214bfb6e77b29f7ba90cbc8cf8c8c25c",
+      "object": {
+        "id": "T05",
+        "kind": "task"
+      },
+      "payload": {
+        "affects_current": false,
+        "kind": "observation",
+        "note_id": "N-fixture",
+        "text": "offline note"
+      },
+      "prev_hash": "160e16266123629106bc7fbf6858ef5ee01e6bd2ea298e35ed1fa2bb0089fd49",
+      "seq": 4,
+      "type": "note.recorded",
+      "v": 1
+    }
+  ],
+  "report_sha256": {
+    "before": "236f68230602f55fac5143c8b7f2f3aa36fa148a821c1e7d7d1c33ae3473cb2a",
+    "after": "236f68230602f55fac5143c8b7f2f3aa36fa148a821c1e7d7d1c33ae3473cb2a"
+  },
+  "doctor_missing_type": [
+    {
+      "code": "E_DOCTOR_MISSING",
+      "path": "worker_runtime.worker_events",
+      "message": "worker 类型漂移 'code'，有于 worker_config.type_map, skills/codist-prd/SKILL.md, worker/，缺于 worker_runtime.worker_events"
+    }
+  ]
+}

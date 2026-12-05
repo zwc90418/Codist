@@ -1,0 +1,64 @@
+EEEEFE
+======================================================================
+ERROR: test_bad_binding_rejected (tests.test_review_bridge.HostReview.test_bad_binding_rejected)
+AC-208/c1: missing fields, mismatched binding, round > limit, bad type, duplicate round -> E_FIELD_OUT_OF_RANGE, zero launches.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 160, in test_bad_binding_rejected
+    host = review_channel.HostReview(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.review_channel' has no attribute 'HostReview'
+
+======================================================================
+ERROR: test_group_choice_ignored (tests.test_review_bridge.HostReview.test_group_choice_ignored)
+AC-208/c2: unauthorized group/model/rubric/report fields are ignored and recorded in ignored_fields.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 245, in test_group_choice_ignored
+    host = review_channel.HostReview(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.review_channel' has no attribute 'HostReview'
+
+======================================================================
+ERROR: test_no_request_zero_calls (tests.test_review_bridge.HostReview.test_no_request_zero_calls)
+No review-request files -> zero launches and zero artifacts created.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 474, in test_no_request_zero_calls
+    with review_channel.HostReview(
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.review_channel' has no attribute 'HostReview'
+
+======================================================================
+ERROR: test_offline_fake_channel (tests.test_review_bridge.HostReview.test_offline_fake_channel)
+AC-208/c4: fake channel runs offline (socket blocked) across multi-round and worker.execute_prepared lifecycle.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 375, in test_offline_fake_channel
+    host = review_channel.HostReview(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.review_channel' has no attribute 'HostReview'
+
+======================================================================
+ERROR: test_timeout_and_no_orphan (tests.test_review_bridge.HostReview.test_timeout_and_no_orphan)
+AC-208/c3: hard timeout (default 900s via injected clock) produces distinguishable receipt and kills process tree; session exit leaves no orphans.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 318, in test_timeout_and_no_orphan
+    host = review_channel.HostReview(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'codist.review_channel' has no attribute 'HostReview'
+
+======================================================================
+FAIL: test_prompt_no_inline_review (tests.test_review_bridge.HostReview.test_prompt_no_inline_review)
+W-04: worker prompt uses request -> wait -> receipt 3-step protocol and never instructs inline review run or group override.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_review_bridge.py", line 490, in test_prompt_no_inline_review
+    self.assertNotIn("Use review run with", prompt)
+AssertionError: 'Use review run with' unexpectedly found in '禁止启用宿主 Goal / 自循环；本会话写完 report.md 就收尾。\nFollow the tool-provided route. Do not alter the ledger, registries, or registered confirmations. Do not change the current task or declare acceptance. If blocked, propose(repair | fix-only | continue).\nRoute: {"artifact_kind":"code","stage":"dispatch","target":"DRW-0045/T01","task_kind":"fix-only","worker_type":"code"}\nL1: {"self_review":{"limit":3,"rounds":0}}\nAuthority: {"current_task":{"task_id":"T01"}}\n\nDispatch ID: D-bridge-001\nRun ID: run-bridge-001\nUse review run with --dispatch-id D-bridge-001 --self-review-round 1. Publish the eligible same-round @2 report at reviews/D-bridge-001.json. In run/workers/run-bridge-001/gate-results.json, record a JSON list with one row per registered gate: cmd, exit_code, and output (relative to this run directory). Store actual command output under this run directory. Never fabricate release facts.\nRegistered gates: []\nIf blocked by argue/propose/self-review limit, publish run/workers/run-bridge-001/terminal.json with dispatch_id, run_id and terminal_state (argue_pending, propose_pending or max_rounds_reached).\n'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.051s
+
+FAILED (failures=1, errors=5)

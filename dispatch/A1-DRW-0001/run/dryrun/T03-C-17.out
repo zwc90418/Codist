@@ -1,0 +1,8 @@
+$ C:\Users\cui\AppData\Local\Programs\Python\Python312\python.exe -m unittest tests.test_scope_drift
+[exit 0] [2.8s]
+
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 2.632s
+
+OK

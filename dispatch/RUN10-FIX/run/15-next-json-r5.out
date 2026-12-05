@@ -1,0 +1,8 @@
+﻿{
+  "action": "写 M8 的第一张图纸并用 {python} -m codist.drawing check 注册",
+  "blocked_by": [
+    "账本没有当前里程碑的 drawing.validated 事件"
+  ],
+  "skill": "codist-drawing",
+  "stage": "drawing"
+}

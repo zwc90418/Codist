@@ -1,0 +1,15 @@
+$ {python} -m unittest tests.test_closure_clock -v
+Python 3.12.9 | PYTHONPATH=.;src
+Exit code: 0
+
+test_check_accepts_explicit_offset (tests.test_closure_clock.ClosureClockTest.test_check_accepts_explicit_offset) ... ok
+test_check_accepts_utc_z (tests.test_closure_clock.ClosureClockTest.test_check_accepts_utc_z) ... ok
+test_check_rejects_malformed_or_empty_clock (tests.test_closure_clock.ClosureClockTest.test_check_rejects_malformed_or_empty_clock) ... ok
+test_check_rejects_naive_clock_before_gate_without_writing (tests.test_closure_clock.ClosureClockTest.test_check_rejects_naive_clock_before_gate_without_writing) ... ok
+test_confirm_accepts_explicit_offset_and_appends_one_event (tests.test_closure_clock.ClosureClockTest.test_confirm_accepts_explicit_offset_and_appends_one_event) ... ok
+test_confirm_rejects_naive_clock_before_gate_without_writing (tests.test_closure_clock.ClosureClockTest.test_confirm_rejects_naive_clock_before_gate_without_writing) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.371s
+
+OK

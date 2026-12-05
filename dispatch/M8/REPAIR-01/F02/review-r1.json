@@ -1,0 +1,25 @@
+{
+  "verdict": "revise",
+  "findings": [
+    {
+      "severity": "P1",
+      "path": "src/codist/drawing.py",
+      "line": 725,
+      "issue": "_amend_drops silently excludes supported contextual acceptances. An acceptance with object={kind:'task',id:'DRW-9002/T01'} after activation of rev1 is recognized by ledger_view, but this filter rejects its missing explicit revision. Likewise, a bare T01 with explicit rev1 and no payload.drawing_id is discarded at line 732 despite an established drawing context. Changing its deliverables can therefore proceed without acknowledgement or a dropped-task report.",
+      "fix": "Resolve acceptance ownership and revision from verified event-time drawing context, consistently with the existing projection, before filtering for the exact previous drawing revision. Add regression cases for omitted revisions and contextual bare task IDs, including isolation across drawing activations."
+    },
+    {
+      "severity": "P2",
+      "path": "src/codist/drawing.py",
+      "line": 732,
+      "issue": "The acceptance filter checks the qualified object's drawing prefix but never checks its task suffix against payload.task_id. For object.id='DRW-9002/T02', rev=1 and payload={drawing_id:'DRW-9002',task_id:'T01'}, _frozen_tasks supplies T01 and this code falsely reports its acceptance loss. ledger_view explicitly rejects that conflicting identity.",
+      "fix": "Require qualified object task identity to agree with payload.task_id before counting an acceptance. Add a conflicting-identity regression proving that an unaccepted task does not acquire E_AMEND_DROPS_ACCEPTED."
+    }
+  ],
+  "notes": [
+    "Static review only; no files written, tests run, agents called, or drawing full checks executed.",
+    "Clock forwarding and calendar-day derivation, list candidate context, canonical comparison excluding cosmetics, deletion reporting, frozen-task gates, acknowledgement stdout behavior, and absence of new task.* writes appear consistent with F02.",
+    "docs/DRAWING-CODES.md synchronization is a known blocker outside this order, not an additional implementation finding.",
+    "tests/test_gate_liveness.py:2186 still requires exactly eight human-decision cases; the new remedy requires a scope amendment to update that check and its coverage."
+  ]
+}

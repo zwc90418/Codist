@@ -1,0 +1,25 @@
+{
+  "schema": "codist/teaching@1",
+  "milestone": "M7",
+  "increments": [
+    {
+      "doc": "docs/WORKER.md",
+      "lines": "3-4",
+      "changed_lines": "4-5",
+      "note": "Specify the interpreter and capture the acceptance command."
+    }
+  ],
+  "rerun": {
+    "run_id": "RUN10",
+    "wall_hits": 3,
+    "baseline": true,
+    "record": {
+      "path": "dispatch/RUN10/run.json",
+      "sha256": "d8a6f2b6cd742325b6d7a4b6794ee25c530550d529832cb4c16ba683022763d3"
+    }
+  },
+  "zero_hits": false,
+  "debt": [
+    {"id": "T-01", "owner": "supervisor", "due": "2026-12-31", "status": "closed"}
+  ]
+}

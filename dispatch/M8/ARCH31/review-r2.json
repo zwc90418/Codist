@@ -1,0 +1,42 @@
+{
+  "conclusion": "fail",
+  "brief": "①旧图豁免、父锚#394已核实；M9到期门仍漏债。②22降24平，净收1191行。③四条gap关闭有据，顺延未冒称清偿。④硬链接调用属实。⑤仅改陈述，不影响两项模块门。⑥gaps为21→18，CRCRLF为0；arch check通过。",
+  "coverage_req_refs": ["REQ-94", "REQ-12", "REQ-13", "REQ-14", "REQ-16", "REQ-17", "REQ-158", "REQ-159", "REQ-160", "REQ-161", "REQ-162", "REQ-163", "REQ-164", "REQ-165", "REQ-166", "REQ-167", "REQ-168"],
+  "findings": [
+    {
+      "code": "R14-DUE-BLIND-SPOT",
+      "path": "arch/ARCH-0001.md:60；/gaps/16/retire_at；src/codist/arch_register.py:232；src/codist/closure.py:878",
+      "severity": "P1",
+      "message": "顺延记录改对了，收口判据没动。若 M9 收口时 ownership.py 仍为 1206 行，它未超过冻结额度；其基线行又没有 due，收口门会直接跳过。arch_contract.py:115 只校验 gap 的 retire_at 格式，不判是否降到 400 行。因此正文的“由收口门判”不成立。",
+      "fix": "保留 1206 增长上限，仅给 ownership.py 登记带实际截止日期的 M9 双锚 due，不恢复另外五项临时例外。同步更新冻结快照、工作基线、正文标记及授权；以“M9 收口、仍为 1206 行”验证确实阻断。"
+    },
+    {
+      "code": "SERVICE-IO-TEACHING-CARDS",
+      "path": "arch/ARCH-0001.md:2192；/layers/1/definition；/gaps/17；src/codist/teaching_cards.py:141；src/codist/teaching_cards.py:160",
+      "severity": "P2",
+      "message": "新 gap 对 review_report 的描述准确：review_report.py:56 创建临时目录，:58 写文件，:60 建硬链接。但 r1 同条判定还点名了本次转正的 teaching_cards；它仍在 service 层直接打开卡片文件并枚举 worker 目录，现有 gap 未覆盖它。",
+      "fix": "将 teaching_cards 的读文件与目录枚举下沉到 io 层，或单独登记这两处调用、owner 和退役点；保留已经核实的 review_report gap。"
+    },
+    {
+      "code": "RATCHET-SCOPE",
+      "path": "arch/ARCH-0001.md:59；/confirmation/reason；src/codist/arch_ratchet.py:225",
+      "severity": "P2",
+      "message": "“每个文件都真正顶格”“任何增长都要新版本”超出了实际判据。例如 teaching_cards.py 实测 168 行且不在基线；增至 169 行不会触发规模棘轮。未登记路径只有超过 400 行才报 E_ARCH_RATCHET_NEW。",
+      "fix": "把正文和 confirmation.reason 都限定为“46 个已冻结路径当前无余量；未登记路径仍适用 400 行上限”。"
+    },
+    {
+      "code": "GRANT-ACCOUNTING",
+      "path": "arch/ARCH-0001.md:55；/confirmation/reason；ledger/current.jsonl#seq=407/payload/reason",
+      "severity": "P3",
+      "message": "表中 22 项与逐行复算一致，零放宽；当前快照重算出的 reason 也与 #407 逐字相同。但表下写成“另有 64”，且没有列文件。实际额度不变而移除 approval 的只有四项：review.py、review_channel.py 抬高裸 lines 以折入审批额；arch_schema.py、milestones.py 的 lines 未动，只删除冗余审批。",
+      "fix": "将“64”改为“4 处”，按上述两类列名，并同步校正 confirmation.reason。仅修正这段文字不需要重发 #407；若为修复 P1 改动基线字节，则须重新绑定授权。"
+    },
+    {
+      "code": "DRAWING-EDGE-OMITTED",
+      "path": "arch/ARCH-0001.md:62；drawings/DRW-0024.rev2.json#/architecture/entrypoints/1/consumes/0；src/codist/drawing_arch_pin.py:206",
+      "severity": "P3",
+      "message": "原 stale 误判已清：#406 登记的 rev2 命中旧图豁免，rev3 是卫生重钉，不是门禁强制。但该段只删除了错误的 EP-06，并未如处置说明所称补上 EP-02。注册图中消费 code_bundle#CodeBundle 的确是 EP-02。",
+      "fix": "在该段补一句：“rev2 已将 code_bundle#CodeBundle 挂到 EP-02.consumes；rev3 不为修正这条消费边。”"
+    }
+  ]
+}

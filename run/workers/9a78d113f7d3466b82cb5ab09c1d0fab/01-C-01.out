@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_worker_write_briefs_dir_rejected (tests.test_supervisor_briefs.Brief.test_worker_write_briefs_dir_rejected)
+AC-203/c4 & EP-05: worker write/modify/delete on dispatch/briefs/ rejected with BLOCK_WORKER_DENYLIST;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\codist\tests\test_supervisor_briefs.py", line 724, in test_worker_write_briefs_dir_rejected
+    run_dir, result, envelope = fx.run_worker(
+                                ^^^^^^^^^^^^^^
+  File "F:\codist\tests\test_worker_entry.py", line 142, in run_worker
+    self.assertEqual(exit_code, expect, (out.getvalue(), err.getvalue()))
+AssertionError: 0 != 2 : ('{"config_digest": "2a8b386da7aa591c5812c71916c53036b0706ef575ff3be7e67be064e90adea4", "l1_bytes": 457, "prompt_sha256": "cbc6b9cd1bcf4207ffbcdddca3329cf1052e4522da6f8c3aab4fa5c016dccd88", "reason": "", "run_dir": "C:\\\\Users\\\\cui\\\\AppData\\\\Local\\\\Temp\\\\tmpgx3di3zr\\\\run-output\\\\case-0", "run_id": "aebf4be715ce419c9f8a926e7f472aaf", "terminal_state": "ready_to_accept"}\n', '')
+
+----------------------------------------------------------------------
+Ran 1 test in 0.211s
+
+FAILED (failures=1)

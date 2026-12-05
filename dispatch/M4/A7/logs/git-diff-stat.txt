@@ -1,0 +1,19 @@
+﻿ docs/DRAWING-CODES.md               |  14 +++
+ docs/capability-baseline.json       |  30 ++++-
+ src/codist/drawing.py               | 112 ++++++++++++++++++
+ src/codist/drawing_registry.py      | 226 ++++++++++++++++++++++++++++++++++++
+ src/codist/ledger_core.py           |  41 ++++++-
+ src/codist/prd.py                   |  54 ++++++++-
+ tests/test_arch_impact_gate.py      |  10 +-
+ tests/test_closed_milestones.py     |   3 +-
+ tests/test_code_capability_trace.py |   2 +-
+ tests/test_layers.py                |   2 +-
+ tests/test_ledger.py                |  31 +++--
+ tests/test_ledger_codes.py          |   3 +-
+ tests/test_ledger_read.py           |   2 +-
+ tests/test_ledger_split.py          |   8 +-
+ tests/test_milestone_frozen.py      |  15 ++-
+ tests/test_plan_segments.py         |   2 +-
+ tests/test_task_freeze.py           |  38 ++++--
+ tests/test_watermark.py             |  21 ++--
+ 18 files changed, 564 insertions(+), 50 deletions(-)

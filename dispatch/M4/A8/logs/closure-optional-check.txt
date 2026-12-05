@@ -1,0 +1,35 @@
+cmd: {python} -m codist.closure check --milestone M4 --json
+exit: 0
+timed_out: False
+--- stdout ---
+{
+  "appended": false,
+  "closed": true,
+  "command": "check",
+  "content_digest": "d34f5447451d7f71fca6bf4ec7b19f68baf0a2336282fbeafde61c9bd039bc53",
+  "counts": {
+    "ac_evidence": 17,
+    "acs": 17,
+    "reqs": 12,
+    "task_evidence": 42
+  },
+  "deferred": {
+    "acs": [],
+    "reqs": []
+  },
+  "digest": "b5e51ec82865ffaa9f130c0efd9fba3c673bf368ec88fe5f5a4961e54295bfdc",
+  "event": {
+    "at": "2026-11-06T13:32:09.774Z",
+    "evidence_digest": "837da70dff738df7f2231d8de4e420b2fa0866d4f0e3a11c38c1b5730f5407a8",
+    "seq": 175
+  },
+  "event_digest_matches": false,
+  "findings": [],
+  "gaps": [],
+  "idempotent": false,
+  "milestone": "M4",
+  "ok": true,
+  "red_control_flipped": [],
+  "self_skipped": []
+}
+--- stderr ---

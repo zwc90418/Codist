@@ -16,6 +16,8 @@ import re
 import sys
 import time
 import uuid
+
+from . import clock, host_selfcheck
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -76,7 +78,7 @@ def sign_cookie(base: str, secret: bytes, *, issued_at: int | None = None,
                 expires_at: int | None = None) -> str:
     """Sign BrowserAuth v1 exactly; timestamps are integer milliseconds."""
     _, authority = _base(base)
-    issued = int(time.time() * 1000) if issued_at is None else issued_at
+    issued = int(clock.now_epoch() * 1000) if issued_at is None else issued_at
     expires = issued + 7 * DAY_MS if expires_at is None else expires_at
     if (not isinstance(secret, bytes) or len(secret) != 32
             or type(issued) is not int or type(expires) is not int
@@ -163,7 +165,8 @@ def _record_keys(fields: dict) -> list[str]:
 
 
 def _read_secret(path: Path) -> bytes:
-    fields = dict(_yaml_fields(path.read_text(encoding="utf-8")))
+    fields = dict(_yaml_fields(host_selfcheck.records_section(
+        path.read_text(encoding="utf-8"))))
     candidates = _record_keys(fields)
     if len(candidates) != 1:
         raise ValueError("missing or ambiguous browser-session record")
@@ -196,6 +199,7 @@ def _credential_state_text(text: str) -> str:
     are unquoted first; any line whose indentation prefix contains a tab is out.
     ``_record_keys`` is kept only for the old ``records/@<index>`` array form.
     """
+    text = host_selfcheck.records_section(text)
     try:
         fields = dict(_yaml_fields(text))
     except (ValueError, RecursionError):

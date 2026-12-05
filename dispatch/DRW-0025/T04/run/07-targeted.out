@@ -1,0 +1,9 @@
+cmd=py -X utf8 -m unittest tests.test_supervisor_queue tests.test_supervisor_loop tests.test_supervisor_budget
+...........warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\cui/.config/git/ignore': Permission denied
+...........
+----------------------------------------------------------------------
+Ran 22 tests in 7.054s
+
+OK
+exit=0

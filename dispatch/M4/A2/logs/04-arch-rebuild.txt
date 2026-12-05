@@ -1,0 +1,4 @@
+﻿[cmd] py -3 -m codist.arch rebuild
+已写 arch/REGISTRY.json：2 个 revision，0 个孤儿快照（不删）
+
+[exit] 0

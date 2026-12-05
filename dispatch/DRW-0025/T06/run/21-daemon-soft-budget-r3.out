@@ -1,0 +1,8 @@
+test_daemon_extend_keeps_running_and_accepts (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_extend_keeps_running_and_accepts) ... ok
+test_daemon_independent_cli_kill_reclaims_real_process_tree (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_independent_cli_kill_reclaims_real_process_tree) ... ok
+test_daemon_unreachable_safety_net_three_states (tests.test_supervisor_budget.DaemonClosedLoop.test_daemon_unreachable_safety_net_three_states) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.467s
+
+OK

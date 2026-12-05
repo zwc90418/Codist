@@ -1,0 +1,164 @@
+$ py -m codist.evaluate --root tests/fixtures/arch-novice --record tests/fixtures/arch-novice/record.json --json
+EXIT=0
+{
+  "inputs": {
+    "baseline": {
+      "hash": "3c15003fdb0ac8f9dbaa179c16913c46f5102f7da1024538aa27f5971a17fd17",
+      "schema": "frozen",
+      "total": 2
+    },
+    "drawings": [
+      {
+        "hash": "50d6b7639b92447b1ae8bcd45c1986709f0d4470b8d7a41db3fe2236580be869",
+        "id": "DRW-9401",
+        "rev": 1
+      }
+    ],
+    "milestones": [
+      "M3"
+    ],
+    "prd": {
+      "hash": "3e7aeb5d783a35282498d9116c2a4715bcf747558b98407f10c0f59a76119538",
+      "id": "PRD-9401",
+      "rev": 1
+    }
+  },
+  "machine": {
+    "checks": [
+      {
+        "detail": "PRD-9401 rev1 机器块可解析",
+        "id": "prd.machine_block",
+        "status": "pass"
+      },
+      {
+        "detail": "REQ 与 AC 双向引用齐全",
+        "id": "prd.req_ac_links",
+        "status": "pass"
+      },
+      {
+        "detail": "1 张图可解析",
+        "id": "drawing.present",
+        "status": "pass"
+      },
+      {
+        "detail": "每张图至少有一个任务",
+        "id": "drawing.tasks",
+        "status": "pass"
+      },
+      {
+        "detail": "图纸的 milestone 都在已确认划分里",
+        "id": "drawing.milestone_known",
+        "status": "pass"
+      },
+      {
+        "detail": "图纸的 prd 钉版本可读且 hash 一致",
+        "id": "drawing.prd_pin",
+        "status": "pass"
+      },
+      {
+        "detail": "图纸 scope 的 REQ/AC 都在 PRD 里",
+        "id": "drawing.scope_refs",
+        "status": "pass"
+      },
+      {
+        "detail": "显式基线 2 条，每条带 owner/due",
+        "id": "baseline.entries",
+        "status": "pass"
+      }
+    ],
+    "failed": 0,
+    "pass_rate": 1.0,
+    "passed": 8,
+    "total": 8
+  },
+  "review": {
+    "architecture": {
+      "verdicts": [
+        {
+          "conclusion": "fit",
+          "req_id": "REQ-951",
+          "rules": [
+            "R2"
+          ]
+        }
+      ]
+    },
+    "architecture_warnings": [],
+    "atomicity": {
+      "candidates": [
+        {
+          "conclusion": "keep",
+          "reason": "不涉及拆分",
+          "req_id": "REQ-951",
+          "signals": []
+        }
+      ]
+    },
+    "blind_extraction": {
+      "at": "2026-10-01T00:00:00Z",
+      "diff": [],
+      "independence_declared": true
+    },
+    "capabilities": [
+      {
+        "disposition": "new_req",
+        "id": "cache",
+        "name": "缓存",
+        "ref": "REQ-951"
+      }
+    ],
+    "capability_producers": [
+      "cache"
+    ],
+    "extraction_diff": null,
+    "novice": {
+      "alternatives": [
+        {
+          "name": "modular-monolith"
+        }
+      ],
+      "assumptions": [],
+      "components": [
+        "cli",
+        "store"
+      ],
+      "concurrency": false,
+      "cost_card": {
+        "easy": "部署简单",
+        "hard": "扩展受限",
+        "revisit": "当 QPS > 1000 时"
+      },
+      "deployments": 1,
+      "high_tier": [],
+      "mode": "minimal",
+      "questions": [
+        {
+          "domain": "scale",
+          "question": "规模？"
+        },
+        {
+          "domain": "concurrency",
+          "question": "并发？"
+        }
+      ],
+      "recommendation": {
+        "name": "monolith"
+      },
+      "unknown_answer": false,
+      "waiver_reason": "单机工具，无并发"
+    },
+    "pending": [
+      {
+        "id": "capability:cache",
+        "kind": "capability_disposition",
+        "reason": "归宿 new_req 需在后续 REQ/图中兑现",
+        "refs": [
+          "REQ-951",
+          "cache"
+        ]
+      }
+    ],
+    "record": true
+  },
+  "schema": "codist/evaluate@1"
+}
