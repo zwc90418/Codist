@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "c093182cde6220d1d5e7bb9e86a3cd72b09eca29b2b090a8a270d34c385bbc4b",
+    "id": "ARCH-0001",
+    "kind": "arch",
+    "rev": 73
+  },
+  "at": "2026-12-05T07:30:02.523942-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev73 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev73.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "新增 supervisor_recovery_projection 纯域模块，承接 T06 生命周期投影重构；仅加 planned 条目。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}

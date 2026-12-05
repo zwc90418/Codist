@@ -1792,6 +1792,26 @@
       "title": "05 本轮不做的取舍",
       "verdict": "out_of_scope"
     },
+    "codist/2026-12-05-m10c-convergence#01": {
+      "reason": "授权与背景记录，不承载单独 REQ。",
+      "title": "01 授权、起因与边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-05-m10c-convergence#02": {
+      "target": "REQ-211",
+      "title": "02 不收敛按任务谱系累计，到顶必须结构复盘",
+      "verdict": "prd"
+    },
+    "codist/2026-12-05-m10c-convergence#03": {
+      "target": "REQ-210",
+      "title": "03 账本时间由写者盖章且单调，可见性只有一个实现",
+      "verdict": "prd"
+    },
+    "codist/2026-12-05-m10c-convergence#04": {
+      "reason": "明确顺延与不做边界，不承载单独 REQ。",
+      "title": "04 本轮不做的取舍",
+      "verdict": "out_of_scope"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

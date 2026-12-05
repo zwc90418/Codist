@@ -1,0 +1,61 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10C"
+    ],
+    "modules": [
+      "ledger_time_view",
+      "supervisor_lineage"
+    ]
+  },
+  "at": "2026-12-05T13:04:01.2679929-05:00",
+  "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "c093182cde6220d1d5e7bb9e86a3cd72b09eca29b2b090a8a270d34c385bbc4b",
+        "revision": 73
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "4de7a8e0ae8f5479e04f4a2c71f1bc5402825ff2039ee96157ef3370fef365f5",
+        "revision": 74
+      },
+      "modules": {
+        "added": [
+          "ledger_time_view",
+          "supervisor_lineage"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "cc3ec4932a1695804e160cc7bc74e324784d3c6036bc24631f7fb1957ea6aa77",
+    "summary": "M10C 收敛地基：新增两个纯域 planned 模块并转正恢复投影，PRD pin 跟到 rev53；层、边、ADR、技术、棘轮不变。",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 74,
+    "prd_id": "PRD-0001",
+    "prd_rev": 53
+  },
+  "rationale": "rev73 到 rev74 仅新增 ledger_time_view 与 supervisor_lineage 两个 planned 模块，恢复投影由 planned 转 existing；无组件增删、无模块迁层、无 ADR/技术/层边变更。影响限于 M10C 地基新增范围，按 minor 登记。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

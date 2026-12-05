@@ -159,7 +159,7 @@
 `review.code`、`review.prd` 保持原样（`gpt-6.2-astra` priority=1，`gemini-4-carbon` priority=2）。
 
 **通道自检**：`agy --output-format text --model gemini-4-neon-high --effort high --mode plan --sandbox --print=<小提示>` 退出 0 并正常回话，通道可用。
-worker 派工形态（写模式）：`agy --output-format stream-json --model gemini-4-neon-high --effort high --mode accept-edits --dangerously-skip-permissions --add-dir F:\codist --print-timeout 7200s --print=<prompt>`。
+worker 派工形态（写模式）：`agy --output-format stream-json --model gemini-4-neon-high --effort high --mode accept-edits --dangerously-skip-permissions --add-dir <仓库根> --print-timeout 7200s --print=<prompt>`。
 
 **边界**：T05 已在 codex 上开工，不中途换通道；**从 T06 起**按新优先级派工。评审（含 T03 的 r3 复审）仍走 `gpt-6.2-astra`，不变。
 
@@ -230,3 +230,107 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 
 **不再停机的口径**：除上表第 3/4/5 项与“两次没收敛且非 worker 质量问题”的调查规则外，
 其余环节（amend、重派、复跑、拒收、代签、收口、清偿）按最优方式自决，不再逐项回报等批准。
+
+## 2026-12-04T14:52:24-05:00：M10B 无人值守与关图后交接继任
+
+**操作员原话（逐字）**：
+
+> 开启无人值守授权你进行无人值守，本图干净收口后由你新建一个DSH会话，模型选择还是step-5思考强度Xhigh，然后交接督导，并将无人值守权限交接，让新督导继续推进下一张图
+
+**督导解读与边界**：
+
+1. **无人值守**：沿用既有授权与四禁区，不停机等待非必要确认；当前图 `DRW-0059 rev2` 必须干净收口后再交接。
+2. **交接动作**：由本班督导新建一个普通本地 DSH 根会话，显式选择 `provider=step`、`model=step-5`、`reasoningEffort=xhigh`，不新建替代服务器、不重启 DSH。
+3. **授权转授**：无人值守权限随督导职责一并转授给继任会话，范围不变；四禁区不转授、不扩张。`capability_ref` 前缀记为 `operator@2026-12-04T14:52:24-05:00:m10b-unattended-succession#<object>`。
+4. **交接纪律**：交接书须写清任期内事实、当前状态、踩过的坑、授权承继范围与下一张图的第一步；继任督导先从账本读回事实并复述，前任核对无误后再下「按进度推进」。
+5. **下一张图**：由继任督导按 `codist next` 与账本事实继续推进，不预派、不跳过门禁。
+
+## 2026-12-05T00:2x-05:00：临时评审与调查通道调整
+
+**操作员原话（逐字）**：
+
+> agy额度用光了，现在优先的review为astra，没有二级review，独立调查worker现在临时改为agy 模型为calude opus 5.5思考强度为high
+
+**执行口径**：
+
+1. `review.code` 与 `review.prd` 仅保留 codex `gpt-6.2-astra/high` priority=1；删除 agy `gemini-4-carbon` 二级评审。
+2. 独立调查临时使用 agy `claude-opus-5-5-high`（`agy models` 核实的精确模型 ID），思考强度 high、只读；不再使用 Gemini 调查梯子。
+3. 该条只调整评审/调查通道，不改变 worker 通道、验收标准、四禁区或无人值守授权范围。
+4. capability_ref 前缀：`operator@2026-12-05T00:2x-05:00:m10-review-investigation-routing#<object>`。
+
+## 2026-12-05T07:19-05:00：T06 硬止损方案选择 B（ARCH rev73 + 新图重构）
+
+**操作员选择（逐字）**：「B：ARCH rev73 + 新图重构」。
+
+**语境**：T06 正式累计 @2 出现新 P1（激活复位丢弃重开事件），督导动态复现成立；DRW-0059 amend 预算已用 3/3，不能 rev5。督导给出 A（新图同四文件 repair）与 B（ARCH rev73 拆独立恢复投影模块 + 新图）两方案，操作员选择 B。
+
+**授权范围**：
+
+1. 允许 ARCH rev73 新增 planned 域模块 `supervisor_recovery_projection`，只新增模块条目与 M10 target_state 登记；不改 layers、层间边、ADR、technology、PRD pin 或棘轮基线。
+2. 允许新开 DRW-0061（M10B repair）承接 T06 的四文件写集与恢复投影重构；T06 在新图注册后 superseded 跳过。
+3. 实现落盘后按事实转正（如后续 ARCH rev74）并重走登记/影响面；不豁免 P2、不改 REQ-39 上限。
+4. capability_ref：`operator@2026-12-05T07:19-05:00:m10-t06-arch-refactor#ARCH-0001/rev73` 与 `operator@2026-12-05T07:19-05:00:m10-t06-arch-refactor#DRW-0061`。
+
+## 2026-12-05T09:02-05:00：DRW-0061 新 P1 硬止损方案选择 A
+
+**操作员选择（逐字）**：「A：新 DRW-0062 根治绑定（推荐）」。
+
+**语境**：DRW-0061 累计 baseline @2 出现新 P1（裸任务激活后同图再激活覆盖任务成立绑定）与一条 P2（关闭测试夹具 actor 错误）。督导动态复现 P1，真实账本裸任务激活 0 条；已停止同模块补丁并呈交 A/B。
+
+**授权范围**：
+
+1. 允许新开 DRW-0062（M10B repair）承接该 P1/P2；DRW-0061/T01 在新图注册后 superseded 跳过。
+2. 修复必须保存裸任务激活成立时的确切图纸激活绑定，不得收窄裸短标识语义、不得以 fail-closed 拒绝替代兼容。
+3. ARCH rev73 暂不升版；DRW-0062 累计 @2 P0/P1=0 并受理后，再按事实登记 ARCH rev74，将 `supervisor_recovery_projection` 由 planned 转 existing。
+4. capability_ref：`operator@2026-12-05T09:02-05:00:m10-drw0061-final-p1#DRW-0062`。
+
+## 2026-12-05T10:09-05:00：DRW-0062 新 P1 硬止损方案选择 A
+
+**操作员选择（逐字）**：「A：新 DRW-0063 通用绑定根治（推荐）」。
+
+**语境**：DRW-0062 正式累计 baseline @2 出现 F-01/F-02/F-03 三条新 P1；督导动态复现三条全部成立，已停止同模块补丁链并呈交 A/B。
+
+**授权范围**：
+
+1. 允许新开 DRW-0063（M10B repair）通用修复上下文绑定；DRW-0062/T01 在新图注册后 superseded 跳过。
+2. 只允许修改投影模块与两份恢复测试；不得收窄裸短标识语义，不得修改 PRD/ARCH、事件类型或冻结模块。
+3. ARCH rev73 暂不升版；DRW-0063 累计 @2 P0/P1=0 并受理后，再按事实登记 ARCH rev74。
+4. 若 DRW-0063 正式累计 @2 再出现新 P1，停止再开同模块补丁图，转操作员决定是否提前 M10C 收敛地基。
+5. capability_ref：`operator@2026-12-05T10:09-05:00:m10-drw0062-final-p1#DRW-0063`。
+
+## 2026-12-05T11:59-05:00：DRW-0063 新 P1 硬止损方案选择 A
+
+**操作员选择（逐字）**：「A：提前 M10C 收敛地基（推荐）」。随后要求：「继续刚才卡住了」。
+
+**语境**：DRW-0063 正式累计 baseline @2 出现 F-01（P1）：异图负向归属证据自身时间把 commit 从 t 推到 t+30；督导动态复现成立。DRW-0063 硬止损生效，不得再开 DRW-0064 同模块补丁图。
+
+**授权范围**：
+
+1. 允许提前进入 M10C「收敛地基」，先落实手动调查草稿 §05「任务谱系不收敛计数」与 §06「锁内单调 at + 单一可见账本」。
+2. 允许据此形成 PRD rev53，仅新增/调整上述地基所需需求与验收；不自动采纳草稿其它章节，不修改已收口里程碑的既有需求正文。
+3. DRW-0063/T01 保持挂起；待 M10C 地基新图注册并承接后，再按官方路径 superseded。
+4. 若地基实施需要修改 REQ-02/REQ-87/REQ-179 的实现口径，须在新需求中写明取代/补充边界；历史账本不改写。
+5. capability_ref：`operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation`。
+
+## 2026-12-05T12:13-05:00：agy 独立调查通道恢复
+
+**操作员原话（逐字）**：「另外，独立调查worker的agy已经恢复，以后有需要可以使用」。
+
+**执行口径**：后续确需独立调查时，可重新使用 agy / `claude-opus-5-5-high` / high / 只读；不再把该通道视为额度耗尽。评审仍只走 codex `gpt-6.2-astra/high`。capability_ref：`operator@2026-12-05T12:13-05:00:m10-investigation-agy-restored`。
+
+## 2026-12-05T13:16-05:00：调查 worker 改用 Carbon high
+
+**操作员原话（逐字）**：「调查worker起错了，用carbon high」。
+
+**执行口径**：独立调查 worker 固定使用 agy / `gemini-4-carbon-high` / high / 只读；此前 Opus 调查通道安排自本条起停止使用。评审仍只走 codex `gpt-6.2-astra/high`，worker 主通道不变。capability_ref：`operator@2026-12-05T13:16-05:00:m10-investigation-carbon-high`。
+
+## 2026-12-05T13:20-05:00：逐任务 GitHub 同步规则与交班复述要求
+
+**操作员原话（逐字）**：「我已经补充了推远程github仓的督导规则，你查看一下，并且交班时也要让下一任知道这个规则」。
+
+**督导核对与执行口径**：
+
+1. 规则已写入 `docs/roles/SUPERVISOR.md` §5.1 与 §7：每个任务正式 `task.accepted` 后立即执行一次精确提交、push、向 `main` 开 PR 并合并；本地 `main` 与 `origin/main` 同一 SHA 后才可开下一任务；同步未完成不得收口。不得攒到里程碑收口，不得整包 `git add -A` 或夹带他方未提交改动。
+2. 当前班与所有继任班均执行同一规则；授权随督导职责转授，范围不变，四禁区不转授、不扩张。capability_ref 前缀：`operator@2026-12-05T13:20-05:00:m10-github-sync-per-accepted-task#<object>`。
+3. 交班书必须显式列出该规则与尚未完成的同步；继任者读账本后复述时必须包含该规则，前任核对无误后才下「按进度推进」。已同步写入 `docs/roles/SUPERVISOR.md` §9。
+4. 旧换机清单中的「不再走 GitHub 私有仓推送」仅是当时的整机传输决策，不替代或取消本次逐任务同步；换机仍须遵守字节保真搬运要求。

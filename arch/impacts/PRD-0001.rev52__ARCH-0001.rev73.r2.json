@@ -1,0 +1,62 @@
+{
+  "affected": {
+    "components": [],
+    "drawings": [],
+    "milestones": [
+      "M10"
+    ],
+    "modules": [
+      "cross_dispatch_prior",
+      "registration_transaction",
+      "supervisor_recovery_projection",
+      "supervisor_resume"
+    ]
+  },
+  "at": "2026-12-05T07:30:02.523942-05:00",
+  "capability_ref": "operator@2026-12-05T07:19-05:00:m10-t06-arch-refactor#ARCH-0001/rev73",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "0fe609715d4f98ed0e95d90361b2f4cb194e40d4893840f6121335d87358a849",
+        "revision": 72
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [
+        "modules"
+      ],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "c093182cde6220d1d5e7bb9e86a3cd72b09eca29b2b090a8a270d34c385bbc4b",
+        "revision": 73
+      },
+      "modules": {
+        "added": [
+          "supervisor_recovery_projection"
+        ],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "2bf8746ffabca9681b1eaa9b0c1b63994a86884450b36c7b0b0da445b4d11159",
+    "summary": "ARCH rev73：新增恢复投影域模块，并按事实转正三个已落盘模块",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 73,
+    "prd_id": "PRD-0001",
+    "prd_rev": 52
+  },
+  "rationale": "rev72→rev73 新增一个 planned domain 模块，并将 cross_dispatch_prior/registration_transaction/supervisor_resume 按工作树事实转 existing；无删除、无 relayered、不动 layers/层间边/ADR/技术选型/PRD pin/棘轮基线；影响面仅 M10 与这四个模块",
+  "revision": 2,
+  "schema": "codist/impact@1"
+}

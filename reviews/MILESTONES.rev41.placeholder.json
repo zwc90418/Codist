@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "milestones",
+    "id": "MILESTONES",
+    "rev": 41,
+    "hash": "95114201e2d5973b16b8c656d34d9c5361c1361abbf72ac8819f13b34244a354"
+  },
+  "reason": "M10C 地基前置解耦：按操作员 11:59 授权允许先于 M10B 余项施工；需求归属与正文不变。",
+  "target_milestone": "M10C",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev41 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev41.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-05T13:56:40.630807-05:00"
+}

@@ -37,14 +37,8 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 - **何时起**：根因不清、方案代价差距大、牵涉多模块或契约，或同一问题已处置两次仍失败。
 - **交付**：只读调查，不改仓库；产出 `dispatch/<里程碑>/investigation-<主题>.md`，包含事实（file:line / 命令输出）→ 根因 → 方案 A/B（代价、风险、影响面）→ 推荐。
-- **通道顺序**（思考强度都是 `high`）：
-
-  | 优先级 | 通道 | 模型 |
-  |---|---|---|
-  | 1 | agy | `gemini-4-carbon` |
-  | 2 | codex | `gpt-6.2-astra` |
-
-  首选探针失败（含 agy 未登录、启动 EOF 重试耗尽）即降到次选并记原因；无人值守中不等交互式登录。
+- **临时通道**（2026-12-05 操作员指定，思考强度 `high`）：agy / `gemini-4-carbon-high`，无二级调查通道。此前 Gemini 通道额度耗尽后曾临时改为 Opus；操作员已明确纠正调查 worker 用 Carbon high，后续调查按此执行。恢复原梯子须操作员另行明确。
+- agy 启动 EOF 重试耗尽或 Opus 不可用时，按通道故障留痕并等待操作员调整，不静默改用 Gemini。
 - **派发**：走督导进程的只读 adhoc（`{python} -m codist.supervisor adhoc run --readonly --target adhoc/investigation-<主题> …`），进程不可用时按 §3 降级。
 - **裁决**：督导据调查书裁决，结论、依据与 seq 落账并进简报。
 
@@ -84,6 +78,8 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 - 四档：重试换道 / 声明默认值推进 / 降级加通知 / 阻塞。档 1–3 不停，只有档 4 停；BLOCK 码闭集外即拒（REQ-07/190）。
 - 未收敛：同任务累计 K 轮（默认 2）后停止原样重派，改走 repair、改图、换组、记债或升人类（REQ-179）。
+- **两轮修复后的收敛判断**：同一任务累计修复 2 轮仍不过，督导先判断再续派：①旧 finding 已修死、剩余问题局部同因、再派一轮有明确收敛依据，属代码质量问题；②两轮无收敛迹象、影响面转移，或每轮冒新问题，属不收敛风险，停止盲修并转 §2.3 独立调查。数量收敛但影响面转移也算风险；判断写入 `dispatch/<里程碑>/status.md`。
+- **调查结论的使用**：调查结论是建议而非命令；督导须结合当前代码、契约、证据链与修复成本等现状，选择能根治问题且风险与代价最优的修复方案，并记录选择理由；不得未经评估直接照办，偏离建议也要说明依据。
 - 软预算到限不 kill：读介入包后用 `supervisor intervene --action kill|extend` 决定（REQ-176）。
 
 ## 5. 派工与验收
@@ -93,6 +89,15 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 - **推进**：全绿走 `completed → reviewing → accepted`，单 tick 一个动作（REQ-174）；argue / propose / max_rounds 由督导裁决，裁决通道不同于 findings 来源（REQ-139）。
 - **记债**：P2 由督导落账（owner + 到期）；P3 要挂账须有 owner 与到期条件；worker 不得自挂债。
 - 施工轮内不代改代码、不写 Git。
+
+### 5.1 验收后的仓库同步（必须）
+
+- **触发**：督导核验 `accepted` 落账后立即执行；一次验收一个提交，不攒到里程碑收口，下一任务开工前必须完成。
+- **范围**：只提交本轮验收产生的改动——源码、测试、`docs/`、`prd/`、`arch/`、`drawings/`、`reqdiscuss/`、`ledger/`、`dispatch/`、`reviews/`；排除 `run/`、`docs/claude/` 与 `.gitignore` 忽略项。不整包 `git add -A`，不夹带他人未提交改动；有并行会话在写时先等其落盘。
+- **提交前**：过便携性/凭据检查；含凭据、token、私钥或本机绝对路径的文件不得提交（仓库为 public）。
+- **做法**：`git switch -c sync/<里程碑>-<任务>-<YYYYMMDD>` → 逐项 `git add` → 一个提交 → `git push -u origin <branch>` → 开 PR（base `main`，正文写验收结论、账本 seq、门禁/测试结果）→ merge commit 合并。
+- **合并后**：`git fetch origin && git switch main && git merge --ff-only origin/main`；确认本地与 `origin/main` 同一 SHA，下一任务从该 SHA 开工。
+- **失败**：推送/PR/合并失败记入 `dispatch/<里程碑>/status.md` 与 `defect-log.md`，当轮处理；同步未完成不得开下一任务，也不得视为收口完成。
 
 ## 6. 运行中问题记录与修复
 
@@ -115,6 +120,7 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 ## 7. 收口
 
+- 收口前核对：本轮所有 `accepted` 均已按 §5.1 提交并合并，本地 `main` 与 `origin/main` 同一 SHA。
 - `{python} -m codist.plan --check`、`{python} -m codist.claims check`、`{python} -m codist.closure check --milestone <M>` 全绿；被拒就去清债，不绕。
 - 附教学增量与冷启动复跑证据（REQ-152/194）。
 - stage=close 时把 L4 清债清单（P2、带期 P3、双锚到期、REVIEW-DEBT、RUN-DEBT、教学债、未恢复 deferred）呈交操作员逐条处置，禁止批量顺延（REQ-169/197）。
@@ -127,6 +133,7 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 - 换会话不换循环：用 `supervisor handover`（from/to/reason，租约 epoch+1），不用 `loop.stopped/started` 冒充（REQ-180）。
 - 交接书写：任期内做过的、在做的、踩过的坑、当前状态、授权承继范围（四禁区不转授）、建议下一步。接班者先从账本读回事实并复述，前任核对后再下「按进度推进」。
+- **GitHub 同步规则必须逐班告知并复述**（2026-12-05 操作员新增）：每个任务正式 `task.accepted` 后，立即按 §5.1 完成一次提交 → push → 向 `main` 开 PR → 合并 → 本地 `main` 与 `origin/main` 同一 SHA；不攒到里程碑收口，未完成不得开下一任务，也不得收口。交接书须显式列出本规则与尚未完成的同步；接班者复述时必须包含它，前任核对后方可让其推进。
 - 授权随督导职责转授，范围不变，记进 `operator-authorizations.md`。
 
 ## 10. 不该做

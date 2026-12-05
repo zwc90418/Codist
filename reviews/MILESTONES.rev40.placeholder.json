@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "1eb67ed9f3c6435c076fa45fa18a41928626fd035d75525f68086d35ee739d05",
+    "id": "MILESTONES",
+    "kind": "milestones",
+    "rev": 40
+  },
+  "at": "2026-12-05T13:12:53.317422-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：里程碑计划 MILESTONES rev40 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/MILESTONES.rev40.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "plan rev40 钉 PRD rev53 / ARCH rev74，并把 REQ-210/211 收敛地基归入 M10C；15 个里程碑拓扑、M10A/M10B 归属及既有需求正文不变。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10C"
+}

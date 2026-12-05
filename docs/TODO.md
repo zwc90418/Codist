@@ -1157,6 +1157,10 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 
 | 项 | 事实 | 方案与推荐 | owner | due |
 |---|---|---|---|---|
+| `T06-FINAL-P1-LIFECYCLE-REOPEN` | T06 正式累计 @2 `D-2d993c9ea9d44cdabf92e1dd64814261` F-01（P1）：激活时清掉同图重开序号；督导动态复现完整账本活动、裁决投影关闭，合法裁决被拒。DRW-0059 amend 预算已用 3/3，不能 rev5 | **操作员 2026-12-05T07:19-05:00 选 B**：ARCH rev73 新增 planned `supervisor_recovery_projection`，新开 DRW-0061 承接重构；T06 superseded 跳过 | operator / supervisor | ARCH rev73 与 DRW-0061 注册前 |
+| `DRW0061-FINAL-P1-TASK-ACTIVATION-BINDING` | DRW-0061 累计 baseline @2 `D-57a18ec4615c4bdc94e4748421290ce6` F-01（P1）：裸 `T01` 激活后同图再激活，最近激活覆盖任务成立绑定；督导动态复现完整 attempt 存在、投影 attempt=None。F-02（P2）：关闭夹具 actor 错为 supervisor。真实账本裸任务激活 0 条 | **操作员 2026-12-05T09:02-05:00 选 A**：新开 DRW-0062 保存任务成立时的确切 activation 绑定，不缩裸短标识语义；DRW-0061/T01 superseded。详见 `dispatch/DRW-0061/T01/adjudication-final.md` | supervisor | DRW-0062 累计 @2 P0/P1=0 并受理前 |
+| `DRW0062-FINAL-P1-CONTEXT-BINDING` | DRW-0062 正式累计 @2 `D-1dc96450ce0a4d17b756b9ee6b2b0fe3` F-01/F-02/F-03（均 P1）：别图裸任务激活、请求前同图任务切换、裸 unblocked 成立激活未进入因果；督导动态复现三条全成立。seq/at 倒序为真实存量（56/1876 条早于前缀最大时间） | **已由 DRW-0063 承接，待受理**：操作员 2026-12-05T10:09-05:00 选 A；DRW-0062/T01 superseded。详见 `dispatch/DRW-0062/T01/adjudication-final.md` | supervisor | DRW-0063 受理前 |
+| `DRW0063-FINAL-P1-CLOCK-CAUSALITY` | DRW-0063 正式累计 @2 `D-d59b95a4ed554584b3593f52a1fc6089` F-01（P1）：异图负向归属证据自身时间抬高 commit，完整/投影目标折叠一致仍延迟 30 秒并拒绝当前裁决；督导动态复现成立。F-02（P2）：冷启动用例未断言首次退出码与 in_flight | **已由 DRW-0064/T01 正式承接**：操作员 2026-12-05T11:59-05:00 选 A；DRW-0063/T01 已于 seq 1897 superseded。M10C 地基按 REQ-210/211 交付，不得再开同模块补丁图。详见 `dispatch/M10/design-m10c-foundation.md` | supervisor | DRW-0064/T01 正式验收前 |
 | `RULES-CHANNEL-LADDER` | 施工 worker 梯子两处不一致：`.codist/agents.json` 是 agy `gemini-4-neon-high`（priority 1）→ codex `gpt-6.2-sol`（priority 2）；`dispatch/M10/dispatch-channel-rule.md` 写的是 codex 优先。角色篇已改为「以 `.codist/agents.json` 为唯一权威」 | A：按 agents.json（推荐，单一权威）并改 channel-rule；B：改 agents.json 为 codex 优先 | operator | 下次起督导前 |
 | `RULES-AGY-LOGIN` | `dispatch/M10/defect-log.md` B3：本机 agy 非交互调用要 OAuth 登录，独立调查的首选通道当前不可用，会自动降到 codex | 操作员在本机交互登录一次 agy 后复测 `agy --print` | operator | 下次无人值守前 |
 
@@ -1165,6 +1169,7 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 - [ ] `scripts/dispatch_session.py` 文档串仍写「用法见 `AGENTS.md` 的『DSH 通道派工』一节」，改指 `docs/roles/SUPERVISOR.md` §3（施工轮结束后改，避免动在用脚本）。owner：supervisor，due：M10B 收口前。
 - [ ] `skills/codist-supervisor/SKILL.md`、`skills/codist-review/SKILL.md` 增一句指回对应角色篇（改后跑 `doctor --skills` 确认无 `SKILL_DRIFT`）。owner：supervisor，due：M10B 收口前。
 - [ ] REQ-29 注入用户项目的规则块（`codist.rules`）仍是单块；是否按「总纲 + 三角色」重组属产品行为，需另走需求讨论，不在本次拆分内。owner：operator，due：M11 立项时评估。
+- [ ] `DELTA-REVIEW-OLD-LINE-FINDING`（defect B40）：delta 结构门拒绝在未改旧行新增阻断 finding，导致 HostReview 只返回 failed、无正式报告。评估 delta/new-finding 契约、原始作答留存与 baseline 升级规则。owner=supervisor，due=M10C 开工前。
 
 ### 2026-12-03 新记（M10B 施工中暴露，操作员已统一预授权就地修）
 
@@ -1186,3 +1191,13 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 | `GATE-INPUT-ORDER`（b9-r11 B） | `milestones confirm` 里业务拒绝曾抢在 `LedgerBusy` 之前返回，把可重试的 4 号出口变成 2 | b9-r11 已修，并补顺序断言 | supervisor | 已修 |
 | `SUPERVISOR-BASELINE-SCAN-RECURSION`（defect B26） | 官方督导捕获 T02 基线时未排除仓内 `.tmp`，进入遗留递归仓库副本，82 分钟单核空转；心跳停 tick 1，worker 未启动，账本无 dispatch 事件 | **已修并受理**：Git ignore 语义 + 元数据 pathspec 排除，不硬编码 `.tmp`；astra r3 PASS，督导 14/14 OK | supervisor | 已解除 |
 | `B32-P2-MAC-CLASSIFICATION`（defect B32） | `supervisor_bundle_state._read_signed` 只检查 MAC 为字符串；非 ASCII 伪 MAC 会让 `hmac.compare_digest` 抛 `TypeError`，丢失约定的 `E_REVIEW_RECORD_STALE /host-state`。拒绝仍在扫描前，累计制品不受影响 | 共享验签入口先校验 MAC 为 64 位 ASCII 小写十六进制，并入既有认证失败分支；补零副作用回归。astra r6 判 P2、不阻塞 B32 验收 | supervisor | M10C 开工前 |
+| `T02-R5-P2-WAKE-ID` | 终态 `continue` 与独立 `repair` 同轮时，批准终态后的 wake 可能先指向 `continue`，操作员不能一眼看到仍待处理的 repair ID；不影响阻断与派工正确性 | 调整 `dispatch_wake_signal` 的未决提案优先级或同时披露多个 ID；补首次批准后冷启动唤醒标识回归 | supervisor | M10C 开工前 |
+| `T02-R5-P2-JOURNAL-REPLAY` | 无时区历史记录出现在普通裁决 `base_seq` 之后时，已提交裁决的同键 journal 回放可能先报 `/journal` 冲突；真实账本写门已拒绝无时区事件，属人工损坏/迁移边界 | journal 回放只检查裁决提交前快照或统一时间契约；补同键回放与后置异常事件回归 | supervisor | M10C 开工前 |
+| `T02-R5-P2-QUEUE-TIME` | `aware_events_up_to(at=None)` 为兼容 `queue list` 跳过时间校验，与 `run`/`dry-run` 的强制时区行为存在口径差异 | 明确只读队列视图契约，或让所有入口统一校验；补三入口一致性测试 | supervisor | M10C 开工前 |
+| `T05-R2-P3-ADVANCE-PHYSICAL-VIEW` | **已关闭（2026-12-05 r4）**：常驻 `_terminal` 现将同一 tick 可见视图交给 disposition、信号消费与 `_advance`；未来 `finding.adjudicated` 不得提前清除当前争议，物理头 no-drift 仍读完整账本 fail-closed | 已补未来裁决不改变当前分类、裁决可见后解除争议及物理头保护回归；督导 98 项聚焦通过 | supervisor | 已关闭 |
+| `T05-R4-P2-CAUSAL-CLOCK` | r4 正式 @2 F-01（P2）：较晚激活图纸的旧生命周期关闭记录仍进入终态因果集合，可把有效批准时间抬到未来；只延迟恢复，不改变活动图纸或误派 | **改由 rev4 T06 一并修复**：按“当前激活生命周期”收窄因果状态；补同图多轮激活、旧关闭带较晚时间戳的正反回归 | supervisor | T06 受理前 |
+| `T05-R4-P1-FUTURE-CLOSE`（defect B35） | 锁内漂移检查用完整物理账本的未来 `note.closed` 解除当前 tick 风险，可提前写入 completed/accepted | rev4 T06：物理头仅做并发防漂移，关闭集合按提交 tick 可见时点计算；补未来/当前关闭正反例与零事件断言 | supervisor | T06 正式 @2 P0/P1=0 前 |
+| `T05-R4-P1-CUSTOM-INBOX`（defect B36） | 冷启动与 `_consume` 重建在途元数据时丢失持久化 `inbox_dir`，自定义收件箱无法生成 ended | rev4 T06：持久化元数据为收件箱目录唯一权威，账本只补 run_id/pid；补无预写 ended 冷启动与错身份 fail-closed 回归 | supervisor | T06 正式 @2 P0/P1=0 前 |
+| `T05-R3-P3-MANUAL-TASK-SWITCH` | 人工在同图同版激活另一任务后，旧任务已暂停终态按 fold 既有语义持续 propose_pending 且无法裁决；结果为停机而非误派 | M10C 开工前裁定旧终态 retirement/切换入口；补人工切换后零误派与可恢复回归 | supervisor | M10C 开工前 |
+| `B33-P2-HOST-REVIEW-DIAGNOSTICS`（defect B33） | worker 先退出会关闭 HostReview 并终止评审；回执只写 `host review session closed`，被杀评审 stdout/stderr 随 TemporaryDirectory 删除，难区分模型故障与编排取消 | 另开 REQ-182 归属任务：aborted 区分 worker_exited，截存评审 stderr 尾部与生命周期关联 ID；补 worker 先退/评审先完正反回归。T05 禁改 review/worker，不在本轮修 | supervisor | M10C 开工前 |
+| `B33-P3-WAIT-CONTRACT`（defect B33） | 总纲禁止 agent 回合内阻塞等待，但受管 worker 必须在通道进程存活期间等待 HostReview 回执，否则桥被关闭；派工书漏写等待会确定性取消评审 | 在派工模板/guidance 校验中统一“有界等待 ≥ MAX_WALL_S+余量”契约，并澄清约束对象是督导回合而非受管 worker；补模板反例 | supervisor | M10C 开工前 |
