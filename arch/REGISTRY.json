@@ -1601,6 +1601,52 @@
         "path": "arch/ARCH-0001.rev72.md",
         "sha256": "c45194291d6c75662c5a5a205c895fdab4aa72455ac635a22a22037588cd74da"
       }
+    },
+    {
+      "arch_hash": "c093182cde6220d1d5e7bb9e86a3cd72b09eca29b2b090a8a270d34c385bbc4b",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-05T07:30:02.523942-05:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-05T07:19-05:00:m10-t06-arch-refactor#ARCH-0001/rev73",
+        "reason": "操作员选 B：T06 生命周期重开 P1 硬止损后，新增纯域恢复投影模块；并将三个已落盘 planned 模块按事实转 existing。只改模块状态/新增条目与 M10 target_state，不动层/边/ADR/技术/PRD pin/棘轮基线。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7",
+        "id": "PRD-0001",
+        "rev": 52
+      },
+      "revision": 73,
+      "rollback_of": null,
+      "seq": 1851,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev73.md",
+        "sha256": "0aecd8fe3a50e7dfe0119837e6c6a19f4acab7ab00fe1bdb0795c9d3466eae42"
+      }
+    },
+    {
+      "arch_hash": "4de7a8e0ae8f5479e04f4a2c71f1bc5402825ff2039ee96157ef3370fef365f5",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-05T12:53:48.468228-05:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+        "reason": "操作员选择提前 M10C 收敛地基；只新增两个纯域模块、认领 REQ-210/211、转正已落盘恢复投影并跟 PRD rev53 pin，不改层/边/ADR/技术/棘轮。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "5dd7018d12fb1befc6d3125fc1d12d0655e55a739b40910a995e47d5a0807c59",
+        "id": "PRD-0001",
+        "rev": 53
+      },
+      "revision": 74,
+      "rollback_of": null,
+      "seq": 1891,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev74.md",
+        "sha256": "32e641e4b4839c1ed48f53e3964cb3920828e062ae033f0fcb64cff54f9f43a1"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"

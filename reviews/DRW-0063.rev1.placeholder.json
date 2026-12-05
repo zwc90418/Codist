@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "5da2491c672664870bcb3ac5adfc42b266cf7698d5a2e84b2a48e6cd29dbf425",
+    "id": "DRW-0063",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-12-05T10:10:33.820256-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0063 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0063.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "通用修复恢复投影的上下文绑定、选择证据与异图裸任务负向证据。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}

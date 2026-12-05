@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "39751f0b4b9467e5fec22c2893d224879ee1ae50be1818604a7f9ea250cbaf80",
+    "id": "DRW-0061",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-12-05T07:35:36.625464-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0061 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0061.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "新增纯域恢复投影模块并承接 T06 累计字节，修复生命周期重开 P1。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}

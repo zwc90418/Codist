@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0059",
+    "rev": 4,
+    "hash": "50b4f8f9b0c79a1e2629922ae4185f4c76d072efe9ca600b48ff587cebed8710"
+  },
+  "reason": "repair amend: add T06 for tick-visible drift projection, persisted custom-inbox reconciliation, and current-activation causal clock",
+  "target_milestone": "M10B",
+  "prompt": "此处待开发：图纸 DRW-0059 rev4 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0059.rev4.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-05T17:55:50.723057+08:00"
+}

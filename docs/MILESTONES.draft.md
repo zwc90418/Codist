@@ -171,13 +171,21 @@ AC-214（`gate_adjudication` 纯函数裁决）各自落地并把新模块转正
 本版只做机械重钉：`arch.rev 59→66`、`arch.hash` 同步为 rev66 正文摘要；PRD pin（rev52）、
 15 个里程碑拓扑、M10A/B/C 的 12/10/6 划分与 209 条 REQ 覆盖一律不动。
 
+## rev39（2026-12-05）：钉 PRD rev53 / ARCH rev74；REQ-210/211 归 M10C 收敛地基
+
+操作员 2026-12-05T11:59-05:00 选择提前 M10C 收敛地基，范围仅限手动调查草稿 §05/§06。本版把 REQ-210（锁内单调有效时间与单一可见账本）和 REQ-211（任务谱系不收敛计数、@3 阻塞与收件箱）归入 M10C，并将 M10C 的标题、起点与目标补上这两项地基；其它章节不自动采纳。15 个里程碑拓扑、M10A/M10B 归属与既有需求正文不变。上游 pin 同步到 PRD rev53 与 ARCH rev74。
+
+## rev41（2026-12-05）：M10C 地基前置解耦，允许先于 M10B 余项施工
+
+操作员 2026-12-05T11:59-05:00 选择「A：提前 M10C 收敛地基」。rev40 虽已把 REQ-210/211 归入 M10C，但 M10C 仍 after M10B，导致 DRW-0063 挂起时 M10B 无法收口、M10C 地基图又无法注册的死锁。本版把 M10C 的 after 从 M10B 改为已收口的 M10A，使 M10C 与 M10B 成为可串行选择的两条后续线；本轮先施工 M10C 地基，再回 M10B 余项。15 个里程碑、PRD rev53、ARCH rev74、M10A/M10B 归属与全部需求正文不变。
+
 ```codist-milestones
 {
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 52,
-    "hash": "8b10072bd2171fd01043e8e3a922247ba716b01545ec5fb5bbe186ac0dab97c7"
+    "rev": 53,
+    "hash": "5dd7018d12fb1befc6d3125fc1d12d0655e55a739b40910a995e47d5a0807c59"
   },
   "milestones": [
     {
@@ -537,32 +545,34 @@ AC-214（`gate_adjudication` 纯函数裁决）各自落地并把新模块转正
     },
     {
       "id": "M10C",
-      "title": "通道与教学：简易修订通道、设计阶段派工、错误封套、教学遥测与决策收件箱",
+      "title": "收敛地基、通道与教学：单一可见账本、谱系止损、简易修订、设计派工、错误封套、教学遥测与决策收件箱",
       "after": [
-        "M10B"
+        "M10A"
       ],
-      "from_state": "B 段已交付可信任的门禁与评审出口；但用户要微调需求仍走完整链路，常驻督导只在 dispatch 阶段派 code worker，拒绝码多数不带可执行 fix，教学门只要求有增量文档，待人工决定的事项散在五个命令里",
-      "to_state": "操作员授权 `fastlane@1` 后 ≤3 条 REQ 可在一次事务里批量注册并插队（退役不删）；常驻督导在 prd/arch/milestones/drawing 阶段按 route 派设计类 worker（走 adhoc 通道、PRD 需 operator 授权串）；所有 CLI 的拒绝输出带可执行 fix 与按码索引的排障文档；teaching stats 与提示包让撞墙可追；`codist inbox` 把五类待决事项汇成一屏并给可复制命令；访谈 skill 能产出过 `sources check` 的讨论记录",
+      "from_state": "A 段已收口，B 段仍在施工；恢复投影混用语义绑定因果与提交时点因果，谱系失败缺少累计止损。操作员选择先交付 M10C 收敛地基，再续 M10B 余项",
+      "to_state": "先交付 REQ-210/211 收敛地基：生产写者在同一次持锁内单次读钟并计算单调 effective_at，历史事件不改写，九类消费者共用唯一可见账本；任务谱系沿 superseded_by/repair/显式继承累计，仅同谱系 accepted 清零，第六次正式评审失败或第三轮修复先到即触发 BLOCK_LINEAGE_NONCONVERGENT 与一条收件箱记录。地基完成后再交付操作员授权 fastlane@1 后 ≤3 条 REQ 批量注册并插队、设计阶段 adhoc 派工、所有 CLI 拒绝输出带可执行 fix、teaching stats 与提示包、codist inbox 五类待决事项一屏汇总，以及能产出过 sources check 讨论记录的访谈 skill",
       "req_refs": [
         "REQ-183",
         "REQ-189",
         "REQ-191",
         "REQ-194",
         "REQ-199",
-        "REQ-200"
+        "REQ-200",
+        "REQ-210",
+        "REQ-211"
       ]
     }
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 69,
-    "hash": "99d5077cd006e1d4a6e1de3c6f007bb6b11dd6302df1d439dcea71d9470aeff9"
+    "rev": 74,
+    "hash": "4de7a8e0ae8f5479e04f4a2c71f1bc5402825ff2039ee96157ef3370fef365f5"
   },
   "scale_hint": {
     "mode": "target_count",
     "target": 15,
     "derived_count": 15,
-    "rationale": "209 条 REQ / 235 条 AC / 15 个里程碑，拓扑沿用 rev36。M10A 十二条（rev36 十条 + REQ-185/REQ-188 前移），M10B 十条（原五条加 REQ-203…REQ-209 减前移两条），M10C 保持六条；A/C 合计 18 条，A/B/C 合计 28 条不变。"
+    "rationale": "211 条 REQ / 237 条 AC / 15 个里程碑。M10A 十二条、M10B 十条、M10C 八条（原六条加 REQ-210/211 收敛地基）；A/B/C 合计 30 条，211 条 REQ 全覆盖。rev41 按操作员 11:59 授权把 M10C 前置从 M10B 改为 M10A，允许先交付地基；M10B 归属与需求正文不变。"
   }
 }
 ```

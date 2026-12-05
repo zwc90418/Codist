@@ -1,0 +1,237 @@
+[
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-01@DRW-0002",
+    "detail": "入口 EP-01 的模块 codist.drawing 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-01@DRW-0010",
+    "detail": "入口 EP-01 的模块 codist.arch_cli 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-01@DRW-0013",
+    "detail": "入口 EP-01 的模块 codist.drawing 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-01@DRW-0017",
+    "detail": "入口 EP-01 的模块 codist.drawing 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-01@DRW-0018",
+    "detail": "入口 EP-01 的模块 codist.drawing 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-02@DRW-0017",
+    "detail": "入口 EP-02 的模块 codist.arch 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-02@DRW-0019",
+    "detail": "入口 EP-02 的模块 codist.closure 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-02@DRW-0045",
+    "detail": "入口 EP-02 的模块 codist.arch 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-03@DRW-0002",
+    "detail": "入口 EP-03 的模块 codist.doctor 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-03@DRW-0019",
+    "detail": "入口 EP-03 的模块 codist.review 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-03@DRW-0047",
+    "detail": "入口 EP-03 的模块 codist.arch 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-04@DRW-0001",
+    "detail": "入口 EP-04 的模块 codist.plan 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-04@DRW-0002",
+    "detail": "入口 EP-04 的模块 codist.portability 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-04@DRW-0019",
+    "detail": "入口 EP-04 的模块 codist.review 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-05@DRW-0002",
+    "detail": "入口 EP-05 的模块 codist.sources 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-05@DRW-0016",
+    "detail": "入口 EP-05 的模块 codist.ledger 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-06@DRW-0001",
+    "detail": "入口 EP-06 的模块 codist.dsh_bridge 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-06@DRW-0002",
+    "detail": "入口 EP-06 的模块 codist.ledger 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-06@DRW-0024",
+    "detail": "入口 EP-06 的模块 codist.review 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-07@DRW-0001",
+    "detail": "入口 EP-07 的模块 codist.prd 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-07@DRW-0002",
+    "detail": "入口 EP-07 的模块 codist.scope_drift 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-07@DRW-0016",
+    "detail": "入口 EP-07 的模块 codist.impact 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-08@DRW-0001",
+    "detail": "入口 EP-08 的模块 codist.drawing 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-08@DRW-0002",
+    "detail": "入口 EP-08 的模块 codist.prd 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-08@DRW-0014",
+    "detail": "入口 EP-08 的模块 codist.prd_revision 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-09@DRW-0001",
+    "detail": "入口 EP-09 的模块 codist.milestones 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-09@DRW-0021",
+    "detail": "入口 EP-09 的模块 codist.ledger 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-10@DRW-0014",
+    "detail": "入口 EP-10 的模块 codist.sources 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-10@DRW-0022",
+    "detail": "入口 EP-10 的模块 codist.doctor 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-11@DRW-0022",
+    "detail": "入口 EP-11 的模块 codist.review_debt 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-12@DRW-0014",
+    "detail": "入口 EP-12 的模块 codist.drawing 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-12@DRW-0022",
+    "detail": "入口 EP-12 的模块 codist.prd 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-13@DRW-0022",
+    "detail": "入口 EP-13 的模块 codist.sources 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-14@DRW-0022",
+    "detail": "入口 EP-14 的模块 codist.claims 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-15@DRW-0022",
+    "detail": "入口 EP-15 的模块 codist.milestones 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-16@DRW-0022",
+    "detail": "入口 EP-16 的模块 codist.impact 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-17@DRW-0022",
+    "detail": "入口 EP-17 的模块 codist.doctor 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-18@DRW-0022",
+    "detail": "入口 EP-18 的模块 codist.plan 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-19@DRW-0022",
+    "detail": "入口 EP-19 的模块 codist.portability 没有任务生产"
+  },
+  {
+    "kind": "entrypoint_without_producer",
+    "subject": "EP-20@DRW-0022",
+    "detail": "入口 EP-20 的模块 codist.ledger 没有任务生产"
+  },
+  {
+    "kind": "req_without_component",
+    "subject": "REQ-203",
+    "detail": "REQ-203 没有被任何 ARCH 组件承载"
+  },
+  {
+    "kind": "req_without_component",
+    "subject": "REQ-204",
+    "detail": "REQ-204 没有被任何 ARCH 组件承载"
+  },
+  {
+    "kind": "req_without_component",
+    "subject": "REQ-205",
+    "detail": "REQ-205 没有被任何 ARCH 组件承载"
+  },
+  {
+    "kind": "req_without_component",
+    "subject": "REQ-206",
+    "detail": "REQ-206 没有被任何 ARCH 组件承载"
+  },
+  {
+    "kind": "req_without_component",
+    "subject": "REQ-207",
+    "detail": "REQ-207 没有被任何 ARCH 组件承载"
+  },
+  {
+    "kind": "req_without_component",
+    "subject": "REQ-208",
+    "detail": "REQ-208 没有被任何 ARCH 组件承载"
+  },
+  {
+    "kind": "req_without_component",
+    "subject": "REQ-209",
+    "detail": "REQ-209 没有被任何 ARCH 组件承载"
+  }
+]

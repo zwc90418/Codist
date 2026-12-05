@@ -4,6 +4,7 @@
 > 本文写"换机后怎么继续"，以及**当前哪些事没做完、为什么**。旧的设计史看 `docs/HANDOFF.md`；派工与评审判据看 `docs/HANDOFF-SUPERVISOR.md`；未关闭项看 `dispatch/M1-CLOSE/issue-inventory.md`。
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 > **下一棒督导先读本页 §「M9 已收口」与 `dispatch/RUN12B/worker-report.md`**（接手时状态、本轮做完什么、遗留全部转入 M10）。
+> **2026-12-05 操作员新增，后续各班必守**：每个任务正式 `task.accepted` 后，立即按 [`docs/roles/SUPERVISOR.md`](docs/roles/SUPERVISOR.md) §5.1 完成提交、push、向 `main` 开 PR、合并，并确认本地 `main` 与 `origin/main` 同一 SHA；未完成不得开下一任务或收口。交班必须显式告知，接班者复述、前任核对后方可推进。本文旧状态仅为历史快照。
 
 ## M9 已收口（2026-11-29）
 
@@ -282,7 +283,7 @@ T06 走了 6 个修轮（codex 第 6→10 轮），T07 走了 3 个（第 11→1
 ## 4. 两台机器的写规则
 
 1. **同一时刻只让一台机器写账本**。`ledger/.lock` 是单机文件锁，不是跨机锁。
-2. **写前 `git pull --ff-only`，写后立刻 push**；不 force push、不改写已推送的账本事件。
+2. **写前 `git pull --ff-only`，写后立刻 push**；不 force push、不改写已推送的账本事件。每个任务正式 `task.accepted` 后的提交、push、PR、合并与同 SHA 核对，按 `docs/roles/SUPERVISOR.md` §5.1 执行；不得以本条的旧双机习惯替代逐任务同步。
 3. **派生物不许手改**：`prd/*.rev*.json`、`drawings/*.rev*.json`、两份 `REGISTRY.json`、`OWNERS.json`、`docs/PROGRESS.md` 由校验器写。
 4. **只有督导（或 operator）能写 `reqdiscuss/**`、`drawings/**`、`prd/**`**；worker 只施工、只提 `propose`。
 5. **缓存不带走**：`ledger/HEAD.json`、`*.lock`、`__pycache__`、`.venv` 都不入库。

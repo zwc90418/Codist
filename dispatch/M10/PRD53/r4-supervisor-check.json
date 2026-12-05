@@ -1,0 +1,29 @@
+{
+  "revision": 53,
+  "requirements": 211,
+  "acceptance": 237,
+  "added_requirements": [
+    "REQ-210",
+    "REQ-211"
+  ],
+  "added_acceptance": [
+    "AC-236",
+    "AC-237"
+  ],
+  "changed_existing_requirements": [],
+  "missing_existing_requirements": [],
+  "changed_existing_acceptance": [],
+  "missing_existing_acceptance": [],
+  "bytes": 377357,
+  "sha256": "6c32be20d06548db6db931686eb4d8e8fd8e24c04e2fd9af39c85147b596cbc3",
+  "confirmation_digest": "fed10efe5a6b81ff5127f74c6f88f18feb6b6dd4aff517b119929d5c74910571",
+  "recomputed_confirmation_digest": "fed10efe5a6b81ff5127f74c6f88f18feb6b6dd4aff517b119929d5c74910571",
+  "baseline_pin": {
+    "id": "PRD-0001",
+    "revision": 53,
+    "hash": "5dd7018d12fb1befc6d3125fc1d12d0655e55a739b40910a995e47d5a0807c59"
+  },
+  "baseline_hash": "5dd7018d12fb1befc6d3125fc1d12d0655e55a739b40910a995e47d5a0807c59",
+  "baseline_items": 53,
+  "ok": true
+}

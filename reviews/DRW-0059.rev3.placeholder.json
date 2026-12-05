@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "drawing",
+    "id": "DRW-0059",
+    "rev": 3,
+    "hash": "a71a4e34e09b6dff527361b1ddcb1c20cbe3a1c166ae811235f59277fd5291fd"
+  },
+  "reason": "T05 repair task declares the complete five-file T02 recovery write set before registration",
+  "target_milestone": "M10B",
+  "prompt": "此处待开发：图纸 DRW-0059 rev3 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0059.rev3.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-05T11:35:06.936533+08:00"
+}

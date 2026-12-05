@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "dbdcddf96d474c04a34753a1e5297c703c8875f5027027c93e609573ff3525b3",
+    "id": "DRW-0062",
+    "kind": "drawing",
+    "rev": 1
+  },
+  "at": "2026-12-05T09:04:54.290898-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0062 rev1 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0062.rev1.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "修复裸任务激活绑定被后激活覆盖的 P1，并修正关闭事件测试 actor。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10B"
+}
