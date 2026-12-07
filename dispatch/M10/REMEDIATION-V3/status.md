@@ -4,7 +4,7 @@
 
 - 操作员授权：`operator@2026-12-06T05:05-05:00:m10-remediation-v3#<object>` 与 `operator@2026-12-06T06:30-05:00:m10-remediation-v3-f02-f04#<object>`，逐字记录见 `dispatch/M10/operator-authorizations.md`。V3 合法化链已完成并创建 GitHub PR #3；当前按操作员 2026-12-07 新流程交接新任督导。
 - 当前活动图：DRW-0065 rev1，seq 2026 注册、seq 2028 激活；T01 已于 seq 2029 激活，seq 2030/2031 派工并启动，seq 2032 `dispatch.ended`。尚无 `task.completed` / `task.accepted`。
-- 当前 PR：`remediation-v3-drw0065-legalization`，commit `7b47672d`，[GitHub PR #3](https://github.com/zwc90418/Codist/pull/3) open，未合并；创建 PR 后旧班已停止继续施工。
+- 当前 PR：`remediation-v3-drw0065-legalization`，修复提交 `33185ca3`，[GitHub PR #3](https://github.com/zwc90418/Codist/pull/3) open，未合并；PR 正文已指向 Drive Review 复核文档与修复证据。
 - 当前暂停：`run/supervisor/wake_packet.json`，trigger=`propose_pending`，SHA-256=`b3afdf9899942781cc3d716e4b0cdbd83e9f62e843494bf476bd41ae3fa0941a`，proposal=`terminal:68665763ae7090c4be45eff65b47dadbff881615bc2edd66755051bcc0bb0fc6`。旧督导进程已正常退出，等待新任督导先核验再裁决。
 - 新执行偏好：worker 第一 agy neon/high，第二 Codex gpt-6.2-sol/high；review 第一 Codex gpt-6.2-sol/high，第二 agy carbon/high。本地 accepted 后立即推时间戳 PR，不先合并；云端 review 报告到达后逐条修 findings，全部修复并验证后才合并。
 - V2 已移入 `docs/REMEDIATION-PLAN-V2.md`；V3 执行基线见 `docs/REMEDIATION-EXECUTION-V3.md`。
@@ -191,4 +191,5 @@
 
 - 真实新增回归已在独立工作树修复：activation 锁前校验/`LedgerBusy`/两类轮转竞态，以及 worker 预算与 Lifecycle 夹具；未改 `submit.py`、`ledger_store.py`、`worker_runtime.py`。
 - 三轮独立复审最终 `pass`；督导复跑 13/13 定向与容差用例通过，全套 184 项仅余两条 base 既有失败。
-- 待办：脱敏证据后精确提交并推送 PR #3 新 head，再读取绑定新 SHA 的云端 review；当前仍不 accept、不合并、不恢复 DRW-0064/T01。
+- 已推送：修复提交 `33185ca367542303c7bf336ca9ab3718ac680d9d` 已更新 PR #3，PR 正文已加入复核文档与证据链接。
+- 待办：读取绑定 PR #3 最新 head 的云端 review；当前仍不 accept、不合并、不恢复 DRW-0064/T01。

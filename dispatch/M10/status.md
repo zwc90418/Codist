@@ -4610,4 +4610,5 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - 操作员授权独立工作树降级派修；agy conversation `9f06d33f-ef09-4456-a76b-3bdfa2826c98` 完成 `activation.py` 与 worker 契约测试/预算夹具修复，未写主工作树、Git 或督导运行时状态。
 - 三轮 Codex `gpt-6.2-sol/high` 只读复审：r1/r2 各发现 1 项真实 P1，r3 `pass`；两类 activation 轮转竞态已消除，三条测试补强已落地。
 - 督导独立复跑 13/13 定向与容差用例通过；`test_worker_contract` 184 项仅余 `Activation.test_c5` 与 `Teaching.test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged` 两条 base 既有失败；`git diff --check` 通过。
-- 下一步仅限：脱敏整理证据 → 精确提交并推送 PR #3 新 head → 重新读取绑定新 SHA 的云端 review。本轮不 accept T01、不恢复 DRW-0064/T01、不合并 PR。
+- 已推送：修复提交 `33185ca367542303c7bf336ca9ab3718ac680d9d` 已更新 PR #3，PR 正文已加入复核文档与证据链接。
+- 下一步仅限：读取绑定 PR #3 最新 head 的云端 review。本轮不 accept T01、不恢复 DRW-0064/T01、不合并 PR。

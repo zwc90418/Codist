@@ -33,6 +33,6 @@
 - 已完成：督导 preflight 全绿；V2 已移入本项目；强制通读与真实写集规则已写入 `AGENTS.md`、`CLAUDE.md` 与 `docs/roles/SUPERVISOR.md`；操作员授权已逐字登记；reqdiscuss/coverage/claims 已落真实树；PRD rev54 已由 operator 重签（prd_hash=`a40bd13d…`，文件 SHA-256=`53034294…`），`prd check --stage list/full`、sources 与 strict claims 均退 0。
 - 已完成：PRD rev54 注册（seq 2021，正式 review@2 pass/findings=[]）；ARCH rev76 注册（seq 2022）；impact@2 r1 写入并通过检查；plan rev43 确认（seq 2023）。
 - 已完成：DRW-0065 rev1 正式注册（seq 2026）、impact@2 r2、宿主保护扫描与一次性 bootstrap；图纸已激活（seq 2028），T01 已派工（seq 2030/2031）并以 `propose_pending` 结束（seq 2032）。新任督导已按当前 review 优先级裁决一次有界续派（seq 2034，`continue`），尚未 accept。
-- 已完成：GitHub PR #3 已创建并推送 head `7b47672d2716c5dbdc1c7efa8d16d7e01ab04624`，当前 open、未合并；PR 后 T01 改动、账本终态、通道配置与交接文档尚未纳入该 PR。
+- 已完成：GitHub PR #3 已创建并推送修复 head `33185ca367542303c7bf336ca9ab3718ac680d9d`，当前 open、未合并；PR 正文已指向 Drive Review 复核文档与修复证据。PR 后 T01 改动、账本终态与部分交接文档尚未纳入该 PR。
 - 进行中：Drive `codistreviewplan` 已落盘 PR #3 第 1 次审查报告（2026-12-07T06:06-05:00）。督导已读取正文并实跑核验：P0-2 三道文档门禁已在本工作树修复并复绿；剩余 findings 中既有已授权合法化边界、既有债，也有真实宿主回归。当前决定先修、不合并，修复留痕见 `dispatch/M10/REMEDIATION-V3/pr3-drive-review-verification.md`。
 - 明确不做：恢复 T01、自动提取未验收时间视图入主干、portability 行为变更、直接激活建设图插队。
