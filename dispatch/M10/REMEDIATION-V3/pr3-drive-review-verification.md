@@ -105,3 +105,12 @@
 - 提交 `a377814b850e1c25fb819fdc93f03ed088d7cad3` 已推送到 PR #3，PR 正文已加入 accepted 证据、293 项定向测试与 P2 债务链接。
 - 4 项 P2 已进入 `reviews/P2-DEBT.json`，owner=supervisor、due=2027-01-06；B67 的 `review_debt check` 覆盖缺口在远端基线同样存在，留待关图前清理。
 - PR #3 仍 open/未合并；close wake 因合并门与云端新 SHA 报告未满足而暂缓。下一次云端审查应以最新 PR head 为绑定 SHA。
+
+## 第 3 次 Drive Review 与合并（2026-12-07T10:02-05:00）
+
+- 报告：[PR3 第3次审查报告](https://docs.google.com/document/d/1OexkTLOrz0uJMYk8mgAbXJKyxAYVL6Oz3EegjNz7Nug/edit)；[合并放行](https://docs.google.com/document/d/1hOFOXn8GSApL51pwulRCIdx6B2FyCNlXyiZOBHdWq6Y/edit)。
+- 绑定 SHA `d901e41e` 与 PR #3 最新 head 一致；结论 P0=0、P1=0、P2=5、P3=1。P1-3 已关闭，P1-1/P1-2 按 B/C 降级为有 owner/due 的 P2。
+- GitHub `mergeable=true`、`mergeable_state=clean`，无失败 check；按仓库规则采用 merge commit，PR #3 已合并，merge SHA `2036d4e02909b7f5093fe54354a9126556729abc`。
+- 合并后 `git fetch origin main` 并核验 `main == origin/main == 2036d4e0`。
+- `supervisor pause --drain` 返回 `status=drained, in_flight=[]`；随后官方 `drawing close` 落账 `drawing.closed DRW-0065 rev1 seq=2065`。
+- `closure check --milestone M10C` 仍被 4 项 T01 P2 与 B67 review_debt 覆盖缺口阻断；未伪造 override、未执行 milestone close。`codist.next` 虽建议 DRW-0064/T01，但 V3 停点禁止自动恢复，留待操作员决定。
