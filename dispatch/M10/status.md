@@ -4718,6 +4718,6 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 
 - 操作员要求：云端 review 通知不得自动停摆；只有督导明确决定暂停时才暂停，修复、裁决或 PR 推送完成后务必重启推进，不等下一份云端报告。
 - `drive-review` 技能、watcher 通知与 `docs/roles/SUPERVISOR.md` §5.2/§9 已同步该规则；A=立即修、B=记录排期、C=记录并继续，C 不等于自动合并。
-- 技能查询脚本改为便携配置，修改版已打包到 `G:\skill\drive-review.zip`，SHA-256=`0e347535ef901ef5581ada9b3caaeff8fbf898b3d9560bfe3c9e1699ee442726`。
+- 技能查询脚本改为便携配置，修改版已打包到 `<skill-export-dir>/drive-review.zip`，SHA-256=`0e347535ef901ef5581ada9b3caeaeff8fbf898b3d9560bfe3c9e1699ee442726`。
 - PR #4 报告已到达并绑定 `ac265b8d`：P0/P1/P2=0、P3=1；head 对齐、mergeable_state=clean、无失败检查，已按 merge commit 合并，merge SHA `016060c4`，本地 `main == origin/main`。P3-1 状态文档同步已纳入后续工具/规则 PR。
 - 操作员授权技能修改完成后恢复无人值守；下一步按既有证据与门禁派工 DRW-0064/T01，不绕过 accept/合并/四禁区规则。
