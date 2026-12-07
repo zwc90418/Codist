@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import deferred_resume, ledger_core, ledger_store
+from . import deferred_resume, ledger_core, ledger_store, ledger_time_view
 from .canonical import canonical_bytes
 
 _POSITIVE_INT = re.compile(r"[0-9]+\Z")
@@ -53,11 +53,7 @@ class QueryFilter:
 
 def moment(value: Any) -> datetime | None:
     """Parse a timezone-aware ISO-8601 timestamp; return None if naive or invalid."""
-    try:
-        parsed = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed.utcoffset() is not None else None
+    return ledger_time_view.parse_at(value)
 
 
 def load_verified_events(
@@ -80,7 +76,7 @@ def load_verified_events(
                 code="E_SEGMENT_TAMPERED",
             )
     verified = [e for e in stored if e["actor"]["role"] in ledger_core.allowed_roles(e["type"])]
-    events = [e for e in verified if (at := moment(e["at"])) is not None and at <= now]
+    events = ledger_time_view.visible_prefix(stored, now, role_filter=lambda e: e["actor"]["role"] in ledger_core.allowed_roles(e["type"]))
     return verified, events
 
 

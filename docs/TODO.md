@@ -1,6 +1,46 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
+
+## 修复总计划 V3（2026-12-06，执行中）
+
+- 权威执行基线：`docs/REMEDIATION-EXECUTION-V3.md`；原始方案：`docs/REMEDIATION-PLAN-V2.md`。
+- 当前范围：PRD rev54（REQ-212..214）→ ARCH rev76 → impact 解阻 → plan rev43 → DRW-0065 单任务 fix-only 修复图 → 官方督导派工。
+- 停点：DRW-0065 关图前停督导；不自动恢复 DRW-0064/T01；后续建设图走普通队列。
+- 强制通读：全套讨论、PRD、ARCH、里程碑、活动/在研图纸及其引用的调查/交接/止损记录，不得只凭摘要开工。
+- 工具债（owner=supervisor，due=M10C 后续建设图）：`codist.next preflight` 仍可能按图纸声明写集硬拒未声明改动；按操作员 06:30 口径，声明写集不是允许列表。后续须把 preflight 改为核对实际写集记录与未声明 finding 覆盖，不得限制 agent 在禁写集内选择最优实现；本轮 DRW-0065 已声明预期文件，不被该债阻塞。
+
+### V3 执行期过度工程复盘（2026-12-07，后续清理）
+
+> 操作员口径：流程合规与证据包装可豁免；凡影响修复方案、修复效果、评审结论真实性的部分不得退让。以下项目已确认只记录，不在 DRW-0065 本轮继续扩建。
+
+- [ ] **取消证据-only 修改触发整轮候选复审**：预算、提示词、证据格式或文书措辞变化不应自动追加作者日志、扩充 forbidden、改变候选哈希并作废干跑；把运行时实现哈希与证据文档哈希分开。
+- [ ] **注册重放改为完整性核验**：保留原始 input/stream/terminal/答卷/binding 的哈希与结构校验，删除注册时再次执行整套评审宿主；只在代码或契约变化时重放。
+- [ ] **取消 454 条逐项精确行号手写**：模型只负责逐项判断与理由，PRD 定义行区间由宿主从批准字节确定性生成并绑定；本轮已采用该归一化方向。
+- [ ] **干跑材料读取改直接分块 stdin**：废除 8192 字节 helper 把一次干跑拆成数百次工具调用；官方执行器仍须证明真实命令执行与零写入。
+- [ ] **缩减零写入快照与 Windows file-ID 密封层数**：以生产写集、账本、注册表和官方输出路径为硬边界，避免全仓快照把宿主自身产物、历史缓存 ACL 和临时目录误判为模型写入。
+- [ ] **失败日志改为摘要入库、原件本地可选保留**：CLI 原始日志常含账号邮箱与机器路径；Git 默认只提交脱敏摘要和哈希，完整原件不强制长期入库。
+- [ ] **预算、材料数量、审查协议只保留一个配置源**：图纸、提示词、脚本和报告中的数字由生成器派生，禁止多处手写后互相漂移。
+- [ ] **下一张图更改施工与审查路线（2026-12-07 操作员新优先级）**：worker 第一 agy `gemini-4-neon-high` / high，第二 Codex `gpt-6.2-sol` / high；review 第一 Codex `gpt-6.2-sol` / high，第二 agy `gemini-4-carbon-high` / high。此优先级覆盖此前“不再派 Codex / 审查与干跑只用 Argon”的旧口径；准确 model ID 仍在下一图开工前通过 `agy models` 核对。
+
+### 下一张图优先清理（2026-12-07 新增）
+
+- [ ] **Drive review 技能阶段顺序与操作员流程不一致**：现技能要求 accept 前必须有 Drive 报告；操作员要求是本地 accepted 后立即推带时间戳 PR，再等云端巡检报告。下一张图或工具修订必须先改技能规则，不能把“尚无报告”当成阻断本地 accept。
+- [ ] **Drive review 只查元数据，不能读正文**：`review.py` 当前只有 status/list/latest/find，返回名称、链接、milestone、sha；需要按 file id 读取/导出 Google Doc 正文，并按报告 sha 与 PR 最新 commit 绑定，才能逐条判定 finding 是否修复。
+- [ ] **Drive watcher 目标会话写死**：`tools/drive-review-watch/config.json` 的 `target_session` 需在督导换会话时手工修改。下一张图优先做单一督导会话配置源或自动改绑，并保留改绑自检，避免通知发旧会话。
+- [ ] **PR 自动化缺少时间戳与 review 闭环**：现 `github_sync.ps1` 只开 PR，不带时间戳，也不读取 Drive 报告。需实现 accepted 后立即推时间戳 PR、报告匹配最新 commit、P0/P1 派修、争议裁决、二次争议不停机留痕、全部 findings 修复后合并。
+- [ ] **Carbon 传输恢复规范化未产品化**：空 schema 重试、重复响应、`T01` 证据格式修复目前依赖一次性恢复脚本。下一张图决定把确定性规范化纳入正式宿主，还是删除这类恢复路径；不得再让证据格式问题触发整轮候选复审。
+- [ ] **零写入快照恢复丢内存前快照**：本轮恢复脚本首次解析失败未落盘 before 快照，只能标记 `resume_snapshot_verified=false`。后续恢复必须先持久化快照或明确降级，不把当前快照冒充历史零写证明。
+- [x] **PR #3 宿主回归修复（2026-12-07 Drive review 实测新增）**：`tests.test_worker_contract` 新增 9 failures + 2 errors 已由独立工作树修复并经三轮复审 pass；13/13 定向与容差用例通过，全套 184 项仅余两条 base 既有失败。预算跟随已授权 3600 并保留耗尽/恢复覆盖；activation 消除缺参写盘、`LedgerBusy` 吞错与两类轮转竞态；Lifecycle 冲突夹具隔离且副作用快照绑定隔离账本。`test_m10_dispatch_wiring` 49 项与 `test_m10_runtime` 2 项仍为已知 B14/时间契约债，保留原 owner/due，不冒充本轮已清零。
+- [ ] **PR #3 仓库卫生与证据分层（2026-12-07 Drive review 实测新增）**：HEAD 强制跟踪 29 个 `.tmp/` 批准脚本（含 4 处动态 exec）、`run/` 下 51 个非 UTF-8/二进制运行时制品，以及 5 份与权威快照逐字节重复的 ARCH/DRW 副本。下一张图把批准材料迁到正式目录或明确只读证据包，运行时产物默认脱敏摘要入库，重复副本只留路径/SHA；不得直接删除仍被 DRW-0065 注册入口引用的批准脚本。
+- [ ] **Drive review 提示词纳入授权与债务上下文（2026-12-07 实测）**：首份 PR #3 报告把已批准的 V3 合法化基线、既有 B14/B18/B49 债和 submit 棘轮锚修正判成新 P0/P1。后续审查包必须显式提供当前操作员授权、defect-log、TODO 与 base/head 对照，要求区分“新回归 / 既有债 / 已授权边界”，并给出可复跑命令；督导仍逐条实跑核验，不直接采信严重度。
+- [ ] **PR #3 第 2 次 review P1-1 跨平台测试与 B14 清偿**：Linux 下 `test_supervisor_bundle` 的 Windows 专用 reparse mock、`test_m10_runtime.test_c07_runs_through_closure` 隔离差异，以及 `test_m10_dispatch_wiring` 49 败需在下一修复图处理；同时清理 `test_supervisor_budget` 的 3 个 B14 stale 与 ResourceWarning 污染 stderr 前缀的夹具问题。补 POSIX 真实 symlink/O_NOFOLLOW 覆盖与 Linux CI，不把平台专属 mock 当生产回归。owner=supervisor，due=下一张修复图首批。
+- [ ] **agy stdin 传输契约登记（B57，操作员 2026-12-07 已授权直修）**：REQ-170/AC-196 与 DRW-0027 仍写 `--print=<prompt>` + 30,000 字符上限；实际修复已改为 stdin NDJSON 并保留 65,534 字节残余 argv 守卫。下一张图须按正常注册流程修订 PRD/图纸契约，明确 stdin 输入字节上限与守卫；登记前不得声称旧 AC-196 已对齐。owner=supervisor，due=下一张图注册前。
+- [ ] **宿主评审代码快照绑定（B63）**：`review_channel._snapshot_code_dir` 固定 `git archive HEAD`，未提交的适配器修复进不了 fallback。下一张工具修复图须评估工作区快照与已提交快照的信任边界、评审对象绑定和回放语义；不得在现场绕过快照或伪造提交。owner=supervisor，due=下一张工具修复图首批。
+- [ ] **DRW-0065/T01 正式自审 P2（B65）**：F-32  claims 重检修法须保留原 `--strict/--json`，仅显式 `--project` 才转发目录；F-33 `init --claims` 修法须用 `--claims=<path>` 或等价绑定避免前导 `-` 路径被 argparse 解析；F-34 历史首钉恢复脚本须显式保留零写证据未验证状态。前两项 owner=supervisor，due=下一 claims 修复轮；F-34 owner=supervisor，due=`.tmp` 材料迁移/DRW-0065 关图前。本轮保持三文件冻结，不冒充已修。
+- [ ] **DRW-0065/T01 accepted 报告 P2（B66）**：`D-50d9b5853ede4264bb8c66ea157a0671` 的 F-01 前导 `-` 路径、F-02 strict 复查、F-03 换行污染 stderr 首行、F-04 `E_INPUT` 缺 stderr/fix 已由官方落入 `reviews/P2-DEBT.json`；owner=supervisor，due=2027-01-06。随 accepted PR 提交，不阻塞本地推进，但不宣称已修复。
+- [ ] **关图前评审债务覆盖（B67）**：`review_debt check` 在当前树与 PR #3 远端基线均因 DRW-0056/0058/0059/0060–0065 等缺债务/评审记录失败。owner=supervisor，due=DRW-0065 关图前逐图补审或登记债务；不得批量伪造评审。
+
 > 历史快照（2026-11-04 第 13 轮后；**当前状态见下方「M3 状态」**）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史。
 
 ## M3 状态（2026-11-05）
@@ -1201,3 +1241,55 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 | `T05-R3-P3-MANUAL-TASK-SWITCH` | 人工在同图同版激活另一任务后，旧任务已暂停终态按 fold 既有语义持续 propose_pending 且无法裁决；结果为停机而非误派 | M10C 开工前裁定旧终态 retirement/切换入口；补人工切换后零误派与可恢复回归 | supervisor | M10C 开工前 |
 | `B33-P2-HOST-REVIEW-DIAGNOSTICS`（defect B33） | worker 先退出会关闭 HostReview 并终止评审；回执只写 `host review session closed`，被杀评审 stdout/stderr 随 TemporaryDirectory 删除，难区分模型故障与编排取消 | 另开 REQ-182 归属任务：aborted 区分 worker_exited，截存评审 stderr 尾部与生命周期关联 ID；补 worker 先退/评审先完正反回归。T05 禁改 review/worker，不在本轮修 | supervisor | M10C 开工前 |
 | `B33-P3-WAIT-CONTRACT`（defect B33） | 总纲禁止 agent 回合内阻塞等待，但受管 worker 必须在通道进程存活期间等待 HostReview 回执，否则桥被关闭；派工书漏写等待会确定性取消评审 | 在派工模板/guidance 校验中统一“有界等待 ≥ MAX_WALL_S+余量”契约，并澄清约束对象是督导回合而非受管 worker；补模板反例 | supervisor | M10C 开工前 |
+
+### 2026-12-05 新记（M10C 地基与调查后备）
+
+| 项 | 事实 | 处置 | owner | due |
+|---|---|---|---|---|
+| `CLAUDE-CODE-FALLBACK`（B43） | 原生 `channel=claude` 配置接受但执行器不支持；Claude Code `claude-fable-5-2/high` 真实探针已通过，零写入模式亦通过 | 仅 agy 额度耗尽时按督导篇 §2.3 手工后备；不替换评审/施工主通道。常设化接入（调查专用组、可验证回执、只读审计）另走图纸 | supervisor | 2026-12-31 前评估 |
+| `ARCH-REGISTER-PROJECTION`（B44） | ARCH rev75 已注册但正本/registry 仍停 rev74，导致 rev2 图纸检查 `E_ARCH_PIN_HASH` | **已修**：按注册 snapshot 还原正本并 `arch rebuild`；把“注册后同步正本 + rebuild”纳入督导清单 | supervisor | 已解除 |
+| `DRW0064-T01-WRITE-SET` | T01 前两轮零产品代码改动：首轮发现 `worker_budget.py`、`review_debt.py`、生命周期 helper 三条写链遗漏；rev2 又因 helper 同时命中 `dispatch/**` 禁写被正确阻断 | **已修图**：DRW-0064 rev3 / seq 1923，T01 写集 53；helper 迁到 `scripts/ledger_task_event.py`，旧 dispatch helper 退役；proposal continue seq 1910/1919；rev3 已激活，待重新派工 | supervisor | T01 正式验收前 |
+
+### 2026-12-06 新记（DRW-0065 注册前干跑）
+
+| 项 | 事实 | 处置 | owner | due |
+|---|---|---|---|---|
+| `WORKER-ROUND-LIMIT-CONFIG`（defect B49） | `worker_runtime._ROUND_LIMITS_S["code"]` 原为硬编码 120 秒，`round_limit_s()` 忽略 dispatch spec 的 `timeout_s`；DRW-0065 干跑中 astra 会话 126 秒才输出即被改判 timeout | **操作员 2026-12-06T08:2x-05:00 已授权临时实验值**：仅把 code 的 120 改为 3600，其它数字/代码/测试不动，逐字授权见 `dispatch/M10/operator-authorizations.md`。全局可配置化仍归下一张图正式修复；默认值与兼容策略按该图设计确定 | supervisor | 下一张图注册前登记范围，该图受理前修复 |
+| `DRW0065-DRYRUN-GAPS` | 前六轮自包含官方干跑先后提出 7/8/9/3/1/7 项缺口；第七轮恢复答卷再提出跨进程重试、扫描指纹、干跑全文绑定、上游证据过期 4 项 | 前 35 项已逐条修图；第六轮终态已官方 no-model 重放。第七轮因答案哈希转写错误与并行扫描写盘未形成放行记录，已派 `gpt-6.2-sol` worker 修复 4 项；督导独立复跑 46 项离线测试通过（1 项 symlink 权限跳过）。重跑官方干跑至 gaps=[] 后再做首钉版全量独立评审 | supervisor | DRW-0065 注册前 |
+| `DRW0065-BOOTSTRAP-GUARD`（defect B50） | 快照包装器曾无锁调用 `gate_view()`、跨 Ledger 实例调用锁内 API，且未固定原活动 pin/override 窄窗口 | 已改用公开只读 API，锁内硬钉 DRW-0064 rev3 与双头；@3 快照按序号重放，仅恢复物理头未消费 override；从已校验源码字节直接 compile/exec，并绑定同令牌零错误扫描与 impact@2 r2；批准脚本字节不变 | supervisor | 第七轮干跑与 bootstrap 前复审 |
+| `DRW0065-HOST-SCAN`（defect B51） | dry-run Codex 沙箱读历史 protected DACL 缓存出现 205 条 WinError 5；官方扫描实际由宿主督导 Python 执行 | 历史证据落 `dispatch/DRW-0065/protected-scan-host.json`；注册与 impact r2 后以同一受管启动令牌重跑 `protected-scan-bootstrap.json`，锁内重算令牌指纹并核对零错误/账本头/pin/源码哈希，不修改校验器或清删缓存求绿 | supervisor | DRW-0065 bootstrap 前 |
+| `DRW0065-DESIGN-R7` | 恢复答卷提出跨进程 override 重试、宿主扫描指纹、干跑全文绑定、上游证据过期 4 项缺口 | 完成设计链修复及离线验证。封存新材料清单，重跑官方干跑至 `gaps=[]` 并生成候选绑定后再做首钉独立评审；注册与 impact r2 后由同令牌宿主产出本次 @3 扫描证据 | supervisor | DRW-0065 注册前及 bootstrap 前 |
+
+### 2026-12-06 续记（DRW-0065 路线 A）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-ROUTE-A` / `DRW0065-DRYRUN-GAPS` | 实现实读回执替代转写、OS TEMP 隔离、G1 干跑到评审绑定、drawing-four 与注册恢复双摘要，移除可变包装器的图纸字面哈希 | 督导在 DRW-0065 注册前串行执行官方干跑和首钉评审，验证真实 Codex 活动日志里的回执可完整捕获；零缺口及正式收据为放行条件 |
+| `DRW0065-BOOTSTRAP-GUARD` / `DRW0065-HOST-SCAN` | G2 扫描绑定验证后的 r2，前后复核账本头和 r2，锁内首跑与窄窗口恢复比对结构化字段 | 督导在 DRW-0065 注册和 r2 后执行同令牌正式扫描；批准 bootstrap 保持原字节 |
+| `WORKER-ROUND-LIMIT-CONFIG` 与首钉/repair 通用生产化 | 属后续建设，当前 wrapper 和批准 T01 施工范围继续适用 | M10C 后续图，超时配置化按既有待办；REQ-213/214 供后续正常队列设计 |
+
+### 2026-12-06 续记（DRW-0065 首钉评审 r1）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-REVIEW-R1` F1–F7 | 修订账本锁边界和物理前缀重试、逐项审核与会话独立性、900 秒评审时限、claims CLI 提前拒绝声明及收据断言 | 督导先对新候选取得官方零缺口干跑与当次绑定，再执行独立首钉评审。两道门通过后方可注册 |
+| `WORKER-ROUND-LIMIT-CONFIG` | reviewer 按 REQ-19 执行 900 秒预算，T01 的 code worker 实验授权独立 | 全局配置化归后续 M10C 图 |
+
+### 2026-12-06 续记（DRW-0065 第九轮官方干跑）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-DRYRUN-R9` F1/F2 | 执行器读取宿主密封的 TEMP 提示词，返回后复核身份和字节。Windows Job 强制 900 秒外层期限，超时有界清理。首钉作者链增加第九轮真实宿主日志 | 督导对新候选取得官方零缺口干跑及绑定后，执行独立首钉评审并验证当前绑定 |
+| `DRW0065-DRYRUN-R9` F3 | 以首次扫描的原始 current 指纹和存储层 `matches_append_bytes` 证明唯一授权追加，覆盖轮转并独立验证 HEAD。离线测试使用真实临时账本 | 注册及 impact r2 后，由同令牌宿主生成正式 @3 扫描，再由督导执行批准 bootstrap |
+
+本轮为候选修复与离线验证。V3 合法化基线创建 GitHub PR 后停止，未来施工与合并仍走各自授权。
+
+### 2026-12-06 续记（DRW-0065 第十轮官方干跑）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-DRYRUN-R10` F1 | 四份原始作者日志纳入密封与图级禁写集，复核会话非空、workspace-write、作者互异且与只读 reviewer 不同 | 督导在首钉评审和注册复核当次绑定 |
+| `DRW0065-DRYRUN-R10` F2 | 报告及 reviews 父目录从锁外 CLI 读取密封至锁内绑定发布，释封后复核，失败清理在封装外 | 督导取得新 `gaps=[]` 与候选绑定后执行原路由首钉评审 |
+| `DRW0065-AGY-DRYRUN` | 保留操作员指定的 agy `gemini-4-neon-high` 路由 | 督导在下一次官方干跑前通过 plan 与 terminal sandbox 验证最小实读回执探针，再切换执行器，保留双工作区零写入核对、材料覆盖和候选绑定 |
+
+本次合法化基线向 `main` 创建 GitHub PR 后即停。离线证据见 `dispatch/M10/REMEDIATION-V3/drw0065-dry-run-r10-repair.md`。

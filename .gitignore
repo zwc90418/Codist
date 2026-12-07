@@ -12,4 +12,19 @@ ledger/snapshot.json
 *.bak-*
 .review/
 run/
+dispatch-runs/
 dispatch/**/tmp/
+dispatch/**/review-runs/
+dispatch/**/supervisor-evidence/
+dispatch/**/*.out
+dispatch/**/*.err
+dispatch/**/.publish.lock
+dispatch/**/.bridge-state.json
+dispatch/**/.guidance.lock
+docs/claude/
+
+# drive-review-watch（本机运行态，不入库）
+tools/drive-review-watch/state.json
+tools/drive-review-watch/config.json
+tools/drive-review-watch/logs/
+tools/drive-review-watch/state.tmp

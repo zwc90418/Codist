@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Iterator, Literal
 from zoneinfo import ZoneInfo
 
-from . import codes, gate_adjudication, supervisor_budget, supervisor_queue
+from . import codes, gate_adjudication, supervisor_budget, supervisor_queue, ledger_time_view
 from .canonical import sha256_hex
 
 BRIEFS_DIR, BRIEF_TZ = Path("dispatch") / "briefs", ZoneInfo("Asia/Shanghai")
@@ -176,7 +176,7 @@ def extract_context(
 ) -> BriefContext:
     """从账本事件与队列快照确定性提取简报五项所需的只读上下文。"""
     cutoff = None if at is None else _check_aware(at)
-    filtered = [ev for ev in events if cutoff is None or ((m := _parse_iso(ev.get("at"))) is not None and m <= cutoff)]
+    filtered = ledger_time_view.visible_prefix(events, cutoff)
     facts = supervisor_queue.drawing_facts(filtered)  # type: ignore[arg-type]
     accepted, decisions = set(), []
     for ev in filtered:

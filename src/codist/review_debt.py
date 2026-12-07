@@ -39,9 +39,11 @@ import threading
 import time
 from collections import Counter
 from contextlib import contextmanager, nullcontext, suppress
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, Sequence
+
+from . import ledger_time_view
 
 from . import review_schema
 from .arch_schema import content_digest, parse as parse_arch
@@ -53,9 +55,7 @@ SCHEMA = "codist/review-debt@1"
 PATH = Path("reviews") / "REVIEW-DEBT.json"
 KINDS = ("prd", "arch", "milestones", "drawing")
 STATUSES = frozenset({"placeholder", "unreviewed", "reviewed"})
-ITEM_KEYS = frozenset(
-    {"artifact", "status", "owner", "due", "target_milestone", "reason"}
-)
+ITEM_KEYS = frozenset({"artifact", "status", "owner", "due", "target_milestone", "reason"})
 ARTIFACT_KEYS = frozenset({"kind", "id", "rev", "hash"})
 
 #: 补审记录未被消费的唯一拒绝码（block，不是 warning）。
@@ -1288,7 +1288,7 @@ def _waiver_problem(value: Any) -> str:
     authorization = value.get("authorization")
     if not isinstance(authorization, str) or WAIVER_AUTHORIZATION.fullmatch(authorization) is None:
         return "waiver.authorization 必须是 operator@<时点或决定号>:<理由>"
-    if _parse_moment(value.get("expires_at")) is None:
+    if ledger_time_view.parse_at(value.get("expires_at")) is None or not isinstance(value.get("expires_at"), str):
         return "waiver.expires_at 必须是带时区的 ISO-8601（到期判不了就不许入账）"
     return ""
 
@@ -1301,14 +1301,9 @@ def waiver_active(item: Mapping[str, Any], *, now: str | None) -> bool:
     """
     if not isinstance(item, Mapping) or item.get("status") != "waived":
         return False
-    current = _parse_moment(now)
     waiver = item.get("waiver")
-    if current is None or not isinstance(waiver, Mapping):
-        return False
-    expires = _parse_moment(waiver.get("expires_at"))
-    if expires is None:
-        return False
-    return current < expires
+    expires = waiver.get("expires_at") if isinstance(waiver, Mapping) else None
+    return isinstance(now, str) and isinstance(expires, str) and ledger_time_view.is_unexpired(expires, at=now)
 
 
 def cleared(item: Mapping[str, Any], *, now: str | None = None) -> bool:
@@ -1321,16 +1316,6 @@ def cleared(item: Mapping[str, Any], *, now: str | None = None) -> bool:
     if status == "waived":
         return waiver_active(item, now=now)
     return False
-
-
-def _parse_moment(value: Any) -> datetime | None:
-    if not isinstance(value, str) or not value.strip():
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
 
 
 def _ledger_fids(root: str | Path, event_type: str) -> set[str] | None:
@@ -1571,6 +1556,8 @@ def argue(
     store = ledger if ledger is not None else Ledger(root)
     has_lock = hasattr(store, "locked")
     with (store.locked() if has_lock else nullcontext()), _p2_lock(root) as path:
+        if isinstance(store, Ledger):
+            store.check_explicit_at(at)
         reconcile_pending(root, store=store, locked=True)
         current, present = _read_p2_raw(root)
         if present:
@@ -1583,7 +1570,7 @@ def argue(
             raise ValueError(f"E_FIELD_OUT_OF_RANGE: {fid} 已是 {row.get('status')}：已清的 finding 不能再 argue")
         if row is not None and not clean_evidence:
             raise ValueError(f"E_FIELD_MISSING: {fid} 是已登记的 finding：argue 必须带证据引用")
-        prior_events = store.verified_events()
+        prior_events = store._write_history() if isinstance(store, Ledger) else store.verified_events()
         matched = _filter_disputes(prior_events, event_type, fid, review_id, match_review)
         next_seq = (int(prior_events[-1]["seq"]) + 1) if prior_events else 1
         prev_hash = str(prior_events[-1]["hash"]) if prior_events else ZERO_HASH
@@ -1610,7 +1597,7 @@ def argue(
             return (matched[0] if match_review else matched[-1]), updated_row
         try:
             payload: dict[str, Any] = {"fid": fid, "reason": reason, "review_id": review_id, **({"evidence": clean_evidence} if clean_evidence else {})}
-            appended = store.append(event_type, {"role": actor, "id": "codist.review"}, {"kind": "review", "id": review_id, "rev": 1}, payload, at=at or None, **({"locked": True} if has_lock else {}))
+            appended = store.append(event_type, {"role": actor, "id": "codist.review"}, {"kind": "review", "id": review_id, "rev": 1}, payload, at=at, **({"locked": True} if has_lock else {}))
         except BaseException as exc:
             if wrote_debt:
                 state, verify_err = "unverified", ""
@@ -1751,6 +1738,14 @@ def finding_id(item: Any) -> str:
         }
         return f"{severity.upper()}-{sha256_hex(canonical_bytes(seed))[:16]}"
     return "P2-" + sha256_hex(canonical_bytes({"item": str(item)}))[:16]
+
+
+def code_handoff_row(did: str, target: str, fid: str, row: dict[str, Any], due: str) -> dict[str, Any]:
+    artifact = f"{target}:{row['path']}"
+    if type(line := row.get("line")) is int and line > 0:
+        artifact += f":{line}"
+    return {"id": f"{did}:{fid}", "severity": "p2", "status": "open", "owner": "supervisor", "due": due,
+            "artifact": artifact, "summary": f"[{row['code']}] {row['message']}"}
 
 
 def debt_row_from_finding(

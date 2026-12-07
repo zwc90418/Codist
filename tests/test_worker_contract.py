@@ -1134,10 +1134,16 @@ class Events(unittest.TestCase):
         case = self.cases["complete"]
         self._once(case)
         started, ended = self.store.verified_events()[-2:]
-        for worker_type in ("requirements", "arch", "management", "code"):
+        expected = {
+            "requirements": (120, 0.5),
+            "arch": (120, 0.5),
+            "management": (120, 0.5),
+            "code": (3600, 58.5),
+        }
+        for worker_type, expected_budget in expected.items():
             with self.subTest(worker_type=worker_type):
                 budget = self.runtime.round_budget(started, ended, worker_type=worker_type)
-                self.assertEqual((budget.limit_s, budget.remaining_minutes), (120, 0.5))
+                self.assertEqual((budget.limit_s, budget.remaining_minutes), expected_budget)
 
 
 class Activation(unittest.TestCase):
@@ -1461,6 +1467,98 @@ class Activation(unittest.TestCase):
         first = activation.activate(self.root, "DRW-0021", 1, actor=self.supervisor, at=self.at)
         self.assertEqual(self.store.verified_events(), [registered, first])
 
+    def test_prelock_rotation_transient_rechecks_under_lock(self):
+        from unittest.mock import patch
+
+        from codist import activation, ledger_store
+
+        registered = self._register(1)
+        real_verified = self.store.verified_events
+        calls = []
+
+        def flaky_verified():
+            owned = self.store._owns_lock()
+            calls.append(owned)
+            if not owned:
+                raise self.core.LedgerError("current.jsonl seq=1: 当前段缺失", code="E_SEGMENT_TAMPERED")
+            return real_verified()
+
+        with patch.object(self.store, "verified_events", side_effect=flaky_verified):
+            first = activation.activate(
+                self.root, "DRW-0021", 1, actor=self.supervisor, at=self.at, ledger=self.store,
+            )
+        self.assertEqual(first["type"], "drawing.activated")
+        self.assertEqual(self.store.verified_events(), [registered, first])
+        self.assertTrue(calls)
+        self.assertTrue(all(calls))
+
+        with self.store.locked():
+            contender = ledger_store.Ledger(self.root)
+            with (
+                patch.object(
+                    contender, "verified_events",
+                    side_effect=self.core.LedgerError("current.jsonl seq=1: 当前段缺失", code="E_SEGMENT_TAMPERED"),
+                ),
+                self.assertRaises(self.core.LedgerBusy),
+            ):
+                activation.activate(
+                    self.root, "DRW-0021", 1, actor=self.supervisor, at=self.at, ledger=contender,
+                )
+
+        # Real corruption must still be rejected by the locked authoritative read.
+        self.store.path.write_bytes(self.store.path.read_bytes() + b"corrupt\n")
+        before_segment = self.store.path.read_bytes()
+        before_head = self.store.head_path.read_bytes()
+        corrupt_calls = []
+
+        def tracked_verified():
+            corrupt_calls.append(self.store._owns_lock())
+            return real_verified()
+
+        with (
+            patch.object(self.store, "verified_events", side_effect=tracked_verified),
+            self.assertRaises(activation.ActivationError) as caught,
+        ):
+            activation.activate(self.root, "DRW-0021", 1, actor=self.supervisor, at=self.at, ledger=self.store)
+        self.assertEqual(caught.exception.code, "E_SEGMENT_TAMPERED")
+        self.assertTrue(corrupt_calls)
+        self.assertTrue(all(corrupt_calls))
+        self.assertEqual(self.store.path.read_bytes(), before_segment)
+        self.assertEqual(self.store.head_path.read_bytes(), before_head)
+
+    def test_omitted_at_uses_locked_foundation_history(self):
+        from unittest.mock import patch
+
+        from codist import activation
+
+        registered = self._register(1)
+        foundation = self.store.append(
+            self.core.DRAWING_ACTIVATED,
+            self.supervisor,
+            {"kind": "drawing", "id": "DRW-0064"},
+            {"drawing": {"id": "DRW-0064", "rev": 1}},
+            at=self.at,
+        )
+        real_verified = self.store.verified_events
+        calls = []
+
+        def stale_prelock_verified():
+            owned = self.store._owns_lock()
+            calls.append(owned)
+            if not owned:
+                return [registered]
+            return real_verified()
+
+        with patch.object(self.store, "verified_events", side_effect=stale_prelock_verified):
+            activated = activation.activate(
+                self.root, "DRW-0021", 1, actor=self.supervisor, ledger=self.store,
+            )
+        self.assertEqual(activated["type"], "drawing.activated")
+        self.assertEqual(activated["payload"], {"drawing": {"id": "DRW-0021", "rev": 1}})
+        self.assertTrue(calls)
+        self.assertTrue(all(calls))
+        self.assertEqual(self.store.verified_events(), [registered, foundation, activated])
+
 
 class Budget(unittest.TestCase):
     setUp = Events.setUp
@@ -1498,11 +1596,16 @@ class Budget(unittest.TestCase):
         self.assertEqual(self.store.verified_events(), events)
 
     def test_c2(self):
+        from types import MappingProxyType
+        from unittest.mock import patch
+
         case = self.cases["timeout"]
-        result = self._once({**case, "limit_s": 300})
-        requested, _, ended = self.store.verified_events()[-3:]
-        self.assertEqual(requested["payload"]["timeout_s"], 300)
-        budget = self._budget(case)
+        limits = MappingProxyType({**self.runtime._ROUND_LIMITS_S, "code": case["limit_s"]})
+        with patch.object(self.runtime, "_ROUND_LIMITS_S", limits):
+            result = self._once({**case, "limit_s": 300})
+            requested, _, ended = self.store.verified_events()[-3:]
+            self.assertEqual(requested["payload"]["timeout_s"], 300)
+            budget = self._budget(case)
         self.assertEqual((result.outcome, ended["payload"]["outcome"]), ("timeout", "timeout"))
         self.assertEqual(budget.duration_s, case["duration_s"])
         self.assertEqual(budget.duration_minutes, 2.5)
@@ -1520,6 +1623,8 @@ class Budget(unittest.TestCase):
                 self.assertEqual(result.duration_s, case["duration_s"])
                 self.assertEqual(budget.duration_minutes, case["duration_s"] / 60)
                 self.assertEqual(budget.remaining_minutes, case["remaining_minutes"])
+                self.assertEqual(budget.exhausted, case["remaining_minutes"] == 0)
+                self.assertEqual(result.outcome, "timeout" if case["remaining_minutes"] == 0 else "returned")
         self.assertEqual(self.store.verify(), 11)
 
     def test_c4(self):
@@ -1544,7 +1649,7 @@ class Budget(unittest.TestCase):
                                         ledger=self.store, actor=self.actor, now=lambda: clock_state["at"])
         self.assertEqual((result.outcome, result.duration_s), ("returned", 90))
         budget = self._budget(case)
-        self.assertEqual((budget.duration_minutes, budget.remaining_minutes), (1.5, 0.5))
+        self.assertEqual((budget.duration_minutes, budget.remaining_minutes), (1.5, 58.5))
 
     def test_c5(self):
         from dataclasses import replace
@@ -2496,17 +2601,22 @@ class _SubmissionFixture:
                  "receipt": receipt}
         return self._with_report(draft, report) if report is not None else draft
 
-    def _snapshot(self):
-        return (self.draft.read_bytes(), self.store.verified_events(),
-                self.table.read_bytes() if self.table.exists() else None)
+    def _snapshot(self, root=None):
+        if root is None:
+            return (self.draft.read_bytes(), self.store.verified_events(),
+                    self.table.read_bytes() if self.table.exists() else None)
+        target = Path(root)
+        table = target / self.table.relative_to(self.root)
+        return ((target / self.draft.name).read_bytes(), type(self.store)(target).verified_events(),
+                table.read_bytes() if table.exists() else None)
 
-    def _reject(self, api, code, call, *args, unchanged=True, **kwargs):
-        before = self._snapshot()
+    def _reject(self, api, code, call, *args, unchanged=True, snapshot_root=None, **kwargs):
+        before = self._snapshot(snapshot_root)
         with self.assertRaises(api.SubmitError) as caught:
             call(*args, **kwargs)
         self.assertEqual(caught.exception.code, code)
         if unchanged:
-            self.assertEqual(self._snapshot(), before)
+            self.assertEqual(self._snapshot(snapshot_root), before)
 
     def _passes(self, api, draft, *, actor=None, review_status="complete"):
         from hashlib import sha256
@@ -2636,14 +2746,22 @@ class Lifecycle(_SubmissionFixture, unittest.TestCase):
             "package": {"artifact": draft["artifact"]}, "channels": [],
             "rubric": "codist/review-rubric@1", "checklist": {},
         }
+        completed_draft = {**draft, **completed}
         for mismatch in ({"dispatch_id": "D-other"}, {"review_id": "code:D-other"}):
-            with self.subTest(mismatch=mismatch):
-                self.store.append("review.requested", self.supervisor, obj, {**payload, **mismatch}, at=self.at)
-                self._reject(api, "E_STAGE_SKIP", api.accept_code, self.root, reviewed, actor=self.supervisor)
+            with self.subTest(mismatch=mismatch), tempfile.TemporaryDirectory() as isolated:
+                isolated_root = Path(isolated) / "repo"
+                shutil.copytree(self.root, isolated_root)
+                type(self.store)(isolated_root).append(
+                    "review.requested", self.supervisor, obj, {**payload, **mismatch}, at=self.at,
+                )
+                self._reject(api, "E_STAGE_SKIP", api.accept_code, isolated_root, reviewed,
+                             actor=self.supervisor, snapshot_root=isolated_root)
+                if "dispatch_id" in mismatch:
+                    self._reject(api, "E_STAGE_SKIP", api.begin_code_review, isolated_root, completed_draft,
+                                 actor=self.supervisor, snapshot_root=isolated_root)
         self._reject(api, "E_STAGE_SKIP", api.begin_code_review, self.root, draft, actor=self.supervisor)
         self._reject(api, "E_STAGE_SKIP", api.begin_code_review, self.root, {**reviewed, **completed},
                      actor=self.supervisor)
-        completed_draft = {**draft, **completed}
         before = self.store.verified_events()
         reviewing = api.begin_code_review(self.root, completed_draft, actor=self.supervisor)
         self.assertEqual(reviewing, {"status": "reviewing", "review_id": review_id})

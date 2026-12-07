@@ -386,6 +386,42 @@
       "severity": "p2",
       "status": "closed",
       "summary": "[ARCH_LAYER_VIOLATION] 替换包写成后若收据未写成，重试既不认新包已投递，也不能再用旧包身份替换它。"
+    },
+    {
+      "artifact": "DRW-0065/T01:src/codist/claims.py:177",
+      "due": "2027-01-06",
+      "id": "D-50d9b5853ede4264bb8c66ea157a0671:F-01",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 缺失 claims 文件的修复命令无法接受以连字符开头的文件名。"
+    },
+    {
+      "artifact": "DRW-0065/T01:src/codist/claims.py:190",
+      "due": "2027-01-06",
+      "id": "D-50d9b5853ede4264bb8c66ea157a0671:F-02",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BREAK_API_CHANGED] 修复不可解析文件后，建议的复查命令会从 strict 模式切换到普通模式。"
+    },
+    {
+      "artifact": "DRW-0065/T01:src/codist/claims.py:209",
+      "due": "2027-01-06",
+      "id": "D-50d9b5853ede4264bb8c66ea157a0671:F-03",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] 条款键中的换行会把拒绝修法移出 stderr 首行。"
+    },
+    {
+      "artifact": "DRW-0065/T01:src/codist/claims.py:170",
+      "due": "2027-01-06",
+      "id": "D-50d9b5853ede4264bb8c66ea157a0671:F-04",
+      "owner": "supervisor",
+      "severity": "p2",
+      "status": "open",
+      "summary": "[BIZ_AC_MISMATCH] PRD 不可用或条款目录不存在时，claims check 的内置 E_INPUT 拒绝仍缺 stderr 首行和修法。"
     }
   ],
   "schema": "codist/p2-debt@1"

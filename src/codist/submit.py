@@ -9,7 +9,7 @@ from types import MappingProxyType
 from typing import Any, Iterable, Mapping
 
 from . import closure_policy, code_bundle, drawing_parse, drawing_schema, review_checks, review_debt, review_schema, worker_config, worker_receipt, worker_runtime
-from . import review_lenses, review_report
+from . import ledger_time_view, review_lenses, review_report, supervisor_resume
 from .canonical import content_hash, sha256_hex
 from .cross_dispatch_prior import verify_prior_continuity
 from .ledger_core import MAX_PAYLOAD_BYTES, REVIEW_WAIVED, CapabilityError, LedgerError
@@ -29,12 +29,10 @@ _P2_ACCEPTED = "submit.p2_accepted"
 _EXTERNAL_STATUSES_TREATED_AS_OPEN = ("argued", "closed", "fixed", "resolved", "cleared", "waived")
 _CLOSING_VERDICTS = frozenset({"resolved", "closed", "accepted", "dismissed"})
 
-
 class SubmitError(ValueError):
     def __init__(self, code: str, detail: str) -> None:
         self.code, self.detail = code, detail
         super().__init__(f"{code}: {detail}")
-
 
 def _text(value: object, field: str) -> str:
     if value is None or (isinstance(value, str) and not value.strip()):
@@ -43,14 +41,12 @@ def _text(value: object, field: str) -> str:
         raise SubmitError("E_FIELD_OUT_OF_RANGE", field)
     return value
 
-
 def _object(value: object, field: str) -> dict[str, Any]:
     if value is None:
         raise SubmitError("E_FIELD_MISSING", field)
     if not isinstance(value, dict):
         raise SubmitError("E_FIELD_OUT_OF_RANGE", field)
     return value
-
 
 def stage_chain(
     worker_type: str, artifact_kind: str, stage: str, *, completed: Iterable[str] = (),
@@ -71,17 +67,14 @@ def stage_chain(
             raise SubmitError("E_STAGE_SKIP", "discussion must precede prd")
     return stage
 
-
 def _dispatch_succeeded(payload: Mapping[str, Any]) -> bool:
     return payload["outcome"] == "returned" and payload["exit_code"] == 0
-
 
 def _require_success(events: Iterable[dict[str, Any]], dispatch_id: str) -> None:
     ended = next((event["payload"] for event in events if event["type"] == "dispatch.ended"
                   and event["payload"]["dispatch_id"] == dispatch_id), None)
     if ended is None or not _dispatch_succeeded(ended):
         raise SubmitError("E_STAGE_SKIP", f"{dispatch_id}: dispatch must return with exit_code 0")
-
 
 def _completed_stages(events: Iterable[dict[str, Any]], worker_type: str) -> set[str]:
     requested = {}
@@ -96,7 +89,6 @@ def _completed_stages(events: Iterable[dict[str, Any]], worker_type: str) -> set
                 completed.add(stage)
     return completed
 
-
 def _axes(submission: dict[str, Any], *, code: bool, events: Iterable[dict[str, Any]] = ()) -> tuple[str, str, str]:
     worker_type = _text(submission.get("worker_type"), "worker_type")
     kind = _text(submission.get("artifact_kind"), "artifact_kind")
@@ -105,13 +97,11 @@ def _axes(submission: dict[str, Any], *, code: bool, events: Iterable[dict[str, 
         raise SubmitError("E_WORKER_KIND_MISMATCH", "code and artifact submissions use different entry points")
     return worker_type, kind, stage
 
-
 def _events(store: Ledger) -> list[dict[str, Any]]:
     try:
         return store.verified_events()
     except (LedgerError, OSError, ValueError) as exc:
         raise SubmitError("E_FIELD_OUT_OF_RANGE", f"cannot verify dispatch ledger: {exc}") from exc
-
 
 def _artifact(root: Path, submission: dict[str, Any]) -> tuple[str, str, int]:
     artifact = _object(submission.get("artifact"), "artifact")
@@ -134,7 +124,6 @@ def _artifact(root: Path, submission: dict[str, Any]) -> tuple[str, str, int]:
     if claimed != actual:
         raise SubmitError("E_REVIEW_RECORD_STALE", f"artifact.sha256: expected {claimed}, actual {actual}")
     return relative, actual, len(data)
-
 
 def _report(
     root: Path, submission: dict[str, Any], kind: str, artifact: tuple[str, str, int],
@@ -184,20 +173,17 @@ def _report(
         raise SubmitError("E_FIELD_OUT_OF_RANGE", "review artifact path, kind, or length differs from submission")
     return report, sha256_hex(raw), path.relative_to(root).as_posix()
 
-
 def _bundle_task(root: str | Path, artifact: tuple[str, str, int], report_input: dict[str, Any] | None = None) -> str:
     try:
         return code_bundle.verify_bundle(root, artifact[0], report_input=report_input, expected=artifact)[0].task
     except code_bundle.BundleError as exc:
         raise SubmitError(exc.code, f"{exc.path}: {exc.detail}") from exc
 
-
 def _release_basis(report: dict[str, Any]) -> None:
     problems = review_schema.check_release_basis(report)
     if problems:
         issue = problems[0]
         raise SubmitError(issue["code"], f"{issue['path']}: {issue['message']}")
-
 
 def _receipt(
     submission: dict[str, Any], events: list[dict[str, Any]], axes: tuple[str, str, str],
@@ -286,6 +272,20 @@ def _findings(value: object, *, external: bool = False) -> list[dict[str, Any]]:
                 finding["status"] = "open"
         findings.append(finding)
     return findings
+
+
+def classify_code_findings(findings, at, events, report_path, digest, did):
+    fids = {review_debt.finding_id(row) for row in findings}
+    disputed, closed = supervisor_resume.finding_disputes(events, report_path, digest, did, fids, closing_verdicts=_CLOSING_VERDICTS)
+    now_iso, argued, blocking, open_p2 = at.isoformat(), [], [], []
+    for row in findings:
+        norm = review_debt.debt_row_from_finding(row); fid = norm["id"]
+        if fid in disputed or (norm["status"] == "argued" and fid not in closed): argued.append(f"{fid}: {row['message']}"); continue
+        if norm["status"] == "argued": continue
+        if review_debt.cleared(norm, now=now_iso) and (norm["status"] != "waived" or _valid_waiver(norm.get("waiver"), now=now_iso)): continue
+        if norm["severity"] in review_debt.BLOCKING_SEVERITIES: blocking.append(f"{fid}: {row['message']}")
+        elif norm["severity"] in review_debt.CLOSURE_DEBT_SEVERITIES: open_p2.append((fid, row))
+    return argued, blocking, open_p2
 
 
 def _gate_findings(
@@ -566,7 +566,7 @@ def accept_p2(
                             ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         payload = {"note_seq": note_seq, "disposition": _P2_ACCEPTED, "reason": reason}
         obj = {"kind": "note", "id": key}
-        at = utc_now_ms()
+        at = ledger_time_view.format_effective_at(store.gate_view()[0])
         preview = {
             "v": 1, "seq": events[-1]["seq"] + 1, "event_id": "00000000-0000-0000-0000-000000000000",
             "type": "note.closed", "at": at, "actor": actor, "object": obj, "cause_seq": note_seq,
@@ -575,7 +575,7 @@ def accept_p2(
         if len(json.dumps(preview, ensure_ascii=False).encode("utf-8")) > MAX_PAYLOAD_BYTES:
             raise SubmitError("E_PAYLOAD_TOO_LARGE", "p2 acceptance event exceeds the ledger byte limit")
         _land_p2_rows(root, selected)
-        return store.append("note.closed", actor, obj, payload, cause_seq=note_seq, locked=True, at=at)
+        return store.append("note.closed", actor, obj, payload, cause_seq=note_seq, locked=True, at=store.legacy_stamp(at))
 
 
 def submit_gate(
@@ -651,34 +651,34 @@ def _code_review_request(
         event for event in events
         if event["type"] == "review.requested" and event["actor"]["role"] == "supervisor"
         and event["object"].get("kind") == "review" and event["object"].get("id") == review_id
-        and event["payload"]["review_id"] == review_id and event["payload"]["dispatch_id"] == dispatch_id
+        and event["payload"]["review_id"] == review_id
     )
     matched = None
     for event in requests:
         bound = event["payload"]["package"].get("artifact")
         bound_path = bound.get("path") if isinstance(bound, dict) else None
-        if not isinstance(bound_path, str) or (bound_path.replace("\\", "/"), bound.get("sha256")) != (path, digest):
+        if event["payload"]["dispatch_id"] != dispatch_id or not isinstance(bound_path, str) or (
+                bound_path.replace("\\", "/"), bound.get("sha256")) != (path, digest):
             raise SubmitError("E_STAGE_SKIP", "code review request is bound to a different artifact")
         matched = matched or event
     return matched
 
 
 def register_code_review(root: str | Path, store: Ledger, submission: dict[str, Any], *, actor: dict[str, str],
-                         events: list[dict[str, Any]], at: str, current: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    """Register against verified history while the caller holds the ledger lock."""
-    history, axes = (events if current is None else current), _axes(submission, code=True)
+                         events: list[dict[str, Any]], at: str | None, current: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    store.check_explicit_at(at)
+    history, axes = (store._write_history() if current is None else current), _axes(submission, code=True)
     artifact = _artifact(Path(root), submission)
     review_id, dispatch_id, path, digest = _code_review_key(submission, artifact)
     request = _code_review_request(history, review_id, dispatch_id, path, digest)
     task = _bundle_task(root, artifact) if request is None else None
-    _receipt(submission, history, axes, digest, first_submission=True, code_task=task)
+    _receipt(submission, events, axes, digest, first_submission=True, code_task=task)
     payload = {"review_id": review_id, "dispatch_id": dispatch_id, "package": {"artifact": {"path": path, "sha256": digest}},
                "channels": [], "rubric": review_schema.RUBRIC, "checklist": {}}
     try:
         return request or store.append("review.requested", actor, {"kind": "review", "id": review_id}, payload, at=at, locked=True)
     except CapabilityError as exc:
         raise SubmitError("E_CAPABILITY", str(exc)) from exc
-
 
 def begin_code_review(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str], at: str | None = None) -> dict[str, Any]:
     if actor.get("role") != "supervisor":
@@ -687,7 +687,7 @@ def begin_code_review(root: str | Path, submission: dict[str, Any], *, actor: di
         raise SubmitError("E_STAGE_SKIP", "reviewing must follow code completion")
     store = Ledger(root)
     with store.locked():
-        request = register_code_review(root, store, submission, actor=actor, events=_events(store), at=utc_now_ms() if at is None else at)
+        request = register_code_review(root, store, submission, actor=actor, events=_events(store), at=at)
     return {"status": "reviewing", "review_id": request["payload"]["review_id"]}
 
 

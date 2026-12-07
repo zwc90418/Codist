@@ -1,0 +1,19 @@
+test_omitted_at_uses_locked_foundation_history (tests.test_worker_contract.Activation.test_omitted_at_uses_locked_foundation_history) ... ERROR
+
+======================================================================
+ERROR: test_omitted_at_uses_locked_foundation_history (tests.test_worker_contract.Activation.test_omitted_at_uses_locked_foundation_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1539, in test_omitted_at_uses_locked_foundation_history
+    activated = activation.activate(
+                ^^^^^^^^^^^^^^^^^^^^
+  File "<repo>\src\codist\activation.py", line 110, in activate
+    _check_legacy_at(at if at is not None else (_planned_at.isoformat() if _planned_at is not None else None), now)
+  File "<repo>\src\codist\activation.py", line 75, in _check_legacy_at
+    raise ActivationError("E_FIELD_MISSING", "--at is required before DRW-0064 activation")
+codist.activation.ActivationError: E_FIELD_MISSING: --at is required before DRW-0064 activation
+
+----------------------------------------------------------------------
+Ran 1 test in 0.025s
+
+FAILED (errors=1)

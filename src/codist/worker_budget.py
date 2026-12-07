@@ -3,18 +3,19 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from . import ledger_time_view
+
 
 def _exceeded(timestamp: str, seconds: int, *, now: datetime) -> bool:
-    if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+    if not ledger_time_view.aware(now):
         raise ValueError("now must be a timezone-aware datetime")
     if not isinstance(timestamp, str):
         raise ValueError("timestamp must be an ISO-8601 string")
-    parsed = datetime.fromisoformat(timestamp)
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
+    if ledger_time_view.parse_at(timestamp) is None:
         raise ValueError("timestamp must include timezone information")
     if type(seconds) is not int or seconds < 0:
         raise ValueError("timeout must be a non-negative integer")
-    return (now - parsed) >= timedelta(seconds=seconds)
+    return ledger_time_view.elapsed_at_least(timestamp, at=now, duration=timedelta(seconds=seconds))
 
 
 def budget_exceeded(started_at: str, limit_s: int, *, now: datetime) -> bool:

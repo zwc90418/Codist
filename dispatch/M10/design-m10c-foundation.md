@@ -55,7 +55,8 @@
 ### 4.2 唯一可见前缀
 
 - `visible_prefix(events, t)` 按 seq 计算 `eff(i)=max(at(1..i))`，返回满足 `eff(i)<=t` 的最长连续 `[1..k]`；`eff(i)==t` 可见。
-- `now=None` 仅用于明确的全链只读视图，仍返回连续前缀并校验时区；不得把“无时间门”做成另一种打孔过滤。
+- `now=None` 仅用于明确的全链只读视图，仍返回连续前缀并校验时区；不得把“无时间门”做成另一种打孔过滤。无时区、非法或缺失事件时间统一拒绝，错误码 `E_FIELD_OUT_OF_RANGE`、path `/ledger/at`，不得静默跳过。
+- 语义折叠只消费可见前缀；可见头之后的物理后缀只可用于否决终态批准，不得用于解阻、批准或派工。生效后裁决门时取持锁写者的 effective_at，使门时与盖章同点。
 - 九类消费者逐一调用唯一模块：supervisor、doctor、worker、next、judge、handover、authority、resume、恢复投影。
 - doctor 保留历史逆序与超容差外部未来事件告警；告警不得改写可见性规则。
 - AST 门禁止其它生产模块直接比较事件时间与时钟；允许本地单调秒表与纯日历日期比较，测试须有正反例。
@@ -92,7 +93,7 @@
 
 - 新建：`src/codist/supervisor_lineage.py`、`tests/test_supervisor_lineage.py`。
 - 码表/形状：`flow_model.py`、`ledger_shapes.py`、`drawing_codes.py`、`docs/DRAWING-CODES.md`。
-- 接线：`supervisor_converge.py`、`supervisor_wake.py`、`supervisor.py`、`supervisor_brief.py`、`worker_prompt.py`、`review.py`、`supervisor_bundle.py`、`dispatch/M9/ledger_task_event.py`（显式承接参数）。
+- 接线：`supervisor_converge.py`、`supervisor_wake.py`、`supervisor.py`、`supervisor_brief.py`、`worker_prompt.py`、`review.py`、`supervisor_bundle.py`、`scripts/ledger_task_event.py`（由 T01 从旧 dispatch helper 迁出，T02 增加显式承接参数）。
 - 测试：`tests/test_supervisor_lineage.py`、`tests/test_supervisor_converge.py`、`tests/test_review.py`、`tests/test_supervisor_bundle.py`（若现有文件不存在，使用最接近的既有测试模块并在派工书点明）。
 - 冻结：T01 的 `ledger_time_view.py`、`ledger_store.py`、全部账本/PRD/ARCH/图纸/正式评审文件、`clock.py`。
 

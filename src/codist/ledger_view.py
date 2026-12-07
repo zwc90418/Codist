@@ -1,10 +1,11 @@
 """Read-only, canonical L1/L2/L3/L4 projections for the CLI and dispatch."""
 from __future__ import annotations
 import re
-from collections.abc import Mapping; from datetime import datetime; from pathlib import Path; from typing import Any
+from collections.abc import Mapping, Sequence; from datetime import datetime; from pathlib import Path; from typing import Any
 
-from . import (agents_config, arch_impact, deferred_resume, dispatch, drawing_checks, drawing_inputs, flow_model,
-               impact_points, ledger_close, ledger_core, ledger_query, plan_model, review_debt)
+from . import (agents_config, arch_impact, deferred_resume, dispatch, drawing_checks, flow_model,
+               impact_points, ledger_close, ledger_core, ledger_query, ledger_time_view, plan_model, review_debt)
+from .activation import registered_contract as _registered_contract
 from .canonical import canonical_bytes, content_hash
 from .ledger_query import ViewInputError, moment as _moment
 
@@ -16,7 +17,7 @@ _REVIEW_REQUESTED = "review.requested"
 _ARTIFACT_RE = re.compile(r"(?:dispatch/(DRW-\d+)/(?:(T\d+)/[^/]+|dry-run\.md)|drawings/(?:archive/)?(DRW-\d+)(?:\.rev\d+)?\.(?:md|json))")
 _DRW_TOKEN_RE = re.compile(r"DRW-\d+")
 
-def _unexpired(item: Mapping[str, Any], now: datetime) -> bool: return (expires := _moment(item.get("expires_at"))) is not None and now < expires
+def _unexpired(item: Mapping[str, Any], now: datetime) -> bool: return ledger_time_view.is_unexpired(item.get("expires_at"), at=now)
 
 def _drawing(events: list[dict]) -> tuple[dict | None, dict, dict[int, dict | None], dict[int, dict]]:
     context = deferred_resume.DrawingContext()
@@ -32,15 +33,15 @@ def _drawing(events: list[dict]) -> tuple[dict | None, dict, dict[int, dict | No
                 task_fact_drawings[seq] = context.active_registration()[0]
     return (*context.active_registration(), task_fact_drawings, valid_activations)
 
-def _registered_contract(root: Path, registration: dict) -> dict:
-    drawing_id, revision = registration["drawing_id"], registration["revision"]
-    current = drawing_inputs.read_repo_drawing(root, drawing_id, strict_io=True)
-    if current is None or current.get("revision") != revision:
-        current = drawing_inputs._read_historical_block(root, drawing_id, revision)
-    if (current is None or current.get("drawing_id") != drawing_id
-            or not drawing_inputs._block_authentic(current, [registration])):
-        raise ValueError(f"cannot verify registered drawing {drawing_id} rev{revision}")
-    return current
+def authoritative_current_task(events: Sequence[Mapping[str, Any]], drawing_id: str, revision: int) -> str | None:
+    """Return the current task for the supplied active drawing from role-checked events."""
+    verified = [dict(event) for event in events if isinstance(actor := event.get("actor"), Mapping)
+                and actor.get("role") in ledger_core.allowed_roles(str(event.get("type", "")))]
+    active, _, origins, activations = _drawing(verified)
+    if active != {"id": drawing_id, "rev": revision}: return None
+    scopes = deferred_resume.task_scopes(verified, {event["seq"] for event in verified})
+    selected, states, _, _ = _task_snapshot(verified, active, scopes, origins, activations)
+    return f"{drawing_id}/{selected}" if states.get(selected) == flow_model.CURRENT else None
 
 def _task_snapshot(events: list[dict], drawing: dict | None, scopes: deferred_resume.TaskScopes,
                    task_fact_drawings: dict[int, dict | None], valid_activations: dict[int, dict]) -> tuple[str | None, dict, dict, dict]:
@@ -168,7 +169,6 @@ def _record_dispatch_coord(raw: dict[str, tuple[set[str], dict[str, str], bool]]
     vals = set(tids.values())
     norm = {"dispatch": next(iter(vals))} if has_req and len(vals) == 1 else tids
     if drws or norm: coords[did] = (drws, norm)
-
 def _review_attribution(event: dict, disp_coords: Mapping[str, tuple[set[str], dict[str, str]]],
                         task_fact_drawings: Mapping[int, dict | None]) -> tuple[tuple[str, str] | None, str | None, dict[str, str], set[str], set[str], bool]:
     payload, obj = event["payload"], event["object"]

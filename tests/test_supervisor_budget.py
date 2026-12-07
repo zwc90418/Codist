@@ -1477,7 +1477,7 @@ class DaemonClosedLoop(unittest.TestCase):
             agy_seen = []
             def agy_replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
                 agy_seen.append((argv, timeout))
-                text = prompt_file.read_text(encoding="utf-8")
+                text = json.loads(prompt_file.read_text(encoding="utf-8"))["message"]["content"]
                 h = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
                 stdout.write_text(json.dumps({
                     "event": "result",

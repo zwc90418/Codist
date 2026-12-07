@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
-from . import flow_model
+from . import flow_model, ledger_time_view
 
 LEDGER_CODES = {
     "E_LEDGER_MISSING": {"fix": "指定含 ledger/current.jsonl 的账本根；缺段交由恢复任务处理，不创建空段冒充。"},
@@ -43,7 +41,8 @@ def validate_append_at(at: str | None) -> None:
     if at is None:
         return
     try:
-        if datetime.fromisoformat(at).utcoffset() is None:
-            raise ValueError
+        if not isinstance(at, str):
+            raise TypeError("expected an ISO-8601 string")
+        ledger_time_view.require_at(at)
     except (TypeError, ValueError) as exc:
         raise LedgerError("at must be ISO-8601 with a time zone offset", code=flow_model.FIELD_OUT_OF_RANGE) from exc

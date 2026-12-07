@@ -14,6 +14,7 @@ from tempfile import NamedTemporaryFile
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from . import ledger_time_view
 from .arch_schema import BLOCK as ARCH_BLOCK
 from .canonical import content_hash
 from .codes import OTHER_CODES
@@ -186,7 +187,7 @@ def plan_confirmation_findings(expected, grant, revision, events, moment):
 
 
 def drawing_registration_time(event: dict | None, at: datetime) -> datetime:
-    return max(at, datetime.fromisoformat(event["at"])) if event else at
+    return ledger_time_view.compute_write_effective_at(at, [event])[0] if event else at
 
 
 def confirmation_target(stage: str, facts: dict, state: QueueState, plan_rev: int) -> tuple[str, dict] | None:
@@ -210,7 +211,7 @@ def stage_grant(stage: str, identity: Mapping[str, object], events: Sequence[dic
     if kind is None or identity.get("kind") != kind or not identity.get("id"):
         return None
     revocations = [event for event in events if event["type"] == "grant.revoked"
-                   and datetime.fromisoformat(event["at"]) <= now]
+                   and ledger_time_view.is_at_or_before(event["at"], now)]
     for event in reversed(events):
         if event["type"] != "grant.recorded":
             continue
@@ -219,7 +220,7 @@ def stage_grant(stage: str, identity: Mapping[str, object], events: Sequence[dic
             continue
         ref_parts = payload["authorization"].rsplit(":", 1)
         if (payload["object"] == identity and len(ref_parts) == 2 and ref_parts[1] == STAGE_CONFIRMATION
-                and datetime.fromisoformat(event["at"]) <= now < datetime.fromisoformat(payload["expires_at"])):
+                and ledger_time_view.is_active_window(event["at"], payload["expires_at"], at=now)):
             return event
     return None
 

@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 from types import MappingProxyType
-from typing import Any, Iterable, TypedDict
+from typing import Any, Iterable, Mapping, Sequence, TypedDict
 
-from . import ledger_shapes, worker_config, worker_receipt
+from . import _ledger_recover, ledger_shapes, ledger_time_view, supervisor_reconcile, worker_config, worker_receipt
+from .canonical import canonical_bytes
 from .ledger_core import (
     DISPATCH_ENDED, DISPATCH_REQUESTED, DISPATCH_STARTED, OBJECT_KINDS, REVIEW_WAIVED, CapabilityError, allowed_roles,
 )
@@ -17,7 +18,7 @@ from .next_model import STAGES
 
 _DISPATCH_STAGES = frozenset(STAGES) | {"discussion", "build"}
 _THREE_EVENT_PRD_REVISION = 32
-_ROUND_LIMITS_S = MappingProxyType({"requirements": 120, "arch": 120, "management": 120, "code": 120})
+_ROUND_LIMITS_S = MappingProxyType({"requirements": 120, "arch": 120, "management": 120, "code": 3600})
 
 
 class DispatchError(RuntimeError):
@@ -111,6 +112,41 @@ def dispatch_events(events: Iterable[dict], dispatch_id: str) -> DispatchEvents:
                           lifecycle.get(DISPATCH_ENDED))
 
 
+def pending_adhoc_write(events: Iterable[dict], dispatch_id: str, actor: Mapping[str, str]) -> dict | None:
+    """Read a partially recorded write-class adhoc start by its unique lifecycle id."""
+    history = [event for event in events if event["type"].startswith("dispatch.")
+               and event["payload"].get("dispatch_id") == dispatch_id]
+    if len(history) == 1:
+        event = history[0]
+        payload = event["payload"]
+        if (event["type"] == DISPATCH_REQUESTED and event["actor"] == actor
+                and payload.get("artifact_kind") and payload["target"].startswith("adhoc/")):
+            return event
+    return None
+
+
+def matches_adhoc_start(baseline, requested, payload, authority, allowed, rules, schema) -> bool:
+    """Bind the persisted workspace baseline to the still-unstarted request."""
+    if not isinstance(baseline, dict) or requested["payload"] != payload:
+        return False
+    expected = {"schema": schema, "dispatch_id": payload["dispatch_id"], "authority": authority,
+                "allowed_explicit": sorted(allowed) if allowed is not None else None, "mod_rules": rules,
+                "before_len": requested["seq"] - 1,
+                "before_tail_hash": requested["prev_hash"] if requested["seq"] > 1 else ""}
+    return all(baseline.get(key) == value for key, value in expected.items())
+
+
+def audit_adhoc_ledger_append(store: Ledger, after: list[dict[str, Any]] | None, before_len: int, before_tail: str | None, prior_fp: str | None, *, actor: Mapping[str, str], reconcile_did: str | None = None, new_segs: Sequence[str] = ()) -> tuple[bool, set[str]]:
+    if after is None or len(after) <= before_len or (before_len > 0 and before_tail is not None and after[before_len - 1].get("hash") != before_tail): return False, set()
+    try:
+        if not store._read_head() or store.verify() != len(after): return False, set()
+        new_evs, ended_before = after[before_len:], {ev["payload"]["dispatch_id"] for ev in after[:before_len] if ev["type"] == DISPATCH_ENDED}; ro_dids = {ev["payload"]["dispatch_id"] for ev in after if ev["type"] == DISPATCH_REQUESTED and (ev["payload"].get("target") or "").startswith("adhoc/") and ev["payload"].get("artifact_kind") is None and ev.get("actor") == actor and ev["payload"]["dispatch_id"] not in ended_before}
+        if any(ev["type"] != "capability.denied" and not (reconcile_did and (ev.get("payload") or {}).get("dispatch_id") == reconcile_did and ((ev["type"] in (DISPATCH_REQUESTED, DISPATCH_STARTED) and ev.get("actor") == actor) or (ev["type"] in ("dispatch.reconciled", DISPATCH_ENDED) and (ev.get("actor") or {}).get("role") == "supervisor"))) and (ev["type"] not in (DISPATCH_REQUESTED, DISPATCH_STARTED, DISPATCH_ENDED) or ev["payload"].get("dispatch_id") not in ro_dids) for ev in new_evs): return False, set()
+        suffix = b"".join(canonical_bytes(event) + b"\n" for event in new_evs)
+        return (True, ro_dids) if _ledger_recover.matches_append_bytes([*(store.dir.parent / p for p in new_segs), store.path], suffix, prior_fp) else (False, set())
+    except Exception: return False, set()
+
+
 def parse_event_at(value: object, name: str) -> datetime:
     if not isinstance(value, str) or not value:
         raise DispatchError("invalid_input", f"{name} 必须是 UTC ISO-8601 字符串")
@@ -133,10 +169,11 @@ def dispatch_duration(first: dict, ended: dict, *, anchor: str) -> float:
     if not isinstance(dispatch_id, str) or not dispatch_id or dispatch_id != end_payload.get("dispatch_id"):
         raise DispatchError("conflict", "两条事件的 dispatch_id 不一致，不能配对")
     anchor_at = anchor.removeprefix("dispatch.") + ".at"
-    elapsed = parse_event_at(ended.get("at"), "ended.at") - parse_event_at(first.get("at"), anchor_at)
-    if elapsed.total_seconds() < 0:
+    end_at = parse_event_at(ended.get("at"), "ended.at")
+    start_at = parse_event_at(first.get("at"), anchor_at)
+    if ledger_time_view.is_before(end_at, start_at):
         raise DispatchError("invalid_input", f"ended.at 早于 {anchor_at}（时间倒序）")
-    return elapsed.total_seconds()
+    return (end_at - start_at).total_seconds()
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +217,40 @@ def round_budget(
     if not isinstance(outcome, str) or outcome not in ledger_shapes.DISPATCH_OUTCOMES:
         raise DispatchError("invalid_input", "E_FIELD_OUT_OF_RANGE: outcome 不在闭集内")
     return RoundBudget(duration_s, limit_s, outcome == "timeout" or duration_s > limit_s)
+
+
+
+def terminal_submission_evidence(read, events, requested, started, ended):
+    """Bind the checked worker evidence to the committed dispatch budget."""
+    captured: dict[str, bytes] = {}
+
+    def capture(relative, limit=65536):
+        raw = read(relative, limit)
+        captured[relative] = raw
+        return raw
+
+    path, base, report_path, receipt, report_sha = worker_receipt.terminal_evidence(
+        capture, requested, started, ended,
+    )
+    receipt_raw = captured.get(f"{base}/receipt.json")
+    receipt_sha = sha256(receipt_raw).hexdigest() if receipt_raw is not None else None
+    foundation = ledger_time_view.foundation_activated_seq(events)
+    if foundation is not None and ended["seq"] > foundation:
+        worker_receipt.check_receipt(receipt, requested, started)
+        runner = requested["payload"]["runner"]
+        did = requested["payload"]["dispatch_id"]
+        envelope = supervisor_reconcile.parse_done_envelope(
+            captured[path], expected_run_id=runner["run_id"], expected_dispatch_id=did,
+        )
+        reported = receipt["budget"]
+        if not ledger_time_view.same_instant(reported["started_at"], started["at"]):
+            raise worker_receipt.ReceiptError("E_RECEIPT_TIME_MISMATCH", "budget.started_at")
+        if (reported["duration_s"] != envelope["duration_s"]
+                or not ledger_time_view.is_at_or_before(reported["ended_at"], ended["at"])):
+            raise worker_receipt.ReceiptError("E_RECEIPT_TIME_MISMATCH", "budget.ended_at", "budget.duration_s")
+        committed = worker_receipt._event_times(started, ended, dispatch_id=did)
+        receipt = receipt | {"at": committed["ended_at"], "budget": committed}
+    return path, base, report_path, receipt, report_sha, receipt_sha
 
 
 _REVIEW_TRIGGER = "review.trigger"

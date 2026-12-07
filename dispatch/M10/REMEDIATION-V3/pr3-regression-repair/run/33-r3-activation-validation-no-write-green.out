@@ -1,0 +1,6 @@
+test_validation_and_dry_run_do_not_write (tests.test_worker_contract.Activation.test_validation_and_dry_run_do_not_write) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK

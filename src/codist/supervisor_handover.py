@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from . import codes, ledger_core, ledger_shapes, supervisor_reconcile
+from . import codes, ledger_core, ledger_shapes, supervisor_reconcile, ledger_time_view
 from .canonical import canonical_bytes, sha256_hex
 
 HANDOVER_EVENT, HANDOVER_MODES, HANDOVER_TZ = "supervisor.handover", ledger_shapes.HANDOVER_MODES, ZoneInfo("Asia/Shanghai")
@@ -101,16 +101,9 @@ def _parse_iso(raw: object) -> datetime | None:
 
 def _ordered_events(events: Sequence[Mapping[str, Any]], *, now: datetime | None = None, up_to_seq: int | None = None) -> list[Mapping[str, Any]]:
     cutoff = None if now is None else _check_aware(now)
-    filtered: list[Mapping[str, Any]] = []
-    for ev in events:
-        if not isinstance(ev, Mapping) or type(seq := ev.get("seq")) is not int or seq < 1: continue
-        if up_to_seq is not None and seq > up_to_seq: continue
-        if cutoff is not None and ((m := _parse_iso(ev.get("at"))) is None or m > cutoff): continue
-        etype, actor = ev.get("type"), ev.get("actor")
-        if isinstance(etype, str) and etype in ledger_core.EVENT_TYPES and isinstance(actor, Mapping) and actor.get("role") not in ledger_core.allowed_roles(etype): continue
-        filtered.append(ev)
-    filtered.sort(key=lambda item: int(item["seq"]))
-    return filtered
+    ordered = sorted((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int
+                      and ev["seq"] >= 1 and (up_to_seq is None or ev["seq"] <= up_to_seq)), key=lambda ev: ev["seq"])
+    return ledger_time_view.visible_prefix(ordered, cutoff, role_filter=ledger_core.event_role_allowed)
 
 
 def _extract_reason(event: Mapping[str, Any]) -> str:

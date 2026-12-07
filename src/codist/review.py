@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from . import agents_config, code_bundle, review_channel, review_lenses, review_model, review_record_gate, review_schema
-from . import review_report
+from . import ledger_time_view, review_report
 from .review_report import evidence_path as _run_path
 from .code_registry import KNOWN_REJECT_CODES, is_known_reject_code
 from .ledger_core import PRD_AUTHORIZATION, review_fact_payload
@@ -166,7 +166,7 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--json", action="store_true", help="机器输出（排序固定）")
     common.add_argument("--actor", default="", choices=review_schema.ROLE_NAMES,
                         help="执行者角色；缺省按子命令取，仍过同一张能力表")
-    common.add_argument("--at", default="", help="注入时钟（ISO-8601 带时区；不读墙钟）")
+    common.add_argument("--at", help="注入时钟（ISO-8601 带时区；不读墙钟）")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", parents=[common],
@@ -703,7 +703,7 @@ def _ledger_exists(root: str) -> bool:
 
 
 def _append_event(
-    root: str, event: str, review_id: str, payload: dict[str, Any], *, actor: str, at: str
+    root: str, event: str, review_id: str, payload: dict[str, Any], *, actor: str, at: str | None
 ) -> int:
     """按能力表落一条事件；调用方负责先把 ``actor`` 过 review_schema。"""
     appended = _ledger(root).append(
@@ -1308,7 +1308,7 @@ def command_tick(args: argparse.Namespace) -> int:
         ))
     if findings:
         return _emit(findings, as_json=args.json)
-    result, problems, code = _invoke_channel("backoff", root=args.root, at=args.at)
+    result, problems, code = _invoke_channel("backoff", root=args.root, at=args.at or "")
     if problems:
         return _emit(problems, as_json=args.json) if code == 2 else _internal(
             "; ".join(item["message"] for item in problems), as_json=args.json,
@@ -1359,7 +1359,7 @@ def command_tick(args: argparse.Namespace) -> int:
 
 
 def _render_argue(
-    fid: str, review_id: str, actor: str, at: str, reason: str
+    fid: str, review_id: str, actor: str, at: str | None, reason: str
 ) -> str:
     return (
         f"# argue {fid}\n\n"
@@ -1368,6 +1368,75 @@ def _render_argue(
         f"- at: {at or 'unspecified'}\n\n"
         f"## 反证\n\n{reason}\n"
     )
+
+
+def _publish_argue_evidence(container: Path, target: Path, pending: Path, body: str, *, as_json: bool) -> int | None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    argue_dir = target.parent
+    container_identity, problem = _bind_directory(container)
+    argue_identity, argue_problem = _bind_directory(argue_dir)
+    if container_identity is None or argue_identity is None:
+        return _emit([review_schema.finding(
+            "E_CAPABILITY", "/path",
+            f"无法绑定反证目录：{problem or argue_problem}",
+        )], as_json=as_json)
+    body_bytes = body.encode("utf-8")
+    fd, staged_name = tempfile.mkstemp(dir=argue_dir, prefix=f".{target.name}.", suffix=".tmp")
+    staged, dir_drifted = Path(staged_name), False
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(body_bytes)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if (
+            _dir_changed(container, container_identity)
+            or _dir_changed(argue_dir, argue_identity)
+            or staged.parent.resolve() != argue_dir
+        ):
+            dir_drifted = True
+            return _internal(
+                f"反证目录在写入期间被替换：本次未发布 {pending.name}，不发布、不删除",
+                as_json=as_json,
+            )
+        if _publish_no_clobber(staged, pending, body_bytes) == "occupied":
+            return _emit([review_schema.finding(
+                "E_CAPABILITY", "/path",
+                f"恢复材料 {pending} 已存在且内容不同：不得覆盖，请人工处理",
+            )], as_json=as_json)
+    finally:
+        if _dir_changed(argue_dir, argue_identity):
+            dir_drifted = True
+        else:
+            try:
+                staged.unlink(missing_ok=True)
+            except OSError:
+                pass
+    if (
+        dir_drifted
+        or _dir_changed(container, container_identity)
+        or _dir_changed(argue_dir, argue_identity)
+        or pending.parent.resolve() != argue_dir
+    ):
+        return _internal(
+            "反证目录在发布期间被替换：已停止发布最终反证，不发布、不删除",
+            as_json=as_json,
+        )
+    outcome = _publish_no_clobber(pending, target, body_bytes)
+    if outcome == "occupied":
+        return _emit([review_schema.finding(
+            "E_CAPABILITY", "/path",
+            f"既有反证 {target} 与账本事件不同：不得覆盖，恢复材料保留",
+        )], as_json=as_json)
+    # .pending 是恢复材料：成功发布后也保留（同字节可复用），不做路径删除。
+    if (
+        _dir_changed(container, container_identity)
+        or _dir_changed(argue_dir, argue_identity)
+        or target.parent.resolve() != argue_dir
+    ):
+        return _internal(
+            "反证发布后目录标识变化：结果不可信，请重跑", as_json=as_json,
+        )
+    return None
 
 
 def command_argue(args: argparse.Namespace) -> int:
@@ -1437,13 +1506,11 @@ def command_argue(args: argparse.Namespace) -> int:
         return _emit([review_schema.finding(
             "E_LEDGER_MISSING", "/ledger", "argue 必须落在账本里；<root> 下没有账本",
         )], as_json=args.json)
-    body = _render_argue(args.fid, review_id, actor, args.at, args.reason)
     pending = target.with_name(f".{target.name}.pending")
     from . import review_debt
     from .ledger_core import EnvelopeError, LedgerBusy, LedgerError
 
     ledger = _ledger(args.root)
-    updated_row: dict[str, Any] | None = None
     try:
         # 事务起点与账本锁/债表锁统一由 review_debt.argue 决定，CLI 不自行取锁。
         for candidate in (raw_target, pending):
@@ -1460,7 +1527,7 @@ def command_argue(args: argparse.Namespace) -> int:
         try:
             appended, updated_row = review_debt.argue(
                 args.root, fid=args.fid, review_id=review_id, reason=args.reason,
-                evidence=evidence, at=args.at or None, ledger=ledger, actor=actor,
+                evidence=evidence, at=args.at, ledger=ledger, actor=actor,
                 event_type=event or "finding.disputed", require_row=False,
                 match_review=True,
             )
@@ -1489,76 +1556,9 @@ def command_argue(args: argparse.Namespace) -> int:
             args.at,
             str(recorded.get("reason") or args.reason),
         )
-        target.parent.mkdir(parents=True, exist_ok=True)
-        argue_dir = target.parent
-        container_identity, problem = _bind_directory(container)
-        argue_identity, argue_problem = _bind_directory(argue_dir)
-        if container_identity is None or argue_identity is None:
-            return _emit([review_schema.finding(
-                "E_CAPABILITY", "/path",
-                f"无法绑定反证目录：{problem or argue_problem}",
-            )], as_json=args.json)
-        body_bytes = body.encode("utf-8")
-        fd, staged_name = tempfile.mkstemp(
-            dir=argue_dir, prefix=f".{target.name}.", suffix=".tmp",
-        )
-        staged, dir_drifted = Path(staged_name), False
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(body_bytes)
-                handle.flush()
-                os.fsync(handle.fileno())
-            if (
-                _dir_changed(container, container_identity)
-                or _dir_changed(argue_dir, argue_identity)
-                or staged.parent.resolve() != argue_dir
-            ):
-                dir_drifted = True
-                return _internal(
-                    f"反证目录在写入期间被替换：本次未发布 {pending.name}，不发布、不删除",
-                    as_json=args.json,
-                )
-            if _publish_no_clobber(staged, pending, body_bytes) == "occupied":
-                return _emit([review_schema.finding(
-                    "E_CAPABILITY", "/path",
-                    f"恢复材料 {pending} 已存在且内容不同：不得覆盖，请人工处理",
-                )], as_json=args.json)
-        finally:
-            if _dir_changed(argue_dir, argue_identity):
-                dir_drifted = True
-            else:
-                try:
-                    staged.unlink(missing_ok=True)
-                except OSError:
-                    pass
-        if (
-            dir_drifted
-            or _dir_changed(container, container_identity)
-            or _dir_changed(argue_dir, argue_identity)
-            or pending.parent.resolve() != argue_dir
-        ):
-            return _internal(
-                "反证目录在发布期间被替换：已停止发布最终反证，不发布、不删除",
-                as_json=args.json,
-            )
-        outcome = _publish_no_clobber(pending, target, body_bytes)
-        if outcome == "occupied":
-            return _emit([review_schema.finding(
-                "E_CAPABILITY", "/path",
-                f"既有反证 {target} 与账本事件不同：不得覆盖，恢复材料保留",
-            )], as_json=args.json)
-        # .pending 是恢复材料：成功发布后也保留（同字节可复用），不做路径删除。
-        if (
-            _dir_changed(container, container_identity)
-            or _dir_changed(argue_dir, argue_identity)
-            or target.parent.resolve() != argue_dir
-        ):
-            return _internal(
-                "反证发布后目录标识变化：结果不可信，请重跑", as_json=args.json,
-            )
-    except LedgerBusy as exc:
-        return _ledger_refusal(exc, as_json=args.json)  # 未触碰共享文件
-    except (LedgerError, EnvelopeError) as exc:
+        if (refusal := _publish_argue_evidence(container, target, pending, body, as_json=args.json)) is not None:
+            return refusal
+    except (LedgerBusy, LedgerError, EnvelopeError) as exc:
         return _ledger_refusal(exc, as_json=args.json)  # 先输出原始码，不按可疑路径清理
     except OSError as exc:
         return _internal(
@@ -1793,20 +1793,6 @@ def _find_finding(root: str | Path, fid: str) -> dict[str, Any] | None:
     return None
 
 
-def _argue_events(root: str | Path, fid: str) -> list[dict[str, Any]]:
-    from .ledger_store import Ledger
-
-    wanted = fid.strip().casefold()
-    events = []
-    for event in Ledger(root).verified_events():
-        if event.get("type") != "finding.disputed":
-            continue
-        payload = event.get("payload") or {}
-        if str(payload.get("fid", "")).strip().casefold() == wanted:
-            events.append(event)
-    return events
-
-
 def argue(
     root: str | Path,
     *,
@@ -1828,7 +1814,7 @@ def argue(
     try:
         appended, updated = review_debt.argue(
             root, fid=fid, review_id=review_value, reason=reason,
-            evidence=clean_evidence, at=at or None, ledger=ledger,
+            evidence=clean_evidence, at=at, ledger=ledger,
         )
     except ValueError as exc:
         code, _, detail = str(exc).partition(": ")
@@ -1879,16 +1865,6 @@ def counts_as_cleared(
     return review_debt.cleared(row, now=now)
 
 
-def _parse_moment(value: Any) -> datetime | None:
-    if not isinstance(value, str) or not value.strip():
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo is not None else None
-
-
 def argue_overdue(
     root: str | Path, *, now: str, deadline_days: int = ARGUE_DEADLINE_DAYS,
 ) -> list[dict[str, Any]]:
@@ -1898,22 +1874,26 @@ def argue_overdue(
     重复调用幂等（第二次已不是 ``argued``，返回空列表）。
     """
     from . import review_debt
+    from .ledger_store import Ledger
 
-    moment = _parse_moment(now)
+    moment = ledger_time_view.parse_at(now) if isinstance(now, str) else None
     if moment is None:
         raise ArgueError("E_FIELD_OUT_OF_RANGE", f"now={now!r} 必须是带时区 ISO-8601")
-    converted: list[dict[str, Any]] = []
-    for row in review_debt.p2_rows(root):
-        if row.get("status") != "argued":
-            continue
-        events = _argue_events(root, str(row.get("id")))
-        moments = [parsed for parsed in (_parse_moment(event.get("at")) for event in events)
-                   if parsed is not None]
-        if not moments:
-            continue
-        if (moment - max(moments)).days < deadline_days:
-            continue
-        converted.append(review_debt.set_status(root, str(row["id"]), "open") or dict(row))
+    argued = [row for row in review_debt.p2_rows(root) if row.get("status") == "argued"]
+    if not argued:
+        return []
+    latest = {
+        str(event["payload"].get("fid", "")).strip().casefold(): effective
+        for event, effective in ledger_time_view.visible_prefix_times(Ledger(root).verified_events(), moment)
+        if event.get("type") == "finding.disputed"
+    }
+    converted = []
+    for row in argued:
+        fid = str(row["id"])
+        if (started := latest.get(fid.strip().casefold())) is not None and ledger_time_view.elapsed_whole_days_at_least(
+            started, at=moment, days=deadline_days,
+        ):
+            converted.append(review_debt.set_status(root, fid, "open") or dict(row))
     return converted
 
 

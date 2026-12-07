@@ -1864,7 +1864,8 @@ class ReadonlyReviewOnce(unittest.TestCase):
 
             # Post-terminal messages in agy and codex are ignored (frozen at terminal event)
             def replay_post_term_agy(argv, *, cwd, prompt_file, stdout, stderr, timeout):
-                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', prompt_file.read_text(encoding="utf-8"))[1]
+                text = json.loads(prompt_file.read_text(encoding="utf-8"))["message"]["content"]
+                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
                 stderr.write_bytes(b"")
                 stdout.write_text(
                     json.dumps({"type": "result", "is_error": False, "structured_output": {"request_hash": req_hash, "state": "succeeded"}}) + "\n"
@@ -2031,7 +2032,8 @@ class ReadonlyReviewOnce(unittest.TestCase):
 
             # Single-pass agy binding: modifying stdout.log after ChannelAdapter.execute does NOT change read_channel_outputs
             def replay_agy_bind(argv, *, cwd, prompt_file, stdout, stderr, timeout):
-                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', prompt_file.read_text(encoding="utf-8"))[1]
+                text = json.loads(prompt_file.read_text(encoding="utf-8"))["message"]["content"]
+                req_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
                 stderr.write_bytes(b"")
                 stdout.write_text(json.dumps({"event": "result", "result": {
                     "status": "SUCCESS", "response": answer_json,

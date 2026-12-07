@@ -1,0 +1,165 @@
+{
+  "gaps": [
+    "【PRD rev54 合法化与首钉评审阶段门 / 候选正本预算冲突】drawings/DRW-0065.md 正文三处（§2 首图评审门、§3 第九轮 F1–F3 对照行、§5 注册入口与 GitHub 基线）及 dispatch/M10/REMEDIATION-V3/status.md §第二十三轮均声明 PRD baseline 外层预算为 3600 秒、首钉外层预算为 5400 秒；但实际运行源码与已发布合法化证据均为 5400 秒（.tmp/register_drw0065.py PRD_BASELINE_BUDGET_S=5400、.tmp/run_prd_rev54_baseline_legalization.py BUDGET_S=5400、dispatch/DRW-0065/upstream-evidence.json first_pin_review.prd_baseline_budget_seconds=5400、.tmp/build_drw0065_dry_run_prompt.py 写 5400 秒），且已发布的 dispatch/M10/REMEDIATION-V3/prd-rev54-legalization-binding.json 记录 review_budget_s=5400、review_elapsed_ms=4010758（约 4010.8 秒，超过图纸声明的 3600 秒上限）。候选正本与已发布合法化契约自相矛盾，且因 drawings/DRW-0065.md 位于 PRD baseline 的 58 份绑定材料中，修订候选正本将使现行合法化报告与 binding 失效，须重新对齐并重跑对应阶段门。",
+    "【PRD rev54 合法化阶段门 / 未授权宿主改写 44 条 REQ 引用（citation_normalization）】操作员 2026-12-06T19:36-05:00 与 2026-12-06T21:02-05:00 授权（dispatch/M10/operator-authorizations.md）及 .tmp/append_prd_rev54_legalization_override.py 均明令「不降低证据强度」；drawings/DRW-0065.md §2 明确规定逐项证据须由模型按行号视图提供覆盖本项 req_id 与 statement（或 ac_id 与 criterion）的连续区间、不得跨入其他定义标记、仅引编号或交叉引用不合格。但 .tmp/run_prd_rev54_baseline_legalization.py 在 assemble_report() 中于 checked_review_coverage()/check_item_evidence() 之前新增 normalize_definition_evidence()，自动剔除不合格的 prd/PRD-0001.md 区间并由宿主机械前插 prd/PRD-0001.md:<id_line>-<text_line>（.tmp/test_prd_rev54_legalization.py 同步改写为 test_mechanical_prd_citations_are_normalized_without_changing_verdicts 放行错误区间）。已发布的 dispatch/M10/REMEDIATION-V3/prd-rev54-legalization-binding.json 实际记录 citation_normalization={count: 44, keys: [REQ-01..REQ-61]}，即 44 条 REQ 的原始答卷未通过原生定义行证据门而由宿主改写补绿。该机制未在 drawings/DRW-0065.md、docs/REMEDIATION-EXECUTION-V3.md、dispatch/DRW-0065/upstream-evidence.json 或 operator-authorizations.md 中披露或授权，违反「不降低证据强度」与「不改校验器求绿」硬规矩。",
+    "【PRD rev54 合法化与首钉 Carbon 评审阶段门 / 共享宿主放宽单次执行、严格 Schema 与零写入快照门】drawings/DRW-0065.md §2 与 dispatch/DRW-0065/upstream-evidence.json 规定 executor_attempts=1、每条 stdin 对应唯一 SUCCESS result、全部分受严格 part_index/精确键集 JSON Schema 约束，且 CLI 运行前后完成实际仓与隔离工作区零写入快照核对。但当前 .tmp/run_agy_review_evidence.py 的 checked_stream()/replay() 已被放宽：允许 execution.json 带 resume（二次启动 agy --conversation <id> 补跑 recovery_parts、cli.log 含两次 Print mode: starting 与额外消息发送），并在 checked_stream() 中对 superseded 轮次跳过 structured_output 键集/字段/request_hash/part_index 校验；允许 original_budget_s、legacy_answer_schema()（strict=False，不强制 6 分支精确键集 schema）与 finish/ERROR 步骤；且 replay() 未将 resume/recovery_parts 写入 binding，也未校验续跑零写入快照。核对已发布合法化原件 dispatch/M10/REMEDIATION-V3/prd-rev54-legalization-6e3774fb0224431a90371aa7ac874a3a/execution.json 证实：首次以 original_budget_s=3600 + legacy_answer_schema 运行 2,910,063 ms 后，再以 --conversation d67dea72-c9cd-4602-9c24-b1fdaae04669 续跑 part_indices=[1, 4, 5]（1,100,695 ms，resume_elapsed_source=artifact_mtimes），且明文记录 resume_snapshot_verified=false（续跑期间未做仓库与工作区零写入快照校验）。该已发布 attempt 无法满足图纸 §2、上游证据与零写入门禁。",
+    "【作者独立性链与注册封装阶段门 / r23 之后对批准运行时源码的修改未纳入作者链】第 15 份（末位）作者日志 dispatch/M10/REMEDIATION-V3/drw0065-carbon-multipart-r23.log 结束时，PRD baseline 预算仍为 3600 秒且无 citation_normalization、resume/recovery_parts、original_budget_s 或 legacy_answer_schema（与 dispatch/M10/REMEDIATION-V3/status.md §第二十三轮及该日志末尾 diff 一致）。但当前作为批准材料和 LEGALIZATION_SOURCES/FIRST_PIN_SOURCES 的 .tmp/register_drw0065.py、.tmp/run_agy_review_evidence.py、.tmp/run_prd_rev54_baseline_legalization.py、.tmp/test_agy_review_evidence.py 与 .tmp/test_prd_rev54_legalization.py 均在 r23 后发生了上述实质修改，而 .tmp/register_drw0065.py 的 AUTHOR_LOGS、drawings/DRW-0065.md 的图级 forbidden 及 prd-rev54-legalization-binding.json 的 candidate_author_logs 均仍止步于第 15 份日志，既未登记新的 workspace-write 作者日志，也无对应状态或授权记录；若由督导直接改代码则违反 docs/roles/SUPERVISOR.md §1，若由未登记 worker 会话修改则作者链漏记作者会话，无法闭合独立性证明。"
+  ],
+  "task_boundaries": [
+    {
+      "task_id": "T01",
+      "title": "普通 claims target 归一化与非法形态拒绝",
+      "depends_on": [],
+      "must_not": [
+        "不修改 check_strict、_strict_targets 或 tests/test_claims_strict.py；strict 行为不变。",
+        "不修改 DRW-0064/T01 在制源码、测试、helper、活动图或验收事实；图级 forbidden 已包含其声明写集全路径，实际写集还须与督导冻结快照逐项核对。",
+        "不修改 ledger/**、prd/**、arch/**、drawings/**、reviews/**、docs/claude/**、.git/**、.codist/**；除官方协议精确路径 dispatch/DRW-0065/T01/review-request-*.json、report.md、blocked.md、run/*.out、run/gates.log、run/workers/<run_id>/gate-results.json、command-output/**、terminal.json 外，不写 dispatch/** 或 run/**。review-result、task_guidance、receipt、code-bundle/task.diff、adjudication/repair 记录与 run 目录 denylist/status/inbox/通道日志只读。",
+        "不改 portability 行为，不改 PRD/ARCH/账本/图纸机器块，不注册或激活本图。",
+        "不写 Git，不删既有断言，不以改判据或加豁免换绿。"
+      ]
+    }
+  ],
+  "criteria_map": [
+    {
+      "task_id": "T01",
+      "ac_refs": [
+        "AC-238"
+      ],
+      "expected": [
+        {
+          "id": "X-01",
+          "kind": "machine",
+          "run": "C-04",
+          "assert": "普通 prd 单元素列表与字符串等价，真实 REQ 被认领。"
+        },
+        {
+          "id": "X-02",
+          "kind": "machine",
+          "run": "C-05",
+          "assert": "普通 to_prd 单元素列表合法但不计入 claimed。"
+        },
+        {
+          "id": "X-03",
+          "kind": "machine",
+          "run": "C-06",
+          "assert": "非法 target 形态统一 E_CLAIM_SHAPE，CLI stderr 首行含码与 fix，且不抛 TypeError。 真实 CLI 的缺失/不可解析分支同时满足 W-02。"
+        },
+        {
+          "id": "X-04",
+          "kind": "machine",
+          "run": "C-07",
+          "assert": "strict 行为与既有测试文件字节不变。"
+        },
+        {
+          "id": "X-05",
+          "kind": "machine",
+          "run": "C-08",
+          "assert": "claims 注册门、CLI、回填与锚点只读消费者全部通过。"
+        },
+        {
+          "id": "X-06",
+          "kind": "machine",
+          "run": "C-10",
+          "assert": "普通 prd/to_prd 各自的字符串与单元素列表归一化后形态合法但编号未知时仍报 E_CLAIM_TARGET_UNKNOWN，且 claims CLI 的 stderr 首行保留该拒绝码与 fix。 同方法覆盖 W-02 两种提前拒绝。"
+        },
+        {
+          "id": "X-07",
+          "kind": "machine",
+          "run": "C-16",
+          "assert": "W-01 永久负例证明普通 check 对非法 target 返回 E_CLAIM_SHAPE。"
+        },
+        {
+          "id": "X-08",
+          "kind": "machine",
+          "run": "C-17",
+          "assert": "W-02 永久负例证明非法 target、claims 文件缺失及不可解析时真实 CLI 退出 2，stderr 首行含对应码和分类 fix，普通与 --json stdout 保留既有响应。"
+        },
+        {
+          "id": "X-09",
+          "kind": "machine",
+          "run": "C-15",
+          "assert": "EP-01 整模块按逐字 e2e 命令独立复跑通过。"
+        }
+      ]
+    }
+  ],
+  "materials_read": [
+    "AGENTS.md",
+    "docs/roles/WORKER.md",
+    "docs/roles/SUPERVISOR.md",
+    "docs/roles/REVIEWER.md",
+    "docs/REMEDIATION-PLAN-V2.md",
+    "docs/REMEDIATION-EXECUTION-V3.md",
+    "reqdiscuss/codist/2026-12-06-remediation-v3.md",
+    "reqdiscuss/codist/coverage.json",
+    "reqdiscuss/codist/claims.json",
+    "prd/PRD-0001.md",
+    "arch/ARCH-0001.md",
+    "docs/plan.milestones.json",
+    "drawings/DRW-0064.md",
+    "drawings/DRW-0065.md",
+    "dispatch/M10/operator-authorizations.md",
+    "dispatch/M10/defect-log.md",
+    "dispatch/M10/HANDOFF-SUPERVISOR-r5.md",
+    "dispatch/M10/status.md",
+    "dispatch/M10/REMEDIATION-V3/status.md",
+    "dispatch/M10/design-m10c-foundation.md",
+    "dispatch/M10/investigation-t01-repair-recurrence.md",
+    "dispatch/DRW-0064/T01/adjudication-r2.md",
+    "dispatch/DRW-0065/dry-run-gap-closure.md",
+    "dispatch/DRW-0065/upstream-evidence.json",
+    ".tmp/remediation_v3_bootstrap.py",
+    ".tmp/run_drw0065_bootstrap_with_snapshot.py",
+    ".tmp/test_drw0065_bootstrap_snapshot.py",
+    ".tmp/drw0065_host_identity.py",
+    ".tmp/drw0065_protected_snapshot.py",
+    "dispatch/DRW-0065/protected-scan-host.json",
+    ".tmp/check_drw0065_host_scan.py",
+    ".tmp/test_drw0065_registration_review.py",
+    ".tmp/test_agy_review_evidence.py",
+    ".tmp/drw0065_test_scratch.py",
+    ".tmp/run_drw0065_dry_run.py",
+    ".tmp/build_drw0065_dry_run_prompt.py",
+    ".tmp/build_drw0065_review_prompt.py",
+    ".tmp/build_drw0065_review_prompt_supplement.py",
+    ".tmp/build_drw0065_upstream_evidence.py",
+    ".tmp/remediation_v3_impact_record.py",
+    "tests/test_claims_strict.py",
+    "src/codist/gate_pairing.py",
+    "src/codist/supervisor_queue.py",
+    "src/codist/supervisor_lease.py",
+    "src/codist/supervisor_wake.py",
+    "src/codist/arch_impact.py",
+    "src/codist/impact_cone.py",
+    "src/codist/impact_points.py",
+    "src/codist/worker_prompt.py",
+    "src/codist/worker_receipt.py",
+    "src/codist/worker.py",
+    "src/codist/supervisor_preview.py",
+    "src/codist/supervisor_adhoc.py",
+    "src/codist/deferred_resume.py",
+    "src/codist/drawing_rituals.py",
+    "src/codist/dry_run.py",
+    "src/codist/drawing_schema.py",
+    "src/codist/review_checks.py",
+    "src/codist/review_record_gate.py",
+    "src/codist/worker_runtime.py",
+    "reviews/PRD-0001.rev54.review.json",
+    "reviews/PRD-0001.rev54.legalization-baseline.json",
+    "dispatch/M10/REMEDIATION-V3/prd-rev54-legalization-binding.json",
+    ".tmp/register_drw0065.py",
+    ".tmp/read_drw0065_material.py",
+    ".tmp/append_prd_rev54_legalization_override.py",
+    ".tmp/read_prd_rev54_material.py",
+    ".tmp/run_agy_review_evidence.py",
+    ".tmp/run_prd_rev54_baseline_legalization.py",
+    ".tmp/test_prd_rev54_legalization.py",
+    ".tmp/run_drw0065_review.py",
+    ".codist/agents.json",
+    "docs/TODO.md",
+    "docs/M2-INPUT-GAPS.md",
+    "docs/M2-EXECUTABILITY-DESIGN.md",
+    "docs/M2-DESIGN-REVIEW.md",
+    "docs/HANDOFF_TWO_MACHINES.md"
+  ]
+}

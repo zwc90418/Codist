@@ -1,0 +1,22 @@
+test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types) ...
+  test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types) (worker_type='code') ... FAIL
+
+======================================================================
+FAIL: test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types) (worker_type='code')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1140, in test_round_limit_defaults_cover_all_worker_types
+    self.assertEqual((budget.limit_s, budget.remaining_minutes), (120, 0.5))
+AssertionError: Tuples differ: (3600, 58.5) != (120, 0.5)
+
+First differing element 0:
+3600
+120
+
+- (3600, 58.5)
++ (120, 0.5)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.050s
+
+FAILED (failures=1)

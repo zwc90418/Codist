@@ -5,6 +5,10 @@
 > 仓库内不写机器路径、主机名、凭据：本文一律用 `{python}`、`<仓库根>`、`$DSH_HOME` 这类占位。
 > **下一棒督导先读本页 §「M9 已收口」与 `dispatch/RUN12B/worker-report.md`**（接手时状态、本轮做完什么、遗留全部转入 M10）。
 > **2026-12-05 操作员新增，后续各班必守**：每个任务正式 `task.accepted` 后，立即按 [`docs/roles/SUPERVISOR.md`](docs/roles/SUPERVISOR.md) §5.1 完成提交、push、向 `main` 开 PR、合并，并确认本地 `main` 与 `origin/main` 同一 SHA；未完成不得开下一任务或收口。交班必须显式告知，接班者复述、前任核对后方可推进。本文旧状态仅为历史快照。
+>
+> **调查后备（2026-12-05 已验证）**：首选 agy / `gemini-4-carbon-high` / high / 只读；仅当 agy 额度耗尽时，可用 Claude Code / `claude-fable-5-2` / high / 只读。该后备不替换 astra 评审或 sol 施工主通道；凭据只从用户配置/环境读取。执行与零写入模式见督导篇 §2.3，接班者必须一并复述。
+>
+> **M10C 生命周期 helper（2026-12-05 rev3）**：受支持入口改为 `scripts/ledger_task_event.py`；旧 `dispatch/M9/ledger_task_event.py` 仅保留为历史，REQ-210 生效后不得再使用。接班者不得按旧交接命令补写任务事件。
 
 ## M9 已收口（2026-11-29）
 

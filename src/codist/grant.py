@@ -12,8 +12,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import clock, ledger_shapes
-from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerError, allowed_roles, revocation_refs
+from . import clock, ledger_shapes, ledger_time_view
+from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerError, allowed_roles, resolve_revocation, revocation_refs
 from .ledger_store import Ledger
 
 GRANT_REVOKED = "grant.revoked"
@@ -47,7 +47,7 @@ def _revoke_fix(target: str) -> str:
 
 
 def _revoke_target(
-    event: dict, moment: datetime, recorded: dict[str, dict], authorizations: dict[str, list[str]],
+    event: dict, recorded: dict[str, dict], authorizations: dict[str, list[str]],
 ) -> tuple[str | None, list[str] | None]:
     """Return one target, or the original candidates for an unresolved legacy reference."""
     payload = event["payload"]
@@ -58,12 +58,12 @@ def _revoke_target(
             raise GrantError("E_GRANT_HISTORY", f"invalid revocation capability at seq {event['seq']}")
     sequences, refs = revocation_refs(event)
     targets = sequences | {target for ref in refs for target in authorizations.get(ref, ())}
-    candidates = [candidate for candidate in sorted(targets, key=int)
-                  if (record := recorded.get(candidate)) is not None
-                  and record["seq"] < event["seq"] and _recorded_at(record) <= moment]
-    if len(candidates) == 1:
-        return candidates[0], None
-    return None, None if decimal else candidates
+    records = (
+        recorded[seq] for seq in targets
+        if seq in recorded
+    )
+    matched, candidates = resolve_revocation(event, records)
+    return matched, None if matched is not None or decimal else candidates
 
 
 def _recorded_at(event: dict) -> datetime:
@@ -82,13 +82,11 @@ def project_grants(events: Iterable[dict], now: datetime | None) -> tuple[dict[s
     revoked: dict[str, dict] = {}
     authorizations: dict[str, list[str]] = defaultdict(list)
     ambiguous: list[dict] = []
-    for event in events:
+    for event in ledger_time_view.visible_prefix(events, now):
         event_type = event["type"]
         if event_type not in {GRANT_RECORDED, GRANT_REVOKED}:
             continue
-        moment = _recorded_at(event)
-        if now is not None and moment > now:
-            continue
+        _recorded_at(event)
         if event["actor"]["role"] not in allowed_roles(event_type):
             raise GrantError("E_GRANT_HISTORY", f"unauthorized {event_type} at seq {event['seq']}")
         if event_type == GRANT_RECORDED:
@@ -96,7 +94,7 @@ def project_grants(events: Iterable[dict], now: datetime | None) -> tuple[dict[s
             recorded[grant_id] = event
             authorizations[event["payload"]["authorization"]].append(grant_id)
         else:
-            target, candidates = _revoke_target(event, moment, recorded, authorizations)
+            target, candidates = _revoke_target(event, recorded, authorizations)
             if candidates is not None:
                 ambiguous.append({"revocation_seq": event["seq"], "grant_ids": candidates})
             if target is not None:
@@ -118,8 +116,8 @@ class GrantCli:
     """Thin service around the verified ledger and an injectable clock."""
 
     def __init__(self, root: str | Path = ".", *, now: Callable[[], datetime] | None = None) -> None:
-        self.ledger = Ledger(root)
         self.now = clock.utc_now if now is None else now
+        self.ledger = Ledger(root, clock_source=self._moment)
 
     def record(self, *, actor: dict[str, str], capability_ref: str | None = None,
                object_kind: str, object_id: str, revision: int, reason: str, expires_at: str,
@@ -128,11 +126,13 @@ class GrantCli:
         identity = {"kind": object_kind, "id": object_id, "revision": revision}
         payload = {"object": identity, "reason": reason, "expires_at": expires_at,
                    "authorization": authorization, "scope": scope}
-        return self.ledger.append(GRANT_RECORDED, actor, _envelope_object(identity), payload,
-                                  at=self._moment().isoformat())
+        with self.ledger.locked():
+            stamp = None if self.ledger.monotonic_writes() else self._moment().isoformat()
+            return self.ledger.append(GRANT_RECORDED, actor, _envelope_object(identity), payload, at=stamp, locked=True)
 
     def _moment(self) -> datetime:
         # Keep the injected clock read at the location tracked by the ARCH clock gate.
+        # The ledger receives this validated callable as its clock source.
         moment = self.now()
         if moment.utcoffset() is None:
             raise GrantError("E_GRANT_TIME", "clock must include a UTC offset")
@@ -154,7 +154,7 @@ class GrantCli:
             identity = payload["object"]
             revocation = revoked.get(grant_id)
             row = {"grant_id": grant_id, **payload, "kind": payload.get("scope", {}).get("kind"),
-                   "expired": now >= datetime.fromisoformat(payload["expires_at"]),
+                   "expired": not ledger_time_view.is_unexpired(payload["expires_at"], at=now),
                    "revoked": revocation is not None, "revoked_by_seq": revocation["seq"] if revocation else None}
             if revocation is None:
                 groups[(identity["kind"], identity["id"], identity["revision"])].append(grant_id)
@@ -183,8 +183,8 @@ class GrantCli:
         if not isinstance(reason, str) or not reason.strip():
             raise GrantError("E_GRANT_REASON", "revoke requires a nonempty reason")
         with self.ledger.locked():
-            now = self._moment()
-            recorded, revoked, _ = project_grants(self.ledger.verified_events(), now)
+            now, visible, _ = self.ledger.gate_view()
+            recorded, revoked, _ = project_grants(visible, now)
             if grant_id not in recorded:
                 raise GrantError("E_GRANT_NOT_FOUND", f"no visible grant.recorded event at seq {grant_id}")
             if grant_id in revoked:
@@ -192,7 +192,7 @@ class GrantCli:
             identity = recorded[grant_id]["payload"]["object"]
             payload = {"grant_id": grant_id, "reason": reason, "capability_ref": authorization}
             return self.ledger.append(GRANT_REVOKED, actor, _envelope_object(identity), payload,
-                                      locked=True, at=now.isoformat())
+                                      locked=True, at=self.ledger.legacy_stamp(now.isoformat()))
 
 
 def _object_args(parser: argparse.ArgumentParser, *, required: bool = False) -> None:
@@ -231,6 +231,10 @@ def main(argv: list[str] | None = None, *, now: Callable[[], datetime] | None = 
         args["actor"] = {"role": args.pop("role"), "id": args.pop("actor_id")}
     try:
         result = getattr(service, command)(**args)
+    except ledger_time_view.EventTimeError as exc:
+        print(f"{exc.code}: {exc.path}: {exc.message}", file=sys.stderr)
+        print("fix: 核对原始账本事件的带时区时刻，并交督导处理账本恢复。", file=sys.stderr)
+        return 1
     except (GrantError, LedgerError) as exc:
         print(f"{exc.code}: {exc}", file=sys.stderr)
         return 1

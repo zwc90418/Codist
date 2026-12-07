@@ -1,0 +1,288 @@
+test_c1 (tests.test_worker_contract.Activation.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Activation.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Activation.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Activation.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Activation.test_c5) ... FAIL
+test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) ... ok
+test_dot_prefixed_target_is_rejected_with_active_drawing (tests.test_worker_contract.Activation.test_dot_prefixed_target_is_rejected_with_active_drawing) ... ok
+test_legacy_activation_requires_matching_registration (tests.test_worker_contract.Activation.test_legacy_activation_requires_matching_registration) ... ok
+test_lock_contention_keeps_one_activation (tests.test_worker_contract.Activation.test_lock_contention_keeps_one_activation) ... ok
+test_matching_active_target_drawing_dispatches (tests.test_worker_contract.Activation.test_matching_active_target_drawing_dispatches) ... ok
+test_mismatched_target_drawing_is_rejected (tests.test_worker_contract.Activation.test_mismatched_target_drawing_is_rejected) ... ok
+test_omitted_at_uses_locked_foundation_history (tests.test_worker_contract.Activation.test_omitted_at_uses_locked_foundation_history) ... ok
+test_prelock_rotation_transient_rechecks_under_lock (tests.test_worker_contract.Activation.test_prelock_rotation_transient_rechecks_under_lock) ... ok
+test_unparseable_target_drawing_cannot_use_active_binding (tests.test_worker_contract.Activation.test_unparseable_target_drawing_cannot_use_active_binding) ... ok
+test_unregistered_revision_is_rejected (tests.test_worker_contract.Activation.test_unregistered_revision_is_rejected) ... ok
+test_validation_and_dry_run_do_not_write (tests.test_worker_contract.Activation.test_validation_and_dry_run_do_not_write) ... ok
+test_allowed_worker_event_appended (tests.test_worker_contract.Authority.test_allowed_worker_event_appended) ... ok
+test_c1 (tests.test_worker_contract.Authority.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Authority.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Authority.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Authority.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Authority.test_c5) ... ok
+test_coverage_candidates_are_not_final_judgments (tests.test_worker_contract.Authority.test_coverage_candidates_are_not_final_judgments) ... ok
+test_non_current_task_rejected (tests.test_worker_contract.Authority.test_non_current_task_rejected) ... ok
+test_worker_register_event_denied (tests.test_worker_contract.Authority.test_worker_register_event_denied) ... ok
+test_c1 (tests.test_worker_contract.Budget.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Budget.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Budget.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Budget.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Budget.test_c5) ... ok
+test_ended_payload_missing_key_rejected (tests.test_worker_contract.Budget.test_ended_payload_missing_key_rejected) ... ok
+test_timeout_outcome_out_of_set (tests.test_worker_contract.Budget.test_timeout_outcome_out_of_set) ... ok
+test_c1 (tests.test_worker_contract.Channels.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Channels.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Channels.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Channels.test_c4) ... ok
+test_default_probe_selects_third_group (tests.test_worker_contract.Channels.test_default_probe_selects_third_group) ... ok
+test_fresh_code_dispatch_without_stage_is_rejected (tests.test_worker_contract.Channels.test_fresh_code_dispatch_without_stage_is_rejected) ... ok
+test_invalid_type_config_does_not_inherit (tests.test_worker_contract.Channels.test_invalid_type_config_does_not_inherit) ... ok
+test_legacy_dispatch_without_worker_type_skips_probe (tests.test_worker_contract.Channels.test_legacy_dispatch_without_worker_type_skips_probe) ... ok
+test_review_and_worker_share_probe (tests.test_worker_contract.Channels.test_review_and_worker_share_probe) ... ok
+test_typed_dispatch_rejects_missing_channel_config (tests.test_worker_contract.Channels.test_typed_dispatch_rejects_missing_channel_config) ... ok
+test_waive_code_is_rejected_with_a_registered_code (tests.test_worker_contract.CodeTypeBoundary.test_waive_code_is_rejected_with_a_registered_code) ... ok
+test_cross_drawing_rows_and_commands (tests.test_worker_contract.Docs.test_cross_drawing_rows_and_commands) ... ok
+test_worker_sections_and_commands (tests.test_worker_contract.Docs.test_worker_sections_and_commands) ... ok
+test_absolute_writes_are_restored (tests.test_worker_contract.DryRun.test_absolute_writes_are_restored) ... ok
+test_c1 (tests.test_worker_contract.DryRun.test_c1) ... ok
+test_c2 (tests.test_worker_contract.DryRun.test_c2) ... ok
+test_c3 (tests.test_worker_contract.DryRun.test_c3) ... ok
+test_c4 (tests.test_worker_contract.DryRun.test_c4) ... ok
+test_c5 (tests.test_worker_contract.DryRun.test_c5) ... ok
+test_registration_at_record_lock_does_not_overwrite_report (tests.test_worker_contract.DryRun.test_registration_at_record_lock_does_not_overwrite_report) ... ok
+test_deferred_cannot_follow_started_or_ended (tests.test_worker_contract.Events.test_deferred_cannot_follow_started_or_ended) ... ok
+test_direct_writes_require_matching_dispatch_identity (tests.test_worker_contract.Events.test_direct_writes_require_matching_dispatch_identity) ... ok
+test_duplicate_end_in_archive_is_rejected_without_writing (tests.test_worker_contract.Events.test_duplicate_end_in_archive_is_rejected_without_writing) ... ok
+test_duplicate_start_in_archive_is_rejected_without_writing (tests.test_worker_contract.Events.test_duplicate_start_in_archive_is_rejected_without_writing) ... ok
+test_end_cannot_use_an_unverified_start (tests.test_worker_contract.Events.test_end_cannot_use_an_unverified_start) ... ok
+test_end_rejects_missing_start_at_dispatch_boundary (tests.test_worker_contract.Events.test_end_rejects_missing_start_at_dispatch_boundary) ... ok
+test_ended_optional_references_are_typed (tests.test_worker_contract.Events.test_ended_optional_references_are_typed) ... ok
+test_only_supervisor_can_append_dispatch_events (tests.test_worker_contract.Events.test_only_supervisor_can_append_dispatch_events) ... ok
+test_real_once_writes_started_before_runner (tests.test_worker_contract.Events.test_real_once_writes_started_before_runner) ... ok
+test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types) ... ok
+test_runner_exception_writes_ended_and_timeout_exhausts_round (tests.test_worker_contract.Events.test_runner_exception_writes_ended_and_timeout_exhausts_round) ... ok
+test_running_id_cannot_launch_a_second_runner (tests.test_worker_contract.Events.test_running_id_cannot_launch_a_second_runner) ... ok
+test_start_requires_a_request_for_the_same_dispatch (tests.test_worker_contract.Events.test_start_requires_a_request_for_the_same_dispatch) ... ok
+test_started_and_deferred_shapes (tests.test_worker_contract.Events.test_started_and_deferred_shapes) ... ok
+test_bool_count_and_concurrent_l1_l2_snapshot_drift_rejected (tests.test_worker_contract.L1BudgetContract.test_bool_count_and_concurrent_l1_l2_snapshot_drift_rejected) ... ok
+test_extreme_goal_and_deferred_compaction_fits_l1_without_bloating_small_forbidden (tests.test_worker_contract.L1BudgetContract.test_extreme_goal_and_deferred_compaction_fits_l1_without_bloating_small_forbidden) ... ok
+test_large_forbidden_compacts_l1_and_keeps_authority_and_hard_gate (tests.test_worker_contract.L1BudgetContract.test_large_forbidden_compacts_l1_and_keeps_authority_and_hard_gate) ... ok
+test_m9_all_16_tasks_fit_l1_and_prepare_cleanly (tests.test_worker_contract.L1BudgetContract.test_m9_all_16_tasks_fit_l1_and_prepare_cleanly) ... ok
+test_c1 (tests.test_worker_contract.Lifecycle.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Lifecycle.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Lifecycle.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Lifecycle.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Lifecycle.test_c5) ... ok
+test_c6 (tests.test_worker_contract.Lifecycle.test_c6) ... ok
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ok
+test_code_review_request_binds_artifact (tests.test_worker_contract.Lifecycle.test_code_review_request_binds_artifact) ... ok
+test_discussion_signature_binds_only_artifact (tests.test_worker_contract.Lifecycle.test_discussion_signature_binds_only_artifact) ... ok
+test_failed_code_dispatch_cannot_advance (tests.test_worker_contract.Lifecycle.test_failed_code_dispatch_cannot_advance) ... ok
+test_failed_requirements_dispatch_cannot_submit_or_unlock_prd (tests.test_worker_contract.Lifecycle.test_failed_requirements_dispatch_cannot_submit_or_unlock_prd) ... ok
+test_signature_cannot_move_to_replacement_report (tests.test_worker_contract.Lifecycle.test_signature_cannot_move_to_replacement_report) ... ok
+test_c1 (tests.test_worker_contract.PromptDocs.test_c1) ... ok
+test_c2 (tests.test_worker_contract.PromptDocs.test_c2) ... ok
+test_c3 (tests.test_worker_contract.PromptDocs.test_c3) ... ok
+test_c4 (tests.test_worker_contract.PromptDocs.test_c4) ... ok
+test_md_hash_binding_tampered (tests.test_worker_contract.PromptDocs.test_md_hash_binding_tampered) ... ok
+test_request_fields_shape_and_fingerprint (tests.test_worker_contract.PromptDocs.test_request_fields_shape_and_fingerprint) ... ok
+test_request_rejects_disallowed_fields_without_appending (tests.test_worker_contract.PromptDocs.test_request_rejects_disallowed_fields_without_appending) ... ok
+test_c1 (tests.test_worker_contract.Receipt.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Receipt.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Receipt.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Receipt.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Receipt.test_c5) ... ok
+test_config_digest_not_string_rejected (tests.test_worker_contract.Receipt.test_config_digest_not_string_rejected) ... ok
+test_nested_shape_is_closed (tests.test_worker_contract.Receipt.test_nested_shape_is_closed) ... ok
+test_receipt_unknown_key_rejected (tests.test_worker_contract.Receipt.test_receipt_unknown_key_rejected) ... ok
+test_requested_plan_digest_yields_to_actual_group (tests.test_worker_contract.Receipt.test_requested_plan_digest_yields_to_actual_group) ... ok
+test_review_states_are_restricted (tests.test_worker_contract.Receipt.test_review_states_are_restricted) ... ok
+test_submit_config_matches_requested_worker_md_when_not_in_started (tests.test_worker_contract.Receipt.test_submit_config_matches_requested_worker_md_when_not_in_started) ... ok
+test_submit_config_matches_started (tests.test_worker_contract.Receipt.test_submit_config_matches_started) ... ok
+test_activation_ledger_verify_rejects_missing_rev (tests.test_worker_contract.Regression.test_activation_ledger_verify_rejects_missing_rev) ... ok
+test_activation_shape_and_capability_at_append (tests.test_worker_contract.Regression.test_activation_shape_and_capability_at_append) ... ok
+test_c1 (tests.test_worker_contract.Regression.test_c1) ... ok
+test_deferred_stays_supervisor_only (tests.test_worker_contract.Regression.test_deferred_stays_supervisor_only) ... ok
+test_doctor_checks_arch_module_ids (tests.test_worker_contract.Regression.test_doctor_checks_arch_module_ids) ... ok
+test_doctor_rejects_missing_module_in_source_tree (tests.test_worker_contract.Regression.test_doctor_rejects_missing_module_in_source_tree) ... ok
+test_doctor_rejects_module_without_import_spec (tests.test_worker_contract.Regression.test_doctor_rejects_module_without_import_spec) ... ok
+test_doctor_requires_arch_in_source_tree (tests.test_worker_contract.Regression.test_doctor_requires_arch_in_source_tree) ... ok
+test_historical_waiver_ledger_passes_schema_without_writes (tests.test_worker_contract.Regression.test_historical_waiver_ledger_passes_schema_without_writes) ... ok
+test_c1 (tests.test_worker_contract.ReviewEntry.test_c1)
+c1：type=custom 报不支持并非零退出；字段位还在，未知值也不落到默认 type。 ... ok
+test_c2 (tests.test_worker_contract.ReviewEntry.test_c2)
+c2：五个合法 type 都能进入检查（check_type + @2 + review check）。 ... ok
+test_c3 (tests.test_worker_contract.ReviewEntry.test_c3)
+c3：评审过程向 artifact 写入被拒（能力表 + CLI + 制品字节不变）。 ... ok
+test_c4 (tests.test_worker_contract.ReviewEntry.test_c4)
+c4：skills/codist-flow/SKILL.md 列出的 codist.review 子命令都真实存在。 ... ok
+test_c5 (tests.test_worker_contract.ReviewEntry.test_c5)
+c5：完整 @2 + type=code 通过；缺 mode/stage/coverage/pins 的 code 记录被拒。 ... ok
+test_c1 (tests.test_worker_contract.SelfReview.test_c1) ... ok
+test_c2 (tests.test_worker_contract.SelfReview.test_c2) ... ok
+test_c3 (tests.test_worker_contract.SelfReview.test_c3) ... ok
+test_c4 (tests.test_worker_contract.SelfReview.test_c4) ... ok
+test_worker_waive_denied (tests.test_worker_contract.SelfReview.test_worker_waive_denied) ... ok
+test_artifacts_not_list_rejected (tests.test_worker_contract.Stage.test_artifacts_not_list_rejected) ... ok
+test_c1 (tests.test_worker_contract.Stage.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Stage.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Stage.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Stage.test_c4) ... ok
+test_operator_cli_denial_is_audited (tests.test_worker_contract.Stage.test_operator_cli_denial_is_audited) ... ok
+test_stage_not_string_rejected (tests.test_worker_contract.Stage.test_stage_not_string_rejected) ... ok
+test_stage_out_of_closed_set_rejected (tests.test_worker_contract.Stage.test_stage_out_of_closed_set_rejected) ... ok
+test_supervisor_stage_and_fresh_legacy_spec (tests.test_worker_contract.Stage.test_supervisor_stage_and_fresh_legacy_spec) ... ok
+test_supervisor_worker_kind_mismatch_blocks_runner (tests.test_worker_contract.Stage.test_supervisor_worker_kind_mismatch_blocks_runner) ... ok
+test_adjudication_is_bound_to_report_version (tests.test_worker_contract.Submit.test_adjudication_is_bound_to_report_version) ... ok
+test_argue_filename_blocks_p3_until_later_bound_adjudication (tests.test_worker_contract.Submit.test_argue_filename_blocks_p3_until_later_bound_adjudication) ... ok
+test_argue_scope_casefold_matches_current_report (tests.test_worker_contract.Submit.test_argue_scope_casefold_matches_current_report) ... ok
+test_argued_finding_requires_current_report_closing_adjudication (tests.test_worker_contract.Submit.test_argued_finding_requires_current_report_closing_adjudication) ... ok
+test_c1 (tests.test_worker_contract.Submit.test_c1) ... ok
+test_c10 (tests.test_worker_contract.Submit.test_c10) ... ok
+test_c11 (tests.test_worker_contract.Submit.test_c11) ... ok
+test_c2 (tests.test_worker_contract.Submit.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Submit.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Submit.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Submit.test_c5) ... ok
+test_c6 (tests.test_worker_contract.Submit.test_c6) ... ok
+test_c7 (tests.test_worker_contract.Submit.test_c7) ... ok
+test_c8 (tests.test_worker_contract.Submit.test_c8) ... ok
+test_c9 (tests.test_worker_contract.Submit.test_c9) ... ok
+test_closed_external_p2_still_requires_request_and_acceptance (tests.test_worker_contract.Submit.test_closed_external_p2_still_requires_request_and_acceptance) ... ok
+test_dispute_scope_is_normalized (tests.test_worker_contract.Submit.test_dispute_scope_is_normalized) ... ok
+test_external_closures_stay_open_after_other_review_resolution (tests.test_worker_contract.Submit.test_external_closures_stay_open_after_other_review_resolution) ... ok
+test_legacy_p2_acceptance_has_no_rows_commitment (tests.test_worker_contract.Submit.test_legacy_p2_acceptance_has_no_rows_commitment) ... ok
+test_missing_receipt (tests.test_worker_contract.Submit.test_missing_receipt) ... ok
+test_p2_acceptance_binds_report_and_finding (tests.test_worker_contract.Submit.test_p2_acceptance_binds_report_and_finding) ... ok
+test_p2_acceptance_commits_large_rows_in_a_small_event (tests.test_worker_contract.Submit.test_p2_acceptance_commits_large_rows_in_a_small_event) ... ok
+test_p2_acceptance_retries_after_event_write_failure (tests.test_worker_contract.Submit.test_p2_acceptance_retries_after_event_write_failure) ... ok
+test_p2_acceptance_retry_requires_intact_original_rows (tests.test_worker_contract.Submit.test_p2_acceptance_retry_requires_intact_original_rows) ... ok
+test_p2_debt_waiver_exempts_only_matching_finding_until_expiry (tests.test_worker_contract.Submit.test_p2_debt_waiver_exempts_only_matching_finding_until_expiry) ... ok
+test_p2_oversized_acceptance_event_writes_neither_table_nor_event (tests.test_worker_contract.Submit.test_p2_oversized_acceptance_event_writes_neither_table_nor_event) ... ok
+test_p2_rejects_mismatched_request_and_ambiguous_id (tests.test_worker_contract.Submit.test_p2_rejects_mismatched_request_and_ambiguous_id) ... ok
+test_p2_report_waiver_exempts_handoff_until_expiry (tests.test_worker_contract.Submit.test_p2_report_waiver_exempts_handoff_until_expiry) ... ok
+test_p2_submit_rejects_changed_accepted_owner_and_due (tests.test_worker_contract.Submit.test_p2_submit_rejects_changed_accepted_owner_and_due) ... ok
+test_p2_waiver_exempts_only_matching_id_until_expiry (tests.test_worker_contract.Submit.test_p2_waiver_exempts_only_matching_id_until_expiry) ... ok
+test_receipt_refusal_is_delegated (tests.test_worker_contract.Submit.test_receipt_refusal_is_delegated) ... ok
+test_release_matrix (tests.test_worker_contract.Submit.test_release_matrix) ... ok
+test_report_adjudication_does_not_close_external_finding (tests.test_worker_contract.Submit.test_report_adjudication_does_not_close_external_finding) ... ok
+test_report_path_binds_raw_bytes_and_ignores_inline_report (tests.test_worker_contract.Submit.test_report_path_binds_raw_bytes_and_ignores_inline_report) ... ok
+test_report_waiver_requires_authorization_and_expiry (tests.test_worker_contract.Submit.test_report_waiver_requires_authorization_and_expiry) ... ok
+test_requested_config_mismatch (tests.test_worker_contract.Submit.test_requested_config_mismatch) ... ok
+test_review_type_mismatch (tests.test_worker_contract.Submit.test_review_type_mismatch) ... ok
+test_worker_cannot_append_p2_acceptance (tests.test_worker_contract.Submit.test_worker_cannot_append_p2_acceptance) ... ok
+test_baseline_without_previous_run (tests.test_worker_contract.Teaching.test_baseline_without_previous_run) ... ok
+test_c1 (tests.test_worker_contract.Teaching.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Teaching.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Teaching.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Teaching.test_c4) ... ok
+test_c5 (tests.test_worker_contract.Teaching.test_c5) ...
+  test_c5 (tests.test_worker_contract.Teaching.test_c5) (path='root-external symlink') ... skipped 'symlink unavailable'
+test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged (tests.test_worker_contract.Teaching.test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged) ... FAIL
+test_comparison_requires_previous_run_and_hits (tests.test_worker_contract.Teaching.test_comparison_requires_previous_run_and_hits) ... ok
+test_artifact_kind_not_string_rejected (tests.test_worker_contract.Types.test_artifact_kind_not_string_rejected) ... ok
+test_c1 (tests.test_worker_contract.Types.test_c1) ... ok
+test_c2 (tests.test_worker_contract.Types.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Types.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Types.test_c4) ... ok
+test_skill_drift_missing_worker_or_prd_skill (tests.test_worker_contract.Types.test_skill_drift_missing_worker_or_prd_skill) ... ok
+test_skill_drift_reported (tests.test_worker_contract.Types.test_skill_drift_reported) ... first_seq=2 second_seq=2 same_segment_bytes=True archive_replay=True
+rev1=active rev2_before=E_DRAWING_NOT_ACTIVE rev2_after=active dispatch_exit=0
+real_root_hashes_unchanged=True scratch_removed=True E_DRY_RUN_WROTE_REPO: changed in temporary workspace: arch/runner-write.txt, drawings/runner-write.txt, ledger/runner-write.txt, prd/runner-write.txt, prompts/runner-write.txt, reviews/runner-write.txt, src/runner-write.txt, tests/runner-write.txt, worker/runner-write.txt
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+changed=['dispatch/DRW-9910/dry-run.md']
+# DRW-9910 rev1 dry run
+
+drawing_id: DRW-9910
+revision: 1
+drawing_hash: 607ac62fdb6b160c8985b58b72ffe3a766fbf1dffe761aedc2e583640d574d13
+at: 2026-11-19T00:00:00+08:00
+review: not_applicable
+
+## task_boundaries
+
+- {"depends_on": [], "task_id": "T01", "title": "dry-run task"}
+- {"depends_on": ["T01"], "task_id": "T02", "title": "second dry-run task"}
+
+## criteria_map
+
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T01"}
+- {"ac_refs": ["AC-169"], "expected": [], "task_id": "T02"}
+
+## gaps
+
+1. T01 has no declared evidence
+
+artifact.sha256 before=c134c55b7de22faa747662761cffa0dfac7728cbd5ea58972a2198055e97f842 after=fd827cdffb2f08fa5593658237d65748211f5e9d5bab8a6c0355b55ec0179ff2
+review_id=code:D-submit-build first_seq=5 retry_seq=5 ledger_delta=1
+request.seq=4 artifact.A={'path': 'dispatch/DRW-9901/T01/code-bundle.json', 'sha256': '15cff89ea203b9ee27c07bb9cb69942ea9d6f7898a17348fc4642b38ba3ac865'} retry.ledger_delta=0
+request.seq=4 artifact.B={'path': 'dispatch/DRW-9901/T01/replacement.json', 'sha256': '15cff89ea203b9ee27c07bb9cb69942ea9d6f7898a17348fc4642b38ba3ac865'}
+request.seq=4 artifact.B={'path': 'dispatch/DRW-9901/T01/code-bundle.json', 'sha256': 'cd51a06f4890f9a750884080bca866afe6624637deb44496ee9b31653516cdc6'}
+request.seq=4 artifact.B={'path': 'dispatch/DRW-9901/T01/replacement.json', 'sha256': 'cd51a06f4890f9a750884080bca866afe6624637deb44496ee9b31653516cdc6'}
+paths=('reviews/arch.json', 'reviews/./arch.json') old_at=2026-11-20T02:00:00+00:00 new_at=2026-11-20T02:00:00+00:00 old_sha256=b0378d6934b6dd6d2bb2ce90288fc7fdc63cca0d5572853f17c85178f7c77e5b new_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086
+fresh_adjudication_sha256=3310731dca306a5c34fe71900819eefbed8a2d8f3db7935ebb7b1271114f8086 at=2026-11-20T02:00:00+00:00
+p3 dispute arch.json seq=5 closed by arch seq=7
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.resolved event.review_id=reviews/other.json verdict=None expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/other.json verdict=resolved expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=upheld expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=E_SUBMIT_DISPUTED
+fid=p1-submit-fixture report_path=reviews/arch.json event=finding.adjudicated event.review_id=reviews/arch.json verdict=accepted expected=submitted
+legacy handoff=14206e2b575d6be0d877ffcd5078f7d59b7feb4a92f980ea8fad3d34c6c6969b r2 handoff=b40b73b0a6e11b6dfc61d354c9aa85acd5cdc5ed00b946735c30dd6cb7185850 report_sha256=c5600adc8d3136ea8bc756c2a03468f38263136e7ba406de64814c3068488042 finding_sha256=4ca78ca6be11684c8f47f7c37efa32734577f7ffc44ac81af8803f4cfa71e889
+reviews/P2-DEBT.json before=f4ac6d5096f9417e8346cbdddc3c528e934ee7b8ee7132c43a85c1640fe87957 items=[] note.seq=4
+reviews/P2-DEBT.json after=374e445709acb980f8cc231165b31c6043b3e2fe5d4c4c11bd4243392f3906ff row={"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"} acceptance.seq=5
+rows_bytes=7443 full_note_closed_bytes=665 limit=4096
+rows_a=[{"artifact": "draft.txt", "due": "2026-12-20", "id": "P2-submit-fixture", "owner": "fixture-supervisor", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] rows_b=[{"artifact": "draft.txt", "due": "2026-12-22", "id": "P2-submit-fixture", "owner": "other-owner", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}] acceptance_seq=5 reason={"path":"reviews/P2-DEBT.json","rows_sha256":"417328044acbe7653d65b1ee2d84060ee15f244a5cb954f46ecfec74ff4a6bba"}
+damaged_items=[]
+damaged_items=[{"artifact": "draft.txt", "id": "P2-submit-fixture", "severity": "p2", "status": "open", "summary": "Follow up on fixture documentation"}]
+severity=p0 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p0 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p1 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_SUBMIT_OPEN_FINDING
+severity=p2 waiver={'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'worker@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00'} now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver=None now=2026-11-20T02:00:00+00:00 expected=E_FIELD_MISSING
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-11-20T02:00:00+00:00 expected=submitted
+severity=p2 waiver={'authorization': 'operator@fixture:approve', 'expires_at': '2026-12-31T00:00:00+00:00'} now=2026-12-31T00:00:00+00:00 expected=E_FIELD_MISSING
+M7 rerun: {'run_id': 'RUN10', 'wall_hits': 3, 'baseline': True, 'record': {'path': 'dispatch/RUN10/run.json', 'sha256': 'd8a6f2b6cd742325b6d7a4b6794ee25c530550d529832cb4c16ba683022763d3'}}
+T-01 open: rejected
+T-01 debt: rejected
+T-01 argued: rejected
+T-01 unknown: rejected
+ok
+test_worker_type_not_string_rejected (tests.test_worker_contract.Types.test_worker_type_not_string_rejected) ... ok
+
+======================================================================
+FAIL: test_c5 (tests.test_worker_contract.Activation.test_c5)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1316, in test_c5
+    self.assertEqual(set(diff), {"at", "hash"})
+AssertionError: Items in the first set but not the second:
+'prev_hash'
+
+======================================================================
+FAIL: test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged (tests.test_worker_contract.Teaching.test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 4199, in test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged
+    self.assertEqual(accepted[field], rejected[field])
+AssertionError: 'fa3046b49fe64dd807276f066d5fc703a603fd5352d1b3ed2b4a89dbdd832f4b' != '5c8c7062ecd766ad84fceeca6e13f63f3f5808ab23430906936bf1a756dfa790'
+- fa3046b49fe64dd807276f066d5fc703a603fd5352d1b3ed2b4a89dbdd832f4b
++ 5c8c7062ecd766ad84fceeca6e13f63f3f5808ab23430906936bf1a756dfa790
+
+
+----------------------------------------------------------------------
+Ran 184 tests in 11.883s
+
+FAILED (failures=2, skipped=1)

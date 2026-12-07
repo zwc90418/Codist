@@ -1,0 +1,26 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0065/T01",
+    "reason": "Approve one bounded redispatch using the rebuilt clean cumulative T01 bundle. The formal native Codex self-review found zero P0/P1 in the three declared implementation files and passed AC-238/c1-c5; its only P1 was contamination of the cumulative bundle with 30 pre-existing forbidden paths. The original bundle/diff are archived, and the official diff/bundle builders rebuilt a package containing only the three declared files with undeclared=[] and valid red-evidence mtime ordering. P2 findings F-32/F-33/F-34 are recorded with owner/due rather than changing frozen code in this round. This is not acceptance and does not authorize Git writes or merging PR #3. If the review path fails again, stop with exact evidence."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0065/T01/adjudication-r6.md",
+    "dispatch/DRW-0065/T01/blocked.md",
+    "dispatch/DRW-0065/T01/review-result-1.json",
+    "reviews/D-44fc6f054ab24ba8a82d3a4f7b5d6b3c.json",
+    "dispatch/DRW-0065/T01/code-bundle.json",
+    "dispatch/DRW-0065/T01/task.diff",
+    "run/drw0065-t01-bundle-rebuild.json",
+    "run/drw0065-t01-rebuild-bundle.py",
+    "run/drw0065-t01-bundle-archive/code-bundle.dacf8bdd26cd0806767fcf341d25d7549055b98898166072a8424b49e21ee602.json",
+    "run/drw0065-t01-bundle-archive/task.diff.5b1f02a589f405cc57c2613b7cd2e90aba6cf944327b5406ef0837d7e2f2751e.diff",
+    "run/workers/0c25d95c599245178b68cac799356c3a/gate-results.json",
+    "run/workers/0c25d95c599245178b68cac799356c3a/denylist.json",
+    "run/inbox/0c25d95c599245178b68cac799356c3a.done.json"
+  ],
+  "proposal_id": "terminal:37255f82ab74ee9312dea7f627dc624aadcdc7f3324d86d964b587428c1a7f44",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-07T07:39-05:00:m10-local-progress-without-cloud-wait#DRW-0065/T01",
+  "idempotency_key": "drw0065-t01-r6-clean-bundle-redispatch"
+}

@@ -1,9 +1,9 @@
 """机器督导单实例守护循环、崩溃在途对账接线、节流原子心跳、ops.jsonl 轮转与流式日志查询。"""
 from __future__ import annotations
 import errno, json, os, secrets, signal, stat, struct, subprocess, threading, time
-from collections.abc import Callable, Iterator, Mapping; from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
-from dataclasses import dataclass; from datetime import datetime; from pathlib import Path; from typing import Any, BinaryIO
-from . import agents_config, clock, ledger_store, supervisor_config, supervisor_reconcile; from .canonical import canonical_bytes, sha256_hex
+from collections import Counter; from collections.abc import Callable, Iterator, Mapping; from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
+from dataclasses import dataclass, replace; from datetime import datetime; from pathlib import Path; from typing import Any, BinaryIO
+from . import agents_config, clock, ledger_store, supervisor_config, supervisor_reconcile, ledger_time_view; from .canonical import canonical_bytes, sha256_hex
 SUPERVISOR_DIR, HEARTBEAT_SCHEMA, _RECONCILE_ACTOR = Path("run") / "supervisor", "codist/supervisor-heartbeat@1", {"role": "supervisor", "id": "codist.supervisor"}
 LOCK_FILENAME, HEARTBEAT_FILENAME, OPS_FILENAME, OPS_BACKUP_FILENAME = "supervisor.lock", "heartbeat.json", "ops.jsonl", "ops.jsonl.1"
 DEFAULT_OPS_MAX_BYTES, LOG_LEVELS, _LOCK_OFFSET, _TAIL_CHUNK_BYTES = 2 * 1024 * 1024, ("debug", "info", "warn", "error"), 4096, 65536
@@ -305,7 +305,7 @@ def _default_worktree_diff(root: Path) -> bytes:
     untracked = _git_ro(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", ".", ":(exclude)run", ":(exclude)ledger", ":(exclude).codist"]).stdout
     untracked_diff = b"".join(_git_ro(root, ["diff", "--no-index", "--binary", "--", os.devnull, rel], ok_codes=(0, 1)).stdout for rel in sorted(p for p in untracked.decode("utf-8", "surrogateescape").split("\0") if p))
     return supervisor_reconcile.assemble_worktree_patch(staged, unstaged, untracked_diff)
-def _write_subdir_atomic(sup_dir: Path, subdir: str, filename: str, data: bytes) -> str:
+def _write_subdir_atomic(sup_dir: Path, subdir: str, filename: str, data: bytes, *, exclusive: bool = False) -> str:
     pdir = sup_dir / subdir
     if pdir.exists() and (_is_link(pdir.lstat()) or not pdir.is_dir()): raise _err(f"/run/supervisor/{subdir}", f"{subdir} dir must not be a symlink")
     pdir.mkdir(exist_ok=True); target = pdir / filename
@@ -313,44 +313,44 @@ def _write_subdir_atomic(sup_dir: Path, subdir: str, filename: str, data: bytes)
     tmp = pdir / f".{filename}.{os.getpid()}.{secrets.token_hex(4)}.tmp"; fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0), 0o600)
     try:
         with os.fdopen(fd, "wb") as handle: handle.write(data); handle.flush(); os.fsync(handle.fileno())
-        os.replace(tmp, target); return f"run/supervisor/{subdir}/{filename}"
-    except BaseException:
+        (os.link if exclusive else os.replace)(tmp, target)
+    finally:
         with suppress(OSError): tmp.unlink()
-        raise
-def write_inflight_meta(root: Path, dispatch_id: str, *, run_id: str | None = None, pid: int | None = None, inbox_dir: str | None = None) -> Path:
+    return f"run/supervisor/{subdir}/{filename}"
+def write_inflight_meta(root: Path, dispatch_id: str, *, run_id: str | None = None, pid: int | None = None, inbox_dir: str | None = None, exclusive: bool = False) -> Path:
     try: data = supervisor_reconcile.serialize_inflight_meta(supervisor_reconcile.InflightMeta(dispatch_id, run_id, pid, inbox_dir))
     except supervisor_reconcile.ReconcileError as exc: raise SupervisorLoopError(exc.code, exc.path, exc.message) from exc
-    with _pin_dir(Path(root), create=True) as pinned: assert pinned is not None; return Path(root) / _write_subdir_atomic(pinned[0], "inflight", f"{dispatch_id}.json", data)
+    with _pin_dir(Path(root), create=True) as pinned: assert pinned is not None; return Path(root) / _write_subdir_atomic(pinned[0], "inflight", f"{dispatch_id}.json", data, exclusive=exclusive)
+def read_inflight_meta(root: Path, did: str, run_id: str | None) -> supervisor_reconcile.InflightMeta | None:
+    path = f"run/supervisor/inflight/{supervisor_reconcile.validate_safe_token(did, '/dispatch_id')}.json"
+    if (raw := _read_safe_bytes(root, tuple(path.split("/")), f"/{path}")) is None: return supervisor_reconcile.InflightMeta(did) if run_id is None else None
+    meta = supervisor_reconcile.parse_inflight_meta(raw[0], expected_dispatch_id=did, path=f"/{path}")
+    if run_id is not None and meta.run_id not in (None, run_id): raise _err(f"/{path}/run_id", "inflight run_id does not match dispatch runner", "E_TYPE_MISMATCH")
+    return replace(meta, run_id=supervisor_reconcile.validate_safe_token(run_id, "/runner/run_id")) if run_id is not None else meta
 def _find_envelope(root: Path, did: str, meta: supervisor_reconcile.InflightMeta | None) -> supervisor_reconcile.EnvelopeSnapshot | None:
     parts = supervisor_reconcile.inbox_rel_parts(meta); rel_dir = "/".join(parts); return next((supervisor_reconcile.EnvelopeSnapshot(rid, f"{rel_dir}/{rid}.done.json", *got) for rid in supervisor_reconcile.candidate_run_ids(did, meta) if (got := _read_safe_bytes(root, (*parts, f"{rid}.done.json"), f"/{rel_dir}/{rid}.done.json")) is not None), None)
-def _probe_pid(probe: Callable[[int], bool | str], pid: int) -> str:
-    try: return supervisor_reconcile.normalize_process_state(probe(pid))
-    except (OSError, OverflowError): return "unknown"
 def _reconcile_startup(root: Path, now_fn: Callable[[], datetime], pinned: _Pinned, ops_log: OpsLog, is_pid_alive: Callable[[int], bool | str], diff_provider: Callable[[Path], bytes]) -> supervisor_reconcile.ReconcileSummary:
-    ldir, cseg = root / "ledger", root / "ledger" / "current.jsonl"
-    if not ldir.is_dir() or ledger_store.empty_skeleton(root) or (cseg.is_file() and cseg.stat().st_size == 0 and not (ldir / "archive").exists()): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
-    if not (orphans := supervisor_reconcile.find_orphans(events := (store := ledger_store.Ledger(root, retry_busy=True)).verified_events())): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
+    if not (ldir := root / "ledger").is_dir() or ledger_store.empty_skeleton(root) or ((cseg := ldir / "current.jsonl").is_file() and cseg.stat().st_size == 0 and not (ldir / "archive").exists()): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
     inflight: dict[str, supervisor_reconcile.InflightMeta] = {}; envelopes: dict[str, supervisor_reconcile.EnvelopeSnapshot] = {}; pstates: dict[str, str] = {}
     try:
+        if not (orphans := supervisor_reconcile.find_orphans(ledger_time_view.visible_prefix((store := ledger_store.Ledger(root, retry_busy=True, clock_source=now_fn)).verified_events(), obs_at := now_fn()))): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
         for o in orphans:
-            did = supervisor_reconcile.validate_safe_token(o.dispatch_id, "/dispatch_id")
-            if (rm := _read_safe_bytes(root, ("run", "supervisor", "inflight", f"{did}.json"), f"/run/supervisor/inflight/{did}.json")) is not None: inflight[did] = supervisor_reconcile.parse_inflight_meta(rm[0], expected_dispatch_id=did, path=f"/run/supervisor/inflight/{did}.json")
-            if o.run_id is not None: inflight[did] = supervisor_reconcile.InflightMeta(did, supervisor_reconcile.validate_safe_token(o.run_id, "/runner/run_id"), inflight.get(did, supervisor_reconcile.InflightMeta(did)).pid)
-            if (snap := _find_envelope(root, did, meta := inflight.get(did))) is not None: envelopes[did] = snap; continue
-            state = _probe_pid(is_pid_alive, meta.pid) if (o.channel != "dsh" and meta is not None and meta.pid is not None) else "unknown"
-            if state == "dead" and (snap2 := _find_envelope(root, did, meta)) is not None: envelopes[did] = snap2
-            else: pstates[did] = state
-        obs_at = now_fn(); actions = supervisor_reconcile.SupervisorReconcile().plan(events, envelopes=envelopes, reconcile_at=obs_at.isoformat(), inflight=inflight, process_states=pstates)
-    except (supervisor_reconcile.ReconcileError, SupervisorLoopError) as exc:
-        ops_log.append("error", "supervisor.reconcile_rejected", at=now_fn(), data={"code": exc.code, "message": exc.message, "path": exc.path}, pinned=pinned); raise SupervisorLoopError(exc.code, exc.path, exc.message) from exc
-    patches = {a.dispatch_id: (_write_subdir_atomic(pinned[0], "patches", Path(a.patch_relpath).name, diff_bytes), sha256_hex(diff_bytes)) for a in actions if a.archive_patch and a.patch_relpath is not None} if (any(a.archive_patch for a in actions) and (diff_bytes := diff_provider(root))) else {}
-    if writes := [a for a in actions if a.event_type is not None]:
+            if (meta := read_inflight_meta(root, did := o.dispatch_id, o.run_id)) is None: continue
+            if (snap := _find_envelope(root, did, inflight.setdefault(did, meta))) is not None: envelopes[did] = snap; continue
+            with suppress(OSError, OverflowError):
+                if o.channel != "dsh" and meta.pid is not None: pstates[did] = supervisor_reconcile.normalize_process_state(is_pid_alive(meta.pid))
+            if pstates.get(did) == "dead" and (snap := _find_envelope(root, did, meta)) is not None: envelopes[did] = snap
+        diff_bytes = diff_provider(root) if any(state == "dead" and did not in envelopes for did, state in pstates.items()) else b""
         with store.locked():
-            for a in writes: store.append(a.event_type, _RECONCILE_ACTOR, a.obj, a.payload, at=a.event_at, locked=True)  # type: ignore[arg-type]
-    counts = {"record_ended": 0, "record_reconciled": 0, "keep_running": 0}
-    for a in actions:
-        counts[a.kind] += 1; ops_log.append("warn" if a.kind == "record_reconciled" else "info", "supervisor.reconcile_kept" if a.kind == "keep_running" else "supervisor.reconciled", at=obs_at, data={"dispatch_id": a.dispatch_id, "kind": a.kind, "reason": a.reason} | ({"patch_path": patches[a.dispatch_id][0], "patch_sha256": patches[a.dispatch_id][1]} if a.dispatch_id in patches else {}), pinned=pinned)
-    return supervisor_reconcile.ReconcileSummary(len(orphans), counts["record_ended"], counts["record_reconciled"], counts["keep_running"], tuple(p[0] for p in patches.values()))
+            gate_at, _, physical = store.gate_view(lambda: ledger_time_view.completion_at(obs_at, now_fn()))
+            actions = supervisor_reconcile.SupervisorReconcile().plan_startup(physical, gate_at, envelopes=envelopes, inflight=inflight, process_states=pstates)
+            patches = {a.dispatch_id: (_write_subdir_atomic(pinned[0], "patches", Path(a.patch_relpath).name, diff_bytes), sha256_hex(diff_bytes)) for a in actions if diff_bytes and a.archive_patch and a.patch_relpath is not None}
+            for a in actions:
+                if a.event_type is not None: store.append(a.event_type, _RECONCILE_ACTOR, a.obj, a.payload, at=store.legacy_stamp(a.event_at), locked=True)  # type: ignore[arg-type]
+    except (supervisor_reconcile.ReconcileError, SupervisorLoopError, ledger_time_view.EventTimeError) as exc:
+        ops_log.append("error", "supervisor.reconcile_rejected", at=now_fn(), data={"code": exc.code, "message": exc.message, "path": exc.path}, pinned=pinned); raise SupervisorLoopError(exc.code, exc.path, exc.message) from exc
+    for a in actions: ops_log.append("warn" if a.kind == "record_reconciled" else "info", "supervisor.reconcile_kept" if a.kind == "keep_running" else "supervisor.reconciled", at=obs_at, data={"dispatch_id": a.dispatch_id, "kind": a.kind, "reason": a.reason} | ({"patch_path": patches[a.dispatch_id][0], "patch_sha256": patches[a.dispatch_id][1]} if a.dispatch_id in patches else {}), pinned=pinned)
+    counts = Counter(a.kind for a in actions); return supervisor_reconcile.ReconcileSummary(len(orphans), counts["record_ended"], counts["record_reconciled"], counts["keep_running"], tuple(p[0] for p in patches.values()))
 @contextmanager
 def _signal_guard(handler: Callable[[int, object], None], enabled: bool) -> Iterator[None]:
     if not enabled or threading.current_thread() is not threading.main_thread(): yield; return

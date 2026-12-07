@@ -12,8 +12,9 @@ import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Iterable, Mapping
+from datetime import datetime
 
-from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, plan_model, prd_parse, review_placeholder, supervisor_preview
+from . import deferred_resume, drawing_parse, flow_model, ledger_core, ledger_store, ledger_view, plan_model, prd_parse, review_placeholder, supervisor_preview, ledger_time_view
 from .alignment import is_safe_rel_path
 from .arch_schema import parse as parse_arch
 from .drawing_schema import drawing_hash
@@ -329,11 +330,10 @@ def _current_task(root: Path, events: list[dict[str, Any]]) -> tuple[dict | None
     return block, next((task for task in block["tasks"] if task["task_id"] == selected), None)
 
 
-def collect_facts(root: str | Path = ".", *, events: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def collect_facts(root: str | Path = ".", *, events: list[dict[str, Any]] | None = None, now: datetime | None = None) -> dict[str, Any]:
     """只读地收集阶段判定所需的全部事实；不写盘、不取墙钟。"""
     base = Path(root)
-    if events is None:
-        events = _events(base)
+    events = ledger_time_view.visible_prefix(_events(base) if events is None else events, now)
     prd_event = _latest(events, "prd.registered")
     arch_event = _latest(events, "arch.registered")
     milestones_event = _latest(events, "milestones.confirmed")

@@ -5,13 +5,14 @@ from __future__ import annotations
 import errno, hashlib, json, os, secrets, time, uuid
 from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
-from collections.abc import Iterator, Mapping, Sequence
-from datetime import timedelta
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from datetime import datetime
 from pathlib import Path
-from typing import Any
+from threading import get_ident
+from typing import Any, Protocol
 
-from . import clock, deferred_resume, evidence_waiver, flow_model, ratchet_inputs, waiver_receipt_model, waiver_snapshot
-from ._ledger_recover import _recover
+from . import clock, deferred_resume, evidence_waiver, flow_model, ledger_time_view, ratchet_inputs, waiver_receipt_model, waiver_snapshot
+from ._ledger_recover import _LedgerHead, _recover, _write_atomic as _write_atomic
 from .canonical import canonical_bytes, sha256_hex
 from .ledger_core import (
     ARCH_MODULE_PROVISIONAL, DISPATCH_EVENT_TYPES, EVENT_TYPES, EVIDENCE_WAIVED, GRANT_RECORDED, OBJECT_KINDS, RATCHET_ALLOCATED, REGISTRATION_EVENTS, REVIEW_WAIVED, ZERO_HASH,
@@ -19,9 +20,9 @@ from .ledger_core import (
     _registration_permit, prepare_append_payload, provisional_layer_violations, provisional_module_layers, ratchet_approval_error, should_rotate, validate_append_at, validate_payload,
 )
 from .ledger_shapes import RATCHET_MEASURED_FROM
-from .ratchet_inputs import HEAD_SCHEMA as HEAD_SCHEMA, VerifiedLedgerReader, _refusal, _safe_segment, _segment_name
+from .ratchet_inputs import HEAD_SCHEMA as HEAD_SCHEMA, _refusal, _safe_segment, _segment_name
 CURRENT_SEGMENT = _segment_name()
-FUTURE_AT_TOLERANCE = timedelta(seconds=5)
+FUTURE_AT_TOLERANCE = ledger_time_view.LEGACY_FUTURE_TOLERANCE
 _LOCK_RETRY_DELAYS = (0.05, 0.10, 0.20)
 _host_waiver: ContextVar[tuple[Path, str, waiver_receipt_model.HostRun] | None] = ContextVar("host_waiver", default=None)
 def _approve_provisional(root: Path, obj: dict, payload: dict, events: list[dict]) -> None:
@@ -32,7 +33,7 @@ def _approve_provisional(root: Path, obj: dict, payload: dict, events: list[dict
     if issues := provisional_layer_violations(payload["module"], payload["layer"], layers=layers, module_layers=module_layers):
         raise PayloadSchemaError(f"{ARCH_MODULE_PROVISIONAL}: {'; '.join(issues)}", code="E_LEDGER_SCHEMA")
 
-def _approve_ratchet(root: Path, event: dict, events: list[dict]) -> None:
+def _approve_ratchet(root: Path, event: dict, events: list[dict], *, enforce_expiry: bool = False) -> None:
     payload = event["payload"]
     try:
         measured = len(ratchet_inputs.read_text(ratchet_inputs.checked_path(root, payload["file"])).splitlines())
@@ -41,6 +42,8 @@ def _approve_ratchet(root: Path, event: dict, events: list[dict]) -> None:
     event["payload"] = payload | {RATCHET_MEASURED_FROM: measured}
     grant = next((entry for entry in reversed(events) if entry["seq"] == payload["grant_seq"]), None)
     issue = ratchet_approval_error(event, grant)
+    if issue is None and enforce_expiry and not ledger_time_view.is_unexpired(grant["payload"]["expires_at"], at=event["at"]):
+        issue = "headroom grant expired at the effective append time"
     if (issue is None and isinstance(grant["payload"]["scope"].get("single_grant"), dict)
             and first_ratchet_allocation(events, grant) is not None):
         issue = f"single grant {payload['grant_seq']} already has an allocation"
@@ -76,7 +79,7 @@ def _waiver_tree(root: Path, events: Sequence[Mapping[str, Any]] = (), *, waiver
                     if out is not None: out.write(chunk)
             files[rel] = h.hexdigest()
     return files
-def _approve_waiver(root: Path, event: dict, events: list[dict]) -> None:
+def _approve_waiver(root: Path, event: dict, events: list[dict], *, effective: bool) -> None:
     bound = _host_waiver.get(); _host_waiver.set(None)
     if bound is None or bound[:2] != (root.resolve(), event["prev_hash"]) or not bound[2].verified_origin():
         raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: 缺本轮宿主收据或快照摘要无效", code="E_LEDGER_SCHEMA")
@@ -85,22 +88,21 @@ def _approve_waiver(root: Path, event: dict, events: list[dict]) -> None:
     smap = receipt.get("source_map") if isinstance(receipt, dict) and isinstance(receipt.get("source_map"), dict) else {}
     try: live = _waiver_tree(root, events, waiver=True)
     except OSError as exc: raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: 无法完整遍历工作树：{exc}", code="E_LEDGER_SCHEMA") from exc
-    rev_path, final_at = evidence_waiver.review_report_path(events, event["payload"]), utc_now_ms()
+    rev_path, final_at = evidence_waiver.review_report_path(events, event["payload"]), event["at"] if effective else utc_now_ms()
     final_day = fm.date().isoformat() if (fm := evidence_waiver._iso_moment(final_at)) else ""
     if (not isinstance(receipt, dict) or receipt.get("schema") != evidence_waiver.RERUN_SCHEMA or not bound[2].matches(live, smap) or any(src not in live for src in smap.values())
             or (bound[2].eval_day and bound[2].eval_day != final_day)
             or not waiver_snapshot.same_snapshot(waiver_snapshot.identity_digest(live, smap), receipt.get("snapshot_digest"))):
         raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: 提交输入已漂移或快照摘要与收据不符", code="E_LEDGER_SCHEMA")
     if issue := evidence_waiver.decide(events, event["payload"], at=event["at"], check_at=final_at, actor_id=event["actor"].get("id"), envelope_object=event["object"],
-                                       review_raw=_waiver_input_bytes(root, rev_path) if rev_path else None, rerun=receipt, waiver_seq=event["seq"], require_rerun=True, require_registered=False, allow_legacy_rerun=False):
+                                       review_raw=_waiver_input_bytes(root, rev_path) if rev_path else None, rerun=receipt, require_rerun=True, require_registered=False, allow_legacy_rerun=False):
         raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: {issue[1]}", code=issue[0])
 def utc_now_ms() -> str:
-    instant = clock.utc_now()
-    return instant.strftime("%Y-%m-%dT%H:%M:%S.") + f"{instant.microsecond // 1000:03d}Z"
+    return ledger_time_view.format_utc_ms(clock.utc_now())
 
 
-def uuid7() -> str:
-    millis = clock.now_ms() & ((1 << 48) - 1)
+def uuid7(at: datetime | None = None) -> str:
+    millis = (clock.now_ms() if at is None else int(at.timestamp() * 1000)) & ((1 << 48) - 1)
     rand = secrets.token_bytes(10)
     rand_a = int.from_bytes(rand[:2], "big") & 0x0FFF
     rand_b = int.from_bytes(rand[2:], "big") & ((1 << 62) - 1)
@@ -108,19 +110,74 @@ def uuid7() -> str:
     return str(uuid.UUID(int=value))
 
 
-def _write_atomic(path: Path, data: bytes) -> None:
-    temporary = path.with_name(path.name + ".tmp")
-    with temporary.open("wb") as handle:
-        handle.write(data)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+class _ClockSource(Protocol):
+    def read_utc(self) -> datetime: ...
 
 
-class Ledger(VerifiedLedgerReader):
-    def __init__(self, root: str | Path = ".", *, retry_busy: bool = False) -> None:
+class _WriteState:
+    def __init__(self) -> None:
+        self.owner = get_ident()
+        self.events: list[dict] | None = None
+        self.stamp: tuple[datetime, str] | None = None
+
+
+class Ledger(_LedgerHead):
+    def __init__(self, root: str | Path = ".", *, retry_busy: bool = False,
+                 clock_source: Callable[[], datetime] | _ClockSource | None = None) -> None:
         super().__init__(root)
+        self._read_clock = clock_source if callable(clock_source) or clock_source is None else clock_source.read_utc
+        self._write: _WriteState | None = None
         self._lock_retry_delays = _LOCK_RETRY_DELAYS if retry_busy else ()
+
+    def _write_history(self) -> list[dict]:
+        if not self._owns_lock():
+            raise LedgerError("a live ledger write lock is required", code="E_LEDGER_BUSY")
+        if self._write.events is None:
+            self._write.events = self.verified_events()
+        return self._write.events
+
+    def _owns_lock(self) -> bool:
+        return self._write is not None and self._write.owner == get_ident()
+
+    def monotonic_writes(self) -> bool:
+        return ledger_time_view.foundation_activated_seq(self._write_history()) is not None
+
+    def legacy_stamp(self, planned: str) -> str | None:
+        return None if self.monotonic_writes() else planned
+
+    def append_planned(self, event_type: str, actor: dict, obj: dict, payload: dict, *,
+                       planned_at: str | Callable[[], str], cause_seq: int | None = None) -> dict:
+        """Commit a planned event, evaluating a legacy stamp only when required."""
+        with self.locked():
+            stamp = None if self.monotonic_writes() else (planned_at() if callable(planned_at) else planned_at)
+            return self.append(event_type, actor, obj, payload, locked=True, at=stamp, cause_seq=cause_seq)
+
+    def check_explicit_at(self, at: str | None) -> None:
+        if at is not None and self.monotonic_writes():
+            raise LedgerError("explicit event at is forbidden after DRW-0064 activation", code=flow_model.FIELD_OUT_OF_RANGE)
+        validate_append_at(at)
+
+    def gate_time(self, fallback: Callable[[], datetime]) -> datetime:
+        """Use the write stamp as the gate time once the foundation is active."""
+        return self.write_time() if self.monotonic_writes() else fallback()
+
+    def gate_view(self, fallback: Callable[[], datetime] | None = None) -> tuple[datetime, list[dict], list[dict]]:
+        """Return the gate time, its visible prefix, and the verified physical history under this lock."""
+        history = self._write_history()
+        at = self.write_time() if fallback is None else self.gate_time(fallback)
+        return at, ledger_time_view.visible_prefix(history, at), history
+
+    def write_time(self) -> datetime:
+        """Return the gate time of the currently held write lock."""
+        history = self._write_history()
+        if not self.monotonic_writes():
+            return (self._read_clock or clock.utc_now)()
+        return self._effective_stamp(history)[0]
+
+    def _effective_stamp(self, history: list[dict]) -> tuple[datetime, str]:
+        if self._write.stamp is None:
+            self._write.stamp = ledger_time_view.compute_write_effective_at((self._read_clock or clock.utc_now)(), history)
+        return self._write.stamp
 
     def _require_current(self) -> None:
         if not self.dir.is_dir() or not self.path.is_file(): raise _refusal(CURRENT_SEGMENT, 1, "账本或当前段不存在", "E_LEDGER_MISSING")
@@ -145,82 +202,6 @@ class Ledger(VerifiedLedgerReader):
                 return event
         return None
 
-    def _read_tail(self, segment: str) -> dict[str, Any] | None:
-        """从尾部按块读取，支持一条事件超过 64 KiB。"""
-        try:
-            with (self.dir / segment).open("rb") as handle:
-                position = handle.seek(0, os.SEEK_END)
-                data = b""
-                while position:
-                    size = min(position, 65536)
-                    position -= size
-                    handle.seek(position)
-                    data = handle.read(size) + data
-                    if b"\n" in data.rstrip(b"\n"):
-                        break
-            line = data.rstrip(b"\n").rsplit(b"\n", 1)[-1]
-            event = json.loads(line)
-        except (OSError, ValueError, UnicodeError):
-            return None
-        return event if isinstance(event, dict) else None
-
-    def _read_first(self, segment: str) -> dict[str, Any] | None:
-        try:
-            with (self.dir / segment).open("rb") as handle:
-                event = json.loads(handle.readline())
-        except (OSError, ValueError, UnicodeError):
-            return None
-        return event if isinstance(event, dict) else None
-
-    def _cached_last(self) -> dict[str, Any] | None:
-        head = self._read_head()
-        if not head or not self.path.is_file() or not _safe_segment(head["segment"]):
-            return None
-        segment = head["segment"]
-        segments = self._segments()
-        if not self.path.stat().st_size:
-            segments.pop()
-        if not segments or segment != segments[-1] or (self.dir / segment).is_symlink():
-            return None
-        tail = self._read_tail(segment)
-        if (
-            tail and head["first_seq"] == 1
-            and tail.get("seq") == head["last_seq"] and tail.get("hash") == head["last_hash"]
-            and tail.get("hash") == envelope_hash(tail)
-        ):
-            return tail
-        return None
-
-    def last(self, *, locked: bool = False) -> dict[str, Any] | None:
-        if not self.dir.exists():
-            return None
-        cached = self._cached_last()
-        if cached is not None:
-            return cached
-        guard = nullcontext() if locked else self.locked()
-        with guard:
-            scanned = self._scan()
-            self._verify_scanned(scanned)
-            head = self._head_from_scan(scanned)
-            if head is None:
-                return None
-            self._write_head(head)
-            return next(records[-1] for _, records in reversed(scanned) if records)
-
-    @staticmethod
-    def _head_from_scan(scanned: list[tuple[str, list[dict[str, Any]]]]) -> dict[str, Any] | None:
-        for segment, records in reversed(scanned):
-            if records:
-                return {
-                    "schema": HEAD_SCHEMA, "segment": segment,
-                    "first_seq": next(events[0]["seq"] for _, events in scanned if events),
-                    "last_seq": records[-1]["seq"], "last_hash": records[-1]["hash"],
-                }
-        return None
-
-    def _write_head(self, head: dict[str, Any]) -> None:
-        _write_atomic(self.head_path, canonical_bytes(head) + b"\n")
-
     def rotate(self, *, locked: bool = False) -> bool:
         self._require_current()
         guard = nullcontext() if locked else self.locked()
@@ -244,9 +225,15 @@ class Ledger(VerifiedLedgerReader):
 
     def append(
         self, event_type: str, actor: dict[str, str], obj: dict[str, Any], payload: dict[str, Any],
-        *, cause_seq: int | None = None, locked: bool = False, at: str | None = None,
+        *, cause_seq: int | None = None, locked: bool = False, at: str | None = None, expected_head: str | None = None,
     ) -> dict[str, Any]:
         validate_append_at(at)
+        if at is not None:
+            if not locked:
+                with self.locked():
+                    return self.append(event_type, actor, obj, payload, cause_seq=cause_seq, locked=True,
+                                       at=at, expected_head=expected_head)
+            self.check_explicit_at(at)
         if event_type not in EVENT_TYPES:
             self._record_denial(event_type, actor, obj, "unregistered event type")
             raise CapabilityError(f"未登记的事件类型：{event_type}")
@@ -265,36 +252,42 @@ class Ledger(VerifiedLedgerReader):
         if not lifecycle or event_type != "task.skipped" or flow_model.RESUME_AFTER not in payload:
             validate_payload(event_type, payload, object_kind=obj["kind"])
         with nullcontext() if locked else self.locked():
-            at = utc_now_ms() if at is None else at
-            history = (event_type in DISPATCH_EVENT_TYPES
-                       or event_type in (RATCHET_ALLOCATED, ARCH_MODULE_PROVISIONAL, EVIDENCE_WAIVED, "arch.registered")
-                       or (lifecycle and deferred_resume.needs_history(obj, payload)))
-            predecessors = self.verified_events() if history else None
+            predecessors = self._write_history()
+            previous = predecessors[-1] if predecessors else None
+            if expected_head is not None and expected_head != (previous["hash"] if previous else ZERO_HASH):
+                raise LedgerError("ledger predecessor changed", code="E_HEAD_MISMATCH")
+            effective = self.monotonic_writes()
+            effective_at = None
+            if effective:
+                effective_at, at = self._effective_stamp(predecessors)
+            elif at is None:
+                at = utc_now_ms() if self._read_clock is None else ledger_time_view.format_utc_ms(self._read_clock())
             if event_type == ARCH_MODULE_PROVISIONAL:
                 _approve_provisional(self.dir.parent, obj, payload, predecessors)
             if lifecycle or event_type in DISPATCH_EVENT_TYPES:
                 payload = prepare_append_payload(event_type, obj, payload, predecessors or [])
-            previous = self.last(locked=True) if predecessors is None else next(reversed(predecessors), None)
             size = self.path.stat().st_size if self.path.exists() else 0
             first = self._read_first(CURRENT_SEGMENT) if size else None
             count = previous["seq"] - first["seq"] + 1 if first and previous else 0
             event: dict[str, Any] = {
                 "v": 1, "seq": previous["seq"] + 1 if previous else 1,
-                "event_id": uuid7(), "type": event_type,
+                "event_id": uuid7(effective_at) if effective else uuid7(), "type": event_type,
                 "at": at,
                 "actor": actor, "object": obj, "cause_seq": cause_seq, "payload": payload,
                 "prev_hash": previous["hash"] if previous else ZERO_HASH,
             }
-            if event_type == RATCHET_ALLOCATED: _approve_ratchet(self.dir.parent, event, predecessors)
-            elif event_type == EVIDENCE_WAIVED: _approve_waiver(self.dir.parent, event, predecessors)
+            if event_type == RATCHET_ALLOCATED: _approve_ratchet(self.dir.parent, event, predecessors, enforce_expiry=effective)
+            elif event_type == EVIDENCE_WAIVED: _approve_waiver(self.dir.parent, event, predecessors, effective=effective)
             elif event_type == "arch.registered": effective_arch_registration([*predecessors, event], payload["arch_id"])
             if should_rotate(size, count):
                 self.rotate(locked=True)
             event["hash"] = envelope_hash(event)
+            encoded = canonical_bytes(event)
             with self.path.open("ab") as handle:
-                handle.write(canonical_bytes(event) + b"\n")
+                handle.write(encoded + b"\n")
                 handle.flush()
                 os.fsync(handle.fileno())
+            predecessors.append(json.loads(encoded))
             self._write_head({
                 "schema": HEAD_SCHEMA, "segment": CURRENT_SEGMENT, "first_seq": 1,
                 "last_seq": event["seq"], "last_hash": event["hash"],
@@ -317,12 +310,12 @@ class Ledger(VerifiedLedgerReader):
         validate_payload(event_type, payload)
         identity = payload["object"]
         obj = {"kind": identity["kind"], "id": identity["id"], "rev": identity["revision"]}
-        role = actor.get("role")
-        if role not in allowed_roles(event_type):
-            # 与 ``append`` 同一份能力表，拒绝本身同样留痕（AC-05）。
-            self._record_denial(event_type, actor, obj, "role not allowed")
-            raise CapabilityError(f"{role} 无权产生 {event_type}")
         with self.locked():
+            self.check_explicit_at(at)
+            if (role := actor.get("role")) not in allowed_roles(event_type):
+                # 与 ``append`` 同一份能力表，拒绝本身同样留痕（AC-05）。
+                self._record_denial(event_type, actor, obj, "role not allowed")
+                raise CapabilityError(f"{role} 无权产生 {event_type}")
             existing = self.find_event(event_type, object=identity)
             if existing is not None:
                 return existing, False
@@ -343,7 +336,7 @@ class Ledger(VerifiedLedgerReader):
                     "actor_role": str(actor.get("role", "")),
                     "actor_id": str(actor.get("id", "")),
                     "reason": reason,
-                },
+                }, locked=self._owns_lock(),
             )
         except LedgerError:
             return
@@ -352,9 +345,11 @@ class Ledger(VerifiedLedgerReader):
     def locked(self) -> Iterator[None]:
         with self._lock():
             self._initializing = not self.path.exists() and not self.head_path.exists() and not (self.dir / "archive").exists()
+            self._write = _WriteState()
             try:
                 yield
             finally:
+                self._write = None
                 self._initializing = False
 
     @contextmanager

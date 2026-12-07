@@ -1647,6 +1647,52 @@
         "path": "arch/ARCH-0001.rev74.md",
         "sha256": "32e641e4b4839c1ed48f53e3964cb3920828e062ae033f0fcb64cff54f9f43a1"
       }
+    },
+    {
+      "arch_hash": "5cd3266dccff424f7854fd4afa0bd3750a3c72e295c3b30131dbe99914530aa8",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-05T14:08:17.658985-05:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct:design confirmation",
+        "reason": "supervisor 凭操作员 2026-11-30T08:18+08:00 常设棘轮授权，修正 submit.py 存量锚 712→720；不改变架构语义。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "5dd7018d12fb1befc6d3125fc1d12d0655e55a739b40910a995e47d5a0807c59",
+        "id": "PRD-0001",
+        "rev": 53
+      },
+      "revision": 75,
+      "rollback_of": null,
+      "seq": 1903,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev75.md",
+        "sha256": "0d870fc0e63c42968906bb8d50492ce62c6a1eb98afd592a232620cdd9d1a922"
+      }
+    },
+    {
+      "arch_hash": "d9b1f1610fa924505f04c5ce7d40a230ba0efc78ce6a429e6038ae6e502bc1f1",
+      "arch_id": "ARCH-0001",
+      "confirmation": {
+        "at": "2026-12-06T06:43:57-05:00",
+        "by": "supervisor",
+        "capability_ref": "operator@2026-12-06T05:05-05:00:m10-remediation-v3#ARCH-0001.rev76",
+        "reason": "按操作员批准的修复 V3 重钉最终 PRD rev54，登记 REQ-212..214 与两个 planned 模块，并补 REQ-203..209 存量组件归属；不改层/边/ADR/技术。"
+      },
+      "legacy": false,
+      "prd": {
+        "hash": "a40bd13d9e848253c05faa8359abec3637f43c69fc088f1064b6c14a2b06dccf",
+        "id": "PRD-0001",
+        "rev": 54
+      },
+      "revision": 76,
+      "rollback_of": null,
+      "seq": 2022,
+      "snapshot": {
+        "path": "arch/ARCH-0001.rev76.md",
+        "sha256": "5abc15fe41eb8c440ea248a597953fa78fbd428955be560a36aa1764014b87db"
+      }
     }
   ],
   "schema": "codist/arch-registry@1"
