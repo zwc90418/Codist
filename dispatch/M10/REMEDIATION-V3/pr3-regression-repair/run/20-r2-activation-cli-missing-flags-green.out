@@ -1,0 +1,6 @@
+test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK

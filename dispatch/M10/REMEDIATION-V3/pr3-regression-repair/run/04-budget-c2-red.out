@@ -1,0 +1,21 @@
+test_c2 (tests.test_worker_contract.Budget.test_c2) ... FAIL
+
+======================================================================
+FAIL: test_c2 (tests.test_worker_contract.Budget.test_c2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1506, in test_c2
+    self.assertEqual((result.outcome, ended["payload"]["outcome"]), ("timeout", "timeout"))
+AssertionError: Tuples differ: ('returned', 'returned') != ('timeout', 'timeout')
+
+First differing element 0:
+'returned'
+'timeout'
+
+- ('returned', 'returned')
++ ('timeout', 'timeout')
+
+----------------------------------------------------------------------
+Ran 1 test in 0.041s
+
+FAILED (failures=1)

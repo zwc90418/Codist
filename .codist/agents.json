@@ -7,30 +7,134 @@
     "stall_timeout_s": 4800
   },
   "review": {
-    "code": [
+    "prd": [
+      {
+        "channel": "custom-cli",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1,
+        "read_only": true,
+        "argv": [
+          "codex",
+          "--ask-for-approval", "never",
+          "exec", "--json", "--ephemeral",
+          "--model", "{model}",
+          "-c", "model_provider={provider}",
+          "-c", "model_reasoning_effort={effort}",
+          "--sandbox", "read-only",
+          "--cd", "{project}",
+          "--output-last-message", "{output_file}",
+          "-"
+        ]
+      },
       {
         "channel": "agy",
         "provider": "google",
         "model": "gemini-4-carbon-high",
         "effort": "high",
         "timeout_s": 7200,
-        "priority": 1,
+        "priority": 2,
         "read_only": true
       }
     ],
-    "prd": [
+    "arch": [
+      {
+        "channel": "custom-cli",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1,
+        "read_only": true,
+        "argv": [
+          "codex",
+          "--ask-for-approval", "never",
+          "exec", "--json", "--ephemeral",
+          "--model", "{model}",
+          "-c", "model_provider={provider}",
+          "-c", "model_reasoning_effort={effort}",
+          "--sandbox", "read-only",
+          "--cd", "{project}",
+          "--output-last-message", "{output_file}",
+          "-"
+        ]
+      },
       {
         "channel": "agy",
         "provider": "google",
         "model": "gemini-4-carbon-high",
         "effort": "high",
         "timeout_s": 7200,
-        "priority": 1,
+        "priority": 2,
         "read_only": true
       }
-    ]
-  },
-  "worker": {
+    ],
+    "milestones": [
+      {
+        "channel": "custom-cli",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1,
+        "read_only": true,
+        "argv": [
+          "codex",
+          "--ask-for-approval", "never",
+          "exec", "--json", "--ephemeral",
+          "--model", "{model}",
+          "-c", "model_provider={provider}",
+          "-c", "model_reasoning_effort={effort}",
+          "--sandbox", "read-only",
+          "--cd", "{project}",
+          "--output-last-message", "{output_file}",
+          "-"
+        ]
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-carbon-high",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 2,
+        "read_only": true
+      }
+    ],
+    "drawing": [
+      {
+        "channel": "custom-cli",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1,
+        "read_only": true,
+        "argv": [
+          "codex",
+          "--ask-for-approval", "never",
+          "exec", "--json", "--ephemeral",
+          "--model", "{model}",
+          "-c", "model_provider={provider}",
+          "-c", "model_reasoning_effort={effort}",
+          "--sandbox", "read-only",
+          "--cd", "{project}",
+          "--output-last-message", "{output_file}",
+          "-"
+        ]
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-carbon-high",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 2,
+        "read_only": true
+      }
+    ],
     "code": [
       {
         "channel": "custom-cli",
@@ -39,6 +143,48 @@
         "effort": "high",
         "timeout_s": 7200,
         "priority": 1,
+        "read_only": true,
+        "argv": [
+          "codex",
+          "--ask-for-approval", "never",
+          "exec", "--json", "--ephemeral",
+          "--model", "{model}",
+          "-c", "model_provider={provider}",
+          "-c", "model_reasoning_effort={effort}",
+          "--sandbox", "read-only",
+          "--cd", "{project}",
+          "--output-last-message", "{output_file}",
+          "-"
+        ]
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-carbon-high",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 2,
+        "read_only": true
+      }
+    ]
+  },
+  "worker": {
+    "code": [
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-neon-high",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 1
+      },
+      {
+        "channel": "custom-cli",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "timeout_s": 7200,
+        "priority": 2,
         "argv": [
           "codex",
           "--ask-for-approval", "never",
@@ -51,14 +197,6 @@
           "--output-last-message", "{output_file}",
           "-"
         ]
-      },
-      {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-high",
-        "effort": "high",
-        "timeout_s": 7200,
-        "priority": 2
       }
     ]
   }

@@ -188,8 +188,8 @@ rev41 已把 M10C 的前置改为 M10A，但里程碑数组仍把 M10B 放在 M1
   "schema": "codist/milestones@2",
   "prd": {
     "id": "PRD-0001",
-    "rev": 53,
-    "hash": "5dd7018d12fb1befc6d3125fc1d12d0655e55a739b40910a995e47d5a0807c59"
+    "rev": 54,
+    "hash": "a40bd13d9e848253c05faa8359abec3637f43c69fc088f1064b6c14a2b06dccf"
   },
   "milestones": [
     {
@@ -542,7 +542,10 @@ rev41 已把 M10C 的前置改为 M10A，但里程碑数组仍把 M10B 放在 M1
         "REQ-199",
         "REQ-200",
         "REQ-210",
-        "REQ-211"
+        "REQ-211",
+        "REQ-212",
+        "REQ-213",
+        "REQ-214"
       ]
     },
     {
@@ -569,14 +572,14 @@ rev41 已把 M10C 的前置改为 M10A，但里程碑数组仍把 M10B 放在 M1
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 75,
-    "hash": "5cd3266dccff424f7854fd4afa0bd3750a3c72e295c3b30131dbe99914530aa8"
+    "rev": 76,
+    "hash": "d9b1f1610fa924505f04c5ce7d40a230ba0efc78ce6a429e6038ae6e502bc1f1"
   },
   "scale_hint": {
     "mode": "target_count",
     "target": 15,
     "derived_count": 15,
-    "rationale": "211 条 REQ / 237 条 AC / 15 个里程碑。M10A 十二条、M10B 十条、M10C 八条（原六条加 REQ-210/211 收敛地基）；A/B/C 合计 30 条，211 条 REQ 全覆盖。rev41 按操作员 11:59 授权把 M10C 前置从 M10B 改为 M10A；rev42 仅把 M10C 排到 M10B 前，使 next 的首个未收口里程碑与当前活动图 DRW-0064 一致。依赖、归属与需求正文不变。"
+    "rationale": "214 条 REQ / 240 条 AC / 15 个里程碑。M10A 十二条、M10B 十条、M10C 十一条（原六条加 REQ-210/211 收敛地基与 REQ-212/213/214 修复 V3）；A/B/C 合计 33 条，214 条 REQ 全覆盖。rev41 按操作员 11:59 授权把 M10C 前置从 M10B 改为 M10A；rev42 仅把 M10C 排到 M10B 前；rev43 仅把 REQ-212..214 加入 M10C，并重钉 PRD rev54 与 ARCH rev76。依赖、既有归属与需求正文不变。"
   }
 }
 ```

@@ -498,3 +498,62 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 2. 官方干跑仍使用 agy `gemini-4-neon-high`，施工 worker 仍使用 Codex `gpt-6.2-sol/high` 为主、agy neon 为备。本条只改审查通道，不改施工或干跑通道。
 3. 评审仍须满足原始 stream、request_hash、完整 argv、CLI promptLength、工具白名单、100% 实读回执、终答绑定、零写入、作者独立性与零发现门；不因换模型降低任何证据强度。
 4. 本条不改变“创建 GitHub PR 后停止”的停点，不授权合并 PR、继续 T01 或恢复 DRW-0064/T01。
+
+## 2026-12-07T05:53-05:00：督导交接、通道优先级与 Drive Review 自动审查闭环
+
+**操作员原话（逐字节录）**：
+
+> 交接你的督导给你自建的DSH新会话，权限、工作偏好都保持一致，将前序工作后续安排，以及之前的重要信息交接清楚，此外有一些调整是worker、review优先级的问题：worker:1.agy neo 2. codex gpt 6.2sol review:1.gpt6.2sol 2.agy carbon思考强度都是high。
+
+> 还有就是过度工程问题务必都记录下来，如果做下一张图优先考虑修。
+
+> 最终要的一条是，现在加入了新的skill 名字叫drive review，这个技能的逻辑是我在云端安排了自动巡检，每一个小时就会将仓内新的PR都去审一遍，然后报告会保存在谷歌云盘，这边要求督导每一个任务本地accepted后去推带时间的PR，先不合并，利用skill可以快速读有没有新的review文档，如果有那么看一下将需要修复的内容交给worker去修，如果有争议再判决，二次争议可以不停机记录。如果所有findings修完可以合并该PR。现在你先测试一下这个skill和相关的内容是否符合我的要求，同时让新督导读你的交接，给你汇报理解程度
+
+**执行口径**：
+
+1. 新建普通本地 DSH 根督导会话，必须加入 `codist` Workspace；显式使用 `provider=step`、`model=step-5`、`reasoningEffort=xhigh`，权限与工作偏好与前任一致。误建到未分组的会话作废，不承接督导职责。
+2. 通道优先级改为：worker 第一 agy `gemini-4-neon-high` / high，第二 Codex `gpt-6.2-sol` / high；review 第一 Codex `gpt-6.2-sol` / high，第二 agy `gemini-4-carbon-high` / high。本条覆盖此前“不再派 Codex / review 只用 Carbon”的旧优先级。
+3. 每个任务本地正式 `accepted` 后立即推送带时间戳的 PR，先不合并；通过 `drive-review` 技能查看 Google Drive `codistreviewplan` 的新报告。报告出现后，督导读取正文并把需修复 findings 派给 worker；争议按督导裁决，第二次争议不停机、记录理由后继续。
+4. 只有全部 findings 修复并验证、报告 sha 与 PR 最新 commit 一致、CI/工作树干净且合并方式合规后，才合并该 PR。合并前留报告链接、sha、逐条判定与动作。
+5. 现技能若与上述流程冲突，以本条为准；技能缺陷与过度工程项目必须记入 `docs/TODO.md`，下一张图优先处理。
+6. 本班先完成技能测试与新督导只读交接复述；不裁决当前 `propose_pending`、不 accept、不合并 PR #3、不派工、不改生产代码/测试、不写 Git。capability_ref 前缀：`operator@2026-12-07T05:53-05:00:m10-supervisor-handoff-drive-review#<object>`。
+
+## 2026-12-07T06:11:58-05:00：r6 租约交接、wake 自助处理与逐 PR 合并口径
+
+**操作员原话（逐字）**：
+
+> 1.你联系前任解决绑给你 2.你自行处理 3.我想问的是，如果PR #3经过审核可以合并了，而在这期间又提交了多个PR你能只合并PR#3吗？如果没问题的话，你提到的没提交的部分就可以根第一个任务accepted一起PR,我的理解对吗
+
+**执行口径**：
+
+1. 联系前任通过官方 handover/lease rotate 将督导租约绑到新任会话；不得手改租约文件。
+2. 新任督导自行处理当前 `propose_pending` wake；处理不等同于 accept，也不授权合并 PR #3。
+3. GitHub 可按单个 PR 独立合并；PR #3 满足自身审查、sha、CI/工作树与合并方式清单后可只合并 PR #3，其它 PR 保持 open。
+4. PR #3 未包含的 T01 worker 改动、对应账本证据及配置/交接文档，可在首个任务正式 `accepted` 后按精确文件范围纳入该任务的时间戳 PR；不得把敏感原始日志或无关改动夹带进去。
+5. capability_ref 前缀：`operator@2026-12-07T06:11:58-05:00:m10-r6-succession-wake-and-pr-flow#<object>`。
+
+## 2026-12-07T06:31:14-05:00：云端 review 实测、findings 自助处置与记录后合并例外
+
+**操作员原话（逐字）**：
+
+> 刚才云端的review应该已经落盘你可以测试，然后如果有findings你根据真实情况判断是先修还是先继续下一步，当然如果调查有问题你也可以只记录但仍然合并，不过需要说明理由
+
+**执行口径**：
+
+1. 允许督导读取 Google Drive `codistreviewplan` 中 PR #3 报告正文，并按当前工作树、PR head、base main 与真实命令结果逐条核验 findings。
+2. 督导根据证据决定先修、继续推进或记录后合并；记录后合并是明确例外授权，但必须写明每条 findings 的真伪、风险、理由与留痕，不把例外写成常规流程。
+3. 本条不授权督导亲自写生产代码或测试；代码/测试修复仍走合法 worker/repair 路径。文档、配置、生成物与官方命令可按既有角色权限处置。
+4. capability_ref 前缀：`operator@2026-12-07T06:31:14-05:00:m10-pr3-drive-review-verification#<object>`。
+
+## 2026-12-07T06:51:33-05:00：修复轮降级派工与云端复核反馈随 PR 提交
+
+**操作员原话（逐字）**：
+
+> 修复轮，如果你无法走督导派工，你自己派也是可以的只要不影响后续督导继续派工就可以，另外，你每次提交PR时，如果你的判断是不一致的，需要将你复核云端审核的文档也在下次PR时提一并推送，这样云端就能知道你的反馈意见，你将这种方式写进督导的规则
+
+**执行口径**：
+
+1. 当前 PR #3 的 activation 生产回归不在 DRW-0065/T01 的合法写集内，官方督导不能直接把它派给 claims worker。操作员因此授权本轮使用独立会话降级派修；派工必须限定写集与证据，不得写督导运行时状态、队列、租约或活动 pin，也不得影响后续督导继续派工。
+2. 降级派工不授权督导亲自写生产代码/测试；worker 不写 Git。督导保留独立复核、测试复跑、接受或拒绝修复成果的职责。
+3. 今后督导判定与云端 review 不一致时，下一次向该 PR 推送修复必须一并提交并推送复核文档，并在 PR 正文指向，使云端下次审查能读取反馈。
+4. 本条已写入 `docs/roles/SUPERVISOR.md` §3。capability_ref 前缀：`operator@2026-12-07T06:51:33-05:00:m10-pr3-repair-dispatch-and-review-feedback#<object>`。

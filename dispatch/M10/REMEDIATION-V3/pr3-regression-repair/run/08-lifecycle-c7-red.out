@@ -1,0 +1,23 @@
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ERROR
+
+======================================================================
+ERROR: test_c7 (tests.test_worker_contract.Lifecycle.test_c7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 2648, in test_c7
+    reviewing = api.begin_code_review(self.root, completed_draft, actor=self.supervisor)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>\src\codist\submit.py", line 690, in begin_code_review
+    request = register_code_review(root, store, submission, actor=actor, events=_events(store), at=at)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>\src\codist\submit.py", line 673, in register_code_review
+    request = _code_review_request(history, review_id, dispatch_id, path, digest)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>\src\codist\submit.py", line 662, in _code_review_request
+    raise SubmitError("E_STAGE_SKIP", "code review request is bound to a different artifact")
+codist.submit.SubmitError: E_STAGE_SKIP: code review request is bound to a different artifact
+
+----------------------------------------------------------------------
+Ran 1 test in 0.127s
+
+FAILED (errors=1)

@@ -4598,3 +4598,16 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - 五轮官方干跑提出 7/8/9/3/1 项缺口，前 28 项已关闭；第五轮的首钉报告 baseline 与锁内同字节绑定已修复为 Windows reparse/file-ID 密封实际路径与 legacy fail-closed 守卫，14 个离线测试通过（1 个 symlink 权限用例跳过）。第四轮的包装器锁、原活动 pin 与 override 窄窗口恢复已修复，8 个离线测试通过。205 条扫描错误已定性为 dry-run Codex 沙箱 token 与历史缓存 protected DACL 的身份差异；宿主官方 `_protected`/`_snapshot` 分别扫描 1274/1082 项、均零错误，证据见 `dispatch/DRW-0065/protected-scan-host.json`。
 - 下一步仅限：第六轮官方干跑 gaps=[] → 首钉全量独立 review@2 → 注册 DRW-0065 → impact@2 r2 → V3 合法化基线合并 → 同令牌宿主扫描复核 → bootstrap → 官方督导派工。不得自动恢复 DRW-0064/T01/T02。
 
+## 2026-12-07T06:41:24-05:00 PR #3 Drive Review 实测：先修不合并
+
+- 云端报告已读取正文并逐条实跑核验；报告 SHA `7b47672d` 与 PR head 一致。P0-2 三道文档门禁已在本工作树修复并复绿，`doctor --preflight supervisor` 全绿。
+- P0-1 属操作员已批准的 V3 合法化边界；P0-3 中 `supervisor_bundle` 25/25、`review_bridge` 28/28 已通过，剩余 dispatch/runtime 失败为已知夹具/时间契约债。
+- 真实新增阻断：`test_worker_contract` 11 failures/2 errors（base 2 failures/1 skipped），涉及 120→3600 授权改动与 activation/生命周期接线；另有 3 组新 grant 冲突。受影响文件多在 DRW-0065/T01 forbidden，需独立 repair，不能交给 claims worker 顺手修。
+- 当前未提交本地修复、未派工、未 accept、未合并 PR。完整记录：`dispatch/M10/REMEDIATION-V3/pr3-drive-review-verification.md`。
+
+## 2026-12-07T07:26:29-05:00 PR #3 回归修复轮完成；待推送新 SHA
+
+- 操作员授权独立工作树降级派修；agy conversation `9f06d33f-ef09-4456-a76b-3bdfa2826c98` 完成 `activation.py` 与 worker 契约测试/预算夹具修复，未写主工作树、Git 或督导运行时状态。
+- 三轮 Codex `gpt-6.2-sol/high` 只读复审：r1/r2 各发现 1 项真实 P1，r3 `pass`；两类 activation 轮转竞态已消除，三条测试补强已落地。
+- 督导独立复跑 13/13 定向与容差用例通过；`test_worker_contract` 184 项仅余 `Activation.test_c5` 与 `Teaching.test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged` 两条 base 既有失败；`git diff --check` 通过。
+- 下一步仅限：脱敏整理证据 → 精确提交并推送 PR #3 新 head → 重新读取绑定新 SHA 的云端 review。本轮不 accept T01、不恢复 DRW-0064/T01、不合并 PR。

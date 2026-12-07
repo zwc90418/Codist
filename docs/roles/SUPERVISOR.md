@@ -50,6 +50,8 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
   1. 督导进程派工**永久阻塞**：同一原因修复后仍复现，或修它本身要经过已坏的派工链；
   2. **有阻塞但目前无法修复**：修复需要操作员决策、触及四禁区或需要实质性 PRD 升版。
 - **降级时**：在 `dispatch/<里程碑>/status.md` 与问题记录里写明原因、开始时刻、恢复条件；派工合同、收据、自审与验收标准一条不降；能用 `supervisor adhoc` 记账就记账，确实不能记账的在 status.md 留会话 id、提示词 sha256 与起止时刻；阻塞一解除立即切回督导进程。
+- **修复轮降级派工**：官方督导进程不可用，或当前活动任务/图纸不能合法承接修复时，操作员可授权督导用独立会话自行派修。降级派工必须限定修复对象、写集、证据命令与验收标准；不得写 `run/supervisor/**`、不得占用或伪造 `dispatch.*`/`task.*`/`review.*` 事件、不得改租约/队列/活动 pin，也不得让 worker 写 Git。完成后在状态记录会话 id、提示词 SHA-256、起止时刻、实际写集与督导复跑结果，确保后续督导能从原状态继续派工。
+- **云端复核反馈随 PR 提交**：督导判定与云端 review 不一致时（包括误报、已授权边界、既有债或严重度争议），下一次向该 PR 推送修复必须把复核文档一并提交并推送，并在 PR 正文指向该文档；不能只留在本地或只写在对话里。云端下次审查应能直接读取督导的逐条反馈与证据。
 - **手工入口**（仅限降级）：
   - 派工：`{python} -X utf8 scripts/dispatch_session.py new --title "<任务名>" --prompt-file <prompt.md> --workspace-path .`；回执用受管后台任务跑 `… wait --session-id <sid> --until-file <report.md>`。或直接 `cmd /c codex exec …`（见 `docs/DISPATCH-TEMPLATE.md`「codex 通道」）。
   - 评审：`{python} -X utf8 scripts/review.py --prompt-file <f> --out <f> --model gpt-6.2-astra --effort high`。模型名写全 `gpt-6.2-astra`（`gpt-6-astra` 是旧笔误，会静默落到旧模型）；提示从 stdin 传入；评审者只读、不跑测试套件。

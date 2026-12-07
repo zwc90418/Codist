@@ -1,0 +1,6 @@
+test_prelock_rotation_transient_rechecks_under_lock (tests.test_worker_contract.Activation.test_prelock_rotation_transient_rechecks_under_lock) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.025s
+
+OK

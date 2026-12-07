@@ -13,7 +13,7 @@ from typing import Any
 
 from . import arch_schema, arch_snapshot, clock, drawing_inputs, drawing_parse, drawing_registry, ledger_time_view, next_model, ownership, plan_model, prd_parse, supervisor_loop, supervisor_queue
 from .canonical import content_hash
-from .ledger_core import DRAWING_ACTIVATED, DRAWING_ACTIVATION_ID, LedgerError, allowed_roles
+from .ledger_core import DRAWING_ACTIVATED, DRAWING_ACTIVATION_ID, LedgerBusy, LedgerError, allowed_roles, validate_append_at
 from .ledger_store import FUTURE_AT_TOLERANCE, Ledger
 
 
@@ -70,6 +70,15 @@ def require_active(
     return event
 
 
+def _check_legacy_at(at: str | None, now: Callable[[], datetime] | None) -> None:
+    if at in (None, ""):
+        raise ActivationError("E_FIELD_MISSING", "--at is required before DRW-0064 activation")
+    validate_append_at(at)
+    current = clock.utc_now() if now is None else now()
+    if not ledger_time_view.within_future_tolerance(at, clock_read=current):
+        raise ActivationError("E_FIELD_OUT_OF_RANGE", f"at exceeds future tolerance ({FUTURE_AT_TOLERANCE.total_seconds():g}s)")
+
+
 def activate(
     root: str | Path, drawing_id: str, revision: int, *, actor: dict[str, str], at: str | None = None,
     ledger: Ledger | None = None, now: Callable[[], datetime] | None = None,
@@ -86,16 +95,17 @@ def activate(
     obj = {"kind": "drawing", "id": drawing_id}
     payload = {"drawing": {"id": drawing_id, "rev": revision}}
     try:
+        validate_append_at(at)
+        if at is not None:
+            _check_legacy_at(at, now)
+        elif not store.dir.exists():
+            _check_legacy_at(_planned_at.isoformat() if _planned_at is not None else None, now)
         with store.locked():
             store.check_explicit_at(at)
             if at is None and _planned_at is not None:
                 at = store.legacy_stamp(_planned_at.isoformat())
             if not store.monotonic_writes():
-                if at in (None, ""):
-                    raise ActivationError("E_FIELD_MISSING", "at is required before DRW-0064 activation")
-                current = clock.utc_now() if now is None else now()
-                if not ledger_time_view.within_future_tolerance(at, clock_read=current):
-                    raise ActivationError("E_FIELD_OUT_OF_RANGE", f"at exceeds future tolerance ({FUTURE_AT_TOLERANCE.total_seconds():g}s)")
+                _check_legacy_at(at, now)
             if actor.get("role") not in allowed_roles(DRAWING_ACTIVATED):
                 return store.append(DRAWING_ACTIVATED, actor, obj, payload, at=at, locked=True)
             events = store.verified_events()
@@ -105,6 +115,8 @@ def activate(
             if existing is not None:
                 return existing
             return store.append(DRAWING_ACTIVATED, actor, obj, payload, at=at, locked=True)
+    except LedgerBusy:
+        raise
     except LedgerError as exc:
         raise ActivationError(exc.code, exc.detail) from exc
 

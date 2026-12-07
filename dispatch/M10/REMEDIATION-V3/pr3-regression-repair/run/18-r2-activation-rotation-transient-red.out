@@ -1,0 +1,36 @@
+test_prelock_rotation_transient_rechecks_under_lock (tests.test_worker_contract.Activation.test_prelock_rotation_transient_rechecks_under_lock) ... ERROR
+
+======================================================================
+ERROR: test_prelock_rotation_transient_rechecks_under_lock (tests.test_worker_contract.Activation.test_prelock_rotation_transient_rechecks_under_lock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\src\codist\activation.py", line 99, in activate
+    has_foundation = ledger_time_view.foundation_activated_seq(store.verified_events()) is not None
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\python\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\python\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\python\Lib\unittest\mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>\tests\test_worker_contract.py", line 1484, in flaky_verified
+    raise self.core.LedgerError("current.jsonl seq=1: 当前段缺失", code="E_SEGMENT_TAMPERED")
+codist.ledger_codes.LedgerError: current.jsonl seq=1: 当前段缺失
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1488, in test_prelock_rotation_transient_rechecks_under_lock
+    first = activation.activate(
+            ^^^^^^^^^^^^^^^^^^^^
+  File "<repo>\src\codist\activation.py", line 122, in activate
+    raise ActivationError(exc.code, exc.detail) from exc
+codist.activation.ActivationError: E_SEGMENT_TAMPERED: current.jsonl seq=1: 当前段缺失
+
+----------------------------------------------------------------------
+Ran 1 test in 0.010s
+
+FAILED (errors=1)

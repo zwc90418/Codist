@@ -1,0 +1,6 @@
+test_omitted_at_uses_locked_foundation_history (tests.test_worker_contract.Activation.test_omitted_at_uses_locked_foundation_history) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.030s
+
+OK

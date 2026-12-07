@@ -1,0 +1,6 @@
+test_lock_contention_keeps_one_activation (tests.test_worker_contract.Activation.test_lock_contention_keeps_one_activation) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.026s
+
+OK
