@@ -246,3 +246,9 @@
 - `task.accepted` seq 2064；正式报告 pass-with-notes，P0/P1=0、P2=4，4 项 P2 已进入 `reviews/P2-DEBT.json`，due=2027-01-06。
 - 按操作员规则立即更新 PR #3，不等待云端 review；PR 合并门未满足前不执行 drawing close，也不合并 PR。
 - 提交 `a377814b…` 已推送并更新 PR 正文；PR open/未合并。close wake 暂缓，待最新 SHA 云端报告与合并门。
+
+## 2026-12-07T10:02-05:00 Review 3 放行、合并与关图
+
+- Drive Review 3 绑定 `d901e41e`，P0/P1=0；PR #3 已合并，merge SHA `2036d4e0`，本地 main 与 origin/main 对齐。
+- 督导 drained、零在途；`drawing.closed DRW-0065 rev1 seq=2065` 已落账。
+- M10C `closure check` 仍被 4 项 T01 P2 与 B67 review_debt 覆盖阻断；不执行 milestone close、不自动恢复 DRW-0064/T01。关图记录将单独精确提交。

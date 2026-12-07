@@ -4705,3 +4705,11 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - 按操作员“accepted 即 PR”规则，下一步立即把本班 T01 实现、证据与必要工具修复精确同步到 PR #3；不等待云端 review，不合并 PR。
 - close wake 已核验，但在 PR 同步/合并门前不执行 `drawing close`；当前 PR #3 仍未合并。
 - PR 同步已完成：提交 `a377814b850e1c25fb819fdc93f03ed088d7cad3` 已推送到 PR #3，正文已更新；PR open/未合并。close wake 暂缓，待最新 SHA 云端报告与合并门。
+
+## 2026-12-07T10:02-05:00 Drive Review 3 放行、PR #3 合并与 DRW-0065 关图
+
+- 第 3 次 Drive Review 绑定 `d901e41e`，P0=0/P1=0/P2=5/P3=1；合并放行文档与详细报告均已读取，PR head 对齐、无失败 check、mergeable_state=clean。
+- PR #3 已按仓库规则以 merge commit 合并，merge SHA `2036d4e02909b7f5093fe54354a9126556729abc`；本地 `main == origin/main == 2036d4e0`。
+- `supervisor pause --drain` 返回 drained、零在途；官方 `drawing close` 已落账 `drawing.closed DRW-0065 rev1 seq=2065`。
+- `closure check --milestone M10C` 仍被 4 项 T01 P2 与 B67 review_debt 覆盖缺口阻断；未执行 milestone close、未伪造 override。
+- `codist.next` 建议 DRW-0064/T01，但 V3 明确停点禁止自动恢复；本班停在 DRW-0065 关图后，等待操作员对后续里程碑/DRW-0064 的决定。关图记录另行精确提交，不夹带主工作区历史 WIP。
