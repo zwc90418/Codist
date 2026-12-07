@@ -34,8 +34,22 @@ from tests.review_fakes import baseline_answer
 from tests.registration_support import fixture_append
 
 
+def _read_prompt_text(prompt_file: Path) -> str:
+    raw = prompt_file.read_text(encoding="utf-8")
+    try:
+        envelope = json.loads(raw)
+    except ValueError:
+        return raw
+    if (isinstance(envelope, dict) and envelope.get("event") == "user"
+            and isinstance(envelope.get("message"), dict)
+            and envelope["message"].get("role") == "user"
+            and isinstance(envelope["message"].get("content"), str)):
+        return envelope["message"]["content"]
+    return raw
+
+
 def _extract_request_hash(prompt_file: Path) -> str:
-    match = re.search(r'"request_hash":"([a-f0-9]{64})"', prompt_file.read_text(encoding="utf-8"))
+    match = re.search(r'"request_hash":"([a-f0-9]{64})"', _read_prompt_text(prompt_file))
     assert match is not None, "native prompt missing request_hash receipt instruction"
     return match.group(1)
 
@@ -292,7 +306,7 @@ class DocReviewRun(unittest.TestCase):
         prompts, requests = [], []
 
         def runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
-            prompt = prompt_file.read_text(encoding="utf-8")
+            prompt = _read_prompt_text(prompt_file)
             request_hash = _extract_request_hash(prompt_file)
             self.assertEqual(cwd, root)
             self.assertIn("--sandbox", argv)
@@ -769,7 +783,7 @@ class DocReviewRun(unittest.TestCase):
 
                 def doc_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None, _doc=expected_doc):
                     seen_argv.append(tuple(argv))
-                    text = prompt_file.read_text(encoding="utf-8")
+                    text = _read_prompt_text(prompt_file)
                     seen_prompts.append(text)
                     req_hash = _extract_request_hash(prompt_file)
                     stderr.write_bytes(b"")
@@ -961,7 +975,7 @@ class DocReviewRun(unittest.TestCase):
         code_seen: list[tuple[tuple[str, ...], str]] = []
 
         def code_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
-            text = prompt_file.read_text(encoding="utf-8")
+            text = _read_prompt_text(prompt_file)
             code_seen.append((tuple(argv), text))
             req_hash = _extract_request_hash(prompt_file)
             stderr.write_bytes(b"")
@@ -1603,7 +1617,7 @@ class DocReviewRun(unittest.TestCase):
 
         def runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
             seen_argv.append(tuple(argv))
-            text = prompt_file.read_text(encoding="utf-8")
+            text = _read_prompt_text(prompt_file)
             seen_prompts.append(text)
             req_hash = _extract_request_hash(prompt_file)
             ans = make_answer(text)
@@ -2084,7 +2098,7 @@ class DocReviewRun(unittest.TestCase):
         g2 = self._groups()[:2]
         same_author = {"provider": g2[0]["provider"], "model": g2[0]["model"]}
         def mixed_chan_runner(argv, *, cwd, prompt_file, stdout, stderr, timeout, env=None):
-            text = prompt_file.read_text(encoding="utf-8")
+            text = _read_prompt_text(prompt_file)
             if "shard=2/" in text and "codex" in argv[0]:
                 stderr.write_text("force fallback to group 1\n", encoding="utf-8")
                 return channel_adapter.ProcessResult(7)

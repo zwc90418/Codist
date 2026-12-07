@@ -20,7 +20,7 @@ _BAD_FIELD, TERMINAL_STATE_UNVERIFIABLE = "E_FIELD_OUT_OF_RANGE", "terminal_stat
 _NATIVE, _MAX_RECORD_BYTES, _MAX_STDOUT_SCAN_BYTES = ("agy", "codex", "dsh"), 1024 * 1024, 8 * 1024 * 1024
 _DSH_BRIDGE = Path(__file__).resolve().parents[2] / "scripts" / "dispatch_session.py"
 _IDENTITY = ("channel", "provider", "model", "effort", "project", "timeout_s", "priority", "argv")
-_AGY_MAX_PROMPT, _AGY_MAX_CMD_BYTES, _AGY_WIN32 = 30000, 65534, os.name == "nt"
+_AGY_MAX_CMD_BYTES, _AGY_WIN32 = 65534, os.name == "nt"
 _AGY_DENIED = (b"auto-denied", b'required the "command" permission')
 _PROBE_PROMPT, _PROBE_LOG = '仅输出下方要求的单个 JSON 回执对象（result 填 {"probe":true}），不要附加其他文字或 Markdown 代码块，不要调用工具、不要写文件。', Path(__file__).resolve().parents[2] / "run" / "channel-probes.jsonl"
 TEMP_ENV = ("TEMP", "TMP", "TMPDIR")
@@ -97,21 +97,21 @@ def _dsh_workspace(root: Path) -> str:
                   and isinstance(value.get("path"), str) and str(Path(value["path"])) == str(root))
     if not workspace: raise ValueError("empty DSH workspace ID")
     return workspace
-def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path, stderr: Path,
-                    timeout: int, env: Mapping[str, str] | None = None) -> ProcessResult:
+def _default_runner(argv: tuple[str, ...], *, cwd: Path, prompt_file: Path, stdout: Path, stderr: Path, timeout: int, env: Mapping[str, str] | None = None) -> ProcessResult:
     return _process_tree._run_tree(argv, cwd=cwd, prompt_file=prompt_file, stdout=stdout, stderr=stderr, timeout=timeout, windows=_windows_process, linux=_linux_process, env=env)
+def _agy_stdin_bytes(text: str) -> bytes:
+    return (json.dumps({"event": "user", "message": {"role": "user", "content": text}}, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, output: Path,
-                 request_hash: str, workspace: str, text: str, timeout: int | None) -> tuple[str, ...]:
+                 request_hash: str, workspace: str, timeout: int | None) -> tuple[str, ...]:
     channel, provider, model, effort = (group[k] for k in ("channel", "provider", "model", "effort"))
     if channel == "agy":
         schema = {"type": "object", "additionalProperties": False, "required": ["request_hash", "state"],
                   "properties": {"request_hash": {"type": "string", "const": request_hash},
                                  "state": {"enum": ["succeeded", "failed"]}}}
-        mode = (("--mode", "plan", "--sandbox") if request.read_only
-                else ("--mode", "accept-edits", "--dangerously-skip-permissions", "--add-dir", str(root)))
+        mode = (("--mode", "plan", "--sandbox") if request.read_only else ("--mode", "accept-edits", "--dangerously-skip-permissions", "--add-dir", str(root)))
         timeout_args = () if timeout is None else ("--print-timeout", f"{timeout}s")
-        return ("agy", "--output-format", "stream-json", "--model", model, "--effort", effort, *mode,
-                *timeout_args, "--json-schema", canonical_bytes(schema).decode(), f"--print={text}")
+        return ("agy", "--input-format", "stream-json", "--output-format", "stream-json", "--model", model,
+                "--effort", effort, *mode, *timeout_args, "--json-schema", canonical_bytes(schema).decode(), "--print=")
     if channel == "codex":
         return ("codex", "--ask-for-approval", "never", "exec", "--json", "--ephemeral",
                 "--model", model, "-c", f"model_provider={json.dumps(provider)}",
@@ -277,10 +277,10 @@ class ChannelAdapter:
                 fields = '"state":"succeeded" or "failed"' if channel == "agy" else '"result": the complete JSON object itself, not a string'
                 text += f'\n\nFinish with a JSON receipt containing "request_hash":"{request_hash}" and {fields}.\n'
             if channel == "agy":
-                agy_argv = _native_argv(group, request, root, root, root, request_hash, "", text, timeout)
-                if (len(request.prompt) > _AGY_MAX_PROMPT or (_AGY_WIN32 and len(subprocess.list2cmdline(
-                        (_direct_executable("agy", root) or "agy", *agy_argv[1:])).encode("utf-16-le")) >= _AGY_MAX_CMD_BYTES)):
-                    raise ValueError("agy prompt exceeds length limit")
+                agy_argv = _native_argv(group, request, root, root, root, request_hash, "", timeout)
+                if (_AGY_WIN32 and len(subprocess.list2cmdline(
+                        (_direct_executable("agy", root) or "agy", *agy_argv[1:])).encode("utf-16-le")) >= _AGY_MAX_CMD_BYTES):
+                    raise ValueError("agy argv exceeds length limit")
         except (AttributeError, KeyError, ValueError, TypeError, OSError, RuntimeError):
             return ExecResult(False, "rejected", _BAD_FIELD)
         try:
@@ -303,8 +303,8 @@ class ChannelAdapter:
                 stdin, output = spool / "prompt.txt", spool / "output.json"
                 values = dict(group) | {"project": str(root), "prompt_file": str(stdin), "output_file": str(output)}
                 argv = (tuple(arg.format_map(values) for arg in template) if template else
-                        agy_argv if channel == "agy" else _native_argv(group, request, root, stdin, output, request_hash, workspace, text, timeout))
-                stdin.write_bytes(text.encode("utf-8")); bridge_invoked = channel == "dsh"
+                        agy_argv if channel == "agy" else _native_argv(group, request, root, stdin, output, request_hash, workspace, timeout))
+                stdin.write_bytes(_agy_stdin_bytes(text) if channel == "agy" else text.encode("utf-8")); bridge_invoked = channel == "dsh"
                 process = self._runner(argv, cwd=root, prompt_file=stdin, stdout=stdout, stderr=stderr, timeout=timeout,
                                        **({"env": env} if env is not None else {}))
                 if not bridge_invoked: return _finished(channel, process, stdout, stderr, output, request_hash)

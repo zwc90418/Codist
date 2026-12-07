@@ -74,3 +74,27 @@
 - 本轮不 accept T01、不恢复 DRW-0064/T01、不合并 PR #3。推送新 head 后必须重新读取云端 review；只有新报告绑定新 SHA 且本轮 findings 关闭后，才决定是否合并。
 
 本轮生产代码/测试由独立 worker 写入；督导未亲自写生产代码/测试。督导已写文档、配置、生成物与复核记录，尚未写 Git、尚未合并 PR。
+
+## 第 2 次 Drive Review 复核（2026-12-07T08:2x-05:00）
+
+- 报告：[PR3 第2次审查报告](https://docs.google.com/document/d/1EAvxPOmlr16sqVb1oM7kkbKHlpOIMjQDQ1dMzoCHqhY/edit)；审查 SHA=`4031125955ea6406b07d935a91ff41bec6326748`。
+- 报告计数：P0=0、P1=3、P2=4、P3=1；云端明确暂不放行自动合并。
+- 督导判定：**混合处置，不合并**。P1-3 选 A 已修；P1-1 选 B 记录并排入下一修复图；P1-2 选 C 的“记录后继续”例外，但不合并、不删除仍被 DRW-0065 绑定的批准材料。
+
+### P1 逐条裁决
+
+| 报告项 | 复核事实 | 动作 |
+|---|---|---|
+| P1-1 跨平台与既有核心测试 | Windows 本机 `tests.test_supervisor_bundle` 25/25、`tests.test_m10_runtime` 8 项仅 2 条已知失败；云端 Linux 的 reparse mock 失败是 Windows 专用 patch 未按平台分支，另一条 `test_c07_runs_through_closure` 为 Linux 隔离差异。`test_m10_dispatch_wiring` 49 败仍为 B14 既有夹具债 | **B：记录并排期**。不把平台专属测试mock当生产回归；下一修复图补 POSIX 真实 symlink/O_NOFOLLOW 覆盖、Linux CI 与 B14 清偿。owner=supervisor，due=下一张修复图首批 |
+| P1-2 29 个 `.tmp/` 脚本与 4 处 exec | `.tmp/github_sync.ps1` 虽为个人同步脚本，但仍在 `dispatch/DRW-0065/T01/code-bundle.json` 的 changed/undeclared 材料清单中；直接移除会使当前 T01 bundle 失效 | **C：记录后继续例外**。保留至 DRW-0065/T01 验收后，再迁入 `scripts/` 或正式证据包、替换 exec 并解绑；不冒充已清零 |
+| P1-3 新增 3 组 grant 冲突 | 实测确认 ARCH-0001 rev75、DRW-0064 rev2/rev3 各有一对活跃 grant；设计确认 grant 已用于历史注册，主 grant 保留 | **A：已修**。官方 `codist.grant revoke` 追加 seq 2039/2040/2041，分别撤销 1902/1912/1921；三组剩余冲突均为 0。`plan --write`、`ledger verify --full` 通过 |
+
+### P2/P3 处置
+
+- P2-1 worker 备选沙箱、P2-2 ratchet 单行/分号、P2-3 review_debt 覆盖、P2-4 `.out`/重复副本/domain I/O：保留既有 owner/due，进入下一张图仓库卫生与工具债批次。
+- P3-1 activation 文案顺序：退出码与错误码一致，不构成功能缺陷；随下一轮 activation 维护统一文案。
+
+### 合并边界
+
+- 本轮不合并 PR #3。P1-1/P1-2 尚未关闭，且 Linux 跨平台复验未完成。
+- grant 清理与复核文档将随下一次 PR 推送；推送后以新 SHA 触发第 3 次云端审查。

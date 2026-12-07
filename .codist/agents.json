@@ -9,25 +9,13 @@
   "review": {
     "prd": [
       {
-        "channel": "custom-cli",
+        "channel": "codex",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "high",
         "timeout_s": 7200,
         "priority": 1,
-        "read_only": true,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "read-only",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "read_only": true
       },
       {
         "channel": "agy",
@@ -41,25 +29,13 @@
     ],
     "arch": [
       {
-        "channel": "custom-cli",
+        "channel": "codex",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "high",
         "timeout_s": 7200,
         "priority": 1,
-        "read_only": true,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "read-only",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "read_only": true
       },
       {
         "channel": "agy",
@@ -73,25 +49,13 @@
     ],
     "milestones": [
       {
-        "channel": "custom-cli",
+        "channel": "codex",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "high",
         "timeout_s": 7200,
         "priority": 1,
-        "read_only": true,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "read-only",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "read_only": true
       },
       {
         "channel": "agy",
@@ -105,25 +69,13 @@
     ],
     "drawing": [
       {
-        "channel": "custom-cli",
+        "channel": "codex",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "high",
         "timeout_s": 7200,
         "priority": 1,
-        "read_only": true,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "read-only",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "read_only": true
       },
       {
         "channel": "agy",
@@ -137,25 +89,13 @@
     ],
     "code": [
       {
-        "channel": "custom-cli",
+        "channel": "codex",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "high",
         "timeout_s": 7200,
         "priority": 1,
-        "read_only": true,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "read-only",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "read_only": true
       },
       {
         "channel": "agy",

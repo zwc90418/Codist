@@ -56,6 +56,7 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
   - 派工：`{python} -X utf8 scripts/dispatch_session.py new --title "<任务名>" --prompt-file <prompt.md> --workspace-path .`；回执用受管后台任务跑 `… wait --session-id <sid> --until-file <report.md>`。或直接 `cmd /c codex exec …`（见 `docs/DISPATCH-TEMPLATE.md`「codex 通道」）。
   - 评审：`{python} -X utf8 scripts/review.py --prompt-file <f> --out <f> --model gpt-6.2-astra --effort high`。模型名写全 `gpt-6.2-astra`（`gpt-6-astra` 是旧笔误，会静默落到旧模型）；提示从 stdin 传入；评审者只读、不跑测试套件。
 - **通道组**以 `.codist/agents.json` 为唯一权威（按 worker_type / review type 分组、按 priority 串行探针）；派工书不硬编码模型。DSH 会话桥不读该配置：用它时必须显式 `session/selectModel` 钉模型，`deepseek-*` 不是 worker 梯子（2026-12-03 操作员纠正）。不重启、不停 DSH 服务，密钥只放内存（`docs/DSH-BRIDGE.md`）。
+- **worker 配置/适配器直修例外**（操作员 2026-12-07T07:47:01-05:00 授权）：worker 通道配置语法或适配器问题阻断官方派工时，督导可直接做最小修复并跑通验证；范围限 `.codist/agents.json`、通道适配/启动包装及其直接测试，不扩张为任意产品代码修改权。必须保留安全、收据、隔离与证据门，并记录根因、实际写集和测试/真实探针结果。
 - **施工 worker 必须是独立会话**（督导进程派发，或降级时新建会话），不用子代理：子代理没有再派工、再评审的能力。
 - **agy 启动 EOF 是瞬断**：`Eligibility check failed … EOF` 与 `backend returned an empty conversation id` 归 `channel_startup_transient`，有界重试 2–3 次、间隔 20–30 秒；不降级、不改通道、不按间隔退避，重试耗尽才唤醒督导。
 
@@ -104,6 +105,14 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 - **合并后**：`git fetch origin && git switch main && git merge --ff-only origin/main`；确认本地与 `origin/main` 同一 SHA，下一任务从该 SHA 开工。
 - **失败**：推送/PR/合并失败记入 `dispatch/<里程碑>/status.md` 与 `defect-log.md`，当轮处理；同步未完成不得开下一任务，也不得视为收口完成。
 
+### 5.2 云端 review 与本地推进解耦（操作员 2026-12-07 授权）
+
+- **云端 review 是异步审查，不是本地计划的等待屏障**：已收到的 findings 必须按真实证据修复或裁决，并推入对应 PR；修复推送完成后立即恢复 `codist.supervisor` 按本地计划推进，不得停下来等下一份云端报告。
+- **accepted 即 PR**：每个任务正式 `task.accepted` 后，立即按 §5.1 完成精确提交、push、开 PR 或更新对应 PR；不得以“等云端 review”为由推迟同步，也不得把多个 accepted 攒到里程碑收口。
+- **accept 门不降**：本地门禁、`review@2`、收据与督导复跑仍须全绿。Drive 报告已存在时，P0/P1 未修不得 accept；报告尚未生成或尚未绑定当前 SHA 时，按本条授权在状态记录“未找到报告 / 报告 SHA 未对齐”后继续本地 accepted 与 PR，不阻塞派工。后续报告到达再按 findings 修复或裁决。
+- **合并不 bypass**：不等待云端不等于免审合并。合并仍须报告 SHA 与 PR 最新 commit 一致、P0/P1 有修复或明确裁决证据、CI/工作树干净、合并方式合规，并满足 Drive Review 清单。
+- **反馈随 PR**：督导与云端判断不一致时，仍按 §3 将复核文档随下一次 PR 推送提交，并在 PR 正文指向，使云端能读取逐条反馈。
+
 ## 6. 运行中问题记录与修复
 
 无人值守全程，督导用「这套工具拿到真实项目会不会卡」的视角记录问题：
@@ -138,7 +147,7 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 - 换会话不换循环：用 `supervisor handover`（from/to/reason，租约 epoch+1），不用 `loop.stopped/started` 冒充（REQ-180）。
 - 交接书写：任期内做过的、在做的、踩过的坑、当前状态、授权承继范围（四禁区不转授）、建议下一步。接班者先从账本读回事实并复述，前任核对后再下「按进度推进」。
-- **GitHub 同步规则必须逐班告知并复述**（2026-12-05 操作员新增）：每个任务正式 `task.accepted` 后，立即按 §5.1 完成一次提交 → push → 向 `main` 开 PR → 合并 → 本地 `main` 与 `origin/main` 同一 SHA；不攒到里程碑收口，未完成不得开下一任务，也不得收口。交接书须显式列出本规则与尚未完成的同步；接班者复述时必须包含它，前任核对后方可让其推进。
+- **GitHub 同步规则必须逐班告知并复述**（2026-12-05 操作员新增，2026-12-07 补充解耦口径）：每个任务正式 `task.accepted` 后，立即按 §5.1 完成一次提交 → push → 向 `main` 开 PR；按 §5.2 不为等待云端 review 而停滞，accepted 后不得攒 PR。合并仍按 Drive Review 清单与 §5.2 的 SHA、findings、CI 和合并方式门执行；本地 `main` 与 `origin/main` 的同步以实际合并结果为准。交接书须显式列出本规则与尚未完成的同步；接班者复述时必须包含它，前任核对后方可让其推进。
 - 授权随督导职责转授，范围不变，记进 `operator-authorizations.md`。
 
 ## 10. 不该做

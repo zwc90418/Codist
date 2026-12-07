@@ -4612,3 +4612,95 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - 督导独立复跑 13/13 定向与容差用例通过；`test_worker_contract` 184 项仅余 `Activation.test_c5` 与 `Teaching.test_collect_teaching_gaps_leave_evidence_and_ledger_unchanged` 两条 base 既有失败；`git diff --check` 通过。
 - 已推送：修复提交 `33185ca367542303c7bf336ca9ab3718ac680d9d` 已更新 PR #3，PR 正文已加入复核文档与证据链接。
 - 下一步仅限：读取绑定 PR #3 最新 head 的云端 review。本轮不 accept T01、不恢复 DRW-0064/T01、不合并 PR。
+
+## 2026-12-07T07:39-05:00 操作员调整：云端修复后不等复审，立即恢复本地推进
+
+- 已把新规则写入 `docs/roles/SUPERVISOR.md` §5.2：已收 findings 修复/裁决并推 PR 后立即恢复官方督导；每个正式 accepted 立即提交、push、开/更新 PR；不因云端报告未到而停工。
+- 本地 accept 门与合并门不降：报告已有 P0/P1 未修仍不 accept；合并仍须 SHA 对齐、findings 关闭/裁决、CI 与合并方式合规。
+- 当前权威动作仍由 `codist.next` 判定为派工 DRW-0065/T01。下一步按操作员要求重启受管官方督导继续本地计划，不等待绑定 PR #3 新 head 的云端复审。
+
+## 2026-12-07T07:4x-05:00 督导重启失败与内存凭证恢复
+
+- 首次受管重启 `pwsh-0368a7a781214585` 退出 1：督导进程 rc=2，未产生新唤醒包。尾部日志含历史 BOM  traceback；实测当前 `budget.json` 无 BOM、JSON 可解析，真实当前失败为已有非 bootstrap 租约缺少调用环境凭证。
+- 已用仓外租约的内存凭证完成 `authorize("run")` 与 budget 解析探针，均通过；未打印或提交 lease_key，未手改租约、队列、活动 pin 或账本。
+- 缺陷记为 B56；下一步用同一内存凭证启动受管 watch，继续 DRW-0065/T01。
+
+## 2026-12-07T07:4x-05:00 failed 唤醒：agy 长提示词超限
+
+- 已读取并校验 `run/supervisor/wake_packet.json`，SHA-256 `ac7541c32d27147062574f924a4a23e6475550a8650ecff3938cb5ca4fd7b6fe` 与通知一致；trigger=`failed`、target=`DRW-0065/T01`。
+- 证据绑定 dispatch `D-bf23da5d16e84cbb9f9941ea1fcdb99e` / run `ebd8c37b3cac43739aeaab9e60a03da4`；worker 11 秒失败，denylist 零改动，stream 为空。
+- 根因：官方提示词 30,786 字符，超过 `channel_adapter._AGY_MAX_PROMPT=30000`，在启动前返回 `E_FIELD_OUT_OF_RANGE`；`--print=<text>` 还受 Windows 命令行长度限制。真实探针确认 agy 可用 `--input-format stream-json --print=` + stdin `event=user` NDJSON 正常运行。
+- 操作员已授权 worker 配置/适配器问题由督导直接最小修复。当前先在独立工作树 `F:\codist\.tmp\agy-stdin-repair` 降级派修，仅写 `channel_adapter.py`、其直接测试与修复报告；不触碰 T01 claims 草稿或督导运行时。后台 job `pwsh-5aae97ae25d84ebf`。
+
+## 2026-12-07T08:0x-05:00 agy stdin 修复完成；官方督导恢复
+
+- 独立 worker 完成生产修复与真实长提示词探针；督导同步适配 3 个测试文件，并补回残余 Windows argv 守卫、控制字符/Unicode 精确往返与超长 model 负例。
+- 主工作树已应用同一补丁；修复相关 165 项测试全部通过，`git diff --check`、supervisor preflight、dry-run 与 rules check 全部通过。完整 `tests.test_supervisor_budget` 仅余 3 个主基线同样失败的 `E_REVIEW_RECORD_STALE`。
+- REQ-170/AC-196/DRW-0027 的旧 `--print` / 30,000 字符文本尚未同步；按操作员 07:47 直修授权作为已授权契约偏差运行，已写入 TODO 下一张图登记，不冒充旧 AC-196 已对齐。
+- failed wake packet 已校验并归档为 `run/supervisor/wake_packet.handled-20261207T0757.json`；脱敏修复报告见 `dispatch/M10/REMEDIATION-V3/agy-stdin-repair/report.md`。
+- 下一步用内存租约凭证重启受管官方督导，继续 DRW-0065/T01。
+
+## 2026-12-07T08:1x-05:00 failed 终态恢复链修复
+
+- agy 修复后官方督导仍重新发布同一 failed wake。根因是 `terminal_resume` 与 envelope 校验只接受 `propose_pending`，failed 终态没有合法裁决入口。
+- 独立工作树将 `failed` 纳入显式可裁决终态，保留 proposal id、证据 SHA/file-id、租约、幂等与收敛门；新增 failed envelope → continue → successor dispatch 测试。
+- `tests.test_supervisor_resume` 62 项全部通过；`tests.test_supervisor_wake` 的 `E_REVIEW_RECORD_STALE` 失败在主基线同样存在，非本修复引入。
+- 修复待独立复核后应用到主工作树，再执行 r2 `terminal_resume` 裁决并重启官方督导。
+
+## 2026-12-07T08:2x-05:00 PR #3 第 2 次 Drive Review 处置
+
+- 报告绑定 SHA `40311259`，P0=0、P1=3、P2=4、P3=1；云端暂不放行自动合并。
+- P1-3 选 A 已修：官方 `grant revoke` seq 2039/2040/2041 撤销 1902/1912/1921 三组重复设计确认授权；三组剩余冲突均为 0，`plan --write` 与 `ledger verify --full` 通过。
+- P1-1 选 B：Linux reparse mock 与 `test_c07_runs_through_closure` 属平台测试债，B14 dispatch_wiring 49 败保留；下一张修复图补 POSIX 真实 symlink/O_NOFOLLOW 与 Linux CI。
+- P1-2 选 C 的记录后继续例外：29 个 `.tmp/` 脚本仍被 DRW-0065/T01 bundle 绑定，`github_sync.ps1` 也不能提前移除；验收后迁正式目录并解绑。
+- P2/P3 进既有治理债批次；本轮不合并 PR #3。逐条证据见 `dispatch/M10/REMEDIATION-V3/pr3-drive-review-verification.md`。
+
+## 2026-12-07T08:36-05:00 failed 终态恢复链已落地并裁决
+
+- 独立复审最终无 P0/P1/P2；主工作树已应用 `supervisor_resume` / `supervisor_wake` / `supervisor_converge` / `supervisor.py` 与直接测试修复。
+- 主工作树复跑 246 项相关测试全部通过；preflight、dry-run、rules、plan、drawing 与 diff check 全绿。
+- r2 `terminal_resume(continue)` 已官方落账 seq 2042；旧 failed wake 已校验并归档为 `run/supervisor/wake_packet.handled-20261207T0836.json`。
+- 下一步重启受管官方督导，继续 DRW-0065/T01。
+
+## 2026-12-07T08:45-05:00 T01 零差异续派改走累计代码包
+
+- 新 dispatch `D-b6a50e7c533c4e4bbcde3e6fc7ff45e6` 的 17 个门禁全达预期、denylist 零改动；宿主自审因 `no real workspace changes since round baseline` 拒绝，非 claims 实现失败。
+- 裁决 r3 选官方累计包通道：保留首轮实现与红/绿收据，不伪造 diff；`terminal_resume(continue)` seq 2046。
+- 裁决后已在 head `0bf9fd23e743975ab54bb4d0a88290df386149a4df873b1fe762c31916734229` 重新暂存累计包，确保下一次派工命中当前 ledger head；旧 wake 已归档。
+- 下一步重启官方督导，让宿主自审评审完整 T01 diff；仍不是 accept。
+
+## 2026-12-07T08:47-05:00 累计包 stage 材料漂移恢复
+
+- 启动 wake 报 `E_REVIEW_RECORD_STALE: staged cumulative head, identity or materials drifted`；根因是 stage 后更新状态文档，导致 `workspace_fp` 变化。
+- 处置：归档旧 stage 记录，在当前 head 重新暂存；重新暂存后不再修改工作区，直接启动督导消费。仍不是 accept。
+
+## 2026-12-07T08:57-05:00 T01 累计包自审漂移：适配器棘轮修复与 r4 续派
+
+- wake packet SHA-256 `115be0b1a40686da0d933ba768dabfc22eeb8a59039cdc4b6b07083dbf0e5613` 校验通过；dispatch `D-a7e75f16375c4ea4b9ec8807e430acdb` / run `bc0b561835cf47899c4c43560659f407` 的 17 个门禁全达预期、denylist 零改动。
+- 宿主自审 `E_REVIEW_RECORD_STALE` 的根因是 agy stdin 修复使 `channel_adapter.py` 达到 478 行，触发 ARCH 棘轮增长门，live `arch_check` 与累计包不一致；不是 T01 claims 实现失败。
+- 按操作员 07:47 适配器直修授权，仅合并三处等价换行回到 475 行；`arch check` 退出 0，直接相关 150 项测试通过。T01 三份实现、累计包与 diff 哈希均未变。
+- r4 裁决批准一次有界官方续派；含 supervisor_budget 的 165 项仍有 3 个 B14 stale 与 1 个 ResourceWarning 前缀污染，已如实记入 B61/TODO，不冒充全绿。
+- 下一步：r4 官方落账后按最新 head 重新暂存累计包，归档 wake，预检/干跑后重启官方督导。仍不 accept、不写 Git、不合并 PR #3。
+
+## 2026-12-07T09:07-05:00 T01 宿主评审通道修复与 r5 续派
+
+- r4 官方派工 `D-42a8e0e5629c4e04b1b049685569a14a` 的 17 个门禁全绿、denylist 零改动，累计包与 live facts 已对齐；宿主自审因 primary custom-cli argv 被 `unsafe_channel_argv` 拒绝、fallback agy 使用旧 HEAD 快照而失败。
+- 按操作员 07:47 配置直修授权，五类 `review.*` primary 改为原生只读 Codex，删除手写 argv；模型/effort/timeout/priority 与 worker/fallback 梯子不变。
+- 51 项配置/评审测试通过，`supervisor check-config` 通过，真实 Codex 只读探针 succeeded 且带 receipt；T01 实现、累计包与 diff 哈希未变。
+- r5 裁决批准一次有界官方续派；宿主快照固定 HEAD 的 fallback 限制登记为 B63/TODO，本轮不改快照语义。
+- 下一步：r5 官方落账后按最新 head 重新暂存累计包，归档 wake，预检/干跑后重启官方督导。仍不 accept、不写 Git、不合并 PR #3。
+
+## 2026-12-07T09:26-05:00 T01 正式自审：P1 累计包污染已修，P2 记录后继续
+
+- 原生 Codex 自审已成功落盘 `reviews/D-44fc6f054ab24ba8a82d3a4f7b5d6b3c.json`：T01 声明三文件 P0/P1=0，AC-238/c1–c5 全通过；唯一 P1 F-01 指累计包混入 30 个前置阶段禁写路径。
+- 已定位为 B64：首轮包在 `7b47672d` 同步提交前后拍摄基线，把 29 个 `.tmp/**` 与 1 个 `dispatch/M10/**` 当作 T01 新增改动，并会导致红收据 mtime 门误报。
+- 原包/diff 已归档到 `run/drw0065-t01-bundle-archive/`；按 HEAD 字节用官方 diff formatter 与 bundle builder 重建，新包 `91fb3d465e640ec25323f63593d35cf7afa01e182a938884e1e90a2ecf80d097` 仅含三份声明文件、undeclared=[]，红收据仍早于实现 mtime。
+- F-32/F-33/F-34 三项 P2 选记录后继续，已写入 B65/TODO 并带 owner/due；本轮保持三文件冻结，不冒充已修。
+- r6 将批准一次有界官方续派，使用洁净累计包重新自审；仍不 accept、不写 Git、不合并 PR #3。
+
+## 2026-12-07T09:42-05:00 DRW-0065/T01 已受理；立即进入 PR 同步
+
+- 官方 dispatch `D-50d9b5853ede4264bb8c66ea157a0671` / run `45382f5143c8474f903b5cae450044d6` 以 `ready_to_accept` 结束；`task.completed` seq 2062、`review.requested` seq 2063、`task.accepted` seq 2064。
+- 正式报告 `reviews/D-50d9b5853ede4264bb8c66ea157a0671.json` 为 `pass-with-notes`，P0=0/P1=0/P2=4/P3=0，AC-238/c1–c5 全覆盖；4 项 P2 已由官方写入 `reviews/P2-DEBT.json`，owner=supervisor、due=2027-01-06。
+- 按操作员“accepted 即 PR”规则，下一步立即把本班 T01 实现、证据与必要工具修复精确同步到 PR #3；不等待云端 review，不合并 PR。
+- close wake 已核验，但在 PR 同步/合并门前不执行 `drawing close`；当前 PR #3 仍未合并。

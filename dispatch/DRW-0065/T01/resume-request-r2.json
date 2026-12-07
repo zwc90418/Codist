@@ -1,0 +1,17 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0065/T01",
+    "reason": "Approve one bounded redispatch after repairing the agy long-prompt transport. The failed run was caused by the 30,000-character/Windows argv limit, not by T01 claims code. The adapter now sends the full prompt as stdin NDJSON, retains the residual Windows argv guard, passes a real 38,512-character probe and 165 targeted tests. Preserve the existing T01 implementation and gate evidence; complete the formal self-review/review chain. This is not acceptance and does not authorize Git writes or merging PR #3. If the redispatch fails again, stop with exact new evidence rather than blindly redispatching."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0065/T01/adjudication-r2.md",
+    "dispatch/M10/REMEDIATION-V3/agy-stdin-repair/report.md",
+    "run/inbox/ebd8c37b3cac43739aeaab9e60a03da4.done.json",
+    "run/workers/ebd8c37b3cac43739aeaab9e60a03da4/denylist.json"
+  ],
+  "proposal_id": "terminal:9c902023efde171622d55d9f2932a5d390d1466f131c0b5d079ddcb2d730c36d",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-07T07:47:01-05:00:m10-worker-config-adapter-direct-repair#DRW-0065/T01",
+  "idempotency_key": "drw0065-t01-r2-agy-stdin-redispatch"
+}

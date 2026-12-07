@@ -412,9 +412,19 @@ class ChannelAdapter(unittest.TestCase):
         codex_event, codex_receipt, codex_exit = "turn.completed", "current", 0
 
         def replay(argv, *, cwd, prompt_file, stdout, stderr, timeout):
-            recorded.append((argv, cwd, timeout))
+            raw_prompt = prompt_file.read_text(encoding="utf-8")
+            recorded.append((argv, cwd, timeout, raw_prompt))
             self.assertEqual(cwd, self.root)
-            text = prompt_file.read_text(encoding="utf-8")
+            if argv[0] == "agy":
+                lines = raw_prompt.splitlines()
+                self.assertEqual(len(lines), 1)
+                self.assertTrue(raw_prompt.endswith("\n"))
+                envelope = json.loads(lines[0])
+                self.assertEqual(envelope.get("event"), "user")
+                self.assertEqual(envelope["message"].get("role"), "user")
+                text = envelope["message"]["content"]
+            else:
+                text = raw_prompt
             self.assertTrue(text.startswith(self.request.prompt))
             request_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
             stderr.write_bytes(b"")
@@ -443,15 +453,18 @@ class ChannelAdapter(unittest.TestCase):
                          project=aliased_root, timeout_s=7)
         readonly = replace(self.request, read_only=True)
         reviewed = adapter.execute(agy, readonly)
-        argv, cwd, timeout = recorded[-1]
+        argv, cwd, timeout, raw_stdin = recorded[-1]
         self.assertEqual((cwd, timeout), (self.root, 7))
-        # 旧断言锁的是 M8-AGY-ADAPTER-ARGV：旧代码把 --print 写成无值开关且把 --sandbox 极性写反、漏传 --dangerously-skip-permissions/--add-dir。
-        self.assertEqual(argv[:3], ("agy", "--output-format", "stream-json"))
+        self.assertEqual(argv[:5], ("agy", "--input-format", "stream-json", "--output-format", "stream-json"))
         self.assertNotIn("--print", argv)
         print_args = [arg for arg in argv if arg == "--print" or arg.startswith("--print=")]
-        self.assertEqual(len(print_args), 1)
-        self.assertTrue(print_args[0].startswith(f"--print={self.request.prompt}"))
-        self.assertIn(f'"request_hash":"{reviewed.request_hash}"', print_args[0])
+        self.assertEqual(print_args, ["--print="])
+        self.assertFalse(any(self.request.prompt in arg for arg in argv))
+        stdin_msg = json.loads(raw_stdin)
+        self.assertEqual(stdin_msg["event"], "user")
+        self.assertEqual(stdin_msg["message"]["role"], "user")
+        self.assertTrue(stdin_msg["message"]["content"].startswith(self.request.prompt))
+        self.assertIn(f'"request_hash":"{reviewed.request_hash}"', stdin_msg["message"]["content"])
         for flag, value in (("--model", "review-model"), ("--effort", "low"), ("--mode", "plan"), ("--print-timeout", "7s")):
             self.assertEqual(argv[argv.index(flag) + 1], value)
         self.assertIn("--sandbox", argv)
@@ -463,16 +476,19 @@ class ChannelAdapter(unittest.TestCase):
         self.assertTrue(reviewed.receipt_hash)
         written = adapter.execute(agy, self.request)
         self.assertTrue(written.ok)
-        argv = recorded[-1][0]
+        argv, _, _, write_stdin = recorded[-1]
+        self.assertEqual(argv[:5], ("agy", "--input-format", "stream-json", "--output-format", "stream-json"))
         self.assertEqual(argv[argv.index("--mode") + 1], "accept-edits")
         self.assertIn("--dangerously-skip-permissions", argv)
         self.assertEqual(argv[argv.index("--add-dir") + 1], str(self.root))
         self.assertNotIn("--sandbox", argv)
         self.assertNotIn("--allowed-tools", argv)
         write_prints = [arg for arg in argv if arg == "--print" or arg.startswith("--print=")]
-        self.assertEqual(len(write_prints), 1)
-        self.assertTrue(write_prints[0].startswith(f"--print={self.request.prompt}"))
-        self.assertIn(f'"request_hash":"{written.request_hash}"', write_prints[0])
+        self.assertEqual(write_prints, ["--print="])
+        self.assertFalse(any(self.request.prompt in arg for arg in argv))
+        write_msg = json.loads(write_stdin)
+        self.assertTrue(write_msg["message"]["content"].startswith(self.request.prompt))
+        self.assertIn(f'"request_hash":"{written.request_hash}"', write_msg["message"]["content"])
         agy_state = "not-a-terminal"
         self.assertEqual(adapter.execute(agy, readonly).terminal, "terminal_state_unverifiable")
 
@@ -600,8 +616,11 @@ class ChannelAdapter(unittest.TestCase):
 
         def run_case(stdout_data, stderr_text="", *, exit_code=0, req=None, write_stderr=True):
             def runner(argv, *, cwd, prompt_file, stdout, stderr, timeout):
-                calls.append(argv)
-                text = prompt_file.read_text(encoding="utf-8")
+                raw = prompt_file.read_text(encoding="utf-8")
+                calls.append((argv, raw))
+                envelope = json.loads(raw)
+                self.assertEqual((envelope.get("event"), envelope["message"].get("role")), ("user", "user"))
+                text = envelope["message"]["content"]
                 h = re.search(r'"request_hash":"([a-f0-9]{64})"', text)[1]
                 payload = stdout_data(h) if callable(stdout_data) else stdout_data.replace("__HASH__", h)
                 stdout.write_bytes(payload if isinstance(payload, bytes) else payload.encode("utf-8"))
@@ -683,25 +702,43 @@ class ChannelAdapter(unittest.TestCase):
                 res = run_case(out_s, "", exit_code=0, write_stderr=write_err)
                 self.assertEqual((res.ok, res.terminal), (False, channel_adapter.TERMINAL_STATE_UNVERIFIABLE))
 
-        # Prompt length guard: exact 30,000 passes on all OS; 30,001 rejected; Windows CreateProcessW check is _AGY_WIN32-only.
-        exact_ok = run_case(green_json, req=replace(self.request, prompt="x" * 30000))
-        self.assertEqual((exact_ok.ok, exact_ok.terminal), (True, "succeeded"))
-        for label, bad_prompt, is_win in (
-            ("over_30000_chars", "x" * 30001, False),
-            ("quote_escape_overflow_nt", '"' * 20000, True),
-            ("non_bmp_utf16_overflow_nt", "\U0001f600" * 17000, True),
+        # Long prompts travel over stdin NDJSON rather than argv, so 30,000+ chars, heavy quotes,
+        # and UTF-16LE/Chinese payloads exceeding Windows CreateProcessW limits all execute cleanly.
+        for label, long_prompt in (
+            ("over_30000_chars", "x" * 35000 + "\nTAIL_MARKER"),
+            ("cjk_over_37822_bytes", "中文提示词\n" * 4000 + "TAIL_CJK_MARKER"),
+            ("quote_heavy_20000", '"' * 20000 + "QUOTE_END"),
+            ("non_bmp_emoji_17000", "\U0001f600" * 17000 + "EMOJI_END"),
+            ("control_and_unicode_roundtrip", "CR:\r\nLF:\nNUL:\0BACKSLASH:\\U+2028:\u2028U+2029:\u2029END"),
         ):
-            with self.subTest(guard=label), patch.object(channel_adapter, "_AGY_WIN32", is_win):
+            with self.subTest(long_prompt=label):
                 calls.clear()
-                before = set(self.root.iterdir())
-                rejected = channel_adapter.ChannelAdapter(runner=lambda *a, **kw: calls.append(a)).execute(
-                    agy, replace(self.request, prompt=bad_prompt))
-                self.assertEqual((rejected.ok, rejected.terminal, rejected.error), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
-                self.assertEqual(calls, [])
-                self.assertEqual(set(self.root.iterdir()), before)
-        with patch.object(channel_adapter, "_AGY_WIN32", False):
-            posix_emoji = run_case(green_json, req=replace(self.request, prompt="\U0001f600" * 17000))
-            self.assertEqual((posix_emoji.ok, posix_emoji.terminal), (True, "succeeded"))
+                res = run_case(green_json, req=replace(self.request, prompt=long_prompt))
+                self.assertEqual((res.ok, res.terminal, res.session_terminal), (True, "succeeded", "succeeded"))
+                self.assertTrue(res.receipt_hash)
+                (sent_argv, raw_stdin), = calls
+                self.assertEqual(sent_argv[:5], ("agy", "--input-format", "stream-json", "--output-format", "stream-json"))
+                self.assertIn("--print=", sent_argv)
+                self.assertFalse(any(long_prompt[:64] in arg for arg in sent_argv))
+                self.assertLess(len(subprocess.list2cmdline(sent_argv)), 2048)
+                self.assertEqual(raw_stdin.count("\n"), 1)
+                self.assertTrue(raw_stdin.endswith("\n"))
+                envelope = json.loads(raw_stdin)
+                self.assertEqual(envelope["event"], "user")
+                self.assertEqual(envelope["message"]["role"], "user")
+                content = envelope["message"]["content"]
+                self.assertTrue(content.startswith(long_prompt))
+                self.assertIn(f'"request_hash":"{res.request_hash}"', content)
+                self.assertIn('"state":"succeeded" or "failed"', content)
+
+        with patch.object(channel_adapter, "_AGY_WIN32", True):
+            calls.clear()
+            oversized_argv = self.group("agy", provider="antigravity-test", model="m" * 40000,
+                                        effort="low", timeout_s=7)
+            rejected = channel_adapter.ChannelAdapter(runner=lambda *a, **kw: calls.append(a)).execute(
+                oversized_argv, self.request)
+            self.assertEqual((rejected.ok, rejected.terminal, rejected.error), (False, "rejected", "E_FIELD_OUT_OF_RANGE"))
+            self.assertEqual(calls, [])
 
 
     def test_codex_receipt_accepts_object_result_bytes(self):

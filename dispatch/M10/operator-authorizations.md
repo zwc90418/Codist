@@ -511,7 +511,7 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 
 **执行口径**：
 
-1. 新建普通本地 DSH 根督导会话，必须加入 `codist` Workspace；显式使用 `provider=step`、`model=step-5`、`reasoningEffort=xhigh`，权限与工作偏好与前任一致。误建到未分组的会话作废，不承接督导职责。
+1. 新建普通本地 DSH 根督导会话，必须加入 `F:\codist` 对应的 `codist` Workspace；显式使用 `provider=step`、`model=step-5`、`reasoningEffort=xhigh`，权限与工作偏好与前任一致。误建到未分组的会话作废，不承接督导职责。
 2. 通道优先级改为：worker 第一 agy `gemini-4-neon-high` / high，第二 Codex `gpt-6.2-sol` / high；review 第一 Codex `gpt-6.2-sol` / high，第二 agy `gemini-4-carbon-high` / high。本条覆盖此前“不再派 Codex / review 只用 Carbon”的旧优先级。
 3. 每个任务本地正式 `accepted` 后立即推送带时间戳的 PR，先不合并；通过 `drive-review` 技能查看 Google Drive `codistreviewplan` 的新报告。报告出现后，督导读取正文并把需修复 findings 派给 worker；争议按督导裁决，第二次争议不停机、记录理由后继续。
 4. 只有全部 findings 修复并验证、报告 sha 与 PR 最新 commit 一致、CI/工作树干净且合并方式合规后，才合并该 PR。合并前留报告链接、sha、逐条判定与动作。
@@ -557,3 +557,30 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 2. 降级派工不授权督导亲自写生产代码/测试；worker 不写 Git。督导保留独立复核、测试复跑、接受或拒绝修复成果的职责。
 3. 今后督导判定与云端 review 不一致时，下一次向该 PR 推送修复必须一并提交并推送复核文档，并在 PR 正文指向，使云端下次审查能读取反馈。
 4. 本条已写入 `docs/roles/SUPERVISOR.md` §3。capability_ref 前缀：`operator@2026-12-07T06:51:33-05:00:m10-pr3-repair-dispatch-and-review-feedback#<object>`。
+
+## 2026-12-07T07:39-05:00：云端修复后不等复审，按本地计划继续；accepted 即 PR
+
+**操作员原话（逐字）**：
+
+> 你这套从原云端拉取review，然后整个改的这套流程做的非常好。下面的话最大的问题是你将云端的这个review处理完，并且PR以后，你要继续的去跑督导的程序，继续往下推，不要去等云端，也就是说呃，改完云端的以后，就直接推本地的按计划去推，每推一次accept就去PR。把这个也更新到规则里。并且你现在就这样做。
+
+**执行口径**：
+
+1. 已收到的云端 findings 仍须修复或裁决，并把复核文档随对应 PR 推送；完成推送后立即恢复官方 `codist.supervisor`，不等待下一份云端 review。
+2. 每个任务正式 `task.accepted` 后立即按 `docs/roles/SUPERVISOR.md` §5.1 提交、push、开 PR 或更新对应 PR，不攒到里程碑收口。
+3. 本地 accept 门不降：门禁、`review@2`、收据与督导复跑仍须全绿。报告尚未生成或尚未绑定当前 SHA 时，记录该事实后继续本地 accepted 与 PR；已有报告中的 P0/P1 未修仍不得 accept。
+4. 不等待云端不等于免审合并；合并仍须报告 SHA 对齐、findings 关闭或明确裁决、CI/工作树干净及合并方式合规。
+5. 规则已写入 `docs/roles/SUPERVISOR.md` §5.2，并同步修订 §9 交接复述规则。capability_ref 前缀：`operator@2026-12-07T07:39-05:00:m10-local-progress-without-cloud-wait#<object>`。
+
+## 2026-12-07T07:47:01-05:00：worker 配置语法/适配器问题授权督导直接修复
+
+**操作员原话（逐字）**：
+
+> 如果worker的配置的语法格式有问题或者适配器有问题，我授权你直接改，确保能跑
+
+**执行口径**：
+
+1. 当 worker 通道配置语法或适配器问题阻断官方派工时，督导可直接做最小修复并跑通验证；范围限 `.codist/agents.json`、通道适配/启动包装及其直接测试，不扩张为任意产品代码修改权。
+2. 修复必须保留现有安全、收据、隔离与证据门，记录根因、实际写集、测试/真实探针结果；不得用关闭校验或伪造终态换绿。
+3. 当前已定位 agy 长提示词被 30,000 字符/Windows 命令行限制提前拒绝，独立修复 worker 已按既有降级派工启动；本条同时允许督导在其失败或需立即纠正时直接接管。
+4. capability_ref 前缀：`operator@2026-12-07T07:47:01-05:00:m10-worker-config-adapter-direct-repair#<object>`。

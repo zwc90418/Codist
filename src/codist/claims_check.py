@@ -92,6 +92,12 @@ def check(
     return findings
 
 
+def _ordinary_target(raw: Any) -> str | None:
+    if isinstance(raw, list) and len(raw) == 1:
+        raw = raw[0]
+    return (raw.strip() or None) if isinstance(raw, str) else None
+
+
 def _check_entry(
     claim_id: str,
     document: Mapping[str, Any],
@@ -108,19 +114,19 @@ def _check_entry(
     stale = (not valid_digest) or digest != document.get("digest")
     if verdict == "undecided":
         findings.append(_f("E_CLAIM_UNDECIDED", claim_id, "条款没有判定"))
-    elif verdict == "prd":
-        target = entry.get("target")
-        if target not in requirements:
+    elif verdict in ("prd", "to_prd"):
+        target = _ordinary_target(entry.get("target"))
+        if target is None:
+            finding = _f("E_CLAIM_SHAPE", claim_id,
+                         "target 必须是去除首尾空白后非空的字符串，或只含一个这种字符串的列表")
+            finding["fix"] = ('将 target 改为 PRD 中真实存在的单条 REQ，例如 "REQ-1"，'
+                              '也可写成单元素列表 ["REQ-1"]')
+            findings.append(finding)
+        elif target not in requirements:
             findings.append(_f("E_CLAIM_TARGET_UNKNOWN", claim_id,
                                f"target {target!r} 不在 PRD 里"))
-        elif not stale:
-            claimed.add(str(target))
-    elif verdict == "to_prd":
-        # to_prd 是“还没进 PRD”的判定：target 仍须是真实 REQ，但不能算已认领。
-        target = entry.get("target")
-        if target not in requirements:
-            findings.append(_f("E_CLAIM_TARGET_UNKNOWN", claim_id,
-                               f"target {target!r} 不在 PRD 里"))
+        elif verdict == "prd" and not stale:
+            claimed.add(target)
     elif verdict == "merged":
         state, target = _merged_terminal(claim_id, entry, claims, doc_ids)
         if state == "missing":

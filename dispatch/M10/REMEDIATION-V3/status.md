@@ -5,8 +5,8 @@
 - 操作员授权：`operator@2026-12-06T05:05-05:00:m10-remediation-v3#<object>` 与 `operator@2026-12-06T06:30-05:00:m10-remediation-v3-f02-f04#<object>`，逐字记录见 `dispatch/M10/operator-authorizations.md`。V3 合法化链已完成并创建 GitHub PR #3；当前按操作员 2026-12-07 新流程交接新任督导。
 - 当前活动图：DRW-0065 rev1，seq 2026 注册、seq 2028 激活；T01 已于 seq 2029 激活，seq 2030/2031 派工并启动，seq 2032 `dispatch.ended`。尚无 `task.completed` / `task.accepted`。
 - 当前 PR：`remediation-v3-drw0065-legalization`，修复提交 `33185ca3`，[GitHub PR #3](https://github.com/zwc90418/Codist/pull/3) open，未合并；PR 正文已指向 Drive Review 复核文档与修复证据。
-- 当前暂停：`run/supervisor/wake_packet.json`，trigger=`propose_pending`，SHA-256=`b3afdf9899942781cc3d716e4b0cdbd83e9f62e843494bf476bd41ae3fa0941a`，proposal=`terminal:68665763ae7090c4be45eff65b47dadbff881615bc2edd66755051bcc0bb0fc6`。旧督导进程已正常退出，等待新任督导先核验再裁决。
-- 新执行偏好：worker 第一 agy neon/high，第二 Codex gpt-6.2-sol/high；review 第一 Codex gpt-6.2-sol/high，第二 agy carbon/high。本地 accepted 后立即推时间戳 PR，不先合并；云端 review 报告到达后逐条修 findings，全部修复并验证后才合并。
+- 当前无遗留唤醒包：2026-12-07T07:39 supervisor preflight 确认 `run/supervisor/wake_packet.json` 不存在；`codist.next` 已建议派工 DRW-0065/T01。旧 `propose_pending` 记录仍保留在历史状态中，不手改运行时或账本。
+- 新执行偏好：worker 第一 agy neon/high，第二 Codex gpt-6.2-sol/high；review 第一 Codex gpt-6.2-sol/high，第二 agy carbon/high。本地 accepted 后立即推时间戳 PR，不先合并；云端 review 报告到达后逐条修 findings。按操作员 2026-12-07T07:39 新规则，修复推送后立即恢复官方督导，不等待下一份云端报告；合并仍须 findings 关闭/裁决且报告 SHA 对齐。
 - V2 已移入 `docs/REMEDIATION-PLAN-V2.md`；V3 执行基线见 `docs/REMEDIATION-EXECUTION-V3.md`。
 - 真实写集规则已同步：只有禁止写集是硬边界；声明写集用于影响面、评审和实际变更对照，不是允许列表。
 
@@ -193,3 +193,55 @@
 - 三轮独立复审最终 `pass`；督导复跑 13/13 定向与容差用例通过，全套 184 项仅余两条 base 既有失败。
 - 已推送：修复提交 `33185ca367542303c7bf336ca9ab3718ac680d9d` 已更新 PR #3，PR 正文已加入复核文档与证据链接。
 - 待办：读取绑定 PR #3 最新 head 的云端 review；当前仍不 accept、不合并、不恢复 DRW-0064/T01。
+
+## 2026-12-07T07:39-05:00 执行规则调整
+
+- 操作员明确要求：云端 findings 处理并推 PR 后继续跑督导程序，按本地计划推进，不等待云端复审；每个任务 accepted 后立即 PR。
+- 新规则已写入 `docs/roles/SUPERVISOR.md` §5.2 与授权记录。当前 `codist.next` 仍建议派工 DRW-0065/T01；本班据此恢复官方督导，不等待新云端报告。
+
+## 2026-12-07 agy 官方派工链修复
+
+- failed wake 已定位为 agy 30,000 字符/Windows 命令行限制；修复改为 stdin NDJSON，并保留 65,534 字节残余 argv 守卫。
+- 修复相关 165 项测试通过，真实 38,512 字符 agy 探针成功；主工作树已应用补丁，preflight/dry-run/rules/diff check 全绿。
+- 旧 REQ-170/AC-196/DRW-0027 传输文本尚未同步，按操作员 07:47 直修授权作为已授权契约偏差运行，已列入 TODO 下一张图登记。
+- 下一步重启官方督导继续 DRW-0065/T01。
+
+## 2026-12-07 PR #3 第 2 次 Drive Review
+
+- 报告绑定 `40311259`：P0=0、P1=3、P2=4、P3=1，暂不合并。
+- P1-3 已用官方 grant 生命周期清理 seq 2039–2041；P1-1 平台测试/B14 与 P1-2 绑定 `.tmp` 材料分别按 B/C 记录排期。
+- 复核文档已追加逐条裁决；下一次 PR 推送后以新 SHA 触发第 3 次云端审查。
+
+## 2026-12-07T08:36-05:00 failed 终态恢复完成
+
+- failed terminal resume 修复已应用主工作树，独立复审无 P0/P1/P2；相关 246 项测试全绿。
+- r2 `terminal_resume(continue)` seq 2042 已落账，旧 wake 已归档；下一步重启官方督导继续 DRW-0065/T01。
+
+## 2026-12-07T08:45-05:00 T01 累计包续派
+
+- 续派 17 个门禁全绿、denylist 零改动；宿主自审因零 diff 被拒。r3 裁决 seq 2046 采用官方累计包通道，保留实现与原始红/绿收据。
+- 累计包已在裁决后 head `0bf9fd23…` 重新暂存；下一步重启官方督导完成正式自审/评审链。
+- stage 后状态文档更新造成材料漂移，已定位为 B60；归档旧 stage 后重新暂存，之后不再改工作区直接启动。
+
+## 2026-12-07T08:57-05:00 T01 累计包自审漂移修复
+
+- 新 dispatch 的 17 个门禁全绿、denylist 零改动；宿主自审因 `channel_adapter.py` 478 行触发 ARCH 棘轮门，live `arch_check` 与累计包不一致而返回 `E_REVIEW_RECORD_STALE`。
+- 按操作员 07:47 授权将适配器等价压缩回 475 行；`arch check` 与 150 项直接回归通过，T01 实现/累计包/diff 哈希未变。
+- r4 批准一次有界官方续派；落账后按最新 head 重新暂存，暂存后不再改工作区。仍不 accept、不合并 PR #3。
+
+## 2026-12-07T09:07-05:00 宿主评审通道修复
+
+- r4 派工门禁全绿，但宿主 self-review primary 的 custom-cli argv 被安全门拒绝，fallback agy 又从旧 HEAD 快照启动。
+- 五类 review primary 已改为原生只读 Codex；51 项测试与真实 Codex 探针通过，T01 实现/累计包/diff 未变。
+- r5 批准一次有界续派；HEAD 快照限制登记为 B63/TODO。落账后重新暂存并重启官方督导，仍不 accept、不合并 PR #3。
+
+## 2026-12-07T09:26-05:00 T01 正式自审与洁净累计包
+
+- 原生 Codex 自审成功：声明三文件 P0/P1=0、AC-238/c1–c5 通过；唯一 P1 是累计包混入 30 个前置禁写路径。
+- 原包已归档，按 HEAD 重建的新包 `91fb3d46…` 仅含三份声明文件、undeclared=[]，红收据 mtime 顺序有效。
+- F-32/F-33/F-34 三项 P2 记录后继续，owner/due 已写入 B65/TODO。r6 批准使用洁净包续派；仍不 accept、不合并 PR #3。
+
+## 2026-12-07T09:42-05:00 T01 accepted，进入立即 PR 同步
+
+- `task.accepted` seq 2064；正式报告 pass-with-notes，P0/P1=0、P2=4，4 项 P2 已进入 `reviews/P2-DEBT.json`，due=2027-01-06。
+- 按操作员规则立即更新 PR #3，不等待云端 review；PR 合并门未满足前不执行 drawing close，也不合并 PR。
