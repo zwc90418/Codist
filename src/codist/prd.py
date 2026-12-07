@@ -546,12 +546,12 @@ def _ensure_resign_event(
     }
     if authorization is not None:
         payload["authorization"] = authorization
-    return ledger.append(
+    return ledger.append_planned(
         "prd.resigned",
         {"role": "validator", "id": prd_registration.VALIDATOR},
         {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
         payload,
-        at=signed_at,
+        planned_at=signed_at,
     )
 
 

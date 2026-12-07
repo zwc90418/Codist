@@ -16,7 +16,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Iterable
 
-from . import closure_policy, deferred_resume, flow_model, ledger_shapes, plan_model
+from . import closure_policy, deferred_resume, flow_model, ledger_shapes, plan_model, ledger_time_view
 from .canonical import canonical_bytes, sha256_hex
 from .ledger_codes import CapabilityError as CapabilityError, LedgerError as LedgerError, validate_append_at as validate_append_at
 
@@ -47,13 +47,16 @@ def revocation_refs(event: dict) -> tuple[set[str], set[str]]:
     if target.isascii() and target.isdecimal():
         return {target}, set()
     refs = (target, payload["capability_ref"])
-    for ref in refs:
-        if match := _OLD_SEQ.fullmatch(ref):
-            return {match[1]}, set()
-    if event.get("cause_seq") is not None:
-        return {str(event["cause_seq"])}, set()
-    return set(), set(refs)
+    if legacy := next((match[1] for ref in refs if (match := _OLD_SEQ.fullmatch(ref))), None):
+        return {legacy}, set()
+    cause = event.get("cause_seq")
+    return ({str(cause)}, set()) if cause is not None else (set(), set(refs))
 
+
+def resolve_revocation(event: Mapping[str, Any], records: Iterable[Mapping[str, Any]]) -> tuple[str | None, list[str]]:
+    """Resolve one grant in the visible prefix, where prior seq implies prior or equal effective time."""
+    candidates = sorted(record["seq"] for record in records if record["seq"] < event["seq"])
+    return (str(candidates[0]) if len(candidates) == 1 else None), list(map(str, candidates))
 
 def should_rotate(byte_count: int, event_count: int) -> bool:
     """追加前用整数比较水线，不以写后大小拒绝或回滚事件。"""
@@ -310,6 +313,12 @@ def ratchet_grant_scope(grant: dict | None, allocation: dict) -> dict | None:
     return None
 
 
+def event_role_allowed(event: Mapping[str, Any]) -> bool:
+    kind, actor = event.get("type"), event.get("actor")
+    return (not isinstance(kind, str) or kind not in EVENT_TYPES
+            or (isinstance(actor, Mapping) and actor.get("role") in allowed_roles(kind)))
+
+
 def ratchet_approval_error(event: dict, grant: dict | None) -> str | None:
     """Judge approval from recorded facts only, with no dependence on the current source size."""
     payload = event["payload"]
@@ -320,12 +329,7 @@ def ratchet_approval_error(event: dict, grant: dict | None) -> str | None:
     if (grant is None or not grant["seq"] == payload["grant_seq"] < event["seq"]
             or (scope := ratchet_grant_scope(grant, payload)) is None):
         return "grant_seq must reference a prior headroom grant matching the milestone and any single-grant intent"
-    try:
-        grant_at, allocation_at = datetime.fromisoformat(grant["at"]), datetime.fromisoformat(event["at"])
-        in_order = grant_at.utcoffset() is not None and grant_at <= allocation_at
-    except (TypeError, ValueError):
-        in_order = False
-    if not in_order:
+    if not ledger_time_view.is_at_or_before(grant["at"], event["at"]):
         return "grant.at must be at or before allocation.at (with offsets)"
     if "limit" not in payload:
         return "limit is required at approval"
@@ -338,16 +342,10 @@ def ratchet_approval_error(event: dict, grant: dict | None) -> str | None:
 
 def first_ratchet_allocation(events: Iterable[dict], grant: dict) -> dict | None:
     """Find the first valid approval; invalid records cannot spend a single grant."""
-    try:
-        expires_at = datetime.fromisoformat(grant["payload"]["expires_at"])
-    except (KeyError, TypeError, ValueError):
-        return None
-    if expires_at.utcoffset() is None:
-        return None
     return min((event for event in events if event["type"] == RATCHET_ALLOCATED
                 and event["payload"]["grant_seq"] == grant["seq"]
                 and ratchet_approval_error(event, grant) is None
-                and datetime.fromisoformat(event["at"]) < expires_at),
+                and ledger_time_view.is_unexpired(grant["payload"].get("expires_at"), at=event["at"])),
                key=lambda event: event["seq"], default=None)
 
 

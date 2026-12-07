@@ -201,7 +201,7 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 > 原话：「如果一个任务修2次还没有收敛，且并不是worker代码质量问题，则必须开独立调查worker（codex），找根因，给根治方案，你参考调查worker的意见，按最优方案处理。」
 
 执行口径：
-1. 同一任务在同一处连续两轮修复后评审仍 fail，且不是 worker 执行质量（掉线、超时、没跑测试）造成 → 停止第三轮补丁，改派 codex gpt-6.2-astra / ffort high / 只读独立调查。
+1. 同一任务在同一处连续两轮修复后评审仍 fail，且不是 worker 执行质量（掉线、超时、没跑测试）造成 → 停止第三轮补丁，改派 codex gpt-6.2-astra / effort high / 只读独立调查。
 2. 调查必须回答：根因、可根治判据、反例封闭性、是否会误杀合法路径、是否在现行 REQ/图纸范围内、行数/写集代价；给出最小实现要点。
 3. 督导按调查结论执行；调查判 `unsound` 或给不出闭合判据时，才允许停机并列出可选路径与副作用。
 4. 调查与修复的收据一律落 `dispatch/M10/` 或任务目录，不写 PRD/ARCH/账本。
@@ -334,3 +334,167 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 2. 当前班与所有继任班均执行同一规则；授权随督导职责转授，范围不变，四禁区不转授、不扩张。capability_ref 前缀：`operator@2026-12-05T13:20-05:00:m10-github-sync-per-accepted-task#<object>`。
 3. 交班书必须显式列出该规则与尚未完成的同步；继任者读账本后复述时必须包含该规则，前任核对无误后才下「按进度推进」。已同步写入 `docs/roles/SUPERVISOR.md` §9。
 4. 旧换机清单中的「不再走 GitHub 私有仓推送」仅是当时的整机传输决策，不替代或取消本次逐任务同步；换机仍须遵守字节保真搬运要求。
+
+## 2026-12-05T14:18-05:00：继续无人值守；agy 额度耗尽后的 Claude Code 调查后备
+
+**操作员原话（逐字，三条连续消息）**：
+
+> 你开始无人值守，另外调查worker如果agy的额度再次用尽，你可以直接起claude code，目前已经配置好供应商和key了，建议你现在测试一下，10B干净收口还是直接移交下一任督导
+
+> 对了模型选fable 5-2 思考强度high
+
+> 好像模型名称我说错了是fable 5.2
+
+**执行口径**：
+
+1. 无人值守继续，既有授权与四禁区边界不变。M10B 优先按门禁干净收口；只有碰四禁区、硬件/账本/DSH 服务不可用或复杂问题经独立调查仍无合规路径时才移交下一任督导，不为赶进度跳过教学、清债或 GitHub 同步。
+2. 独立调查主通道仍为 agy / `gemini-4-carbon-high` / high / 只读。**仅当 agy 额度再次耗尽时**，允许直接起 Claude Code 作为只读调查后备；模型按本机 Claude Code 配置中的精确 ID `claude-fable-5-2`，思考强度 high。
+3. 该后备只用于调查，不替换评审（仍仅 codex `gpt-6.2-astra/high`），也不替换施工 worker 主通道（codex `gpt-6.2-sol/high`）。供应商 base URL 与 key 继续只从 Claude Code 用户配置/环境读取，不得写进仓库配置、提示词、日志、账本或报告。
+4. 当前先做真实只读探针，验证 CLI、模型、鉴权、工具限制、报告落盘与终态；验证结果另行记入状态。capability_ref：`operator@2026-12-05T14:18-05:00:m10-investigation-claude-code-fallback#<object>`。
+
+## 2026-12-06T00:24-05:00：本轮调查结束后直接交接督导
+
+**操作员原话（逐字）**：
+
+> 这轮调查结束后你带上调查结论和前面的情况，和你督导需要交接的内容直接交接吧，这个对话轮次太多了，必须要交接了
+
+**执行口径**：
+
+1. 等 `dispatch/M10/investigation-t01-repair-recurrence.md` 完成后，不再继续本会话的 T01 修复或评审循环。
+2. 新建普通本地 DSH 根会话，显式 `provider=step`、`model=step-5`、`reasoningEffort=xhigh`；不重启 DSH、不另起替代服务器。
+3. 交接材料必须包含第二次调查结论、r1–r21  Chronology、当前账本/图纸/计划状态、未完成的 GitHub 同步、临时 worker 路由、评审/调查通道、四禁区与既有无人值守授权。
+4. 授权随督导职责转授，范围不变；四禁区不转授、不扩张。capability_ref 前缀：`operator@2026-12-06T00:24-05:00:m10-supervisor-handoff#<object>`。
+5. 继任督导先从账本与交接书读回事实并复述；前任核对无误后才发送「按进度推进」。
+
+## 2026-12-06T00:54-05:00：调查 worker 首选 Carbon、次选 Fable 5.2；长修复链主动加调查
+
+**操作员原话（逐字）**：
+
+> 以后你的调查worker，首选agy的carbon次选calude的fable 5.2，除了同一个任务的多次修复外，修复轮数偏多时也要考虑多用调查，以免跑偏
+
+**执行口径**：
+
+1. **通道顺序长期有效**：独立调查 worker 首选 agy / `gemini-4-carbon-high` / high / 只读；agy 不可用、额度耗尽、启动失败或结论不足时，次选 Claude Code / `claude-fable-5-2` / high / 只读。Claude Code 不再仅以「agy 额度耗尽」为唯一启用条件，但仍只作调查后备，不替换施工 worker 或官方评审。
+2. **长修复链主动调查**：除「同一任务修 ≥2 次仍不收敛且非 worker 代码质量」的既有强制调查规则外，累计修复轮数偏多、每轮仍有新同族 finding、问题数量不收敛或出现方案漂移迹象时，督导必须主动评估并增派独立调查；不得因为尚未触发旧规则而连续盲修。调查用于复核根因、闭环判据与方案边界，避免在错误方向上继续叠补丁。
+3. **调查不改代码**：调查 worker 只读取证并给根治方案、反例封闭性、合法路径兼容性与写集/行数代价；督导综合结论后裁决并留痕。评审仍仅走 codex `gpt-6.2-astra/high`，官方 HostReview 的「方案 A 全绿后只跑一次」止损安排不变。
+4. capability_ref 前缀：`operator@2026-12-06T00:54-05:00:m10-investigation-routing-and-drift-check#<object>`。
+
+## 2026-12-06T01:18-05:00：T01 验收后停止，不继续 T02/M10B
+
+**操作员原话（逐字）**：
+
+> 这个任务修好accept就停止
+
+**执行口径**：
+
+1. 当前任务限定为 DRW-0064/T01；完成方案 A 补齐、全部门禁、唯一一次官方 HostReview 和正式 `task.accepted` 后停止本班推进。
+2. `task.accepted` 后仍按既有强制规则立即完成 T01 精确提交、push、PR、merge 与本地 `main == origin/main` 核验；这是验收收口的一部分，不视为开启下一任务。
+3. T01 accepted 与 GitHub 同步完成后，不派 DRW-0064/T02，不恢复 DRW-0059/T02/T03，不继续 M10B 收口，也不新建后续施工轮。若 T01 未 accepted，则继续按当前止损与调查纪律处理，不得提前停止。
+4. capability_ref 前缀：`operator@2026-12-06T01:18-05:00:m10-stop-after-t01-accepted#<object>`。
+
+## 2026-12-06T02:09-05:00：调查超时先看实际进展，不得草率截断
+
+**操作员原话（逐字）**：
+
+> 记录一下以后到时要看实际情况不要草率的直接退出截断
+
+**执行口径**：
+
+1. agy / Claude 等调查 worker 接近预设时限时，不得仅因计时到点就直接终止或截断最终响应。先检查会话 transcript、step 增长、工具调用、最后活动时间与是否已进入最终报告生成。
+2. 若仍有实质进展、正在取证或正在生成最终正文，优先延长时限或继续等待，并保留完整日志；若题面过宽，拆成窄调查，不得用截断代替排错。
+3. 只有确认停滞、无进展、通道故障或达到合理资源上限时才终止，并记录当时状态、最后 step、输出量与终止理由。等待仍按“受管后台 job + 结束回合等通知”，禁止回合内 sleep 轮询。
+4. capability_ref 前缀：`operator@2026-12-06T02:09-05:00:m10-investigation-timeout-observe-before-stop#<object>`。
+
+## 2026-12-06T05:05-05:00：批准修复 V3，先打通官方督导修复派工并逐任务同步 GitHub
+
+**操作员原话（逐字）**：
+
+> 好的，那现在很清晰了，就按你的这一版建议来执行，你先做到能够开督导进程派工执行修复，然后直接推仓合并，这一版V2方案你也移动到项目中，并且记录要求没有完成前的所有设计（包括讨论、PRD、Arc、里程碑以及图纸）必看，不要再次跑偏
+
+**执行口径**：
+
+1. **批准范围**：按本轮已确认的修正版 V3 推进到“官方督导进程可合法派发首张 fix-only 修复图”。V2 原文移入 `docs/REMEDIATION-PLAN-V2.md`；全套设计必读约束写入 `AGENTS.md`、`CLAUDE.md` 与 `docs/roles/SUPERVISOR.md`。
+2. **PRD rev54 授权**：允许新增 `REQ-212/213/214` 与 `AC-238/239/240` 并归 M10C；REQ-212 首图只修 claims 普通路径 target 归一化崩溃，REQ-213 管 repair 派发准入与授权，REQ-214 管有界架构投影并仅在自身范围局部取代 REQ-160/AC-186 c2/c3。既有 REQ-160/AC-186 正文与 M8 归属不改。最终文本仍须经独立 review@2 全量评审后注册；本授权不豁免任何门禁。
+3. **T01 冻结**：不自动恢复 DRW-0064/T01；只按交接书做 D-1～D-3 裁决。OP-01 仅在隔离 worktree 验证依赖闭包；找不到无 T01 依赖版本时停止并请示，不把未验收 `ledger_time_view` 并入主干。
+4. **派工与停点**：首张修复图使用正常 `supervisor queue add --repair`，由官方督导自动派工；关图前必须停督导，验收检查关图后无越权 `dispatch.requested`。后续建设图走普通队列，不直接调用 `activation.activate()` 插队。
+5. **GitHub**：每个任务正式 `task.accepted` 后立即按 `docs/roles/SUPERVISOR.md` §5.1 精确提交、push、开 PR、merge，并验证本地 `main == origin/main`；施工轮运行期间不写 Git。未完成同步不得开下一任务。
+6. capability_ref 前缀：`operator@2026-12-06T05:05-05:00:m10-remediation-v3#<object>`。
+
+## 2026-12-06T06:30-05:00：批准全量复审 F-02/F-04 最小修订与真实写集口径
+
+**操作员原话（逐字）**：
+
+> 两项都批准，另外规则要同步我的真实需求，我从来没有要求过固定写集，只有禁止写集，写集问题允许agent在最优情况下自由发挥
+
+**执行口径**：
+
+1. **F-02**：批准 DRW-0065/T01 将 `src/codist/claims.py` 纳入实际写集，使 claims CLI 的内置拒绝码与 fix 写入 stderr 首行；同步修订 REQ-212、AC-238、需求讨论、图纸与验收证据。strict/merged 行为仍只回归不改。
+2. **F-04**：批准首次 repair 使用一次性受审 bootstrap：固定 `DRW-0065 rev1/T01 repair_round=1 purpose=one-time-repair-bootstrap`，按 adhoc state lock → `Ledger.locked()` 锁序，在锁内核验零在途、hold、pin/hash、依赖与租约后，以 supervisor actor 直接 append `drawing.activated`，`cause_seq` 绑定 override seq，`expected_head` 绑定物理头，不传外部 `at`。不提供通用 `--repair` 或 build 插队后门。
+3. **脚本绑定**：最终脚本 `.tmp/remediation_v3_bootstrap.py` SHA-256 为 `e574551f16fc280b76cf405144583ec9cf06f78925bca04db9fb9db2ab3b870c`。相对操作员批准时看到的 `3c950165…aaf68c`，仅将固定 capability_ref 替换为本条独立前缀；其余门禁逻辑不变，9 个零事件/正例夹具复跑通过。
+4. **真实写集规则**：只有禁止写集是硬边界；图纸/派工声明写集用于影响面、评审和实际变更对照，不得实现为允许列表。agent 可在禁写集内选择最优实现；超出声明写集须说明理由并更新实际写集证据，不得借此绕过 scope、权限或架构门。本规则同步写入 `AGENTS.md`、`CLAUDE.md` 与 `docs/roles/SUPERVISOR.md`。
+5. capability_ref 前缀：`operator@2026-12-06T06:30-05:00:m10-remediation-v3-f02-f04#<object>`。
+
+## 2026-12-06T08:2x-05:00：官方 code worker 单轮上限临时改为 3600 秒
+
+**操作员原话（逐字）**：
+
+> 这样你无视codist规则，在官方干跑实验时间上下这块120秒改为3600秒，只改这一个数字，其他什么都不要动，并且记录让后续知道
+
+**执行口径**：
+
+1. 仅把 `src/codist/worker_runtime.py` 中 `_ROUND_LIMITS_S` 的 `code` 值从 `120` 改为 `3600`；`requirements`、`arch`、`management` 保持 120，不改配置机制、测试、门禁或其他代码。
+2. 这是操作员逐字授权的官方干跑实验值，不是全局可配置化的最终实现；B49 的全局可配置化仍归下一张图，默认值与兼容策略届时按该图设计确定。
+3. 后续会话必须直到本授权被替代前保留 3600 秒实验值，不得擅自改回 120，也不得把它描述为已完成的配置化修复。
+4. capability_ref 前缀：`operator@2026-12-06T08:2x-05:00:m10-code-worker-round-limit-3600-experiment#worker_runtime/code-round-limit`。
+
+## 2026-12-06：后续收窄本次停点为 GitHub PR 后停止（原话时刻未单独记录）
+
+**操作员原话（逐字）**：
+
+> 你解决合法性确认能官方督导跑起来时pr到github然后就停下来
+
+**执行口径**：
+
+1. 本条取代本次修复 V3 合法化基线的“推仓合并”停点。完成合法性确认、DRW-0065 注册/激活准备并能启动官方督导合法派发 DRW-0065/T01 后，只执行精确 commit、push 并向 `main` 创建 GitHub PR。
+2. 创建 PR 后立即停止：不合并 PR，不 pull/快进本地 `main`，不继续 T01 实现、验收、排空或关图，不自动恢复 DRW-0064/T01。
+3. 本条只收窄本次执行停点，不改未来任务正式 accepted 后的默认同步规则，也不豁免任何注册、评审或授权门。
+
+## 2026-12-06：后续干跑改用 agy neon（原话时刻未单独记录）
+
+**操作员原话（逐字）**：
+
+> 这样这轮修复后，干跑以后用agy的neon来干跑
+
+**执行口径**：
+
+1. 本轮两项干跑缺口修复完成后，后续 DRW-0065 干跑固定使用 `agy` / `gemini-4-neon-high`；该模型自带 high，不重复传不支持的 `--effort`。
+2. 干跑仍是官方只读代码 worker：使用 agy 的 plan + terminal sandbox，并由宿主在运行前后核对真实仓库与临时工作区零写入；实读回执、材料覆盖、候选绑定和官方干跑记录门不得降低。
+3. 首钉独立评审通道不变，仍为 `codex` / `gpt-6.2-astra` / high / 900 秒预算。
+4. 先做最小真实探针确认 agy neon 能执行指定实读 helper 并产出可校验回执，再切换干跑执行器；不得把无工具执行的文本回答当干跑证据。
+
+## 2026-12-06T19:36-05:00：V3 流程合规一次性合法化授权
+
+**操作员原话（逐字）**：
+
+> 流程合规上面的事情都豁免，但影响修复方案的事情不能退让
+
+**执行口径**：
+
+1. 操作员明确选择 A 方案：承认 PRD rev54 历史注册流程中 r4/r5 均为 delta、缺少同字节 baseline 的偏差，授权一条精确 scope 的一次性 `operator.override`，用于在 DRW-0065 注册前补做已注册 rev54 原字节的全量 baseline 合法化评审。
+2. capability_ref 固定为 `operator@2026-12-06T19:36-05:00:v3-process-compliance-legalization#PRD-0001.rev54`；scope 固定包含 `kind=prd_review_legalization@1`、`prd_id=PRD-0001`、`revision=54`、`drawing_id=DRW-0065`、`drawing_revision=1`、`purpose=one-time-post-registration-baseline-review`。
+3. 本授权只豁免流程顺序/模式偏差，不修改 PRD 内容，不豁免任何 P0/P1/P2，不降低证据强度。合法化 baseline 必须覆盖 214 REQ/240 AC 与 PRD 六问、绑定已注册 rev54 原字节，且零发现后才可继续 DRW-0065 注册。
+4. 影响修复方案、任务边界、scope、行为或判据的发现不得豁免。首钉评审指出的干跑记录混淆 T01 worker 与督导/宿主职责必须修复并重跑官方干跑。
+5. 本授权不改变“创建 GitHub PR 后停止”的停点，不授权合并 PR、继续 T01 或恢复 DRW-0064/T01。
+
+## 2026-12-06T21:02-05:00：后续审查改用 agy Carbon
+
+**操作员原话（逐字）**：
+
+> 后续的审查交给agy carbon，不再是gpt astra了
+
+**执行口径**：
+
+1. 本条覆盖此前“首钉独立评审仍为 Codex gpt-6.2-astra”的安排。PRD rev54 一次性合法化 baseline 与 DRW-0065 rev1 首钉均使用 agy `gemini-4-carbon-high`；不传不支持的 `--effort`。
+2. 官方干跑仍使用 agy `gemini-4-neon-high`，施工 worker 仍使用 Codex `gpt-6.2-sol/high` 为主、agy neon 为备。本条只改审查通道，不改施工或干跑通道。
+3. 评审仍须满足原始 stream、request_hash、完整 argv、CLI promptLength、工具白名单、100% 实读回执、终答绑定、零写入、作者独立性与零发现门；不因换模型降低任何证据强度。
+4. 本条不改变“创建 GitHub PR 后停止”的停点，不授权合并 PR、继续 T01 或恢复 DRW-0064/T01。

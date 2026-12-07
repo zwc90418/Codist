@@ -160,8 +160,8 @@ py -m unittest tests.test_worker_contract.Teaching
 
 - **派工前先过 `codist.next preflight`**：`{python} -m codist.next preflight --prompt-file <派工书> [--json]`
   判四类——目标任务是否 `current_task`、三轴是否与 `recommendation` 一致、回归命令里的 `tests.<module>`
-  是否存在、写集是否逐字落在权威声明（图纸任务看 `declarations.created/modified`，修补单看 `order.json`
-  的 `write[]`）；不合规退出 2，`dispatch/M8/tools/run_worker.py` 拿到非 0 **不启动**通道。机器头写在
+  是否存在、实际写集是否逐字记录且未声明改动有 finding 覆盖（图纸任务看 `declarations.created/modified`，修补单看 `order.json`
+  的 `write[]`；声明写集只作影响面/评审对照，不是允许列表。若现行 preflight 仍硬拒未声明写集，按 `docs/TODO.md` 的 M10C 工具债交督导裁决，不得限制 agent 在禁写集内选择最优实现）；不合规退出 2，`dispatch/M8/tools/run_worker.py` 拿到非 0 **不启动**通道。机器头写在
   前 10 行：`<!-- preflight: task=<图纸id/Txx|单号/Fxx> drawing=DRW-#### stage=<stage> write=<逗号分隔> -->`
   （修补单用 `order=` 代替 `drawing=`）。
 - **正式评审报告是单文件 `codist/review@2` JSON**：`reviews/**/review.jsonl` 与纯 Markdown 一律拒收；

@@ -1812,6 +1812,76 @@
       "title": "04 本轮不做的取舍",
       "verdict": "out_of_scope"
     },
+    "codist/2026-12-06-remediation-v3#01": {
+      "reason": "授权、输入与 worker 权限记录，不承载新产品需求。",
+      "title": "01 授权、输入与 worker 权限",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#02": {
+      "reason": "T01 冻结与 OP-01 隔离验证是本轮治理边界，不新增产品需求。",
+      "title": "02 T01 冻结与 OP-01 隔离验证边界",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#03": {
+      "target": "REQ-212",
+      "title": "03 claims 普通路径统一 target 归一化",
+      "verdict": "prd"
+    },
+    "codist/2026-12-06-remediation-v3#04": {
+      "target": "REQ-213",
+      "title": "04 repair 派发准入与授权绑定",
+      "verdict": "prd"
+    },
+    "codist/2026-12-06-remediation-v3#05": {
+      "target": "REQ-214",
+      "title": "05 有界架构投影",
+      "verdict": "prd"
+    },
+    "codist/2026-12-06-remediation-v3#06": {
+      "target": "REQ-212",
+      "title": "06 M10C claims 交付归属",
+      "verdict": "prd"
+    },
+    "codist/2026-12-06-remediation-v3#07": {
+      "reason": "rev54 独立 PRD review@2、一次确认与注册顺序，以及首钉图另一道评审门；本稿不改 REQ-187/AC-213 正文。",
+      "title": "07 rev54 授权签名物化、独立评审与注册顺序",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#08": {
+      "reason": "历史 REQ-160/AC-186 与 M8 归属明确不改，避免 DRW-0023 历史复验债。",
+      "title": "08 历史 REQ-160、AC-186 与 M8 归属保持不变",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#09": {
+      "reason": "portability 坏编码当前是已测试的输入错误契约，首图明确不改。",
+      "title": "09 portability 坏编码契约不在首图修改",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#10": {
+      "reason": "汇总本轮明确不做与暂缓事项，不承载单独需求。",
+      "title": "10 明确不做与暂缓",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#11": {
+      "reason": "待办对照与里程碑处置表，不承载单独需求。",
+      "title": "11 待办与缺口对照",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#12": {
+      "reason": "验证与正式交接流程记录，不承载单独需求。",
+      "title": "12 验证与正式落地交接",
+      "verdict": "out_of_scope"
+    },
+    "codist/2026-12-06-remediation-v3#13": {
+      "target": "REQ-213",
+      "title": "13 M10C repair 交付归属",
+      "verdict": "prd"
+    },
+    "codist/2026-12-06-remediation-v3#14": {
+      "target": "REQ-214",
+      "title": "14 M10C 有界架构投影交付归属",
+      "verdict": "prd"
+    },
     "codist/DRAWING.draft#01": {
       "group": "G21",
       "target": "REQ-21",

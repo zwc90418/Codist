@@ -266,10 +266,10 @@ def amend_apply(path, *, root, request, reason, of, validate, commit, archive, d
             if not activation:
                 ledger.append("task.activated", actor, task_obj,
                               {"drawing_id": group["id"], "task_id": request.task_id, "capability_ref": request.capability_ref},
-                              locked=True, at=at)
+                              locked=True, at=ledger.legacy_stamp(at))
             if not drawing_activation:
                 ledger.append("drawing.activated", actor, {"kind": "drawing", "id": group["id"]},
-                              {"drawing": group}, locked=True, at=at)
+                              {"drawing": group}, locked=True, at=ledger.legacy_stamp(at))
         if dropped is not None:
             dropped.extend(drops)
         return findings

@@ -37,7 +37,6 @@ from .entry_authority import FORWARD
 EVIDENCE_TIMEOUT = 300
 SUITE_TIMEOUT = 1800
 
-
 def _evidence_timeout(argv: Sequence[str]) -> int:
     """整仓套件命令用 ``SUITE_TIMEOUT``；其余证据命令用 ``EVIDENCE_TIMEOUT``。
 
@@ -56,7 +55,6 @@ PLAN_PATH = "docs/plan.milestones.json"
 PROJECTION_NOTE = "事件级收口：事件是权威，本文件是投影。"
 ACTOR = {"role": "validator", "id": "codist.closure"}
 
-
 class InputError(Exception):
     """输入不可用（不是判据缺口）：CLI 以 3 退出。"""
 
@@ -71,11 +69,9 @@ class InputError(Exception):
         self.code, self.detail = code, detail
         super().__init__(detail)
 
-
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
         raise ValueError(message)
-
 
 def _read_json(path: Path, label: str) -> Any:
     try:
@@ -87,13 +83,11 @@ def _read_json(path: Path, label: str) -> Any:
     except ValueError as exc:
         raise InputError("E_BLOCK_NOT_JSON", f"{label} 不是合法 JSON") from exc
 
-
 def _load_plan(root: Path) -> dict[str, Any]:
     data = _read_json(root / "docs" / "plan.milestones.json", PLAN_PATH)
     if not isinstance(data, dict):
         raise InputError("E_TYPE_MISMATCH", f"{PLAN_PATH} 必须是 JSON 对象")
     return data
-
 
 def _load_prd(root: Path) -> dict[str, Any]:
     try:
@@ -101,17 +95,14 @@ def _load_prd(root: Path) -> dict[str, Any]:
     except (OSError, UnicodeError, ValueError) as exc:
         raise InputError("E_BLOCK_MISSING", "prd/ 下没有可读的 codist-prd 机器块") from exc
 
-
 def _load_blocks(root: Path) -> list[dict[str, Any]]:
     try:
         return ownership.registered_blocks(root)
     except RuntimeError as exc:
         raise InputError("E_REGISTRY_MISMATCH", "drawings/REGISTRY.json 不可用") from exc
 
-
 def _projection_path(root: Path, milestone: str) -> Path:
     return root / "docs" / "closure" / f"{milestone}.json"
-
 
 def _load_projection(root: Path, milestone: str) -> dict[str, Any]:
     path = _projection_path(root, milestone)
@@ -190,7 +181,7 @@ def _scope(plan: Mapping[str, Any], milestone: str) -> list[str]:
 
 
 def _l1_inputs(root: Path, milestone: str, prd: Mapping[str, Any], blocks: Sequence[Mapping[str, Any]],
-               deferred: Mapping[str, Any], req_ids: Sequence[str], *, today: date) -> dict[str, Any]:
+               deferred: Mapping[str, Any], req_ids: Sequence[str], *, today: date, manual_at: datetime | None = None) -> dict[str, Any]:
     tasks = gate_pairing.project_l1_tasks(blocks, milestone, drawing_schema.drawing_hash)
     prd_acs = {i.get("ac_id"): i for i in prd.get("acceptance") or () if isinstance(i, Mapping) and isinstance(i.get("ac_id"), str)}
     deferred_acs, acs = closure_model.deferred_index(deferred, "ac_deferred", "ac_id"), []
@@ -203,7 +194,9 @@ def _l1_inputs(root: Path, milestone: str, prd: Mapping[str, Any], blocks: Seque
         elif item["kind"] == "cases":
             item["setup"] = [s for s in (verify.get("setup") or ()) if isinstance(s, str)] if isinstance(verify.get("setup"), list) else []
             item["cases"] = [{k: c.get(k) for k in ("id", "cmd", "expect_exit", "expect_code")} for c in (verify.get("cases") if isinstance(verify.get("cases"), list) else ()) if isinstance(c, Mapping)]
-        elif item["kind"] == "manual": item["manual_status"] = checklist.manual_status(root, ac_id, milestone, today=today)
+        elif item["kind"] == "manual":
+            item["manual_status"] = checklist.manual_status(root, ac_id, milestone, today=today) if manual_at is None else (
+                "verified" if _manual_acs_verified(root, (ac_id,), milestone, manual_at, today) else "unverified")
         elif item["kind"] == "file": item.update({"path": verify.get("path"), "contains": verify.get("contains")})
         acs.append(item)
     return {"milestone": milestone, "tasks": tasks, "acs": acs}
@@ -816,7 +809,6 @@ def check_debt_tables(
                     f"RUN-DEBT 已过期（due={due_str}，当前 {today.isoformat()}）")
     return gaps
 
-
 def _ac_passed(ac_node: Mapping[str, Any], res: Mapping[str, Any] | None, *, root: Path, milestone: str, today: date | None) -> bool:
     v = ac_node.get("verify") if isinstance(ac_node.get("verify"), Mapping) else {}
     kind = v.get("kind")
@@ -833,7 +825,6 @@ def _ac_passed(ac_node: Mapping[str, Any], res: Mapping[str, Any] | None, *, roo
             and isinstance(cases, list) and bool(cases) and all(
                 isinstance(case, Mapping) and isinstance(case_id := case.get("id"), str)
                 and closure_model.command_passed(cmap.get(case_id), case.get("expect_exit"), case.get("expect_code"), cmd=case.get("cmd")) for case in cases))
-
 
 def _retire_predicate_gap(base: Path, subj: str, block: Mapping[str, Any], item: Mapping[str, Any], prd: Mapping[str, Any], traces: Mapping[str, Any], prev_cache: dict[tuple[Any, Any], Any], events: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
     kind = item["kind"]
@@ -879,11 +870,11 @@ def _retire_predicate_gap(base: Path, subj: str, block: Mapping[str, Any], item:
         return gap("E_ALIGN_RETIRE_REQUIRED", f"{kind} 无法解析 {rel}（{exc}）")
     return None
 
-
 def check_align_retires(
     root: Path, milestone: str, prd: Mapping[str, Any], blocks: Sequence[Mapping[str, Any]],
     ac_results: Mapping[str, Any], *, events: Sequence[Mapping[str, Any]] = (), strict: bool = True,
     deferred_acs: Mapping[str, Any] | None = None, today: date | None = None,
+    fallback_results: dict[str, Any] | None = None, evidence_frozen: bool = False,
 ) -> list[dict[str, Any]]:
     """M7B T4 / REQ-155：收口时要求 ``kind:align`` 的目标 AC 实跑通过且全部 ``retires[]`` 成立。"""
     gaps, base = [], Path(root).resolve()
@@ -891,6 +882,7 @@ def check_align_retires(
     unreach = {i["ac_id"] for i in prd_consistency.unreachable_acs(prd, base)} if (strict and (base / "src").is_dir()) else set()
     state: dict[str, Any] = {"temporary": None, "root": None}
     prev_cache: dict[tuple[Any, Any], Any] = {}
+    fallback = fallback_results if fallback_results is not None else {}
     try:
         for block in sorted(blocks, key=lambda b: str(b.get("drawing_id") or "")):
             if block.get("milestone") != milestone:
@@ -917,16 +909,18 @@ def check_align_retires(
                         continue
                     res = ac_results.get(ac_id)
                     if res is None:
+                        res = fallback.get(ac_id)
+                    if res is None and not evidence_frozen:
                         v = node.get("verify") if isinstance(node.get("verify"), Mapping) else {}
                         vk = v.get("kind")
                         res = _run_command(v, base, state) if vk == "command" else (_run_cases(v, base, state) if vk == "cases" else (_run_file(v, base) if vk == "file" else None))
+                        fallback[ac_id] = res
                     if not _ac_passed(node, res, root=base, milestone=milestone, today=today):
                         gaps.append({"level": "L1", "gap": True, "code": "E_ALIGNMENT_REQUIRED", "subject": f"{subj}/{ac_id}", "detail": f"align 目标验收 {ac_id} 实跑未通过"})
     finally:
         if state.get("temporary") is not None:
             state["temporary"].cleanup()
     return gaps
-
 
 read_repo_file = ledger_store._waiver_input_bytes
 def _host_finding_hashes(root: Path, block: Mapping[str, Any] | None, code: Any, *, today: date | None, check_at: str | None) -> set[str]:
@@ -943,9 +937,18 @@ def _host_finding_hashes(root: Path, block: Mapping[str, Any] | None, code: Any,
 def _manual_acs_verified(root: Path, ac_ids: Sequence[str], milestone: str, moment: datetime | None, day: date | None = None) -> bool:
     if moment is None: return False
     records, findings = checklist.load_manual(root, milestone)
-    by_ac = {r.get("ac_id"): r for r in records if isinstance(r, Mapping)}
-    return not findings and all(checklist.manual_status(root, ac, milestone, today=day or moment.date()) == "verified"
-                                and (ra := evidence_waiver._iso_moment((by_ac.get(ac) or {}).get("at"))) is not None and ra <= moment for ac in ac_ids)
+    selected, verified = set(ac_ids), set()
+    for offset, record in enumerate(records, 1):
+        ac = record.get("ac_id")
+        if not isinstance(ac, str) or ac not in selected:
+            continue
+        where = f"{checklist.manual_path(milestone)}:{offset}"
+        if ac in verified or record.get("status") != "verified" or checklist._manual_issue(record, where, day or moment.date()):
+            return False
+        if not ledger_store.ledger_time_view.is_at_or_before(record.get("at"), moment):
+            return False
+        verified.add(ac)
+    return not findings and verified == selected
 def _waiver_source_map(block: Mapping[str, Any] | None, source: str | None) -> tuple[str | None, dict[str, str]]:
     primary = f"drawings/{block['drawing_id']}.md" if block else None
     return primary, ({primary: source} if (source is not None and primary is not None and source != primary) else {})
@@ -1108,7 +1111,8 @@ def _stage_git_view(root: Path, staged: Path) -> Path | None:
     return dst
 def _closure_tree(root: Path, *, copy_to: Path | None = None) -> dict[str, str]:
     return ledger_store._waiver_tree(root, waiver=False, copy_to=copy_to)
-def _collect(root: Path, milestone: str, *, today: date, strict: bool = True, now: str | None = None, check_at: str | None = None) -> dict[str, Any]:
+def _collect(root: Path, milestone: str, *, today: date, strict: bool = True, now: str | None = None,
+             check_at: str | None = None, settle=None) -> Any:
     root, events = root.resolve(), _events(root.resolve())
     with tempfile.TemporaryDirectory(prefix="codist-close-input-") as directory:
         staged = Path(directory).resolve() / "tree"; staged.mkdir()
@@ -1131,36 +1135,64 @@ def _collect(root: Path, milestone: str, *, today: date, strict: bool = True, no
                 try:
                     if waiver_snapshot.diff(before_files, _closure_tree(staged), ws, fold_case=fold): mutated[0] = True
                 except OSError: mutated[0] = True
-            data = _collect_fixed(staged, root, events, milestone, today=today, strict=strict, now=now, check_at=check_at, check_identity=check_id)
+            proofs = {} if settle is not None else None
+            data = _collect_fixed(staged, root, events, milestone, today=today, strict=strict, now=now,
+                                  check_at=check_at, check_identity=check_id, proofs=proofs)
             try: drifted = bool(waiver_snapshot.diff(before_files, _closure_tree(staged), ws, fold_case=fold))
             except OSError as exc: raise InputError("E_HEAD_MISMATCH", f"收口复扫工作树失败：{exc}") from exc
             if mutated[0] or drifted: raise InputError("E_HEAD_MISMATCH", "证据命令改写了已固定的收口输入")
+            data["input_snapshot"] = waiver_snapshot.identity_digest(before_files)
+            if settle is not None:
+                def recheck(stamp):
+                    return _collect_fixed(staged, root, events, milestone, today=today, strict=strict,
+                                          now=stamp, check_at=stamp,
+                                          proofs=proofs, evidence_frozen=True)
+                return settle(data, recheck)
+            return data
         finally:
             _unprotect_git_view(git_view)
-    return data | {"input_snapshot": waiver_snapshot.identity_digest(before_files)}
+class _ClosureProofMissing(LookupError):
+    """A locked decision requires a receipt that must be prepared outside the lock."""
 
-def _collect_fixed(root, original, events, milestone, *, today, strict, now, check_at, check_identity=None):
+def _collect_fixed(root, original, events, milestone, *, today, strict, now, check_at,
+                   check_identity=None, proofs=None, evidence_frozen=False):
     plan, prd, blocks, previous = _load_plan(root), _load_prd(root), _load_blocks(root), _load_projection(root, milestone)
     deferred, req_ids = _deferred(previous), _scope(plan, milestone)
     ac_ids = closure_model.milestone_acs(prd, req_ids)[1]
     unreachable = [i for i in (prd_consistency.unreachable_acs(prd, root) if strict and (root / "src").is_dir() else []) if i.get("ac_id") in set(ac_ids)]
     l0 = closure_model.l0_closure({"milestone": milestone, "requirement_milestone": plan["requirement_milestone"]}, prd, blocks, deferred)
-    inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids, today=today)
-    results = _run_evidence(inputs, root, source_root=original, check_identity=check_identity)
+    manual_at = ledger_store.ledger_time_view.require_at(stamp) if (stamp := check_at or now) else None
+    inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids, today=today, manual_at=manual_at)
+    if evidence_frozen:
+        results = dict(proofs["results"])
+    else:
+        results = _run_evidence(inputs, root, source_root=original, check_identity=check_identity)
+        if proofs is not None: proofs["results"] = dict(results)
     task_bases = closure_policy.extract_task_bases(events)
     results["red_evidence"], red_timing_map = closure_red_receipt.collect_red_evidence(original, inputs, events, task_bases)
     l1_gaps = (unreachable_gaps := closure_model.unreachable_ac_gaps(unreachable)) + closure_model.l1_closure(inputs, results, task_policies=gate_pairing.l1_task_policies(inputs, task_bases), task_bases=task_bases)
     l1_green = not any(item.get("gap") for item in l1_gaps)
     findings = l0 + l1_gaps + teaching.closure_gaps(root, milestone, now=now) + check_debt_tables(root, milestone, events=events, today=today)
     findings.extend(check_align_retires(root, milestone, prd, blocks, results["acs"], events=events, strict=strict,
-                                        deferred_acs=closure_model.deferred_index(deferred, "ac_deferred", "ac_id"), today=today))
+                                        deferred_acs=closure_model.deferred_index(deferred, "ac_deferred", "ac_id"), today=today,
+                                        fallback_results=proofs.setdefault("align", {}) if proofs is not None else None,
+                                        evidence_frozen=evidence_frozen))
     portable = lambda row: {key: _strip_temp(value, root) if isinstance(value, str) else value for key, value in row.items()}
     findings = sorted((portable(item) for item in findings), key=lambda i: (str(i.get("level")), 0 if i.get("gap") else 1, str(i.get("subject")), str(i.get("detail"))))
-    check_ts, reruns = check_at or now or f"{today.isoformat()}T00:00:00+00:00", {}
+    check_ts = check_at or now or f"{today.isoformat()}T00:00:00+00:00"
     def rerun(block, payload):
-        raw, witness = run_waiver_rerun(root, block, drawing_prd.read_prd_block(root, block)[0], events, payload, check_at=check_ts, today=today)
-        receipt = json.loads(witness.receipt); reruns[payload["rerun_digest"]] = (raw, receipt)
-        return raw, receipt
+        prd_block = drawing_prd.read_prd_block(root, block)[0]
+        if proofs is not None:
+            manual = waiver_receipt_model.rerun_spec(block, prd_block, payload)["manual_acs"]
+            verified = not manual or _manual_acs_verified(root, manual, block["milestone"], evidence_waiver._iso_moment(check_ts), today)
+            key = (canonical_bytes(payload), verified)
+            if evidence_frozen:
+                if key not in proofs: raise _ClosureProofMissing()
+                return proofs[key]
+        raw, witness = run_waiver_rerun(root, block, prd_block, events, payload, check_at=check_ts, today=today)
+        receipt = (raw, json.loads(witness.receipt))
+        if proofs is not None: proofs[key] = receipt
+        return receipt
     findings, adjudicated = gate_adjudication.fold_milestone_findings(
         events, findings, blocks=blocks, check_at=check_ts, drawing_hash_fn=drawing_schema.drawing_hash,
     )
@@ -1179,7 +1211,6 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
         "legacy_digest": closure_model.legacy_evidence_digest(entries),
         "ledger_head": (events[-1]["seq"], events[-1]["hash"]) if events else (0, ledger_core.ZERO_HASH),
         "red_timing": [red_timing_map[s] for s in sorted({f["subject"] for f in findings if f.get("red_control_flipped")}) if s in red_timing_map],
-        "reruns": reruns,
         "event": _closed_event(events, milestone), "previous": previous,
         "deferred": deferred,
         "red_control_flipped": [f for f in findings if f.get("red_control_flipped")],
@@ -1194,7 +1225,6 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
                    "setup_evidence": sum(len(ac.get("setup") or []) for ac in inputs["acs"] if not ac.get("deferred") and ac.get("kind") == "cases"),
                    "command_substitutions": sum(1 for e in events if isinstance(e, Mapping) and e.get("type") == "note.recorded" and isinstance(e.get("payload"), Mapping) and e["payload"].get("kind") == "command_substitution" and isinstance(e.get("object"), Mapping) and e["object"].get("kind") == "ac" and e["object"].get("id") in ac_ids)},
     }
-
 
 def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
             idempotent: bool = False) -> dict[str, Any]:
@@ -1221,10 +1251,8 @@ def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
         "appended": appended, "idempotent": idempotent,
     }
 
-
 def _matches(data: Mapping[str, Any], stored: str | None) -> bool:
     return closure_model.historical_digest_basis(stored, data["digest"], data.get("legacy_digest")) is not None
-
 
 def _confirm_matches(data: Mapping[str, Any], stored: str | None) -> bool:
     if stored == data["digest"]: return True
@@ -1275,22 +1303,13 @@ def _print_text(data: Mapping[str, Any], command: str, *, appended: bool = False
                 print("  注意：本次证据摘要与历史事件不一致；事件是权威，见 --json 的 event_digest_matches")
         else: print("未追加事件")
 
-
 def run_cases(
     ac: Mapping[str, Any], root: str | Path, state: dict[str, Any] | None = None,
     *, now: str | None = None,
 ) -> dict[str, Any]:
-    """公开的「跑一条 AC 的 setup + cases」入口（T12 的第三个消费面）。
+    """先判收口门再跑 AC 的 setup 和 cases，返回证据以及 refused 列表。
 
-    **先判门、后跑证据**：任何一条证据命令执行之前，先用
-    :func:`codist.review_checks.gates` 的收口门判一次；P0/P1/P2 未清（或存量债、
-    拆分建议未裁决）时返回 ``refused``（``setup_failed=True``、``cases={}``），
-    ``_run_command`` 一次都不会被调用。
-
-    签名：``run_cases(ac, root, state=None)``；``ac`` 是 AC 的机器块
-    （``{"setup": [...], "cases": [{"id","cmd"}...]}``），``state`` 是
-    :func:`_run_cases` 使用的临时根状态（缺省新建）。返回值与 :func:`_run_cases`
-    同形，另加 ``refused`` 列表（空表示放行）。
+    门禁拒绝时不执行命令，返回 setup_failed=True 和空 cases。
     """
     from . import review_checks
 
@@ -1305,13 +1324,12 @@ def run_cases(
     result["refused"] = []
     return result
 
+def _review_debt_findings(root: Path, now: str | None) -> list[dict[str, str]]:
+    from . import review_checks
+    return review_checks.gates(root, now=now)["closure"]["findings"]
 
 def _review_debt_gate(root: Path, *, now: str | None = None) -> int | None:
-    """Fail before executing evidence when the existing review-debt gate blocks closure."""
-    from . import review_checks
-
-    findings = review_checks.gates(root, now=now)["closure"]["findings"]
-    if not findings:
+    if not (findings := _review_debt_findings(root, now)):
         return None
     for item in findings:
         code = item.get("code") or "E_MILESTONE_NOT_READY"
@@ -1325,12 +1343,11 @@ def _review_debt_gate(root: Path, *, now: str | None = None) -> int | None:
             print(f"fix: {registered.fix}", file=sys.stderr)
     return 2
 
-
 def check(milestone: str, root: Path, as_json: bool = False, *, now: str) -> int:
     if not isinstance(now, str): raise ValueError("closure 的 now 必须是带时区的 ISO-8601 字符串")
     today, root = arch_impact.clock_arg(now).date(), Path(root).resolve()
     if (blocked := _review_debt_gate(root, now=now)) is not None: return blocked
-    data = _collect(root, milestone, today=today, now=now if milestone >= "M7" else None, check_at=now)
+    data = _collect(root, milestone, today=today, now=now, check_at=now)
     # REQ-98 hold 只进报告，不进可复跑证据摘要。
     if hold := _impact_hold_findings(root, milestone, now=now):
         rows = _hold_gap_rows(hold)
@@ -1368,57 +1385,82 @@ def _impact_hold_findings(root: Path, milestone: str, now: str | None = None, *,
 def _hold_gap_rows(findings: Sequence[Mapping[str, str]]) -> list[dict[str, Any]]:
     """把影响面 findings 投影成收口缺口行（只影响展示与退出码，不进证据摘要）。"""
     return [{"level": "L0", "gap": True, "code": item.get("code") or "E_IMPACT_HOLD", "subject": "impact", "detail": item.get("message") or ""} for item in findings]
-def _authorized_waivers(data, events, at):
-    by_seq = {event["seq"]: event for event in events}
-    for row in data["columns"]["waived"]:
-        event = by_seq[row["waiver_seq"]]
-        raw, receipt = data["reruns"][row["rerun_digest"]]
-        if evidence_waiver.decide(events, event["payload"], at=event["at"], check_at=at, actor_id=event["actor"].get("id"),
-                                  envelope_object=event["object"], review_raw=raw, rerun=receipt, waiver_seq=event["seq"]): return False
-    return True
+def _confirm_gates(root, milestone, at, events):
+    if (blocked := _review_debt_gate(root, now=at)) is not None: return blocked
+    if hold := _impact_hold_findings(root, milestone, now=at, events=events):
+        for item in hold:
+            print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
+        return 2
+    return None
 def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str | None = None) -> int:
-    """Append a close only for a new current decision after revalidating its inputs under lock."""
+    """Prepare evidence outside the lock and decide closure at the writer's effective time."""
     if now is not None and not isinstance(now, str): raise ValueError("closure 的 now 必须是带时区的 ISO-8601 字符串")
     root = Path(root).resolve()
-    ledger, appended, event = ledger_store.Ledger(root), False, None
-    for _attempt in range(2):
-        collected_at = ledger_store.utc_now_ms() if now is None else now
-        today = arch_impact.verdict_day(collected_at, None) if now is None else arch_impact.clock_arg(collected_at).date()
-        if (blocked := _review_debt_gate(root, now=collected_at)) is not None: return blocked
-        if hold := _impact_hold_findings(root, milestone, now=collected_at):
-            for item in hold: print(f"{item['code']} {item['path']}: {item['message']}", file=sys.stderr)
-            return 2
-        data = _collect(root, milestone, today=today, now=collected_at if milestone >= "M7" else None, check_at=collected_at)
-        digest, event = data["digest"], data["event"]
-        if data["gaps"]: _report(data, "confirm", as_json); return 2
-        try:
-            with ledger.locked():
-                locked_events = ledger.verified_events()
-                head = (locked_events[-1]["seq"], locked_events[-1]["hash"]) if locked_events else (0, ledger_core.ZERO_HASH)
+    ledger = ledger_store.Ledger(root)
+    time_view = ledger_store.ledger_time_view
+    next_prepare = None
+    def settle(data, recheck):
+        nonlocal next_prepare
+        with ledger.locked():
+            locked = ledger._write_history()
+            if data is not None:
+                head = (locked[-1]["seq"], locked[-1]["hash"]) if locked else (0, ledger_core.ZERO_HASH)
                 try: live_snap = waiver_snapshot.identity_digest(_closure_tree(root))
                 except OSError: return 2
-                if head != data["ledger_head"] or not waiver_snapshot.same_snapshot(live_snap, data["input_snapshot"]) or not closure_red_receipt.verify_red_timing(root, data.get("red_timing") or ()): continue
-                committed_at = now or ledger_store.utc_now_ms()
-                commit_day = arch_impact.verdict_day(committed_at, None) if now is None else arch_impact.clock_arg(committed_at).date()
-                if commit_day != today or evidence_waiver._iso_moment(committed_at).date() != evidence_waiver._iso_moment(collected_at).date(): continue
-                if not _authorized_waivers(data, locked_events, committed_at): continue
-                if _review_debt_gate(root, now=committed_at) is not None or _impact_hold_findings(root, milestone, now=committed_at, events=locked_events): return 2
-                existing = _closed_event(locked_events, milestone)
-                if existing is not None and _confirm_matches(data, existing["payload"].get("evidence_digest")): event = existing
-                else:
-                    event = ledger.append("milestone.closed", ACTOR, {"kind": "milestone", "id": milestone},
-                                          {"milestone_id": milestone, "evidence_digest": digest}, locked=True, at=committed_at)
-                    appended = True
-                break
+                if head != data["ledger_head"] or not waiver_snapshot.same_snapshot(live_snap, data["input_snapshot"]): return None
+            ledger.check_explicit_at(now)
+            committed_at = now or time_view.format_effective_at(ledger.gate_view()[0])
+            if (blocked := _confirm_gates(root, milestone, committed_at, locked)) is not None or data is None:
+                return blocked
+            if (day(committed_at), time_view.require_at(committed_at).date()) != (today, time_view.require_at(collected_at).date()):
+                next_prepare = committed_at
+                return None
+            try: data = recheck(committed_at)
+            except _ClosureProofMissing:
+                next_prepare = committed_at
+                return None
+            if not closure_red_receipt.verify_red_timing(root, data.get("red_timing") or ()): return None
+            if data["gaps"]:
+                _report(data, "confirm", as_json)
+                return 2
+            existing = _closed_event(locked, milestone)
+            if existing is not None and _confirm_matches(data, existing["payload"].get("evidence_digest")):
+                return data, existing, False
+            event = ledger.append("milestone.closed", ACTOR, {"kind": "milestone", "id": milestone},
+                                  {"milestone_id": milestone, "evidence_digest": data["digest"]},
+                                  locked=True, at=ledger.legacy_stamp(committed_at))
+            return data, event, True
+    day = (lambda at: arch_impact.clock_arg(at).date()) if now is not None else (lambda at: arch_impact.verdict_day(at, None))
+    for _attempt in range(2):
+        try: history = _events(root)
+        except InputError as exc:
+            print(f"{exc.code} /ledger: 账本不可读（{exc.detail}）：影响面无法判定，拒绝收口", file=sys.stderr)
+            return 2
+        active = time_view.foundation_activated_seq(history) is not None
+        collected_at = now or next_prepare
+        if collected_at is None:
+            observed = ledger_store.clock.utc_now()
+            collected_at = time_view.compute_write_effective_at(observed, history)[1] if active else time_view.format_utc_ms(observed)
+        today = day(collected_at)
+        try:
+            # Include time-bound waivers so the locked gate checks their expiry before evidence.
+            if _review_debt_findings(root, None) or _impact_hold_findings(root, milestone, now=collected_at, events=history):
+                if (blocked := settle(None, None)) is not None:
+                    return blocked
+            outcome = _collect(root, milestone, today=today, now=collected_at,
+                               check_at=collected_at, settle=settle)
         except ledger_core.LedgerBusy as exc:
             print(f"{exc.code}: {exc.detail}", file=sys.stderr); _print_fix(exc.code); return 2
-    else:
-        print("E_HEAD_MISMATCH: 收口提交前账本头或输入快照持续变更，拒绝按旧快照写入", file=sys.stderr); return 2
-    data["event"] = event
-    if not appended: _report(data, "confirm", as_json, idempotent=True); return 0
-    _write_projection(root, milestone, event, digest, data["entries"], data["previous"], digest)
-    _report(data, "confirm", as_json, appended=True)
-    return 0
+        if outcome is None: continue
+        if isinstance(outcome, int): return outcome
+        data, event, appended = outcome
+        data["event"] = event
+        if appended:
+            _write_projection(root, milestone, event, data["digest"], data["entries"], data["previous"], data["digest"])
+        _report(data, "confirm", as_json, appended=appended, idempotent=not appended)
+        return 0
+    print("E_HEAD_MISMATCH: 收口提交前账本头或输入快照持续变更，拒绝按旧快照写入", file=sys.stderr)
+    return 2
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _Parser(prog="python -m codist.closure")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -1437,11 +1479,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "drawing-summary":
             print(json.dumps(_drawing_summary(_events(Path(args.root))), ensure_ascii=False, indent=2, sort_keys=True)); return 0
-        now = args.now.isoformat() if args.now is not None else arch_impact.now_iso(clock.utc_now())
-        if args.command == "check": return check(args.milestone, Path(args.root), args.json, now=now)
-        return confirm(args.milestone, Path(args.root), args.json, now=now if args.now is not None else None)
-    except InputError as exc:
-        print(f"{exc.code}: {exc.detail}", file=sys.stderr); _print_fix(exc.code, exc.detail); return 3
+        if args.command == "check": return check(args.milestone, Path(args.root), args.json, now=args.now.isoformat() if args.now is not None else arch_impact.now_iso(clock.utc_now()))
+        return confirm(args.milestone, Path(args.root), args.json, now=args.now.isoformat() if args.now is not None else None)
+    except (InputError, ledger_store.ledger_time_view.EventTimeError) as exc:
+        detail = f"{exc.path}: {exc.message}" if isinstance(exc, ledger_store.ledger_time_view.EventTimeError) else exc.detail
+        print(f"{exc.code}: {detail}", file=sys.stderr); _print_fix(exc.code, detail); return 3
     except (ledger_core.LedgerError, closure_policy.PolicyError) as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr); _print_fix(exc.code); return 3
 def _print_fix(code: str, detail: str = "") -> None:

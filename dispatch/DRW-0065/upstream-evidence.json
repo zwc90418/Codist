@@ -1,0 +1,870 @@
+{
+  "at": "2026-12-07T01:45:17-05:00",
+  "bootstrap": {
+    "activation": "supervisor actor append drawing.activated; cause_seq=override seq; expected_head=physical head; no external at",
+    "capability_ref": "operator@2026-12-06T06:30-05:00:m10-remediation-v3-f02-f04#DRW-0065-bootstrap",
+    "fixed_scope": {
+      "drawing_id": "DRW-0065",
+      "purpose": "one-time-repair-bootstrap",
+      "repair_round": 1,
+      "revision": 1,
+      "task_id": "T01"
+    },
+    "lock_order": "adhoc state lock -> Ledger.locked()",
+    "path": ".tmp/remediation_v3_bootstrap.py",
+    "sha256": "e574551f16fc280b76cf405144583ec9cf06f78925bca04db9fb9db2ab3b870c",
+    "snapshot_wrapper": {
+      "bytes_len": 24980,
+      "expected_active": {
+        "drawing_hash": "0cdecadad4c0db5e3f587c64d4984e543b37451701d8f82b738fcc4f18a50cf2",
+        "drawing_id": "DRW-0064",
+        "revision": 3
+      },
+      "lock_checks": "verify history and collect process identity before locking; match HEAD, tail and segment metadata under the lock and consume the official gate view",
+      "path": ".tmp/run_drw0065_bootstrap_with_snapshot.py",
+      "protection": "current @3 host scan bound to verified impact@2 r2 bytes and cone digest; retry requires protection fingerprints for all physical segments, allows current and HEAD to change and permits at most one new archive with its necessary directory, with every other existing protected path and fingerprint unchanged",
+      "receipt_schema": "codist/drw0065-bootstrap-receipt@3",
+      "resume": "official verified event replay plus matches_append_bytes over the first scan's raw current fingerprint and one canonical exact override line; for rotation, select the new archive by intersecting added protected paths with the official _segments() inventory and use its physical order for the append proof; official HEAD segment/last_seq/last_hash is verified separately against the physical tail",
+      "sha256": "46997dcf623f112cb985e81847bafcb1e61caff3abab304b61bb6b69f456fa25",
+      "snapshot_schema": "codist/drw0065-bootstrap-before@3"
+    }
+  },
+  "candidate": {
+    "bytes_len": 70976,
+    "candidate_binding_present": true,
+    "drawing_hash": "a71e9c4d67f1d48d842a988d0ca0e4791cb5d335b682a4ced2b8d7af845088dd",
+    "drawing_id": "DRW-0065",
+    "first_pin_report_present": false,
+    "list_blocked": true,
+    "list_findings": [
+      {
+        "code": "E_DRY_RUN_OPEN",
+        "message": "干跑记录不是这一稿（需完整 64 位 drawing_hash: 行）",
+        "path": "dispatch/DRW-0065/dry-run.md",
+        "severity": "block"
+      },
+      {
+        "code": "E_PLACEHOLDER_MISSING",
+        "message": "DRW-0065 rev1 既没有占位（DRW-0065.rev1.placeholder.json）也没有评审记录（DRW-0065.rev1.review.json）：注册前必须落一条",
+        "path": "/",
+        "severity": "block"
+      }
+    ],
+    "path": "drawings/DRW-0065.md",
+    "recorded_dry_run_gap_count": 0,
+    "recorded_dry_run_machine_hash_matches": false,
+    "revision": 1,
+    "sha256": "a42318e879aec8024e1d3ada2770996ca2444ae08cb012392d35408aaecc66d8"
+  },
+  "current_active": {
+    "drawing_hash": "0cdecadad4c0db5e3f587c64d4984e543b37451701d8f82b738fcc4f18a50cf2",
+    "drawing_id": "DRW-0064",
+    "revision": 3
+  },
+  "current_dispatch_point_hold_for_frozen_t01": [],
+  "files": [
+    {
+      "bytes_len": 14158,
+      "path": "AGENTS.md",
+      "sha256": "fcf95acde81f387775c2178cd830049f5f9439a843debadf485b31f6b6687d17"
+    },
+    {
+      "bytes_len": 5557,
+      "path": "docs/roles/WORKER.md",
+      "sha256": "1d4f2a3670eb367d4d27c892d6ea3492348b945a35b1ddb8be2871f90192bda1"
+    },
+    {
+      "bytes_len": 16780,
+      "path": "docs/roles/SUPERVISOR.md",
+      "sha256": "8274a3d2a7e67454d90a844e3071bc22106271c83c5f4c9b5f42f308db2b7883"
+    },
+    {
+      "bytes_len": 5609,
+      "path": "docs/roles/REVIEWER.md",
+      "sha256": "15a205d379375ece768e41b56448d507f00e81ead31cda5169fa2ca79e6f3ee8"
+    },
+    {
+      "bytes_len": 35253,
+      "path": "docs/REMEDIATION-PLAN-V2.md",
+      "sha256": "29d007a5fda88a68b783f79e9faf77ea09a16c68af1d6b0bcc385d8b7d9d7746"
+    },
+    {
+      "bytes_len": 6590,
+      "path": "docs/REMEDIATION-EXECUTION-V3.md",
+      "sha256": "5bd276ae88ec8ecb78580a29a65d425cfa7668a8d0fe99a3fd11d6f010e9125a"
+    },
+    {
+      "bytes_len": 9362,
+      "path": "reqdiscuss/codist/2026-12-06-remediation-v3.md",
+      "sha256": "22d01ddb668f45faa1947a5a0707c837339674e71f06f6d6b05831462d272e31"
+    },
+    {
+      "bytes_len": 88442,
+      "path": "reqdiscuss/codist/coverage.json",
+      "sha256": "ea0088276a20796d796c5a4400c580af896cb8cff833a2d4836691d624b4816a"
+    },
+    {
+      "bytes_len": 1026670,
+      "path": "reqdiscuss/codist/claims.json",
+      "sha256": "ef0c3af4f5285580c29accfb143c79afc5b69e34c1472d1f78685e68a23faaa2"
+    },
+    {
+      "bytes_len": 388955,
+      "path": "prd/PRD-0001.md",
+      "sha256": "530342945d95181c0f62c05664893225aa820e86fdd3c0f6e86841b99c5c4519"
+    },
+    {
+      "bytes_len": 198567,
+      "path": "arch/ARCH-0001.md",
+      "sha256": "5abc15fe41eb8c440ea248a597953fa78fbd428955be560a36aa1764014b87db"
+    },
+    {
+      "bytes_len": 16071,
+      "path": "docs/plan.milestones.json",
+      "sha256": "3f96ff337b4f4c3f7643e2760cc73c32099d4faf0bfb42daca74b4ab8e7e13e6"
+    },
+    {
+      "bytes_len": 50154,
+      "path": "drawings/DRW-0064.md",
+      "sha256": "f0aa4d6374cd04a359cd84725e544cc52528c0ae7817f64d061513bafff302ba"
+    },
+    {
+      "bytes_len": 70976,
+      "path": "drawings/DRW-0065.md",
+      "sha256": "a42318e879aec8024e1d3ada2770996ca2444ae08cb012392d35408aaecc66d8"
+    },
+    {
+      "bytes_len": 47453,
+      "path": "dispatch/M10/operator-authorizations.md",
+      "sha256": "11dd0128b0d18997aa730ff23b68d62c82861a96cc90b3ef11dd5afac6d092a3"
+    },
+    {
+      "bytes_len": 43183,
+      "path": "dispatch/M10/defect-log.md",
+      "sha256": "ea8987d4bf254a6e6eda73c01c077049c84a3c8fd62524ce1dbf13c2dce43f5c"
+    },
+    {
+      "bytes_len": 12930,
+      "path": "dispatch/M10/HANDOFF-SUPERVISOR-r5.md",
+      "sha256": "1a736701d249de193b507fd57c2502eef27243a95e12f4e05e32e34f562ac90e"
+    },
+    {
+      "bytes_len": 587135,
+      "path": "dispatch/M10/status.md",
+      "sha256": "245daac38101a4a5299384388645f0c80bccb5e9a8d4d51498d88e9aa8e6aa6a"
+    },
+    {
+      "bytes_len": 32692,
+      "path": "dispatch/M10/REMEDIATION-V3/status.md",
+      "sha256": "ad94a05cb20353a69a607cff9f5a8176228e5d7f86ac8346c579fc4205886a10"
+    },
+    {
+      "bytes_len": 12248,
+      "path": "dispatch/M10/design-m10c-foundation.md",
+      "sha256": "b13fe73d3ddcb4b8fd555246460a483c8940fbbfdb1cbb04b80c0f4c3b0a7c8e"
+    },
+    {
+      "bytes_len": 43903,
+      "path": "dispatch/M10/investigation-t01-repair-recurrence.md",
+      "sha256": "645aa35040f350765ad8178c04dc491fcddf9afa152bb76e486f755d1fd34307"
+    },
+    {
+      "bytes_len": 1392,
+      "path": "dispatch/DRW-0064/T01/adjudication-r2.md",
+      "sha256": "18c67a5636cd39ecccba7a9863fa3e5355624b76bcbd5a5f5707d64e10390521"
+    },
+    {
+      "bytes_len": 18576,
+      "path": "dispatch/DRW-0065/dry-run-gap-closure.md",
+      "sha256": "aabb892491919b4afe2d8adfc2cbd3856afcc1958829de370fde5b9e4c84cded"
+    },
+    {
+      "bytes_len": 15490,
+      "path": ".tmp/remediation_v3_bootstrap.py",
+      "sha256": "e574551f16fc280b76cf405144583ec9cf06f78925bca04db9fb9db2ab3b870c"
+    },
+    {
+      "bytes_len": 24980,
+      "path": ".tmp/run_drw0065_bootstrap_with_snapshot.py",
+      "sha256": "46997dcf623f112cb985e81847bafcb1e61caff3abab304b61bb6b69f456fa25"
+    },
+    {
+      "bytes_len": 31548,
+      "path": ".tmp/test_drw0065_bootstrap_snapshot.py",
+      "sha256": "77ab1139e307d99073c1cc9153e6aec8c6ad61e880df738b92e666bfabf25f57"
+    },
+    {
+      "bytes_len": 1879,
+      "path": ".tmp/drw0065_host_identity.py",
+      "sha256": "cd6b770b1346095f6279091688f62cd7e72ee61fe3ec9101dbdaebce0d730d28"
+    },
+    {
+      "bytes_len": 2271,
+      "path": ".tmp/drw0065_protected_snapshot.py",
+      "sha256": "ba04ecd822bf1ac71fc44d2f9a2bb1235a8b3b880deb155e8f514785dc8443e5"
+    },
+    {
+      "bytes_len": 3329,
+      "path": "dispatch/DRW-0065/protected-scan-host.json",
+      "sha256": "6d202f3e2c3b0b00b56c6bb3948d02e1552cc81ef9e8864d8f53b9114f43a0d4"
+    },
+    {
+      "bytes_len": 6484,
+      "path": ".tmp/check_drw0065_host_scan.py",
+      "sha256": "e25425f3b111a88a6e6a82ea47b48a5cd4ec9a4deeb72ec9a7c7177290437079"
+    },
+    {
+      "bytes_len": 71429,
+      "path": ".tmp/test_drw0065_registration_review.py",
+      "sha256": "a8fd72b832570f68371bf902c804bd606d807cb381fe36ceb398aeeb5850189e"
+    },
+    {
+      "bytes_len": 42403,
+      "path": ".tmp/test_agy_review_evidence.py",
+      "sha256": "3cde74efa8d13fba019ced9c455ae25cfce38c1ee9e01fdb60949c23cded87f7"
+    },
+    {
+      "bytes_len": 366,
+      "path": ".tmp/drw0065_test_scratch.py",
+      "sha256": "22161d2af578aa6110c995b56844fb5c168e269093efda1b2b4f99f96745e168"
+    },
+    {
+      "bytes_len": 10789,
+      "path": ".tmp/run_drw0065_dry_run.py",
+      "sha256": "53ce5d427668bafd33579204cc31db6241d8cd0a5599a502aa6b7b65c5f16691"
+    },
+    {
+      "bytes_len": 8512,
+      "path": ".tmp/build_drw0065_dry_run_prompt.py",
+      "sha256": "443581438e046be3d7cd583cb7fbbc17cd07b5e72d6fb713cee1342dcc3eca35"
+    },
+    {
+      "bytes_len": 5255,
+      "path": ".tmp/build_drw0065_review_prompt.py",
+      "sha256": "78757bac7a44093c273aae656d5b4423e8932977d89629b6489cfba1b1406ecb"
+    },
+    {
+      "bytes_len": 2433,
+      "path": ".tmp/build_drw0065_review_prompt_supplement.py",
+      "sha256": "f972874c934bf4a4873e9beecd21f4bbccca5ea40fb836e9dd50d6b0ccb7d5d8"
+    },
+    {
+      "bytes_len": 13419,
+      "path": ".tmp/build_drw0065_upstream_evidence.py",
+      "sha256": "e8c470dc609b4ec87e121c452567ca31029d0dc8126a8856031d95e58790c1ea"
+    },
+    {
+      "bytes_len": 5205,
+      "path": ".tmp/remediation_v3_impact_record.py",
+      "sha256": "5e1f3ee87f1e4594f70dbdd91ad296781404faacc8ca71778aabe6c8d2f47de9"
+    },
+    {
+      "bytes_len": 26227,
+      "path": "tests/test_claims_strict.py",
+      "sha256": "d2c57a1a64d551c71c701e8e4b77fc7ae0760680d993a4330513ec800cf9eba5"
+    },
+    {
+      "bytes_len": 16450,
+      "path": "src/codist/gate_pairing.py",
+      "sha256": "3f5c85a036164189b20997d1e4b064d877def43c85b06dc266e5c16e9b126f81"
+    },
+    {
+      "bytes_len": 18895,
+      "path": "src/codist/supervisor_queue.py",
+      "sha256": "ca773f7b9395dee64cbc1b87c6a5401482c341f61a4c3d6a610012b84dc0a288"
+    },
+    {
+      "bytes_len": 33881,
+      "path": "src/codist/supervisor_lease.py",
+      "sha256": "b425a46496c172306736394e5d9401405b4be84acd9ccc9ca813529a08319f58"
+    },
+    {
+      "bytes_len": 44737,
+      "path": "src/codist/supervisor_wake.py",
+      "sha256": "6561bfa7edebe3efee0b8ec0bfe72974e2c870f6833e417c8fd633e6dd42c0ce"
+    },
+    {
+      "bytes_len": 75536,
+      "path": "src/codist/arch_impact.py",
+      "sha256": "65b43452531b210564181f2be8c474e0a84cff25dc4951dedd1d351c860bc278"
+    },
+    {
+      "bytes_len": 22844,
+      "path": "src/codist/impact_cone.py",
+      "sha256": "6af94e8992466b4c0149f1d66a3c8d076cc531f189cdd627c98be77a753f255d"
+    },
+    {
+      "bytes_len": 30047,
+      "path": "src/codist/impact_points.py",
+      "sha256": "1817089d33b04a2c6b149805f60ab96d95e68073e942c4858654ced08ef57321"
+    },
+    {
+      "bytes_len": 26465,
+      "path": "src/codist/worker_prompt.py",
+      "sha256": "4f1c28ab9844f467707b143c3b43b77c46f822e472bacd1961e13b481defce56"
+    },
+    {
+      "bytes_len": 21426,
+      "path": "src/codist/worker_receipt.py",
+      "sha256": "e8f6ca048f503f94246ee0d8fde824817728a7839cdcd25ecca28e4c27582b8d"
+    },
+    {
+      "bytes_len": 29103,
+      "path": "src/codist/worker.py",
+      "sha256": "d904d83d08acc08e39a575856ee1c57c7f5b3eefec6a043a975a2fee9904a395"
+    },
+    {
+      "bytes_len": 54798,
+      "path": "src/codist/supervisor_preview.py",
+      "sha256": "e52b8d0ee02f32f1655976b070e95d69ba6140842e1ec049720303ddba807d8b"
+    },
+    {
+      "bytes_len": 83545,
+      "path": "src/codist/supervisor_adhoc.py",
+      "sha256": "7beae3edbecb442ddc3ba95b534ed577394c1f00a04e667e053d04f85f24fbbe"
+    },
+    {
+      "bytes_len": 10684,
+      "path": "src/codist/deferred_resume.py",
+      "sha256": "6693b8e3cfd0dc6c58b668958e6607794fc70fdd34d6b499a1ad77b2156ee823"
+    },
+    {
+      "bytes_len": 17331,
+      "path": "src/codist/drawing_rituals.py",
+      "sha256": "276818b3aa9496f4e7f9e88b5d1bb690a601c909b137cac39b1f9122dcb355aa"
+    },
+    {
+      "bytes_len": 17491,
+      "path": "src/codist/dry_run.py",
+      "sha256": "da1f643fa9c750ed79788d5aa3d8e3725a3473873f38479ec965f5899d292fe0"
+    },
+    {
+      "bytes_len": 44511,
+      "path": "src/codist/drawing_schema.py",
+      "sha256": "37206e57be590ed5a65af3239554d3ded26dfdff6642e17acc384188a5bbd22e"
+    },
+    {
+      "bytes_len": 158457,
+      "path": "src/codist/review_checks.py",
+      "sha256": "8464b74b63cf05c8403603b94b7a54fcac13bda98199e335f3a5398009ba8436"
+    },
+    {
+      "bytes_len": 17802,
+      "path": "src/codist/review_record_gate.py",
+      "sha256": "4363f3180bfee5ef65963b3e9d76a6a8144a64612578bbcd46d7808329b32d3f"
+    },
+    {
+      "bytes_len": 19897,
+      "path": "src/codist/worker_runtime.py",
+      "sha256": "0ba8e74f094c7025317d0562fa6f76877746f02e2a6fd234eb45cf98e72c39b0"
+    },
+    {
+      "bytes_len": 18988,
+      "path": "reviews/PRD-0001.rev54.review.json",
+      "sha256": "f3f9c6601da8e23f4ca0b9801c31537f7944e29d65c02685e721b6f4221814eb"
+    },
+    {
+      "bytes_len": 12336,
+      "path": "reviews/PRD-0001.rev54.legalization-baseline.json",
+      "sha256": "4587575682a11b95ebf54f1756ff0981fa19afd357b7a9cb3ad6edcd326e0658"
+    },
+    {
+      "bytes_len": 30119,
+      "path": "dispatch/M10/REMEDIATION-V3/prd-rev54-legalization-binding.json",
+      "sha256": "647a18e00c732efd30070001aac7b935e929f486af2c41e4888419982ee2dadc"
+    },
+    {
+      "bytes_len": 69733,
+      "path": ".tmp/register_drw0065.py",
+      "sha256": "b73f6e515acc08236244e5e886c614d34bed737a91332989c133f851d6937368"
+    },
+    {
+      "bytes_len": 3610,
+      "path": ".tmp/read_drw0065_material.py",
+      "sha256": "81fe1ea59e21483fa19698c57cd3a5d75ce78c8b9dcc44fb66294ef7c69c3770"
+    },
+    {
+      "bytes_len": 6452,
+      "path": ".tmp/append_prd_rev54_legalization_override.py",
+      "sha256": "9fd2f7d571be5c4835df5291abded6cf3d693ed8d1784ffdddab4ebd1b940d11"
+    },
+    {
+      "bytes_len": 4720,
+      "path": ".tmp/read_prd_rev54_material.py",
+      "sha256": "21fc437abe1475d2055f742537fcbd9036d7293d8df87ebd226fb3adcc06bef0"
+    },
+    {
+      "bytes_len": 45157,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "sha256": "dcd10beb7d41ec3cfec06d9fe7058d34ad4484ea71d20ee43950dfaebe9fb032"
+    },
+    {
+      "bytes_len": 20447,
+      "path": ".tmp/run_prd_rev54_baseline_legalization.py",
+      "sha256": "ff780e3faac1ae8d6a6a4cafd41bab8caa65e2d8c9cb421cc413d0914d8689ca"
+    },
+    {
+      "bytes_len": 29267,
+      "path": ".tmp/test_prd_rev54_legalization.py",
+      "sha256": "8d62e5304dabf802e32db624d75fe49594030c6997e65bee879f7a4632afdee2"
+    },
+    {
+      "bytes_len": 14996,
+      "path": ".tmp/run_drw0065_review.py",
+      "sha256": "28abdcc5059a112ddaa98850b0dfc2418d8144b36fe399bf24b63d560e5572c9"
+    },
+    {
+      "bytes_len": 1429,
+      "path": ".codist/agents.json",
+      "sha256": "15b2c303cee81e0ad9f91420aa4e40f50ca27672b85ee24ee7e526c610efea9e"
+    },
+    {
+      "bytes_len": 176656,
+      "path": "docs/TODO.md",
+      "sha256": "b79a37759738d63050e4f84ac1da1faaafbee0997b2cfc001673c5ca9ca4d7f5"
+    },
+    {
+      "bytes_len": 15168,
+      "path": "docs/M2-INPUT-GAPS.md",
+      "sha256": "943c664cd724cfa7333f482407fd0ed85a7284ac6dd52b7dc455438611ea2798"
+    },
+    {
+      "bytes_len": 56335,
+      "path": "docs/M2-EXECUTABILITY-DESIGN.md",
+      "sha256": "76a268736febfa5512501441be051dba86b6b201434076c3a0b6fc2418c18932"
+    },
+    {
+      "bytes_len": 14287,
+      "path": "docs/M2-DESIGN-REVIEW.md",
+      "sha256": "755035514f0096c5fca11af9369e0fc8676dcd25f9bf5e82298b73909f5ae148"
+    },
+    {
+      "bytes_len": 48614,
+      "path": "docs/HANDOFF_TWO_MACHINES.md",
+      "sha256": "e8b5b653ef1144d12e9d2f2bc4f8b376714f9d8bc7f8eb3101097e84294d7d9d"
+    },
+    {
+      "bytes_len": 290359,
+      "path": "prd/PRD-0001.rev54.json",
+      "sha256": "4ced6d4d19ef00653b46e37a916c1ee4eca65b17597ca98f985929d1d2040102"
+    },
+    {
+      "bytes_len": 198567,
+      "path": "arch/ARCH-0001.rev76.md",
+      "sha256": "5abc15fe41eb8c440ea248a597953fa78fbd428955be560a36aa1764014b87db"
+    },
+    {
+      "bytes_len": 13424,
+      "path": "arch/impacts/PRD-0001.rev54__ARCH-0001.rev76.json",
+      "sha256": "7c11cdff8d0f98c4cea9bb22fc2199ec256cf6c338ec0e3dfe7ce663470151d8"
+    }
+  ],
+  "first_pin_review": {
+    "approved_material_count": 77,
+    "author_independence": "registration seals all 15 ordered logs, ending with dispatch/M10/REMEDIATION-V3/drw0065-carbon-multipart-r23.log, and rechecks their nonempty, mutually distinct workspace-write sessions and the distinct read-only reviewer against the binding",
+    "author_logs": [
+      "dispatch/M10/REMEDIATION-V3/drw0065-route-a-repair-r1.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-review-r1-repair.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-dry-run-r9-repair.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-r9-followup.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-dry-run-r10-repair.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-author-chain-r11.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-author-chain-r12.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-dry-run-r13.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-legalization-r17.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-legalization-audit-r18.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-legalization-evidence-r19.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-carbon-review-r20.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-carbon-stream-r21.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-carbon-line-map-r22.log",
+      "dispatch/M10/REMEDIATION-V3/drw0065-carbon-multipart-r23.log"
+    ],
+    "budget_seconds": 5400,
+    "bytes_len": 14996,
+    "evidence_host": {
+      "bytes_len": 45157,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "sha256": "dcd10beb7d41ec3cfec06d9fe7058d34ad4484ea71d20ee43950dfaebe9fb032"
+    },
+    "executor_attempts": 1,
+    "model": "gemini-4-carbon-high",
+    "official_report_check": "seal the published report and its reviews parent before running the CLI outside the ledger lock; keep the seal through locked input verification and binding publication; release the seal and recheck output identity and bytes before unlocking; clean up failed output after releasing the seal",
+    "path": ".tmp/run_drw0065_review.py",
+    "prd_baseline_budget_seconds": 5400,
+    "prd_legalization_binding": {
+      "bytes_len": 30119,
+      "path": "dispatch/M10/REMEDIATION-V3/prd-rev54-legalization-binding.json",
+      "sha256": "647a18e00c732efd30070001aac7b935e929f486af2c41e4888419982ee2dadc"
+    },
+    "process_tree": "suspended executor joins a Windows Job before resuming; a single deadline covers the material turns, review parts and host replay; timeout terminates the job with a bounded cleanup wait",
+    "prompt": "stream-json stdin sends approved original bytes and supplements in messages of up to 160,000 UTF-8 content bytes, followed by 5 review parts in the same conversation. Each part has its exact registered PRD keys and part_index; only the last part includes final metadata. registration replays the sealed originals, rebuilds the instructions and generated line views, and verifies the original stdin byte for byte",
+    "raw_evidence": "input.ndjson, stream.jsonl, cli.log, stderr.log, execution.json, terminal.jsonl, review-parts.jsonl, answer.json, report.json are retained and replayed. Replay verifies full argv, promptLength=0, one init, one CLI send and one SUCCESS result per stdin message, one conversation and zero tool calls. Per-message and per-part request_hash values bind each part instruction and every prior message digest. terminal.jsonl preserves all result envelopes and review-parts.jsonl preserves the five part envelopes. The host merges the checked parts in order and compares answer.json. Binding records each part's message and structured_output digests and the merged answer digest. supplemental_coverage binds host/material-line-counts.json, host/prd-definition-lines.json, and the three original dry-run supplements.",
+    "sandbox": "plan/terminal-sandbox/always-proceed",
+    "sha256": "28abdcc5059a112ddaa98850b0dfc2418d8144b36fe399bf24b63d560e5572c9"
+  },
+  "impact": {
+    "check_exit": 0,
+    "check_findings": [],
+    "global_status_hold": true,
+    "note": "r1 is valid and explicitly widens affected for pure additions; global hold remains. DRW-0065 registration must be followed by impact@2 r2, then --require-impact-r2 host scan. Bootstrap rechecks the pinned scan/r2 binding and production dispatch_request under the ledger lock."
+  },
+  "ledger": {
+    "head_hash": "5faa64aada022843faf2b4d3853033acb829faee4850a07aabb8ccccde404304",
+    "head_seq": 2024,
+    "upstream_events": [
+      {
+        "actor": {
+          "id": "codist.prd",
+          "role": "validator"
+        },
+        "at": "2026-12-06T12:06:49.863460Z",
+        "cause_seq": null,
+        "event_id": "01a24b3f-eb07-7905-9ac2-2a624da94239",
+        "hash": "ed097983d25ebc595c21e95865ead786b23001d9f3d310356ae195e8abc0b125",
+        "object": {
+          "id": "PRD-0001",
+          "kind": "prd",
+          "rev": 54
+        },
+        "payload": {
+          "ac_count": 240,
+          "authorization": "operator@2026-12-06T06:30-05:00:m10-remediation-v3-f02-f04#PRD-0001-rev54",
+          "confirmed_at": "2026-12-06T06:55:23-05:00",
+          "confirmed_by": "operator",
+          "digest": "aa531ce018b2e566d887ab935224a7e973ef2c0565d2c8eb920f2c5510092db5",
+          "prd_hash": "a40bd13d9e848253c05faa8359abec3637f43c69fc088f1064b6c14a2b06dccf",
+          "prd_id": "PRD-0001",
+          "req_count": 214,
+          "revision": 54,
+          "schema": "codist/prd@2",
+          "title": "codist：AI 编码施工链的工程管理工具",
+          "validator": "codist.prd"
+        },
+        "prev_hash": "39e74c74ca27622b43206586ab320bb91b83185cbf264177b1b320551d7ff315",
+        "seq": 2021,
+        "type": "prd.registered",
+        "v": 1
+      },
+      {
+        "actor": {
+          "id": "codist.arch",
+          "role": "validator"
+        },
+        "at": "2026-12-06T12:07:30.088454Z",
+        "cause_seq": null,
+        "event_id": "01a24b40-8828-7b46-96a9-feaf61ca1e1b",
+        "hash": "6bf5083944248cc7ef0653e5bd0f32e620a124e0829f23e174c472942fca9dbc",
+        "object": {
+          "id": "ARCH-0001",
+          "kind": "arch",
+          "rev": 76
+        },
+        "payload": {
+          "arch_hash": "d9b1f1610fa924505f04c5ce7d40a230ba0efc78ce6a429e6038ae6e502bc1f1",
+          "arch_id": "ARCH-0001",
+          "component_count": 17,
+          "confirmation": {
+            "at": "2026-12-06T06:43:57-05:00",
+            "by": "supervisor",
+            "capability_ref": "operator@2026-12-06T05:05-05:00:m10-remediation-v3#ARCH-0001.rev76",
+            "reason": "按操作员批准的修复 V3 重钉最终 PRD rev54，登记 REQ-212..214 与两个 planned 模块，并补 REQ-203..209 存量组件归属；不改层/边/ADR/技术。"
+          },
+          "module_count": 194,
+          "prd": {
+            "hash": "a40bd13d9e848253c05faa8359abec3637f43c69fc088f1064b6c14a2b06dccf",
+            "id": "PRD-0001",
+            "rev": 54
+          },
+          "revision": 76,
+          "schema": "codist/arch@3",
+          "snapshot": {
+            "path": "arch/ARCH-0001.rev76.md",
+            "sha256": "5abc15fe41eb8c440ea248a597953fa78fbd428955be560a36aa1764014b87db"
+          }
+        },
+        "prev_hash": "ed097983d25ebc595c21e95865ead786b23001d9f3d310356ae195e8abc0b125",
+        "seq": 2022,
+        "type": "arch.registered",
+        "v": 1
+      },
+      {
+        "actor": {
+          "id": "codist.milestones",
+          "role": "validator"
+        },
+        "at": "2026-12-06T12:08:55.125401Z",
+        "cause_seq": null,
+        "event_id": "01a24b41-d455-7ef3-90d1-a153bf175fd2",
+        "hash": "9966c9b7d6b94efa131e16b0d66526b44c02b2a7797ab25857b60802c0d96730",
+        "object": {
+          "id": "PLAN",
+          "kind": "milestone",
+          "rev": 43
+        },
+        "payload": {
+          "arch": {
+            "hash": "d9b1f1610fa924505f04c5ce7d40a230ba0efc78ce6a429e6038ae6e502bc1f1",
+            "id": "ARCH-0001",
+            "rev": 76
+          },
+          "milestone_count": 15,
+          "plan_digest": "59cb307ddbfaab0c3a1108021eb6d1ec233764de363f8ed45621ceab0cb8c97b",
+          "prd_id": "PRD-0001",
+          "prd_rev": 54,
+          "requirement_count": 214,
+          "scale_hint": {
+            "derived_count": 15,
+            "mode": "target_count"
+          }
+        },
+        "prev_hash": "6bf5083944248cc7ef0653e5bd0f32e620a124e0829f23e174c472942fca9dbc",
+        "seq": 2023,
+        "type": "milestones.confirmed",
+        "v": 1
+      }
+    ],
+    "verify_full_exit": 0
+  },
+  "owners_before_candidate_registration": [
+    {
+      "drawing": "DRW-0007",
+      "kind": "module",
+      "module": "claims_check",
+      "name": "T03",
+      "path": "src/codist/claims_check.py",
+      "rule": 2
+    },
+    {
+      "drawing": "DRW-0015",
+      "kind": "module",
+      "module": "claims",
+      "name": "T06",
+      "path": "src/codist/claims.py",
+      "rule": 1
+    },
+    {
+      "detail": "E_OWNER_UNKNOWN tests/test_remediation_claims.py: 路径不属于任何模块、模块测试、OWNERS 条目或任务产物",
+      "error": "E_OWNER_UNKNOWN",
+      "path": "tests/test_remediation_claims.py"
+    },
+    {
+      "drawing": "DRW-0007",
+      "kind": "test",
+      "module": "claims_check",
+      "name": "T03",
+      "path": "tests/test_claims_check.py",
+      "rule": 3
+    },
+    {
+      "drawing": "DRW-0015",
+      "kind": "test",
+      "module": "claims",
+      "name": "T06",
+      "path": "tests/test_claims_strict.py",
+      "rule": 1
+    },
+    {
+      "drawing": "DRW-0015",
+      "kind": "test",
+      "module": "claims",
+      "name": "T06",
+      "path": "tests/test_claims_gate.py",
+      "rule": 1
+    },
+    {
+      "drawing": "DRW-0015",
+      "kind": "test",
+      "module": "claims",
+      "name": "T06",
+      "path": "tests/test_claims_e2e.py",
+      "rule": 1
+    },
+    {
+      "drawing": "DRW-0015",
+      "kind": "test",
+      "module": "claims",
+      "name": "T06",
+      "path": "tests/test_claims_backfill.py",
+      "rule": 1
+    },
+    {
+      "drawing": "DRW-0007",
+      "kind": "test",
+      "module": "anchor_claims",
+      "name": "T01",
+      "path": "tests/test_anchor_claims.py",
+      "rule": 3
+    }
+  ],
+  "schema": "codist/drw0065-upstream-evidence@1",
+  "source_contracts": [
+    {
+      "first_line": 105,
+      "last_line": 123,
+      "path": "src/codist/claims_check.py",
+      "text": "    verdict = claims_store.verdict_of(entry)\n    digest = entry.get(\"digest\")\n    valid_digest = isinstance(digest, str) and bool(digest.strip())\n    stale = (not valid_digest) or digest != document.get(\"digest\")\n    if verdict == \"undecided\":\n        findings.append(_f(\"E_CLAIM_UNDECIDED\", claim_id, \"条款没有判定\"))\n    elif verdict == \"prd\":\n        target = entry.get(\"target\")\n        if target not in requirements:\n            findings.append(_f(\"E_CLAIM_TARGET_UNKNOWN\", claim_id,\n                               f\"target {target!r} 不在 PRD 里\"))\n        elif not stale:\n            claimed.add(str(target))\n    elif verdict == \"to_prd\":\n        # to_prd 是“还没进 PRD”的判定：target 仍须是真实 REQ，但不能算已认领。\n        target = entry.get(\"target\")\n        if target not in requirements:\n            findings.append(_f(\"E_CLAIM_TARGET_UNKNOWN\", claim_id,\n                               f\"target {target!r} 不在 PRD 里\"))"
+    },
+    {
+      "first_line": 173,
+      "last_line": 192,
+      "path": "src/codist/claims_check.py",
+      "text": "def _strict_targets(entry: Mapping[str, Any]) -> tuple[list[str], bool]:\n    \"\"\"取 strict 的 target 列表；返回 ``(值列表, 是否形状错误)``。\n\n    strict 只接受单数 ``target`` 字符串：出现 ``targets`` 字段、target 是\n    list/dict、或字符串里写了多条 REQ，都算“一个条款回指多条 REQ”。\n    \"\"\"\n    if \"targets\" in entry:\n        return [], True\n    raw = entry.get(\"target\")\n    if raw is None:\n        return [], False\n    if isinstance(raw, str):\n        stripped = raw.strip()\n        values = [part for part in re.split(r\"[,，、;；\\s]+\", stripped) if part]\n        if len(values) == 1 and values[0] != stripped:\n            # 单个 REQ 但带残留分隔符（如 \"REQ-33,\"）也拒绝；strict 只接受\n            # 逐字等于一个 REQ id 的 target。\n            return values, True\n        return values, False\n    return [], True"
+    },
+    {
+      "first_line": 157,
+      "last_line": 191,
+      "path": "src/codist/claims.py",
+      "text": "    try:\n        requirements = _requirements(args.prd)\n    except (OSError, UnicodeDecodeError, ValueError) as exc:\n        print(f\"E_INPUT: {exc}\")\n        return 3\n    claims_path = Path(args.claims)\n    if not claims_path.is_file():\n        print(f\"{CLAIM_SHAPE_CODE}: {claims_path} 不存在；先跑 codist.claims init --write\")\n        return 2\n    try:\n        data = claims_store.load(claims_path)\n    except (OSError, UnicodeDecodeError, ValueError) as exc:\n        print(f\"{CLAIM_SHAPE_CODE}: claims.json 不可用：{exc}\")\n        return 2\n    if args.project:\n        directory = Path(args.project)\n    elif isinstance(data.get(\"project\"), str) and data[\"project\"].strip():\n        directory = Path(data[\"project\"])\n    else:\n        directory = claims_path.parent\n    if not directory.is_dir():\n        print(f\"E_INPUT: 条款正文目录不存在：{directory}\")\n        return 3\n    documents = claims_store.document_claims(directory)\n    if args.strict:\n        findings = claims_check.check_strict(data[\"claims\"], documents, requirements)\n    else:\n        findings = claims_check.check(data[\"claims\"], documents, requirements)\n    if args.json:\n        print(json.dumps(findings, ensure_ascii=False, indent=2))\n    else:\n        for item in findings:\n            print(f\"{item['code']} {item['path']}: {item['message']}\")\n            print(f\"  fix: {item['fix']}\")\n    return 0 if not findings else 2"
+    },
+    {
+      "first_line": 149,
+      "last_line": 173,
+      "path": "src/codist/ownership.py",
+      "text": "def handover_map(\n    blocks: Sequence[dict[str, Any]], *, candidate: str | None = None,\n    registered: Iterable[str] | None = None,\n    sources: Iterable[str] | None = None,\n) -> dict[str, Handover]:\n    \"\"\"模块 → 生效条目：承接图必须在已注册集合里（或本次注册的候选图）。\n\n    ``blocks`` 是已注册图纸的最新块；``candidate`` 是正在注册的 drawing_id，用于让\n    “本次注册就会生效”的条目参与判定，否则承接图自己注册时会被判成重复声明。\n    ``sources`` 给定时，只有集合里的声明图能生效（收口事实未成立的图不移交写权）。\n    \"\"\"\n    active = set(registered or ())\n    active |= {block.get(\"drawing_id\") for block in blocks\n               if isinstance(block.get(\"drawing_id\"), str)}\n    if isinstance(candidate, str):\n        active.add(candidate)\n    source_ok = set(sources) if sources is not None else None\n    result: dict[str, Handover] = {}\n    for block in blocks:\n        drawing_id = block.get(\"drawing_id\")\n        for entry in handover_entries(block):\n            self_handover = entry.to_drawing == drawing_id\n            if entry.to_drawing in active and (self_handover or source_ok is None or drawing_id in source_ok):\n                result[entry.module] = entry\n    return result"
+    },
+    {
+      "first_line": 609,
+      "last_line": 667,
+      "path": "src/codist/ownership.py",
+      "text": "def owner_of(drawing_id: str, path: str, *, root: str | Path = \".\",\n             blocks: Sequence[dict[str, Any]] | None = None,\n             owners: Sequence[OwnerEntry] | None = None) -> Owner:\n    \"\"\"图纸作用域下的属主派生；未命中抛 ``OwnershipError``。\"\"\"\n    path = relative_path(path)\n    documents = list(blocks) if blocks is not None else _latest_blocks(root)\n    handed = handover_map(\n        documents,\n        registered=registered_ids(root),\n        sources=_settled_sources(documents, root),\n    )\n    candidates = _candidates(documents, path)\n    if candidates:\n        for _, module, _task in candidates:\n            entry = handed.get(module)\n            if entry is not None:\n                return Owner(1, \"module\", entry.to_task, module, entry.to_drawing)\n        if len(candidates) > 1:\n            names = \" / \".join(f\"{item[0]}::{item[1]}\" for item in candidates)\n            raise OwnershipError(\"E_OWNER_DUPLICATE\", path, f\"两图都声明同一模块：{names}\")\n        drawing, module, task = candidates[0]\n        return Owner(2, \"module\", task, module, drawing)\n\n    modules = tuple(item for block in documents for item in modules_of(block))\n    if module_test_name(path) is not None:\n        module = _test_owner_name(path, modules)\n        if module is not None:\n            entry = handed.get(module)\n            if entry is not None:\n                return Owner(1, \"test\", entry.to_task, module, entry.to_drawing)\n            found = _module_candidates(documents, module)\n            if found:\n                if len(found) > 1:\n                    raise OwnershipError(\"E_OWNER_DUPLICATE\", path, \"模块测试的模块有两个属主\")\n                owner = found[0]\n                return Owner(3, \"test\", owner[2], module, owner[0])\n\n    for entry in owners if owners is not None else load_owners(root):\n        if matches(entry.path, path):\n            return Owner(4, \"owners\", entry.owner)\n    if is_validator_path(path) is not None:\n        return Owner(5, \"validator\", \"validator\")\n\n    artifacts: dict[str, tuple[str, str]] = {}\n    for block in documents:\n        drawing = block.get(\"drawing_id\")\n        for task in block.get(\"tasks\") if isinstance(block.get(\"tasks\"), list) else []:\n            for declared in (\"created\", \"writes\"):\n                if any(matches(entry, path) for entry in _declared(task, declared)):\n                    label = task_label(block, task)\n                    if label is not None:\n                        artifacts[label] = (str(drawing), label)\n    if len(artifacts) == 1:\n        drawing, label = next(iter(artifacts.values()))\n        return Owner(6, \"task\", label, \"\", drawing)\n    if len(artifacts) > 1:\n        raise OwnershipError(\"E_OWNER_DUPLICATE\", path, \"同一路径被多个任务声明为产物\")\n    raise OwnershipError(\"E_OWNER_UNKNOWN\", path,\n                         \"路径不属于任何模块、模块测试、OWNERS 条目或任务产物\")"
+    },
+    {
+      "first_line": 74,
+      "last_line": 112,
+      "path": "src/codist/deferred_resume.py",
+      "text": "class DrawingContext:\n    \"\"\"Replay verified drawing coordinates in seq order for reads and append admission.\"\"\"\n\n    def __init__(self) -> None:\n        self._registrations: dict[tuple[str, int], dict] = {}\n        self._latest: dict[str, int] = {}\n        self._activations: dict[str, dict] = {}\n        self._closed: set[str] = set()\n\n    def record(self, event: dict) -> dict | None:\n        kind, payload = event[\"type\"], event[\"payload\"]\n        if kind == \"drawing.validated\":\n            owner, revision = payload[\"drawing_id\"], payload[\"revision\"]\n            self._registrations[owner, revision] = event\n            self._latest[owner] = max(revision, self._latest.get(owner, 0))\n        elif kind == \"drawing.activated\":\n            identity = payload[\"drawing\"]\n            owner = identity[\"id\"]\n            if (owner, identity[\"rev\"]) in self._registrations:\n                self._activations.pop(owner, None)\n                self._activations[owner] = event\n                return identity\n        elif kind == \"drawing.closed\":\n            self._closed.add(payload[\"drawing_id\"])\n        elif kind == \"drawing.reopened\":\n            self._closed.discard(payload[\"drawing_id\"])\n        return None\n\n    def _active_event(self) -> dict | None:\n        for owner in reversed(self._activations):\n            if owner not in self._closed:\n                return self._activations[owner]\n        return None\n\n    def active_registration(self) -> tuple[dict | None, dict]:\n        if active := self._active_event():\n            identity = active[\"payload\"][\"drawing\"]\n            return identity, self._registrations[identity[\"id\"], identity[\"rev\"]][\"payload\"]\n        return None, {}"
+    },
+    {
+      "first_line": 99,
+      "last_line": 120,
+      "path": "src/codist/drawing_rituals.py",
+      "text": "def verify_signed_source(source, block, tx, events, sign):\n    identity = {\"kind\": \"drawing\", \"id\": block.get(\"drawing_id\"), \"revision\": block.get(\"revision\")}\n    grant = supervisor_queue.stage_grant(\"drawing\", identity, events, tx.moment)\n    if grant is None:\n        return None, None\n    signed = sign(source, deepcopy(block), tx.moment, deepcopy(events))\n    if signed is None:\n        return None, None\n    archived, grant_seq = signed\n    if not isinstance(archived, bytes) or type(grant_seq) is not int or grant_seq != grant[\"seq\"]:\n        return None, None\n    candidate, findings = parse_document_bytes(archived)\n    if candidate is None or findings or split_machine_body(archived) != split_machine_body(source):\n        return None, None\n    unsigned = {key: value for key, value in candidate.items() if key != \"confirmation\"}\n    confirmation = candidate.get(\"confirmation\")\n    if (canonical_bytes(unsigned) != canonical_bytes({key: value for key, value in block.items() if key != \"confirmation\"})\n            or not isinstance(confirmation, dict) or confirmation.get(\"by\") != \"supervisor\"\n            or confirmation.get(\"drawing_hash\") != drawing_hash(block)\n            or confirmation.get(\"capability_ref\") != grant[\"payload\"][\"authorization\"]):\n        return None, None\n    return candidate, SignedSource(source, archived, grant_seq)"
+    },
+    {
+      "first_line": 731,
+      "last_line": 751,
+      "path": "src/codist/drawing_schema.py",
+      "text": "def check_confirmation(block: dict[str, Any], findings: list[dict[str, str]]) -> None:\n    \"\"\"正式校验的签名检查：谁签、代签授权、签名是否覆盖当前内容。\"\"\"\n    confirmation = block.get(\"confirmation\")\n    if not is_dict(confirmation):\n        add(findings, \"E_CONFIRMATION_MISSING\", \"/confirmation\",\n            \"正式校验必须带 confirmation（operator 或 supervisor 代签）\")\n        return\n    by = confirmation.get(\"by\")\n    if by not in CONFIRMERS:\n        add(findings, \"E_CONFIRMATION_BY_INVALID\", \"/confirmation/by\",\n            \"图纸署名只能是 operator 或 supervisor\")\n    elif by == \"supervisor\":\n        capability = confirmation.get(\"capability_ref\")\n        if not is_str(capability) or not capability.strip():\n            add(findings, \"E_CONFIRMATION_BY_INVALID\", \"/confirmation/capability_ref\",\n                \"supervisor 代签必须带非空 capability_ref\")\n    claimed = confirmation.get(\"drawing_hash\")\n    actual = drawing_hash(block)\n    if not is_str(claimed) or claimed != actual:\n        add(findings, \"E_CONFIRMATION_STALE\", \"/confirmation/drawing_hash\",\n            f\"confirmation.drawing_hash 与重算值不符；当前值是 {actual}\")"
+    },
+    {
+      "first_line": 340,
+      "last_line": 351,
+      "path": "src/codist/supervisor_adhoc.py",
+      "text": "    def pause_drain(self, caller: supervisor_lease.CallerIdentity | None, *, drain: bool = True, interrupt: bool = False, now: datetime | None = None) -> dict[str, Any]:\n        at = self.dispatcher._now(now); self.dispatcher._authorize(caller, \"pause\", at)\n        if not drain and not interrupt: raise AdhocError(RANGE_ERROR, \"/pause\", \"pause requires --drain or --interrupt\", \"input_error\")\n        with _state_locked(self.root, retries=20):\n            events = self.dispatcher._events(at); cur = _sync_state_unlocked(self.root, events, has_live_active=False, at=at, ledger=self.ledger, lease_store=self.lease_store)\n            if cur.status in (\"running\", \"awaiting_confirm\") or cur.resume_pending: raise AdhocError(QUEUE_INVALID, \"/pause\", \"cannot re-drain while adhoc write is running, awaiting confirmation, or pending confirmed resume\", \"conflict\")\n            _settle_terminal_budget(self.root, events, at); in_flight, p = _active_main_inflight(self.root, events, now_fn=lambda: at), supervisor_queue.drawing_facts(events).active; drw_snap = {\"id\": p.drawing_id, \"rev\": p.revision} if p is not None else None; state = AdhocState(status=\"draining\" if in_flight else \"drained\", drain_mode=\"interrupt\" if interrupt else \"drain\", drained_at=None if in_flight else at.isoformat(), active_drawing=drw_snap, updated_at=at.isoformat()); _write_state_atomic(self.root, state, self.lease_store)\n        return {\"active_drawing\": drw_snap, \"drain_mode\": state.drain_mode, \"in_flight\": in_flight, \"ok\": True, \"status\": state.status, \"updated_at\": state.updated_at}\n    def sync_drain(self, events: Sequence[Mapping[str, Any]], *, has_live_active: bool = False, now: datetime | None = None) -> AdhocState:\n        with _state_locked(self.root, retries=20): return _sync_state_unlocked(self.root, events, has_live_active=has_live_active, at=self.dispatcher._now(now), ledger=self.ledger, lease_store=self.lease_store)\n    def _gate_from_state(self, events: Sequence[Mapping[str, Any]], state: AdhocState, *, has_live_active: bool, at: datetime) -> TickGate: return (TickGate(\"drain_inflight\", state, interrupt_active=(state.drain_mode == \"interrupt\")) if (has_live_active or bool(_active_main_inflight(self.root, ledger_time_view.visible_prefix(events, at), now_fn=lambda: at, include_budget=False))) else TickGate(\"frozen\", state, {\"action\": \"adhoc_frozen\", \"status\": \"draining\"})) if state.status == \"draining\" else (TickGate(\"frozen\", state, {\"action\": \"adhoc_frozen\", \"dispatch_id\": state.last_adhoc_dispatch_id, \"status\": state.status} | ({\"confirm_token\": state.confirm_token} if state.status == \"awaiting_confirm\" else {})) if state.status in (\"drained\", \"running\", \"awaiting_confirm\") else (TickGate(\"resume_once\", state) if state.resume_pending else TickGate(\"normal\", state)))\n    def before_tick(self, events: Sequence[Mapping[str, Any]], *, has_live_active: bool = False, now: datetime | None = None) -> TickGate: at = self.dispatcher._now(now); return self._gate_from_state(events, self.sync_drain(events, has_live_active=has_live_active, now=at), has_live_active=has_live_active, at=at)"
+    },
+    {
+      "first_line": 123,
+      "last_line": 150,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def definition_lines(lines: list[bytes], machine: dict) -> dict[str, dict[str, tuple[int, int]]]:\n    # The registered rev54 Markdown writes each defining field on its own line.\n    starts = [index for index, line in enumerate(lines) if line.strip() == prd_parse.FENCE_OPEN.encode(\"ascii\")]\n    if len(starts) != 1:\n        raise ValueError(\"expected one original PRD machine block\")\n    start = starts[0] + 1\n    stop = next((index for index in range(start, len(lines))\n                 if lines[index].strip() == prd_parse.FENCE_CLOSE.encode(\"ascii\")), None)\n    if stop is None or _json(b\"\\n\".join(lines[start:stop])) != machine:\n        raise ValueError(\"original PRD machine block differs from the registered snapshot\")\n\n    definitions = {}\n    for group, (id_field, text_field) in DEFINITION_FIELDS.items():\n        fields = (id_field, text_field)\n        property_line = re.compile(rb'\\s*\"(' + b\"|\".join(field.encode(\"ascii\") for field in fields)\n                                   + rb')\"\\s*:\\s*(\".*\")\\s*,?\\s*')\n        marked = []\n        for index in range(start, stop):\n            match = property_line.fullmatch(lines[index])\n            if match:\n                marked.append((match[1].decode(\"ascii\"), _json(match[2]), index + 1))\n        expected = [(field, row[field]) for row in machine[group] for field in fields]\n        ids = [row[id_field] for row in machine[group]]\n        if len(set(ids)) != len(ids) or [entry[:2] for entry in marked] != expected:\n            raise ValueError(f\"{group} definition lines do not uniquely match the registered snapshot\")\n        definitions[group] = {key: (id_line[2], text_line[2])\n                              for key, id_line, text_line in zip(ids, marked[::2], marked[1::2], strict=True)}\n    return definitions"
+    },
+    {
+      "first_line": 153,
+      "last_line": 170,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def line_views(materials: dict[str, bytes], prd_path: str, machine: dict) -> dict[str, bytes]:\n    \"\"\"Derive line coordinates with the same raw splitlines as the evidence gates.\"\"\"\n    counts = [\n        {**row, \"line_count\": len(materials[row[\"path\"]].splitlines())}\n        for row in reg.manifest_for(materials)\n    ]\n    prd_raw = materials[prd_path]\n    definitions = definition_lines(prd_raw.splitlines(), machine)\n    return {\n        LINE_COUNTS_PATH: json_bytes(counts),\n        DEFINITION_LINES_PATH: json_bytes({\n            \"path\": prd_path,\n            \"sha256\": reg.sha(prd_raw),\n            **{group: {key: {\"start_line\": first, \"end_line\": last}\n                       for key, (first, last) in spans.items()}\n               for group, spans in definitions.items()},\n        }),\n    }"
+    },
+    {
+      "first_line": 199,
+      "last_line": 215,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def part_keys(prd: dict) -> list[dict[str, list[str]]]:\n    \"\"\"Partition the registered keys in numeric order into three REQ and two AC parts.\"\"\"\n    parts = []\n    for group, keys in reg.review_keys(prd).items():\n        keys.sort(key=lambda key: int(key.split(\"-\")[1]))\n        if len(set(keys)) != len(keys):\n            raise ValueError(f\"duplicate registered {group} keys\")\n        block_count = 3 if group == \"requirements\" else 2\n        size, remainder = divmod(len(keys), block_count)\n        if size + bool(remainder) > MAX_PART_ITEMS:\n            raise ValueError(f\"registered {group} keys exceed the review part limit\")\n        start = 0\n        for index in range(block_count):\n            end = start + size + (index < remainder)\n            parts.append({field: keys[start:end] if field == group else [] for field in DEFINITION_FIELDS})\n            start = end\n    return parts"
+    },
+    {
+      "first_line": 218,
+      "last_line": 220,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def _request(prompt: bytes, message_hashes: list[str]) -> bytes:\n    digest = reg.sha(json_bytes({\"prior_message_sha256\": message_hashes, \"instruction_sha256\": reg.sha(prompt)}))\n    return REQUEST_LINE + digest.encode(\"ascii\") + b\"\\n\\n\" + prompt"
+    },
+    {
+      "first_line": 223,
+      "last_line": 238,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def _review_messages(prompt: bytes, hashes: list[str], parts: list[dict]) -> list[bytes]:\n    if len(parts) != PART_COUNT:\n        raise ValueError(\"Carbon review needs exactly five assigned parts\")\n    messages = []\n    hashes = hashes.copy()\n    for index, keys in enumerate(parts, start=1):\n        instruction = (\n            f\"评审第 {index}/{PART_COUNT} 部分。使用以下本轮精确键集。\\n{PART_INSTRUCTIONS}\\n\"\n            + (\"本轮同时提交最终元数据。\\n\" if index == PART_COUNT else \"本轮只提交五个基础字段。\\n\")\n        ).encode(\"utf-8\") + json_bytes(keys)\n        if index == 1:\n            instruction += b\"\\n\" + prompt\n        message = _request(instruction, hashes)\n        messages.append(message)\n        hashes.append(reg.sha(message))\n    return messages"
+    },
+    {
+      "first_line": 241,
+      "last_line": 262,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def build_input(prompt: bytes, materials: dict[str, bytes], supplements: dict[str, bytes] | None = None, *,\n                parts: list[dict]) -> bytes:\n    \"\"\"Frame original file bytes and pack them into one conversation's stdin.\"\"\"\n    supplements = supplements or {}\n    if not materials or materials.keys() & supplements.keys():\n        raise ValueError(\"Carbon materials must be present and disjoint from supplements\")\n    data = _material_frames(materials, supplements)\n    rows, hashes = [], []\n    start = 0\n    while start < len(data):\n        index = len(rows) + 1\n        room = MAX_MESSAGE_BYTES - len(_chunk_header(index, b\"\"))\n        end = min(start + room, len(data))\n        while end < len(data) and data[end] & 0xC0 == 0x80:\n            end -= 1\n        piece = data[start:end]\n        content = _chunk_header(index, piece) + piece\n        rows.append(_message(content))\n        hashes.append(reg.sha(content))\n        start = end\n    rows.extend(_message(message) for message in _review_messages(prompt, hashes, parts))\n    return b\"\".join(rows)"
+    },
+    {
+      "first_line": 293,
+      "last_line": 329,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def check_input(raw: bytes, messages: list[bytes], prompt: bytes, materials: dict[str, bytes],\n                supplements: dict[str, bytes], *, parts: list[dict]) -> tuple[list[dict], list[dict]]:\n    pieces = []\n    chunks = messages[:-PART_COUNT]\n    for index, message in enumerate(chunks, start=1):\n        _, separator, piece = message.partition(b\"\\n\\n\")\n        if not separator or not piece or _chunk_header(index, piece) + piece != message:\n            raise ValueError(\"Carbon material chunk does not bind its payload or position\")\n        pieces.append(piece)\n    if messages[-PART_COUNT:] != _review_messages(prompt, [reg.sha(message) for message in chunks], parts):\n        raise ValueError(\"Carbon part request_hash chain or exact key assignment differs from approved instructions\")\n\n    data = b\"\".join(pieces)\n    position = 0\n    recovered = {\"material\": {}, \"supplement\": {}}\n    while position < len(data):\n        stop = data.find(b\"\\n\", position)\n        header = FRAME.fullmatch(data[position:stop]) if stop != -1 else None\n        if header is None:\n            raise ValueError(\"invalid Carbon material frame\")\n        kind, path = (value.decode(\"ascii\") for value in header.groups()[:2])\n        size = int(header[3])\n        start = stop + 1\n        end = start + size\n        payload = data[start:end]\n        trailer = f\"\\nEND {kind} {path}\\n\".encode(\"ascii\")\n        if (len(payload) != size or reg.sha(payload).encode(\"ascii\") != header[4]\n                or data[end:end + len(trailer)] != trailer or path in recovered[kind]):\n            raise ValueError(f\"invalid Carbon stdin material bytes, hash or boundary: {path}\")\n        recovered[kind][path] = payload\n        position = end + len(trailer)\n    for kind, expected in ((\"material\", materials), (\"supplement\", supplements)):\n        if list(recovered[kind].items()) != list(expected.items()):\n            raise ValueError(f\"Carbon stdin {kind} coverage differs from the approved original bytes or order\")\n    if raw != build_input(prompt, materials, supplements, parts=parts):\n        raise ValueError(\"Carbon stdin differs from the approved input\")\n    return reg.manifest_for(recovered[\"material\"]), reg.manifest_for(recovered[\"supplement\"])"
+    },
+    {
+      "first_line": 400,
+      "last_line": 406,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def command(executable: str, cli_log: Path, budget_s: int, parts: list[dict], *, strict: bool = True,\n            rubric_ids: list[str] | None = None) -> list[str]:\n    schema = answer_schema(parts, rubric_ids) if strict else legacy_answer_schema()\n    return [executable, \"--input-format\", \"stream-json\", \"--output-format\", \"stream-json\",\n            \"--model\", MODEL, \"--mode\", \"plan\", \"--sandbox\", \"--dangerously-skip-permissions\",\n            \"--print-timeout\", f\"{budget_s}s\", \"--log-file\", str(cli_log),\n            \"--json-schema\", json.dumps(schema, separators=(\",\", \":\"))]"
+    },
+    {
+      "first_line": 426,
+      "last_line": 474,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def run_process(argv: list[str], *, root: Path, stdin: Path, stream: Path, stderr: Path, deadline_ns: int,\n                budget_s: int, execution: dict) -> None:\n    check_deadline(deadline_ns, budget_s)\n    job = _ReviewJob()\n    process = None\n    exit_code = None\n    attached = timed_out = False\n    cleanup = []\n    try:\n        with stdin.open(\"rb\") as source, stream.open(\"xb\") as out, stderr.open(\"xb\") as err:\n            process = subprocess.Popen(\n                argv, cwd=root, env={**os.environ, \"PYTHONDONTWRITEBYTECODE\": \"1\",\n                                     \"PYTHONPYCACHEPREFIX\": str(stream.parent / \"pycache\")},\n                stdin=source, stdout=out, stderr=err,\n                creationflags=0x4 | subprocess.CREATE_NO_WINDOW,\n            )\n        job.attach(process)\n        attached = True\n        if time.monotonic_ns() >= deadline_ns:\n            raise subprocess.TimeoutExpired(argv, budget_s)\n        job.resume(process)\n        exit_code = process.wait(timeout=max(0, (deadline_ns - time.monotonic_ns()) / 1_000_000_000))\n    except subprocess.TimeoutExpired:\n        timed_out = True\n        try:\n            job.terminate()\n        except OSError as exc:\n            cleanup.append(f\"TerminateJobObject failed: {exc}\")\n    finally:\n        try:\n            job.close()\n        except OSError as exc:\n            cleanup.append(f\"CloseHandle failed: {exc}\")\n        if process is not None and exit_code is None:\n            if not attached:\n                try:\n                    process.kill()\n                except OSError as exc:\n                    cleanup.append(f\"could not stop suspended executor: {exc}\")\n            try:\n                exit_code = process.wait(timeout=KILL_WAIT_S)\n            except (OSError, subprocess.TimeoutExpired) as exc:\n                cleanup.append(f\"executor did not exit within {KILL_WAIT_S}s: {exc}\")\n        if process is not None:\n            execution[\"exit_code\"] = exit_code\n            execution[\"process_exited\"] = exit_code is not None\n    if timed_out or cleanup:\n        problems = ([f\"review exceeded {budget_s}s budget\"] if timed_out else []) + cleanup\n        raise ValueError(\". \".join(problems))"
+    },
+    {
+      "first_line": 548,
+      "last_line": 620,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def run_model(stdin: bytes, attempt: Path, *, root: Path, budget_s: int, deadline_ns: int, code: str,\n              parts: list[dict], rubric_ids: list[str] | None = None) -> dict[str, bytes]:\n    if not attempt.is_dir() or any(attempt.iterdir()):\n        raise ValueError(\"Carbon requires a reserved, empty attempt directory\")\n    temp = reg.outside_repo_temp(root, code=code)\n    artifacts = {\"input.ndjson\": stdin}\n    execution = {\"argv\": None, \"cwd\": str(root), \"budget_s\": budget_s, \"exit_code\": None,\n                 \"elapsed_ms\": None, \"before\": None, \"after\": None, \"error\": None, \"process_exited\": None}\n    scratch_dir = tempfile.TemporaryDirectory(prefix=\"codist-carbon-review-\", dir=temp,\n                                               ignore_cleanup_errors=True, delete=False)\n    with scratch_dir as name:\n        scratch = Path(name)\n        paths = {key: scratch / key for key in (\"stream.jsonl\", \"cli.log\", \"stderr.log\")}\n        try:\n            messages = input_messages(stdin)\n            execution.update(input_facts(stdin, messages))\n            executable = shutil.which(\"agy\")\n            if executable is None:\n                raise ValueError(\"agy executable was not found\")\n            execution[\"argv\"] = argv = command(str(Path(executable).resolve()), paths[\"cli.log\"], budget_s, parts,\n                                               rubric_ids=rubric_ids)\n            if len(subprocess.list2cmdline(argv).encode(\"utf-16-le\")) // 2 >= 32767:\n                raise ValueError(\"review argv exceeds the Windows command-line limit\")\n            workspace = scratch / \"workspace\"\n            workspace.mkdir()\n            for path in reg.dry_run._PROTECTED:\n                if (root / path).is_dir():\n                    shutil.copytree(root / path, workspace / path)\n            source = workspace / \"input.ndjson\"\n            source.write_bytes(stdin)\n            execution[\"before\"] = snapshot(root, workspace)\n            started = time.monotonic_ns()\n            try:\n                run_process(argv, root=root, stdin=source, stream=paths[\"stream.jsonl\"], stderr=paths[\"stderr.log\"],\n                            deadline_ns=deadline_ns, budget_s=budget_s, execution=execution)\n            finally:\n                execution[\"elapsed_ms\"] = (time.monotonic_ns() - started + 999_999) // 1_000_000\n                if execution[\"process_exited\"]:\n                    execution[\"after\"] = snapshot(root, workspace)\n            if execution[\"before\"] != execution[\"after\"]:\n                raise ValueError(\"agy review wrote to a protected repository or workspace path\")\n            if execution[\"exit_code\"] != 0:\n                raise ValueError(f\"agy review exited {execution['exit_code']}\")\n            if execution[\"elapsed_ms\"] > budget_s * 1000:\n                raise ValueError(f\"review exceeded {budget_s}s budget\")\n            stream = paths[\"stream.jsonl\"].read_bytes()\n            checked_stream(stream, messages, root=root, parts=parts, rubric_ids=rubric_ids)\n            answer, _ = merge_parts(capture(stream)[-PART_COUNT:], parts)\n            check_deadline(deadline_ns, budget_s)\n            artifacts[\"answer.json\"] = answer\n        except BaseException as exc:\n            execution[\"error\"] = str(exc)\n            raise\n        finally:\n            if execution[\"process_exited\"] is not False:\n                for key, path in paths.items():\n                    artifacts[key] = path.read_bytes() if path.is_file() else b\"\"\n                artifacts[\"execution.json\"] = json_bytes(execution)\n                terminal = capture(artifacts[\"stream.jsonl\"])\n                artifacts[\"terminal.jsonl\"] = b\"\".join(terminal)\n                material_count = execution.get(\"message_count\", PART_COUNT) - PART_COUNT\n                artifacts[REVIEW_PARTS_FILE] = b\"\".join(terminal[material_count:])\n                for key, raw in artifacts.items():\n                    with (attempt / key).open(\"xb\") as original:\n                        original.write(raw)\n                try:\n                    scratch_dir.cleanup()\n                except OSError as exc:\n                    print(f\"Carbon scratch cleanup failed at {scratch}: {exc}\", file=sys.stderr)\n            else:\n                (scratch / \"execution.json\").write_bytes(json_bytes(execution))\n                print(f\"Carbon process exit was not confirmed. Raw scratch retained at {scratch}\", file=sys.stderr)\n    return artifacts"
+    },
+    {
+      "first_line": 489,
+      "last_line": 499,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def capture(stream: bytes) -> list[bytes]:\n    \"\"\"Preserve original result envelopes, including diagnostic response text.\"\"\"\n    terminal = []\n    for line in stream.splitlines(keepends=True):\n        try:\n            event = _json(line)\n            if isinstance(event, dict) and event.get(\"event\") == \"result\":\n                terminal.append(line)\n        except (ValueError, TypeError):\n            continue\n    return terminal"
+    },
+    {
+      "first_line": 638,
+      "last_line": 742,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def checked_stream(stream: bytes, messages: list[bytes], *, root: Path, parts: list[dict],\n                   recovery_parts: tuple[int, ...] = (), rubric_ids: list[str] | None = None) -> str:\n    if (len(set(recovery_parts)) != len(recovery_parts)\n            or any(type(part) is not int or not 1 <= part <= PART_COUNT for part in recovery_parts)):\n        raise ValueError(\"invalid Carbon recovery part indices\")\n    events = [_json(line) for line in stream.split(b\"\\n\") if line.strip()]\n    if not events or any(not isinstance(event, dict) for event in events):\n        raise ValueError(\"Carbon stream must contain JSON event objects\")\n    conversation = _check_init(events[0], root)\n    turn = 0\n    opened = False\n    index = -1\n    active = False\n    continued = False\n    previous_step = None\n    material_count = len(messages) - PART_COUNT\n    total_turns = len(messages) + len(recovery_parts)\n    for event in events[1:]:\n        kind = event.get(\"event\")\n        if kind == \"result\" and set(event) == {\"event\", \"result\"}:\n            if not opened or active or turn >= total_turns or (continued and previous_step == \"user_input\"):\n                raise ValueError(\"unexpected, premature or duplicate Carbon terminal result\")\n            result = event[\"result\"]\n            if (not isinstance(result, dict) or result.get(\"conversation_id\") != conversation or result.get(\"status\") != \"SUCCESS\"\n                    or not isinstance(result.get(\"response\"), str)):\n                raise ValueError(\"Carbon terminal result failed or has the wrong conversation\")\n            if \"json_schema\" in result and result[\"json_schema\"] not in (answer_schema(parts, rubric_ids), answer_schema(parts), legacy_answer_schema()):\n                raise ValueError(\"Carbon terminal result has the wrong JSON Schema\")\n            value = result.get(\"structured_output\")\n            if turn < len(messages):\n                message_index = turn\n                part_index = turn - material_count + 1\n                superseded = part_index in recovery_parts\n            else:\n                part_index = recovery_parts[turn - len(messages)]\n                message_index = material_count + part_index - 1\n                superseded = False\n            if not superseded:\n                fields = {\"request_hash\"} if part_index < 1 else PART_FIELDS\n                if part_index == PART_COUNT:\n                    fields = fields | FINAL_FIELDS\n                if (not isinstance(value, dict) or set(value) != fields\n                        or value.get(\"request_hash\") != _hash_line(messages[message_index])):\n                    raise ValueError(\"Carbon terminal structured_output does not match its turn fields or request_hash\")\n                if part_index >= 1 and (type(value[\"part_index\"]) is not int or value[\"part_index\"] != part_index):\n                    raise ValueError(\"Carbon terminal structured_output has the wrong part_index\")\n            opened = False\n            continued = False\n            turn += 1\n            continue\n        if kind != \"step_update\" or set(event) != {\"event\", \"step_update\"}:\n            raise ValueError(\"unexpected or duplicate Carbon stream event\")\n        step = event[\"step_update\"]\n        if not isinstance(step, dict):\n            raise ValueError(\"invalid Carbon stream step payload\")\n        step_type, state, step_index = step.get(\"step_type\"), step.get(\"state\"), step.get(\"step_index\")\n        if step_type == \"tool\" or {\"tool_name\", \"tool_info\"} & step.keys():\n            raise ValueError(\"Carbon review must make zero tool calls\")\n        if (step.get(\"conversation_id\") != conversation or type(step_index) is not int or step_index < 0\n                or state not in {\"ACTIVE\", \"DONE\", \"ERROR\"} or turn >= total_turns):\n            raise ValueError(\"invalid Carbon stream step or conversation\")\n        if step_type in {\"error_message\", \"system_message\"}:\n            # agy can emit a diagnostic and then complete the same turn\n            # successfully. These events carry no content; the terminal result\n            # remains authoritative.\n            if (not opened or active or state != \"DONE\" or step.keys() != STEP_FIELDS | {\"duration_seconds\"}\n                    or type(step[\"duration_seconds\"]) not in (int, float) or step[\"duration_seconds\"] < 0\n                    or (step_type == \"error_message\" and step[\"duration_seconds\"] != 0)):\n                raise ValueError(\"unexpected Carbon error diagnostic\")\n        elif step_type == \"user_input\" and state == \"DONE\":\n            if not opened and step.keys() == STEP_FIELDS:\n                opened = True\n            elif (opened and not active and not continued and previous_step == \"agent_response\"\n                  and step_index == index + 1 and step.keys() == STEP_FIELDS | {\"duration_seconds\"}\n                  and type(step[\"duration_seconds\"]) in (int, float) and step[\"duration_seconds\"] == 0):\n                # Native agy may continue a response before its single result.\n                # Replay also checks that the CLI sent only the approved stdin messages.\n                continued = True\n            else:\n                raise ValueError(\"unexpected Carbon stream step\")\n        elif not opened or step_type not in {\"agent_response\", \"checkpoint\", \"finish\"}:\n            raise ValueError(\"unexpected Carbon stream step\")\n        elif continued and previous_step == \"user_input\" and step_type != \"agent_response\":\n            raise ValueError(\"missing Carbon agent response after native continuation\")\n        if step_type == \"agent_response\":\n            if \"text_delta\" in step and not isinstance(step[\"text_delta\"], str):\n                raise ValueError(\"invalid Carbon text_delta\")\n        elif state != \"DONE\":\n            if (step_type == \"finish\" and state == \"ERROR\"\n                    and step.keys() == STEP_FIELDS | {\"duration_seconds\"}\n                    and type(step[\"duration_seconds\"]) in (int, float) and step[\"duration_seconds\"] >= 0):\n                pass\n            else:\n                raise ValueError(\"unexpected ACTIVE Carbon step\")\n        if active:\n            if step_type != \"agent_response\" or step_index != index:\n                raise ValueError(\"unfinished Carbon agent response\")\n        elif step_index <= index:\n            raise ValueError(\"duplicate or out-of-order Carbon step\")\n        index = step_index\n        active = state == \"ACTIVE\"\n        previous_step = step_type\n    if turn != total_turns or opened:\n        raise ValueError(\"Carbon terminal result count differs from the input message count\")\n    return conversation"
+    },
+    {
+      "first_line": 502,
+      "last_line": 530,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def merge_parts(rows: list[bytes], parts: list[dict]) -> tuple[bytes, list[dict]]:\n    if len(rows) != PART_COUNT:\n        raise ValueError(\"Carbon review part count differs from the five assigned parts\")\n    merged = {group: {} for group in DEFINITION_FIELDS}\n    materials = None\n    outputs = []\n    for index, (row, keys) in enumerate(zip(rows, parts, strict=True), start=1):\n        value = _json(row)[\"result\"][\"structured_output\"]\n        paths = value[\"materials_read\"]\n        if not isinstance(paths, list) or any(not isinstance(path, str) for path in paths):\n            raise ValueError(f\"Carbon part {index} materials_read must list approved material paths\")\n        if materials is None:\n            materials = paths\n        elif paths != materials:\n            raise ValueError(f\"Carbon part {index} materials_read differs from part 1\")\n        for group, expected in keys.items():\n            items = value[group]\n            if not isinstance(items, dict):\n                raise ValueError(f\"Carbon part {index} {group} must be an object\")\n            if set(merged[group]) & items.keys():\n                raise ValueError(f\"Carbon part {index} duplicates {group} keys from earlier parts\")\n            if items.keys() != set(expected):\n                raise ValueError(f\"Carbon part {index} {group} keys differ from the assigned keys\")\n            merged[group].update(items)\n        outputs.append(value)\n    final = outputs[-1]\n    answer = {**merged, \"materials_read\": materials, \"request_hash\": final[\"request_hash\"],\n              **{field: final[field] for field in FINAL_FIELDS}}\n    return json_bytes(answer), outputs"
+    },
+    {
+      "first_line": 745,
+      "last_line": 850,
+      "path": ".tmp/run_agy_review_evidence.py",
+      "text": "def replay(artifacts: dict[str, bytes], prompt: bytes, materials: dict[str, bytes], *, root: Path,\n           budget_s: int, parts: list[dict], supplements: dict[str, bytes] | None = None,\n           deadline_ns: int | None = None, rubric_ids: list[str] | None = None) -> dict:\n    if deadline_ns is None:\n        deadline_ns = review_deadline(budget_s)\n    check_deadline(deadline_ns, budget_s)\n    stdin = artifacts[\"input.ndjson\"]\n    messages = input_messages(stdin)\n    coverage, supplement = check_input(stdin, messages, prompt, materials, supplements or {}, parts=parts)\n    facts = input_facts(stdin, messages)\n    execution = _json(artifacts[\"execution.json\"])\n    argv = execution[\"argv\"]\n    executable = Path(argv[0])\n    cli = Path(argv[argv.index(\"--log-file\") + 1])\n    before = execution[\"before\"]\n    original_budget_s = execution.get(\"original_budget_s\")\n    allowed_argv = [command(str(executable), cli, budget_s, parts, rubric_ids=rubric_ids),\n                    command(str(executable), cli, budget_s, parts),\n                    command(str(executable), cli, budget_s, parts, strict=False)]\n    if original_budget_s is not None:\n        if type(original_budget_s) is not int or not 0 < original_budget_s <= budget_s:\n            raise ValueError(\"Carbon original budget is invalid\")\n        allowed_argv.append(command(str(executable), cli, original_budget_s, parts, strict=False))\n    if (not executable.is_absolute() or executable.name.lower() not in {\"agy\", \"agy.exe\"}\n            or executable.resolve().is_relative_to(root.resolve())\n            or not cli.is_absolute() or cli.resolve().is_relative_to(root.resolve()) or cli.name != \"cli.log\"\n            or argv not in allowed_argv\n            or execution[\"cwd\"] != str(root) or execution[\"budget_s\"] != budget_s\n            or type(execution[\"exit_code\"]) is not int or execution[\"exit_code\"] != 0\n            or type(execution[\"elapsed_ms\"]) is not int or not 0 <= execution[\"elapsed_ms\"] <= budget_s * 1000\n            or execution[\"error\"] is not None or execution.get(\"process_exited\") is not True\n            or any(execution.get(key) != value for key, value in facts.items())\n            or type(execution.get(\"message_count\")) is not int or type(execution.get(\"input_bytes\")) is not int\n            or before != execution[\"after\"] or set(before) != set(SNAPSHOTS)\n            or any(re.fullmatch(r\"[0-9a-f]{64}\", digest) is None for digest in before.values())):\n        raise ValueError(\"Carbon execution record does not prove approved argv, stdin, budget and unchanged snapshots\")\n    resume = execution.get(\"resume\")\n    if resume is None:\n        recovery_parts = ()\n    else:\n        if not isinstance(resume, dict) or set(resume) != {\"argv\", \"elapsed_ms\", \"message_count\", \"part_indices\"}:\n            raise ValueError(\"Carbon resume record is malformed\")\n        part_indices = resume[\"part_indices\"]\n        if (not isinstance(part_indices, list) or not part_indices\n                or any(type(part) is not int or not 1 <= part <= PART_COUNT for part in part_indices)\n                or len(set(part_indices)) != len(part_indices)\n                or resume[\"message_count\"] != len(part_indices)):\n            raise ValueError(\"Carbon resume part indices are invalid\")\n        recovery_parts = tuple(part_indices)\n    stream = artifacts[\"stream.jsonl\"]\n    conversation = checked_stream(stream, messages, root=root, parts=parts, recovery_parts=recovery_parts,\n                                  rubric_ids=rubric_ids)\n    log = artifacts[\"cli.log\"]\n    starts = re.findall(\n        rb'Print mode: starting \\(promptLength=([0-9]+), model=\"([^\"]+)\", conversationID=\"([^\"]*)\"\\)', log,\n    )\n    if resume is None:\n        expected_starts = [(b\"0\", MODEL.encode(\"ascii\"), b\"\")]\n        expected_sends = [conversation.encode(\"ascii\")] * len(messages)\n    else:\n        count = resume[\"message_count\"]\n        resume_argv = resume[\"argv\"]\n        if type(count) is not int or count <= 0 or not isinstance(resume_argv, list):\n            raise ValueError(\"Carbon resume record has an invalid message count or argv\")\n        try:\n            resume_cli = Path(resume_argv[resume_argv.index(\"--log-file\") + 1])\n        except (ValueError, IndexError, TypeError) as exc:\n            raise ValueError(\"Carbon resume argv has no CLI log\") from exc\n        if (not resume_cli.is_absolute() or resume_cli.resolve().is_relative_to(root.resolve())\n                or resume_cli.name != \"cli.log\"\n                or resume_argv != command(str(executable), resume_cli, budget_s, parts, rubric_ids=rubric_ids) + [\"--conversation\", conversation]):\n            raise ValueError(\"Carbon resume argv does not prove the same approved conversation\")\n        if (type(resume[\"elapsed_ms\"]) is not int or not 0 <= resume[\"elapsed_ms\"] <= execution[\"elapsed_ms\"]):\n            raise ValueError(\"Carbon resume elapsed time is invalid\")\n        expected_starts = [(b\"0\", MODEL.encode(\"ascii\"), b\"\"), (b\"0\", MODEL.encode(\"ascii\"), conversation.encode(\"ascii\"))]\n        expected_sends = [conversation.encode(\"ascii\")] * (len(messages) + count)\n    if (starts != expected_starts or log.count(b\"Print mode: starting (\") != len(expected_starts)\n            or log.count(b\"Print mode: enabling terminal sandbox for this session\") != len(expected_starts)\n            or re.findall(rb\"Print mode: applying agent mode ([^\\r\\n]+)\", log) != [b\"plan\"] * len(expected_starts)):\n        raise ValueError(\"Carbon CLI log does not prove stream stdin, model, plan and terminal sandbox\")\n    sends = re.findall(rb\"Print mode: conversation=([^,\\r\\n]+), sending message\\r?$\", log, re.MULTILINE)\n    if sends != expected_sends:\n        raise ValueError(\"Carbon CLI log does not bind each stdin message to the single conversation\")\n    terminal_rows = capture(stream)\n    terminal = b\"\".join(terminal_rows)\n    selected_rows = select_part_rows(terminal_rows, messages, recovery_parts)\n    part_raw = artifacts[REVIEW_PARTS_FILE]\n    if terminal != artifacts[\"terminal.jsonl\"] or part_raw != b\"\".join(selected_rows):\n        raise ValueError(\"Carbon terminal or review part originals differ from the original stream\")\n    answer, outputs = merge_parts(selected_rows, parts)\n    if answer != artifacts[\"answer.json\"]:\n        raise ValueError(\"Carbon merged answer differs from the original stream\")\n    reg.checked_path_answer(answer, coverage, code=\"E_CARBON_INPUT_COVERAGE\")\n    review_parts = [\n        {\"part_index\": value[\"part_index\"], \"keys\": keys, \"message_sha256\": reg.sha(message),\n         \"request_hash\": value[\"request_hash\"], \"structured_output_sha256\": reg.sha(json_bytes(value))}\n        for message, keys, value in zip(messages[-PART_COUNT:], parts, outputs, strict=True)\n    ]\n    check_deadline(deadline_ns, budget_s)\n    return {\"session\": conversation, \"sandbox\": SANDBOX, \"elapsed_ms\": execution[\"elapsed_ms\"],\n            \"binding\": {\"coverage_mode\": COVERAGE_MODE, **facts,\n                        \"terminal_sha256\": reg.sha(terminal), \"terminal_bytes\": len(terminal),\n                        \"review_part_count\": PART_COUNT, \"review_parts\": review_parts,\n                        \"merged_answer_sha256\": reg.sha(answer), \"merged_answer_bytes\": len(answer),\n                        \"request_hash\": _hash_line(messages[-1]), \"tool_calls\": 0,\n                        \"material_coverage\": coverage, \"supplemental_coverage\": supplement}}"
+    },
+    {
+      "first_line": 63,
+      "last_line": 64,
+      "path": ".tmp/run_drw0065_review.py",
+      "text": "def review_supplements(materials: dict[str, bytes], prd: dict, dry_supplements: dict[str, bytes]) -> dict[str, bytes]:\n    return dry_supplements | carbon.line_views(materials, PRD_PATH, prd)"
+    },
+    {
+      "first_line": 73,
+      "last_line": 77,
+      "path": ".tmp/run_drw0065_review.py",
+      "text": "def replay_attempt(artifacts: dict[str, bytes], prompt: bytes, materials: dict[str, bytes], prd: dict,\n                   *, root: Path, dry_supplements: dict[str, bytes], deadline_ns: int | None = None) -> dict:\n    return carbon.replay(artifacts, prompt, materials, root=root, budget_s=reg.REVIEW_BUDGET_S,\n                         parts=carbon.part_keys(prd), deadline_ns=deadline_ns,\n                         supplements=review_supplements(materials, prd, dry_supplements))"
+    },
+    {
+      "first_line": 136,
+      "last_line": 142,
+      "path": ".tmp/run_drw0065_review.py",
+      "text": "def check_official_report() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-B\", \"-X\", \"utf8\", \"-m\", \"codist.review\", \"check\", \"--type\", \"drawing\", str(REPORT), \"--json\"],\n        cwd=str(ROOT), capture_output=True, text=True, encoding=\"utf-8\", check=False,\n    )\n    if proc.returncode != 0:\n        raise reg.RegistrationError(ERROR, f\"official review check exit {proc.returncode}: {proc.stdout}{proc.stderr}\")"
+    },
+    {
+      "first_line": 21,
+      "last_line": 33,
+      "path": "src/codist/_ledger_recover.py",
+      "text": "def matches_append_bytes(paths: list[Path], expected_suffix: bytes, prior_fingerprint: str | None) -> bool:\n    \"\"\"Check a physical ledger append, including any newly rotated segments.\"\"\"\n    digest, tail = sha256(), bytearray()\n    remaining = sum(path.stat().st_size for path in paths) - len(expected_suffix)\n    if remaining < 0:\n        return False\n    for path in paths:\n        with path.open(\"rb\") as handle:\n            while chunk := handle.read(65536):\n                digest.update(chunk[:remaining])\n                tail.extend(chunk[remaining:])\n                remaining = max(0, remaining - len(chunk))\n    return remaining == 0 and (prior_fingerprint or \"file:\" + sha256(b\"\").hexdigest()) == \"file:\" + digest.hexdigest() and bytes(tail) == expected_suffix"
+    },
+    {
+      "first_line": 278,
+      "last_line": 295,
+      "path": "src/codist/ledger_store.py",
+      "text": "            }\n            if event_type == RATCHET_ALLOCATED: _approve_ratchet(self.dir.parent, event, predecessors, enforce_expiry=effective)\n            elif event_type == EVIDENCE_WAIVED: _approve_waiver(self.dir.parent, event, predecessors, effective=effective)\n            elif event_type == \"arch.registered\": effective_arch_registration([*predecessors, event], payload[\"arch_id\"])\n            if should_rotate(size, count):\n                self.rotate(locked=True)\n            event[\"hash\"] = envelope_hash(event)\n            encoded = canonical_bytes(event)\n            with self.path.open(\"ab\") as handle:\n                handle.write(encoded + b\"\\n\")\n                handle.flush()\n                os.fsync(handle.fileno())\n            predecessors.append(json.loads(encoded))\n            self._write_head({\n                \"schema\": HEAD_SCHEMA, \"segment\": CURRENT_SEGMENT, \"first_seq\": 1,\n                \"last_seq\": event[\"seq\"], \"last_hash\": event[\"hash\"],\n            })\n            return event"
+    }
+  ]
+}

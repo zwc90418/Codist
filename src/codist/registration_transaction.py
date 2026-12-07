@@ -49,8 +49,7 @@ def prd_review_required(events: list[dict], at: str | None) -> bool:
 class _Transaction:
     def __init__(self, root: Path, ledger: Ledger) -> None:
         self._root, self._ledger = root, ledger
-        self._moment = clock.utc_now()
-        self._events = ledger.verified_events()
+        self._moment, _, self._events = ledger.gate_view()
         self._head = _head(self._events[-1] if self._events else None)
         self._active = True
         self._approved: tuple[str, str, int, str, dict] | None = None
@@ -184,7 +183,7 @@ class _Transaction:
         self._approved = None
         if self._review_policy:
             actor = {**actor, "document_review_policy": self._review_policy}
-        at = self.moment.isoformat()
+        at = self._ledger.legacy_stamp(self.moment.isoformat())
         request = canonical_bytes([event_type, actor, obj, payload, cause_seq, at])
 
         def consume(writer, kind, who, target, body, cause, locked, stamp):

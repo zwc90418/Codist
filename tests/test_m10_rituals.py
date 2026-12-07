@@ -15,8 +15,9 @@ from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
 
 from codist import activation, channel_adapter, clock, drawing, drawing_rituals, ledger, ledger_core, ledger_store
-from codist import plan_inputs, plan_render, process_tree, rebind, supervisor, supervisor_budget, supervisor_loop
+from codist import plan_inputs, plan_render, process_tree, rebind, review_debt, supervisor, supervisor_budget, supervisor_loop
 from codist.drawing_parse import parse_document_bytes
+from scripts import ledger_task_event
 from tests import change_support as fixture
 from tests.registration_support import fixture_append
 
@@ -44,6 +45,117 @@ class Rituals(unittest.TestCase):
         path = fixture.write_block(self.root, candidate, "candidate.md").replace(folder / "candidate.md")
         fixture.write_dry_run(self.root, candidate)
         return base, candidate, path
+
+    def test_foundation_review_debt_and_lifecycle_helper(self):
+        early = datetime(2026, 12, 5, 10, 0, tzinfo=timezone.utc)
+        boundary = early + timedelta(minutes=2)
+        actor = {"role": "supervisor", "id": "fixture"}
+        args = ("--type", "task.activated", "--drawing-id", "DRW-0001", "--task-id", "T01")
+        before = self.snapshot()
+        code, preview, err = self.invoke(ledger_task_event.main, *args, "--at", early.isoformat())
+        self.assertEqual(code, 0, err)
+        self.assertIn("dry-run", preview)
+        self.assertEqual(self.snapshot(), before)
+        code, written, err = self.invoke(ledger_task_event.main, *args, "--at", early.isoformat(), "--write")
+        self.assertEqual((code, written), (2, ""))
+        self.assertIn("supervisor task selection", err)
+        self.assertEqual(self.snapshot(), before)
+
+        debt_path = review_debt.p2_path(self.root)
+        debt_path.parent.mkdir()
+        debt_path.write_text(json.dumps({"schema": review_debt.P2_SCHEMA, "items": [
+            {"id": fid, "severity": "p2", "status": "open", "owner": "supervisor", "due": "2026-12-31",
+             "artifact": "DRW-0001/T01:src/codist/ledger_store.py:1", "summary": "fixture"}
+            for fid in ("F-01", "F-02")
+        ]}), encoding="utf-8")
+
+        def dispute(fid, **kwargs):
+            return review_debt.argue(self.root, fid=fid, review_id="review-fixture", reason="fixture",
+                                     evidence=("fixture.md",), ledger=self.store, match_review=True, **kwargs)
+
+        legacy, _ = dispute("F-01", at=early.isoformat())
+        self.assertEqual(legacy["at"], early.isoformat())
+        self.store.append("drawing.activated", actor, {"kind": "drawing", "id": "DRW-0064"},
+                          {"drawing": {"id": "DRW-0064", "rev": 3}}, at=boundary.isoformat())
+        before = self.snapshot()
+        code, _, error = self.invoke(ledger_task_event.main, *args, "--at", early.isoformat(), "--write")
+        self.assertEqual(code, 2, error)
+        self.assertIn("E_FIELD_OUT_OF_RANGE", error)
+        with self.assertRaisesRegex(ledger_core.LedgerError, "explicit event at"):
+            dispute("F-02", at=early.isoformat())
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.invoke(ledger_task_event.main, *args)[0], 0)
+        self.assertEqual(self.snapshot(), before)
+
+        locked = []
+        original = ledger_store.Ledger.locked
+        @contextlib.contextmanager
+        def track_lock(store):
+            with original(store):
+                locked.append(store)
+                try:
+                    yield
+                finally:
+                    locked.pop()
+
+        def read():
+            self.assertEqual(len(locked), 1)
+            self.assertTrue(locked[0]._owns_lock())
+            return early
+
+        with patch.object(ledger_store.Ledger, "locked", track_lock), patch.object(clock, "utc_now", side_effect=read) as reader:
+            code, json_event, err = self.invoke(ledger_task_event.main, *args, "--write")
+            self.assertEqual((code, json_event), (2, ""))
+            self.assertIn("supervisor task selection", err)
+            self.assertEqual(self.snapshot(), before)
+            reader.assert_not_called()
+            event, row = dispute("F-02")
+            self.assertEqual(datetime.fromisoformat(event["at"]), boundary)
+            self.assertEqual(row["status"], "argued")
+            self.assertEqual(dispute("F-02"), (event, row))
+            reader.assert_called_once_with()
+        self.assertFalse(review_debt._pending_path(self.root).exists())
+        self.assertEqual(len([event for event in self.store.verified_events() if event["type"] == "finding.disputed"]), 2)
+
+    def test_lifecycle_script_cannot_activate_an_unregistered_drawing(self):
+        args = ("--type", "drawing.activated", "--drawing-id", "DRW-0064", "--revision", "987")
+        stamp = datetime(2026, 12, 5, 10, 0, tzinfo=timezone.utc)
+        for activated in (False, True):
+            if activated:
+                self.store.append("drawing.activated", {"role": "supervisor", "id": "fixture"},
+                                  {"kind": "drawing", "id": "DRW-0064"},
+                                  {"drawing": {"id": "DRW-0064", "rev": 1}}, at=stamp.isoformat())
+            before = self.snapshot()
+            code, preview, error = self.invoke(ledger_task_event.main, *args)
+            self.assertEqual(code, 0, error)
+            self.assertIn('"rev": 987', preview)
+            for options in ((), ("--at", stamp.isoformat())):
+                with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as refusal:
+                    ledger_task_event.main([*args, *options, "--write", "--root", str(self.root)])
+                self.assertEqual(refusal.exception.code, 2)
+                self.assertIn("codist.dispatch activate", err.getvalue())
+                self.assertEqual(self.snapshot(), before)
+
+    def test_lifecycle_script_cannot_accept_without_review_and_receipt(self):
+        task = {"kind": "task", "id": "DRW-0001/T01", "rev": 1}
+        actor = {"role": "supervisor", "id": "fixture"}
+        stamp = datetime(2026, 12, 5, 10, 0, tzinfo=timezone.utc).isoformat()
+        self.store.append("task.activated", actor, task, {"drawing_id": "DRW-0001", "task_id": "T01"}, at=stamp)
+        args = ("--type", "task.accepted", "--drawing-id", "DRW-0001", "--task-id", "T01")
+        for activated in (False, True):
+            if activated:
+                self.store.append("drawing.activated", actor, {"kind": "drawing", "id": "DRW-0064"},
+                                  {"drawing": {"id": "DRW-0064", "rev": 1}}, at=stamp)
+            before = self.snapshot()
+            code, preview, err = self.invoke(ledger_task_event.main, *args)
+            self.assertEqual(code, 0, err)
+            self.assertIn('"type": "task.accepted"', preview)
+            for review_options in ((), ("--review-id", "review-forged", "--commit", "fake")):
+                with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as refusal:
+                    ledger_task_event.main([*args, *review_options, "--write", "--root", str(self.root)])
+                self.assertEqual(refusal.exception.code, 2)
+                self.assertIn("accept_code", err.getvalue())
+                self.assertEqual(self.snapshot(), before)
 
     def test_amend_apply(self):
         base, candidate, path = self.candidate()

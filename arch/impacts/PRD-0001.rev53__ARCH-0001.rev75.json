@@ -1,0 +1,66 @@
+{
+  "affected": {
+    "components": [
+      "ledger",
+      "review",
+      "supervisor"
+    ],
+    "drawings": [
+      "DRW-0064"
+    ],
+    "milestones": [
+      "M10C"
+    ],
+    "modules": [
+      "ledger_store",
+      "ledger_time_view",
+      "review",
+      "supervisor_bundle",
+      "supervisor_lineage",
+      "supervisor_recovery_projection"
+    ]
+  },
+  "at": "2026-12-05T14:14:11-05:00",
+  "capability_ref": "operator@2026-11-30T08:18+08:00:m10a-ratchet-growth-50pct",
+  "decided_by": "supervisor",
+  "evidence": {
+    "diff": {
+      "base": {
+        "arch_id": "ARCH-0001",
+        "hash": "4de7a8e0ae8f5479e04f4a2c71f1bc5402825ff2039ee96157ef3370fef365f5",
+        "revision": 74
+      },
+      "components": {
+        "added": [],
+        "removed": []
+      },
+      "drawings": {
+        "affected": []
+      },
+      "flags": [],
+      "head": {
+        "arch_id": "ARCH-0001",
+        "hash": "5cd3266dccff424f7854fd4afa0bd3750a3c72e295c3b30131dbe99914530aa8",
+        "revision": 75
+      },
+      "modules": {
+        "added": [],
+        "relayered": [],
+        "removed": []
+      }
+    },
+    "diff_sha256": "c42e10e2b9cfbc6aeb384297b8e9a028d16374001f790397b24365f983260c84",
+    "summary": "rev74→rev75 仅修正 submit.py 存量棘轮锚与标题；模块、层、边、ADR、技术、PRD pin 不变。",
+    "verified_content": true
+  },
+  "level": "minor",
+  "pair": {
+    "arch_id": "ARCH-0001",
+    "arch_rev": 75,
+    "prd_id": "PRD-0001",
+    "prd_rev": 53
+  },
+  "rationale": "submit.py 在 rev74 注册前后均为 720 行，rev67 基线 712 为陈旧锚；本版按实测修正，不新增模块或变更架构语义。影响限于 M10C 派工前预算门，按 minor 登记。",
+  "revision": 1,
+  "schema": "codist/impact@1"
+}

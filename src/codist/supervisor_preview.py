@@ -3,7 +3,7 @@ from __future__ import annotations
 import errno, json, os, re, stat, time
 from collections.abc import Callable, Iterable, Mapping; from contextlib import suppress; from dataclasses import asdict, dataclass
 from datetime import datetime; from inspect import Parameter, signature; from pathlib import Path; from types import SimpleNamespace; from typing import Any
-from . import deferred_resume, dispatch, drawing_parse, drawing_registry, drawing_schema, ledger_core, ledger_query, ledger_store, ledger_view, ownership, plan_model, supervisor_loop, supervisor_queue, worker_prompt
+from . import deferred_resume, dispatch, drawing_parse, drawing_registry, drawing_schema, ledger_core, ledger_query, ledger_store, ledger_view, ownership, plan_model, supervisor_loop, supervisor_queue, worker_prompt, ledger_time_view
 from .canonical import sha256_hex
 from .worker_prompt import (Category, DISPATCH_ID_PLACEHOLDER, GUIDANCE_HEADER, LOCAL_LOCK_NAME, MAX_GUIDANCE_BYTES, PROMPT_HEADER, RUN_ID_PLACEHOLDER, PromptIOError as PreviewError, _TASK_ID, authority_io_err as _authority_io_err, guidance_link_err as _guidance_link_err, io_err as _err, is_link as _is_link, lock_task_dir as _lock_task_dir, mkdir_checked as _mkdir_checked, pin_dir as _pin_dir, posix_read_pinned as _posix_read_pinned, read_pinned as _read_pinned, write_replace_pinned as _write_replace_pinned)
 PREVIEW_SCHEMA, GUIDANCE_FILENAME, READONLY_SECTION, MAX_REGISTRY_BYTES, MAX_DRAWING_BYTES, MAX_CUSTOM_PROMPT_BYTES, MAX_DENYLIST_ITEMS = "codist/supervisor-preview@1", "task_guidance.md", "## 只读引用", 4 * 1024 * 1024, 4 * 1024 * 1024, 256 * 1024, 512
@@ -170,8 +170,8 @@ class PreviewService:
                 verified, events = ledger_query.load_verified_events(self.root, now=at)
                 if not verified and (cur_st.st_size > 0 or len(entries) > 1):
                     ledger = ledger_store.Ledger(self.root); ledger.verify()
-                    verified = [e for e in ledger.verified_events() if e["actor"]["role"] in ledger_core.allowed_roles(e["type"])]
-                    events = [e for e in verified if (t := ledger_query.moment(e["at"])) is not None and t <= at]
+                    raw = ledger.verified_events(); verified = [e for e in raw if e["actor"]["role"] in ledger_core.allowed_roles(e["type"])]
+                    events = ledger_time_view.visible_prefix(raw, at, role_filter=lambda e: e["actor"]["role"] in ledger_core.allowed_roles(e["type"]))
                 return verified, events
             except PreviewError: raise
             except OSError as exc: raise _authority_io_err(exc, "/ledger", "ledger I/O error") from exc
@@ -362,7 +362,7 @@ class CustomDispatchValidator:
         raw, canon_deny = self.validate(mode=mode, attempt=attempt, worker_type=worker_type, artifact_kind=artifact_kind, stage=stage, expected_stage=expected_stage, prompt=prompt, denylist=denylist, drawing_id=bound_id, revision=drawing_revision, now=at, block=block)
         pats = _protected_patterns({"forbidden": canon_deny})
         if _matches_forbidden(rel, pats) is not None or _match_glob_literal(rel, frozenset(p for p in pats if any(c in p for c in "*?["))): raise _deny_err(f"/{rel}", f"prompt path hits protected denylist: {rel}")
-        store, initiator = ledger or ledger_store.Ledger(self.preview.root), dispatch._ACTOR if actor is None else actor
+        store, initiator = ledger or ledger_store.Ledger(self.preview.root, clock_source=self.preview.now_fn), dispatch._ACTOR if actor is None else actor
         if not isinstance(initiator, dict): raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/actor", "actor must be a dict", "input_error")
         dispatch.require_initiator(store, initiator, dispatch.REQUESTED, did)
         spec = dispatch.DispatchSpec(did, "worker", tinfo.text, runner, timeout_s, rel, sha256_hex(raw), worker_type=str(worker_type), artifact_kind=str(artifact_kind), stage=str(stage), drawing_id=None if pin is None else pin.drawing_id, drawing_revision=None if pin is None else pin.revision)
@@ -370,18 +370,18 @@ class CustomDispatchValidator:
             locked_all = store.verified_events()
             if any(e["type"] == dispatch.REQUESTED and e["payload"].get("dispatch_id") == did for e in locked_all): raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/dispatch_id", f"dispatch_id {did} already exists", "conflict")
             if pin is not None:
-                locked_at = [e for e in locked_all if e["actor"]["role"] in ledger_core.allowed_roles(e["type"]) and (t := ledger_query.moment(e["at"])) is not None and t <= at]
+                locked_at = ledger_time_view.visible_prefix(locked_all, store.gate_time(lambda: at), role_filter=lambda e: e["actor"]["role"] in ledger_core.allowed_roles(e["type"]))
                 if self._select_pin(locked_at, pin.drawing_id, drawing_revision) != pin: raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/drawing", f"{pin.drawing_id} active or registered pin changed before commit", "conflict")
                 if closed := dispatch._drawing_closed_reason(SimpleNamespace(verified_events=lambda: locked_at), spec if tinfo.drawing_id == pin.drawing_id else dispatch.DispatchSpec(did, "worker", pin.drawing_id, runner, timeout_s, rel, spec.prompt_sha256)): raise CustomDispatchError("E_FIELD_OUT_OF_RANGE", "/drawing", closed, "conflict")  # type: ignore[arg-type]
             _write_new_pinned(self.preview.root, rel, raw)
-            try: ev = dispatch.request(store, spec, at.isoformat(), locked=True, actor=initiator)
+            try: ev = dispatch.request(store, spec, store.legacy_stamp(at.isoformat()), locked=True, actor=initiator)
             except BaseException:
                 persisted = True
                 with suppress(Exception): persisted = any(e["type"] == dispatch.REQUESTED and e["payload"].get("dispatch_id") == did for e in store.verified_events())
                 if not persisted:
                     with suppress(OSError): (self.preview.root / rel).unlink()
                 raise
-        return CustomDispatchReceipt(did, mode, attempt, tinfo.text, str(worker_type), str(artifact_kind), str(stage), rel, spec.prompt_sha256, canon_deny, ev["seq"], at.isoformat())
+        return CustomDispatchReceipt(did, mode, attempt, tinfo.text, str(worker_type), str(artifact_kind), str(stage), rel, spec.prompt_sha256, canon_deny, ev["seq"], ev["at"])
 def validated_prepare(prepare_fn: Callable[..., Any]) -> Callable[..., Any]:
     def _prepare(root: Path, now: Callable[[], datetime], *, dispatch_id: str, run_id: str, guidance: str = "", **redispatch: Any) -> Any:
         svc = PreviewService(root); verified, pin1, task1 = svc._validate_active_bound(guidance, now=now())

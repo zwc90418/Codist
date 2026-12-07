@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import PureWindowsPath
 from typing import Any
 
-from . import ledger_core, ledger_shapes
+from . import ledger_core, ledger_shapes, ledger_time_view
 from .canonical import canonical_bytes, sha256_hex
 
 RECONCILE_REASON = "supervisor_interrupted"
@@ -99,13 +99,11 @@ def validate_rel_posix_dir(value: object, path: str, *, code: str = "E_TYPE_MISM
             raise ReconcileError(code, path, f"disallowed Windows path segment {part!r} in {value!r}")
     return value
 
-
 def normalize_process_state(raw: object) -> str:
     """将可注入探测器返回归一化为 alive / dead / unknown（异常或非法值归 unknown）。"""
     if type(raw) is bool:
         return "alive" if raw else "dead"
     return raw if isinstance(raw, str) and raw in PROCESS_STATES else "unknown"
-
 
 def assemble_worktree_patch(staged: bytes, unstaged: bytes, untracked: bytes) -> bytes:
     """按 staged / unstaged / untracked 三段分别封存二进制补丁，避免暂存与未暂存相消归零。"""
@@ -114,7 +112,6 @@ def assemble_worktree_patch(staged: bytes, unstaged: bytes, untracked: bytes) ->
         if data:
             sections.append(b"# codist-reconcile-section: " + label + b"\n" + data + (b"" if data.endswith(b"\n") else b"\n"))
     return b"".join(sections)
-
 
 def _parse_iso_aware(value: object, path: str) -> datetime:
     if not isinstance(value, str) or not value.strip():
@@ -127,10 +124,8 @@ def _parse_iso_aware(value: object, path: str) -> datetime:
         raise ReconcileError("E_FIELD_OUT_OF_RANGE", path, "timestamp must include timezone")
     return parsed
 
-
 def _reject_non_finite(token: str) -> Any:
     raise ValueError(f"non-finite JSON constant {token!r}")
-
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
@@ -139,7 +134,6 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
             raise ValueError(f"duplicate JSON key {key!r}")
         result[key] = value
     return result
-
 
 def _parse_json_dict(raw_bytes: bytes, path: str) -> dict[str, Any]:
     if not isinstance(raw_bytes, (bytes, bytearray)):
@@ -151,7 +145,6 @@ def _parse_json_dict(raw_bytes: bytes, path: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ReconcileError("E_TYPE_MISMATCH", path, "expected a JSON object")
     return data
-
 
 def _check_canonical_payload(payload: Mapping[str, Any], path: str) -> None:
     try:
@@ -304,9 +297,7 @@ def fold_dispatch_states(events: Iterable[Mapping[str, Any]]) -> FoldState:
     orphans = tuple(sorted(in_flight.values(), key=lambda item: (item.started_seq, item.dispatch_id)))
     return FoldState(orphans, attempts_by_task, backoff_tier_by_task, frozenset(ended_ids), frozenset(reconciled_ids))
 
-
 def find_orphans(events: Iterable[Mapping[str, Any]]) -> tuple[OrphanDispatch, ...]: return fold_dispatch_states(events).in_flight
-
 
 def ended_payload_from_envelope(
     orphan: OrphanDispatch, envelope: Mapping[str, Any], *, envelope_path: str, raw_bytes: bytes, file_id: tuple[int, int] | None = None,
@@ -350,17 +341,26 @@ class SupervisorReconcile:
     """崩溃在途对账纯域权威：纯数据输入，三支判定（有信封补 ended / 明确死进程补 reconciled / 存活或未知等待）。"""
     @staticmethod
     def fold(events: Iterable[Mapping[str, Any]]) -> FoldState: return fold_dispatch_states(events)
+    def plan_startup(self, history: list[dict], at: datetime, *, envelopes: Mapping[str, EnvelopeSnapshot],
+                     inflight: Mapping[str, InflightMeta], process_states: Mapping[str, str]) -> tuple[ReconcileAction, ...]:
+        visible = ledger_time_view.visible_prefix(history, at)
+        return self.plan(visible, envelopes=envelopes, inflight=inflight, process_states=process_states,
+                         reconcile_at=at.isoformat(), defer_early=True, physical=history)
     def plan(
         self, events: Iterable[Mapping[str, Any]], *, envelopes: Mapping[str, EnvelopeSnapshot],
-        reconcile_at: str, inflight: Mapping[str, InflightMeta] | None = None, process_states: Mapping[str, str] | None = None, defer_early: bool = False,
+        reconcile_at: str, inflight: Mapping[str, InflightMeta] | None = None, process_states: Mapping[str, str] | None = None,
+        defer_early: bool = False, closed_on_disk: frozenset[str] = frozenset(), physical: list[dict] | None = None,
     ) -> tuple[ReconcileAction, ...]:
         at_dt, ev_list = _parse_iso_aware(reconcile_at, "/reconcile_at"), list(events)
         folded, meta_map, states = fold_dispatch_states(ev_list), inflight or {}, process_states or {}
         prior_claimed, batch_claimed = _prior_envelope_claims(ev_list), {}
         actions: list[ReconcileAction] = []
         for orphan in folded.in_flight:
+            state, _ = ledger_time_view.classify_suffix(physical or (), ev_list, same_write=lambda row: row["type"] in (ledger_core.DISPATCH_ENDED, ledger_core.DISPATCH_RECONCILED) and row["payload"].get("dispatch_id") == orphan.dispatch_id, relevant=lambda row: False)
+            if state != "clear" or orphan.dispatch_id in closed_on_disk:
+                continue
             started_dt = _parse_iso_aware(orphan.started_at, f"/dispatch/{orphan.dispatch_id}/started_at")
-            if at_dt < started_dt:
+            if ledger_time_view.is_before(at_dt, started_dt):
                 raise ReconcileError("E_FIELD_OUT_OF_RANGE", f"/dispatch/{orphan.dispatch_id}/reconcile_at", "reconcile_at must not precede dispatch.started.at")
             meta = meta_map.get(orphan.dispatch_id)
             expected_ids = (orphan.run_id,) if orphan.run_id is not None else candidate_run_ids(orphan.dispatch_id, meta)
@@ -384,9 +384,9 @@ class SupervisorReconcile:
                 if parsed.get("dispatch_id", orphan.dispatch_id) != orphan.dispatch_id: raise ReconcileError("E_TYPE_MISMATCH", f"{snap.path}/dispatch_id", "envelope belongs to another dispatch")
                 try: ended_dt = started_dt + timedelta(seconds=float(parsed["duration_s"]))
                 except OverflowError as exc: raise ReconcileError("E_TYPE_MISMATCH", f"{snap.path}/duration_s", "envelope duration_s overflows datetime range") from exc
-                if ended_dt > at_dt and not defer_early:
+                if ledger_time_view.is_before(at_dt, ended_dt) and not defer_early:
                     raise ReconcileError("E_TYPE_MISMATCH", f"{snap.path}/duration_s", "envelope duration_s exceeds elapsed time until reconcile_at")
-                if ended_dt > at_dt: continue
+                if ledger_time_view.is_before(at_dt, ended_dt): continue
                 payload = ended_payload_from_envelope(orphan, parsed, envelope_path=snap.path, raw_bytes=snap.raw_bytes, file_id=snap.file_id)
                 actions.append(ReconcileAction("record_ended", orphan.dispatch_id, str(parsed["run_id"]), ledger_core.DISPATCH_ENDED, ended_dt.isoformat(), {"kind": "dispatch", "id": orphan.dispatch_id}, payload, False, None, f"envelope:{parsed['terminal_state']}"))
                 continue

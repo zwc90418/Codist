@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence; from dataclasses import dataclass; from datetime import datetime, timedelta; from types import MappingProxyType; from typing import Any, Literal; from zoneinfo import ZoneInfo
-from . import codes, deferred_resume, drawing_codes, flow_model, ledger_core, ledger_shapes, supervisor_authority, supervisor_judge, supervisor_queue, supervisor_reconcile
+from . import codes, deferred_resume, drawing_codes, flow_model, ledger_core, ledger_shapes, supervisor_authority, supervisor_judge, supervisor_queue, supervisor_reconcile, ledger_time_view
 from .canonical import canonical_bytes, sha256_hex
 SCHEMA, GATE_SCHEMA, WAKE_SCHEMA, CONVERGE_TZ = "codist/supervisor-converge@1", "codist/supervisor-converge-gate@1", "codist/supervisor-wake@1", ZoneInfo("Asia/Shanghai")
 WAKE_INVALID, FIELD_RANGE, QUEUE_INVALID, DEPENDS_CYCLE, AMEND_OUT_OF_SCOPE = "E_SUPERVISOR_WAKE_INVALID", "E_FIELD_OUT_OF_RANGE", supervisor_queue.INVALID, supervisor_queue.CYCLE, supervisor_authority.AMEND_OUT_OF_SCOPE
@@ -83,14 +83,14 @@ def _blocked_task_event(drw: str, tid: str, code: str, reason: str, suggested: s
     return _planned("task.blocked", "supervisor", {"kind": "task", "id": f"{drw}/{tid}"}, {"code": code, "default_if_ignored": _line(default_ignored, "/default_if_ignored"), "drawing_id": drw, "reason": _line(reason, "/reason"), "suggested_action": _line(suggested, "/suggested_action"), "task_id": tid}, at=at)
 def _partition_events(events: Sequence[Mapping[str, Any]], *, now: datetime) -> tuple[list[Mapping[str, Any]], set[str]]:
     if isinstance(events, (str, bytes, bytearray, Mapping)) or not isinstance(events, Sequence): raise ConvergenceError("E_TYPE_MISMATCH", "/events", "events must be a sequence of mappings", "input_error")
-    ordered, future_runs = [], set()
-    for ev in events:
-        if not isinstance(ev, Mapping) or type(seq := ev.get("seq")) is not int or seq < 1 or not isinstance(ev.get("payload"), Mapping) or not isinstance(ev.get("object"), Mapping): continue
-        etype, actor = ev.get("type"), ev.get("actor")
-        if (isinstance(etype, str) and etype in ledger_core.EVENT_TYPES and (not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(etype))) or (moment := _parse_iso_aware(ev.get("at"))) is None: continue
-        if moment > now: (future_runs.add(rid) if etype in (ledger_core.DISPATCH_REQUESTED, ledger_core.DISPATCH_STARTED) and (rid := _s(ev["payload"].get("runner") if isinstance(ev["payload"].get("runner"), Mapping) else {}, "run_id")) else None); continue
-        ordered.append(ev)
-    ordered.sort(key=lambda item: int(item["seq"])); return ordered, future_runs
+    ordered = sorted((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int and ev["seq"] >= 1),
+                     key=lambda ev: ev["seq"])
+    prefix = ledger_time_view.visible_prefix(ordered, now)
+    def relevant(ev):
+        return ledger_core.event_role_allowed(ev) and isinstance(ev.get("payload"), Mapping) and isinstance(ev.get("object"), Mapping)
+    future_runs = {rid for ev in ordered[len(prefix):] if relevant(ev) and ev.get("type") in (ledger_core.DISPATCH_REQUESTED, ledger_core.DISPATCH_STARTED)
+                   and isinstance(runner := ev["payload"].get("runner"), Mapping) and (rid := _s(runner, "run_id"))}
+    return [ev for ev in prefix if relevant(ev)], future_runs
 def _group_parts(runner: Mapping[str, Any] | None, *, fallback_group_id: str | None = None) -> dict[str, str]:
     src, fb = (runner if isinstance(runner, Mapping) else {}), (fallback_group_id.strip() if isinstance(fallback_group_id, str) and fallback_group_id.strip() else None)
     return {k: v for k, v in (("channel", _s(src, "channel")), ("vendor", _s(src, "vendor") or _s(src, "provider")), ("model", _s(src, "model")), ("effort", _s(src, "effort")), ("group_id", _s(src, "group_id") or _s(src, "group") or fb)) if v is not None}
@@ -162,7 +162,7 @@ def _resolve_envelopes(envelopes: Sequence[bytes | bytearray | Mapping[str, Any]
         if isinstance(anchor_at := dispatch_info[did].get("anchor_at"), datetime):
             try: ended_at = anchor_at + timedelta(seconds=float(parsed["duration_s"]))
             except OverflowError as exc: raise ConvergenceError("E_TYPE_MISMATCH", f"/envelopes/{idx}/duration_s", "envelope duration_s overflows datetime range", "input_error") from exc
-            if ended_at > now: continue
+            if ledger_time_view.is_before(now, ended_at): continue
         if (exp_did := parsed.get("dispatch_id")) is not None and exp_did != did: raise ConvergenceError(WAKE_INVALID, f"/envelopes/{idx}/dispatch_id", f"envelope dispatch_id {exp_did!r} disagrees with run_id mapping {did!r}", "conflict")
         raw_canon = canonical_bytes(parsed)
         if (prev_bytes := seen_run_bytes.get(rid)) is not None:

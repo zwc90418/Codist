@@ -3,13 +3,13 @@ import argparse, io, json, os, re, stat, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout, suppress
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from hashlib import file_digest
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
-from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, doctor, drawing_parse, ledger_view,
+from . import (agents_config, arch_schema, arch_snapshot, channel_adapter, clock, config, doctor, drawing_parse, ledger_time_view, ledger_view,
                next as next_tool, next_model, prd_parse, review_channel, review_lenses, review_report, review_schema, worker_notifier,
                supervisor_converge, supervisor_judge, supervisor_loop, worker_prompt, worker_receipt, worker_runtime, worker_status)
 from .canonical import canonical_bytes, content_hash, sha256_hex
@@ -211,7 +211,7 @@ def _cooled_priorities(events, target, at):
     return {row["payload"]["excerpt"]["cooled_priority"] for row in events
             if row["type"] == DISPATCH_ENDED and row["payload"]["dispatch_id"] in requests
             and "cooled_priority" in row["payload"]["excerpt"]
-            and at < datetime.fromisoformat(row["at"]) + timedelta(seconds=900)}
+            and not ledger_time_view.elapsed_at_least(row["at"], at=at, duration=timedelta(seconds=900))}
 
 def _dispatch_route(root, target, facts, events, *, now, candidate=None):
     path = supervisor_judge.REDISPATCH_PATH
@@ -248,7 +248,7 @@ def _prepare(args, now, *, dispatch_id=None, run_id=None, guidance="", redispatc
     root = args.root.resolve(strict=True)
     events = next_tool._events(root)
     stamp = now()
-    visible = events if explicit is None else [event for event in events if datetime.fromisoformat(event["at"]) <= stamp]
+    visible = ledger_time_view.visible_prefix(events, stamp)
     facts = next_tool.collect_facts(root, events=visible)
     selection = (_dispatch_route(root, explicit, facts, visible, now=stamp, candidate=redispatch_candidate) if explicit is not None
                  else next_tool.recommendation(facts))
@@ -362,7 +362,7 @@ def _release_evidence(run, requested, started, ended_at, audit, *, bridge=None):
 
 def execute_prepared(run, now, *, started=None, control=None):
     root, run_dir, run_id, route, prompt, group = run.root, run.run_dir, run.run_id, run.route, run.prompt, run.group
-    stamp = now() if started is None else datetime.fromisoformat(started["at"])
+    stamp = now() if started is None else ledger_time_view.require_at(started["at"])
     events = next_tool._events(root)
     requested = None
     if started is not None:
@@ -405,7 +405,7 @@ def execute_prepared(run, now, *, started=None, control=None):
     else:
         outcomes = {("timed_out", False): states.TIMED_OUT, ("succeeded", True): states.READY_TO_ACCEPT}
         terminal = outcomes.get((result.terminal, result.ok), states.FAILED)
-    ended = now().astimezone(stamp.tzinfo)
+    ended = ledger_time_view.completion_at(stamp, now()).astimezone(stamp.tzinfo)
     report_path, notes, evidence = None, (), None
     if terminal == states.READY_TO_ACCEPT:
         if started is None:
@@ -413,7 +413,7 @@ def execute_prepared(run, now, *, started=None, control=None):
         else:
             report_path, receipt, notes, evidence = _release_evidence(run, requested, started, ended.isoformat(), receipt, bridge=bridge)
     worker_notifier.deliver(root / "run" if started else run_dir, worker_notifier.DoneEnvelope(
-        run_id, terminal, (ended - stamp).total_seconds(), receipt, report_path,
+        run_id, terminal, (ended.astimezone(UTC) - stamp.astimezone(UTC)).total_seconds(), receipt, report_path,
         reason or "supervisor_verify_result", run.dispatch_id, tuple(notes), evidence))
     return {"run_id": run_id, "run_dir": str(run_dir), "terminal_state": terminal, "reason": reason,
             "l1_bytes": run.l1_bytes, "config_digest": run.config_digest, "prompt_sha256": sha256_hex(prompt.encode("utf-8"))}

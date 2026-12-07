@@ -1,0 +1,14 @@
+{
+  "artifact": {
+    "hash": "0cdecadad4c0db5e3f587c64d4984e543b37451701d8f82b738fcc4f18a50cf2",
+    "id": "DRW-0064",
+    "kind": "drawing",
+    "rev": 3
+  },
+  "at": "2026-12-05T14:50:03.277009-05:00",
+  "created_by": "supervisor",
+  "prompt": "此处待开发：图纸 DRW-0064 rev3 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/DRW-0064.rev3.review.json，或在后续里程碑由机器化评审替代。",
+  "reason": "repair amend：把生命周期 helper 从 dispatch 禁写树迁到 scripts，消除 rev2 声明与 forbidden 冲突；不新增任务、不改 AC 或门禁。",
+  "schema": "codist/placeholder@1",
+  "target_milestone": "M10C"
+}

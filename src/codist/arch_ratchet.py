@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import arch_snapshot, clock, ratchet_inputs
+from . import arch_snapshot, clock, ratchet_inputs, ledger_time_view
 from .arch_headroom import ARCH_ID as ARCH_ID, allocation_valid as allocation_valid, pick_allocation
 from .arch_headroom import valid_baseline_row as _valid_row
 from .arch_review import LINE_LIMIT, check_ratchet
@@ -170,7 +170,7 @@ def _authorize(events: list[dict[str, Any]], revision: int, marker: dict[str, st
                 and event["payload"]["reason"] == reason
                 and event["actor"]["role"] in allowed_roles(GRANT_RECORDED)
                 and event["object"] == {"kind": "arch", "id": ARCH_ID, "rev": revision}
-                and datetime.fromisoformat(event["payload"]["expires_at"]) > now
+                and ledger_time_view.is_unexpired(event["payload"]["expires_at"], at=now)
                 and not any(_revokes_registration_grant(revoke, event["seq"]) for revoke in events)):
             return
     raise RatchetError("/ratchet/grant", f"rev{revision} 缺少绑定父锚、目标基线和额度变化的有效授权",

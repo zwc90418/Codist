@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    checklist, closure, closure_model, debt_due, drawing_parse, drawing_prd, drawing_schema, drawing_task,
+    ledger_time_view, checklist, closure, closure_model, debt_due, drawing_parse, drawing_prd, drawing_schema, drawing_task,
     evidence_waiver, gate_adjudication, ledger_core, ledger_store, plan_inputs, prd, prd_checks,
     prd_contract_baseline, prd_schema, review_debt, run_debt,
 )
@@ -259,7 +259,7 @@ def waive_decision(root: Path, record: dict[str, Any], row: dict[str, Any], even
     ev = events.get(seq, {})
     if ev.get("type") != ledger_core.EVIDENCE_WAIVED or ev.get("actor", {}).get("role") not in ledger_core.allowed_roles(ledger_core.EVIDENCE_WAIVED):
         raise ValueError("缺核验过的性质评审决定和独立的操作员豁免授权")
-    all_events = [event for event in events.values() if datetime.fromisoformat(event["at"]) <= instant]
+    all_events = ledger_time_view.visible_prefix(events.values(), instant)
     expected_art, expected_code = evidence_waiver.derive_debt_binding(table, row, all_events)
     proof = json.loads(_proof_file(root, evidence))
     if not isinstance(proof, dict): raise ValueError("E_LEDGER_SCHEMA: 豁免凭证必须是 JSON 对象")
@@ -404,7 +404,7 @@ def check(root: Path, milestone: str, today: date, *, check_at: str | None = Non
         if ledger.verify() != len(events): _reject("ledger", "账本校验期间事件数变化，请重试")
         instant = datetime.fromisoformat(check_at) if check_at is not None else None
         if instant is not None and instant.utcoffset() is None: raise ValueError("授权核验时刻必须带时区")
-        events = [event for event in events if (datetime.fromisoformat(event["at"]) <= instant if instant is not None else datetime.fromisoformat(event["at"]).astimezone().date() <= today)
+        events = [event for event in ledger_time_view.visible_prefix(events, instant) if (instant is not None or ledger_time_view.parse_at(event["at"]).astimezone().date() <= today)
                   and event["actor"]["role"] in ledger_core.allowed_roles(event["type"])]
         _reconcile(root, milestone, today, index, events, check_at, original, current, report)
     except DebtError as exc:

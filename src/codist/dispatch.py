@@ -10,7 +10,6 @@
 """
 
 from __future__ import annotations
-
 import argparse
 import hashlib
 import json
@@ -383,7 +382,7 @@ def _check_existing(
 
 
 def request(
-    ledger: "ledger_store.Ledger", spec: DispatchSpec, at: str,
+    ledger: "ledger_store.Ledger", spec: DispatchSpec, at: str | None,
     *, locked: bool = False, fields: Mapping[str, object] | None = None,
     actor: dict[str, str] | None = None,
 ) -> dict:
@@ -395,7 +394,7 @@ def request(
                          payload, at=at, locked=locked)
 
 
-def end(ledger: "ledger_store.Ledger", spec: DispatchSpec, outcome: Outcome, excerpt: dict[str, str], at: str,
+def end(ledger: "ledger_store.Ledger", spec: DispatchSpec, outcome: Outcome, excerpt: dict[str, str], at: str | None,
         *, locked: bool = False, actor: dict[str, str] | None = None) -> dict:
     """追加 ended，在同一把锁下核对同一 dispatch_id 的 started。"""
     initiator = _ACTOR if actor is None else actor
@@ -517,34 +516,39 @@ def review_gate(root: str | Path, *, now: str | None = None) -> None:
     raise DispatchError("conflict", f"派工门拒绝：{detail}")
 
 
-def _drawing_closed_reason(
-    ledger: "ledger_store.Ledger", spec: DispatchSpec
-) -> str | None:
-    """REQ-73：已收口的图不得再派工（重开后恢复）。
+def _write_gate(store: ledger_store.Ledger, clock: Callable[[], str]):
+    legacy = None if store.monotonic_writes() else clock()
+    at, visible, physical = store.gate_view(lambda: worker_runtime.parse_event_at(legacy, "clock"))
+    return legacy if legacy is not None else ledger_store.ledger_time_view.format_effective_at(at), at, visible, physical
 
-    只看本图 ``drawing.closed`` / ``drawing.reopened`` 的先后；没有收口事件就不拦。
-    事件读取失败按 ``DispatchError`` 向上抛，不把“读不到”当成“未收口”。
-    """
+
+def check_request_gates(root: str | Path, spec: DispatchSpec, store: ledger_store.Ledger, *, clock: Callable[[], str], drawing_store=None) -> str:
+    now, at, visible, physical = _write_gate(store, clock)
+    if drawing_store is not None:
+        physical = drawing_store.verified_events()
+        visible = ledger_store.ledger_time_view.visible_prefix(physical, at)
+    if reason := _drawing_closed_reason(store, spec, visible=visible, physical=physical):
+        raise DispatchError("conflict", reason)
+    review_gate(root, now=now)
+    impact_gate(root, spec, now=now)
+    return now
+
+
+def _drawing_closed_reason(
+    ledger: "ledger_store.Ledger", spec: DispatchSpec, *, visible=None, physical=None,
+) -> str | None:
+    """REQ-73：只有可见的重开能解除收口限制。"""
     drawing_id = _normalize_target(spec.target).drawing_id
     if drawing_id is None:
         return None
-    closed: dict[str, Any] | None = None
-    reopened: dict[str, Any] | None = None
-    for event in ledger.verified_events():
-        if not isinstance(event, dict):
-            continue
-        payload = event.get("payload")
-        if not isinstance(payload, dict) or payload.get("drawing_id") != drawing_id:
-            continue
-        if event.get("type") == "drawing.closed":
-            closed = event
-        elif event.get("type") == "drawing.reopened":
-            reopened = event
+    prefix = ledger.verified_events() if visible is None else visible
+    def matches(row, *kinds):
+        return row["type"] in kinds and row["payload"].get("drawing_id") == drawing_id
+    _, hidden = ledger_store.ledger_time_view.classify_suffix(
+        physical or (), prefix, relevant=lambda row: matches(row, "drawing.closed"))
+    last = next((row for row in reversed(prefix) if matches(row, "drawing.closed", "drawing.reopened")), None)
+    closed = hidden or (last if last and last["type"] == "drawing.closed" else None)
     if closed is None:
-        return None
-    if reopened is not None and isinstance(reopened.get("seq"), int) and isinstance(
-        closed.get("seq"), int
-    ) and reopened["seq"] >= closed["seq"]:
         return None
     return (
         f"E_SCOPE_FROZEN: {drawing_id} 已收口（seq {closed.get('seq')}）；"
@@ -553,9 +557,9 @@ def _drawing_closed_reason(
 
 
 def _check_start_time(requested_at: str, started_at: str) -> None:
-    if worker_runtime.parse_event_at(started_at, "started.at") < worker_runtime.parse_event_at(
-        requested_at, "requested.at"
-    ):
+    start = worker_runtime.parse_event_at(started_at, "started.at")
+    requested = worker_runtime.parse_event_at(requested_at, "requested.at")
+    if ledger_store.ledger_time_view.is_before(start, requested):
         raise DispatchError("invalid_input", "started.at 早于 requested.at（时间倒序）")
 
 
@@ -569,30 +573,31 @@ def _probe_request(
         plan.verify_selection(decision)
     except channel_probe.ChannelPriorityError as exc:
         raise DispatchError("conflict", str(exc)) from exc
-    at = clock()
-    obj = {"kind": "dispatch", "id": spec.dispatch_id}
-    index = decision.actual_index
-    if index is None:
-        if worker_runtime.parse_event_at(at, "deferred.at") < worker_runtime.parse_event_at(
-            requested_at, "requested.at"
-        ):
-            raise DispatchError("invalid_input", "deferred.at 早于 requested.at（时间倒序）")
-        store.append(DEFERRED, initiator, obj, {
-            "dispatch_id": spec.dispatch_id, "worker_type": spec.worker_type,
-            "artifact_kind": spec.artifact_kind, "stage": spec.stage,
-            "tried_groups": [attempt.group_id for attempt in decision.attempts], "reason": "no_channel",
-        }, at=at)
-        return None
-    _check_start_time(requested_at, at)
-    group = plan.groups[index]
-    selected = Runner(**{field: group[field] for field in channel_probe.GROUP_FIELDS},
-                      readonly=spec.runner.readonly)
-    started = store.append(STARTED, initiator, obj, {
-        "dispatch_id": spec.dispatch_id, "prompt_sha256": spec.prompt_sha256,
-        "group_id": decision.attempts[index].group_id, "config_digest": plan.config_digest,
-        "runner": selected.as_payload(),
-    }, at=at)
-    return replace(spec, runner=selected), started
+    with store.locked():
+        at, _, _, _ = _write_gate(store, clock)
+        obj = {"kind": "dispatch", "id": spec.dispatch_id}
+        index = decision.actual_index
+        if index is None:
+            deferred = worker_runtime.parse_event_at(at, "deferred.at")
+            requested = worker_runtime.parse_event_at(requested_at, "requested.at")
+            if ledger_store.ledger_time_view.is_before(deferred, requested):
+                raise DispatchError("invalid_input", "deferred.at 早于 requested.at（时间倒序）")
+            store.append(DEFERRED, initiator, obj, {
+                "dispatch_id": spec.dispatch_id, "worker_type": spec.worker_type,
+                "artifact_kind": spec.artifact_kind, "stage": spec.stage,
+                "tried_groups": [attempt.group_id for attempt in decision.attempts], "reason": "no_channel",
+            }, at=store.legacy_stamp(at), locked=True)
+            return None
+        _check_start_time(requested_at, at)
+        group = plan.groups[index]
+        selected = Runner(**{field: group[field] for field in channel_probe.GROUP_FIELDS},
+                          readonly=spec.runner.readonly)
+        started = store.append(STARTED, initiator, obj, {
+            "dispatch_id": spec.dispatch_id, "prompt_sha256": spec.prompt_sha256,
+            "group_id": decision.attempts[index].group_id, "config_digest": plan.config_digest,
+            "runner": selected.as_payload(),
+        }, at=store.legacy_stamp(at), locked=True)
+        return replace(spec, runner=selected), started
 
 
 def once(
@@ -639,7 +644,8 @@ def _execute(
     if spec is not None and spec_path is not None:
         raise DispatchError("invalid_input", "spec 与 spec_path 只能二选一")
     initiator = dict(actor if actor is not None else (_CLI_ACTOR if spec is None else _ACTOR))
-    store = ledger or ledger_store.Ledger(root)
+    clock_source = None if now is None else lambda: worker_runtime.parse_event_at(now(), "clock")
+    store = ledger or ledger_store.Ledger(root, clock_source=clock_source)
     if spec is None:
         data = _read_spec(root, spec_path)
         if not dry_run and tuple(data.get(axis) for axis in _AXES) == DRY_RUN_AXES:
@@ -687,32 +693,22 @@ def _execute(
     existing = _check_existing(store, spec, fields=fields)
     if existing is not None:
         return existing
-    # REQ-73：已收口的图不得再派工；拦在 runner 与 requested 之前。
-    closed_reason = _drawing_closed_reason(ledger_store.Ledger(root) if dry_run else store, spec)
-    if closed_reason is not None:
-        raise DispatchError("conflict", closed_reason)
     clock = now or ledger_store.utc_now_ms
-    requested_at = clock()
-    # 派工门在 runner 之前判：P0/P1 未清时既不跑命令，也不写 requested。
-    # 用 requested.at 同一个时点判豁免到期（不多消耗一次时钟调用）。
-    review_gate(root, now=requested_at)
     run = runner or (_command_runner if spec.command else None)
-    if run is None:
-        raise DispatchError("invalid_input", "spec 没有 command；离线测试请注入 runner")
-    # 阻塞点在"请求"这一步判，用的时钟就是 requested.at（不额外消耗一次时钟调用）。
-    impact_gate(root, spec, now=requested_at)
-    started_payload = {"dispatch_id": spec.dispatch_id, "prompt_sha256": spec.prompt_sha256}
-    ledger_core.validate_payload(STARTED, started_payload)
-    if type(spec.timeout_s) is not int or spec.timeout_s <= 0:
-        raise DispatchError("invalid_input", "timeout_s 必须是正整数")
     with store.locked():
         raced = _check_existing(store, spec, fields=fields)
         if raced is not None:
             return raced
-        if plan is None:
-            started_at = clock()
-            _check_start_time(requested_at, started_at)
-        request(store, spec, requested_at, locked=True, actor=initiator, fields=fields)
+        requested_at = check_request_gates(root, spec, store, clock=clock, drawing_store=ledger_store.Ledger(root) if dry_run else None)
+        if run is None:
+            raise DispatchError("invalid_input", "spec 没有 command；离线测试请注入 runner")
+        started_payload = {"dispatch_id": spec.dispatch_id, "prompt_sha256": spec.prompt_sha256}
+        ledger_core.validate_payload(STARTED, started_payload)
+        if type(spec.timeout_s) is not int or spec.timeout_s <= 0:
+            raise DispatchError("invalid_input", "timeout_s 必须是正整数")
+        started_at = requested_at if plan is not None or store.monotonic_writes() else clock()
+        _check_start_time(requested_at, started_at)
+        request(store, spec, store.legacy_stamp(requested_at), locked=True, actor=initiator, fields=fields)
         if not dry_run and (spec.artifact_kind == "code" or target_drawing is not None):
             if target_drawing is not None and target_drawing != spec.drawing_id:
                 raise activation.ActivationError(
@@ -721,7 +717,7 @@ def _execute(
             activation.require_active(root, spec.drawing_id, spec.drawing_revision)
         if plan is None:
             started = store.append(STARTED, initiator, {"kind": "dispatch", "id": spec.dispatch_id},
-                                   started_payload, at=started_at, locked=True)
+                                   started_payload, at=store.legacy_stamp(started_at), locked=True)
     if plan is not None:
         started_dispatch = _probe_request(
             store, spec, plan, probe if probe is not None else channel_probe.default_transport,
@@ -736,16 +732,15 @@ def _execute(
         raw = RawResult(None, timed_out=True)
     except Exception as exc:
         raw = RawResult(None, type(exc).__name__, failure="crash")
-    finished_at = clock()
     outcome = classify_result(spec, raw)
-    budget = worker_runtime.round_budget(started, {
-        "type": ENDED, "at": finished_at, "payload": ended_payload(spec, outcome, {}),
-    }, worker_type=spec.worker_type, legacy_limit_s=spec.timeout_s)
-    if budget.timed_out and outcome.outcome != "timeout":
-        outcome = classify_result(spec, RawResult(None, timed_out=True))
     with store.locked():
+        finished_at, _, _, _ = _write_gate(store, clock)
+        budget = worker_runtime.round_budget(started, {"type": ENDED, "at": finished_at, "payload": ended_payload(spec, outcome, {})},
+                                           worker_type=spec.worker_type, legacy_limit_s=spec.timeout_s)
+        if budget.timed_out and outcome.outcome != "timeout":
+            outcome = classify_result(spec, RawResult(None, timed_out=True))
         excerpt = {} if dry_run else write_excerpt(root, spec.dispatch_id, raw.output)
-        end(store, spec, outcome, excerpt, finished_at, locked=True, actor=initiator)
+        end(store, spec, outcome, excerpt, store.legacy_stamp(finished_at), locked=True, actor=initiator)
     return OnceResult(spec.dispatch_id, "recorded", outcome.outcome,
                       0 if outcome.outcome == "returned" else 1, outcome.tier, budget.duration_s,
                       raw.output if dry_run else None)
@@ -763,7 +758,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         end_of_options = arguments.index("--") if "--" in arguments else len(arguments)
         flags = {arg.partition("=")[0] for arg in arguments[1:end_of_options]}
         if flags.isdisjoint({"-h", "--help"}):
-            missing = [flag for flag in ("--drawing-id", "--revision", "--at") if flag not in flags]
+            missing = [flag for flag in ("--drawing-id", "--revision") if flag not in flags]
             if missing:
                 print(f"E_FIELD_MISSING: {', '.join(missing)}", file=sys.stderr)
                 return 2
@@ -772,7 +767,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     command = commands.add_parser("activate")
     command.add_argument("--drawing-id", required=True)
     command.add_argument("--revision", type=int, required=True)
-    command.add_argument("--at", required=True)
+    command.add_argument("--at")
     command.add_argument("--root", type=Path, default=Path("."))
     try:
         args = parser.parse_args(arguments)
@@ -780,8 +775,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return int(exc.code)
     try:
         activation.activate(args.root, args.drawing_id, args.revision, actor=_ACTOR, at=args.at)
-    except (activation.ActivationError, ledger_core.LedgerError) as exc:
-        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+    except (activation.ActivationError, ledger_core.LedgerError, ledger_store.ledger_time_view.EventTimeError) as exc:
+        detail = f"{exc.path}: {exc.message}" if isinstance(exc, ledger_store.ledger_time_view.EventTimeError) else exc.detail
+        print(f"{exc.code}: {detail}", file=sys.stderr)
         return 2
     return 0
 

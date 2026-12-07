@@ -37,8 +37,9 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 - **何时起**：根因不清、方案代价差距大、牵涉多模块或契约，或同一问题已处置两次仍失败。
 - **交付**：只读调查，不改仓库；产出 `dispatch/<里程碑>/investigation-<主题>.md`，包含事实（file:line / 命令输出）→ 根因 → 方案 A/B（代价、风险、影响面）→ 推荐。
-- **临时通道**（2026-12-05 操作员指定，思考强度 `high`）：agy / `gemini-4-carbon-high`，无二级调查通道。此前 Gemini 通道额度耗尽后曾临时改为 Opus；操作员已明确纠正调查 worker 用 Carbon high，后续调查按此执行。恢复原梯子须操作员另行明确。
-- agy 启动 EOF 重试耗尽或 Opus 不可用时，按通道故障留痕并等待操作员调整，不静默改用 Gemini。
+- **调查通道**（2026-12-05 操作员指定，思考强度 `high`）：首选 agy / `gemini-4-carbon-high` / 只读。**仅当 agy 额度耗尽时**，允许直接起 Claude Code `/ claude-fable-5-2 / high / 只读`作为后备；该路线已于 2026-12-05 真实探针验证（CLI 2.1.337、模型回执、零权限拒绝、零子代理）。此前 Opus 安排已废止，不静默改用 Gemini。
+- Claude Code 后备按 §3 手工降级、受管后台执行：原生 `channel=claude` 当前配置接受但执行器不支持，不得写进 `review.*` 或 `worker.code`。首选零写入模式 `--permission-mode plan --permission-prompts none --tools Read,Grep,Glob --strict-mcp-config --disable-slash-commands --setting-sources user --no-session-persistence --output-format json -p`，由督导把 result 正文原样落到调查报告；若必须让 worker 写报告，工具集只允许 Read/Glob/Grep/Write并在题面钉死单一报告路径，事后核写集。供应商与 key 只从 Claude Code 用户配置/环境读取，不得进入仓库配置、提示词、日志、账本或报告。
+- agy 启动 EOF 按有界瞬断重试；额度耗尽转 Claude Code 后备。两者都不可用时按通道故障留痕并等待操作员调整，不静默改道。
 - **派发**：走督导进程的只读 adhoc（`{python} -m codist.supervisor adhoc run --readonly --target adhoc/investigation-<主题> …`），进程不可用时按 §3 降级。
 - **裁决**：督导据调查书裁决，结论、依据与 seq 落账并进简报。
 
@@ -67,6 +68,8 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
    2. 补 `task.activated` 与 `drawing.activated` 两条激活（活动图引脚只认后者，漏了首个 tick 报 `E_SUPERVISOR_WAKE_INVALID`）；
    3. `--at` 一律取当前时刻，不写未来时间（账本按 now 过滤，未来事件对督导不可见）。
 4. 开工前一次性预检：`{python} -m codist.supervisor preview --drawing <DRW>`，只用 `task_guidance` 增量补充，不改契约字段与禁写集（REQ-175）。
+5. 写集口径：只有禁止写集是硬边界；声明写集用于影响面、评审和实际变更对照，不得当作允许列表拦截 agent 在禁写集内选择最优实现。实际写集超出声明时，督导须核理由、scope/权限/架构门并更新证据，不得顺手把声明写集升级成硬白名单。
+5. **修复总计划完成前强制通读**：`docs/REMEDIATION-PLAN-V2.md`、本轮 `reqdiscuss/codist/` 讨论与 `coverage.json`、当前注册 PRD、当前注册 ARCH、`docs/plan.milestones.json`、当前活动与在研图纸（至少 `DRW-0064`、`DRW-0065`，存在时必读）及其引用的调查/交接/止损记录。只凭摘要、记忆或单文件片段开工即判跑偏；版本不一致先以账本注册快照对齐。
 
 ### 4.2 启动与等待
 

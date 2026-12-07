@@ -1,0 +1,94 @@
+{
+  "at": "2026-12-07T03:20:12-05:00",
+  "drawing_hash": "a71e9c4d67f1d48d842a988d0ca0e4791cb5d335b682a4ced2b8d7af845088dd",
+  "drawing_id": "DRW-0065",
+  "dry_run_binding_sha256": "bb6fa2c6549baa4efcfd690c3429264645c03699069b379b8d95dd36355ff3b4",
+  "grant_seq": 2025,
+  "ok": true,
+  "owners": {
+    "src/codist/claims.py": {
+      "drawing": "DRW-0065",
+      "module": "claims",
+      "name": "T01",
+      "rule": 1
+    },
+    "src/codist/claims_check.py": {
+      "drawing": "DRW-0065",
+      "module": "claims_check",
+      "name": "T01",
+      "rule": 1
+    },
+    "tests/test_remediation_claims.py": {
+      "drawing": "DRW-0065",
+      "module": "",
+      "name": "DRW-0065/T01",
+      "rule": 6
+    }
+  },
+  "pins": [
+    {
+      "hash": "a40bd13d9e848253c05faa8359abec3637f43c69fc088f1064b6c14a2b06dccf",
+      "id": "PRD-0001",
+      "kind": "prd",
+      "rev": 54
+    },
+    {
+      "hash": "d9b1f1610fa924505f04c5ce7d40a230ba0efc78ce6a429e6038ae6e502bc1f1",
+      "id": "ARCH-0001",
+      "kind": "arch",
+      "rev": 76
+    }
+  ],
+  "prd_rev54_legalization": {
+    "binding_sha256": "647a18e00c732efd30070001aac7b935e929f486af2c41e4888419982ee2dadc",
+    "override": {
+      "capability_ref": "operator@2026-12-06T19:36-05:00:v3-process-compliance-legalization#PRD-0001.rev54",
+      "hash": "5faa64aada022843faf2b4d3853033acb829faee4850a07aabb8ccccde404304",
+      "scope": {
+        "drawing_id": "DRW-0065",
+        "drawing_revision": 1,
+        "kind": "prd_review_legalization@1",
+        "prd_id": "PRD-0001",
+        "purpose": "one-time-post-registration-baseline-review",
+        "revision": 54
+      },
+      "seq": 2024
+    },
+    "report_sha256": "4587575682a11b95ebf54f1756ff0981fa19afd357b7a9cb3ad6edcd326e0658"
+  },
+  "prior_receipt_sha256": null,
+  "recovered_registration": false,
+  "registration_seq": 2026,
+  "review_binding_receipt_sha256": "27ed999abf71a090a3cafc22cac79b2e0e52f747ce148bc3cff7ce0622dc26a1",
+  "review_lock_binding": {
+    "candidate_sha256": "a42318e879aec8024e1d3ada2770996ca2444ae08cb012392d35408aaecc66d8",
+    "mode": "sealed-actual-path-no-legacy",
+    "official_gate_call_count": 1,
+    "official_gate_preflight": "pass",
+    "placeholder_absent": true,
+    "proof": "The official in-lock gate ran against the same sealed report path; a profile guard aborts on any review_record_gate._legacy call; the candidate is sealed to the reviewed bytes.",
+    "registration_committed": true,
+    "registration_recovered": false,
+    "report_sha256": "0464f176757f49ad47091484d5e4938ae8ec24a101a62c6d6a1292ce9ab078b2",
+    "sealing": "Windows CreateFileW with FILE_FLAG_OPEN_REPARSE_POINT and file identity checks; file handles deny write/delete sharing; ancestor handles deny delete sharing; legacy fallback is fail-closed by an official-gate profile guard"
+  },
+  "review_report": "reviews/DRW-0065.rev1.review.json",
+  "review_report_sha256": "0464f176757f49ad47091484d5e4938ae8ec24a101a62c6d6a1292ce9ab078b2",
+  "review_validation": {
+    "acceptance": 240,
+    "independent": true,
+    "mode": "baseline",
+    "report_sha256": "0464f176757f49ad47091484d5e4938ae8ec24a101a62c6d6a1292ce9ab078b2",
+    "requirements": 214,
+    "stage": "已出图未开工",
+    "tasks": [
+      "T01"
+    ]
+  },
+  "reviewed_source_bytes_len": 70976,
+  "reviewed_source_sha256": "a42318e879aec8024e1d3ada2770996ca2444ae08cb012392d35408aaecc66d8",
+  "revision": 1,
+  "schema": "codist/drw0065-registration-receipt@2",
+  "signed_archive_bytes_len": 71268,
+  "signed_archive_sha256": "bc5ae630627b68830371110ca41368aab570dc5e0c7158450e9c08d08abb0124"
+}

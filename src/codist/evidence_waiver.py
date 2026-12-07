@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
-from . import flow_model, waiver_snapshot
+from . import flow_model, waiver_snapshot, ledger_time_view
 from .canonical import canonical_bytes, sha256_hex
 
 EVIDENCE_WAIVED, GRANT_RECORDED, GRANT_REVOKED, REVIEW_RECEIVED = "evidence.waived", "grant.recorded", "grant.revoked", "review.received"
@@ -157,7 +157,7 @@ def _revoked_grants(events: Sequence[Mapping[str, Any]]) -> set[str]:
             for v in ((ev.get("payload") or {}).get("grant_id"), ev.get("cause_seq")) if v is not None}
 
 def decide(
-    events: Iterable[Mapping[str, Any]], payload: Any, *, at: str, check_at: str, actor_id: str | None = None,
+    events: Iterable[Mapping[str, Any]], payload: Any, *, at: str | None = None, check_at: str, actor_id: str | None = None,
     envelope_object: Mapping[str, Any] | None = None, expected_artifact: Mapping[str, Any] | None = None,
     expected_finding_code: str | None = None, expected_finding_hash: str | None = None,
     review_raw: bytes | None = None, rerun: Mapping[str, Any] | None = None,
@@ -174,11 +174,21 @@ def decide(
             return "E_LEDGER_SCHEMA", f"原 finding 码不可豁免：{expected_finding_code}"
         if payload["finding_code"] != expected_finding_code: return "E_LEDGER_SCHEMA", "豁免 finding_code 与原 finding 不符"
     if expected_finding_hash is not None and payload["finding_hash"] != expected_finding_hash: return "E_LEDGER_SCHEMA", "豁免绑定的 finding_hash 已漂移"
-    waiver_at, verify_at = _iso_moment(at), _iso_moment(check_at)
-    if waiver_at is None or verify_at is None or waiver_at > verify_at: return "E_LEDGER_SCHEMA", "豁免事件时刻或核验时刻无效"
-
-    seq_list = [ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int
-                and (event_at := _iso_moment(ev.get("at"))) is not None and event_at <= verify_at]
+    verify_at = _iso_moment(check_at)
+    if verify_at is None: return "E_LEDGER_SCHEMA", "豁免事件时刻或核验时刻无效"
+    visible = ledger_time_view.visible_prefix_times(
+        (ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), verify_at)
+    if waiver_seq is None:
+        waiver_at = _iso_moment(at)
+        if not ledger_time_view.is_at_or_before(waiver_at, verify_at): return "E_LEDGER_SCHEMA", "豁免事件时刻或核验时刻无效"
+    else:
+        waiver_at = next((stamp for ev, stamp in visible if ev["seq"] == waiver_seq
+                          and ev.get("type") == EVIDENCE_WAIVED and ev.get("payload") == payload
+                          and (ev.get("actor") or {}).get("role") == "supervisor"
+                          and (ev.get("actor") or {}).get("id") == actor_id
+                          and ev.get("object") == envelope_for_artifact(art)), None)
+        if waiver_at is None: return "E_LEDGER_SCHEMA", "找不到可见前缀中已核验的 evidence.waived 豁免事件"
+    seq_list = [ev for ev, _ in visible]
     latest = latest_registrations(seq_list).get((art["kind"], art["id"]))
     if latest is _CONFLICT: return "E_LEDGER_SCHEMA", "制品存在冲突的注册事件"
     if require_registered:
@@ -217,10 +227,10 @@ def decide(
     if type(baseline) is not str or _HEX64.fullmatch(baseline) is None:
         return "E_LEDGER_SCHEMA", "性质评审原件缺少断言源码基线 assertions_sha256"
     if waiver_seq is not None and payload["authorization_seq"] >= waiver_seq: return "E_LEDGER_SCHEMA", "豁免事件必须晚于独立豁免授权"
-    if (review_at := _iso_moment(review.get("at"))) is None: return "E_LEDGER_SCHEMA", "性质评审事件时刻无效"
+    review_at = next(stamp for ev, stamp in visible if ev is review)
     for g, t_at in ((rgrant, review_at), (wgrant, waiver_at), (wgrant, verify_at)):
         gat, gexp = _iso_moment(g.get("at")), _iso_moment((g.get("payload") or {}).get("expires_at"))
-        if gat is None or gexp is None or not (gat <= t_at < gexp): return "E_LEDGER_SCHEMA", "授权在生效或提交核验时刻未生效或已过期"
+        if not ledger_time_view.is_active_window(gat, gexp, at=t_at): return "E_LEDGER_SCHEMA", "授权在生效或提交核验时刻未生效或已过期"
 
     if require_rerun or rerun is not None:
         allowed = RERUN_SCHEMAS if allow_legacy_rerun else (RERUN_SCHEMA,)
@@ -264,10 +274,15 @@ def apply_milestone_waivers(
     drawing_hash_fn: Callable[[Mapping[str, Any]], str],
     run_rerun_fn: Callable[[Mapping[str, Any] | None, Mapping[str, Any]], tuple[bytes | None, dict[str, Any]]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    regs = latest_registrations(events)
+    verify_at = _iso_moment(check_at)
+    if verify_at is None:
+        return [dict(item) for item in findings], []
+    visible = ledger_time_view.visible_prefix(
+        (ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), verify_at)
+    regs = latest_registrations(visible)
     blocks_by_id = {b["drawing_id"]: b for b in blocks if isinstance(b, Mapping) and isinstance(b.get("drawing_id"), str)}
-    waiver_events = [ev for ev in events if isinstance(ev, Mapping) and ev.get("type") == EVIDENCE_WAIVED
-                     and (ev.get("actor") or {}).get("role") == "supervisor" and type(ev.get("seq")) is int]
+    waiver_events = [ev for ev in visible if ev.get("type") == EVIDENCE_WAIVED
+                     and (ev.get("actor") or {}).get("role") == "supervisor"]
     updated, waived = [], []
     for item in findings:
         code = str(item.get("code") or "")
@@ -285,7 +300,7 @@ def apply_milestone_waivers(
             p = ev.get("payload") or {}
             if p.get("artifact") != expected_art or p.get("finding_hash") != fhash or p.get("finding_code") != code: continue
             review_raw, host_rerun = run_rerun_fn(block, p)
-            if decide(events, p, at=ev.get("at", ""), check_at=check_at, actor_id=(ev.get("actor") or {}).get("id"),
+            if decide(visible, p, check_at=check_at, actor_id=(ev.get("actor") or {}).get("id"),
                       envelope_object=ev.get("object"), expected_artifact=expected_art, expected_finding_code=code,
                       expected_finding_hash=fhash, review_raw=review_raw, rerun=host_rerun, waiver_seq=ev["seq"],
                       require_rerun=True, require_registered=True) is None:

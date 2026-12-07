@@ -1,0 +1,62 @@
+{
+  "schema": "codist/drw0065-host-protected-scan@1",
+  "at": "2026-12-06T09:53:20-05:00",
+  "execution_context": {
+    "process": "supervisor host Python launched by DSH pwsh; no Codex read-only sandbox",
+    "same_token_as_managed_supervisor_launcher": true,
+    "interactive_owner_token": true,
+    "elevated_administrator": false,
+    "note": "Historical cache directories are owned by this interactive token; their protected DACL grants Owner Rights. The dry-run Codex sandbox is a different token. No hostname, user SID, machine path, or credential is recorded."
+  },
+  "commands": {
+    "protected": "python -X utf8 -c \"import sys,json; from pathlib import Path; sys.path.insert(0,'src'); from codist import worker,next; r=Path('.').resolve(); e=next._events(r); p,x=worker._protected(r,e); print(json.dumps({'protected':len(p),'errors':len(x),'sample':[{'path':k.relative_to(r).as_posix(),'detail':v} for k,v in sorted(x.items())][:30]},ensure_ascii=False,indent=2))\"",
+    "snapshot": "python -X utf8 -c \"import sys,json,hashlib; from pathlib import Path; sys.path.insert(0,'src'); from codist import worker,next,clock; r=Path('.').resolve(); e=next._events(r); before,errors=worker._snapshot(r,e); print(json.dumps({'protected_fingerprints':len(before),'errors':errors,'ledger_head_seq':e[-1]['seq'],'ledger_head_hash':e[-1]['hash'],'worker_sha256':hashlib.sha256((r/'src/codist/worker.py').read_bytes()).hexdigest(),'at':clock.utc_now().astimezone().isoformat(timespec='seconds')},ensure_ascii=False,sort_keys=True))\""
+  },
+  "protected": {
+    "entries": 1274,
+    "errors": []
+  },
+  "snapshot": {
+    "fingerprints": 1082,
+    "errors": [],
+    "at": "2026-12-06T09:53:20-05:00"
+  },
+  "dry_run_sandbox_dacl_audit": {
+    "directories_scanned": 15437,
+    "protected_dacl_directories": 307,
+    "ignored_under_run": 102,
+    "visible_to_worker_scan": 205,
+    "breakdown": {
+      ".pytest_cache": 1,
+      "root_tmp_directories": 132,
+      ".tmp_directories": 72
+    },
+    "reparse_points": 0,
+    "conclusion": "The 205 WinError 5 results are a Codex read-only token versus protected-DACL identity difference, not concurrency or linked directories. Production worker scans run in the supervisor host Python before the model process starts."
+  },
+  "ledger": {
+    "head_seq": 2023,
+    "head_hash": "9966c9b7d6b94efa131e16b0d66526b44c02b2a7797ab25857b60802c0d96730"
+  },
+  "active_drawing": {
+    "drawing_id": "DRW-0064",
+    "revision": 3,
+    "drawing_hash": "0cdecadad4c0db5e3f587c64d4984e543b37451701d8f82b738fcc4f18a50cf2"
+  },
+  "sources": {
+    "src/codist/worker.py": {
+      "bytes_len": 29103,
+      "sha256": "d904d83d08acc08e39a575856ee1c57c7f5b3eefec6a043a975a2fee9904a395"
+    },
+    "src/codist/worker_runtime.py": {
+      "bytes_len": 19897,
+      "sha256": "0ba8e74f094c7025317d0562fa6f76877746f02e2a6fd234eb45cf98e72c39b0"
+    },
+    ".tmp/check_drw0065_host_scan.py": {
+      "bytes_len": 3141,
+      "sha256": "3bf13965022e8526f0f557c30e27336183dd0ee86b379e7849a2b673a0266628"
+    }
+  },
+  "ok": true,
+  "bootstrap_requirement": "Before activation, rerun the same host scans with the managed supervisor launcher token and require zero errors. A reviewer sandbox failure is not a host failure; a host failure is a hard stop. Do not change validators or delete caches to obtain green."
+}

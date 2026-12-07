@@ -13,8 +13,22 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from . import channel_adapter, prd_parse, review_schema
+from . import channel_adapter, prd_parse, review_schema, ledger_time_view
 from .canonical import canonical_bytes, prd_hash
+
+def code_handoff_issue(receipt: dict, findings: Sequence[str]) -> str | None:
+    if not findings:
+        return None
+    review = receipt.get("review")
+    if not isinstance(review, dict) or not isinstance(handoff := review.get("handoff"), list):
+        return "receipt.review.handoff must be a list"
+    if len(set(findings)) != len(findings):
+        return "duplicate open P2 finding id"
+    listed = {item.strip() for item in handoff if isinstance(item, str) and item.strip()}
+    if missing := [fid for fid in findings if fid not in listed]:
+        return f"receipt.review.handoff missing open P2: {', '.join(missing)}"
+    return None
+
 
 _PRD_ID = re.compile(r"PRD-[0-9]+\Z")
 _HEX64 = re.compile(r"[0-9a-f]{64}\Z")
@@ -45,7 +59,7 @@ def requires_doc_receipt(policy: EffectivePolicy | None, *, kind: str, object_at
         return False
     if not review_schema.is_offset_time(object_at):
         return True
-    return datetime.fromisoformat(object_at) >= datetime.fromisoformat(policy.effective_at)
+    return ledger_time_view.is_at_or_before(policy.effective_at, object_at)
 
 
 def _host_artifact_shape(artifact):
@@ -74,7 +88,7 @@ def _document_host_binding(events, artifact, cutoff, exec_sha256):
     for at, scope in _document_overrides(events):
         if scope.get("kind") != DOC_HOST_SCOPE or scope.keys() - _HOST_SCOPE_KEYS:
             continue
-        if datetime.fromisoformat(at) > cutoff:
+        if ledger_time_view.is_before(cutoff, at):
             continue
         binding = scope.get("artifact")
         if not _host_artifact_shape(binding):

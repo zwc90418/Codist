@@ -1,6 +1,5 @@
 """仓外督导租约存储、单会话单项目隔离、epoch 防伪与 capability.denied 账本留痕（REQ-180 / AC-206）。"""
 from __future__ import annotations
-
 import errno, hmac, json, os, re, secrets, stat, threading, time, weakref
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager, suppress
@@ -11,7 +10,6 @@ from typing import Any, Literal
 from zoneinfo import ZoneInfo
 from . import codes, ledger_core, ledger_store
 from .canonical import canonical_bytes, sha256_hex
-
 LEASE_SCHEMA, LEASE_FILENAME, RUNTIME_DIRNAME, RUNTIME_LOCK_NAME = "codist/supervisor-lease@1", "lease.json", "runtime", ".lease.lock"
 LEASE_TZ, MAX_LEASE_BYTES, DEFAULT_LOCK_TIMEOUT_S = ZoneInfo("Asia/Shanghai"), 65536, 2.0
 VALIDATOR_ACTOR, SCOPE_DRIFT, RANGE_ERROR = {"role": "validator", "id": "codist.supervisor"}, "E_SCOPE_DRIFT", "E_FIELD_OUT_OF_RANGE"
@@ -47,9 +45,21 @@ class CallerIdentity:
     role: str; session_id: str | None = None; epoch: int | None = None; lease_key: str | None = None; actor_id: str | None = None
     def __repr__(self) -> str: return f"CallerIdentity(role={self.role!r}, session_id={self.session_id!r}, epoch={self.epoch!r}, lease_key={'[redacted]' if self.lease_key else None!r}, actor_id={self.actor_id!r})"
 
+def prepare_owner_handoff(baseline: dict[str, str], pending: Mapping[str, str], replacements: Mapping[str, bytes],
+                          read_fingerprint: Callable[[str], str]) -> dict[str, str] | None:
+    """Prepare replacements, allowing replay after a partial owner transfer."""
+    current = {path: read_fingerprint(path) for path in replacements}
+    if any(value not in (baseline.get(path), pending.get(path)) for path, value in current.items()):
+        return None
+    baseline.update(current)
+    return {path: "file:" + sha256_hex(raw) for path, raw in replacements.items()}
+
+def confirm_owner_handoff(expected: dict[str, str], read_fingerprint: Callable[[str], str]) -> dict[str, str]:
+    for path, fingerprint in expected.items():
+        if read_fingerprint(path) != fingerprint:
+            raise OSError(f"Failed to update protected file {path}")
+    return expected
 def _is_link_stat(st: os.stat_result) -> bool: return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-
-
 if os.name == "nt":
     import ctypes, msvcrt
     from ctypes import wintypes
@@ -147,7 +157,6 @@ else:
     def _unlink_pinned(pinned: _Pinned, name: str) -> None:
         with suppress(OSError): os.unlink(name, dir_fd=pinned[1])
 
-
 def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(result := dict(pairs)) != len(pairs): raise ValueError("duplicate JSON member")
     return result
@@ -180,15 +189,12 @@ def _safe_actor(role: object, actor_id: object, session_id: object) -> tuple[str
     aid = actor_id.strip() if isinstance(actor_id, str) and actor_id.strip() else (session_id.strip() if isinstance(session_id, str) and session_id.strip() else r)
     return r[:64], aid[:128]
 def _same_name(a: str, b: str) -> bool: return a.casefold() == b.casefold() if os.name == "nt" else a == b
-
-
 def resolve_codist_home(codist_home: str | Path | None = None) -> Path:
     raw = str(codist_home) if codist_home is not None else os.environ.get("CODIST_HOME")
     if raw is not None:
         if not raw.strip(): raise LeaseError(RANGE_ERROR, "/codist_home", "CODIST_HOME must not be empty", "input_error")
         return Path(raw)
     return Path.home() / ".codist"
-
 
 def project_slug(root: str | Path) -> str:
     resolved = Path(root).resolve()
@@ -197,7 +203,6 @@ def project_slug(root: str | Path) -> str:
     stem = re.sub(r"[^A-Za-z0-9._-]+", "-", resolved.name).strip(".-")[:32] or "project"
     return f"{stem}-{sha256_hex(norm.encode('utf-8'))[:16]}"
 
-
 def caller_from_env(env: Mapping[str, str] | None = None) -> CallerIdentity | None:
     source = os.environ if env is None else env
     if not any(k in source for k in ENV_KEYS): return None
@@ -205,7 +210,6 @@ def caller_from_env(env: Mapping[str, str] | None = None) -> CallerIdentity | No
     role = raw_role.strip() if isinstance(raw_role, str) and raw_role.strip() else ("supervisor" if any(v is not None for v in (raw_sess, raw_epoch, raw_key)) else "unknown")
     epoch = None if raw_epoch is None else (int(s) if (s := raw_epoch.strip()).isascii() and s.isdigit() and int(s) >= 1 else -1)
     return CallerIdentity(role, raw_sess.strip() if isinstance(raw_sess, str) and raw_sess.strip() else None, epoch, raw_key if isinstance(raw_key, str) and raw_key else None, raw_actor.strip() if isinstance(raw_actor, str) and raw_actor.strip() else None)
-
 
 def _parse_lease(raw: bytes, logical: str, *, expected_project: str | None = None) -> LeaseRecord:
     if len(raw) > MAX_LEASE_BYTES: raise LeaseError(RANGE_ERROR, logical, f"lease file exceeds {MAX_LEASE_BYTES} bytes")
@@ -217,7 +221,6 @@ def _parse_lease(raw: bytes, logical: str, *, expected_project: str | None = Non
     if expected_project is not None and not _same_name(proj, expected_project): raise LeaseError(RANGE_ERROR, logical, f"lease project_id mismatch ({proj!r} != {expected_project!r})")
     return LeaseRecord(_check_pos_int(data["supervisor_pid"], f"{logical}/supervisor_pid"), _check_session_id(data["session_id"], f"{logical}/session_id"), _check_pos_int(data["epoch"], f"{logical}/epoch"), _check_lease_key(data["lease_key"], f"{logical}/lease_key"), proj, _check_iso(data["updated_at"], f"{logical}/updated_at"), LEASE_SCHEMA)
 
-
 def _read_pinned_bytes(pinned: _Pinned, name: str, logical: str) -> bytes | None:
     try: fd = _open_fd(pinned, name, "read", logical)
     except FileNotFoundError: return None
@@ -226,7 +229,6 @@ def _read_pinned_bytes(pinned: _Pinned, name: str, logical: str) -> bytes | None
     with os.fdopen(fd, "rb") as handle: data = handle.read(MAX_LEASE_BYTES + 1)
     if len(data) > MAX_LEASE_BYTES: raise LeaseError(RANGE_ERROR, logical, f"lease file exceeds {MAX_LEASE_BYTES} bytes")
     return data
-
 
 def _write_pinned_atomic(pinned: _Pinned, name: str, doc: Mapping[str, Any], logical: str) -> None:
     raw, tmp = canonical_bytes(dict(doc)) + b"\n", f".{name}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
@@ -237,19 +239,21 @@ def _write_pinned_atomic(pinned: _Pinned, name: str, doc: Mapping[str, Any], log
     except BaseException:
         _unlink_pinned(pinned, tmp); raise
 
-
-def record_capability_denied(root: str | Path, denial: LeaseDenial, *, now: datetime, obj: Mapping[str, Any] | None = None, ledger: ledger_store.Ledger | None = None) -> dict[str, Any] | None:
+def record_capability_denied(root: str | Path, denial: LeaseDenial, *, now: datetime | Callable[[], datetime], obj: Mapping[str, Any] | None = None, ledger: ledger_store.Ledger | None = None) -> dict[str, Any] | None:
     """经 ledger_store 追加 capability.denied 留痕；尽力而为，绝不掩盖主拒绝、绝不写 lease_key。"""
-    at = _check_aware(now, "/now").astimezone(LEASE_TZ).isoformat()
+    at = (lambda: _check_aware(now(), "/now").astimezone(LEASE_TZ).isoformat()) if callable(now) else _check_aware(now, "/now").astimezone(LEASE_TZ).isoformat()
     kind, oid = (obj.get("kind"), obj.get("id")) if isinstance(obj, Mapping) else (None, None)
     audit_obj = {"kind": kind if isinstance(kind, str) and kind in ledger_core.OBJECT_KINDS else "system", "id": oid if isinstance(oid, str) and oid.strip() else "supervisor"}
-    try: return (ledger or ledger_store.Ledger(root)).append("capability.denied", VALIDATOR_ACTOR, audit_obj, denial.ledger_payload(), at=at)
+    store = ledger or ledger_store.Ledger(root)
+    try:
+        if store._owns_lock():
+            stamp = None if store.monotonic_writes() else (at() if callable(at) else at)
+            return store.append("capability.denied", VALIDATOR_ACTOR, audit_obj, denial.ledger_payload(), at=stamp, locked=True)
+        return store.append_planned("capability.denied", VALIDATOR_ACTOR, audit_obj, denial.ledger_payload(), planned_at=at)
     except (ledger_core.LedgerError, OSError): return None
-
 
 class LeaseStore:
     """仓外 $CODIST_HOME/runtime/<项目>/lease.json 的原子存储、跨项目会话隔离与防伪核验。"""
-
     def __init__(self, root: str | Path, *, codist_home: str | Path | None = None, project_id: str | None = None, now_fn: Callable[[], datetime] | None = None, key_fn: Callable[[], str] | None = None, lock_timeout_s: float = DEFAULT_LOCK_TIMEOUT_S) -> None:
         raw_root = Path(root)
         try:
@@ -263,7 +267,6 @@ class LeaseStore:
         self._key_fn = (lambda: secrets.token_hex(32)) if key_fn is None else key_fn
         self._project_id = project_slug(self.root) if project_id is None else _check_project_id(project_id)
         self._lock_timeout_s = max(0.0, float(lock_timeout_s))
-
     @property
     def home(self) -> Path: return resolve_codist_home(self._home_override)
     @property

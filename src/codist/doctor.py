@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .dsh_bridge import _credential_state_text
-from . import arch_snapshot, host_selfcheck, review_record_gate, worker_config, worker_runtime
+from . import arch_snapshot, host_selfcheck, review_record_gate, worker_config, worker_runtime, ledger_time_view
 from . import agents_config, arch_ratchet, channel_adapter, channel_probe, clock, drawing_archive, ledger_view, next as next_tool, next_model, ratchet_inputs
 from .drawing_schema import DRAWING_ID_PATTERN
 
@@ -224,12 +224,11 @@ def _drawing_check(root, active, events):
 
 
 def _future_check(events, now):
-    deadline = now + FUTURE_TOLERANCE
-    late = [f"seq={row['seq']} at={row['at']}" for row in events if datetime.fromisoformat(row["at"]) > deadline]
+    deadline, anomalies = now + FUTURE_TOLERANCE, ledger_time_view.inspect_time_anomalies(events, at=now)
     detail = f"ledger at <= {deadline.isoformat()} (now={now.isoformat()}, tolerance={FUTURE_TOLERANCE.total_seconds():g}s)"
-    if late:
-        raise ValueError(f"{detail}; beyond threshold: {', '.join(late)}")
-    return f"{detail}; {len(events)} events, none beyond threshold"
+    if anomalies.future_events:
+        raise ValueError(f"{detail}; beyond threshold: " + ", ".join(f"seq={row['seq']} at={row['at']}" for row in anomalies.future_events))
+    return f"{detail}; {len(events)} events, none beyond threshold; historical inversions: {len(anomalies.historical_inversions)}"
 
 
 def _write_set_check(root, mode, events, active, registration, ratchet):
@@ -315,7 +314,7 @@ def preflight(root, mode, *, now=None) -> dict:
     limit = {"value": arch_ratchet.LINE_LIMIT, "source": "default"}
     try:
         events = next_tool._events(root)
-        visible = [row for row in events if datetime.fromisoformat(row["at"]) <= moment and next_tool._role_allowed(row)]
+        visible = ledger_time_view.visible_prefix(events, moment, role_filter=next_tool._role_allowed)
         ledger_error = None
     except errors as exc:
         events, visible, ledger_error = [], [], exc

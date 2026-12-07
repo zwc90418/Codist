@@ -1,8 +1,8 @@
 {
   "arch": {
-    "hash": "4de7a8e0ae8f5479e04f4a2c71f1bc5402825ff2039ee96157ef3370fef365f5",
+    "hash": "d9b1f1610fa924505f04c5ce7d40a230ba0efc78ce6a429e6038ae6e502bc1f1",
     "id": "ARCH-0001",
-    "rev": 74
+    "rev": 76
   },
   "milestones": [
     {
@@ -124,25 +124,25 @@
       "after": [
         "M10A"
       ],
-      "from_state": "A1–A4/A6 未落地：验收门与收口回放对同一红项给出相反结论；文档类评审仍是占位（不调模型、`independent=false`），46 条占位只是记账；门禁码与评审 finding 冲突时没有出口",
-      "id": "M10B",
-      "scope": "门禁说真话：受理版钉 basis、收口两栏、红绿配对、负例阻断、证据豁免、文档评审桥与裁决扩展",
-      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；REQ-187 的 M10B 实现任务落地并注册后切换一般注册门；仅本段交付跨派发 delta 前报；M10B 另交付宿主侧清单生产者、暂停后裁决恢复、督导消费既有重派与预检入口、验收缺陷重开闭环，以及文档类评审的执行面（REQ-207～209）"
+      "from_state": "A 段已收口，B 段仍在施工；恢复投影混用语义绑定因果与提交时点因果，谱系失败缺少累计止损。操作员选择先交付 M10C 收敛地基，再续 M10B 余项",
+      "id": "M10C",
+      "scope": "收敛地基、通道与教学：单一可见账本、谱系止损、简易修订、设计派工、错误封套、教学遥测与决策收件箱",
+      "to_state": "先交付 REQ-210/211 收敛地基：生产写者在同一次持锁内单次读钟并计算单调 effective_at，历史事件不改写，九类消费者共用唯一可见账本；任务谱系沿 superseded_by/repair/显式继承累计，仅同谱系 accepted 清零，第六次正式评审失败或第三轮修复先到即触发 BLOCK_LINEAGE_NONCONVERGENT 与一条收件箱记录。地基完成后再交付操作员授权 fastlane@1 后 ≤3 条 REQ 批量注册并插队、设计阶段 adhoc 派工、所有 CLI 拒绝输出带可执行 fix、teaching stats 与提示包、codist inbox 五类待决事项一屏汇总，以及能产出过 sources check 讨论记录的访谈 skill"
     },
     {
       "after": [
         "M10A"
       ],
-      "from_state": "A 段已收口，B 段仍在施工；恢复投影混用语义绑定因果与提交时点因果，谱系失败缺少累计止损。操作员选择先交付 M10C 收敛地基，再续 M10B 余项",
-      "id": "M10C",
-      "scope": "收敛地基、通道与教学：单一可见账本、谱系止损、简易修订、设计派工、错误封套、教学遥测与决策收件箱",
-      "to_state": "先交付 REQ-210/211 收敛地基：生产写者在同一次持锁内单次读钟并计算单调 effective_at，历史事件不改写，九类消费者共用唯一可见账本；任务谱系沿 superseded_by/repair/显式继承累计，仅同谱系 accepted 清零，第六次正式评审失败或第三轮修复先到即触发 BLOCK_LINEAGE_NONCONVERGENT 与一条收件箱记录。地基完成后再交付操作员授权 fastlane@1 后 ≤3 条 REQ 批量注册并插队、设计阶段 adhoc 派工、所有 CLI 拒绝输出带可执行 fix、teaching stats 与提示包、codist inbox 五类待决事项一屏汇总，以及能产出过 sources check 讨论记录的访谈 skill"
+      "from_state": "A1–A4/A6 未落地：验收门与收口回放对同一红项给出相反结论；文档类评审仍是占位（不调模型、`independent=false`），46 条占位只是记账；门禁码与评审 finding 冲突时没有出口",
+      "id": "M10B",
+      "scope": "门禁说真话：受理版钉 basis、收口两栏、红绿配对、负例阻断、证据豁免、文档评审桥与裁决扩展",
+      "to_state": "受理时把规则版本钉进 `task.accepted.basis`，收口按 `policy_id` 输出历史与当前两栏，红绿配对改为同任务同断言的一次修前红加一次修后绿，负例在编写期阻断，replay-basis 删除；四类文档经宿主桥产出真评审且注册门按 findings 判（生效点后不接受占位）；REQ-187 的 M10B 实现任务落地并注册后切换一般注册门；仅本段交付跨派发 delta 前报；M10B 另交付宿主侧清单生产者、暂停后裁决恢复、督导消费既有重派与预检入口、验收缺陷重开闭环，以及文档类评审的执行面（REQ-207～209）"
     }
   ],
   "prd": {
-    "hash": "5dd7018d12fb1befc6d3125fc1d12d0655e55a739b40910a995e47d5a0807c59",
+    "hash": "a40bd13d9e848253c05faa8359abec3637f43c69fc088f1064b6c14a2b06dccf",
     "id": "PRD-0001",
-    "rev": 53
+    "rev": 54
   },
   "requirement_milestone": {
     "REQ-01": "M1",
@@ -278,6 +278,9 @@
     "REQ-21": "M1",
     "REQ-210": "M10C",
     "REQ-211": "M10C",
+    "REQ-212": "M10C",
+    "REQ-213": "M10C",
+    "REQ-214": "M10C",
     "REQ-22": "M1",
     "REQ-23": "M1",
     "REQ-24": "M1",
@@ -360,7 +363,7 @@
   "scale_hint": {
     "derived_count": 15,
     "mode": "target_count",
-    "rationale": "211 条 REQ / 237 条 AC / 15 个里程碑。M10A 十二条、M10B 十条、M10C 八条（原六条加 REQ-210/211 收敛地基）；A/B/C 合计 30 条，211 条 REQ 全覆盖。rev41 按操作员 11:59 授权把 M10C 前置从 M10B 改为 M10A，允许先交付地基；M10B 归属与需求正文不变。",
+    "rationale": "214 条 REQ / 240 条 AC / 15 个里程碑。M10A 十二条、M10B 十条、M10C 十一条（原六条加 REQ-210/211 收敛地基与 REQ-212/213/214 修复 V3）；A/B/C 合计 33 条，214 条 REQ 全覆盖。rev41 按操作员 11:59 授权把 M10C 前置从 M10B 改为 M10A；rev42 仅把 M10C 排到 M10B 前；rev43 仅把 REQ-212..214 加入 M10C，并重钉 PRD rev54 与 ARCH rev76。依赖、既有归属与需求正文不变。",
     "target": 15
   },
   "schema": "codist/plan-milestones@2"

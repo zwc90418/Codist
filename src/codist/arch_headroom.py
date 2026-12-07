@@ -8,7 +8,7 @@ from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
 
-from . import arch_review, ledger_core
+from . import arch_review, ledger_core, ledger_time_view
 from .arch_review import LINE_LIMIT, HeadroomError as HeadroomError
 from .arch_review import valid_baseline_row as valid_baseline_row
 from .grant import GRANT_REVOKED, project_grants
@@ -89,7 +89,7 @@ def validate_provisional_layer(module: str, layer: str, *, layers: Collection[st
 
 def _closed_milestones(events: list[dict[str, Any]], now: datetime) -> set[str]:
     return {event["payload"]["milestone_id"] for event in events if event["type"] == "milestone.closed"
-            and datetime.fromisoformat(event["at"]) <= now}
+            and ledger_time_view.is_at_or_before(event["at"], now)}
 
 
 def _active_scope(grant: dict | None, allocation: dict, revoked: dict[str, dict], now: datetime,
@@ -97,7 +97,7 @@ def _active_scope(grant: dict | None, allocation: dict, revoked: dict[str, dict]
     if (grant is None or (scope := ratchet_grant_scope(grant, allocation)) is None
             or scope.get("milestone") in closed):
         return None
-    if datetime.fromisoformat(grant["payload"]["expires_at"]) > now and str(grant["seq"]) not in revoked:
+    if ledger_time_view.is_unexpired(grant["payload"]["expires_at"], at=now) and str(grant["seq"]) not in revoked:
         return scope
     return None
 
@@ -183,7 +183,7 @@ def pick_allocation(events: list[dict[str, Any]], file: str, now: datetime, *, l
         try:
             at = datetime.fromisoformat(event["at"])
             grant = recorded.get(str(payload["grant_seq"]))
-            if at > now or grant is None:
+            if not ledger_time_view.is_at_or_before(at, now) or grant is None:
                 continue
             scope = _active_scope(grant, payload, revoked, now, closed)
             if scope is None or (anchor is not None and payload["from"] > anchor):

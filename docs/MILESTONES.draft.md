@@ -179,6 +179,10 @@ AC-214（`gate_adjudication` 纯函数裁决）各自落地并把新模块转正
 
 操作员 2026-12-05T11:59-05:00 选择「A：提前 M10C 收敛地基」。rev40 虽已把 REQ-210/211 归入 M10C，但 M10C 仍 after M10B，导致 DRW-0063 挂起时 M10B 无法收口、M10C 地基图又无法注册的死锁。本版把 M10C 的 after 从 M10B 改为已收口的 M10A，使 M10C 与 M10B 成为可串行选择的两条后续线；本轮先施工 M10C 地基，再回 M10B 余项。15 个里程碑、PRD rev53、ARCH rev74、M10A/M10B 归属与全部需求正文不变。
 
+## rev42（2026-12-05）：调整 M10C/M10B 展示顺序，匹配先地基后余项的实际施工线
+
+rev41 已把 M10C 的前置改为 M10A，但里程碑数组仍把 M10B 放在 M10C 前。`next.collect_facts` 以数组顺序选首个未收口里程碑，因此把 M10B 的 DRW-0063 当作当前图，与账本已激活的 DRW-0064 冲突，督导派工被 `E_SUPERVISOR_WAKE_INVALID` 拒绝。本版只交换 M10B/M10C 的数组顺序，不改变 after、需求归属、PRD/ARCH pin 或任何需求正文；操作顺序明确为 M10C 地基 → M10B 余项。
+
 ```codist-milestones
 {
   "schema": "codist/milestones@2",
@@ -523,6 +527,25 @@ AC-214（`gate_adjudication` 纯函数裁决）各自落地并把新模块转正
       ]
     },
     {
+      "id": "M10C",
+      "title": "收敛地基、通道与教学：单一可见账本、谱系止损、简易修订、设计派工、错误封套、教学遥测与决策收件箱",
+      "after": [
+        "M10A"
+      ],
+      "from_state": "A 段已收口，B 段仍在施工；恢复投影混用语义绑定因果与提交时点因果，谱系失败缺少累计止损。操作员选择先交付 M10C 收敛地基，再续 M10B 余项",
+      "to_state": "先交付 REQ-210/211 收敛地基：生产写者在同一次持锁内单次读钟并计算单调 effective_at，历史事件不改写，九类消费者共用唯一可见账本；任务谱系沿 superseded_by/repair/显式继承累计，仅同谱系 accepted 清零，第六次正式评审失败或第三轮修复先到即触发 BLOCK_LINEAGE_NONCONVERGENT 与一条收件箱记录。地基完成后再交付操作员授权 fastlane@1 后 ≤3 条 REQ 批量注册并插队、设计阶段 adhoc 派工、所有 CLI 拒绝输出带可执行 fix、teaching stats 与提示包、codist inbox 五类待决事项一屏汇总，以及能产出过 sources check 讨论记录的访谈 skill",
+      "req_refs": [
+        "REQ-183",
+        "REQ-189",
+        "REQ-191",
+        "REQ-194",
+        "REQ-199",
+        "REQ-200",
+        "REQ-210",
+        "REQ-211"
+      ]
+    },
+    {
       "id": "M10B",
       "title": "门禁说真话：受理版钉 basis、收口两栏、红绿配对、负例阻断、证据豁免、文档评审桥与裁决扩展",
       "after": [
@@ -542,37 +565,18 @@ AC-214（`gate_adjudication` 纯函数裁决）各自落地并把新模块转正
         "REQ-208",
         "REQ-209"
       ]
-    },
-    {
-      "id": "M10C",
-      "title": "收敛地基、通道与教学：单一可见账本、谱系止损、简易修订、设计派工、错误封套、教学遥测与决策收件箱",
-      "after": [
-        "M10A"
-      ],
-      "from_state": "A 段已收口，B 段仍在施工；恢复投影混用语义绑定因果与提交时点因果，谱系失败缺少累计止损。操作员选择先交付 M10C 收敛地基，再续 M10B 余项",
-      "to_state": "先交付 REQ-210/211 收敛地基：生产写者在同一次持锁内单次读钟并计算单调 effective_at，历史事件不改写，九类消费者共用唯一可见账本；任务谱系沿 superseded_by/repair/显式继承累计，仅同谱系 accepted 清零，第六次正式评审失败或第三轮修复先到即触发 BLOCK_LINEAGE_NONCONVERGENT 与一条收件箱记录。地基完成后再交付操作员授权 fastlane@1 后 ≤3 条 REQ 批量注册并插队、设计阶段 adhoc 派工、所有 CLI 拒绝输出带可执行 fix、teaching stats 与提示包、codist inbox 五类待决事项一屏汇总，以及能产出过 sources check 讨论记录的访谈 skill",
-      "req_refs": [
-        "REQ-183",
-        "REQ-189",
-        "REQ-191",
-        "REQ-194",
-        "REQ-199",
-        "REQ-200",
-        "REQ-210",
-        "REQ-211"
-      ]
     }
   ],
   "arch": {
     "id": "ARCH-0001",
-    "rev": 74,
-    "hash": "4de7a8e0ae8f5479e04f4a2c71f1bc5402825ff2039ee96157ef3370fef365f5"
+    "rev": 75,
+    "hash": "5cd3266dccff424f7854fd4afa0bd3750a3c72e295c3b30131dbe99914530aa8"
   },
   "scale_hint": {
     "mode": "target_count",
     "target": 15,
     "derived_count": 15,
-    "rationale": "211 条 REQ / 237 条 AC / 15 个里程碑。M10A 十二条、M10B 十条、M10C 八条（原六条加 REQ-210/211 收敛地基）；A/B/C 合计 30 条，211 条 REQ 全覆盖。rev41 按操作员 11:59 授权把 M10C 前置从 M10B 改为 M10A，允许先交付地基；M10B 归属与需求正文不变。"
+    "rationale": "211 条 REQ / 237 条 AC / 15 个里程碑。M10A 十二条、M10B 十条、M10C 八条（原六条加 REQ-210/211 收敛地基）；A/B/C 合计 30 条，211 条 REQ 全覆盖。rev41 按操作员 11:59 授权把 M10C 前置从 M10B 改为 M10A；rev42 仅把 M10C 排到 M10B 前，使 next 的首个未收口里程碑与当前活动图 DRW-0064 一致。依赖、归属与需求正文不变。"
   }
 }
 ```

@@ -1,0 +1,14 @@
+{
+  "schema": "codist/placeholder@1",
+  "artifact": {
+    "kind": "arch",
+    "id": "ARCH-0001",
+    "rev": 75,
+    "hash": "5cd3266dccff424f7854fd4afa0bd3750a3c72e295c3b30131dbe99914530aa8"
+  },
+  "reason": "仅修正 submit.py 存量棘轮锚 712→720 与 rev74 遗留 P3 标题；层/边/ADR/技术/模块/需求不变。",
+  "target_milestone": "M10C",
+  "prompt": "此处待开发：ARCH ARCH-0001 rev75 尚未评审。当前为占位，需要一次人工评审，由督导组织；评审结论落 reviews/ARCH-0001.rev75.review.json，或在后续里程碑由机器化评审替代。",
+  "created_by": "supervisor",
+  "at": "2026-12-05T14:08:17.733973-05:00"
+}

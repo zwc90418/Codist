@@ -1,6 +1,28 @@
 # 待办（等图纸或后续里程碑处理）
 
 > 这里只记**已确认要做、但现在不做**的项；每条写清触发时机与验收方式。
+
+## 修复总计划 V3（2026-12-06，执行中）
+
+- 权威执行基线：`docs/REMEDIATION-EXECUTION-V3.md`；原始方案：`docs/REMEDIATION-PLAN-V2.md`。
+- 当前范围：PRD rev54（REQ-212..214）→ ARCH rev76 → impact 解阻 → plan rev43 → DRW-0065 单任务 fix-only 修复图 → 官方督导派工。
+- 停点：DRW-0065 关图前停督导；不自动恢复 DRW-0064/T01；后续建设图走普通队列。
+- 强制通读：全套讨论、PRD、ARCH、里程碑、活动/在研图纸及其引用的调查/交接/止损记录，不得只凭摘要开工。
+- 工具债（owner=supervisor，due=M10C 后续建设图）：`codist.next preflight` 仍可能按图纸声明写集硬拒未声明改动；按操作员 06:30 口径，声明写集不是允许列表。后续须把 preflight 改为核对实际写集记录与未声明 finding 覆盖，不得限制 agent 在禁写集内选择最优实现；本轮 DRW-0065 已声明预期文件，不被该债阻塞。
+
+### V3 执行期过度工程复盘（2026-12-07，后续清理）
+
+> 操作员口径：流程合规与证据包装可豁免；凡影响修复方案、修复效果、评审结论真实性的部分不得退让。以下项目已确认只记录，不在 DRW-0065 本轮继续扩建。
+
+- [ ] **取消证据-only 修改触发整轮候选复审**：预算、提示词、证据格式或文书措辞变化不应自动追加作者日志、扩充 forbidden、改变候选哈希并作废干跑；把运行时实现哈希与证据文档哈希分开。
+- [ ] **注册重放改为完整性核验**：保留原始 input/stream/terminal/答卷/binding 的哈希与结构校验，删除注册时再次执行整套评审宿主；只在代码或契约变化时重放。
+- [ ] **取消 454 条逐项精确行号手写**：模型只负责逐项判断与理由，PRD 定义行区间由宿主从批准字节确定性生成并绑定；本轮已采用该归一化方向。
+- [ ] **干跑材料读取改直接分块 stdin**：废除 8192 字节 helper 把一次干跑拆成数百次工具调用；官方执行器仍须证明真实命令执行与零写入。
+- [ ] **缩减零写入快照与 Windows file-ID 密封层数**：以生产写集、账本、注册表和官方输出路径为硬边界，避免全仓快照把宿主自身产物、历史缓存 ACL 和临时目录误判为模型写入。
+- [ ] **失败日志改为摘要入库、原件本地可选保留**：CLI 原始日志常含账号邮箱与机器路径；Git 默认只提交脱敏摘要和哈希，完整原件不强制长期入库。
+- [ ] **预算、材料数量、审查协议只保留一个配置源**：图纸、提示词、脚本和报告中的数字由生成器派生，禁止多处手写后互相漂移。
+- [ ] **下一张图更改施工与审查路线**：不再派 Codex worker，改派直接子代理修改；审查改用 agy Gemini Argon / high，不再用 Carbon。准确 model ID 在下一图开工前通过 `agy models` 核对。
+
 > 历史快照（2026-11-04 第 13 轮后；**当前状态见下方「M3 状态」**）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史。
 
 ## M3 状态（2026-11-05）
@@ -1201,3 +1223,55 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 | `T05-R3-P3-MANUAL-TASK-SWITCH` | 人工在同图同版激活另一任务后，旧任务已暂停终态按 fold 既有语义持续 propose_pending 且无法裁决；结果为停机而非误派 | M10C 开工前裁定旧终态 retirement/切换入口；补人工切换后零误派与可恢复回归 | supervisor | M10C 开工前 |
 | `B33-P2-HOST-REVIEW-DIAGNOSTICS`（defect B33） | worker 先退出会关闭 HostReview 并终止评审；回执只写 `host review session closed`，被杀评审 stdout/stderr 随 TemporaryDirectory 删除，难区分模型故障与编排取消 | 另开 REQ-182 归属任务：aborted 区分 worker_exited，截存评审 stderr 尾部与生命周期关联 ID；补 worker 先退/评审先完正反回归。T05 禁改 review/worker，不在本轮修 | supervisor | M10C 开工前 |
 | `B33-P3-WAIT-CONTRACT`（defect B33） | 总纲禁止 agent 回合内阻塞等待，但受管 worker 必须在通道进程存活期间等待 HostReview 回执，否则桥被关闭；派工书漏写等待会确定性取消评审 | 在派工模板/guidance 校验中统一“有界等待 ≥ MAX_WALL_S+余量”契约，并澄清约束对象是督导回合而非受管 worker；补模板反例 | supervisor | M10C 开工前 |
+
+### 2026-12-05 新记（M10C 地基与调查后备）
+
+| 项 | 事实 | 处置 | owner | due |
+|---|---|---|---|---|
+| `CLAUDE-CODE-FALLBACK`（B43） | 原生 `channel=claude` 配置接受但执行器不支持；Claude Code `claude-fable-5-2/high` 真实探针已通过，零写入模式亦通过 | 仅 agy 额度耗尽时按督导篇 §2.3 手工后备；不替换评审/施工主通道。常设化接入（调查专用组、可验证回执、只读审计）另走图纸 | supervisor | 2026-12-31 前评估 |
+| `ARCH-REGISTER-PROJECTION`（B44） | ARCH rev75 已注册但正本/registry 仍停 rev74，导致 rev2 图纸检查 `E_ARCH_PIN_HASH` | **已修**：按注册 snapshot 还原正本并 `arch rebuild`；把“注册后同步正本 + rebuild”纳入督导清单 | supervisor | 已解除 |
+| `DRW0064-T01-WRITE-SET` | T01 前两轮零产品代码改动：首轮发现 `worker_budget.py`、`review_debt.py`、生命周期 helper 三条写链遗漏；rev2 又因 helper 同时命中 `dispatch/**` 禁写被正确阻断 | **已修图**：DRW-0064 rev3 / seq 1923，T01 写集 53；helper 迁到 `scripts/ledger_task_event.py`，旧 dispatch helper 退役；proposal continue seq 1910/1919；rev3 已激活，待重新派工 | supervisor | T01 正式验收前 |
+
+### 2026-12-06 新记（DRW-0065 注册前干跑）
+
+| 项 | 事实 | 处置 | owner | due |
+|---|---|---|---|---|
+| `WORKER-ROUND-LIMIT-CONFIG`（defect B49） | `worker_runtime._ROUND_LIMITS_S["code"]` 原为硬编码 120 秒，`round_limit_s()` 忽略 dispatch spec 的 `timeout_s`；DRW-0065 干跑中 astra 会话 126 秒才输出即被改判 timeout | **操作员 2026-12-06T08:2x-05:00 已授权临时实验值**：仅把 code 的 120 改为 3600，其它数字/代码/测试不动，逐字授权见 `dispatch/M10/operator-authorizations.md`。全局可配置化仍归下一张图正式修复；默认值与兼容策略按该图设计确定 | supervisor | 下一张图注册前登记范围，该图受理前修复 |
+| `DRW0065-DRYRUN-GAPS` | 前六轮自包含官方干跑先后提出 7/8/9/3/1/7 项缺口；第七轮恢复答卷再提出跨进程重试、扫描指纹、干跑全文绑定、上游证据过期 4 项 | 前 35 项已逐条修图；第六轮终态已官方 no-model 重放。第七轮因答案哈希转写错误与并行扫描写盘未形成放行记录，已派 `gpt-6.2-sol` worker 修复 4 项；督导独立复跑 46 项离线测试通过（1 项 symlink 权限跳过）。重跑官方干跑至 gaps=[] 后再做首钉版全量独立评审 | supervisor | DRW-0065 注册前 |
+| `DRW0065-BOOTSTRAP-GUARD`（defect B50） | 快照包装器曾无锁调用 `gate_view()`、跨 Ledger 实例调用锁内 API，且未固定原活动 pin/override 窄窗口 | 已改用公开只读 API，锁内硬钉 DRW-0064 rev3 与双头；@3 快照按序号重放，仅恢复物理头未消费 override；从已校验源码字节直接 compile/exec，并绑定同令牌零错误扫描与 impact@2 r2；批准脚本字节不变 | supervisor | 第七轮干跑与 bootstrap 前复审 |
+| `DRW0065-HOST-SCAN`（defect B51） | dry-run Codex 沙箱读历史 protected DACL 缓存出现 205 条 WinError 5；官方扫描实际由宿主督导 Python 执行 | 历史证据落 `dispatch/DRW-0065/protected-scan-host.json`；注册与 impact r2 后以同一受管启动令牌重跑 `protected-scan-bootstrap.json`，锁内重算令牌指纹并核对零错误/账本头/pin/源码哈希，不修改校验器或清删缓存求绿 | supervisor | DRW-0065 bootstrap 前 |
+| `DRW0065-DESIGN-R7` | 恢复答卷提出跨进程 override 重试、宿主扫描指纹、干跑全文绑定、上游证据过期 4 项缺口 | 完成设计链修复及离线验证。封存新材料清单，重跑官方干跑至 `gaps=[]` 并生成候选绑定后再做首钉独立评审；注册与 impact r2 后由同令牌宿主产出本次 @3 扫描证据 | supervisor | DRW-0065 注册前及 bootstrap 前 |
+
+### 2026-12-06 续记（DRW-0065 路线 A）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-ROUTE-A` / `DRW0065-DRYRUN-GAPS` | 实现实读回执替代转写、OS TEMP 隔离、G1 干跑到评审绑定、drawing-four 与注册恢复双摘要，移除可变包装器的图纸字面哈希 | 督导在 DRW-0065 注册前串行执行官方干跑和首钉评审，验证真实 Codex 活动日志里的回执可完整捕获；零缺口及正式收据为放行条件 |
+| `DRW0065-BOOTSTRAP-GUARD` / `DRW0065-HOST-SCAN` | G2 扫描绑定验证后的 r2，前后复核账本头和 r2，锁内首跑与窄窗口恢复比对结构化字段 | 督导在 DRW-0065 注册和 r2 后执行同令牌正式扫描；批准 bootstrap 保持原字节 |
+| `WORKER-ROUND-LIMIT-CONFIG` 与首钉/repair 通用生产化 | 属后续建设，当前 wrapper 和批准 T01 施工范围继续适用 | M10C 后续图，超时配置化按既有待办；REQ-213/214 供后续正常队列设计 |
+
+### 2026-12-06 续记（DRW-0065 首钉评审 r1）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-REVIEW-R1` F1–F7 | 修订账本锁边界和物理前缀重试、逐项审核与会话独立性、900 秒评审时限、claims CLI 提前拒绝声明及收据断言 | 督导先对新候选取得官方零缺口干跑与当次绑定，再执行独立首钉评审。两道门通过后方可注册 |
+| `WORKER-ROUND-LIMIT-CONFIG` | reviewer 按 REQ-19 执行 900 秒预算，T01 的 code worker 实验授权独立 | 全局配置化归后续 M10C 图 |
+
+### 2026-12-06 续记（DRW-0065 第九轮官方干跑）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-DRYRUN-R9` F1/F2 | 执行器读取宿主密封的 TEMP 提示词，返回后复核身份和字节。Windows Job 强制 900 秒外层期限，超时有界清理。首钉作者链增加第九轮真实宿主日志 | 督导对新候选取得官方零缺口干跑及绑定后，执行独立首钉评审并验证当前绑定 |
+| `DRW0065-DRYRUN-R9` F3 | 以首次扫描的原始 current 指纹和存储层 `matches_append_bytes` 证明唯一授权追加，覆盖轮转并独立验证 HEAD。离线测试使用真实临时账本 | 注册及 impact r2 后，由同令牌宿主生成正式 @3 扫描，再由督导执行批准 bootstrap |
+
+本轮为候选修复与离线验证。V3 合法化基线创建 GitHub PR 后停止，未来施工与合并仍走各自授权。
+
+### 2026-12-06 续记（DRW-0065 第十轮官方干跑）
+
+| 项 | 本班处置 | 后续与归属 |
+|---|---|---|
+| `DRW0065-DRYRUN-R10` F1 | 四份原始作者日志纳入密封与图级禁写集，复核会话非空、workspace-write、作者互异且与只读 reviewer 不同 | 督导在首钉评审和注册复核当次绑定 |
+| `DRW0065-DRYRUN-R10` F2 | 报告及 reviews 父目录从锁外 CLI 读取密封至锁内绑定发布，释封后复核，失败清理在封装外 | 督导取得新 `gaps=[]` 与候选绑定后执行原路由首钉评审 |
+| `DRW0065-AGY-DRYRUN` | 保留操作员指定的 agy `gemini-4-neon-high` 路由 | 督导在下一次官方干跑前通过 plan 与 terminal sandbox 验证最小实读回执探针，再切换执行器，保留双工作区零写入核对、材料覆盖和候选绑定 |
+
+本次合法化基线向 `main` 创建 GitHub PR 后即停。离线证据见 `dispatch/M10/REMEDIATION-V3/drw0065-dry-run-r10-repair.md`。

@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from . import evidence_waiver
+from . import evidence_waiver, ledger_time_view
 
 FINDING_ADJUDICATED, ADJUDICATION_SCHEMA_V2, ADJUDICATION_SOURCE_GATE = "finding.adjudicated", "finding.adjudicated@2", "gate"
 ADJUDICATION_RULINGS, ADJUDICATION_SCOPE_KIND = frozenset({"gate_wrong", "review_wrong"}), "gate_adjudication@1"
@@ -155,7 +155,7 @@ def _single_valid_grant(
                 or sc.get("kind") != ADJUDICATION_SCOPE_KIND or sc.get("artifact") != ref or sc.get("code") != code):
             continue
         gat, gexp = _iso_moment(ev.get("at")), _iso_moment(gp.get("expires_at"))
-        if gat is not None and gexp is not None and gat <= verify_at < gexp:
+        if ledger_time_view.is_active_window(gat, gexp, at=verify_at):
             if seq in seen_by_seq and seen_by_seq[seq] == ev:
                 continue
             seen_by_seq[seq] = ev
@@ -164,7 +164,7 @@ def _single_valid_grant(
         return None, ("缺绑定当前制品哈希与门禁码的有效操作员裁决授权" if not matched else "同制品同门禁码存在多条有效裁决授权（只允许恰好一条）")
     grant = matched[0]
     gat, gexp = _iso_moment(grant.get("at")), _iso_moment((grant.get("payload") or {}).get("expires_at"))
-    if (adj_seq is not None and grant["seq"] >= adj_seq) or gat is None or gexp is None or not (gat <= adj_at < gexp):
+    if (adj_seq is not None and grant["seq"] >= adj_seq) or not ledger_time_view.is_active_window(gat, gexp, at=adj_at):
         return None, "操作员裁决授权必须早于裁决落账且在裁决时刻有效"
     return grant, None
 
@@ -192,10 +192,9 @@ def decide(
     if art != dict(expected_artifact) or payload["code"] != expected_code:
         return None, ("E_FIELD_MISSING", "裁决绑定的制品哈希/版本或门禁码与当前 finding 不符")
     adj_at, verify_at = _iso_moment(event.get("at")), _iso_moment(check_at)
-    if adj_at is None or verify_at is None or adj_at > verify_at:
+    if not ledger_time_view.is_at_or_before(adj_at, verify_at):
         return None, ("E_FIELD_MISSING", "裁决事件时刻或核验时刻无效")
-    seq_list = [ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int
-                and (eat := _iso_moment(ev.get("at"))) is not None and eat <= verify_at]
+    seq_list = ledger_time_view.visible_prefix((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), verify_at)
     if art["kind"] in {"drawing", "prd", "arch"}:
         latest = latest_registrations(seq_list).get((art["kind"], art["id"]))
         if latest is _CONFLICT:
@@ -304,8 +303,7 @@ def _valid_v2_records(
     events: Sequence[Mapping[str, Any]], *, at: datetime | str | None = None, ruling: str,
 ) -> list[tuple[Mapping[str, Any], Mapping[str, Any]]]:
     cutoff = at.astimezone(timezone.utc) if isinstance(at, datetime) else (_iso_moment(at) if at is not None else None)
-    seq_list = [ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int
-                and (eat := _iso_moment(ev.get("at"))) is not None and (cutoff is None or eat <= cutoff)]
+    seq_list = ledger_time_view.visible_prefix((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), cutoff)
     seen, rows = set(), []
     for ev in sorted(seq_list, key=lambda item: item["seq"]):
         if not _is_v2_event(ev):

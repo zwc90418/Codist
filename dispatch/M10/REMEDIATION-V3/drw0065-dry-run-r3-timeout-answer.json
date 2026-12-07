@@ -1,0 +1,49 @@
+{
+  "gaps": [
+    "W-01、W-02 的 negative.cmd 分别点名 test_invalid_shapes_permanent_negative 和 test_claims_cli_stderr_permanent_negative。两个方法都没有对应的创建步骤。按现有步骤只创建 test_invalid_shapes_report_claim_shape，C-08 可以全绿，而两条指定负例仍会因方法不存在而失败。需在 T01 明确创建并核验这两个入口。",
+    "C-02、C-09 把 AssertionError 和列表分支的 TypeError 同时写入红证据预期。按图中描述，列表查找可在执行 self.assert 前抛出 TypeError；C-09 的未知字符串也可能在修复前就返回 E_CLAIM_TARGET_UNKNOWN。需按子例明确可接受的业务路径失败，并在 C-09/C-10 显式覆盖 prd、to_prd 各自的字符串与单元素列表，才能证明 AC-238/c5 的两个分支。",
+    "D-09 要求修改 claims.py 的 CLI 输出，但 C-06 的施工动作只写了生成专属 finding/message/fix。需把 CLI 将拒绝码和可执行 fix 写到 stderr 首行的动作归入 C-06，与该步已有的退出码 2 和 stderr 断言对应。",
+    "C-07 与 AC-238/c4 的命令逐字一致，但它只选中 test_strict_and_merged_regression 和 tests.test_claims_strict，没有直接选中同一步新增的 test_strict_claim_shape_fix_golden。该 golden 可由 C-08 的整模块运行证明。X-04 另将既有测试文件字节不变归证于 C-07，图中没有给出该命令比较字节的断言。应保留 C-07 原命令，将 golden 和文件字节分别绑定到实际执行它们的证据。",
+    "首钉版独立评审仍是待办注册门。状态文件确认的是 PRD rev54 注册时的评审，并将首图全量独立评审排在本次干跑之后。注册前仍须取得覆盖 214 条 REQ、240 条 AC 且绑定最终 PRD 正文字节的 review@2。"
+  ],
+  "task_boundaries": [
+    {
+      "task_id": "T01",
+      "title": "普通 claims target 归一化与非法形态拒绝",
+      "depends_on": [],
+      "scope": "M10C 唯一 fix-only 任务，仅认领 REQ-212 / AC-238。prerequisite 为空。",
+      "pins": {
+        "prd": "PRD-0001 rev54，a40bd13d9e848253c05faa8359abec3637f43c69fc088f1064b6c14a2b06dccf",
+        "arch": "ARCH-0001 rev76，d9b1f1610fa924505f04c5ce7d40a230ba0efc78ce6a429e6038ae6e502bc1f1",
+        "drawing": "DRW-0065 rev1，41c80c68e8203e8ddb1ece770079edfbbd42c131f077384264a336bebd6d0994",
+        "check": "三个机器块内容哈希均已重算。图级 PRD、任务 traces.prd、ARCH 的 PRD pin 和里程碑计划相符。"
+      },
+      "declared_writes": [
+        "src/codist/claims_check.py",
+        "src/codist/claims.py",
+        "tests/test_remediation_claims.py"
+      ],
+      "handover": "claims_check 和 claims 均自移交至 DRW-0065/T01，分别引用 05:05 的 claims-check 授权和 06:30 的 claims-cli 授权。自移交不产生前置任务或再次派工权。",
+      "must_not": [
+        "保持 DRW-0064/T01 冻结，保护其在制源码、测试、helper 和验收状态。",
+        "不碰图级 forbidden 所列路径。声明写集用于影响面对照，超出声明须说明理由并更新实际写集证据。",
+        "既有消费者测试只读。保留 strict、merged、全局 CLAIM_FIX 和 portability 契约。",
+        "关图由督导执行。先 pause --drain，记录持久化 drained、before_tick=frozen、主轮与 adhoc 零在途、受保护路径快照及账本头。核对关图后无越权 dispatch.requested；弹回原图后，恢复 T01 调度须另获授权。"
+      ]
+    }
+  ],
+  "criteria_map": [
+    {
+      "task_id": "T01",
+      "ac_refs": ["AC-238"],
+      "expected": [
+        "C-01..C-03/C-09 先红，预期退出 1。保留早于生产代码改动的原始输出及 SHA-256，排除导入或方法查找错误。",
+        "C-04..C-08/C-10 后绿，预期退出 0。",
+        "c1 对应 C-01 → C-04，普通 prd 裁剪字符串并认领真实 REQ；c2 对应 C-02 → C-05，单元素列表归一化，to_prd 校验目标且不认领。",
+        "c3 对应 C-03 → C-06，非法形态统一返回 E_CLAIM_SHAPE，CLI 退出 2，stderr 首行含拒绝码和可执行的 target 修法。",
+        "C-07 与 AC-238/c4 命令逐字一致，验证 strict 与 merged 回归。C-08 运行新测试模块及六个只读消费者模块。",
+        "c5 对应 C-09 → C-10，归一化后形态合法但编号未知的 target 返回 E_CLAIM_TARGET_UNKNOWN。"
+      ]
+    }
+  ]
+}

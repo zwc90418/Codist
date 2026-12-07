@@ -8,7 +8,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, Literal, Protocol, runtime_checkable
 from zoneinfo import ZoneInfo
-from . import codes, deferred_resume, flow_model, ledger_core, ledger_shapes, next_model, plan_model, supervisor_queue, supervisor_reconcile
+from . import codes, deferred_resume, flow_model, ledger_core, ledger_shapes, next_model, plan_model, supervisor_queue, supervisor_reconcile, ledger_time_view
 from .canonical import canonical_bytes, content_hash, sha256_hex
 from .declarations import drawing_hash
 
@@ -39,11 +39,7 @@ def _check_aware(value: object, path: str = "/now") -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise JudgeError(FIELD_RANGE, path, "injected timezone-aware clock is required", "input_error")
     return value
-def _parse_iso_aware(raw: object) -> datetime | None:
-    if not isinstance(raw, str) or not raw.strip(): return None
-    try: parsed = datetime.fromisoformat(raw[:-1] + "+00:00" if raw.endswith("Z") else raw)
-    except ValueError: return None
-    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+def _parse_iso_aware(raw: object) -> datetime | None: return ledger_time_view.parse_at(raw)
 def _non_empty_line(value: object, path: str, *, kind: Category = "business_reject") -> str:
     if type(value) is not str or not value.strip() or any(ch in value for ch in ("\r", "\n", "\0")):
         raise JudgeError(FIELD_RANGE, path, "expected a non-empty single-line string", kind)
@@ -63,15 +59,11 @@ def _scan_forbidden_keys(value: Any, path: str) -> None:
     elif isinstance(value, (list, tuple)):
         for idx, item in enumerate(value): _scan_forbidden_keys(item, f"{path}/{idx}")
 def _ordered_events(events: Sequence[Mapping[str, Any]], *, now: datetime) -> list[Mapping[str, Any]]:
-    cutoff, filtered = _check_aware(now), []
-    for ev in events:
-        if not isinstance(ev, Mapping) or type(seq := ev.get("seq")) is not int or seq < 1: continue
-        if (moment := _parse_iso_aware(ev.get("at"))) is None or moment > cutoff: continue
-        etype, actor = ev.get("type"), ev.get("actor")
-        if isinstance(etype, str) and etype in ledger_core.EVENT_TYPES and (not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(etype)): continue
-        filtered.append(ev)
-    filtered.sort(key=lambda item: int(item["seq"]))
-    return filtered
+    cutoff = _check_aware(now)
+    ordered = sorted((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int and ev["seq"] >= 1),
+                     key=lambda ev: ev["seq"])
+    return ledger_time_view.visible_prefix(ordered, cutoff, role_filter=ledger_core.event_role_allowed)
+
 def _events_digest(ordered: Sequence[Mapping[str, Any]]) -> str:
     return sha256_hex(canonical_bytes([{"actor": _thaw_value(ev.get("actor")), "at": ev.get("at"), "object": _thaw_value(ev.get("object")), "payload": _thaw_value(ev.get("payload")), "seq": ev.get("seq"), "type": ev.get("type")} for ev in ordered]))
 def _task_key_for_event(event: Mapping[str, Any], requested: Mapping[str, Mapping[str, Any]]) -> str:
@@ -105,7 +97,7 @@ def _matching_drawing_grant(ordered: Sequence[Mapping[str, Any]], drawing_id: st
         if auth != capability_ref or p.get("object") != identity: continue
         if any(seq == ev.get("seq") or ref == auth for seq, ref in revoked): continue
         ev_at, exp_at = _parse_iso_aware(ev.get("at")), _parse_iso_aware(p.get("expires_at"))
-        if ev_at is not None and exp_at is not None and ev_at <= moment < exp_at: return ev
+        if ledger_time_view.is_active_window(ev_at, exp_at, at=moment): return ev
     return None
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +173,7 @@ def fold_retry_states(events: Sequence[Mapping[str, Any]], *, now: datetime) -> 
         tier = min(failures, len(BACKOFF_SECONDS)) if failures > 0 else 0
         backoff_s = BACKOFF_SECONDS[tier - 1] if tier > 0 else 0
         next_dt = (last_dt + timedelta(seconds=backoff_s)) if (tier > 0 and last_dt is not None) else None
-        ready = next_dt is None or moment >= next_dt
+        ready = next_dt is None or ledger_time_view.is_at_or_before(next_dt, moment)
         wait_s = 0 if ready or next_dt is None else max(0, int(math.ceil((next_dt - moment).total_seconds())))
         result[key] = RetryState(key, attempts, failures, tier, backoff_s, None if last_dt is None else last_dt.isoformat(), None if next_dt is None else next_dt.isoformat(), ready, wait_s)
     return result
