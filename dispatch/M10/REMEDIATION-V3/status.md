@@ -245,3 +245,4 @@
 
 - `task.accepted` seq 2064；正式报告 pass-with-notes，P0/P1=0、P2=4，4 项 P2 已进入 `reviews/P2-DEBT.json`，due=2027-01-06。
 - 按操作员规则立即更新 PR #3，不等待云端 review；PR 合并门未满足前不执行 drawing close，也不合并 PR。
+- 提交 `a377814b…` 已推送并更新 PR 正文；PR open/未合并。close wake 暂缓，待最新 SHA 云端报告与合并门。

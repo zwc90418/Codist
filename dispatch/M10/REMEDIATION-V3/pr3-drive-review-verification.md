@@ -98,3 +98,10 @@
 
 - 本轮不合并 PR #3。P1-1/P1-2 尚未关闭，且 Linux 跨平台复验未完成。
 - grant 清理与复核文档将随下一次 PR 推送；推送后以新 SHA 触发第 3 次云端审查。
+
+## T01 accepted 后的 PR 同步（2026-12-07T09:42-05:00）
+
+- DRW-0065/T01 已正式 accepted（seq 2064）；洁净累计包 `91fb3d46…`，原生 Codex 报告 pass-with-notes（P0/P1=0、P2=4）。
+- 提交 `a377814b850e1c25fb819fdc93f03ed088d7cad3` 已推送到 PR #3，PR 正文已加入 accepted 证据、293 项定向测试与 P2 债务链接。
+- 4 项 P2 已进入 `reviews/P2-DEBT.json`，owner=supervisor、due=2027-01-06；B67 的 `review_debt check` 覆盖缺口在远端基线同样存在，留待关图前清理。
+- PR #3 仍 open/未合并；close wake 因合并门与云端新 SHA 报告未满足而暂缓。下一次云端审查应以最新 PR head 为绑定 SHA。

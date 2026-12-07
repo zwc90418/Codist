@@ -4704,3 +4704,4 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - 正式报告 `reviews/D-50d9b5853ede4264bb8c66ea157a0671.json` 为 `pass-with-notes`，P0=0/P1=0/P2=4/P3=0，AC-238/c1–c5 全覆盖；4 项 P2 已由官方写入 `reviews/P2-DEBT.json`，owner=supervisor、due=2027-01-06。
 - 按操作员“accepted 即 PR”规则，下一步立即把本班 T01 实现、证据与必要工具修复精确同步到 PR #3；不等待云端 review，不合并 PR。
 - close wake 已核验，但在 PR 同步/合并门前不执行 `drawing close`；当前 PR #3 仍未合并。
+- PR 同步已完成：提交 `a377814b850e1c25fb819fdc93f03ed088d7cad3` 已推送到 PR #3，正文已更新；PR open/未合并。close wake 暂缓，待最新 SHA 云端报告与合并门。
