@@ -4746,3 +4746,11 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - 4 条 P1 分别落在已登记的 `supervisor_wake/silent_reclaim`、`drawing/close`、`drawing/record_waiver`、`dispatch/request_start` 与 `historical_barrier` / `same_cutoff_reentry` 时序上，命中 `investigation-t01-repair-recurrence.md` §9.3 第 2 行止损条件：矩阵判据本身不足，停止逐条修补，转方案 B，请操作员决定升图/拆任务。本轮不受理、不派 T02、不继续 M10B。
 - P2 F-04/F-05 按记录后排期，owner=supervisor，due=方案 B 图纸确定时；不在本轮继续修 AST 形态或基线自证。当前 wake 保留为待操作员裁决，不伪造 `proposal.decided`。
 - 操作员已选择方案 B（升图/拆任务），并明确“无人值守，以后非禁区问题尽量代决”。督导据此启动 DRW-0064 后续拆分设计：保留 REQ-210/211 与 AC-236/237 全范围，按核心写者/可见前缀、派工与激活、图纸与豁免收口、常驻督导与谱系四批独立验收；不缩范围、不免 P2、不改 REQ-39 上限。现有 24 路径 WIP、C-01–C-08、23×4 矩阵与正式 fail 报告全部保留为继承证据。
+
+## 2026-12-07T23:18-05:00 Carbon 止损后只回归 rev3，不继续任务
+
+- Agy Carbon 调查 `dispatch/M10/investigation-drw0066-overengineering.md` 完成；本地审计确认脏工作区并非图纸本身，DRW-0066 的主要风险是未立项预写代码、跨图迁移与 23 条 host-binding override。
+- 操作员收窄指令：只回 DRW-0064 rev3，不继续任务，写交接并推 PR。
+- DRW-0066 A/B 组已备份并移出工作区；`ownership.py` 的 early-handover 特判、`review.py` 的额外 CLI、`review_docs.py`/`supervisor_lineage.py` 预写草稿均未进入 `2machine-transfer`。
+- `terminal_resume(continue)` seq 2101 已官方落账，旧 wake 已归档；本包不消费该授权，不产生 T01/T02 dispatch、accept 或 close。
+- 分支已合并 `origin/main=edf9dd08`，保留 T01 C2 WIP、完整账本与调查证据；下一步仅交接、验证、push、开 PR 与 clone 对照。

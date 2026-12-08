@@ -7,9 +7,9 @@
 ## 1. 结论
 
 1. **停止 DRW-0066 路线**：不注册、不激活、不追加 `early_handover@1`，不派 T11–T14。
-2. **回到 DRW-0064 rev3**：用一轮有界修复收掉 T01 的 4 条 P1 与 2 条 P2，再按原依赖推进 T02 的最小 REQ-211/AC-237 实现。
-3. **一个修复计划、两个串行任务、一个全量 PR**：T01 accepted 后不单独开 PR；T02 accepted 后一次性推送 `2machine-transfer`。这是操作员本次对“accepted 即 PR”的明确覆盖，仅适用于本包。
-4. **保留真实门禁**：不 monkey-patch 评审器，不压行骗棘轮，不删断言，不把 P2 冒充已修。修复后仍有非阻断问题，记录 owner/到期/证据后继续推 PR；P0/P1 仍按 Drive Review 规则处理。
+2. **只回到 DRW-0064 rev3**：按操作员 2026-12-07T23:1x-05:00 的收窄指令，本包在分支回归后停止，**不派 T01/T02、不继续施工**。
+3. **一个全量 PR**：完成工作区归档、分支合并、交接记录与验证后，一次性推送 `2machine-transfer`。
+4. **保留真实门禁**：不 monkey-patch 评审器，不压行骗棘轮，不删断言，不把 P2 冒充已修。未修问题如实记录，P0/P1 仍按 Drive Review 规则处理。
 5. **双机一致**：推送前写交接记录；推送后验证本地分支、远端分支与全新 clone 的 tree/HEAD 一致。
 
 ## 2. 调查结论与纠偏
@@ -22,7 +22,7 @@
 
 ## 3. 一次性修复范围
 
-### 3.1 T01：REQ-210 / AC-236 收口（一轮）
+### 3.1 原 T01 设计（未执行）：REQ-210 / AC-236 收口
 
 | Finding | 最小修复边界 | 必须新增/保留的证据 |
 |---|---|---|
@@ -35,7 +35,7 @@
 
 T01 只改 DRW-0064 rev3 已声明写集；实际写集超出声明时在 report 中实名说明，不把声明当允许列表。
 
-### 3.2 T02：REQ-211 / AC-237 最小实现（一轮）
+### 3.2 原 T02 设计（未执行）：REQ-211 / AC-237 最小实现
 
 - `supervisor_lineage.py`：纯领域谱系计数与阈值判定；6 次正式失败或第 3 次修复先到即 `BLOCK_LINEAGE_NONCONVERGENT`。
 - `review_docs.py`：≤100 行的薄服务，只做正式评审事实验签/幂等落账；统一经 `gate_view()`，禁止裸 `datetime.now()` 与物理全表读。
@@ -59,25 +59,24 @@ T01 只改 DRW-0064 rev3 已声明写集；实际写集超出声明时在 report
 2. 在当前工作区创建 `2machine-transfer`，保留未提交 WIP；先备份并移出 DRW-0066 专属 A/B 组文件，按 HEAD 恢复仅含 DRW-0066 钩子的 9 个跟踪文件。
 3. 精确暂存：T01 C2 7 文件、完整官方账本、调查/方案/授权/状态/TODO/defect-log、正式评审与失败回执、需要入库的交接材料；排除 `run/`、`.tmp/`、原始 Carbon 日志、`download.txt` 与被 ignore 的配置/状态。
 4. 合并 `origin/main`，使分支包含已合入的 PR #3–#5；冲突文件按“main 已有成果优先、T01 C2 增量保留、账本取官方追加超集”的原则处理，并逐项复验。
-5. T01/T02 各一个施工提交；验收后写交接记录，再做一个交接提交。最终 PR diff 只相对 `main` 计算，确保没有 DRW-0066 预写代码与运行日志混入。
+5. 本包不产生 T01/T02 施工提交；只保留“继承 WIP + main 合并 + 交接记录”提交。最终 PR diff 只相对 `main` 计算，确保没有 DRW-0066 预写代码与运行日志混入。
 
 ## 5. 执行顺序与停止条件
 
-1. 官方处置旧 T01 终态：`terminal_resume(continue)`，理由绑定本方案；归档旧 wake，不手改账本。
+1. 官方处置旧 T01 终态：`terminal_resume(continue)` seq 2101 已落账，旧 wake 已归档；该授权**未被消费**，不产生新 dispatch。
 2. 清理/归档 DRW-0066 专属改动，建立 `2machine-transfer`，合并 `origin/main`。
 3. 跑 `codist.doctor --preflight supervisor`、`codist.next --json`、`arch check`、`ledger verify --full`。
-4. 派 T01 一轮；P0/P1 未清不 accept。若仍失败，记录精确 finding 与证据，按操作员“记录后继续推 PR”处理，不盲开第二轮。
-5. T01 accepted 后立即派 T02；T02 同样只一轮。若 T02 仍有问题，记录并继续本包 PR。
-6. 写交接记录，跑全量门禁与便携性/凭据扫描，精确提交。
-7. push `2machine-transfer`，开 PR；PR 正文附 base/head、授权、defect-log、TODO、调查与交接链接。
-8. 全新 clone 验证：HEAD/tree 与远端一致、无未提交文件、`codist.doctor --preflight supervisor` 与关键测试可复跑。
+4. 按操作员收窄指令停止在 DRW-0064 rev3：不派 T01、不派 T02、不 accept、不关图。
+5. 写交接记录，跑全量门禁与便携性/凭据扫描，精确提交。
+6. push `2machine-transfer`，开 PR；PR 正文附 base/head、授权、defect-log、TODO、调查与交接链接。
+7. 全新 clone 验证：HEAD/tree 与远端一致、无未提交文件、`codist.doctor --preflight supervisor` 与关键测试可复跑。
 
 ## 6. TODO 对照表
 
 | 现有 TODO/缺口 | 本包覆盖 | 不做/顺延理由 |
 |---|---|---|
-| B71 / T01 F-01–F-06 | 是 | 一轮收口，失败则留证推 PR |
-| REQ-211 / AC-237 | 是 | T02 最小实现，不预交付迁移机制 |
+| B71 / T01 F-01–F-06 | 否 | 操作员指令停止在 rev3，未派工、未修复 |
+| REQ-211 / AC-237 | 否 | 操作员指令停止在 rev3，未派 T02 |
 | DRW-0066 过度工程清理 | 是 | 归档并不注册，保留调查证据 |
 | B14/B18/B25/B67 | 否 | 存量债，owner/due 不变 |
 | doc_review 多分片/错误码 | 否 | 独立工具单，避免再扩本包 |
@@ -86,8 +85,8 @@ T01 只改 DRW-0064 rev3 已声明写集；实际写集超出声明时在 report
 
 ## 7. 验收与双机一致判据
 
-- T01：C-01–C-08、23×4 矩阵、正式 @2 P0/P1=0；F-04/F-05 有可复跑证据。
-- T02：C-20–C-28、正式 @2 P0/P1=0；6 败/3 修先到、唯一收件箱、A/B/C、无关谱系隔离、旧记录回放全绿。
+- T01/T02：按操作员指令未派工、未验收；保留现有 WIP 与正式 fail 报告，不声称已修复或已通过。
+- 分支回归：以当前 HEAD 的 `doctor --preflight supervisor`、`arch check`、`ledger verify --full` 与全量测试结果为准；既有红测逐条与 base 对照，新增红=0。
 - 全量：`unittest discover`、`arch check`、`ledger verify --full`、`portability`、`rules check`、`plan --check`；既有红测逐条与 base 对照，新增红=0。
 - Git：本地 `2machine-transfer` HEAD = `origin/2machine-transfer` = fresh clone HEAD；tree SHA 相同；fresh clone `git status --porcelain` 为空。
 - 交接：第二机器只拉分支，不复制本机 `run/`、租约、`ledger/HEAD.json`、Drive 配置或凭据；需要时按交接文档重新生成。

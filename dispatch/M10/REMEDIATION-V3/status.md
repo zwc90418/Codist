@@ -266,3 +266,10 @@
 - 合并清单通过：P0/P1 无未修项、完整 head SHA 对齐、`mergeable=true`、`mergeable_state=clean`、CodeRabbit check 为 skipped 且无失败 commit status、关图工作树干净、合并方式符合仓库 merge commit 规则。
 - PR #4 已合并，merge SHA `016060c4eaad0228452ea8729b4f7c53603881ad`；`git fetch` 后本地 `main == origin/main`。
 - P3-1 所指 `docs/REMEDIATION-EXECUTION-V3.md` §3 状态段已同步；Linux/B14、`.tmp` 迁移与 review_debt 覆盖债仍保留，不冒充已清。随后立即恢复本地督导，不等待下一份云端报告。
+
+## 2026-12-07T23:18-05:00 Carbon 止损与 2machine-transfer 收窄
+
+- Agy Carbon 独立调查完成：`dispatch/M10/investigation-drw0066-overengineering.md`。结论为确有真实缺陷，但 DRW-0066 跨图迁移、预写代码与证据仪式已严重过度工程；T01 最终报告实为 4 P1 + 2 P2。
+- 操作员要求设计一次性方案；随后明确收窄：只回 DRW-0064 rev3，不继续任务，写交接并推 PR。
+- DRW-0066 候选、迁移脚本与未立项预写代码已备份到仓外归档，不注册、不激活、不追加 early-handover override。
+- `2machine-transfer` 已继承 T01 WIP 并合并 `origin/main=edf9dd08`；`terminal_resume(continue)` seq 2101 已落账但未消费，不产生新 dispatch。

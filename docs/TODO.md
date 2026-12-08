@@ -40,7 +40,9 @@
 - [ ] **DRW-0065/T01 正式自审 P2（B65）**：F-32  claims 重检修法须保留原 `--strict/--json`，仅显式 `--project` 才转发目录；F-33 `init --claims` 修法须用 `--claims=<path>` 或等价绑定避免前导 `-` 路径被 argparse 解析；F-34 历史首钉恢复脚本须显式保留零写证据未验证状态。前两项 owner=supervisor，due=下一 claims 修复轮；F-34 owner=supervisor，due=`.tmp` 材料迁移/DRW-0065 关图前。本轮保持三文件冻结，不冒充已修。
 - [ ] **DRW-0065/T01 accepted 报告 P2（B66）**：`D-50d9b5853ede4264bb8c66ea157a0671` 的 F-01 前导 `-` 路径、F-02 strict 复查、F-03 换行污染 stderr 首行、F-04 `E_INPUT` 缺 stderr/fix 已由官方落入 `reviews/P2-DEBT.json`；owner=supervisor，due=2027-01-06。随 accepted PR 提交，不阻塞本地推进，但不宣称已修复。
 - [ ] **关图前评审债务覆盖（B67）**：`review_debt check` 在当前树与 PR #3 远端基线均因 DRW-0056/0058/0059/0060–0065 等缺债务/评审记录失败。owner=supervisor，due=DRW-0065 关图前逐图补审或登记债务；不得批量伪造评审。
-- [ ] **DRW-0064/T01 最终评审止损与方案 B（B71）**：r2 正式报告 `D-923b7e747efe4a8f9fcc3b029af0717d` 的 4 条 P1 均落在已登记矩阵入口与时序上，命中调查 §9.3；操作员已选方案 B，并要求无人值守下非禁区尽量代决。督导按核心写者/可见前缀、派工与激活、图纸与豁免收口、常驻督导与谱系四批拆分设计，保留 REQ/AC 全范围、24 路径累计包、C-01–C-08、23×4 矩阵与报告证据；P2 F-04/F-05 随方案 B 排期。owner=supervisor，due=方案 B 图纸注册前；不得把 fail 报告当放行依据。
+- [ ] **DRW-0064/T01 最终评审止损与方案 B（B71）**：r2 正式报告 `D-923b7e747efe4a8f9fcc3b029af0717d` 的 4 条 P1 均落在已登记矩阵入口与时序上，命中调查 §9.3；操作员曾选方案 B，后经 Carbon 调查于 2026-12-07T23:18-05:00 收窄为只回 DRW-0064 rev3、不继续任务。T01/T02 均未派工、未修复、未验收；24 路径 WIP、C-01–C-08、23×4 矩阵与 fail 报告保留。owner=supervisor，due=操作员重新授权施工时；不得把 fail 报告当放行依据。
+- [ ] **2machine-transfer 双机交接（2026-12-07）**：只推分支回归 PR，不继续施工。第二机器按 `dispatch/M10/2machine-transfer-handoff.md` 拉取、校验 HEAD/tree、配置 Drive Review 并复述续推规则；未修复 B71、B14/B18/B25/B67 与 doc_review 工具债继续保留。
+- [ ] **全量 unittest 红测（B74）**：`2machine-transfer` 工作区 4689 项实跑为 248 failures / 41 errors / 3 skipped，exit 1；未做 base 全量对照，不能整体归为既有债。owner=supervisor，due=操作员重新授权施工时先对照 base，再按评审/注册/督导链路分批修复；本交接包不修测试。
 
 > 历史快照（2026-11-04 第 13 轮后；**当前状态见下方「M3 状态」**）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史。
 

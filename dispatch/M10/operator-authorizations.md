@@ -642,3 +642,16 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 4. 推送前必须写双机交接记录；推送后必须验证本地分支、远端分支与全新 clone 的 HEAD/tree 一致。
 5. 本授权不包含：手改/截断账本、追加 early-handover override、注册 DRW-0066、放宽安全/并发/时间不变量、豁免 P2、调整 REQ-39 上限。
 6. `capability_ref = operator@2026-12-07T23:13:34-05:00:2machine-transfer-once#M10C`。
+
+## 2026-12-07T23:18:39-05:00：收窄为只回归 DRW-0064 rev3、不继续任务
+
+**操作员原话（逐字）**：
+
+> 如果回DRW-0064 rev3，就只回就行不用继续任务了，将交接写好，PR就行了
+
+**执行口径**：
+
+1. 本包停止在 DRW-0064 rev3 的 `2machine-transfer` 分支回归状态；不派 T01、不派 T02、不 accept、不关图。
+2. 已落账的 `terminal_resume(continue)` seq 2101 保留为历史授权，但不消费为 dispatch；不得伪造新的派工或验收事件。
+3. 只完成交接记录、全量验证、精确提交、push 与 PR；第二机器从 PR 分支拉取后按交接文档接手。
+4. `capability_ref = operator@2026-12-07T23:18:39-05:00:2machine-transfer-stop-at-rev3#M10C`。
