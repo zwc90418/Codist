@@ -1,0 +1,8 @@
+test_beyond_tolerance_rejected (tests.test_m10_tolerance.Tolerance.test_beyond_tolerance_rejected) ... ok
+test_exact_boundary_with_offset_writes (tests.test_m10_tolerance.Tolerance.test_exact_boundary_with_offset_writes) ... ok
+test_within_tolerance_writes (tests.test_m10_tolerance.Tolerance.test_within_tolerance_writes) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.047s
+
+OK

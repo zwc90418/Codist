@@ -1,0 +1,7 @@
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.144s
+
+OK
+review_id=code:D-submit-build first_seq=5 retry_seq=5 ledger_delta=1

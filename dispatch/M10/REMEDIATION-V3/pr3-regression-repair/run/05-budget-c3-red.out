@@ -1,0 +1,33 @@
+test_c3 (tests.test_worker_contract.Budget.test_c3) ...
+  test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-1') ... FAIL
+  test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-2') ... FAIL
+  test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-3') ... FAIL
+
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1519, in test_c3
+    self.assertEqual(budget.limit_s, case["limit_s"])
+AssertionError: 3600 != 120
+
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1519, in test_c3
+    self.assertEqual(budget.limit_s, case["limit_s"])
+AssertionError: 3600 != 120
+
+======================================================================
+FAIL: test_c3 (tests.test_worker_contract.Budget.test_c3) (dispatch_id='D-retry-3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1519, in test_c3
+    self.assertEqual(budget.limit_s, case["limit_s"])
+AssertionError: 3600 != 120
+
+----------------------------------------------------------------------
+Ran 1 test in 0.095s
+
+FAILED (failures=3)

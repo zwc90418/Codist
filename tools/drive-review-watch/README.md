@@ -9,13 +9,13 @@ gws drive files list（只读）  ->  state.json 去重  ->  POST /api/session/p
 一次通知就是一条投进督导会话的用户消息。**通知不是停机指令**：督导立即读取报告并按 A/B/C 判定，不得仅因本次审查决策中断推进。只有督导明确决定暂停时才暂停；修复、裁决或 PR 推送完成后必须立即重启本地督导，不等下一份云端报告。合并门未过只阻断对应 PR 合并，不阻塞本地计划。
 
 > 配套技能：`$env:DSH_HOME\skills\drive-review\SKILL.md`
-> 技能负责**工作流规则**（accept 前查报告、findings 修完合并 PR、处理后续推），本目录负责**轮询与通知**。
+> 技能负责**工作流规则**（读取报告与 A/B/C 裁决、findings 修完合并 PR、处理后续推），本目录负责**轮询与通知**。
 
 ## 文件
 
 | 文件 | 说明 |
 |---|---|
-| `watch.py` | 主脚本，纯标准库 + PyYAML |
+| `watch.py` | 主脚本，纯 Python ≥ 3.12 标准库（零第三方依赖） |
 | `config.json` | 本机配置（**已 gitignore**，含本机路径与会话 id） |
 | `config.example.json` | 配置模板，入库 |
 | `state.json` | 已通知文件的 `id -> modifiedTime` 快照（已 gitignore） |

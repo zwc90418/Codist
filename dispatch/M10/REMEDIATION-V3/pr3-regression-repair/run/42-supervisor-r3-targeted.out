@@ -1,0 +1,19 @@
+test_prelock_rotation_transient_rechecks_under_lock (tests.test_worker_contract.Activation.test_prelock_rotation_transient_rechecks_under_lock) ... ok
+test_omitted_at_uses_locked_foundation_history (tests.test_worker_contract.Activation.test_omitted_at_uses_locked_foundation_history) ... ok
+test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) ... ok
+test_validation_and_dry_run_do_not_write (tests.test_worker_contract.Activation.test_validation_and_dry_run_do_not_write) ... ok
+test_lock_contention_keeps_one_activation (tests.test_worker_contract.Activation.test_lock_contention_keeps_one_activation) ... ok
+test_c2 (tests.test_worker_contract.Budget.test_c2) ... ok
+test_c3 (tests.test_worker_contract.Budget.test_c3) ... ok
+test_c4 (tests.test_worker_contract.Budget.test_c4) ... ok
+test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types) ... ok
+test_c7 (tests.test_worker_contract.Lifecycle.test_c7) ... ok
+test_beyond_tolerance_rejected (tests.test_m10_tolerance.Tolerance.test_beyond_tolerance_rejected) ... ok
+test_exact_boundary_with_offset_writes (tests.test_m10_tolerance.Tolerance.test_exact_boundary_with_offset_writes) ... ok
+test_within_tolerance_writes (tests.test_m10_tolerance.Tolerance.test_within_tolerance_writes) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.440s
+
+OK
+review_id=code:D-submit-build first_seq=5 retry_seq=5 ledger_delta=1

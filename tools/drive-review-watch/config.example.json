@@ -1,9 +1,10 @@
 {
-  "folder_id": "1Bi94Jx9qtpEJaI8Qd6JELyPqNZLdtXFK",
+  "folder_id": "REPLACE_WITH_DRIVE_FOLDER_ID",
   "folder_name": "codistreviewplan",
   "dsh_base": "http://127.0.0.1:61681",
   "target_session": "REPLACE_WITH_SUPERVISOR_SESSION_ID",
   "gws_exe": "gws",
+  "gws_timeout_sec": 60,
   "poll_interval_sec": 300,
   "auth_alert_cooldown_hours": 24,
   "state_file": "state.json",

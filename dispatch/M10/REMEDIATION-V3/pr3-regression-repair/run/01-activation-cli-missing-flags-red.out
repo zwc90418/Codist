@@ -1,0 +1,24 @@
+test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) ...
+  test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--at') ... FAIL
+test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) ... FAIL
+
+======================================================================
+FAIL: test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags) (missing='--at')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1435, in test_cli_activate_missing_required_flags
+    self.assertIn(missing, stderr.getvalue())
+AssertionError: '--at' not found in 'E_FIELD_MISSING: at is required before DRW-0064 activation\n'
+
+======================================================================
+FAIL: test_cli_activate_missing_required_flags (tests.test_worker_contract.Activation.test_cli_activate_missing_required_flags)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1436, in test_cli_activate_missing_required_flags
+    self.assertFalse(self.store.dir.exists())
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=2)

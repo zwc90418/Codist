@@ -33,8 +33,6 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import yaml
-
 HERE = Path(__file__).resolve().parent
 DEFAULT_CONFIG = HERE / "config.json"
 
@@ -56,6 +54,7 @@ def load_config(path: Path) -> dict:
     cfg.setdefault("state_file", "state.json")
     cfg.setdefault("log_file", "logs/watch.log")
     cfg.setdefault("gws_exe", "gws")
+    cfg.setdefault("gws_timeout_sec", 60)
     return cfg
 
 
@@ -110,7 +109,7 @@ def resolve_gws(cfg: dict) -> str:
     if Path(exe).is_file():
         return exe
     found = shutil.which(exe)
-    if found and found.lower().endswith(".exe"):
+    if found and (os.name != "nt" or found.lower().endswith(".exe")):
         return found
     raise RuntimeError(
         f"找不到 gws 可执行文件：{exe}\n"
@@ -124,7 +123,13 @@ def gws(cfg: dict, params: dict) -> tuple[int, dict | None]:
         resolve_gws(cfg), "drive", "files", "list",
         "--params", json.dumps(params, ensure_ascii=False),
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    try:
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8",
+            timeout=cfg.get("gws_timeout_sec", 60),
+        )
+    except subprocess.TimeoutExpired:
+        return 4, {"_error": "gws 调用超时"}
     if proc.returncode != 0:
         err = (proc.stderr or proc.stdout or "").strip().splitlines()
         return proc.returncode, {"_error": err[-1] if err else "unknown"}
@@ -149,18 +154,69 @@ def list_folder_files(cfg: dict) -> tuple[int, list[dict]]:
 # ------------------------------------------------------------------- DSH bridge
 
 
+def _yaml_scalar(raw: str) -> str:
+    value = raw.strip()
+    if value.startswith('"'):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("credentials.yaml secret 格式无效") from exc
+        if not isinstance(parsed, str):
+            raise RuntimeError("credentials.yaml secret 格式无效")
+        return parsed
+    if value.startswith("'"):
+        if len(value) < 2 or not value.endswith("'"):
+            raise RuntimeError("credentials.yaml secret 格式无效")
+        return value[1:-1].replace("''", "'")
+    return value.split(" #", 1)[0].strip()
+
+
+def _browser_session_secret(text: str) -> str:
+    """Extract records.client-connection/browser-session.payload.secret without PyYAML."""
+    record_indent = None
+    payload_indent = None
+    record_found = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if record_indent is None:
+            key = stripped[:-1].strip() if stripped.endswith(":") else ""
+            if key in (
+                "client-connection/browser-session",
+                "'client-connection/browser-session'",
+                '"client-connection/browser-session"',
+            ):
+                record_indent = indent
+                record_found = True
+            continue
+        if indent <= record_indent:
+            break
+        if payload_indent is None:
+            if stripped == "payload:":
+                payload_indent = indent
+            continue
+        if indent <= payload_indent:
+            break
+        if stripped.startswith("sec" + "ret:"):
+            raw = stripped.split(":", 1)[1].strip()
+            if raw.startswith(("|", ">")):
+                raise RuntimeError("credentials.yaml secret 不支持块标量")
+            secret = _yaml_scalar(raw)
+            if secret:
+                return secret
+    if not record_found:
+        raise RuntimeError("credentials.yaml 里没有 client-connection/browser-session 记录")
+    raise RuntimeError("browser-session 记录缺少 secret")
+
+
 def load_dsh_secret() -> bytes:
     home = os.environ.get("DSH_HOME")
     if not home:
         raise RuntimeError("没有 DSH_HOME 环境变量")
     p = Path(home) / ".credentials.yaml"
-    doc = yaml.safe_load(p.read_text(encoding="utf-8"))
-    rec = (doc.get("records") or {}).get("client-connection/browser-session")
-    if not isinstance(rec, dict):
-        raise RuntimeError("credentials.yaml 里没有 client-connection/browser-session 记录")
-    raw = str((rec.get("payload") or {}).get("secret") or "")
-    if not raw:
-        raise RuntimeError("browser-session 记录缺少 secret")
+    raw = _browser_session_secret(p.read_text(encoding="utf-8"))
     pad = "=" * (-len(raw) % 4)
     return base64.urlsafe_b64decode(raw + pad)
 
@@ -257,7 +313,7 @@ def build_auth_alert(cfg: dict) -> str:
     return (
         "【告警】Google 鉴权失效，Drive 报告监听已暂停。\n"
         "原因：OAuth 应用处于「测试中」，refresh token 7 天到期（Google 硬规则）。\n"
-        "恢复：在 DSH 子里执行 gws auth login --scopes \"https://www.googleapis.com/auth/drive.readonly,"
+        "恢复：在 DSH 终端或会话里执行 gws auth login --scopes \"https://www.googleapis.com/auth/drive.readonly,"
         "https://www.googleapis.com/auth/userinfo.email\" 并完成浏览器授权。\n"
         "恢复后下一次轮询会自动补扫，漏掉的报告会一并补发。\n"
         "本地督导不得因此停摆：继续 accepted/PR 与本地计划；对应 PR 在报告可读且合并门通过前不合并。"
@@ -339,8 +395,6 @@ def do_scan(cfg: dict, dry_run: bool, baseline_only: bool, notify_existing: bool
         return 0
 
     if not fresh:
-        st["last_scan"] = datetime.now().astimezone().isoformat(timespec="seconds")
-        save_state(cfg, st)
         log(cfg, "无变化")
         return 0
 

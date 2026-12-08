@@ -1,0 +1,6 @@
+test_round_limit_defaults_cover_all_worker_types (tests.test_worker_contract.Events.test_round_limit_defaults_cover_all_worker_types) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.041s
+
+OK

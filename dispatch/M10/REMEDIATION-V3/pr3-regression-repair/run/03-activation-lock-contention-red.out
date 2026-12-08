@@ -1,0 +1,44 @@
+test_lock_contention_keeps_one_activation (tests.test_worker_contract.Activation.test_lock_contention_keeps_one_activation) ... ERROR
+
+======================================================================
+ERROR: test_lock_contention_keeps_one_activation (tests.test_worker_contract.Activation.test_lock_contention_keeps_one_activation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\src\codist\ledger_store.py", line 371, in _lock
+    if msvcrt is not None: msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<repo>\src\codist\activation.py", line 89, in activate
+    with store.locked():
+         ^^^^^^^^^^^^^^
+  File "E:\python\Lib\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "<repo>\src\codist\ledger_store.py", line 346, in locked
+    with self._lock():
+         ^^^^^^^^^^^^
+  File "E:\python\Lib\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "<repo>\src\codist\ledger_store.py", line 376, in _lock
+    if delay is None: raise LedgerBusy("另一个写者正持有账本锁") from exc
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+codist.ledger_core.LedgerBusy: 另一个写者正持有账本锁
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1460, in test_lock_contention_keeps_one_activation
+    activation.activate(self.root, "DRW-0021", 1, actor=self.supervisor, at=self.at)
+  File "<repo>\src\codist\activation.py", line 109, in activate
+    raise ActivationError(exc.code, exc.detail) from exc
+codist.activation.ActivationError: E_LEDGER_BUSY: 另一个写者正持有账本锁
+
+----------------------------------------------------------------------
+Ran 1 test in 0.021s
+
+FAILED (errors=1)

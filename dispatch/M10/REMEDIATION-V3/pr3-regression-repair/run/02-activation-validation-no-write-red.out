@@ -1,0 +1,14 @@
+test_validation_and_dry_run_do_not_write (tests.test_worker_contract.Activation.test_validation_and_dry_run_do_not_write) ... FAIL
+
+======================================================================
+FAIL: test_validation_and_dry_run_do_not_write (tests.test_worker_contract.Activation.test_validation_and_dry_run_do_not_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\tests\test_worker_contract.py", line 1452, in test_validation_and_dry_run_do_not_write
+    self.assertFalse(self.store.dir.exists())
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=1)
