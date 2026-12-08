@@ -1,0 +1,16 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0059/T02",
+    "reason": "r4 evidence finalization blocked by L1 denylist dispatch/** contradicting canonical evidence publication; per two-repair convergence rule stop blind repair and require independent investigation before any further T02 dispatch"
+  },
+  "evidence_paths": [
+    "run/inbox/2432ebb4289f4c9680a869d011a1086f.done.json",
+    "run/workers/2432ebb4289f4c9680a869d011a1086f/report.md",
+    "run/workers/2432ebb4289f4c9680a869d011a1086f/code-bundle.candidate.json",
+    "dispatch/DRW-0059/T02/code-bundle.json"
+  ],
+  "proposal_id": "terminal:65eb929b45e892c7094cb3900d367556bc5d22733213caeecf81d9ca255646cd",
+  "proposal_decision": "denied",
+  "idempotency_key": "t02-r4-stop-for-investigation"
+}

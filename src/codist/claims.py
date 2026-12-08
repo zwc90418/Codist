@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
+import shutil
 import sys
 from pathlib import Path
 
@@ -44,6 +46,14 @@ def _requirements(path: str) -> dict[str, list[str]]:
         for item in block.get("requirements") or []
         if isinstance(item, dict) and isinstance(item.get("req_id"), str)
     }
+
+
+def _fix_arg(value: str | Path) -> str:
+    """为 PowerShell 或 POSIX shell 引用修复命令里的路径。"""
+    text = str(value)
+    if sys.platform == "win32":
+        return "'" + text.replace("'", "''") + "'"
+    return shlex.quote(text)
 
 
 def init_merge(
@@ -161,12 +171,24 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     claims_path = Path(args.claims)
     if not claims_path.is_file():
-        print(f"{CLAIM_SHAPE_CODE}: {claims_path} 不存在；先跑 codist.claims init --write")
+        error = f"{CLAIM_SHAPE_CODE}: {claims_path} 不存在"
+        launcher = "py -X utf8" if shutil.which("py") else "python -X utf8"
+        project = _fix_arg(args.project or claims_path.parent)
+        print(f"{error} | fix: {launcher} -m codist.claims init --project {project} "
+              f"--claims {_fix_arg(claims_path)} --write", file=sys.stderr)
+        print(f"{error}；先跑 codist.claims init --write")
         return 2
     try:
         data = claims_store.load(claims_path)
     except (OSError, UnicodeDecodeError, ValueError) as exc:
-        print(f"{CLAIM_SHAPE_CODE}: claims.json 不可用：{exc}")
+        error = f"{CLAIM_SHAPE_CODE}: claims.json 不可用：{exc}"
+        launcher = "py -X utf8" if shutil.which("py") else "python -X utf8"
+        project = _fix_arg(args.project or claims_path.parent)
+        claims_arg = _fix_arg(claims_path)
+        print(f"{error} | fix: 从有效备份恢复，或用 {launcher} -m json.tool {claims_arg} "
+              f"定位语法问题并修复 JSON/结构，再运行 {launcher} -m codist.claims check "
+              f"--claims {claims_arg} --project {project} --prd {_fix_arg(args.prd)}", file=sys.stderr)
+        print(error)
         return 2
     if args.project:
         directory = Path(args.project)
@@ -182,6 +204,9 @@ def main(argv: list[str] | None = None) -> int:
         findings = claims_check.check_strict(data["claims"], documents, requirements)
     else:
         findings = claims_check.check(data["claims"], documents, requirements)
+    if findings:
+        first = findings[0]
+        print(f"{first['code']}: {first['path']}: {first['message']} | fix: {first['fix']}", file=sys.stderr)
     if args.json:
         print(json.dumps(findings, ensure_ascii=False, indent=2))
     else:

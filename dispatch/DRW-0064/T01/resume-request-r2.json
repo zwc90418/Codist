@@ -1,0 +1,15 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded repair amend to move the lifecycle helper from forbidden dispatch tree to scripts, then redispatch T01; this is not acceptance."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/inbox/4d559a57f1844a149b1c62eb43b77269.done.json"
+  ],
+  "proposal_id": "terminal:1c71501ba0bb9b35433a12c032e41605239eeddcdfa4f95759e655e82fec9027",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+  "idempotency_key": "drw0064-t01-helper-relocation-continue"
+}

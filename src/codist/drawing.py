@@ -1144,12 +1144,14 @@ def record_evidence_waiver(root: str | Path, payload: dict[str, Any], *, actor: 
         return ledger.append(ledger_core.EVIDENCE_WAIVED, dict(actor or {}), {"kind": "drawing"}, payload, at=at)
     if problems := evidence_waiver.payload_violations(payload): raise LedgerError("；".join(problems), code="E_LEDGER_SCHEMA")
     events = ledger.verified_events()
+    if at is None and ledger_time_view.foundation_activated_seq(events) is None and (prev := ledger_time_view.classify_suffix(events, ledger_time_view.visible_prefix(events, clock.utc_now()), relevant=lambda _: False, same_write=lambda e: e.get("type") == ledger_core.EVIDENCE_WAIVED and e.get("actor") == dict(actor) and e.get("payload") == payload)[1]) is not None and (expected_artifact is None or dict(expected_artifact) == payload["artifact"]) and (expected_finding_hash is None or expected_finding_hash == payload.get("finding_hash")): return prev
     cur_art, rev_raw, host, manual = _waiver_run(root_p, payload["artifact"], block, events, payload, source, check_at=_waiver_check_at(events))
     if expected_artifact is not None and dict(expected_artifact) != cur_art: raise LedgerError("豁免绑定的制品哈希或版本已漂移", code="E_LEDGER_SCHEMA")
     obj = evidence_waiver.envelope_for_artifact(cur_art)
     with ledger.locked():
         ledger.check_explicit_at(at)
-        gate_at = ledger_time_view.format_effective_at(ledger.gate_time(clock.utc_now)); at_val = at or gate_at
+        gate_at = at or ledger_time_view.format_effective_at(gate_dt := ledger.gate_time(clock.utc_now)); at_val = gate_at
+        if at is None and not ledger.monotonic_writes() and (prev := ledger_time_view.classify_suffix(locked := ledger._write_history(), ledger_time_view.visible_prefix(locked, gate_dt), relevant=lambda _: False, same_write=lambda e: e.get("type") == ledger_core.EVIDENCE_WAIVED and e.get("actor") == dict(actor) and e.get("object") == obj and e.get("payload") == payload)[1]) is not None: return prev
         if ledger.monotonic_writes():
             _verify_waiver_manual(root_p, manual, gate_at)
         if issue := evidence_waiver.decide(events, payload, at=at_val, check_at=gate_at, actor_id=actor.get("id"), envelope_object=obj, expected_artifact=cur_art, expected_finding_hash=expected_finding_hash, review_raw=rev_raw, rerun=json.loads(host.receipt), require_rerun=True, require_registered=False): raise LedgerError(issue[1], code=issue[0])
@@ -1245,7 +1247,7 @@ def close_drawing(
                 raise DrawingStateError(
                     f"图已收口在 rev{state.closed_revision}；要收口 rev{revision} 先重开"
                 )
-            close_at = at
+            close_at = gate_at
             evidence = None
             handover = _handover_snapshot(block)
             if basis == "historical_pre_ledger":

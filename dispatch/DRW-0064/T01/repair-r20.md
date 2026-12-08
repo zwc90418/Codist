@@ -1,0 +1,19 @@
+# DRW-0064/T01 rev3 r20 修补记录
+
+派工 `D-ed29804bf44247d98f73145ca9d423f8`，运行 `e60598bde6fb423d8ddeae90432095eb`。REQ-210 / AC-236。
+
+| 发现 | 修复与验证 | 实现与回归 | 修复前 / 后退出码 |
+|---|---|---|---|
+| F-01 | 常驻激活在同一账本写锁内读取有效时刻、复核风险关闭并盖章。风险未关闭时零追加，关闭后回拨仍以关闭时刻盖章。 | [supervisor_wake.py:331](../../../src/codist/supervisor_wake.py#L331) · [test_ledger_time_view.py:2912](../../../tests/test_ledger_time_view.py#L2912) | 1 / 0 · [baseline-F-01.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/baseline-F-01.out) · [F-01.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/F-01.out) |
+| F-02 | 锁内未到 10:03 时，10:03 的普通人工 AC 签认仍未验证且零追加。锁内达到 10:03 后可收口。 | [closure.py:192](../../../src/codist/closure.py#L192) · [closure.py:1157](../../../src/codist/closure.py#L1157) · [test_ledger_time_view.py:2948](../../../tests/test_ledger_time_view.py#L2948) | 1 / 0 · [baseline-F-02.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/baseline-F-02.out) · [F-02.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/F-02.out) |
+| F-03 | AST 门追踪普通时间列表、别名和推导式的元素，并用 seq 列表作为负对照。 | [test_ledger_time_view.py:51](../../../tests/test_ledger_time_view.py#L51) · [test_ledger_time_view.py:69](../../../tests/test_ledger_time_view.py#L69) · [test_ledger_time_view.py:2970](../../../tests/test_ledger_time_view.py#L2970) | 1 / 0 · [baseline-F-03.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/baseline-F-03.out) · [F-03.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/F-03.out) |
+| F-04 | 评审债务或时效豁免候选先锁内复核。开放 P1、开放 P2、预检后到期的 P1 均阻断证据。预检已过期但锁内仍有效的豁免可放行。 | [closure.py:1327](../../../src/codist/closure.py#L1327) · [closure.py:1395](../../../src/codist/closure.py#L1395) · [test_ledger_time_view.py:2990](../../../tests/test_ledger_time_view.py#L2990) · [test_ledger_time_view.py:2760](../../../tests/test_ledger_time_view.py#L2760) | 1 / 0 · [baseline-F-04.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/baseline-F-04.out) · [F-04.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/F-04.out) |
+| F-05 | reviewing 的 P1 豁免在锁内到期时返回 `repair`，携带目标、评审路径、发现标识和有效时刻。零追加、零债务写入。 | [supervisor_wake.py:330](../../../src/codist/supervisor_wake.py#L330) · [test_ledger_time_view.py:456](../../../tests/test_ledger_time_view.py#L456) | 1 / 0 · [baseline-F-05.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/baseline-F-05.out) · [F-05.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/F-05.out) |
+| F-06 | 生命周期脚本在生效前后均拒绝直接写入 `task.activated`，指向督导的任务选择入口。保留 dry-run、可选 `--at` 和无时区历史的结构化错误。 | [ledger_task_event.py:68](../../../scripts/ledger_task_event.py#L68) · [test_ledger_time_view.py:3013](../../../tests/test_ledger_time_view.py#L3013) · [test_m10_rituals.py:49](../../../tests/test_m10_rituals.py#L49) | 1 / 0 · [baseline-F-06.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/baseline-F-06.out) · [F-06.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/F-06.out) |
+| F-07 | 账本视图负责当前任务投影，激活模块负责读取已注册图纸。临时派工前置检查和持锁复核共用投影，生产顶层导入图不再从激活模块绕回自身。 | [ledger_view.py:36](../../../src/codist/ledger_view.py#L36) · [activation.py:112](../../../src/codist/activation.py#L112) · [supervisor_adhoc.py:294](../../../src/codist/supervisor_adhoc.py#L294) · [test_ledger_time_view.py:3031](../../../tests/test_ledger_time_view.py#L3031) | 1 / 0 · [baseline-F-07.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/baseline-F-07.out) · [F-07.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/F-07.out) |
+
+F-01 修复前重现风险关闭后仍被拒绝的 `SupervisorLoopError`。F-04 有候选债务时先做短暂的锁内复核，证据在锁外执行，最终提交在另一事务重新判定。
+
+账本视图兼容 41 项、冷启动对账兼容 6 项通过，架构检查退出 0。常驻、临时派工、收口、扩展对齐四组退出 1，分别复现 r19 的 28、2、5、3 个失败或错误项，失败列表无新增。 [r20-compatibility.json](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/r20-compatibility.json) · [arch-check.out](../../../run/workers/e60598bde6fb423d8ddeae90432095eb/arch-check.out)
+
+上一轮官方 HostReview 为 fail，P0=0、P1=4、P2=3。本轮交督导重建代码包并官方复审。 [官方评审](../../../reviews/D-b1ceccb9b73f402396042d3c63d1c593.json)

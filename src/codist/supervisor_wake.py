@@ -7,11 +7,10 @@ from dataclasses import asdict, dataclass, replace
 from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
-from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, process_tree, review_debt, review_inputs, submit, supervisor_budget, supervisor_bundle, supervisor_bundle_state, supervisor_close_packet, supervisor_judge, supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_resume, worker_budget, worker_receipt, worker_runtime, worker_status, ledger_time_view
+from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, process_tree, review_debt, review_inputs, submit, supervisor_budget, supervisor_bundle, supervisor_bundle_state, supervisor_close_packet, supervisor_converge, supervisor_judge, supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_resume, worker_budget, worker_receipt, worker_runtime, worker_status, ledger_time_view
 from .canonical import canonical_bytes, content_hash, sha256_hex
 WAKE_PATH, STALL_PATH, STALL_SCHEMA, ACTOR = supervisor_queue.WAKE_PATH, supervisor_loop.SUPERVISOR_DIR / "stall.json", "codist/supervisor-stall@1", {"role": "supervisor", "id": "codist.supervisor"}
-WAKE_INVALID, STALE, RED_MISSING = "E_SUPERVISOR_WAKE_INVALID", "E_PROGRESS_STALE", "red_evidence_missing"
-MAX_STALLS, REMOTE_UNCONFIRMED, _BIND_ROOT = 2, "remote_unconfirmed", object()
+WAKE_INVALID, STALE, RED_MISSING = "E_SUPERVISOR_WAKE_INVALID", "E_PROGRESS_STALE", "red_evidence_missing"; MAX_STALLS, REMOTE_UNCONFIRMED, _BIND_ROOT = 2, "remote_unconfirmed", object()
 def _invalid(message): return supervisor_loop.SupervisorLoopError(WAKE_INVALID, "/run/inbox", message)
 def _read(root, relative, limit=65536):
     parts = supervisor_reconcile.validate_rel_posix_dir(relative, "/evidence"); result = supervisor_loop._read_safe_bytes(root, tuple(parts.split("/")), f"/{relative}", limit=limit)
@@ -161,6 +160,7 @@ class WakeService:
         state = states.get(target, "pending")
         if current.get("kind") == "repair" or state == "repairing": return self.pause("repair", at, target, "repair requires supervisor guidance")
         if requested and target not in resumed and supervisor_resume.is_terminal_successor(events, requested=requested, pin=pin): return self.pause("repair", at, target, "terminal approval already issued a successor dispatch")
+        if target in resumed and not (cdec := supervisor_converge.ConvergenceAuthorityGate().evaluate_task(events, target=target, now=at, dispatch_id=(attempt.request["payload"]["dispatch_id"] if (attempt := supervisor_resume.terminal_attempt(events, target)) else None))).allowed: return self.publish(cdec.wake_packet, at) if cdec.wake_packet else self.pause(WAKE_INVALID, at, target, cdec.reason)
         return self._launch(at, target, expected_head=(supervisor_resume.resumed_ledger_head(self.store.verified_events() if self.store.dir.exists() else events, events, at=at, target=target, pin=pin) or "") if target in resumed else None, **({"dispatch_target": target, "redispatch_candidate": explicit[1]} if explicit else {})) if state == "active" else self.pause(WAKE_INVALID, at, target, "completed task has no bound dispatch")
     def _dispatch_signal(self, at, events, requested, disposition=None, ended=None):
         if requested and (signal := supervisor_resume.dispatch_wake_signal(events, requested, disposition))[0]: return self.pause(signal[0], at, requested["payload"]["target"], "current dispatch needs operator input", evidence=[path] if ended and disposition and disposition.proposal_id and signal[1] == disposition.proposal_id and (path := ended["payload"]["excerpt"].get("envelope_path")) else None, dispatch_id=requested["payload"]["dispatch_id"] if disposition else None, proposal_id=signal[1])
@@ -229,22 +229,22 @@ class WakeService:
         if not active.stalled and not active.reclaim_reason and (tracked := self.budget.read().active) is not None and tracked.dispatch_id == run.dispatch_id and tracked.status in ("killed", "reclaimed_unreachable"):
             active.reclaim_reason = tracked.status
         if active.stalled or active.reclaim_reason:
+            if run.group["channel"] == "dsh": self.active = None; return self._remote_pause(at, run.route["target"], dispatch_id=run.dispatch_id)
+            excerpt = {"reason": STALE, "cooled_priority": run.group["priority"]} if active.stalled else {"reason": active.reclaim_reason, "terminal_state": active.reclaim_reason}
+            with self.store.locked():
+                gate_at, visible, current = self.store.gate_view(lambda: at)
+                if ledger_time_view.classify_suffix(current, visible, relevant=lambda row: supervisor_judge.ledger_drift(row, target=run.route["target"], dispatch_id=run.dispatch_id, history=current), same_write=lambda row: row["type"] == dispatch.ENDED and row["payload"]["dispatch_id"] == run.dispatch_id)[0] != "clear" or supervisor_resume.dispatch_event(visible, dispatch.ENDED, run.dispatch_id) is not None: return {"action": "in_flight"}
+                self.store.append(dispatch.ENDED, ACTOR, started["object"], {"dispatch_id": run.dispatch_id, "outcome": "timeout", "exit_code": None, "error_class": None, "excerpt": excerpt, "tier": 1, "blocked_code": None}, at=self.store.legacy_stamp(gate_at.isoformat()), locked=True)
             self.active = None
-            if run.group["channel"] == "dsh": return self._remote_pause(at, run.route["target"], dispatch_id=run.dispatch_id)
-        if active.stalled:
-            self.store.append_planned(dispatch.ENDED, ACTOR, started["object"], {"dispatch_id": run.dispatch_id, "outcome": "timeout", "exit_code": None, "error_class": None, "excerpt": {"reason": STALE, "cooled_priority": run.group["priority"]}, "tier": 1, "blocked_code": None}, planned_at=at.isoformat())
-            self._finish_budget(run.dispatch_id, at)
-            count = self._stalls(run.route["target"]) + 1; self._set_stalls(run.route["target"], count, at)
-            return self.pause(STALE, at, run.route["target"], "consecutive silent process trees reclaimed") if count >= MAX_STALLS else {"action": "channel_cooled", "code": STALE}
-        if reason := active.reclaim_reason:
-            self.store.append_planned(dispatch.ENDED, ACTOR, started["object"], {"dispatch_id": run.dispatch_id, "outcome": "timeout", "exit_code": None, "error_class": None, "excerpt": {"reason": reason, "terminal_state": reason}, "tier": 1, "blocked_code": None}, planned_at=at.isoformat())
-            self._finish_budget(run.dispatch_id, at, ending=None)
+            if active.stalled:
+                self._finish_budget(run.dispatch_id, at); count = self._stalls(run.route["target"]) + 1; self._set_stalls(run.route["target"], count, at)
+                return self.pause(STALE, at, run.route["target"], "consecutive silent process trees reclaimed") if count >= MAX_STALLS else {"action": "channel_cooled", "code": STALE}
+            reason = active.reclaim_reason; self._finish_budget(run.dispatch_id, at, ending=None)
             if reason == "killed": self.budget.confirm_killed(run.dispatch_id, now=at); self.loop.request_stop(); return {"action": "killed", "target": run.route["target"], "dispatch_id": run.dispatch_id}
             tracked = self.budget.read().active
             rw = (run.dispatch_id, tracked.wake_id) if (tracked is not None and tracked.dispatch_id == run.dispatch_id and tracked.wake_id) else None
             return self.pause(reason, at, run.route["target"], "supervisor unreachable and timeout_s reached", evidence=[supervisor_budget.BUDGET_PATH.as_posix()], replace_wake=rw)
-        if (ended := self._consume(at, events, run.dispatch_id, run.run_id)) is None:
-            return {"action": "in_flight"}
+        if (ended := self._consume(at, events, run.dispatch_id, run.run_id)) is None: return {"action": "in_flight"}
         self.active = None; return self._finish_terminal(at, run.dispatch_id, ended, paused=paused)
     def _finish_terminal(self, at, did, ended, *, paused=False):
         events = supervisor_resume.aware_events_up_to(self.store.verified_events(), at := ledger_time_view.observation_at(at, ended["at"]))
@@ -270,8 +270,8 @@ class WakeService:
                     return self.store.append(action.event_type, ACTOR, action.obj, action.payload, at=self.store.legacy_stamp(action.event_at), locked=True)
         elif self.active is not None: raise _invalid("worker returned without an envelope")
     def _terminal(self, at, visible, requested, ended, *, disposition=None, check_signals=False):
-        target, excerpt = requested["payload"]["target"], ended["payload"]["excerpt"]; trigger = excerpt.get("terminal_state", "channel_failure")
-        if trigger == supervisor_resume.PROPOSE_PENDING and disposition is None: disposition = supervisor_resume.paused_disposition(visible, requested, ended, _bound_attempt(visible, requested).pin)
+        target, excerpt = requested["payload"]["target"], ended["payload"]["excerpt"]; trigger = excerpt.get("terminal_state", "channel_failure"); trigger = trigger if isinstance(trigger, str) else "channel_failure"
+        if trigger in supervisor_resume.RESUMABLE_TERMINALS and disposition is None: disposition = supervisor_resume.paused_disposition(visible, requested, ended, _bound_attempt(visible, requested).pin)
         history = supervisor_resume.terminal_signal_history(visible, requested=requested, ended=ended) if disposition and disposition.approved else visible
         if (check_signals or trigger == "ready_to_accept") and (pause := self._dispatch_signal(at, history, requested, disposition, ended)): return pause
         if disposition and (disposition.next_action == "dispatch" or disposition.state == supervisor_resume.Disposition.ALREADY_RESUMED): return None

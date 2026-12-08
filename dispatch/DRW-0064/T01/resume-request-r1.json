@@ -1,0 +1,15 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded repair amend to add the three omitted REQ-210 write-chain paths, then redispatch T01; this is not acceptance."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/inbox/7f9b7da163f242ee917179a89dc6e154.done.json"
+  ],
+  "proposal_id": "terminal:c81aca75d50eea76b66deca4b333867cfea0d3e9b6ab646fd0f1228bd38fccf4",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+  "idempotency_key": "drw0064-t01-scope-repair-continue"
+}

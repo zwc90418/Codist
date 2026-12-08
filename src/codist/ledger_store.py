@@ -88,7 +88,7 @@ def _approve_waiver(root: Path, event: dict, events: list[dict], *, effective: b
     smap = receipt.get("source_map") if isinstance(receipt, dict) and isinstance(receipt.get("source_map"), dict) else {}
     try: live = _waiver_tree(root, events, waiver=True)
     except OSError as exc: raise PayloadSchemaError(f"{EVIDENCE_WAIVED}: 无法完整遍历工作树：{exc}", code="E_LEDGER_SCHEMA") from exc
-    rev_path, final_at = evidence_waiver.review_report_path(events, event["payload"]), event["at"] if effective else utc_now_ms()
+    rev_path, final_at = evidence_waiver.review_report_path(events, event["payload"]), event["at"]
     final_day = fm.date().isoformat() if (fm := evidence_waiver._iso_moment(final_at)) else ""
     if (not isinstance(receipt, dict) or receipt.get("schema") != evidence_waiver.RERUN_SCHEMA or not bound[2].matches(live, smap) or any(src not in live for src in smap.values())
             or (bound[2].eval_day and bound[2].eval_day != final_day)

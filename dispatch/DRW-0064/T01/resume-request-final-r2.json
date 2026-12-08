@@ -1,0 +1,17 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded evidence-only redispatch after repairing the Windows read-only snapshot test-fixture copy defect. The prior HostReview failed with E_REVIEW_RECORD_STALE because C-07/C-08 could not write a copied read-only fixture; no T01 production or test bytes in the 24-path cumulative bundle changed. Re-run isolated gates, restage the same cumulative bundle at the latest head, and complete one official HostReview inside the active dispatch. This is not acceptance."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-final-review-r2.md",
+    "run/inbox/09664d28bf6b4cf6bad8fe8060361a66.done.json",
+    "dispatch/DRW-0064/T01/review-result-1.json",
+    "run/drw0064-t01-final-r1/live-gates-before.jsonl"
+  ],
+  "proposal_id": "terminal:f734fdddab47803a16eade1d6389b8af1e4d7d2cda65b788de86324525625204",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-07T10:58:12-05:00:m10-review-notification-continue-and-resume#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-rev3-final-r2-readonly-fixture-review-continue"
+}

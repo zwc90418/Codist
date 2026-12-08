@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-07T17:47:19.730256+00:00",
+  "bound_dispatch_id": "D-923b7e747efe4a8f9fcc3b029af0717d",
+  "bound_run_id": "a1236c92628c45f8981aa6995b063e05",
+  "bound_task": "DRW-0064/T01",
+  "code": "",
+  "dispatch_id": "D-923b7e747efe4a8f9fcc3b029af0717d",
+  "error_kind": "",
+  "exit_code": 0,
+  "ignored_fields": [],
+  "ignored_fields_truncated": false,
+  "message": "",
+  "ok": true,
+  "reason": "",
+  "report": "reviews/D-923b7e747efe4a8f9fcc3b029af0717d.json",
+  "report_sha256": "77136c6596ef031aaccf350758755da33fd19cd1ad3c519a1f6948b6f7cd5121",
+  "request_sha256": "3e7fa4c83785c8d2796069daf885a6714c9fa90103289ca170cf8aba2b67c5f7",
+  "request_sig": [
+    164,
+    1796665639709816300,
+    2347880123774247271,
+    3659174697669728,
+    33206,
+    1
+  ],
+  "round": 1,
+  "run_id": "a1236c92628c45f8981aa6995b063e05",
+  "schema": "codist/review-bridge-result@1",
+  "status": "completed",
+  "task": "DRW-0064/T01",
+  "type": "code"
+}

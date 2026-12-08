@@ -12,7 +12,7 @@ from threading import Event
 from unittest.mock import patch
 
 from codist import channel_adapter, ledger_core, ledger_store, supervisor, supervisor_authority, supervisor_judge
-from codist import supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_resume, supervisor_wake
+from codist import supervisor_converge, supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_resume, supervisor_wake
 from codist.canonical import canonical_bytes
 from tests.registration_support import fixture_append
 from tests.test_supervisor_authority import _bind_supervisor_lease
@@ -67,6 +67,16 @@ class Resume(Fixture):
     def coordinates(self):
         return self.dispatch_id, self.run_id, self.ended["seq"], self.drawing_id, self.pin.revision, self.task_id
 
+    def block_and_unblock_old_round(self):
+        now = datetime.now(timezone.utc).isoformat()
+        actor = {"role": "supervisor", "id": "codist.supervisor"}
+        obj = {"kind": "task", "id": TARGET}
+        self.store.append("task.blocked", actor, obj, {"code": supervisor_converge.BLOCK_CONFIRM_REQUIRED,
+                          "reason": "block failed round for resume-guard test", "suggested_action": "operator unblock",
+                          "default_if_ignored": "keep blocked", "task_id": self.task_id, "drawing_id": self.drawing_id}, at=now)
+        self.store.append("task.unblocked", actor, obj, {"to": "current", "capability_ref": "operator@2026-11-28:resume-guard-unblock",
+                          "reason": "operator unblock after block", "task_id": self.task_id, "drawing_id": self.drawing_id}, at=now)
+
     def proposal_key(self):
         return supervisor_resume.terminal_proposal_id(*self.coordinates())
 
@@ -85,7 +95,7 @@ class Resume(Fixture):
         with patch.dict(os.environ, env), redirect_stdout(out := io.StringIO()), redirect_stderr(err := io.StringIO()):
             code = supervisor.main(args)
         self.assertEqual(code, expect, (out.getvalue(), err.getvalue()))
-        return json.loads((out if code == 0 else err).getvalue())
+        return json.loads((out if out.getvalue().strip() else err).getvalue())
 
     def assert_early_ruling_rejected(self, at, key, **kwargs):
         raw = self.store.verified_events()
@@ -137,6 +147,97 @@ class Resume(Fixture):
         self.assertEqual(self.cold_tick()["trigger"], "propose_pending")
         self.assertEqual(self.fold().state, "paused")
         self.unchanged_old_round(1)
+
+    def test_failed_terminal_can_be_adjudicated_and_resumed(self):
+        self.start_custom_inbox_failed("D-failedresume1", "failedrun01")
+        stopped = self.cold_tick()
+        self.assertEqual(stopped.get("trigger"), "failed", stopped)
+        wake = json.loads(self.wake_path.read_bytes())
+        self.assertEqual((wake["dispatch_id"], wake["proposal_id"]), (self.dispatch_id, self.proposal_id))
+        self.assertEqual(self.fold().state, "paused")
+        self.adjudicate("continue")
+        self.assertEqual(self.fold().state, "granted")
+        self.wake_path.unlink()
+        self.enterContext(patch.object(channel_adapter, "execute", side_effect=self.worker_pause))
+        self.assertEqual(self.cold_tick()["action"], "dispatch")
+        self.unchanged_old_round(2)
+
+    def test_failed_terminal_resume_respects_convergence_threshold(self):
+        drw, tid = TARGET.split("/")
+        self.fixture.add("operator.override", {"capability_ref": "operator@2026-11-28:k1",
+                         "reason": "one-round convergence test", "scope": {"drawing_id": drw, "task_id": tid, "k": 1}},
+                         "task", TARGET)
+        self.start_custom_inbox_failed("D-failedk1", "failedk1run")
+        self.wake_path.parent.mkdir(parents=True, exist_ok=True)
+        self.wake_path.write_text('{"unrelated":true}\n', encoding="utf-8")
+        first = self.adjudicate("continue", key="failed-k1-retry", expect=2)
+        self.assertEqual(first["code"], "E_SUPERVISOR_BUDGET_ACTION")
+        self.wake_path.unlink()
+        result = self.adjudicate("continue", key="failed-k1-retry", expect=2)
+        self.assertFalse(result["allowed"])
+        self.assertEqual(result["error_code"], supervisor_converge.WAKE_INVALID)
+        self.assertEqual(json.loads(self.wake_path.read_bytes())["trigger"], "non_convergence")
+        self.assertFalse(self.events("proposal.decided"))
+
+    def test_failed_terminal_denial_commits_auto_block_event(self):
+        drw, tid = TARGET.split("/")
+        self.fixture.add("operator.override", {"capability_ref": "operator@2026-11-28:k1-auto",
+                         "reason": "auto-block convergence test", "scope": {"drawing_id": drw, "task_id": tid, "k": 1}},
+                         "task", TARGET)
+        self.start_custom_inbox_failed("D-failedautoblock", "failedautoblockrun")
+        gate = supervisor_converge.ConvergenceAuthorityGate()
+        cdec = gate.evaluate_task(self.store.verified_events(), target=TARGET, now=datetime.now(timezone.utc), k=1)
+        blocked = replace(cdec, auto_blocked=True, blocked_code=supervisor_converge.BLOCK_CONFIRM_REQUIRED)
+        with patch.object(supervisor_converge.ConvergenceAuthorityGate, "evaluate_task", return_value=blocked):
+            result = self.adjudicate("continue", expect=2)
+        types = [event["type"] for event in result["committed_events"]]
+        self.assertIn("capability.denied", types)
+        self.assertIn("task.blocked", types)
+
+    def test_failed_terminal_approval_after_block_unblock_is_rejected(self):
+        self.start_custom_inbox_failed("D-failedblocked", "failedblockedrun")
+        self.block_and_unblock_old_round()
+        result = self.adjudicate("continue", expect=2)
+        self.assertFalse(result["allowed"])
+        self.assertEqual(result["error_code"], supervisor_converge.AMEND_OUT_OF_SCOPE)
+        self.assertEqual(json.loads(self.wake_path.read_bytes())["trigger"], "block_resend_rejected")
+        self.assertFalse(self.events("proposal.decided"))
+
+    def test_failed_terminal_granted_before_block_unblock_cannot_launch(self):
+        self.start_custom_inbox_failed("D-failedprethenblock", "failedprethenblockrun")
+        self.adjudicate("continue")
+        self.block_and_unblock_old_round()
+        self.wake_path.unlink(missing_ok=True)
+        stopped = self.cold_tick()
+        self.assertEqual(stopped.get("trigger"), "block_resend_rejected", stopped)
+        wake = json.loads(self.wake_path.read_bytes())
+        self.assertTrue(wake["resend_forbidden"])
+        self.assertIn(self.dispatch_id, wake["round_keys"])
+        self.assertEqual(wake["actions"], ["escalate_human"])
+        self.assertEqual(len(self.events("dispatch.requested")), 1)
+
+    def test_failed_terminal_validation_rejects_malformed_and_mismatched_states(self):
+        envelope_path, envelope_raw = self.start_custom_inbox_failed("D-failedvalidate", "failedvalidaterun")
+        events = self.store.verified_events()
+        for bad_state in ([], {}):
+            with self.subTest(malformed=bad_state):
+                ended = self.ended | {"payload": self.ended["payload"] | {"excerpt": self.ended["payload"]["excerpt"] | {"terminal_state": bad_state}}}
+                self.assertIsNone(supervisor_resume.paused_disposition(events, self.requested, ended, self.pin))
+                self.assertEqual(supervisor_resume.fold_terminal_disposition(events, requested=self.requested, ended=ended, pin=self.pin).state, "paused")
+        rel = envelope_path.relative_to(self.root).as_posix()
+        stat = envelope_path.stat()
+        meta = supervisor_reconcile.InflightMeta(self.dispatch_id, self.run_id, inbox_dir=None)
+        for ledger_state, envelope_state in (("failed", "propose_pending"), ("propose_pending", "failed")):
+            with self.subTest(ledger_state=ledger_state, envelope_state=envelope_state):
+                body = json.loads(envelope_raw)
+                body["terminal_state"] = envelope_state
+                bad_raw = canonical_bytes(body)
+                snap = supervisor_reconcile.EnvelopeSnapshot(self.run_id, rel, bad_raw, (stat.st_dev, stat.st_ino))
+                ended = self.ended | {"payload": self.ended["payload"] | {"excerpt": self.ended["payload"]["excerpt"] | {
+                    "terminal_state": ledger_state, "envelope_sha256": sha256(bad_raw).hexdigest(),
+                }}}
+                with self.assertRaises(supervisor_resume.TerminalDecisionError):
+                    supervisor_resume.validate_terminal_envelope(meta, ended, snap)
 
     def test_denied_does_not_dispatch(self):
         self.start_paused()
@@ -443,6 +544,50 @@ class Resume(Fixture):
         self.fixture.add("proposal.raised", {"proposal_id": "worker-proposal", "kind": "continue",
                                              "reason": "review failed", "drawing_id": self.drawing_id,
                                              "task_id": self.task_id}, "proposal", "worker-proposal", role="worker")
+        actions = supervisor_reconcile.SupervisorReconcile().plan(
+            self.store.verified_events(), envelopes={self.dispatch_id: snap}, inflight={self.dispatch_id: meta},
+            reconcile_at=now.isoformat(), defer_early=False,
+        )
+        action = next(row for row in actions if row.kind == "record_ended")
+        self.ended = self.store.append(action.event_type, sup_actor, action.obj, action.payload, at=action.event_at)
+        self.proposal_id = self.proposal_key()
+        self.assertEqual(self.ended["payload"]["excerpt"]["envelope_path"], envelope_rel)
+        return envelope_path, envelope_raw
+
+    def start_custom_inbox_failed(self, dispatch_id, run_id):
+        self.wake_path = self.root / supervisor_wake.WAKE_PATH
+        self.lease_env = _bind_supervisor_lease(self.root, str(self.fixture.home))
+        self.drawing_id, self.task_id = TARGET.split("/")
+        self.pin = supervisor_queue.drawing_facts(self.store.verified_events()).active
+        self.dispatch_id, self.run_id = dispatch_id, run_id
+        custom_inbox = f".codist/runs/{self.run_id}/inbox"
+        envelope_rel = f"{custom_inbox}/{self.run_id}.done.json"
+        envelope_path = self.root / envelope_rel
+        envelope_path.parent.mkdir(parents=True, exist_ok=True)
+        envelope_raw = canonical_bytes({
+            "dispatch_id": self.dispatch_id, "run_id": self.run_id,
+            "terminal_state": "failed", "duration_s": 1.0, "receipt_path": None,
+            "report_path": None, "suggested_action": "E_FIELD_OUT_OF_RANGE",
+        })
+        envelope_path.write_bytes(envelope_raw)
+        stat = envelope_path.stat()
+        snap = supervisor_reconcile.EnvelopeSnapshot(self.run_id, envelope_rel, envelope_raw, (stat.st_dev, stat.st_ino))
+        meta = supervisor_reconcile.InflightMeta(self.dispatch_id, self.run_id, inbox_dir=custom_inbox)
+        runner = {"channel": "fake", "provider": "fake", "model": "fake", "effort": "low", "run_id": self.run_id}
+        sup_actor = {"role": "supervisor", "id": "codist.supervisor"}
+        disp_obj = {"kind": "dispatch", "id": self.dispatch_id}
+        now = datetime.now(timezone.utc)
+        started_at = (now - timedelta(seconds=10)).isoformat()
+        self.requested = self.store.append(
+            "dispatch.requested", sup_actor, disp_obj,
+            {"dispatch_id": self.dispatch_id, "kind": "worker", "target": TARGET, "runner": runner, "timeout_s": 60,
+             "worker_type": "code", "artifact_kind": "code", "stage": "build", "fingerprint": "0" * 64,
+             "prompt": {"path": "run/p.txt", "sha256": "0" * 64}},
+            at=started_at,
+        )
+        self.store.append("dispatch.started", sup_actor, disp_obj,
+                          {"dispatch_id": self.dispatch_id, "runner": runner, "prompt_sha256": "0" * 64},
+                          at=started_at)
         actions = supervisor_reconcile.SupervisorReconcile().plan(
             self.store.verified_events(), envelopes={self.dispatch_id: snap}, inflight={self.dispatch_id: meta},
             reconcile_at=now.isoformat(), defer_early=False,

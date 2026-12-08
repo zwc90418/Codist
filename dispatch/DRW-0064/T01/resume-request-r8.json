@@ -1,0 +1,17 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded repair redispatch under DRW-0064 rev3 for formal astra review findings F-01..F-10 (7 P1, 3 P2). Fix each finding with regression tests, preserve r6 contracts, rerun C-01..C-08, and do not invoke the oversized host review; the supervisor will rebuild the bundle and run normalized delta astra @2. This is not acceptance."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-r8.md",
+    "reviews/D-214306301b024832bbbf64de2ecb6d7d.json",
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/inbox/c190fadafbdc4b2b9eefc988743c3068.done.json"
+  ],
+  "proposal_id": "terminal:7a4b465f02328fcc22d193ff62b53e638a25e8f8922485a30f5171f9ea65ea8f",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+  "idempotency_key": "drw0064-t01-rev3-r8-formal-review-repair-continue"
+}

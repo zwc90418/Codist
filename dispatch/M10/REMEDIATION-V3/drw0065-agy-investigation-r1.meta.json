@@ -1,0 +1,8 @@
+{
+  "conversation_id": "8f999304-b41f-4f89-9bae-d08013ddf3ac",
+  "model": "gemini-4-carbon-high",
+  "report": "dispatch/M10/REMEDIATION-V3/drw0065-agy-investigation-r1.md",
+  "report_bytes": 7197,
+  "report_sha256": "1ee46b8f78578c3d537723ff758ee19c177e5ee3e982eb960102f017f08377b0",
+  "status": "SUCCESS"
+}

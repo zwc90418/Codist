@@ -21,7 +21,26 @@
 - [ ] **缩减零写入快照与 Windows file-ID 密封层数**：以生产写集、账本、注册表和官方输出路径为硬边界，避免全仓快照把宿主自身产物、历史缓存 ACL 和临时目录误判为模型写入。
 - [ ] **失败日志改为摘要入库、原件本地可选保留**：CLI 原始日志常含账号邮箱与机器路径；Git 默认只提交脱敏摘要和哈希，完整原件不强制长期入库。
 - [ ] **预算、材料数量、审查协议只保留一个配置源**：图纸、提示词、脚本和报告中的数字由生成器派生，禁止多处手写后互相漂移。
-- [ ] **下一张图更改施工与审查路线**：不再派 Codex worker，改派直接子代理修改；审查改用 agy Gemini Argon / high，不再用 Carbon。准确 model ID 在下一图开工前通过 `agy models` 核对。
+- [ ] **下一张图更改施工与审查路线（2026-12-07 操作员新优先级）**：worker 第一 agy `gemini-4-neon-high` / high，第二 Codex `gpt-6.2-sol` / high；review 第一 Codex `gpt-6.2-sol` / high，第二 agy `gemini-4-carbon-high` / high。此优先级覆盖此前“不再派 Codex / 审查与干跑只用 Argon”的旧口径；准确 model ID 仍在下一图开工前通过 `agy models` 核对。
+
+### 下一张图优先清理（2026-12-07 新增）
+
+- [ ] **Drive review 技能阶段顺序与操作员流程不一致**：现技能要求 accept 前必须有 Drive 报告；操作员要求是本地 accepted 后立即推带时间戳 PR，再等云端巡检报告。下一张图或工具修订必须先改技能规则，不能把“尚无报告”当成阻断本地 accept。
+- [ ] **Drive review 只查元数据，不能读正文**：`review.py` 当前只有 status/list/latest/find，返回名称、链接、milestone、sha；需要按 file id 读取/导出 Google Doc 正文，并按报告 sha 与 PR 最新 commit 绑定，才能逐条判定 finding 是否修复。
+- [ ] **Drive watcher 目标会话写死**：`tools/drive-review-watch/config.json` 的 `target_session` 需在督导换会话时手工修改。下一张图优先做单一督导会话配置源或自动改绑，并保留改绑自检，避免通知发旧会话。
+- [ ] **PR 自动化缺少时间戳与 review 闭环**：现 `github_sync.ps1` 只开 PR，不带时间戳，也不读取 Drive 报告。需实现 accepted 后立即推时间戳 PR、报告匹配最新 commit、P0/P1 派修、争议裁决、二次争议不停机留痕、全部 findings 修复后合并。
+- [ ] **Carbon 传输恢复规范化未产品化**：空 schema 重试、重复响应、`T01` 证据格式修复目前依赖一次性恢复脚本。下一张图决定把确定性规范化纳入正式宿主，还是删除这类恢复路径；不得再让证据格式问题触发整轮候选复审。
+- [ ] **零写入快照恢复丢内存前快照**：本轮恢复脚本首次解析失败未落盘 before 快照，只能标记 `resume_snapshot_verified=false`。后续恢复必须先持久化快照或明确降级，不把当前快照冒充历史零写证明。
+- [x] **PR #3 宿主回归修复（2026-12-07 Drive review 实测新增）**：`tests.test_worker_contract` 新增 9 failures + 2 errors 已由独立工作树修复并经三轮复审 pass；13/13 定向与容差用例通过，全套 184 项仅余两条 base 既有失败。预算跟随已授权 3600 并保留耗尽/恢复覆盖；activation 消除缺参写盘、`LedgerBusy` 吞错与两类轮转竞态；Lifecycle 冲突夹具隔离且副作用快照绑定隔离账本。`test_m10_dispatch_wiring` 49 项与 `test_m10_runtime` 2 项仍为已知 B14/时间契约债，保留原 owner/due，不冒充本轮已清零。
+- [ ] **PR #3 仓库卫生与证据分层（2026-12-07 Drive review 实测新增）**：HEAD 强制跟踪 29 个 `.tmp/` 批准脚本（含 4 处动态 exec）、`run/` 下 51 个非 UTF-8/二进制运行时制品，以及 5 份与权威快照逐字节重复的 ARCH/DRW 副本。下一张图把批准材料迁到正式目录或明确只读证据包，运行时产物默认脱敏摘要入库，重复副本只留路径/SHA；不得直接删除仍被 DRW-0065 注册入口引用的批准脚本。
+- [ ] **Drive review 提示词纳入授权与债务上下文（2026-12-07 实测）**：首份 PR #3 报告把已批准的 V3 合法化基线、既有 B14/B18/B49 债和 submit 棘轮锚修正判成新 P0/P1。后续审查包必须显式提供当前操作员授权、defect-log、TODO 与 base/head 对照，要求区分“新回归 / 既有债 / 已授权边界”，并给出可复跑命令；督导仍逐条实跑核验，不直接采信严重度。
+- [ ] **PR #3 第 2 次 review P1-1 跨平台测试与 B14 清偿**：Linux 下 `test_supervisor_bundle` 的 Windows 专用 reparse mock、`test_m10_runtime.test_c07_runs_through_closure` 隔离差异，以及 `test_m10_dispatch_wiring` 49 败需在下一修复图处理；同时清理 `test_supervisor_budget` 的 3 个 B14 stale 与 ResourceWarning 污染 stderr 前缀的夹具问题。补 POSIX 真实 symlink/O_NOFOLLOW 覆盖与 Linux CI，不把平台专属 mock 当生产回归。owner=supervisor，due=下一张修复图首批。
+- [ ] **agy stdin 传输契约登记（B57，操作员 2026-12-07 已授权直修）**：REQ-170/AC-196 与 DRW-0027 仍写 `--print=<prompt>` + 30,000 字符上限；实际修复已改为 stdin NDJSON 并保留 65,534 字节残余 argv 守卫。下一张图须按正常注册流程修订 PRD/图纸契约，明确 stdin 输入字节上限与守卫；登记前不得声称旧 AC-196 已对齐。owner=supervisor，due=下一张图注册前。
+- [ ] **宿主评审代码快照绑定（B63）**：`review_channel._snapshot_code_dir` 固定 `git archive HEAD`，未提交的适配器修复进不了 fallback。下一张工具修复图须评估工作区快照与已提交快照的信任边界、评审对象绑定和回放语义；不得在现场绕过快照或伪造提交。owner=supervisor，due=下一张工具修复图首批。
+- [ ] **DRW-0065/T01 正式自审 P2（B65）**：F-32  claims 重检修法须保留原 `--strict/--json`，仅显式 `--project` 才转发目录；F-33 `init --claims` 修法须用 `--claims=<path>` 或等价绑定避免前导 `-` 路径被 argparse 解析；F-34 历史首钉恢复脚本须显式保留零写证据未验证状态。前两项 owner=supervisor，due=下一 claims 修复轮；F-34 owner=supervisor，due=`.tmp` 材料迁移/DRW-0065 关图前。本轮保持三文件冻结，不冒充已修。
+- [ ] **DRW-0065/T01 accepted 报告 P2（B66）**：`D-50d9b5853ede4264bb8c66ea157a0671` 的 F-01 前导 `-` 路径、F-02 strict 复查、F-03 换行污染 stderr 首行、F-04 `E_INPUT` 缺 stderr/fix 已由官方落入 `reviews/P2-DEBT.json`；owner=supervisor，due=2027-01-06。随 accepted PR 提交，不阻塞本地推进，但不宣称已修复。
+- [ ] **关图前评审债务覆盖（B67）**：`review_debt check` 在当前树与 PR #3 远端基线均因 DRW-0056/0058/0059/0060–0065 等缺债务/评审记录失败。owner=supervisor，due=DRW-0065 关图前逐图补审或登记债务；不得批量伪造评审。
+- [ ] **DRW-0064/T01 最终评审止损与方案 B（B71）**：r2 正式报告 `D-923b7e747efe4a8f9fcc3b029af0717d` 的 4 条 P1 均落在已登记矩阵入口与时序上，命中调查 §9.3；操作员已选方案 B，并要求无人值守下非禁区尽量代决。督导按核心写者/可见前缀、派工与激活、图纸与豁免收口、常驻督导与谱系四批拆分设计，保留 REQ/AC 全范围、24 路径累计包、C-01–C-08、23×4 矩阵与报告证据；P2 F-04/F-05 随方案 B 排期。owner=supervisor，due=方案 B 图纸注册前；不得把 fail 报告当放行依据。
 
 > 历史快照（2026-11-04 第 13 轮后；**当前状态见下方「M3 状态」**）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史。
 

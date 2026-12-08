@@ -1,0 +1,900 @@
+diff --git a/src/codist/supervisor_loop.py b/src/codist/supervisor_loop.py
+index 6234bff7..961f7fc2 100644
+--- a/src/codist/supervisor_loop.py
++++ b/src/codist/supervisor_loop.py
+@@ -1,8 +1,8 @@
+ """机器督导单实例守护循环、崩溃在途对账接线、节流原子心跳、ops.jsonl 轮转与流式日志查询。"""
+ from __future__ import annotations
+ import errno, json, os, secrets, signal, stat, struct, subprocess, threading, time
+-from collections.abc import Callable, Iterator, Mapping; from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
+-from dataclasses import dataclass; from datetime import datetime; from pathlib import Path; from typing import Any, BinaryIO
++from collections import Counter; from collections.abc import Callable, Iterator, Mapping; from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
++from dataclasses import dataclass, replace; from datetime import datetime; from pathlib import Path; from typing import Any, BinaryIO
+ from . import agents_config, clock, ledger_store, supervisor_config, supervisor_reconcile; from .canonical import canonical_bytes, sha256_hex
+ SUPERVISOR_DIR, HEARTBEAT_SCHEMA, _RECONCILE_ACTOR = Path("run") / "supervisor", "codist/supervisor-heartbeat@1", {"role": "supervisor", "id": "codist.supervisor"}
+ LOCK_FILENAME, HEARTBEAT_FILENAME, OPS_FILENAME, OPS_BACKUP_FILENAME = "supervisor.lock", "heartbeat.json", "ops.jsonl", "ops.jsonl.1"
+@@ -321,25 +321,27 @@ def write_inflight_meta(root: Path, dispatch_id: str, *, run_id: str | None = No
+     try: data = supervisor_reconcile.serialize_inflight_meta(supervisor_reconcile.InflightMeta(dispatch_id, run_id, pid, inbox_dir))
+     except supervisor_reconcile.ReconcileError as exc: raise SupervisorLoopError(exc.code, exc.path, exc.message) from exc
+     with _pin_dir(Path(root), create=True) as pinned: assert pinned is not None; return Path(root) / _write_subdir_atomic(pinned[0], "inflight", f"{dispatch_id}.json", data)
++def read_inflight_meta(root: Path, did: str, run_id: str | None) -> supervisor_reconcile.InflightMeta | None:
++    path = f"run/supervisor/inflight/{supervisor_reconcile.validate_safe_token(did, '/dispatch_id')}.json"
++    if (raw := _read_safe_bytes(root, tuple(path.split("/")), f"/{path}")) is None: return supervisor_reconcile.InflightMeta(did) if run_id is None else None
++    meta = supervisor_reconcile.parse_inflight_meta(raw[0], expected_dispatch_id=did, path=f"/{path}")
++    if run_id is not None and meta.run_id not in (None, run_id): raise _err(f"/{path}/run_id", "inflight run_id does not match dispatch runner", "E_TYPE_MISMATCH")
++    return replace(meta, run_id=supervisor_reconcile.validate_safe_token(run_id, "/runner/run_id")) if run_id is not None else meta
+ def _find_envelope(root: Path, did: str, meta: supervisor_reconcile.InflightMeta | None) -> supervisor_reconcile.EnvelopeSnapshot | None:
+     parts = supervisor_reconcile.inbox_rel_parts(meta); rel_dir = "/".join(parts); return next((supervisor_reconcile.EnvelopeSnapshot(rid, f"{rel_dir}/{rid}.done.json", *got) for rid in supervisor_reconcile.candidate_run_ids(did, meta) if (got := _read_safe_bytes(root, (*parts, f"{rid}.done.json"), f"/{rel_dir}/{rid}.done.json")) is not None), None)
+ def _probe_pid(probe: Callable[[int], bool | str], pid: int) -> str:
+     try: return supervisor_reconcile.normalize_process_state(probe(pid))
+     except (OSError, OverflowError): return "unknown"
+ def _reconcile_startup(root: Path, now_fn: Callable[[], datetime], pinned: _Pinned, ops_log: OpsLog, is_pid_alive: Callable[[int], bool | str], diff_provider: Callable[[Path], bytes]) -> supervisor_reconcile.ReconcileSummary:
+-    ldir, cseg = root / "ledger", root / "ledger" / "current.jsonl"
+-    if not ldir.is_dir() or ledger_store.empty_skeleton(root) or (cseg.is_file() and cseg.stat().st_size == 0 and not (ldir / "archive").exists()): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
++    if not (ldir := root / "ledger").is_dir() or ledger_store.empty_skeleton(root) or ((cseg := ldir / "current.jsonl").is_file() and cseg.stat().st_size == 0 and not (ldir / "archive").exists()): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
+     if not (orphans := supervisor_reconcile.find_orphans(events := (store := ledger_store.Ledger(root, retry_busy=True)).verified_events())): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
+     inflight: dict[str, supervisor_reconcile.InflightMeta] = {}; envelopes: dict[str, supervisor_reconcile.EnvelopeSnapshot] = {}; pstates: dict[str, str] = {}
+     try:
+         for o in orphans:
+-            did = supervisor_reconcile.validate_safe_token(o.dispatch_id, "/dispatch_id")
+-            if (rm := _read_safe_bytes(root, ("run", "supervisor", "inflight", f"{did}.json"), f"/run/supervisor/inflight/{did}.json")) is not None: inflight[did] = supervisor_reconcile.parse_inflight_meta(rm[0], expected_dispatch_id=did, path=f"/run/supervisor/inflight/{did}.json")
+-            if o.run_id is not None: inflight[did] = supervisor_reconcile.InflightMeta(did, supervisor_reconcile.validate_safe_token(o.run_id, "/runner/run_id"), inflight.get(did, supervisor_reconcile.InflightMeta(did)).pid)
+-            if (snap := _find_envelope(root, did, meta := inflight.get(did))) is not None: envelopes[did] = snap; continue
+-            state = _probe_pid(is_pid_alive, meta.pid) if (o.channel != "dsh" and meta is not None and meta.pid is not None) else "unknown"
+-            if state == "dead" and (snap2 := _find_envelope(root, did, meta)) is not None: envelopes[did] = snap2
+-            else: pstates[did] = state
++            if (meta := read_inflight_meta(root, did := o.dispatch_id, o.run_id)) is None: continue
++            if (snap := _find_envelope(root, did, inflight.setdefault(did, meta))) is not None: envelopes[did] = snap; continue
++            pstates[did] = _probe_pid(is_pid_alive, meta.pid) if o.channel != "dsh" and meta.pid is not None else "unknown"
++            if pstates[did] == "dead" and (snap := _find_envelope(root, did, meta)) is not None: envelopes[did] = snap
+         obs_at = now_fn(); actions = supervisor_reconcile.SupervisorReconcile().plan(events, envelopes=envelopes, reconcile_at=obs_at.isoformat(), inflight=inflight, process_states=pstates)
+     except (supervisor_reconcile.ReconcileError, SupervisorLoopError) as exc:
+         ops_log.append("error", "supervisor.reconcile_rejected", at=now_fn(), data={"code": exc.code, "message": exc.message, "path": exc.path}, pinned=pinned); raise SupervisorLoopError(exc.code, exc.path, exc.message) from exc
+@@ -347,10 +349,8 @@ def _reconcile_startup(root: Path, now_fn: Callable[[], datetime], pinned: _Pinn
+     if writes := [a for a in actions if a.event_type is not None]:
+         with store.locked():
+             for a in writes: store.append(a.event_type, _RECONCILE_ACTOR, a.obj, a.payload, at=a.event_at, locked=True)  # type: ignore[arg-type]
+-    counts = {"record_ended": 0, "record_reconciled": 0, "keep_running": 0}
+-    for a in actions:
+-        counts[a.kind] += 1; ops_log.append("warn" if a.kind == "record_reconciled" else "info", "supervisor.reconcile_kept" if a.kind == "keep_running" else "supervisor.reconciled", at=obs_at, data={"dispatch_id": a.dispatch_id, "kind": a.kind, "reason": a.reason} | ({"patch_path": patches[a.dispatch_id][0], "patch_sha256": patches[a.dispatch_id][1]} if a.dispatch_id in patches else {}), pinned=pinned)
+-    return supervisor_reconcile.ReconcileSummary(len(orphans), counts["record_ended"], counts["record_reconciled"], counts["keep_running"], tuple(p[0] for p in patches.values()))
++    for a in actions: ops_log.append("warn" if a.kind == "record_reconciled" else "info", "supervisor.reconcile_kept" if a.kind == "keep_running" else "supervisor.reconciled", at=obs_at, data={"dispatch_id": a.dispatch_id, "kind": a.kind, "reason": a.reason} | ({"patch_path": patches[a.dispatch_id][0], "patch_sha256": patches[a.dispatch_id][1]} if a.dispatch_id in patches else {}), pinned=pinned)
++    counts = Counter(a.kind for a in actions); return supervisor_reconcile.ReconcileSummary(len(orphans), counts["record_ended"], counts["record_reconciled"], counts["keep_running"], tuple(p[0] for p in patches.values()))
+ @contextmanager
+ def _signal_guard(handler: Callable[[int, object], None], enabled: bool) -> Iterator[None]:
+     if not enabled or threading.current_thread() is not threading.main_thread(): yield; return
+diff --git a/src/codist/supervisor_resume.py b/src/codist/supervisor_resume.py
+new file mode 100644
+--- /dev/null
++++ b/src/codist/supervisor_resume.py
+@@ -0,0 +1,400 @@
++"""Replay the disposition of a paused worker terminal from verified ledger facts."""
++
++from __future__ import annotations
++
++import re
++from collections.abc import Iterator, Mapping, Sequence
++from contextlib import suppress
++from dataclasses import dataclass
++from datetime import datetime
++from enum import StrEnum
++from typing import Any
++
++from . import deferred_resume, ledger_core, supervisor_judge, supervisor_reconcile
++from .canonical import content_hash, sha256_hex
++from .supervisor_judge import ResidentAttempt
++from .supervisor_queue import DrawingPin
++
++ACTION = "terminal_resume"
++PROPOSAL_PREFIX = "terminal:"
++PROPOSE_PENDING = "propose_pending"
++PROPOSAL_DECIDED = "proposal.decided"
++APPROVALS = frozenset({"approved", "continue"})
++DENIAL = "denied"
++DECISIONS = APPROVALS | {DENIAL}
++SHA256 = re.compile(r"[0-9a-f]{64}")
++Event = Mapping[str, Any]
++
++class Disposition(StrEnum):
++    PAUSED = "paused"
++    DENIED = "denied"
++    GRANTED = "granted"
++    ALREADY_RESUMED = "already_resumed"
++
++class TerminalDecisionError(ValueError):
++    code = "E_FIELD_OUT_OF_RANGE"
++
++
++@dataclass(frozen=True, slots=True)
++class TerminalDisposition:
++    state: Disposition
++    proposal_id: str | None = None
++    next_action: str | None = None
++    decision: str | None = None
++
++    @property
++    def approved(self) -> bool:
++        return self.state == Disposition.GRANTED or self.decision in APPROVALS
++
++def terminal_proposal_id(dispatch_id: str, run_id: str, ended_seq: int, drawing_id: str, revision: int, task_id: str) -> str:
++    """Derive the proposal key from all six terminal coordinates."""
++    for value, label in ((dispatch_id, "dispatch_id"), (run_id, "run_id")):
++        try:
++            supervisor_reconcile.validate_safe_token(value, f"/{label}")
++        except supervisor_reconcile.ReconcileError as exc:
++            raise TerminalDecisionError(f"invalid {label}") from exc
++    if (type(ended_seq) is not int or ended_seq < 1 or type(revision) is not int or revision < 1
++            or not isinstance(drawing_id, str) or not re.fullmatch(r"DRW-[0-9]+", drawing_id) or not isinstance(task_id, str) or not re.fullmatch(r"T[0-9]+", task_id)):
++        raise TerminalDecisionError("invalid end sequence, drawing, revision or task")
++    return PROPOSAL_PREFIX + content_hash([dispatch_id, run_id, ended_seq, drawing_id, revision, task_id])
++
++
++def _authorized(row: Event) -> bool: return row["actor"]["role"] in ledger_core.allowed_roles(row["type"])
++
++def _worker_request(row: Event, target: str) -> bool: return row["type"] == ledger_core.DISPATCH_REQUESTED and _authorized(row) and row["payload"]["kind"] == "worker" and row["payload"]["target"] == target
++
++def _task_on_drawing(row: Event, context: deferred_resume.DrawingContext, drawing_id: str, revision: int | None) -> bool:
++    return bool((scope := context.task_registration(row["object"], row["payload"]))
++                and (scope.registration["drawing_id"], scope.registration["revision"]) == (drawing_id, revision))
++
++def _envelope_inbox_dir(envelope_path: object, run_id: str) -> str | None:
++    if type(envelope_path) is not str or not envelope_path or envelope_path != envelope_path.strip() or envelope_path.startswith("~") or any(ch in envelope_path for ch in ("\r", "\n", "\0")):
++        return None
++    inbox_dir, sep, filename = envelope_path.rpartition("/")
++    if not sep or filename != f"{run_id}.done.json":
++        return None
++    try:
++        return supervisor_reconcile.validate_rel_posix_dir(inbox_dir, "/envelope_path")
++    except supervisor_reconcile.ReconcileError:
++        return None
++
++
++def fold_terminal_disposition(events: Sequence[Event], *, requested: Event, ended: Event, pin: DrawingPin | None) -> TerminalDisposition:
++    """Fold the verified sequence, binding the request, start and end to one drawing activation."""
++    paused = TerminalDisposition(Disposition.PAUSED)
++    request, terminal = requested["payload"], ended["payload"]
++    dispatch_id, target = request["dispatch_id"], request["target"]
++    drawing_id, _, task_id = target.partition("/")
++    excerpt = terminal["excerpt"]
++    if (pin is None or pin.drawing_id != drawing_id or not _worker_request(requested, target) or request.get("task_id", task_id) != task_id
++            or request.get("drawing_id", drawing_id) != drawing_id or ended["type"] != ledger_core.DISPATCH_ENDED or not _authorized(ended)
++            or terminal["dispatch_id"] != dispatch_id or terminal.get("task_id", task_id) != task_id or excerpt.get("terminal_state") != PROPOSE_PENDING):
++        return paused
++    run_id = request["runner"].get("run_id")
++    try:
++        proposal_id = terminal_proposal_id(dispatch_id, run_id, ended["seq"], drawing_id, pin.revision, task_id)
++    except TerminalDecisionError:
++        return paused
++    digest = excerpt.get("envelope_sha256")
++    if _envelope_inbox_dir(excerpt.get("envelope_path"), run_id) is None or not isinstance(digest, str) or not SHA256.fullmatch(digest):
++        return paused
++
++    context, expected_pin = deferred_resume.DrawingContext(), {"id": drawing_id, "rev": pin.revision}
++    selected, preemptors, found_request, found_start, found_end, decision = None, set(), False, False, False, None
++    for row in events:
++        kind, body, seq = row["type"], row["payload"], row["seq"]
++        if not _authorized(row):
++            continue
++        if kind.startswith("drawing."):
++            before = context.active_registration()[0]
++            activated = context.record(dict(row))
++            after = context.active_registration()[0]
++            if found_request and ((activated and activated["id"] == drawing_id and activated != expected_pin)
++                                  or (kind in ("drawing.closed", "drawing.reopened") and body["drawing_id"] == drawing_id)):
++                return paused
++            if kind == "drawing.closed":
++                preemptors.discard(body["drawing_id"])
++            if found_request and after != before and after and after["id"] != drawing_id:
++                preemptors.add(after["id"])
++        if kind == "task.activated" and _task_on_drawing(row, context, drawing_id, pin.revision):
++            if found_request:
++                return paused
++            selected = body["task_id"]
++        if row == requested:
++            found_request = context.active_registration()[0] == expected_pin and selected == task_id
++            continue
++        if not found_request:
++            continue
++        on_drawing = not preemptors and context.active_registration()[0] == expected_pin
++        if _worker_request(row, target):
++            if (found_end and on_drawing and decision in APPROVALS and body["dispatch_id"] != dispatch_id
++                    and not open_dispatch_signal(terminal_signal_history([fact for fact in events if fact["seq"] < seq], requested=requested, ended=ended), requested)):
++                return TerminalDisposition(Disposition.ALREADY_RESUMED, proposal_id)
++            return TerminalDisposition(Disposition.DENIED if decision is not None else Disposition.PAUSED, proposal_id if found_end else None)
++        if kind == ledger_core.DISPATCH_STARTED and body["dispatch_id"] == dispatch_id:
++            if body.get("runner", {}).get("run_id") != run_id:
++                return paused
++            found_start = True
++        if row == ended:
++            found_end = found_start and on_drawing
++        if found_end and on_drawing and kind == PROPOSAL_DECIDED and body["proposal_id"] == proposal_id:
++            recorded = body["decision"] if body["decision"] in DECISIONS and (row["object"].get("kind"), row["object"].get("id")) == ("proposal", proposal_id) else DENIAL
++            decision = recorded if decision is None or decision == recorded else DENIAL
++
++    if not found_end or preemptors or context.active_registration()[0] != expected_pin:
++        return paused
++    if decision in APPROVALS and not open_dispatch_signal(terminal_signal_history(events, requested=requested, ended=ended), requested):
++        return TerminalDisposition(Disposition.GRANTED, proposal_id, "dispatch")
++    return TerminalDisposition(Disposition.DENIED if decision == DENIAL else Disposition.PAUSED, proposal_id, decision=decision)
++
++
++def dispatch_event(events: Sequence[Event], kind: str, dispatch_id: str) -> Event | None: return next((row for row in reversed(events) if row["type"] == kind and row["payload"]["dispatch_id"] == dispatch_id and _authorized(row)), None)
++
++def matching_end(events: Sequence[Event], requested: Event) -> Event | None: return dispatch_event(events, ledger_core.DISPATCH_ENDED, requested["payload"]["dispatch_id"])
++
++def terminal_attempt(events: Sequence[Event], target: str) -> ResidentAttempt | None:
++    attempt = supervisor_judge.resident_attempts(events)[1].get(target)
++    return attempt if attempt and attempt.can_settle and attempt.state == "active" and attempt.pin else None
++
++
++def terminal_envelope_coordinates(events: Sequence[Event], target: str) -> tuple[supervisor_reconcile.InflightMeta, Event]:
++    attempt = terminal_attempt(events, target)
++    if attempt is None or (ended := matching_end(events, attempt.request)) is None:
++        raise TerminalDecisionError("no resident terminal envelope")
++    request = attempt.request["payload"]
++    run_id = supervisor_reconcile.validate_safe_token(request["runner"].get("run_id"), "/run_id")
++    excerpt = ended["payload"].get("excerpt")
++    inbox_dir = _envelope_inbox_dir(excerpt.get("envelope_path") if isinstance(excerpt, Mapping) else None, run_id)
++    if inbox_dir is None:
++        raise TerminalDecisionError("invalid terminal envelope path")
++    default_inbox = "/".join(supervisor_reconcile.inbox_rel_parts(None))
++    return supervisor_reconcile.InflightMeta(request["dispatch_id"], run_id, inbox_dir=None if inbox_dir == default_inbox else inbox_dir), ended
++
++def validate_terminal_envelope(meta: supervisor_reconcile.InflightMeta, ended: Event, snapshot: supervisor_reconcile.EnvelopeSnapshot | None) -> None:
++    excerpt = ended["payload"]["excerpt"]
++    if snapshot is None or (snapshot.path, sha256_hex(snapshot.raw_bytes)) != (excerpt["envelope_path"], excerpt["envelope_sha256"]):
++        raise TerminalDecisionError("terminal envelope is missing or its path or bytes changed")
++    if (file_id := excerpt.get("envelope_file_id")) is not None:
++        if not isinstance(file_id, Sequence) or isinstance(file_id, (str, bytes, bytearray, memoryview)) or len(file_id) != 2 or any(type(part) is not int for part in file_id):
++            raise TerminalDecisionError("terminal envelope file identity must contain two integers")
++        if tuple(file_id) != snapshot.file_id:
++            raise TerminalDecisionError("terminal envelope was replaced")
++    envelope = supervisor_reconcile.parse_done_envelope(snapshot.raw_bytes, expected_dispatch_id=meta.dispatch_id, expected_run_id=meta.run_id, path=snapshot.path)
++    if envelope["terminal_state"] != PROPOSE_PENDING:
++        raise TerminalDecisionError("terminal envelope does not record a pause awaiting a ruling")
++
++def _causal_scope_seqs(events: Sequence[Event], drawing_id: str, revision: int | None, task_id: str, req_seq: int) -> set[int]:
++    ctx, regs, states, acts, preemptors, causal = deferred_resume.DrawingContext(), {}, {}, {}, set(), set()
++    task_history: set[int] = set()
++    def include(d: str, r: int | None = None) -> None:
++        if r is not None:
++            causal.update(regs.pop((d, r), ()))
++        elif d in acts:
++            causal.update((acts[d][0], *regs.pop((d, acts[d][1]), ())))
++        causal.update(states.pop(d, ()))
++    for row in events:
++        kind, body, seq = row.get("type", ""), row.get("payload") or {}, row["seq"]
++        if seq == req_seq:
++            if (active := ctx.active_registration()[0]) and active["id"] != drawing_id:
++                preemptors.add(active["id"])
++            include(drawing_id)
++            target_activation = acts.get(drawing_id, (req_seq, None))[0]
++            for owner in (d for d, (activation_seq, _) in acts.items() if activation_seq > target_activation):
++                include(owner)
++        elif kind == "drawing.validated" and isinstance(d := body.get("drawing_id"), str) and type(r := body.get("revision")) is int:
++            regs.setdefault((d, r), []).append(seq)
++            ctx.record(dict(row))
++        elif kind == "drawing.activated" and isinstance(drw := body.get("drawing"), Mapping) and isinstance(d := drw.get("id"), str):
++            r = drw.get("rev")
++            activated = ctx.record(dict(row)) if type(r) is int else None
++            if activated is not None or d == drawing_id:
++                acts[d] = (seq, r)
++                states.pop(d, None)
++            if seq > req_seq and (d == drawing_id or activated is not None):
++                if d != drawing_id:
++                    preemptors.add(d)
++                causal.add(seq)
++                include(d, r)
++        elif kind in ("drawing.closed", "drawing.reopened") and isinstance(d := body.get("drawing_id"), str):
++            before = ctx.active_registration()[0]
++            ctx.record(dict(row))
++            if seq > req_seq and (d == drawing_id or d in preemptors or ctx.active_registration()[0] != before):
++                if d != drawing_id:
++                    preemptors.add(d)
++                causal.add(seq)
++                include(d)
++            else:
++                states.setdefault(d, []).append(seq)
++        elif kind.startswith("task.") and _authorized(row) and _task_on_drawing(row, ctx, drawing_id, revision):
++            if kind == "task.activated" and seq > req_seq:
++                causal.add(seq)
++            elif body["task_id"] == task_id:
++                if kind == "task.activated":
++                    task_history.clear()
++                if kind == "task.activated" or task_history:
++                    task_history.add(seq)
++    return causal | task_history
++def terminal_causal_seqs(events: Sequence[Event], target: str) -> set[int]:
++    """Identify ledger facts that determine a task's terminal ruling."""
++    clean_target = target.strip()
++    drawing_id, sep, task_id = clean_target.partition("/")
++    if not (sep and drawing_id and task_id):
++        return set()
++    # Even a retired or unended request can invalidate a pending ruling.
++    if (att := supervisor_judge.resident_attempts(events)[1].get(clean_target)) is None:
++        return set()
++    req_seq, request = att.request["seq"], att.request["payload"]
++    end_ev = matching_end(events, att.request)
++    end_seq = end_ev["seq"] if end_ev is not None else -1
++    revision = att.pin.revision if att.pin and att.pin.drawing_id == drawing_id else None
++    scope_seqs = _causal_scope_seqs(events, drawing_id, revision, task_id, req_seq)
++    proposals = [row for row in events if row["type"] == "proposal.raised" and req_seq < row["seq"] <= end_seq
++                 and _proposal_scope(row, clean_target) is not None]
++    pids = {pid for row in proposals if isinstance(pid := row["payload"].get("proposal_id"), str) and pid}
++    if revision is not None and end_ev is not None:
++        with suppress(TerminalDecisionError):
++            pids.add(terminal_proposal_id(request["dispatch_id"], request["runner"].get("run_id"), end_seq, drawing_id, revision, task_id))
++    return scope_seqs | {row["seq"] for row in proposals} | {
++        row["seq"] for row in events
++        if ((kind := row.get("type", "")).startswith("dispatch.") and row["seq"] >= req_seq and row["payload"].get("dispatch_id") == request["dispatch_id"])
++        or (kind == PROPOSAL_DECIDED and (row.get("payload") or {}).get("proposal_id") in pids)}
++
++def terminal_commit_time(events: Sequence[Event], observed_at: datetime, target: str | None = None) -> datetime:
++    """Require timezone-aware timestamps; bound target commits to the task's terminal causal chain."""
++    if not isinstance(observed_at, datetime) or observed_at.tzinfo is None or observed_at.utcoffset() is None:
++        raise TerminalDecisionError("observed timestamp must include timezone")
++    parsed_rows = [(row, p) for row in events if (p := supervisor_judge._parse_iso_aware(row.get("at"))) is not None]
++    if len(parsed_rows) != len(events):
++        raise TerminalDecisionError("ledger event timestamp must include timezone")
++    causal_seqs = terminal_causal_seqs(events, target) if target is not None else None
++    return max((observed_at, *(parsed for row, parsed in parsed_rows if causal_seqs is None or row["seq"] in causal_seqs)))
++
++def aware_events_up_to(events: Sequence[Event], at: datetime | None) -> list[dict[str, Any]]:
++    """Filter events up to a timezone-aware cutoff, rejecting any event without a timezone."""
++    if at is None:
++        return [dict(ev) for ev in events]
++    if not isinstance(at, datetime) or at.tzinfo is None or at.utcoffset() is None:
++        raise TerminalDecisionError("cutoff timestamp must include timezone")
++    parsed_rows = [(ev, p) for ev in events if (p := supervisor_judge._parse_iso_aware(ev.get("at"))) is not None]
++    if len(parsed_rows) != len(events):
++        raise TerminalDecisionError("ledger event timestamp must include timezone")
++    return [dict(ev) for ev, parsed in parsed_rows if parsed <= at]
++
++
++def paused_disposition(events: Sequence[Event], requested: Event, ended: Event | None, pin: DrawingPin | None) -> TerminalDisposition | None:
++    return fold_terminal_disposition(events, requested=requested, ended=ended, pin=pin) if ended and ended["payload"]["excerpt"].get("terminal_state") == PROPOSE_PENDING else None
++
++def resumed_ledger_head(raw: Sequence[Event], visible: Sequence[Event], *, at: datetime, target: str, pin: DrawingPin | None) -> str | None:
++    """Return the physical ledger head when events after `at` do not alter the resumed terminal."""
++    if not raw: return None
++    if list(raw) == list(visible): return raw[-1]["hash"]
++    try:
++        if aware_events_up_to(raw, at) != list(visible): return None
++    except TerminalDecisionError:
++        return None
++    vis_att, raw_att = terminal_attempt(visible, target), terminal_attempt(raw, target)
++    if vis_att is None or raw_att is None or pin is None or raw_att.pin != pin or raw_att.request != vis_att.request or supervisor_reconcile.fold_dispatch_states(raw).in_flight:
++        return None
++    disp = paused_disposition(raw, raw_att.request, matching_end(raw, raw_att.request), pin)
++    return raw[-1]["hash"] if disp is not None and disp.next_action == "dispatch" else None
++
++def is_terminal_successor(events: Sequence[Event], *, requested: Event, pin: DrawingPin) -> bool:
++    """Recognize the already-issued successor even if it never recorded a start or end."""
++    target = requested["payload"]["target"]
++    prior = next((row for row in reversed(events) if row["seq"] < requested["seq"] and _worker_request(row, target)), None)
++    if prior is None or (ended := matching_end(events, prior)) is None or ended["seq"] >= requested["seq"]:
++        return False
++    return fold_terminal_disposition([row for row in events if row["seq"] <= requested["seq"]], requested=prior, ended=ended, pin=pin).state == Disposition.ALREADY_RESUMED
++
++def _proposal_scope(row: Event, target: str) -> bool | None:
++    """True binds to the target, False is ambiguous, and None belongs elsewhere."""
++    drawing_id, task_id = target.split("/")
++    body = row["payload"]
++    owner, task = body.get("drawing_id"), body.get("task_id")
++    if task == target: return owner in (None, "", drawing_id)
++    return (owner == drawing_id and task == task_id) if owner in (None, "", drawing_id) and task in (None, "", task_id) else None
++
++
++def _terminal_proposals(events: Sequence[Event], requested: Event, ended: Event) -> Iterator[tuple[Event, bool]]:
++    request = requested["payload"]
++    dispatch_id, target, run_id = request["dispatch_id"], request["target"], request["runner"].get("run_id")
++    started = next((row for row in events if row["type"] == ledger_core.DISPATCH_STARTED and _authorized(row) and row["payload"].get("dispatch_id") == dispatch_id
++                    and row["payload"].get("runner", {}).get("run_id") == run_id and requested["seq"] < row["seq"] < ended["seq"]), None)
++    decided = {row["payload"].get("proposal_id") for row in events if row["seq"] < ended["seq"] and row["type"] == PROPOSAL_DECIDED and _authorized(row)}
++    for row in events:
++        if row["type"] != "proposal.raised" or not requested["seq"] < row["seq"] < ended["seq"]:
++            continue
++        pid = row["payload"].get("proposal_id")
++        if pid in decided or (scope := _proposal_scope(row, target)) is None:
++            continue
++        if scope is True and _authorized(row) and isinstance(pid, str) and pid and row["payload"].get("kind") in ("repair", "fix-only"):
++            continue
++        obj = row.get("object")
++        linked = (started is not None and started["seq"] < row["seq"] < ended["seq"] and scope is True and _authorized(row) and isinstance(pid, str) and bool(pid)
++                  and isinstance(obj, Mapping) and (obj.get("kind"), obj.get("id")) == ("proposal", pid) and row["payload"].get("kind") == "continue")
++        yield row, linked
++
++
++def terminal_signal_history(events: Sequence[Event], *, requested: Event, ended: Event) -> list[Event]:
++    """Consume only one unambiguously scoped proposal ID from the terminal's interval."""
++    candidates = list(_terminal_proposals(events, requested, ended))
++    if len(candidates) == 1 and candidates[0][1]:
++        return [row for row in events if row["seq"] != candidates[0][0]["seq"]]
++    return list(events)
++
++
++def open_dispatch_signal(events: Sequence[Event], requested: Event) -> str | None: return dispatch_wake_signal(events, requested)[0]
++
++
++def dispatch_wake_signal(events: Sequence[Event], requested: Event, disposition: TerminalDisposition | None = None) -> tuple[str | None, str | None]:
++    """Supply the drawing implicit in a fully qualified task before applying the base rule."""
++    target = requested["payload"]["target"]
++    drawing_id, _ = target.split("/")
++    after = requested["seq"]
++    scoped_events = [({**row, "payload": {**body, "drawing_id": drawing_id}}
++                      if row["seq"] > after and row["type"] == "proposal.raised" and (body := row["payload"]).get("task_id") == target and body.get("drawing_id") in (None, "")
++                      else row) for row in events]
++    trigger = supervisor_judge.open_dispatch_signal(scoped_events, after, target)
++    if trigger != PROPOSE_PENDING or disposition is None:
++        return trigger, None
++    if not disposition.approved:
++        return trigger, disposition.proposal_id
++
++    decided = {row["payload"].get("proposal_id") for row in scoped_events if row["type"] == PROPOSAL_DECIDED and _authorized(row)}
++    for row in scoped_events:
++        if (row["type"] == "proposal.raised" and row["payload"].get("proposal_id") not in decided
++                and supervisor_judge.open_dispatch_signal((row,), after, target) == PROPOSE_PENDING):
++            return trigger, row["payload"]["proposal_id"]
++    return trigger, None
++
++
++def terminal_decision_payload(events: Sequence[Event], *, requested: Event, ended: Event | None, pin: DrawingPin, proposal_id: str | None,
++                              decision: str | None, reason: str, evidence: set[tuple[str, str]], capability_ref: str | None = None) -> dict[str, str]:
++    """Validate a one-time ruling while the caller holds the lease and ledger lock."""
++    if not isinstance(decision, str) or decision not in DECISIONS:
++        raise TerminalDecisionError("terminal decision must be approved, continue or denied")
++    if ended is None or proposal_id is None:
++        raise TerminalDecisionError("ruling requires a bound paused terminal")
++    if any(supervisor_judge._parse_iso_aware(row.get("at")) is None for row in events):
++        raise TerminalDecisionError("ledger event timestamp must include timezone")
++    disposition = fold_terminal_disposition(events, requested=requested, ended=ended, pin=pin)
++    if disposition.state != Disposition.PAUSED or disposition.decision is not None or disposition.proposal_id != proposal_id:
++        raise TerminalDecisionError("proposal_id does not match an undecided paused terminal")
++    excerpt = ended["payload"]["excerpt"]
++    if (excerpt["envelope_path"], excerpt["envelope_sha256"]) not in evidence:
++        raise TerminalDecisionError("evidence does not match the ended dispatch envelope path and sha256")
++    return {"proposal_id": proposal_id, "decision": decision, "reason": reason} | ({"capability_ref": capability_ref} if capability_ref is not None else {})
++
++
++def adjudication_payload(events: Sequence[Event], *, terminal: bool, attempt: ResidentAttempt | None, proposal_id: str | None,
++                         decision: str | None, reason: str, default_id: str, capability_ref: str | None, evidence: set[tuple[str, str]]) -> dict[str, str]:
++    """Build a ruling using the verified sequence prefix for terminal decisions."""
++    if terminal:
++        if attempt is None or not attempt.can_settle or attempt.state != "active" or attempt.pin is None:
++            raise TerminalDecisionError("no resident terminal for the active task")
++        return terminal_decision_payload(events, requested=attempt.request, ended=matching_end(events, attempt.request), pin=attempt.pin,
++                                         proposal_id=proposal_id, decision=decision, reason=reason, capability_ref=capability_ref, evidence=evidence)
++    if proposal_id and proposal_id.startswith(PROPOSAL_PREFIX) and SHA256.fullmatch(proposal_id[len(PROPOSAL_PREFIX):]):
++        raise TerminalDecisionError("terminal proposals require terminal_resume")
++    body = {"proposal_id": proposal_id or default_id, "decision": decision or "approved", "reason": reason}
++    return body | ({"capability_ref": capability_ref} if capability_ref else {})
+
+diff --git a/src/codist/supervisor_wake.py b/src/codist/supervisor_wake.py
+index 2ce36e07..6c84678a 100644
+--- a/src/codist/supervisor_wake.py
++++ b/src/codist/supervisor_wake.py
+@@ -7,9 +7,8 @@ from dataclasses import asdict, dataclass, replace
+ from datetime import datetime, timedelta
+ from pathlib import Path
+ from uuid import uuid4
+-from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, process_tree, review_debt, submit, supervisor_budget, supervisor_bundle, supervisor_bundle_state, supervisor_close_packet, supervisor_judge, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_budget, worker_receipt, worker_status
++from . import channel_adapter, code_bundle, dispatch, dsh_bridge, ledger_view, next_model, process_tree, review_debt, submit, supervisor_budget, supervisor_bundle, supervisor_bundle_state, supervisor_close_packet, supervisor_judge, supervisor_loop, supervisor_queue, supervisor_reconcile, supervisor_resume, worker_budget, worker_receipt, worker_status
+ from .canonical import canonical_bytes, content_hash, sha256_hex
+-from .worker_receipt import _parse_red_records, _verify_red_evidence
+ WAKE_PATH, STALL_PATH, STALL_SCHEMA, ACTOR = supervisor_queue.WAKE_PATH, supervisor_loop.SUPERVISOR_DIR / "stall.json", "codist/supervisor-stall@1", {"role": "supervisor", "id": "codist.supervisor"}
+ WAKE_INVALID, STALE, RED_MISSING = "E_SUPERVISOR_WAKE_INVALID", "E_PROGRESS_STALE", "red_evidence_missing"
+ MAX_STALLS, REMOTE_UNCONFIRMED, _BIND_ROOT = 2, "remote_unconfirmed", object()
+@@ -18,7 +17,6 @@ def _read(root, relative, limit=65536):
+     parts = supervisor_reconcile.validate_rel_posix_dir(relative, "/evidence"); result = supervisor_loop._read_safe_bytes(root, tuple(parts.split("/")), f"/{relative}", limit=limit)
+     if result is None or len(result[0]) > limit: raise _invalid(f"evidence unavailable: {relative}")
+     return result[0]
+-def _event(events, kind, did): return next((row for row in reversed(events) if row["type"] == kind and row["payload"]["dispatch_id"] == did), None)
+ def _bound_attempt(events, requested):
+     if requested is None: raise _invalid("no verified dispatch request")
+     payload = requested["payload"]
+@@ -74,8 +72,7 @@ class WakeService:
+         if not isinstance(data, dict) or data.get("schema") != STALL_SCHEMA or type(data.get("count")) is not int or data["count"] < 0: raise _invalid("invalid supervisor stall state")
+         return data["count"] if data.get("target") == target else 0
+     def _set_stalls(self, target, count, at):
+-        self.stalls = count
+-        supervisor_loop._write_atomic_pinned(self.loop.lock.verify_live(), STALL_PATH.name, canonical_bytes({"schema": STALL_SCHEMA, "target": target, "count": count, "updated_at": at.isoformat()}) + b"\n", STALL_PATH.as_posix())
++        self.stalls = count; supervisor_loop._write_atomic_pinned(self.loop.lock.verify_live(), STALL_PATH.name, canonical_bytes({"schema": STALL_SCHEMA, "target": target, "count": count, "updated_at": at.isoformat()}) + b"\n", STALL_PATH.as_posix())
+     def _push_wake(self, packet, at):
+         if self.push is not None:
+             def deliver():
+@@ -88,8 +85,8 @@ class WakeService:
+         self.loop.lock.verify_live(); self.budget.write_wake(packet, replace_wake=replace_wake)
+         if self.active is None or self.active.future.done(): self.loop.request_stop()
+         return self._push_wake(packet, at)
+-    def pause(self, trigger, at, subject, reason, *, evidence=None, replace_wake=None, dispatch_id=None):
+-        return self.publish({"schema": "codist/supervisor-wake@1", "stage": "dispatch", "trigger": trigger, "at": at.isoformat(), "target": subject, "reason": reason, "actions": ["inspect", "repair", "continue"], "evidence": evidence or ["run/supervisor/ops.jsonl"]} | ({"dispatch_id": dispatch_id} if dispatch_id else {}), at, replace_wake=replace_wake)
++    def pause(self, trigger, at, subject, reason, *, evidence=None, replace_wake=None, dispatch_id=None, proposal_id=None):
++        return self.publish({"schema": "codist/supervisor-wake@1", "stage": "dispatch", "trigger": trigger, "at": at.isoformat(), "target": subject, "reason": reason, "actions": ["inspect", "repair", "continue"], "evidence": evidence or ["run/supervisor/ops.jsonl"]} | ({"dispatch_id": dispatch_id} if dispatch_id else {}) | ({"proposal_id": proposal_id} if proposal_id else {}), at, replace_wake=replace_wake)
+     def _breaker_note(self, dec, at):
+         if not dec.tripped or dec.brief is None: return
+         path = self.budget.write_brief(dec.brief)
+@@ -118,31 +115,29 @@ class WakeService:
+             if self.active is not None: return self._poll(at, events, paused=True)
+             self.loop.request_stop(); return {"action": "paused", "wake_packet": WAKE_PATH.as_posix()}
+         folded = supervisor_reconcile.fold_dispatch_states(events); in_flight = {row.dispatch_id: row for row in folded.in_flight}
+-        states, attempts = supervisor_judge.resident_attempts(events, folded) if pin else ({}, {})
++        states, attempts = supervisor_judge.resident_attempts(events, folded) if pin else ({}, {}); signals, resumed = {}, set()
+         tracked = self.budget.read().active if self.active is None else None
+         if tracked and ((ending := supervisor_judge.resident_end_type(events, tracked.dispatch_id)) or tracked.status == "killed"): self._finish_budget(tracked.dispatch_id, at, ending=ending); tracked = self.budget.read().active
+         budget_claimed = tracked is not None and tracked.is_active
+         owners = {attempt.request["payload"]["dispatch_id"]: attempt for attempt in attempts.values()}
+         for orphan in folded.in_flight:
+             if orphan.channel in (None, "dsh") or (self.active is not None and orphan.dispatch_id == self.active.run.dispatch_id) or ((owner := owners.get(orphan.dispatch_id)) and owner.phase is not supervisor_judge.AttemptPhase.RETIRED): continue
+-            if _event(events, dispatch.REQUESTED, orphan.dispatch_id)["payload"]["kind"] != "worker": continue
++            if supervisor_resume.dispatch_event(events, dispatch.REQUESTED, orphan.dispatch_id)["payload"]["kind"] != "worker": continue
+             reason = owner.refusal if owner else "no matching resident request"
+             self.loop.ops_log.append("error", "supervisor.wake.rejected", at=at, data={"code": WAKE_INVALID, "dispatch_id": orphan.dispatch_id, "target": orphan.target, "reason": reason}); return self.pause(WAKE_INVALID, at, orphan.target, reason, dispatch_id=orphan.dispatch_id)
+-        if self.active is not None: return self._dispatch_signal(at, events, _event(events, dispatch.REQUESTED, self.active.run.dispatch_id)) or self._poll(at, events)
++        if self.active is not None: return (None if self.active.future.done() else self._dispatch_signal(at, events, supervisor_resume.dispatch_event(events, dispatch.REQUESTED, self.active.run.dispatch_id))) or self._poll(at, events)
+         for attempt in attempts.values():
+             requested = attempt.request; did, target = requested["payload"]["dispatch_id"], requested["payload"]["target"]
+-            if attempt.phase is not supervisor_judge.AttemptPhase.RETIRED and (pause := self._dispatch_signal(at, events, requested)): return pause
++            ended = supervisor_resume.dispatch_event(events, dispatch.ENDED, did) if attempt.can_settle else None; disposition = supervisor_resume.paused_disposition(events, requested, ended, attempt.pin)
++            if disposition and disposition.approved: signals[target] = supervisor_resume.terminal_signal_history(events, requested=requested, ended=ended)
++            if disposition and disposition.next_action == "dispatch": resumed.add(target)
++            if attempt.phase is not supervisor_judge.AttemptPhase.RETIRED and (pause := self._dispatch_signal(at, signals.get(target, events), requested, disposition, ended)): return pause
+             if (attempt.refusal or did in in_flight) and (pause := self._stray(at, events, target)): return pause
+             if attempt.can_consume and (orphan := in_flight.get(did)):
+-                if not budget_claimed and (started := _event(events, dispatch.STARTED, did)):
+-                    p = requested["payload"]; self.budget.begin_run(dispatch_id=did, run_id=orphan.run_id, target=target, worker_type=p.get("worker_type") or "code", started_at=started["at"], timeout_s=p["timeout_s"], grace_s=self.grace_s, now=at)
+-                    budget_claimed = True
+-                if result := self._consume(at, events, did, orphan.run_id):
+-                    events = self.store.verified_events()
+-                    if ending := supervisor_judge.resident_end_type(events, did): self._finish_budget(did, at, ending=ending)
+-                    if (self.root / STALL_PATH).exists(): self._set_stalls(target, 0, at)
+-                    return self._terminal(at, events, requested, result)
+-            elif attempt.can_settle and (settled := self._settle(at, events, requested, folded)): return settled
++                if not budget_claimed and (started := supervisor_resume.dispatch_event(events, dispatch.STARTED, did)):
++                    p = requested["payload"]; self.budget.begin_run(dispatch_id=did, run_id=orphan.run_id, target=target, worker_type=p.get("worker_type") or "code", started_at=started["at"], timeout_s=p["timeout_s"], grace_s=self.grace_s, now=at); budget_claimed = True
++                if result := self._consume(at, events, did, orphan.run_id): return self._finish_terminal(at, requested, result)
++            elif attempt.can_settle and (settled := self._settle(at, events, requested, folded, ended, disposition)): return settled
+         if in_flight: return self._remote_pause(at, remote.target, dispatch_id=remote.dispatch_id) if (remote := next((row for row in folded.in_flight if row.channel == "dsh"), None)) else {"action": "in_flight"}
+         try: raw = supervisor_loop._read_safe_bytes(self.root, supervisor_judge.REDISPATCH_LIST, supervisor_judge.REDISPATCH_PATH, code=supervisor_judge.FIELD_RANGE) if pin else None
+         except OSError as exc: raise supervisor_loop.SupervisorLoopError(supervisor_judge.FIELD_RANGE, supervisor_judge.REDISPATCH_PATH, str(exc)) from exc
+@@ -151,8 +146,7 @@ class WakeService:
+         if stage == "close": return self.publish(supervisor_close_packet.build(events, at, facts=facts, pin=pin), at)
+         if stage != "dispatch": return None
+         target, current = explicit[0] if explicit else next_model.route_fields(stage, facts).get("target"), facts.get("current_task") or {}
+-        if not explicit and (facts.get("drawing_drift") or not facts.get("drawing") or (facts["drawing"]["id"], facts["drawing"]["revision"]) != (pin.drawing_id, pin.revision)):
+-            return self.pause(WAKE_INVALID, at, target, "active drawing does not match the verified next route")
++        if not explicit and (facts.get("drawing_drift") or not facts.get("drawing") or (facts["drawing"]["id"], facts["drawing"]["revision"]) != (pin.drawing_id, pin.revision)): return self.pause(WAKE_INVALID, at, target, "active drawing does not match the verified next route")
+         if target is None:
+             waiting = [task for task, state in facts["task_states"].items() if state in ("completed", "repairing", "blocked")]
+             if len(waiting) == 1 and facts["task_states"][waiting[0]] != "blocked":
+@@ -162,30 +156,32 @@ class WakeService:
+                 self._task_event("task.activated", f"{pin.drawing_id}/{candidate['task_id']}", at, events); return {"action": "activate_task"}
+         if target is None: return self.pause(WAKE_INVALID, at, None, "no verified ready task")
+         requested = attempt.request if (attempt := attempts.get(target)) and not attempt.refusal else None
+-        if pause := self._dispatch_signal(at, events, requested) or self._stray(at, events, target): return pause
++        if pause := self._dispatch_signal(at, signals.get(target, events), requested) or self._stray(at, events, target): return pause
+         if attempt and attempt.refusal == supervisor_judge.COMPLETED_REOPEN: return self.pause(WAKE_INVALID, at, target, attempt.refusal)
+         state = states.get(target, "pending")
+         if current.get("kind") == "repair" or state == "repairing": return self.pause("repair", at, target, "repair requires supervisor guidance")
+-        return self._launch(at, target, **({"dispatch_target": target, "redispatch_candidate": explicit[1]} if explicit else {})) if state == "active" else self.pause(WAKE_INVALID, at, target, "completed task has no bound dispatch")
+-    def _dispatch_signal(self, at, events, requested):
+-        if requested and (trigger := supervisor_judge.open_dispatch_signal(events, requested["seq"], target := requested["payload"]["target"])): return self.pause(trigger, at, target, "current dispatch needs operator input")
++        if requested and target not in resumed and supervisor_resume.is_terminal_successor(events, requested=requested, pin=pin): return self.pause("repair", at, target, "terminal approval already issued a successor dispatch")
++        return self._launch(at, target, expected_head=(supervisor_resume.resumed_ledger_head(self.store.verified_events() if self.store.dir.exists() else events, events, at=at, target=target, pin=pin) or "") if target in resumed else None, **({"dispatch_target": target, "redispatch_candidate": explicit[1]} if explicit else {})) if state == "active" else self.pause(WAKE_INVALID, at, target, "completed task has no bound dispatch")
++    def _dispatch_signal(self, at, events, requested, disposition=None, ended=None):
++        if requested and (signal := supervisor_resume.dispatch_wake_signal(events, requested, disposition))[0]: return self.pause(signal[0], at, requested["payload"]["target"], "current dispatch needs operator input", evidence=[path] if ended and disposition and disposition.proposal_id and signal[1] == disposition.proposal_id and (path := ended["payload"]["excerpt"].get("envelope_path")) else None, dispatch_id=requested["payload"]["dispatch_id"] if disposition else None, proposal_id=signal[1])
+     def _stray(self, at, events, target):
+         known = {row["payload"]["runner"].get("run_id") for row in events if row["type"] == dispatch.REQUESTED}
+         if stray := next((path for path in (self.root / "run" / "inbox").glob("*.done.json") if path.name.removesuffix(".done.json") not in known), None): return self.pause(WAKE_INVALID, at, target, "terminal envelope has no verified dispatch", evidence=[stray.relative_to(self.root).as_posix()])
+-    def _settle(self, at, events, requested, folded):
+-        did, target = requested["payload"]["dispatch_id"], requested["payload"]["target"]; ended = _event(events, dispatch.ENDED, did); excerpt = ended["payload"]["excerpt"] if ended else {}
++    def _settle(self, at, events, requested, folded, ended, disposition):
++        did, target = requested["payload"]["dispatch_id"], requested["payload"]["target"]; excerpt = ended["payload"]["excerpt"] if ended else {}
+         if requested["payload"]["runner"]["channel"] == "dsh" and (did in folded.reconciled_ids or (ended and not excerpt.get("envelope_sha256"))): return self._remote_pause(at, target, dispatch_id=did)
+-        if ended and (excerpt.get("reason") != STALE or self._stalls(target) >= MAX_STALLS): return self._stray(at, events, target) or self._terminal(at, events, requested, ended)
++        if ended and (disposition or excerpt.get("reason") != STALE or self._stalls(target) >= MAX_STALLS): return self._stray(at, events, target) or self._terminal(at, events, requested, ended, disposition=disposition)
+     def _breaker_pause(self, at, target):
+         dec = self.budget.on_inflight_settled(now=at); self._breaker_note(dec, at)
+         brief = dec.brief or self.budget.read().duty.last_brief
+         ev = [self.budget.write_brief(brief), supervisor_budget.BUDGET_PATH.as_posix()] if brief else [supervisor_budget.BUDGET_PATH.as_posix()]
+         return self.pause("duty_breaker", at, target, "duty dispatch breaker paused; awaiting operator resume", evidence=ev)
+-    def _launch(self, at, target, **redispatch):
++    def _launch(self, at, target, *, expected_head=None, **redispatch):
++        if expected_head == "": raise _invalid("task or terminal approval changed while preparing the dispatch")
+         if not self.budget.can_dispatch(): return self._breaker_pause(at, target)
+         run_id, dispatch_id, guidance = uuid4().hex, "D-" + uuid4().hex, f"dispatch/{target}/task_guidance.md"
+         run = self.prepare(self.root, lambda: at, dispatch_id=dispatch_id, run_id=run_id, guidance=_read(self.root, guidance).decode() if (self.root / guidance).exists() else "", **redispatch)
+-        if run.route["target"] != target: raise _invalid("task changed while preparing the dispatch")
++        if run.route["target"] != target or (expected_head is not None and run.head_hash != expected_head): raise _invalid("task or terminal approval changed while preparing the dispatch")
+         if run.group is None: return self.pause("channel_deferred", at, target, "no available non-cooled channel group")
+         timeout = channel_adapter.MAX_WALL_S if run.group["timeout_s"] is None else run.group["timeout_s"]
+         self.budget.prepare_run(dispatch_id=run.dispatch_id, run_id=run.run_id, target=target, worker_type=run.route["worker_type"], started_at=at.isoformat(), timeout_s=timeout, grace_s=self.grace_s)
+@@ -250,29 +246,33 @@ class WakeService:
+             return self.pause(reason, at, run.route["target"], "supervisor unreachable and timeout_s reached", evidence=[supervisor_budget.BUDGET_PATH.as_posix()], replace_wake=rw)
+         ended = self._consume(at, events, run.dispatch_id, run.run_id)
+         if ended is None: return {"action": "in_flight"}
+-        self.active = None; events = self.store.verified_events()
+-        if ending := supervisor_judge.resident_end_type(events, run.dispatch_id): self._finish_budget(run.dispatch_id, at, ending=ending)
+-        if (self.root / STALL_PATH).exists(): self._set_stalls(run.route["target"], 0, at)
++        self.active = None; return self._finish_terminal(at, supervisor_resume.dispatch_event(events, dispatch.REQUESTED, run.dispatch_id), ended, paused=paused)
++    def _finish_terminal(self, at, requested, ended, *, paused=False):
++        events = self.store.verified_events(); did, target = requested["payload"]["dispatch_id"], requested["payload"]["target"]
++        if ending := supervisor_judge.resident_end_type(events, did): self._finish_budget(did, at, ending=ending)
++        if (self.root / STALL_PATH).exists(): self._set_stalls(target, 0, at)
++        if paused and ended["payload"]["excerpt"].get("terminal_state") == supervisor_resume.PROPOSE_PENDING:
++            with suppress(supervisor_budget.BudgetError), self.budget._locked() as pinned: (supervisor_budget._unlink_pinned(pinned, WAKE_PATH.name, supervisor_budget._WAKE_LOGICAL) if (w := supervisor_budget._read_wake_pinned(pinned)) and w.get("trigger") == supervisor_resume.PROPOSE_PENDING and w.get("target") == target and not w.get("proposal_id") and not w.get("wake_id") else None)
+         if paused and (self.root / WAKE_PATH).is_file(): self.loop.request_stop(); return {"action": "paused", "wake_packet": WAKE_PATH.as_posix()}
+-        return self._terminal(at, events, _event(events, dispatch.REQUESTED, run.dispatch_id), ended)
++        return self._terminal(at, supervisor_resume.aware_events_up_to(events, at), requested, ended, check_signals=True)
+     def _consume(self, at, events, did, run_id):
+-        requested = _event(events, dispatch.REQUESTED, did); _bound_attempt(events, requested)
+-        meta = supervisor_reconcile.InflightMeta(did, run_id); snapshot = supervisor_loop._find_envelope(self.root, did, meta)
+-        if snapshot is None:
+-            if self.active is not None: raise _invalid("worker returned without an envelope")
+-            return None
+-        actions = supervisor_reconcile.SupervisorReconcile().plan(events, envelopes={did: snapshot}, inflight={did: meta}, reconcile_at=at.isoformat(), defer_early=True)
+-        if action := next((row for row in actions if row.dispatch_id == did and row.kind == "record_ended"), None):
+-            return self._append_at_head(events, action.event_type, action.obj, action.payload, action.event_at, target=requested["payload"]["target"], dispatch_id=did)
+-    def _terminal(self, at, events, requested, ended):
++        requested = supervisor_resume.dispatch_event(events, dispatch.REQUESTED, did); _bound_attempt(events, requested)
++        if (meta := supervisor_loop.read_inflight_meta(self.root, did, run_id)) is not None and (snapshot := supervisor_loop._find_envelope(self.root, did, meta)) is not None:
++            actions = supervisor_reconcile.SupervisorReconcile().plan(events, envelopes={did: snapshot}, inflight={did: meta}, reconcile_at=at.isoformat(), defer_early=True)
++            if action := next((row for row in actions if row.dispatch_id == did and row.kind == "record_ended"), None):
++                return self._append_at_head(events, action.event_type, action.obj, action.payload, at, stamp=action.event_at, target=requested["payload"]["target"], dispatch_id=did)
++        elif self.active is not None: raise _invalid("worker returned without an envelope")
++    def _terminal(self, at, visible, requested, ended, *, disposition=None, check_signals=False):
+         target, excerpt = requested["payload"]["target"], ended["payload"]["excerpt"]; trigger = excerpt.get("terminal_state", "channel_failure")
++        if trigger == supervisor_resume.PROPOSE_PENDING and disposition is None: disposition = supervisor_resume.paused_disposition(visible, requested, ended, _bound_attempt(visible, requested).pin)
++        history = supervisor_resume.terminal_signal_history(visible, requested=requested, ended=ended) if disposition and disposition.approved else visible
++        if (check_signals or trigger == "ready_to_accept") and (pause := self._dispatch_signal(at, history, requested, disposition, ended)): return pause
++        if disposition and (disposition.next_action == "dispatch" or disposition.state == supervisor_resume.Disposition.ALREADY_RESUMED): return None
+         if trigger == "channel_deferred" and requested["payload"]["runner"]["channel"] == "dsh": return self._remote_pause(at, target, dispatch_id=requested["payload"]["dispatch_id"])
+-        if trigger != "ready_to_accept":
+-            return self.pause(trigger, at, target, "terminal worker result requires attention", evidence=[path] if (path := excerpt.get("envelope_path")) else None)
+-        return self._advance(at, events, requested, ended)
++        return self._advance(at, visible, requested, ended) if trigger == "ready_to_accept" else self.pause(trigger, at, target, "terminal worker result requires attention", evidence=[path] if (path := excerpt.get("envelope_path")) else None, **({"dispatch_id": requested["payload"]["dispatch_id"], "proposal_id": disposition.proposal_id} if disposition else {}))
+     def _advance(self, at, events, requested, ended):
+         attempt = _bound_attempt(events, requested); pin, task_state = attempt.pin, attempt.state
+-        payload = requested["payload"]; did, target, started = payload["dispatch_id"], payload["target"], _event(events, dispatch.STARTED, payload["dispatch_id"])
++        payload = requested["payload"]; did, target, started = payload["dispatch_id"], payload["target"], supervisor_resume.dispatch_event(events, dispatch.STARTED, payload["dispatch_id"])
+         task = next((task for task in ledger_view._registered_contract(self.root, asdict(pin))["tasks"] if task["task_id"] == target.split("/")[1]), None)
+         if task is None: raise _invalid("dispatch has no matching drawing pin and task")
+         read = lambda relative, limit=65536: _read(self.root, relative, limit)
+@@ -300,7 +300,7 @@ class WakeService:
+         for idx, step in enumerate(steps):
+             gate = step["run"]
+             if step.get("intent") == "red" or gate["expect_exit"] != 0:
+-                verified, err = _verify_red_evidence(self.root, target, gate, artifact, receipt["gates"][idx] if idx < len(receipt["gates"]) else None, read=read)
++                verified, err = worker_receipt._verify_red_evidence(self.root, target, gate, artifact, receipt["gates"][idx] if idx < len(receipt["gates"]) else None, read=read)
+                 if err: return self.pause(RED_MISSING, at, target, err, evidence=[path])
+                 self.loop.ops_log.append("info", "supervisor.gate.red_verified", at=at, data={"dispatch_id": did, "gate": gate["id"], "evidence": verified[0], "sha256": verified[1]}); continue
+             actual, output = process_tree.run_registered_gate(self.root, gate, payload["timeout_s"])
+@@ -311,7 +311,7 @@ class WakeService:
+         review_id = f"code:{did}"
+         if not any(row["type"] == "review.requested" and row["payload"]["review_id"] == review_id for row in events):
+             with self.store.locked():
+-                current = _verify_no_drift_check(self.root, self.store, events, target=target, dispatch_id=did, digests=digests)
++                current = _verify_no_drift_check(self.root, self.store, events, at, target=target, dispatch_id=did, digests=digests)
+                 submit.register_code_review(self.root, self.store, submission, actor=ACTOR, events=events, at=at.isoformat(), current=current)
+             return {"action": "reviewing", "target": target}
+         accepted = submit.accept_code(self.root, submission | {"status": "reviewing", "report_path": report_path}, actor=ACTOR)
+@@ -323,14 +323,13 @@ class WakeService:
+         self._task_event("task.accepted", target, at, events, dispatch_id=did, digests=digests, revision=pin.revision, review_id=review_id, before_append=land_p2 if open_p2 else None)
+         return {"action": "accept", "target": target, "report_sha256": digest}
+     def _task_event(self, kind, target, at, events, *, dispatch_id=None, digests=None, before_append=None, revision=None, **extra):
+-        drawing_id, task_id = target.split("/")
+-        obj = {"kind": "task", "id": target} | ({"rev": revision} if revision is not None else {})
+-        self._append_at_head(events, kind, obj, dict(task_id=task_id, drawing_id=drawing_id, **extra), at.isoformat(), target=target, dispatch_id=dispatch_id, digests=digests, before_append=before_append)
+-    def _append_at_head(self, events, kind, obj, payload, stamp, *, target=None, dispatch_id=None, digests=None, before_append=None):
++        drawing_id, task_id = target.split("/"); obj = {"kind": "task", "id": target} | ({"rev": revision} if revision is not None else {})
++        self._append_at_head(events, kind, obj, dict(task_id=task_id, drawing_id=drawing_id, **extra), at, target=target, dispatch_id=dispatch_id, digests=digests, before_append=before_append)
++    def _append_at_head(self, events, kind, obj, payload, at, *, target, stamp=None, dispatch_id=None, digests=None, before_append=None):
+         with self.store.locked():
+-            _verify_no_drift_check(self.root, self.store, events, target=target, dispatch_id=dispatch_id, digests=digests)
++            _verify_no_drift_check(self.root, self.store, events, at, target=target, dispatch_id=dispatch_id, digests=digests)
+             if before_append is not None: before_append()
+-            return self.store.append(kind, ACTOR, obj, payload, at=stamp, locked=True)
++            return self.store.append(kind, ACTOR, obj, payload, at=stamp if stamp is not None else at.isoformat(), locked=True)
+ def _finding_disputes(events, report_path, digest, did, fids):
+     rpath = Path(report_path)
+     scope = {report_path.casefold(), rpath.name.casefold(), rpath.stem.casefold(), f"code:{did}".casefold()}
+@@ -363,16 +362,17 @@ def _p2_debt_row(did, target, row, due):
+     fid, line = review_debt.finding_id(row), row.get("line")
+     artifact = f"{target}:{row['path']}:{line}" if type(line) is int and line > 0 else f"{target}:{row['path']}"
+     return {"id": f"{did}:{fid}", "severity": "p2", "status": "open", "owner": "supervisor", "due": due, "artifact": artifact, "summary": f"[{row['code']}] {row['message']}"}
+-def _verify_no_drift_check(root, store, events, *, target=None, dispatch_id=None, digests=None):
++def _verify_no_drift_check(root, store, events, at, *, target, dispatch_id=None, digests=None):
+     for rel, expected in (digests or {}).items():
+         if sha256_hex(_read(root, rel)) != expected: raise _invalid(f"evidence changed during validation: {rel}")
+-    current = events if store.last(locked=True)["hash"] == events[-1]["hash"] else store.verified_events()
+-    if len(current) < len(events) or current[:len(events)] != events: raise _invalid("ledger history diverged during task validation")
+-    if dispatch_id: _bound_attempt(current, _event(events, dispatch.REQUESTED, dispatch_id))
++    current = events if events and len(events) == events[-1]["seq"] and (last := store.last(locked=True)) and last["hash"] == events[-1]["hash"] else store.verified_events(); by_seq, ev_seqs = ({row["seq"]: row for row in current}, {row["seq"] for row in events}) if current is not events else ({}, set())
++    if current is not events and (len(current) < len(events) or len(ev_seqs) != len(events) or any(by_seq.get(row["seq"]) != row for row in events)): raise _invalid("ledger history diverged during task validation")
++    req = supervisor_resume.dispatch_event(events, dispatch.REQUESTED, dispatch_id) if dispatch_id else None; _bound_attempt(current, req) if dispatch_id else None
+     if current is events: return current
+     if supervisor_queue.drawing_facts(current).active != supervisor_queue.drawing_facts(events).active: raise _invalid("active drawing pin changed during task validation")
+-    for row in current[len(events):]:
+-        if supervisor_judge.ledger_drift(row, target=target, dispatch_id=dispatch_id, history=current): raise _invalid(f"relevant ledger drift during task validation: {row['type']}")
++    closes = [row for row in current if row["type"] == "note.closed"]
++    closed, closed_at_tick = ({row["payload"].get("note_seq") for row in rows} for rows in (closes, supervisor_resume.aware_events_up_to(closes, at)))
++    if drifted := next((row for row in current if row["seq"] not in ev_seqs and (supervisor_judge.ledger_drift(row, target=target, dispatch_id=dispatch_id, history=current) or (row["type"] == "note.recorded" and row["payload"].get("kind") == "risk" and row["payload"].get("affects_current") is True and row["seq"] not in (closed_at_tick if datetime.fromisoformat(row["at"]) <= at else closed) and (req is None or row["seq"] > req["seq"])))), None): raise _invalid(f"relevant ledger drift during task validation: {drifted['type']}")
+     return current
+ def start_dispatch(root, store, run, at, pool, now, execute, *, grace_s=supervisor_budget.DEFAULT_GRACE_S):
+     group, stamp = run.group, at.isoformat(); timeout = channel_adapter.MAX_WALL_S if group["timeout_s"] is None else group["timeout_s"]
+diff --git a/tests/test_supervisor_recovery_boundaries.py b/tests/test_supervisor_recovery_boundaries.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_supervisor_recovery_boundaries.py
+@@ -0,0 +1,171 @@
++"""Offline regressions for the supervisor's commit and recovery boundaries."""
++
++import io
++import json
++from contextlib import redirect_stderr, redirect_stdout
++from datetime import datetime, timedelta, timezone
++
++from codist import supervisor, supervisor_loop, supervisor_resume, supervisor_wake
++from codist.canonical import sha256_hex
++from tests import test_supervisor_resume
++from tests.test_supervisor_wake import Fixture, TARGET
++
++
++class RecoveryBoundaries(Fixture):
++    def test_future_note_close_does_not_hide_current_risk_during_drift_check(self):
++        wake = self.service()
++        snapshot = self.store.verified_events()
++        at = datetime.fromisoformat(snapshot[-1]["at"]) + timedelta(seconds=1)
++        done_at = at + timedelta(seconds=3)
++        note = {"kind": "note", "id": "commit-risk"}
++        risk = self.store.append(
++            "note.recorded", {"role": "worker", "id": "offline"}, note,
++            {"note_id": note["id"], "kind": "risk", "affects_current": True, "text": "open risk"},
++            at=at.isoformat(),
++        )
++        self.store.append(
++            "note.closed", supervisor_wake.ACTOR, note,
++            {"note_seq": risk["seq"], "disposition": "resolved", "reason": "risk handled"},
++            at=done_at.isoformat(),
++        )
++        for kind in ("task.completed", "task.accepted"):
++            with self.subTest(kind=kind):
++                with self.assertRaisesRegex(supervisor_loop.SupervisorLoopError, "relevant ledger drift.*note.recorded"):
++                    wake._task_event(kind, TARGET, at, snapshot, **({"review_id": "offline"} if kind == "task.accepted" else {}))
++        self.assertFalse(self.events("task.completed", "task.accepted"))
++
++        wake._task_event("task.completed", TARGET, done_at, snapshot)
++        completed, = self.events("task.completed", "task.accepted")
++        self.assertEqual((completed["type"], completed["at"]), ("task.completed", done_at.isoformat()))
++
++    def _start_custom_inbox(self):
++        did, rid = "D-custom-cold", "custom-cold"
++        at = (datetime.now(timezone.utc) - timedelta(seconds=10)).isoformat()
++        obj = {"kind": "dispatch", "id": did}
++        runner = {"channel": "fake", "provider": "fake", "model": "fake", "effort": "low", "run_id": rid}
++        self.store.append(
++            "dispatch.requested", supervisor_wake.ACTOR, obj,
++            {"dispatch_id": did, "kind": "worker", "target": TARGET, "runner": runner, "timeout_s": 60,
++             "worker_type": "code", "artifact_kind": "code", "stage": "build", "fingerprint": "0" * 64,
++             "prompt": {"path": "run/p.txt", "sha256": "0" * 64}},
++            at=at,
++        )
++        self.store.append(
++            "dispatch.started", supervisor_wake.ACTOR, obj,
++            {"dispatch_id": did, "runner": runner, "prompt_sha256": "0" * 64}, at=at,
++        )
++        inbox = f".codist/runs/{rid}/inbox"
++        envelope = {"dispatch_id": did, "run_id": rid, "terminal_state": "propose_pending", "duration_s": 1,
++                    "receipt_path": None, "report_path": None, "suggested_action": "review failed"}
++        custom = self.fixture.put(f"{inbox}/{rid}.done.json", envelope)
++        return did, rid, inbox, custom, envelope
++
++    def _cold_tick(self):
++        with redirect_stdout(out := io.StringIO()), redirect_stderr(err := io.StringIO()):
++            code = supervisor.main(["run", "--root", str(self.root), "--max-ticks", "1", "--json"])
++        return code, json.loads(out.getvalue()) if code == 0 else err.getvalue()
++
++    def test_custom_inbox_cold_start_preserves_persisted_metadata(self):
++        did, rid, inbox, custom, envelope = self._start_custom_inbox()
++        self.fixture.put(f"run/inbox/{rid}.done.json", envelope)
++        self.assertFalse(self.events("dispatch.ended"))
++
++        with self.subTest(metadata="absent"):
++            self._cold_tick()
++            self.assertFalse(self.events("dispatch.ended", "dispatch.reconciled"))
++        for field, value in (("dispatch_id", "D-wrong"), ("run_id", "wrong-run"), ("inbox_dir", "run/../inbox")):
++            with self.subTest(metadata=field):
++                self.fixture.put(f"run/supervisor/inflight/{did}.json",
++                                 {"dispatch_id": did, "run_id": rid, "inbox_dir": inbox} | {field: value})
++                code, failure = self._cold_tick()
++                self.assertEqual(code, 2, failure)
++                self.assertIn(f"/{field}:", failure)
++                self.assertFalse(self.events("dispatch.ended", "dispatch.reconciled"))
++
++        meta = supervisor_loop.write_inflight_meta(self.root, did, inbox_dir=inbox)
++        original = meta.read_bytes()
++        code, paused = self._cold_tick()
++        self.assertEqual((code, paused.get("trigger")), (0, "propose_pending"), paused)
++        ended, = self.events("dispatch.ended")
++        excerpt = ended["payload"]["excerpt"]
++        self.assertEqual(excerpt["envelope_path"], custom.relative_to(self.root).as_posix())
++        self.assertEqual(excerpt["envelope_sha256"], sha256_hex(custom.read_bytes()))
++        self.assertEqual(meta.read_bytes(), original)
++        self.assertEqual(self._cold_tick()[0], 0)
++        self.assertEqual(self.events("dispatch.ended"), [ended])
++        self.assertFalse(self.events("task.completed", "task.accepted"))
++
++    def test_consume_uses_persisted_custom_inbox(self):
++        did, rid, inbox, custom, _ = self._start_custom_inbox()
++        wake = self.service()
++        at = datetime.now(timezone.utc)
++        events = self.store.verified_events()
++        self.assertIsNone(wake._consume(at, events, did, rid))
++        supervisor_loop.write_inflight_meta(self.root, did, run_id=rid, inbox_dir=inbox)
++        ended = wake._consume(at, events, did, rid)
++        self.assertIsNotNone(ended)
++        self.assertEqual(ended["payload"]["excerpt"]["envelope_path"], custom.relative_to(self.root).as_posix())
++        self.assertEqual(self.events("dispatch.ended"), [ended])
++
++    def test_terminal_commit_time_uses_current_activation_lifecycle(self):
++        # Reuse the real paused-attempt fixture. Project additional lifecycle rows into its seq-ordered input.
++        fixture = test_supervisor_resume.Resume()
++        self.addCleanup(fixture.doCleanups)
++        fixture.setUp()
++        fixture.start_paused()
++        base = fixture.store.verified_events()
++        activation = next(row for row in base if row["type"] == "drawing.activated")
++        registration = next(row for row in base if row["type"] == "drawing.validated")
++        at = max(datetime.fromisoformat(row["at"]) for row in base) + timedelta(seconds=1)
++        close_at = at + timedelta(seconds=3)
++        old_future = (at + timedelta(seconds=30)).isoformat()
++        other_id = "DRW-0900"
++
++        def drawing_state(kind, drawing_id, stamp):
++            return activation | {"type": kind, "at": stamp,
++                                 "object": {"kind": "drawing", "id": drawing_id},
++                                 "payload": {"drawing_id": drawing_id}}
++
++        def timeline(rows):
++            return [row | {"seq": seq} for seq, row in enumerate(rows, 1)]
++
++        old_states = [drawing_state(kind, owner, old_future)
++                      for owner in (other_id, fixture.drawing_id)
++                      for kind in ("drawing.closed", "drawing.reopened")]
++        pos = base.index(activation)
++        others = [
++            registration | {"object": registration["object"] | {"id": other_id},
++                            "payload": registration["payload"] | {"drawing_id": other_id}},
++            activation | {"object": activation["object"] | {"id": other_id},
++                          "payload": {"drawing": {"id": other_id, "rev": registration["payload"]["revision"]}}},
++        ]
++        history = [*base[:pos], *others, activation, *old_states, *base[pos:]]
++        projected = timeline(history)
++        excluded = {row["seq"] for row in projected if row["at"] == old_future}
++        self.assertTrue(excluded.isdisjoint(supervisor_resume.terminal_causal_seqs(projected, TARGET)))
++        self.assertEqual(supervisor_resume.terminal_commit_time(projected, at, TARGET), at)
++
++        current_close = drawing_state("drawing.closed", fixture.drawing_id, close_at.isoformat())
++        current_reopen = drawing_state("drawing.reopened", fixture.drawing_id, at.isoformat())
++        current_pos = pos + len(others) + len(old_states) + 2
++        current = timeline([*history[:current_pos], current_close, current_reopen, *history[current_pos:]])
++        causal = supervisor_resume.terminal_causal_seqs(current, TARGET)
++        self.assertIn(current[current_pos]["seq"], causal)
++        self.assertIn(current[current_pos + 1]["seq"], causal)
++        self.assertEqual(supervisor_resume.terminal_commit_time(current, at, TARGET), close_at)
++
++        request_pos = next(i for i, row in enumerate(base) if row["type"] == "dispatch.requested")
++        old_other = [drawing_state(kind, other_id, stamp)
++                     for kind, stamp in (("drawing.closed", old_future), ("drawing.reopened", at.isoformat()))]
++        old_pos = pos + len(others)
++        new_pos = request_pos + len(others) + len(old_other) + 1
++        for current_close_at in (at, close_at):
++            with self.subTest(other_current_close=current_close_at):
++                new_close = drawing_state("drawing.closed", other_id, current_close_at.isoformat())
++                reactivated = timeline([*base[:pos], *others, *old_other, *base[pos:request_pos],
++                                        others[1], new_close, *base[request_pos:]])
++                causal = supervisor_resume.terminal_causal_seqs(reactivated, TARGET)
++                old_seqs = {row["seq"] for row in reactivated[old_pos:old_pos + len(old_other)]}
++                self.assertTrue(old_seqs.isdisjoint(causal), (old_seqs, causal))
++                self.assertIn(reactivated[new_pos]["seq"], causal)
++                self.assertEqual(supervisor_resume.terminal_commit_time(reactivated, at, TARGET), current_close_at)
+

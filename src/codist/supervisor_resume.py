@@ -30,6 +30,7 @@ from .supervisor_recovery_projection import (
 
 ACTION = "terminal_resume"
 PROPOSE_PENDING = "propose_pending"
+RESUMABLE_TERMINALS = frozenset({PROPOSE_PENDING, "failed"})
 APPROVALS = frozenset({"approved", "continue"})
 DENIAL = "denied"
 DECISIONS = APPROVALS | {DENIAL}
@@ -178,7 +179,8 @@ def fold_terminal_disposition(events: Sequence[Event], *, requested: Event, ende
     excerpt = terminal["excerpt"]
     if (pin is None or pin.drawing_id != drawing_id or not _worker_request(requested, target) or request.get("task_id", task_id) != task_id
             or request.get("drawing_id", drawing_id) != drawing_id or ended["type"] != ledger_core.DISPATCH_ENDED or not _authorized(ended)
-            or terminal["dispatch_id"] != dispatch_id or terminal.get("task_id", task_id) != task_id or excerpt.get("terminal_state") != PROPOSE_PENDING):
+            or terminal["dispatch_id"] != dispatch_id or terminal.get("task_id", task_id) != task_id
+            or not isinstance(excerpt.get("terminal_state"), str) or excerpt.get("terminal_state") not in RESUMABLE_TERMINALS):
         return paused
     run_id = request["runner"].get("run_id")
     try:
@@ -261,11 +263,12 @@ def validate_terminal_envelope(meta: supervisor_reconcile.InflightMeta, ended: E
         if tuple(file_id) != snapshot.file_id:
             raise TerminalDecisionError("terminal envelope was replaced")
     envelope = supervisor_reconcile.parse_done_envelope(snapshot.raw_bytes, expected_dispatch_id=meta.dispatch_id, expected_run_id=meta.run_id, path=snapshot.path)
-    if envelope["terminal_state"] != PROPOSE_PENDING:
-        raise TerminalDecisionError("terminal envelope does not record a pause awaiting a ruling")
+    state = envelope.get("terminal_state")
+    if not isinstance(state, str) or state not in RESUMABLE_TERMINALS or state != excerpt.get("terminal_state"):
+        raise TerminalDecisionError("terminal envelope does not match a resumable ledger terminal state")
 
 def paused_disposition(events: Sequence[Event], requested: Event, ended: Event | None, pin: DrawingPin | None) -> TerminalDisposition | None:
-    return fold_terminal_disposition(events, requested=requested, ended=ended, pin=pin) if ended and ended["payload"]["excerpt"].get("terminal_state") == PROPOSE_PENDING else None
+    return fold_terminal_disposition(events, requested=requested, ended=ended, pin=pin) if ended and isinstance(ended["payload"]["excerpt"].get("terminal_state"), str) and ended["payload"]["excerpt"].get("terminal_state") in RESUMABLE_TERMINALS else None
 
 def resumed_ledger_head(raw: Sequence[Event], visible: Sequence[Event], *, at: datetime, target: str, pin: DrawingPin | None) -> str | None:
     """Return the physical ledger head when events after `at` do not alter the resumed terminal."""

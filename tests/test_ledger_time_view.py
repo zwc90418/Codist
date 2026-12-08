@@ -1,6 +1,7 @@
 """Offline acceptance cases for REQ-210."""
 
 import ast
+import inspect
 import io
 import json
 import os
@@ -151,13 +152,15 @@ src/codist/supervisor.py|record_adjudication|store.gate_time(read_time)
 src/codist/supervisor.py|record_adjudication|store.gate_time(read_time)
 src/codist/supervisor.py|record_adjudication|store.legacy_stamp(pl['at'])
 src/codist/supervisor_adhoc.py|_claim_write_slot|self.ledger.gate_time(lambda: self._now(now))
+src/codist/supervisor_adhoc.py|_finish|store.gate_view(lambda: end_dt_val if fin_doc is not None else end_dt_val if at is None else at)
 src/codist/supervisor_adhoc.py|_finish|store.legacy_stamp(end_dt_iso)
 src/codist/supervisor_adhoc.py|_finish|store.legacy_stamp(term_t['at'] if fin_doc is None and after_up is not None and ((term_t := (_find_ev(after_up, dispatch.ENDED, did) or _find_ev(after_up, 'dispatch.reconciled', did))) is not None) else end_dt_val.isoformat())
 src/codist/supervisor_adhoc.py|_start_tx|self.ledger.gate_time(lambda: req_dt if now is not None else self._now())
-src/codist/supervisor_adhoc.py|_start_tx|self.ledger.legacy_stamp(req_dt.isoformat())
+src/codist/supervisor_adhoc.py|_start_tx|self.ledger.legacy_stamp((req_dt or start_dt).isoformat())
 src/codist/supervisor_adhoc.py|_start_tx|self.ledger.legacy_stamp(start_dt.isoformat())
 src/codist/supervisor_adhoc.py|_start_tx|self.ledger.legacy_stamp(start_dt.isoformat())
-src/codist/supervisor_adhoc.py|dispatch|self.ledger.legacy_stamp(end_dt.isoformat())
+src/codist/supervisor_adhoc.py|dispatch|self.ledger.gate_time(lambda: start_dt if now is not None else ledger_time_view.completion_at(start_dt, self._now()).astimezone(start_dt.tzinfo))
+src/codist/supervisor_adhoc.py|dispatch|self.ledger.legacy_stamp(self.ledger.gate_time(lambda: start_dt if now is not None else ledger_time_view.completion_at(start_dt, self._now()).astimezone(start_dt.tzinfo)).isoformat())
 src/codist/supervisor_adhoc.py|resume_once|self.ledger.append_planned('drawing.activated', ADHOC_ACTOR, {'kind': 'drawing', 'id': open_drw[0]}, {'drawing': restored_drw}, planned_at=moment.isoformat())
 src/codist/supervisor_lease.py|record_capability_denied|store.append_planned('capability.denied', VALIDATOR_ACTOR, audit_obj, denial.ledger_payload(), planned_at=at)
 src/codist/supervisor_loop.py|_reconcile_startup|store.gate_view(lambda: ledger_time_view.completion_at(obs_at, now_fn()))
@@ -170,8 +173,8 @@ src/codist/supervisor_wake.py|_advance|self.store.legacy_stamp(stamp.isoformat()
 src/codist/supervisor_wake.py|_append_task_event|self.store.legacy_stamp(stamp.isoformat())
 src/codist/supervisor_wake.py|_consume|self.store.gate_view(lambda: at)
 src/codist/supervisor_wake.py|_consume|self.store.legacy_stamp(action.event_at)
-src/codist/supervisor_wake.py|_poll|self.store.append_planned(dispatch.ENDED, ACTOR, started['object'], {'dispatch_id': run.dispatch_id, 'outcome': 'timeout', 'exit_code': None, 'error_class': None, 'excerpt': {'reason': STALE, 'cooled_priority': run.group['priority']}, 'tier': 1, 'blocked_code': None}, planned_at=at.isoformat())
-src/codist/supervisor_wake.py|_poll|self.store.append_planned(dispatch.ENDED, ACTOR, started['object'], {'dispatch_id': run.dispatch_id, 'outcome': 'timeout', 'exit_code': None, 'error_class': None, 'excerpt': {'reason': reason, 'terminal_state': reason}, 'tier': 1, 'blocked_code': None}, planned_at=at.isoformat())
+src/codist/supervisor_wake.py|_poll|self.store.gate_view(lambda: at)
+src/codist/supervisor_wake.py|_poll|self.store.legacy_stamp(gate_at.isoformat())
 src/codist/supervisor_wake.py|_task_event|self.store.gate_view(lambda: at)
 src/codist/supervisor_wake.py|start_dispatch|store.legacy_stamp(stamp)
 src/codist/supervisor_wake.py|start_dispatch|store.legacy_stamp(stamp)
@@ -3544,66 +3547,1193 @@ def check(events, cutoff, min_seq):
         with self.subTest(kind="task.blocked"):
             self.test_convergence_uses_locked_stamp_and_does_not_repeat_block()
 
+    def _matrix_note(self, store, note_id, *, at=None):
+        return store.append(
+            "note.recorded", {"role": "worker", "id": "fixture"}, {"kind": "note", "id": note_id},
+            {"note_id": note_id, "kind": "risk", "text": "matrix unrelated", "affects_current": False}, at=at,
+        )
+
+    def _matrix_activate_foundation(self, store, *, at, reactivate=None):
+        boundary = store.append(
+            "drawing.activated", ACTOR, DRAWING, {"drawing": {"id": DRAWING["id"], "rev": 1}}, at=at.isoformat(),
+        )
+        if reactivate is not None:
+            drw = {"id": reactivate, "rev": 1}
+            Ledger(store.dir.parent, clock_source=lambda: at).append(
+                "drawing.activated", ACTOR, {"kind": "drawing", **drw}, {"drawing": drw},
+            )
+        return boundary
+
+    def _matrix_setup_wake_attempt(self, fixture, *, scenario, kind):
+        store, target = fixture.store, test_supervisor_wake.TARGET
+        drawing_id, task_id = target.split("/")
+        did, rid = f"D-mx-{kind}-{scenario}", f"mx-{kind}-{scenario}"
+        obj = {"kind": "dispatch", "id": did}
+        runner = dict(channel="fake", provider="offline", model="fixture", effort="high", run_id=rid)
+        axes = dict(worker_type="code", artifact_kind="code", stage="build")
+        stamp = moment(0).isoformat()
+        store.append(dispatch.REQUESTED, ACTOR, obj, axes | {
+            "dispatch_id": did, "kind": "worker", "target": target, "runner": runner, "timeout_s": 120,
+            "fingerprint": "0" * 64, "prompt": {"path": "run/p.txt", "sha256": "0" * 64},
+        }, at=stamp)
+        store.append(dispatch.STARTED, ACTOR, obj, {
+            "dispatch_id": did, "prompt_sha256": "0" * 64, "runner": runner,
+        }, at=stamp)
+        digest, artifact_hash = ledger_store.sha256_hex(b"{}"), "b" * 64
+        if kind != "consume":
+            store.append(dispatch.ENDED, ACTOR, obj, {
+                "dispatch_id": did, "outcome": "returned", "exit_code": 0, "error_class": None,
+                "excerpt": {"terminal_state": "ready_to_accept", "envelope_sha256": digest},
+                "tier": None, "blocked_code": None,
+            }, at=stamp)
+        artifact_path = supervisor_wake.code_bundle.task_path(target)
+        if kind in ("review.requested", "task.accepted"):
+            store.append("task.completed", ACTOR, {"kind": "task", "id": target, "rev": 1},
+                         {"drawing_id": drawing_id, "task_id": task_id}, at=stamp)
+        if kind == "task.accepted":
+            review_id = f"code:{did}"
+            store.append("review.requested", ACTOR, {"kind": "review", "id": review_id}, {
+                "review_id": review_id, "dispatch_id": did,
+                "package": {"artifact": {"path": artifact_path, "sha256": artifact_hash}},
+                "channels": [], "rubric": "fixture", "checklist": {},
+            }, at=stamp)
+        return did, rid, target, digest, artifact_path, artifact_hash
+
+    def _matrix_wake_consume(self, scenario):
+        fixture = self._reentry_fixture()
+        reads, clock_val = [], moment(1)
+        def read_clock():
+            reads.append(store._owns_lock())
+            return clock_val
+        store = fixture.store = Ledger(fixture.root, clock_source=read_clock)
+        post = scenario in ("rollback", "concurrent_head_advance")
+        did, rid, target, _, _, _ = self._matrix_setup_wake_attempt(fixture, scenario=scenario, kind="consume")
+        if post:
+            self._matrix_activate_foundation(store, at=moment(0), reactivate=target.split("/")[0])
+        supervisor_loop.write_inflight_meta(fixture.root, did, run_id=rid)
+        envelope = fixture.root / "run" / "inbox" / f"{rid}.done.json"
+        envelope.parent.mkdir(parents=True, exist_ok=True)
+        envelope.write_bytes(canonical_bytes({
+            "dispatch_id": did, "run_id": rid, "terminal_state": "propose_pending", "duration_s": 60,
+            "receipt_path": None, "report_path": None, "suggested_action": "fixture",
+        }))
+        if post:
+            self._matrix_note(Ledger(fixture.root, clock_source=lambda: moment(2)), "mx-head")
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        fixture.now = moment(1)
+        wake = fixture.service()
+        full = store.verified_events()
+        pin = supervisor_queue.drawing_facts(full).active
+        reads.clear()
+        orig_find = supervisor_loop._find_envelope
+        advanced = [False]
+        def find_with_advance(*args, **kwargs):
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(fixture.root, clock_source=lambda: moment(4)), "mx-conc")
+            return orig_find(*args, **kwargs)
+        with patch.object(supervisor_loop, "_find_envelope", side_effect=find_with_advance):
+            res = wake.tick(moment(1), full, drawing_active=pin)
+        ended = store.last()
+        self.assertEqual(ended["type"], dispatch.ENDED)
+        expected_at = {
+            "rollback": moment(2), "historical_barrier": moment(1),
+            "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+        }[scenario]
+        self.assertEqual(datetime.fromisoformat(ended["at"]), expected_at)
+        self.assertEqual(reads, [True] if post else [])
+        if scenario == "same_cutoff_reentry":
+            self.assertEqual(res, {"action": "in_flight"})
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            reads.clear()
+            re = wake.tick(moment(1), store.verified_events(), drawing_active=pin)
+            self.assertEqual(re, {"action": "in_flight"})
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((fixture.root / supervisor_wake.WAKE_PATH).exists())
+            self.assertEqual(reads, [])
+
+    def _matrix_wake_reclaim(self, mode, scenario):
+        fixture = test_supervisor_wake.Fixture()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.now = moment(0)
+        future, pool = Future(), Mock()
+        pool.submit.return_value = future
+        reads = []
+        def read_clock():
+            reads.append(store._owns_lock())
+            return fixture.now
+        store = fixture.store = Ledger(fixture.root, clock_source=read_clock)
+        if scenario in ("rollback", "concurrent_head_advance"):
+            self._matrix_activate_foundation(store, at=moment(0), reactivate=test_supervisor_wake.TARGET.split("/")[0])
+        wake = fixture.service(start=lambda run, at, _: supervisor_wake.start_dispatch(
+            fixture.root, store, run, at, pool, lambda: fixture.now, Mock(),
+        ))
+        self.assertEqual(fixture.tick()["action"], "dispatch")
+        active = wake.active
+        cutoff = fixture.now + timedelta(seconds=wake.loop.config.stall_timeout_s)
+        if mode == "silent":
+            fixture.now = cutoff
+            self.assertEqual(fixture.tick(seconds=0), {"action": "reclaiming"})
+            self.assertTrue(active.stalled)
+        else:
+            tracked = wake.budget.read().active
+            cutoff = fixture.now + timedelta(seconds=tracked.effective_budget_s)
+            fixture.now = cutoff
+            (active.run.run_dir / "status.json").write_text(json.dumps({
+                "run_id": active.run.run_id, "task_id": active.run.route["target"],
+                "worker_type": "code", "channel": "fake", "model": "fixture",
+                "phase": "execution", "self_review_round": 0, "stream_bytes": 0,
+                "started_at": active.started["at"], "updated_at": cutoff.isoformat(),
+                "last_activity": cutoff.isoformat(),
+            }), encoding="utf-8")
+            self.assertEqual(fixture.tick(seconds=0)["action"], "wake")
+            wake_id = wake.budget.read().active.wake_id
+            wake.budget.intervene(action="kill", dispatch_id=active.run.dispatch_id, wake_id=wake_id,
+                                  idempotency_key="mx-kill", confirm_kill=False, now=cutoff)
+            (fixture.root / supervisor_wake.WAKE_PATH).unlink(missing_ok=True)
+            self.assertEqual(fixture.tick(seconds=0), {"action": "reclaiming", "reason": "killed"})
+            self.assertEqual(active.reclaim_reason, "killed")
+        reads.clear()
+        other_t = cutoff + timedelta(seconds=2)
+        if scenario == "rollback":
+            self._matrix_note(Ledger(fixture.root, clock_source=lambda: other_t), "mx-future-head")
+        elif scenario == "historical_barrier":
+            self._matrix_note(Ledger(fixture.root), "mx-barrier", at=other_t.isoformat())
+        elif scenario == "same_cutoff_reentry":
+            concurrent = Ledger(fixture.root)
+            self._matrix_note(concurrent, "mx-barrier", at=other_t.isoformat())
+            concurrent.append(dispatch.ENDED, ACTOR, active.started["object"], {
+                "dispatch_id": active.run.dispatch_id, "outcome": "timeout", "exit_code": None,
+                "error_class": None, "excerpt": {"reason": supervisor_wake.STALE if mode == "silent" else "killed"},
+                "tier": 1, "blocked_code": None,
+            }, at=cutoff.isoformat())
+        elif scenario == "concurrent_head_advance":
+            self._matrix_note(Ledger(fixture.root, clock_source=lambda: other_t), "mx-conc")
+        future.set_result(None)
+        physical = store.verified_events()
+        pin = supervisor_queue.drawing_facts(physical).active
+        before = store.path.read_bytes(), store.head_path.read_bytes()
+        gate_stamps = []
+        orig_gv = Ledger.gate_view
+        def spy_gv(inst, fallback=None):
+            res = orig_gv(inst, fallback)
+            if inst is store:
+                gate_stamps.append(res[0])
+            return res
+        with patch.object(Ledger, "gate_view", spy_gv):
+            result = wake.tick(cutoff, physical, drawing_active=pin)
+        if scenario == "same_cutoff_reentry":
+            self.assertEqual(result, {"action": "in_flight"})
+            self.assertIs(wake.active, active)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((fixture.root / supervisor_wake.WAKE_PATH).exists())
+            self.assertEqual(reads, [])
+            return
+        self.assertEqual(result["action"], "channel_cooled" if mode == "silent" else "killed")
+        ended = store.last()
+        self.assertEqual((ended["type"], ended["payload"]["dispatch_id"]), (dispatch.ENDED, active.run.dispatch_id))
+        expected_at = other_t if scenario in ("rollback", "concurrent_head_advance") else cutoff
+        self.assertEqual(datetime.fromisoformat(ended["at"]), expected_at)
+        self.assertEqual(reads, [True] if scenario in ("rollback", "concurrent_head_advance") else [])
+        if gate_stamps:
+            self.assertEqual(datetime.fromisoformat(ended["at"]), gate_stamps[-1])
+
+    def _matrix_wake_advance(self, kind, scenario):
+        fixture = self._reentry_fixture()
+        reads, clock_val = [], moment(1)
+        def read_clock():
+            reads.append(store._owns_lock())
+            return clock_val
+        store = fixture.store = Ledger(fixture.root, clock_source=read_clock)
+        post = scenario in ("rollback", "concurrent_head_advance")
+        did, _, target, digest, artifact_path, artifact_hash = self._matrix_setup_wake_attempt(
+            fixture, scenario=scenario, kind=kind,
+        )
+        if post:
+            self._matrix_activate_foundation(store, at=moment(0), reactivate=target.split("/")[0])
+        if post:
+            self._matrix_note(Ledger(fixture.root, clock_source=lambda: moment(2)), "mx-head")
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        for relative in ("run/e.json", "run/receipt.json", "reviews/r.json"):
+            fixture.fixture.put(relative, "{}")
+        receipt = {"worker_type": "code", "stage": "build", "propose": [], "gates": [],
+                   "artifact": {"kind": "code", "id": target, "hash": artifact_hash},
+                   "review": {"handoff": [], "report_sha256": digest}}
+        wake = fixture.service()
+        full = store.verified_events()
+        pin = supervisor_queue.drawing_facts(full).active
+        first_action = {"task.completed": "complete", "review.requested": "reviewing", "task.accepted": "accept"}[kind]
+        advanced = [False]
+        def run_gate(*_args, **_kwargs):
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(fixture.root, clock_source=lambda: moment(4)), "mx-conc")
+            return (0, "fixture")
+        reads.clear()
+        with (patch.object(worker_runtime, "terminal_submission_evidence",
+                           return_value=("run/e.json", "run", "reviews/r.json", receipt, digest, None)),
+              patch.object(submit, "_artifact", return_value=(artifact_path, artifact_hash, 2)),
+              patch.object(submit, "_bundle_task", return_value=target),
+              patch.object(submit, "_report", return_value=({"findings": [], "conclusion": "pass"}, digest, None)),
+              patch.object(submit, "_release_basis"),
+              patch.object(submit.worker_receipt, "require_receipt_for_submit"),
+              patch.object(supervisor_wake.process_tree, "run_registered_gate", side_effect=run_gate) as gate,
+              patch.object(submit, "accept_code", return_value={"report_sha256": digest})):
+            res = wake.tick(moment(1), full, drawing_active=pin)
+            self.assertEqual(res.get("action"), first_action)
+            gate.assert_called_once()
+            appended = store.last()
+            self.assertEqual(appended["type"], kind)
+            expected_at = {
+                "rollback": moment(2), "historical_barrier": moment(1),
+                "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+            }[scenario]
+            self.assertEqual(datetime.fromisoformat(appended["at"]), expected_at)
+            self.assertEqual(reads, [True] if post else [])
+            if scenario == "same_cutoff_reentry":
+                self._assert_hidden_reentry(fixture, wake, kind, gate)
+
+    def _matrix_wake_task_activate(self, scenario):
+        fixture = self._reentry_fixture()
+        reads, clock_val = [], moment(1)
+        def read_clock():
+            reads.append(store._owns_lock())
+            return clock_val
+        store = fixture.store = Ledger(fixture.root, clock_source=read_clock)
+        target = test_supervisor_wake.TARGET
+        drawing_id, task_id = target.split("/")
+        post = scenario in ("rollback", "concurrent_head_advance")
+        for kind in ("task.completed", "task.accepted"):
+            store.append(kind, ACTOR, {"kind": "task", "id": target, "rev": 1},
+                         {"drawing_id": drawing_id, "task_id": task_id}, at=moment(0).isoformat())
+        if post:
+            self._matrix_activate_foundation(store, at=moment(0), reactivate=drawing_id)
+            self._matrix_note(Ledger(fixture.root, clock_source=lambda: moment(2)), "mx-head")
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        wake = fixture.service()
+        full = store.verified_events()
+        pin = supervisor_queue.drawing_facts(full).active
+        orig_can = wake.budget.can_dispatch
+        advanced = [False]
+        def can_with_advance():
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(fixture.root, clock_source=lambda: moment(4)), "mx-conc")
+            return orig_can()
+        reads.clear()
+        with patch.object(wake.budget, "can_dispatch", side_effect=can_with_advance):
+            res = wake.tick(moment(1), full, drawing_active=pin)
+        self.assertEqual(res.get("action"), "activate_task")
+        appended = store.last()
+        self.assertEqual(appended["type"], "task.activated")
+        expected_at = {
+            "rollback": moment(2), "historical_barrier": moment(1),
+            "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+        }[scenario]
+        self.assertEqual(datetime.fromisoformat(appended["at"]), expected_at)
+        self.assertEqual(reads, [True] if post else [])
+        if scenario == "same_cutoff_reentry":
+            with patch.object(supervisor_wake.process_tree, "run_registered_gate") as gate:
+                self._assert_hidden_reentry(fixture, wake, "task.activated", gate)
+
+    def _matrix_wake_start_dispatch(self, scenario):
+        reads, clock_val, box = [], moment(1), [None]
+        def read_clock():
+            if box[0] is not None:
+                reads.append(box[0]._owns_lock())
+            return clock_val
+        root, store, run = self._resident_fixture(activated=(scenario in ("rollback", "concurrent_head_advance")), clock_read=read_clock)
+        box[0] = store
+        if scenario in ("historical_barrier", "same_cutoff_reentry"):
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+            run = worker.PreparedRun(**(run.__dict__ | {"head_hash": store.last()["hash"]}))
+        pool = Mock()
+        runner = Mock()
+        reads.clear()
+        after_conc = [None]
+        def wrap_exec(*_args, **_kwargs):
+            if scenario == "concurrent_head_advance":
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+                after_conc[0] = (store.path.read_bytes(), store.head_path.read_bytes())
+            return runner
+        with patch.object(supervisor_wake.supervisor_bundle, "wrap_execute", side_effect=wrap_exec):
+            if scenario == "concurrent_head_advance":
+                with self.assertRaisesRegex(ValueError, "ledger advanced"):
+                    supervisor_wake.start_dispatch(root, store, run, moment(1), pool, lambda: moment(1), runner)
+                self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), after_conc[0])
+                pool.submit.assert_not_called()
+                self.assertEqual(reads, [])
+                return
+            active = supervisor_wake.start_dispatch(root, store, run, moment(1), pool, lambda: moment(1), runner)
+        rows = [row for row in store.verified_events() if row["object"].get("id") == run.dispatch_id]
+        self.assertEqual([row["type"] for row in rows], [dispatch.REQUESTED, dispatch.STARTED])
+        expected_at = moment(2) if scenario == "rollback" else moment(1)
+        self.assertEqual([datetime.fromisoformat(row["at"]) for row in rows], [expected_at, expected_at])
+        self.assertEqual(reads, [True] if scenario == "rollback" else [])
+        self.assertEqual(active.started["seq"], rows[1]["seq"])
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            pool.reset_mock()
+            re_run = worker.PreparedRun(**(run.__dict__ | {"run_dir": root / "run" / "workers" / "r10-reentry"}))
+            with patch.object(supervisor_wake.supervisor_bundle, "wrap_execute", return_value=runner):
+                with self.assertRaisesRegex(ValueError, "ledger advanced"):
+                    supervisor_wake.start_dispatch(root, store, re_run, moment(1), pool, lambda: moment(1), runner)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+            pool.submit.assert_not_called()
+
+    def _matrix_loop_reconcile(self, scenario):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        held, reads = [], []
+        orig_lock = Ledger.locked
+        @contextmanager
+        def track(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+        def clock_read():
+            locked = bool(held and held[-1]._owns_lock())
+            if locked:
+                reads.append(locked)
+            return moment(1)
+        store = Ledger(root, clock_source=lambda: moment(0))
+        did, rid = f"D-mx-rec-{scenario}", f"mx-rec-{scenario}"
+        runner = {"channel": "fake", "vendor": "offline", "model": "fixture", "run_id": rid}
+        obj = {"kind": "dispatch", "id": did}
+        store.append(dispatch.REQUESTED, ACTOR, obj, {
+            "dispatch_id": did, "kind": "worker", "target": "DRW-0064/T01", "runner": runner,
+            "timeout_s": 120, "worker_type": "code", "artifact_kind": "code", "stage": "build",
+            "prompt": {"path": "prompt.md", "sha256": "a" * 64}, "fingerprint": "b" * 64,
+        }, at=moment(0).isoformat())
+        store.append(dispatch.STARTED, ACTOR, obj, {
+            "dispatch_id": did, "runner": runner, "prompt_sha256": "a" * 64,
+        }, at=moment(0).isoformat())
+        if scenario in ("rollback", "concurrent_head_advance"):
+            self._matrix_activate_foundation(store, at=moment(2))
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        supervisor_loop.write_inflight_meta(root, did, run_id=rid)
+        env_path = root / "run" / "inbox" / f"{rid}.done.json"
+        env_path.parent.mkdir(parents=True, exist_ok=True)
+        env_path.write_bytes(canonical_bytes({
+            "dispatch_id": did, "run_id": rid, "terminal_state": "propose_pending", "duration_s": 60,
+            "receipt_path": None, "report_path": None, "suggested_action": "fixture",
+        }))
+        orig_find = supervisor_loop._find_envelope
+        advanced = [False]
+        def find_adv(*args, **kwargs):
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+            return orig_find(*args, **kwargs)
+        def run_once():
+            with supervisor_loop._pin_dir(root, create=True) as pin:
+                return supervisor_loop._reconcile_startup(root, clock_read, pin, supervisor_loop.OpsLog(root), Mock(), Mock())
+        with patch.object(Ledger, "locked", track), patch.object(supervisor_loop, "_find_envelope", side_effect=find_adv):
+            summary = run_once()
+        self.assertEqual(summary.ended_recorded, 1)
+        ended = store.last()
+        self.assertEqual(ended["type"], dispatch.ENDED)
+        expected_at = {
+            "rollback": moment(2), "historical_barrier": moment(1),
+            "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+        }[scenario]
+        self.assertEqual(datetime.fromisoformat(ended["at"]), expected_at)
+        self.assertEqual(reads, [True])
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            with patch.object(Ledger, "locked", track):
+                re = run_once()
+            self.assertEqual(re.ended_recorded, 0)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+
+    def _matrix_supervisor_adjudicate(self, scenario):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        home = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": home}))
+        store = Ledger(root)
+        auth = "operator@2026-12-05T10:00+00:00:prd-sign"
+        store.record_grant({"object": {"kind": "prd", "id": "PRD-0001", "revision": 1}, "authorization": auth,
+                            "reason": "fixture", "expires_at": moment(5).isoformat()}, actor=ACTOR, at=moment(0).isoformat())
+        if scenario in ("rollback", "concurrent_head_advance"):
+            self._matrix_activate_foundation(store, at=moment(2))
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        (root / "proof.txt").write_text("evidence\n", encoding="utf-8")
+        req = supervisor_authority.AuthorityRequest(
+            supervisor_authority.ACTION_PRD_SIGN, "supervisor", "fixture", "PRD-0001", "confirm",
+            authorization=auth, prd_revision=1,
+        )
+        env = _bind_supervisor_lease(root, home)
+        held, reads = [], []
+        orig_lock = Ledger.locked
+        @contextmanager
+        def track(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+        def read_clock():
+            reads.append(bool(held and held[-1]._owns_lock()))
+            return moment(1)
+        cli = supervisor.SupervisorDryRunCli(now_fn=read_clock)
+        orig_load = cli._load_verified_review
+        advanced = [False]
+        def load_adv(*args, **kwargs):
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+            return orig_load(*args, **kwargs)
+        with (patch.object(Ledger, "locked", track),
+              patch.object(cli, "_load_verified_review", side_effect=load_adv)):
+            res = cli.record_adjudication(root, req, evidence_paths=("proof.txt",), idempotency_key="mx-adj", env=env)
+        self.assertTrue(res["ok"])
+        committed, = res["committed_events"]
+        expected_at = {
+            "rollback": moment(2), "historical_barrier": moment(1),
+            "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+        }[scenario]
+        self.assertEqual(datetime.fromisoformat(committed["at"]), expected_at)
+        self.assertEqual(reads, [True])
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            reads.clear()
+            with patch.object(Ledger, "locked", track):
+                re = cli.record_adjudication(root, req, evidence_paths=("proof.txt",), idempotency_key="mx-adj", env=env)
+            self.assertTrue(re["replayed"])
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+            self.assertEqual(reads, [])
+
+    def _matrix_seed_converge(self, root, *, scenario, second_k=False):
+        store = Ledger(root)
+        target = "DRW-0029/T05"
+        base = moment(0) - timedelta(minutes=10)
+        test_supervisor_converge._write_and_register_drawing(
+            root, store, at=base, activate=True, active_task="T05",
+        )
+        waves = ((0, 1), (2, 3)) if second_k else ((0,), (1,))
+        for wave_idx, rounds in enumerate(waves):
+            if wave_idx:
+                store.append("task.repairing", ACTOR, {"kind": "task", "id": target},
+                             {"drawing_id": "DRW-0029", "task_id": "T05", "reason": "fixture"},
+                             at=(base + timedelta(minutes=4)).isoformat())
+            for r in rounds:
+                did = f"D-mx-conv-{r}"
+                start = base + timedelta(minutes=1 + r + (4 if wave_idx else 0))
+                test_supervisor_converge._append_dispatch_pair(
+                    store, dispatch_id=did, run_id=f"mx-conv-{r}", target=target, at=start,
+                )
+                if second_k:
+                    store.append(dispatch.ENDED, ACTOR, {"kind": "dispatch", "id": did}, {
+                        "dispatch_id": did, "outcome": "returned", "exit_code": 0, "error_class": None,
+                        "excerpt": {"terminal_state": "ready_to_accept"}, "tier": None, "blocked_code": None,
+                    }, at=(start + timedelta(seconds=10)).isoformat())
+                test_supervisor_converge._append_review_received(
+                    store, dispatch_id=did, review_id=f"code:{did}", verdict="fail",
+                    counts={"P0": 0, "P1": 1}, findings=[{"id": "F-01", "severity": "P1"}],
+                    at=(start + timedelta(seconds=15)),
+                )
+        if scenario in ("rollback", "concurrent_head_advance"):
+            self._matrix_activate_foundation(store, at=moment(0), reactivate="DRW-0029")
+            self._matrix_note(Ledger(root, clock_source=lambda: moment(2)), "mx-head")
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        return store, target
+
+    def _matrix_supervisor_converge_guard(self, scenario):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        home = Path(self.enterContext(TemporaryDirectory())).resolve()
+        grp = [{"channel": "fake", "provider": "p1", "model": "m1", "effort": "high",
+                "project": "current", "timeout_s": 120, "priority": 1}]
+        home.mkdir(parents=True, exist_ok=True)
+        (home / "agents.json").write_text(json.dumps({"defaults": grp, "worker": {"code": grp}}), encoding="utf-8")
+        store, _ = self._matrix_seed_converge(root, scenario=scenario, second_k=True)
+        held, reads = [], []
+        orig_lock = Ledger.locked
+        @contextmanager
+        def track(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+        def read_clock():
+            if held and held[-1]._owns_lock():
+                reads.append(True)
+            return moment(1)
+        orig_active = supervisor.supervisor_converge._active_selected_task
+        advanced = [False]
+        def active_adv(*args, **kwargs):
+            res = orig_active(*args, **kwargs)
+            if scenario == "concurrent_head_advance" and not advanced[0] and not held:
+                advanced[0] = True
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+            return res
+        with patch.dict(os.environ, {"CODIST_HOME": str(home)}):
+            env = test_supervisor_converge._bind_lease_env(root, at=moment(1), session_id="sup-mx-cg")
+            with (patch.dict(os.environ, env), patch.object(Ledger, "locked", track),
+                  patch.object(supervisor.clock, "utc_now", side_effect=read_clock),
+                  patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+                  patch.object(supervisor.supervisor_converge, "_active_selected_task", side_effect=active_adv),
+                  redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+                rc = supervisor.main(["run", "--max-ticks", "1", "--root", str(root), "--json"])
+            self.assertEqual(rc, 0)
+            if scenario == "concurrent_head_advance":
+                self.assertEqual([e for e in store.verified_events() if e["type"] == "task.blocked"], [])
+                self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+                self.assertEqual(len(reads), 1)
+                return
+            blocked = [e for e in store.verified_events() if e["type"] == "task.blocked"]
+            self.assertEqual(len(blocked), 1)
+            expected_at = moment(2) if scenario == "rollback" else moment(1)
+            self.assertEqual(datetime.fromisoformat(blocked[0]["at"]), expected_at)
+            self.assertEqual(reads, [True] if scenario == "rollback" else [])
+            if scenario == "same_cutoff_reentry":
+                before2 = store.path.read_bytes(), store.head_path.read_bytes()
+                reads.clear()
+                with (patch.dict(os.environ, env), patch.object(Ledger, "locked", track),
+                      patch.object(supervisor.clock, "utc_now", side_effect=read_clock),
+                      patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+                      redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+                    rc2 = supervisor.main(["run", "--max-ticks", "1", "--root", str(root), "--json"])
+                self.assertEqual(rc2, 0)
+                self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before2)
+                self.assertEqual(reads, [])
+
+    def _matrix_supervisor_enforce_converge(self, scenario):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        home = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": home}))
+        store, target = self._matrix_seed_converge(root, scenario=scenario)
+        env = test_supervisor_converge._bind_lease_env(root, at=moment(1))
+        held, reads = [], []
+        orig_lock = Ledger.locked
+        @contextmanager
+        def track(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+        def read_clock():
+            reads.append(bool(held and held[-1]._owns_lock()))
+            return moment(1)
+        cli = supervisor.SupervisorDryRunCli(now_fn=read_clock)
+        orig_auth = supervisor.SupervisorLeaseGuard.authorize
+        advanced = [False]
+        def auth_adv(guard_inst, *args, **kwargs):
+            res = orig_auth(guard_inst, *args, **kwargs)
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+            return res
+        with (patch.object(Ledger, "locked", track),
+              patch.object(supervisor.SupervisorLeaseGuard, "authorize", auth_adv),
+              patch.object(ledger_store.clock, "utc_now", side_effect=read_clock)):
+            first = cli.enforce_convergence_gate(root, target=target, env=env, k=1)
+        blocked, = first["committed_events"]
+        expected_at = {
+            "rollback": moment(2), "historical_barrier": moment(1),
+            "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+        }[scenario]
+        self.assertEqual((blocked["type"], datetime.fromisoformat(blocked["at"])), ("task.blocked", expected_at))
+        self.assertEqual(reads, [True])
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            wake_before = (root / supervisor_wake.WAKE_PATH).read_bytes()
+            reads.clear()
+            with patch.object(Ledger, "locked", track), patch.object(ledger_store.clock, "utc_now", side_effect=read_clock):
+                replay = cli.enforce_convergence_gate(root, target=target, env=env, k=1)
+            self.assertEqual(replay["committed_events"], [])
+            self.assertTrue(replay["stop_required"])
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertEqual((root / supervisor_wake.WAKE_PATH).read_bytes(), wake_before)
+            self.assertEqual(reads, [True])
+
+    def _matrix_adhoc(self, mode, scenario):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        home = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": home}))
+        test_supervisor_adhoc._seed_agents(root)
+        prompt, _ = test_supervisor_adhoc._seed_prompt(root)
+        caller = supervisor_lease.caller_from_env(_bind_supervisor_lease(root, home))
+        phase, business_reads, writer_reads, finish_cutoffs = "auth", [], [], []
+        post = scenario in ("rollback", "concurrent_head_advance")
+        def obs_clock():
+            val = {"auth": moment(0), "probe": moment(1), "done": moment(1)}[phase]
+            business_reads.append((phase, store._owns_lock(), val))
+            return val
+        def write_clock():
+            writer_reads.append((phase, store._owns_lock()))
+            return moment(0) if post else moment(1)
+        store = Ledger(root, clock_source=write_clock)
+        if post:
+            self._matrix_activate_foundation(store, at=moment(2))
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        ran = Mock()
+        def probe(_):
+            nonlocal phase
+            phase = "probe"
+            if scenario == "concurrent_head_advance" and mode == "start" and ran.call_count == 0:
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc-start")
+            return {"ok": True, "reason": "fixture", "latency_ms": 0}
+        def execute(*args):
+            nonlocal phase
+            ran(*args)
+            phase = "done"
+            if scenario == "concurrent_head_advance" and mode in ("readonly_end", "write_finalize"):
+                Ledger(root, clock_source=lambda: moment(4)).append(
+                    "capability.denied", supervisor_lease.VALIDATOR_ACTOR, supervisor_adhoc.ADHOC_OBJ,
+                    supervisor_lease.LeaseDenial(
+                        supervisor_adhoc.SCOPE_DRIFT, "/adhoc/fixture", "supervisor.fixture",
+                        "worker", "fixture", "concurrent unrelated denial",
+                    ).ledger_payload(),
+                )
+            return dispatch.RawResult(0, "fixture complete")
+        orig_vp = ledger_time_view.visible_prefix
+        def spy_vp(rows, cutoff, **kwargs):
+            frame = inspect.currentframe().f_back
+            caller_name = frame.f_code.co_qualname if frame else ""
+            outer_name = frame.f_back.f_code.co_qualname if (frame and frame.f_back) else ""
+            if "_finalize_write_dispatch.<locals>._finish" in (caller_name, outer_name):
+                self.assertTrue(store._owns_lock())
+                finish_cutoffs.append(cutoff)
+            return orig_vp(rows, cutoff, **kwargs)
+        service = supervisor_adhoc.AdhocDispatcher(
+            root, ledger=store, now_fn=obs_clock, probe_transport=probe, worker_runner=execute,
+        )
+        readonly = (mode == "readonly_end")
+        if not readonly:
+            service.pause_drain(caller, now=moment(2) if post else moment(0))
+            business_reads.clear()
+            writer_reads.clear()
+        did = f"D-mx-adhoc-{mode}-{scenario}"
+        with patch.object(ledger_time_view, "visible_prefix", spy_vp):
+            result = service.dispatch(
+                caller, target="adhoc/fixture", prompt_path=prompt, worker_type="requirements",
+                artifact_kind=None if readonly else "prd", readonly=readonly, dispatch_id=did,
+            )
+        rows = [row for row in store.verified_events() if row["object"].get("id") == did]
+        self.assertEqual([row["type"] for row in rows], [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
+        self.assertTrue(all(locked for _, locked in writer_reads))
+        if post:
+            self.assertEqual([p for p, locked, _ in business_reads if not locked], [])
+            exp_start = moment(4) if (scenario == "concurrent_head_advance" and mode == "start") else moment(2)
+            exp_end = moment(4) if scenario == "concurrent_head_advance" else moment(2)
+            self.assertEqual([datetime.fromisoformat(r["at"]) for r in rows[:2]], [exp_start, exp_start])
+            self.assertEqual(datetime.fromisoformat(rows[2]["at"]), exp_end)
+            if not readonly:
+                self.assertEqual(finish_cutoffs, [exp_end])
+        else:
+            self.assertTrue(ledger_time_view.is_at_or_before(rows[0]["at"], rows[1]["at"]))
+            self.assertTrue(ledger_time_view.is_at_or_before(rows[1]["at"], rows[2]["at"]))
+            self.assertEqual(datetime.fromisoformat(rows[1]["at"]), moment(1))
+            self.assertEqual(datetime.fromisoformat(rows[2]["at"]), moment(1))
+            if not readonly:
+                self.assertEqual(finish_cutoffs, [moment(1)])
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            if mode == "write_finalize":
+                base_doc = {
+                    "schema": supervisor_adhoc.ADHOC_FINALIZE_SCHEMA, "dispatch_id": did, "target": "adhoc/fixture",
+                    "worker_type": "requirements", "artifact_kind": "prd", "timeout_s": 120,
+                    "prompt_path": prompt, "prompt_sha256": result.prompt_sha256,
+                    "runner": {"channel": result.selected_group["channel"], "vendor": result.selected_group["provider"],
+                               "model": result.selected_group["model"], "effort": result.selected_group["effort"],
+                               "readonly": False, "run_id": result.run_id, "group_id": result.group_id},
+                    "before_snap": [{}, {}, {}], "before_len": 1, "before_tail_hash": store.verified_events()[0]["hash"],
+                    "start_dt": rows[1]["at"], "allowed_explicit": None, "mod_rules": {}, "before_lines": {},
+                    "caller": ["supervisor", "fixture"], "drain": {},
+                }
+                res_fin = supervisor_adhoc._finalize_write_dispatch(root, store, base_doc, None, at=moment(1), lease_store=service.lease_store)
+                self.assertIsNone(res_fin[1])
+            else:
+                if not readonly:
+                    service.confirm(caller, token=result.confirm_token, now=moment(2))
+                    service.pause_drain(caller, now=moment(0))
+                with self.assertRaisesRegex(supervisor_adhoc.AdhocError, "dispatch_id already exists"):
+                    service.dispatch(
+                        caller, target="adhoc/fixture", prompt_path=prompt, worker_type="requirements",
+                        artifact_kind=None if readonly else "prd", readonly=readonly, dispatch_id=did,
+                    )
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+            ran.assert_called_once()
+
+    def _matrix_preview_custom_dispatch(self, scenario):
+        fixture = test_supervisor_preview.Preview()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        root, store = fixture.root, fixture.store
+        drawing_id, target = test_supervisor_preview.DRAWING_ID, test_supervisor_preview.TARGET
+        reads = []
+        def read_clock():
+            reads.append(store._owns_lock())
+            return moment(1)
+        store._read_clock = read_clock
+        if scenario in ("rollback", "concurrent_head_advance"):
+            self._matrix_activate_foundation(store, at=moment(2), reactivate=drawing_id)
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        validator = supervisor_preview.CustomDispatchValidator(root)
+        deny = validator.required_denylist(drawing_id, now=moment(1))
+        orig_val = validator.validate
+        advanced = [False]
+        def val_adv(*args, **kwargs):
+            res = orig_val(*args, **kwargs)
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+            return res
+        did = f"D-mx-prev-{scenario}"
+        reads.clear()
+        with patch.object(validator, "validate", side_effect=val_adv):
+            receipt = validator.custom_dispatch(
+                dispatch_id=did, target=target, mode="retry", attempt=2, drawing_id=drawing_id,
+                worker_type="code", artifact_kind="code", stage="build", expected_stage="build",
+                prompt="fixture retry prompt\n", denylist=deny, runner=dispatch.Runner("local", "fake", "fixture"),
+                now=moment(1), ledger=store,
+            )
+        appended = store.last()
+        expected_at = {
+            "rollback": moment(2), "historical_barrier": moment(1),
+            "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+        }[scenario]
+        self.assertEqual((receipt.at, datetime.fromisoformat(appended["at"])), (appended["at"], expected_at))
+        self.assertEqual(reads, [True] if scenario in ("rollback", "concurrent_head_advance") else [])
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            reads.clear()
+            with self.assertRaisesRegex(supervisor_preview.CustomDispatchError, "already exists"):
+                validator.custom_dispatch(
+                    dispatch_id=did, target=target, mode="retry", attempt=2, drawing_id=drawing_id,
+                    worker_type="code", artifact_kind="code", stage="build", expected_stage="build",
+                    prompt="fixture retry prompt\n", denylist=deny, runner=dispatch.Runner("local", "fake", "fixture"),
+                    now=moment(1), ledger=store,
+                )
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+            self.assertEqual(reads, [])
+
+    def _matrix_dispatch_once(self, mode, scenario):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        (root / "prompt.md").write_text("fixture prompt\n", encoding="utf-8")
+        (root / "worker").mkdir()
+        (root / "worker" / "requirements.json").write_text(json.dumps({"channels": [
+            {"vendor": "offline", "model": "fake-worker", "effort": "high", "channel": "local"},
+        ]}), encoding="utf-8")
+        reads = []
+        def read_clock():
+            reads.append(store._owns_lock())
+            return moment(1)
+        store = Ledger(root, clock_source=read_clock)
+        post = scenario in ("rollback", "concurrent_head_advance")
+        if post:
+            self._matrix_activate_foundation(store, at=moment(2))
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        spec = spec_for(root, dispatch_id=f"D-mx-disp-{mode}-{scenario}", target="PRD-0001",
+                        worker_type="requirements", artifact_kind="prd", stage="prd")
+        probe_calls = []
+        def probe(group):
+            probe_calls.append(group)
+            if scenario == "concurrent_head_advance" and mode in ("request_start", "defer"):
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc-probe")
+            return {"ok": mode != "defer", "reason": "fixture", "latency_ms": 0}
+        ran = Mock()
+        def run_worker(*args):
+            ran(*args)
+            if scenario == "concurrent_head_advance" and mode == "end":
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc-end")
+            return dispatch.RawResult(0, "ok")
+        reads.clear()
+        res = dispatch.once(
+            root, spec=spec, runner=run_worker, probe=probe,
+            now=lambda: moment(1).isoformat(), ledger=store, expected_stage="prd",
+        )
+        rows = [row for row in store.verified_events() if row["object"].get("id") == spec.dispatch_id]
+        self.assertTrue(all(reads))
+        if mode == "defer":
+            self.assertEqual((res.status, [r["type"] for r in rows]), ("deferred", [dispatch.REQUESTED, dispatch.DEFERRED]))
+            exp_def = moment(4) if scenario == "concurrent_head_advance" else (moment(2) if post else moment(1))
+            self.assertEqual(datetime.fromisoformat(rows[1]["at"]), exp_def)
+            self.assertEqual(len(reads), 2 if post else 0)
+            ran.assert_not_called()
+        else:
+            self.assertEqual((res.status, [r["type"] for r in rows]), ("recorded", [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED]))
+            exp_start = moment(4) if (scenario == "concurrent_head_advance" and mode == "request_start") else (moment(2) if post else moment(1))
+            exp_end = moment(4) if scenario == "concurrent_head_advance" else (moment(2) if post else moment(1))
+            self.assertEqual(datetime.fromisoformat(rows[1]["at"]), exp_start)
+            self.assertEqual(datetime.fromisoformat(rows[2]["at"]), exp_end)
+            self.assertEqual(len(reads), 3 if post else 0)
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            before_probes = len(probe_calls)
+            if mode == "defer":
+                with self.assertRaisesRegex(dispatch.DispatchError, "尚未完成"):
+                    dispatch.once(
+                        root, spec=spec, runner=run_worker, probe=probe,
+                        now=lambda: moment(1).isoformat(), ledger=store, expected_stage="prd",
+                    )
+            else:
+                re = dispatch.once(
+                    root, spec=spec, runner=run_worker, probe=probe,
+                    now=lambda: moment(1).isoformat(), ledger=store, expected_stage="prd",
+                )
+                self.assertEqual(re.status, "duplicate")
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+            self.assertEqual(len(probe_calls), before_probes)
+            self.assertEqual(ran.call_count, 0 if mode == "defer" else 1)
+
+    def _matrix_closure_confirm(self, scenario):
+        root = test_milestone_close.build_root(self.enterContext(TemporaryDirectory()))
+        store = Ledger(root)
+        post = scenario in ("rollback", "concurrent_head_advance")
+        if post:
+            self._matrix_activate_foundation(store, at=moment(2))
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        held, locked_reads = [], []
+        orig_lock = Ledger.locked
+        @contextmanager
+        def track(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+        def read_clock():
+            if held and held[-1]._owns_lock():
+                locked_reads.append(True)
+            return moment(1)
+        orig_ev = closure._run_evidence
+        advanced = [False]
+        def ev_adv(*args, **kwargs):
+            res = orig_ev(*args, **kwargs)
+            if scenario == "concurrent_head_advance" and not advanced[0]:
+                advanced[0] = True
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+            return res
+        with (patch.object(Ledger, "locked", track),
+              patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+              patch.object(closure, "_run_evidence", side_effect=ev_adv),
+              redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+            rc = closure.confirm("M1", root, now=None if post else moment(1).isoformat())
+        self.assertEqual(rc, 0)
+        closed = store.last()
+        expected_at = {
+            "rollback": moment(2), "historical_barrier": moment(1),
+            "same_cutoff_reentry": moment(1), "concurrent_head_advance": moment(4),
+        }[scenario]
+        self.assertEqual((closed["type"], datetime.fromisoformat(closed["at"])), ("milestone.closed", expected_at))
+        self.assertEqual(locked_reads, [True] if post else [])
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            with (patch.object(Ledger, "locked", track),
+                  patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+                  redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+                rc2 = closure.confirm("M1", root, now=moment(1).isoformat())
+            self.assertEqual(rc2, 0)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+
+    def _matrix_drawing(self, mode, scenario):
+        waiver = test_m10_waiver.Waiver()
+        self.addCleanup(waiver.doCleanups)
+        waiver.setUp()
+        _, prd_hash = waiver._write_prd()
+        block = test_m10_waiver._finalize_block(test_m10_waiver._sample_drawing_block(prd_hash_hex=prd_hash))
+        post = scenario in ("rollback", "concurrent_head_advance")
+        t_head = test_m10_waiver.T0 + timedelta(minutes=20)
+        t_obs = test_m10_waiver.T0 + timedelta(minutes=15)
+        t_adv = test_m10_waiver.T0 + timedelta(minutes=25)
+        held, locked_reads = [], []
+        orig_lock = Ledger.locked
+        @contextmanager
+        def track(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+        tick_bump = [0]
+        def read_clock():
+            val = t_obs + timedelta(seconds=tick_bump[0])
+            if held and held[-1]._owns_lock():
+                locked_reads.append(val)
+                tick_bump[0] += 1
+            return val
+        if mode == "register":
+            cs = test_m10_waiver.cs
+            reg_root = Path(self.enterContext(TemporaryDirectory())).resolve()
+            reg_prd = cs.seed_project(reg_root)
+            reg_block = cs.resign(cs.base_block(reg_prd, drawing_id="DRW-0093", revision=1))
+            drw_path = cs.write_candidate(reg_root, reg_block)
+            reg_store = Ledger(reg_root)
+            if post:
+                self._matrix_activate_foundation(reg_store, at=t_head)
+            else:
+                self._matrix_note(reg_store, "mx-barrier", at=t_head.isoformat())
+            orig_parse = drawing.parse_document_bytes
+            advanced = [False]
+            def parse_adv(*args, **kwargs):
+                res = orig_parse(*args, **kwargs)
+                if scenario == "concurrent_head_advance" and not advanced[0]:
+                    advanced[0] = True
+                    self._matrix_note(Ledger(reg_root, clock_source=lambda: t_adv), "mx-conc")
+                return res
+            with (patch.object(Ledger, "locked", track),
+                  patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+                  patch.object(drawing, "parse_document_bytes", side_effect=parse_adv)):
+                findings = drawing.check_file(drw_path, root=reg_root, register=True)
+            self.assertEqual([f for f in findings if f["code"].startswith("E_")], [])
+            ev = reg_store.last()
+            expected_at = t_adv if scenario == "concurrent_head_advance" else (t_head if post else t_obs)
+            self.assertEqual((ev["type"], datetime.fromisoformat(ev["at"])), ("drawing.validated", expected_at))
+            self.assertEqual(len(locked_reads), 1)
+            if scenario == "same_cutoff_reentry":
+                before = reg_store.path.read_bytes(), reg_store.head_path.read_bytes()
+                with patch.object(Ledger, "locked", track), patch.object(ledger_store.clock, "utc_now", side_effect=read_clock):
+                    drawing.check_file(drw_path, root=reg_root, register=True)
+                self.assertEqual((reg_store.path.read_bytes(), reg_store.head_path.read_bytes()), before)
+                self.assertFalse((reg_root / supervisor_wake.WAKE_PATH).exists())
+            return
+        artifact = waiver._register_drawing(block, accept_task=(mode == "close"))
+        if mode == "close":
+            if post:
+                self._matrix_activate_foundation(waiver.ledger, at=t_head)
+            else:
+                self._matrix_note(waiver.ledger, "mx-barrier", at=t_head.isoformat())
+            orig_ledger = drawing.Ledger
+            advanced = [False]
+            def ledger_adv(*args, **kwargs):
+                inst = orig_ledger(*args, **kwargs)
+                if scenario == "concurrent_head_advance" and not advanced[0]:
+                    advanced[0] = True
+                    self._matrix_note(Ledger(waiver.root, clock_source=lambda: t_adv), "mx-conc")
+                return inst
+            with (patch.object(Ledger, "locked", track),
+                  patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+                  patch.object(drawing.clock, "utc_now", side_effect=read_clock),
+                  patch.object(drawing, "Ledger", side_effect=ledger_adv)):
+                closed = drawing.close_drawing(block, waiver.root, reason="mx close", capability_ref="operator@mx:close")
+            expected_at = t_adv if scenario == "concurrent_head_advance" else (t_head if post else t_obs)
+            self.assertEqual((closed["type"], datetime.fromisoformat(closed["at"])), ("drawing.closed", expected_at))
+            self.assertEqual(len(locked_reads), 1)
+            if scenario == "same_cutoff_reentry":
+                before = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
+                with (patch.object(Ledger, "locked", track),
+                      patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+                      patch.object(drawing.clock, "utc_now", side_effect=read_clock)):
+                    again = drawing.close_drawing(block, waiver.root, reason="mx close", capability_ref="operator@mx:close")
+                self.assertEqual(again["seq"], closed["seq"])
+                self.assertEqual((waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()), before)
+                self.assertFalse((waiver.root / supervisor_wake.WAKE_PATH).exists())
+            return
+        finding = waiver._seed_run_debt(block)
+        chain = waiver._build_waiver_chain(block, artifact, finding)
+        if post:
+            self._matrix_activate_foundation(waiver.ledger, at=t_head)
+        else:
+            self._matrix_note(waiver.ledger, "mx-barrier", at=t_head.isoformat())
+        orig_run = drawing._waiver_run
+        run_calls = [0]
+        def run_adv(*args, **kwargs):
+            run_calls[0] += 1
+            res = orig_run(*args, **kwargs)
+            if scenario == "concurrent_head_advance" and run_calls[0] == 1:
+                self._matrix_note(Ledger(waiver.root, clock_source=lambda: t_adv), "mx-conc")
+            return res
+        before = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
+        with (patch.object(Ledger, "locked", track),
+              patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+              patch.object(drawing.clock, "utc_now", side_effect=read_clock),
+              patch.object(drawing, "_waiver_run", side_effect=run_adv)):
+            if scenario == "concurrent_head_advance":
+                with self.assertRaises(PayloadSchemaError):
+                    drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
+                self.assertEqual(len(locked_reads), 1)
+                self.assertEqual(waiver.ledger.verified_events()[-1]["type"], "note.recorded")
+                return
+            recorded = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
+        expected_at = t_head if post else t_obs
+        self.assertEqual((recorded["type"], datetime.fromisoformat(recorded["at"])), ("evidence.waived", expected_at))
+        self.assertEqual(len(locked_reads), 1)
+        if scenario == "same_cutoff_reentry":
+            before_re = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
+            before_runs = run_calls[0]
+            with (patch.object(Ledger, "locked", track),
+                  patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+                  patch.object(drawing.clock, "utc_now", side_effect=read_clock),
+                  patch.object(drawing, "_waiver_run", side_effect=run_adv)):
+                again = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
+            self.assertEqual(again["seq"], recorded["seq"])
+            self.assertEqual(run_calls[0], before_runs)
+            self.assertEqual((waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()), before_re)
+            self.assertFalse((waiver.root / supervisor_wake.WAKE_PATH).exists())
+
     def test_write_paths_share_gate_view_invariants(self):
-        for scenario in ("rollback", "historical barrier", "same cutoff", "head changed during preparation"):
-            with self.subTest(scenario=scenario), TemporaryDirectory() as directory:
-                reads = []
-                observed = moment(1)
-
-                def read_clock():
-                    reads.append(store._owns_lock())
-                    return observed
-
-                store = Ledger(directory, clock_source=read_clock)
-                note = {"kind": "note", "id": "barrier"}
-                fact = {"note_id": "barrier", "kind": "risk", "text": "barrier", "affects_current": False}
-                actor = {"role": "worker", "id": "fixture"}
-                if scenario == "historical barrier":
-                    store.append("note.recorded", actor, note, fact, at=moment(2).isoformat())
-                else:
-                    store.append("drawing.activated", ACTOR, DRAWING, {"drawing": {"id": "DRW-0064", "rev": 1}},
-                                 at=moment(2).isoformat())
-                expected = store.last()["hash"]
-                if scenario == "head changed during preparation":
-                    Ledger(directory, clock_source=lambda: moment(3)).append("note.recorded", actor, note, fact)
-                before = store.path.read_bytes(), store.head_path.read_bytes()
-                with store.locked():
-                    stamp, visible, physical = store.gate_view(lambda: observed)
-                    self.assertEqual(store.gate_view(lambda: observed), (stamp, visible, physical))
-                    self.assertEqual(visible, ledger_time_view.visible_prefix(physical, stamp))
-                    self.assertEqual(physical[-1], store.last(locked=True))
-                    append = lambda: store.append("note.recorded", actor, note, fact, locked=True,
-                                                  at=store.legacy_stamp(stamp.isoformat()), expected_head=expected)
-                    if scenario == "head changed during preparation":
-                        with self.assertRaisesRegex(LedgerError, "ledger predecessor changed") as rejected:
-                            append()
-                        self.assertEqual(rejected.exception.code, "E_HEAD_MISMATCH")
-                    else:
-                        self.assertEqual(datetime.fromisoformat(append()["at"]), stamp)
-                self.assertEqual(reads, [] if scenario == "historical barrier" else [True])
-                if scenario == "head changed during preparation":
-                    self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+        scenarios = ("rollback", "historical_barrier", "same_cutoff_reentry", "concurrent_head_advance")
+        matrix = (
+            ("supervisor_wake", "consume", self._matrix_wake_consume),
+            ("supervisor_wake", "silent_reclaim", lambda s: self._matrix_wake_reclaim("silent", s)),
+            ("supervisor_wake", "timeout_reclaim", lambda s: self._matrix_wake_reclaim("timeout", s)),
+            ("supervisor_wake", "advance_complete", lambda s: self._matrix_wake_advance("task.completed", s)),
+            ("supervisor_wake", "advance_review_request", lambda s: self._matrix_wake_advance("review.requested", s)),
+            ("supervisor_wake", "advance_accept", lambda s: self._matrix_wake_advance("task.accepted", s)),
+            ("supervisor_wake", "task_activate", self._matrix_wake_task_activate),
+            ("supervisor_wake", "start_dispatch", self._matrix_wake_start_dispatch),
+            ("supervisor_loop", "reconcile_startup", self._matrix_loop_reconcile),
+            ("supervisor", "record_adjudication", self._matrix_supervisor_adjudicate),
+            ("supervisor", "converge_guard", self._matrix_supervisor_converge_guard),
+            ("supervisor", "enforce_convergence_gate", self._matrix_supervisor_enforce_converge),
+            ("supervisor_adhoc", "start", lambda s: self._matrix_adhoc("start", s)),
+            ("supervisor_adhoc", "readonly_end", lambda s: self._matrix_adhoc("readonly_end", s)),
+            ("supervisor_adhoc", "write_finalize", lambda s: self._matrix_adhoc("write_finalize", s)),
+            ("supervisor_preview", "custom_dispatch", self._matrix_preview_custom_dispatch),
+            ("dispatch", "request_start", lambda s: self._matrix_dispatch_once("request_start", s)),
+            ("dispatch", "end", lambda s: self._matrix_dispatch_once("end", s)),
+            ("dispatch", "defer", lambda s: self._matrix_dispatch_once("defer", s)),
+            ("closure", "confirm", self._matrix_closure_confirm),
+            ("drawing", "register", lambda s: self._matrix_drawing("register", s)),
+            ("drawing", "close", lambda s: self._matrix_drawing("close", s)),
+            ("drawing", "record_waiver", lambda s: self._matrix_drawing("record_waiver", s)),
+        )
+        self.assertEqual((len({f for f, _, _ in matrix}), len(matrix), len(scenarios)), (8, 23, 4))
+        for family, entry, runner in matrix:
+            for scenario in scenarios:
+                with self.subTest(family=family, entry=entry, scenario=scenario):
+                    runner(scenario)
 
     def test_hidden_facts_never_unblock(self):
-        for kind in ("evidence.waived", "drawing.reopened", "note.closed", "grant.issued"):
-            with self.subTest(kind=kind):
-                visible = [{"seq": 1}]
-                unrelated = {"seq": 2, "type": "note.recorded"}
-                same = {"seq": 3, "type": "own.write"}
-                related = {"seq": 4, "type": kind}
-                physical = [*visible, unrelated, same, related]
-                relevant = lambda row: row["type"] == kind
-                same_write = lambda row: row["type"] == "own.write"
-                classify = lambda rows, prefix: ledger_time_view.classify_suffix(
-                    rows, prefix, relevant=relevant, same_write=same_write)
-                self.assertEqual(classify(physical[:2], visible), ("clear", None))
-                self.assertEqual(classify(physical[:3], visible), ("defer", same))
-                self.assertEqual(classify(physical, visible), ("conflict", related))
-                self.assertEqual(classify(physical, physical), ("clear", None))
+        with self.subTest(kind="evidence.waived"):
+            waiver = test_m10_waiver.Waiver()
+            self.addCleanup(waiver.doCleanups)
+            waiver.setUp()
+            _, prd_hash = waiver._write_prd()
+            block = test_m10_waiver._finalize_block(test_m10_waiver._sample_drawing_block(prd_hash_hex=prd_hash))
+            artifact = waiver._register_drawing(block)
+            finding = waiver._seed_run_debt(block)
+            chain = waiver._build_waiver_chain(block, artifact, finding)
+            t_bar = test_m10_waiver.T0 + timedelta(minutes=20)
+            t_early = test_m10_waiver.T0 + timedelta(minutes=15)
+            waiver.moment = t_early
+            self._matrix_note(waiver.ledger, "hf-barrier", at=t_bar.isoformat())
+            waived = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR,
+                                                    block=block, at=t_early.isoformat())
+            before = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
+            with self.assertRaises(LedgerError) as refused:
+                drawing.close_drawing(block, waiver.root, reason="hf", capability_ref=test_m10_waiver.CAP_WAIVE,
+                                      waiver_seq=waived["seq"], expected_finding_hash=finding, at=t_early.isoformat())
+            self.assertEqual(refused.exception.code, "E_LEDGER_SCHEMA")
+            self.assertEqual((waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()), before)
+            waiver.moment = t_bar
+            closed = drawing.close_drawing(block, waiver.root, reason="hf", capability_ref=test_m10_waiver.CAP_WAIVE,
+                                           waiver_seq=waived["seq"], expected_finding_hash=finding, at=t_bar.isoformat())
+            self.assertEqual(closed["type"], "drawing.closed")
+
+        with self.subTest(kind="drawing.reopened"):
+            root = Path(self.enterContext(TemporaryDirectory())).resolve()
+            (root / "prompt.md").write_text("fixture prompt\n", encoding="utf-8")
+            (root / "worker").mkdir()
+            (root / "worker" / "requirements.json").write_text(json.dumps({"channels": [
+                {"vendor": "offline", "model": "fake-worker", "effort": "high", "channel": "local"},
+            ]}), encoding="utf-8")
+            store = Ledger(root)
+            drw_obj = {"kind": "drawing", "id": "DRW-0099", "rev": 1}
+            fixture_append(store, "drawing.validated", {"role": "validator", "id": "codist.drawing"}, drw_obj, {
+                "drawing_id": "DRW-0099", "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
+                "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64}, "task_ids": ["T01"], "milestone": "M1",
+            }, at=moment(0).isoformat())
+            store.append("drawing.activated", ACTOR, drw_obj, {"drawing": {"id": "DRW-0099", "rev": 1}}, at=moment(0).isoformat())
+            store.append("drawing.closed", {"role": "validator", "id": "codist.drawing"}, drw_obj, {
+                "drawing_id": "DRW-0099", "revision": 1, "drawing_hash": "a" * 64,
+                "reason": "closed", "capability_ref": "operator@hf:close", "scope": [], "handover": [],
+            }, at=moment(0).isoformat())
+            self._matrix_note(store, "hf-barrier", at=moment(2).isoformat())
+            store.append("drawing.reopened", ACTOR, drw_obj, {
+                "drawing_id": "DRW-0099", "revision": 1,
+                "reason": "reopen", "capability_ref": "operator@hf:reopen", "approved_by": "operator", "scope": [],
+            }, at=moment(1).isoformat())
+            spec = spec_for(root, dispatch_id="D-hf-reopen", target="DRW-0099",
+                            drawing_id="DRW-0099", drawing_revision=1,
+                            worker_type="requirements", artifact_kind="prd", stage="prd")
+            runner = Mock(return_value=dispatch.RawResult(0, "ok"))
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            with self.assertRaisesRegex(dispatch.DispatchError, "E_SCOPE_FROZEN"):
+                dispatch.once(root, spec=spec, runner=runner, probe=lambda _: {"ok": True},
+                              now=lambda: moment(1).isoformat(), ledger=store, expected_stage="prd")
+            runner.assert_not_called()
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            ok = dispatch.once(root, spec=spec, runner=runner, probe=lambda _: {"ok": True},
+                               now=lambda: moment(2).isoformat(), ledger=store, expected_stage="prd")
+            self.assertEqual(ok.status, "recorded")
+            runner.assert_called_once()
+
+        with self.subTest(kind="note.closed"):
+            fixture = self._reentry_fixture()
+            store = fixture.store
+            snapshot = store.verified_events()
+            risk_obj = {"kind": "note", "id": "hf-risk"}
+            risk = store.append("note.recorded", {"role": "worker", "id": "fixture"}, risk_obj,
+                                {"note_id": "hf-risk", "kind": "risk", "text": "risk", "affects_current": True},
+                                at=moment(1).isoformat())
+            self._matrix_note(store, "hf-barrier", at=moment(2).isoformat())
+            store.append("note.closed", ACTOR, risk_obj,
+                         {"note_seq": risk["seq"], "reason": "resolved", "disposition": "resolved"},
+                         at=moment(1).isoformat())
+            wake = fixture.service()
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            with self.assertRaisesRegex(supervisor_loop.SupervisorLoopError, "relevant ledger drift"):
+                wake._task_event("task.activated", "DRW-0001/T02", moment(1), snapshot)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            wake._task_event("task.activated", "DRW-0001/T02", moment(2), snapshot)
+            self.assertEqual(store.last()["type"], "task.activated")
+
+        with self.subTest(kind="grant.issued"):
+            root = Path(self.enterContext(TemporaryDirectory())).resolve()
+            home = self.enterContext(TemporaryDirectory())
+            self.enterContext(patch.dict(os.environ, {"CODIST_HOME": home}))
+            store = Ledger(root)
+            auth = "operator@2026-12-05T10:00+00:00:hf-grant"
+            self._matrix_note(store, "hf-barrier", at=moment(2).isoformat())
+            store.record_grant({"object": {"kind": "prd", "id": "PRD-0001", "revision": 1}, "authorization": auth,
+                                "reason": "fixture", "expires_at": moment(5).isoformat()},
+                               actor=ACTOR, at=moment(1).isoformat())
+            (root / "proof.txt").write_text("evidence\n", encoding="utf-8")
+            req = supervisor_authority.AuthorityRequest(
+                supervisor_authority.ACTION_PRD_SIGN, "supervisor", "fixture", "PRD-0001", "confirm",
+                authorization=auth, prd_revision=1,
+            )
+            env = _bind_supervisor_lease(root, home)
+            cli = supervisor.SupervisorDryRunCli()
+            denied = cli.record_adjudication(root, req, now=moment(1), evidence_paths=("proof.txt",),
+                                             idempotency_key="hf-early", env=env)
+            self.assertFalse(denied["allowed"])
+            approved = cli.record_adjudication(root, req, now=moment(2), evidence_paths=("proof.txt",),
+                                               idempotency_key="hf-later", env=env)
+            self.assertTrue(approved["allowed"])
 
     def test_every_ledger_write_site_is_registered(self):
         sites = _ledger_source_sites(_LEDGER_WRITER_NAMES)
-        self.assertEqual((len(sites), sites.total()), (53, 59))
+        self.assertEqual((len(sites), sites.total()), (55, 61))
         self.assertEqual(sites, _registered_sites(_LEDGER_WRITE_SITES))
 
     def test_event_time_sources_are_registered(self):

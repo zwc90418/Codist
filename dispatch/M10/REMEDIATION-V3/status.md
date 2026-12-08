@@ -2,9 +2,11 @@
 
 ## 当前事实
 
-- 操作员授权：`operator@2026-12-06T05:05-05:00:m10-remediation-v3#<object>` 与 `operator@2026-12-06T06:30-05:00:m10-remediation-v3-f02-f04#<object>`，逐字记录见 `dispatch/M10/operator-authorizations.md`。后续原话“你解决合法性确认能官方督导跑起来时pr到github然后就停下来”收窄本次停点：只创建 PR，不合并、不继续施工。
-- 督导 preflight：全绿（2026-12-06T06:51-05:00 复跑）；活动图仍为 DRW-0064 rev3，T01/T02 未验收；无遗留 wake packet；暖租约 epoch 2。
-- T01 冻结：只做交接书 D-1～D-3 裁决，不自动恢复施工。
+- 操作员授权：`operator@2026-12-06T05:05-05:00:m10-remediation-v3#<object>` 与 `operator@2026-12-06T06:30-05:00:m10-remediation-v3-f02-f04#<object>`，逐字记录见 `dispatch/M10/operator-authorizations.md`。V3 合法化链、T01 受理、PR #3 合并与 DRW-0065 关图均已完成。
+- 当前活动图：DRW-0064 rev3；DRW-0065 rev1 已于 seq 2065 关闭，T01 已于 seq 2064 accepted。操作员 2026-12-07T10:58:12-05:00 授权在技能修改后恢复无人值守推进，按既有门禁恢复 DRW-0064/T01。
+- 当前 PR：[GitHub PR #4](https://github.com/zwc90418/Codist/pull/4)（关图记录）head `ac265b8d` 已有绑定报告（P0/P1/P2=0、P3=1），已按 merge commit 合并，merge SHA `016060c4`；本地 `main == origin/main`。PR #3 merge SHA 为 `2036d4e0`。
+- 当前无遗留唤醒包；`codist.next` 建议派工 DRW-0064/T01。旧 `propose_pending` 记录只保留在历史状态中，不手改运行时或账本。
+- 新执行偏好：worker 第一 agy neon/high，第二 Codex gpt-6.2-sol/high；review 第一 Codex gpt-6.2-sol/high，第二 agy carbon/high。本地 accepted 后立即推时间戳 PR，不先合并；云端 review 报告到达后逐条修 findings。按操作员 2026-12-07T07:39 与 10:58 新规则，通知不得自动停摆，修复推送后立即恢复官方督导，不等待下一份云端报告；合并仍须 findings 关闭/裁决且报告 SHA 对齐。
 - V2 已移入 `docs/REMEDIATION-PLAN-V2.md`；V3 执行基线见 `docs/REMEDIATION-EXECUTION-V3.md`。
 - 真实写集规则已同步：只有禁止写集是硬边界；声明写集用于影响面、评审和实际变更对照，不是允许列表。
 
@@ -168,3 +170,99 @@
 - 候选 70,976 字节，SHA-256 `a42318e879aec8024e1d3ada2770996ca2444ae08cb012392d35408aaecc66d8`，`drawing_hash=a71e9c4d67f1d48d842a988d0ca0e4791cb5d335b682a4ced2b8d7af845088dd`。120 条唯一 forbidden 覆盖十五份作者日志。PRD baseline 为 58 个批准路径，首钉为 77 个批准路径。
 - 五套离线全量共 132 项，131 项通过，1 项因 Windows symlink 权限跳过。候选解析、规则和完整账本校验通过。正式 `drawing check --stage list` 仍卡在当前稿干跑和首钉评审记录。
 - 正式 baseline 重跑、上游证据与干跑提示词生成、官方干跑、首钉、注册和激活仍待执行。离线证据与范围见 [第二十三轮报告](drw0065-carbon-multipart-r23.md)。
+
+## DRW-0065 合法化链完成与首轮派工（2026-12-07）
+
+- PRD rev54 合法化 baseline 已正式通过：`conclusion=pass`、`findings=[]`，报告 `reviews/PRD-0001.rev54.legalization-baseline.json`，binding `dispatch/M10/REMEDIATION-V3/prd-rev54-legalization-binding.json`。
+- 官方 neon 干跑已发布零缺口记录与候选绑定：`dispatch/DRW-0065/dry-run.md`、`dispatch/DRW-0065/dry-run-candidate-binding.json`。
+- 首钉评审已通过：214 REQ、240 AC、T01 全覆盖，官方 `review check` 通过；报告 `reviews/DRW-0065.rev1.review.json`，binding `dispatch/DRW-0065/review-binding-receipt.json`。恢复边界见 `drw0065-first-pin-recovery-note.md`。
+- DRW-0065 rev1 已注册 seq 2026，impact@2 r2 已写入，`protected-scan-bootstrap.json` 零错误；批准 bootstrap 已执行，activation seq 2028。
+- 官方督导已启动并派发 T01：dispatch `D-d3f36e3f734d439ca7bfdab653f6d1d4`，run `49df5e71b4314065963951381e91c39e`。worker 终态 `propose_pending`，`gate-results.json` 的 red/green 命令均符合预期，`denylist.json` 为 964 项零改动零错误；尚未经督导裁决，也未 accepted。
+- GitHub PR #3 已创建且未合并。当前工作树在 PR 之后还有 worker 的 `src/codist/claims.py`、`src/codist/claims_check.py`、`tests/test_remediation_claims.py` 与账本 `dispatch.ended` 改动，以及本次交接所需的配置/文档调整；新任督导须先核对，不得把旧 PR 当作已包含这些后续改动。
+- Drive Review 技能与 watcher 已实测：鉴权与通知链路正常，Drive 文件夹当前 0 文件；技能阶段顺序和正文读取能力不符合操作员新流程，详见 `drive-review-skill-test.md`，已列入下一张图优先清理。
+
+## PR #3 云端审查实测与处置（2026-12-07T06:41:24-05:00）
+
+- Drive 报告已落盘并由督导导出正文：`PR3_第1次审查_remediation-v3-drw0065-legalization.md`，审查 SHA `7b47672d` 与当前 PR head 一致。
+- 督导实跑核验后裁定 **先修、不合并**：P0-2 三道文档门禁已在本工作树修复并复绿；P0-1 属已批准 V3 合法化边界；P0-3 部分为已知 B14/时间契约夹具债；P2-1 的 worker/activation 新增回归真实存在，需独立 repair。
+- 当前未提交、未派工、未 accept、未合并。完整证据、逐条裁定与 base/head 对照见 [PR3 Drive Review 实测记录](pr3-drive-review-verification.md)。
+
+## PR #3 回归修复轮完成（2026-12-07T07:26:29-05:00）
+
+- 真实新增回归已在独立工作树修复：activation 锁前校验/`LedgerBusy`/两类轮转竞态，以及 worker 预算与 Lifecycle 夹具；未改 `submit.py`、`ledger_store.py`、`worker_runtime.py`。
+- 三轮独立复审最终 `pass`；督导复跑 13/13 定向与容差用例通过，全套 184 项仅余两条 base 既有失败。
+- 已推送：修复提交 `33185ca367542303c7bf336ca9ab3718ac680d9d` 已更新 PR #3，PR 正文已加入复核文档与证据链接。
+- 待办：读取绑定 PR #3 最新 head 的云端 review；当前仍不 accept、不合并、不恢复 DRW-0064/T01。
+
+## 2026-12-07T07:39-05:00 执行规则调整
+
+- 操作员明确要求：云端 findings 处理并推 PR 后继续跑督导程序，按本地计划推进，不等待云端复审；每个任务 accepted 后立即 PR。
+- 新规则已写入 `docs/roles/SUPERVISOR.md` §5.2 与授权记录。当前 `codist.next` 仍建议派工 DRW-0065/T01；本班据此恢复官方督导，不等待新云端报告。
+
+## 2026-12-07 agy 官方派工链修复
+
+- failed wake 已定位为 agy 30,000 字符/Windows 命令行限制；修复改为 stdin NDJSON，并保留 65,534 字节残余 argv 守卫。
+- 修复相关 165 项测试通过，真实 38,512 字符 agy 探针成功；主工作树已应用补丁，preflight/dry-run/rules/diff check 全绿。
+- 旧 REQ-170/AC-196/DRW-0027 传输文本尚未同步，按操作员 07:47 直修授权作为已授权契约偏差运行，已列入 TODO 下一张图登记。
+- 下一步重启官方督导继续 DRW-0065/T01。
+
+## 2026-12-07 PR #3 第 2 次 Drive Review
+
+- 报告绑定 `40311259`：P0=0、P1=3、P2=4、P3=1，暂不合并。
+- P1-3 已用官方 grant 生命周期清理 seq 2039–2041；P1-1 平台测试/B14 与 P1-2 绑定 `.tmp` 材料分别按 B/C 记录排期。
+- 复核文档已追加逐条裁决；下一次 PR 推送后以新 SHA 触发第 3 次云端审查。
+
+## 2026-12-07T08:36-05:00 failed 终态恢复完成
+
+- failed terminal resume 修复已应用主工作树，独立复审无 P0/P1/P2；相关 246 项测试全绿。
+- r2 `terminal_resume(continue)` seq 2042 已落账，旧 wake 已归档；下一步重启官方督导继续 DRW-0065/T01。
+
+## 2026-12-07T08:45-05:00 T01 累计包续派
+
+- 续派 17 个门禁全绿、denylist 零改动；宿主自审因零 diff 被拒。r3 裁决 seq 2046 采用官方累计包通道，保留实现与原始红/绿收据。
+- 累计包已在裁决后 head `0bf9fd23…` 重新暂存；下一步重启官方督导完成正式自审/评审链。
+- stage 后状态文档更新造成材料漂移，已定位为 B60；归档旧 stage 后重新暂存，之后不再改工作区直接启动。
+
+## 2026-12-07T08:57-05:00 T01 累计包自审漂移修复
+
+- 新 dispatch 的 17 个门禁全绿、denylist 零改动；宿主自审因 `channel_adapter.py` 478 行触发 ARCH 棘轮门，live `arch_check` 与累计包不一致而返回 `E_REVIEW_RECORD_STALE`。
+- 按操作员 07:47 授权将适配器等价压缩回 475 行；`arch check` 与 150 项直接回归通过，T01 实现/累计包/diff 哈希未变。
+- r4 批准一次有界官方续派；落账后按最新 head 重新暂存，暂存后不再改工作区。仍不 accept、不合并 PR #3。
+
+## 2026-12-07T09:07-05:00 宿主评审通道修复
+
+- r4 派工门禁全绿，但宿主 self-review primary 的 custom-cli argv 被安全门拒绝，fallback agy 又从旧 HEAD 快照启动。
+- 五类 review primary 已改为原生只读 Codex；51 项测试与真实 Codex 探针通过，T01 实现/累计包/diff 未变。
+- r5 批准一次有界续派；HEAD 快照限制登记为 B63/TODO。落账后重新暂存并重启官方督导，仍不 accept、不合并 PR #3。
+
+## 2026-12-07T09:26-05:00 T01 正式自审与洁净累计包
+
+- 原生 Codex 自审成功：声明三文件 P0/P1=0、AC-238/c1–c5 通过；唯一 P1 是累计包混入 30 个前置禁写路径。
+- 原包已归档，按 HEAD 重建的新包 `91fb3d46…` 仅含三份声明文件、undeclared=[]，红收据 mtime 顺序有效。
+- F-32/F-33/F-34 三项 P2 记录后继续，owner/due 已写入 B65/TODO。r6 批准使用洁净包续派；仍不 accept、不合并 PR #3。
+
+## 2026-12-07T09:42-05:00 T01 accepted，进入立即 PR 同步
+
+- `task.accepted` seq 2064；正式报告 pass-with-notes，P0/P1=0、P2=4，4 项 P2 已进入 `reviews/P2-DEBT.json`，due=2027-01-06。
+- 按操作员规则立即更新 PR #3，不等待云端 review；PR 合并门未满足前不执行 drawing close，也不合并 PR。
+- 提交 `a377814b…` 已推送并更新 PR 正文；PR open/未合并。close wake 暂缓，待最新 SHA 云端报告与合并门。
+
+## 2026-12-07T10:02-05:00 Review 3 放行、合并与关图
+
+- Drive Review 3 绑定 `d901e41e`，P0/P1=0；PR #3 已合并，merge SHA `2036d4e0`，本地 main 与 origin/main 对齐。
+- 督导 drained、零在途；`drawing.closed DRW-0065 rev1 seq=2065` 已落账。
+- M10C `closure check` 仍被 4 项 T01 P2 与 B67 review_debt 覆盖阻断；不执行 milestone close、不自动恢复 DRW-0064/T01。关图记录将单独精确提交。
+
+## 2026-12-07T10:58:12-05:00 通知规则修订与无人值守恢复
+
+- 操作员明确要求：收到云端 review 通知不得仅因本次决策中断推进；只有督导明确决定暂停时才暂停，修复/裁决/PR 推送完成后务必重启本地督导，不等下一份云端报告。
+- `drive-review` 技能已加入最高优先级续推规则、A/B/C 定义、无报告/过期报告时继续本地 accepted/PR 但对应 PR 不合并的口径；watcher 通知与鉴权告警同步修改。
+- 技能查询脚本改为便携配置定位，不再写死本机工作区路径；修改后的技能将打包到 `G:\skill` 供另一台机器使用。
+- 操作员本条授权在技能修改完成后恢复无人值守推进；DRW-0065 已关图，下一步按既有门禁恢复 DRW-0064/T01。PR #4 仍等自己的绑定报告，不合并但不阻塞本地任务。
+
+## 2026-12-07T11:05-05:00 PR #4 Drive Review 与合并
+
+- PR #4 第 1 次审查绑定 `ac265b8d`，结论 P0=0/P1=0/P2=0/P3=1；放行文档与详细报告均已读取。
+- 合并清单通过：P0/P1 无未修项、完整 head SHA 对齐、`mergeable=true`、`mergeable_state=clean`、CodeRabbit check 为 skipped 且无失败 commit status、关图工作树干净、合并方式符合仓库 merge commit 规则。
+- PR #4 已合并，merge SHA `016060c4eaad0228452ea8729b4f7c53603881ad`；`git fetch` 后本地 `main == origin/main`。
+- P3-1 所指 `docs/REMEDIATION-EXECUTION-V3.md` §3 状态段已同步；Linux/B14、`.tmp` 迁移与 review_debt 覆盖债仍保留，不冒充已清。随后立即恢复本地督导，不等待下一份云端报告。

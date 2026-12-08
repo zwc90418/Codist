@@ -26,13 +26,14 @@
 5. **首图 DRW-0065**：M10C 独立 fix-only 图，只含 T01，修 `claims_check` 普通路径 target 归一化崩溃，并修改 `claims.py` 使内置拒绝码与 fix 写入 stderr 首行；声明写集为 `src/codist/claims_check.py`、`src/codist/claims.py` + 新测试 `tests/test_remediation_claims.py`，既有测试文件只读消费回归；不改 portability 既有输入错误契约。声明写集只用于影响面/评审/实际变更对照，不是允许列表；agent 可在禁写集内选择最优实现。
 6. **repair 派发**：首图不使用尚未实现 REQ-213 的 `push_repair`。改为一次性、受审的 operator 授权引导：先经官方账本 API 写 `operator.override`，scope 精确绑定 `{drawing_id:DRW-0065, revision:1, task_id:T01, repair_round:1, purpose:one-time-repair-bootstrap}` 与 capability_ref；再由受控脚本按 adhoc state lock → `Ledger.locked()` 的锁序，在锁内用 `gate_view()` 重验 override、主轮/adhoc 零在途、无 hold、活动/修复 pin/hash 与依赖，然后以 supervisor actor 直接 append `drawing.activated`，`cause_seq` 绑定 override seq，`expected_head` 绑定物理头，不传外部 `at`。脚本拒绝 scope/actor 不符、重复激活与重复消费，只接受 DRW-0065 rev1/T01/round 1，不提供 build 插队或通用 `--repair` 后门。激活后启动官方督导，由 tick 自动 `task.activated` 并派工。REQ-213 后续实现通用锁内 admission 与 `--repair`。`task_guidance.md` 只能补充说明，**显式授权才是 repair 准入依据**。关图前执行 `supervisor pause --drain` 并核验 `adhoc_state.status=drained`、`before_tick=frozen`、零在途（持久化机器停点，重启也拒正常派发），验收无越权 `dispatch.requested`；恢复 T01 必须另有新授权。
 7. **建设图**：走普通队列，等 DRW-0064 合法关闭后由 tick 激活；不直接调用 `activation.activate()` 插队。
-8. **GitHub**：每个任务 accepted 后立即精确提交、push、PR、merge 并验证本地 `main == origin/main`；施工轮运行期间不写 Git。
+8. **GitHub**：每个任务 accepted 后立即精确提交、push、开 PR；不得因等待云端 review 停摆，也不得攒 PR。合并仍按 Drive Review 清单核对完整 SHA、findings、检查与仓库合并方式，合并后验证本地 `main == origin/main`；施工轮运行期间不写 Git。
 
 ## 3. 当前执行状态
 
 - 已完成：督导 preflight 全绿；V2 已移入本项目；强制通读与真实写集规则已写入 `AGENTS.md`、`CLAUDE.md` 与 `docs/roles/SUPERVISOR.md`；操作员授权已逐字登记；reqdiscuss/coverage/claims 已落真实树；PRD rev54 已由 operator 重签（prd_hash=`a40bd13d…`，文件 SHA-256=`53034294…`），`prd check --stage list/full`、sources 与 strict claims 均退 0。
 - 已完成：PRD rev54 注册（seq 2021，正式 review@2 pass/findings=[]）；ARCH rev76 注册（seq 2022）；impact@2 r1 写入并通过检查；plan rev43 确认（seq 2023）。
-- 进行中：DRW-0065 真实 pin 已填。首次官方干跑留下 3 条 Windows Codex 只读沙箱拒绝临时 cwd 的缺口，已归档且不放行；后续 timeout 根因是官方 code worker 单轮上限硬编码（defect B49）。操作员已授权仅把 code 的 120 秒实验值改为 3600 秒，其它代码/数字/测试不动；B49 全局可配置化仍放入下一张图，DRW-0065 不扩修。首钉评审 r1 的 6 项 P1 与 1 项 P2 已由授权 worker 修订，督导独立复跑 63 项离线测试（62 通过、1 项 symlink 权限跳过）。当前先对修订候选重跑官方干跑至 gaps=[]，再做 900 秒预算的首钉全量独立评审、注册、impact@2 r2、同令牌扫描与一次性 bootstrap；确认官方督导可合法派发 DRW-0065/T01 后，只做修复 V3 合法化基线的精确 commit、push 和 GitHub PR，创建 PR 后立即停止，不合并、不继续施工。
-- 已完成：历史在途官方 startup reconciliation（`reconciled_recorded=1`），当前零在途；bootstrap 与图纸/ARCH 窄复审无新增 P0/P1。
-- 未开始：DRW-0065 注册、官方督导派工、GitHub 同步。
-- 明确不做：恢复 T01、自动提取未验收时间视图入主干、portability 行为变更、直接激活建设图插队。
+- 已完成：DRW-0065 rev1 正式注册（seq 2026）、impact@2 r2、宿主保护扫描与一次性 bootstrap；T01 已 accepted（seq 2064），正式报告 P0/P1=0、P2=4，4 项 P2 已进入 `reviews/P2-DEBT.json`。
+- 已完成：GitHub PR #3 已合并，merge SHA `2036d4e02909b7f5093fe54354a9126556729abc`；Drive Review 3 绑定 `d901e41e`，P0/P1=0。督导排空后官方关图 `drawing.closed DRW-0065 rev1 seq=2065`。
+- 已完成：关图记录 PR #4 绑定 `ac265b8d`，Drive Review 1 为 P0/P1/P2=0、P3=1；PR #4 已按 merge commit 合并，merge SHA `016060c4eaad0228452ea8729b4f7c53603881ad`。P3-1 所指状态段已在本版同步。
+- 进行中：操作员 2026-12-07T10:58:12-05:00 授权恢复无人值守；`drive-review` 技能已改为“通知不是停机指令，修完立即续推”，当前按既有门禁恢复 DRW-0064/T01。PR #4 审查提醒的 Linux/B14、`.tmp` 迁移与 review_debt 覆盖债继续保留，不冒充已清。
+- 明确不做：自动提取未验收时间视图入主干、portability 行为变更、直接激活建设图插队、豁免 P2 或绕过合并门。

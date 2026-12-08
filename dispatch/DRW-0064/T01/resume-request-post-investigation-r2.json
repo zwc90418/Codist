@@ -1,0 +1,21 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded Scheme A completion dispatch after the verified propose_pending terminal: preserve the current structural draft, migrate only the named C-06 risk-closure subcase to early/later observation points, and close the real production write-entry by four-timing matrix required by investigation section 8.1. Rerun C-01..C-08, matrix, source registry, exact 38-item D-3 set, arch check and line/denylist gates. This is not acceptance; worker must not request host review. If the matrix cannot be closed within the registered write set, return propose_pending with exact gaps."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-post-investigation-r2.md",
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/workers/6bf3dec657394612a55055a2d0d5311d/C-06-unittest.out",
+    "run/workers/6bf3dec657394612a55055a2d0d5311d/closed-risk-cutoff.out",
+    "run/workers/6bf3dec657394612a55055a2d0d5311d/structural-current.out",
+    "run/workers/6bf3dec657394612a55055a2d0d5311d/gate-results.json",
+    "run/workers/6bf3dec657394612a55055a2d0d5311d/d3-compat-check.json",
+    "run/inbox/6bf3dec657394612a55055a2d0d5311d.done.json"
+  ],
+  "proposal_id": "terminal:34d22a7e83f34db5faea14fcc3307bc1577080f384df10b89f3bcf681361e236",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-06T00:24-05:00:m10-supervisor-handoff#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-scheme-a-completion-r2-continue"
+}

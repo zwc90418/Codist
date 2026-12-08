@@ -1,0 +1,17 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0059/T02",
+    "reason": "cumulative @2 passed after F-01/F-02 repair; continue for one evidence-only finalization dispatch, not acceptance"
+  },
+  "evidence_paths": [
+    "run/inbox/8a2e93dd6ddf4aa5997c43fb9349e030.done.json",
+    "run/workers/8a2e93dd6ddf4aa5997c43fb9349e030/report.md",
+    "run/workers/8a2e93dd6ddf4aa5997c43fb9349e030/focused.out",
+    "reviews/DRW-0059.T02.cumulative-r2.json",
+    "dispatch/DRW-0059/T02/run/host-cumulative-publish-r2.json"
+  ],
+  "proposal_id": "terminal:15e242c22a1e1ec2083a1074f1876cd4489911d48d5d50ec3f986dccaf222a77",
+  "proposal_decision": "continue",
+  "idempotency_key": "t02-finalization-continue"
+}

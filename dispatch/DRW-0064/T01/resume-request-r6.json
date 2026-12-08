@@ -1,0 +1,18 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded redispatch under DRW-0064 rev3 to implement adjudication-r6 after independent investigation: strict naive-time rejection with seq-identity replay, restore non-temporal negative bindings, add seq-only physical-suffix veto, use lock effective_at for post-activation gate and stamp, and preserve public structured errors. Complete all 90 C-06 methods without weakening security regressions. This is not acceptance."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-r6.md",
+    "dispatch/M10/investigation-t01-time-contract-concurrency.md",
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/workers/d0f2261c99c14787b4b225def0afbf2a/recovery-migration-diagnostic.out",
+    "run/inbox/d0f2261c99c14787b4b225def0afbf2a.done.json"
+  ],
+  "proposal_id": "terminal:12a8d11862a2cc8f3ec082061eb49687edfc2ce4b0e22a1bb3d351c1cad361ad",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+  "idempotency_key": "drw0064-t01-rev3-r6-investigated-redispatch-continue"
+}

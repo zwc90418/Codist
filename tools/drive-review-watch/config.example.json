@@ -1,0 +1,11 @@
+{
+  "folder_id": "1Bi94Jx9qtpEJaI8Qd6JELyPqNZLdtXFK",
+  "folder_name": "codistreviewplan",
+  "dsh_base": "http://127.0.0.1:61681",
+  "target_session": "REPLACE_WITH_SUPERVISOR_SESSION_ID",
+  "gws_exe": "gws",
+  "poll_interval_sec": 300,
+  "auth_alert_cooldown_hours": 24,
+  "state_file": "state.json",
+  "log_file": "logs/watch.log"
+}

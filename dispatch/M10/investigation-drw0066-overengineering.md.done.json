@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-08T04:09:57+00:00",
+  "effort": "high",
+  "elapsed_s": 1323,
+  "exit": 0,
+  "log": "F:/codist/dispatch/M10/investigation-drw0066-overengineering.md.log",
+  "mode": "plan+sandbox",
+  "model": "gemini-4-carbon-high",
+  "ok": true,
+  "prompt_file": "F:/codist/dispatch/M10/investigation-drw0066-overengineering-prompt.md",
+  "prompt_sha256": "20cbb11ca385c1c04649c6965beec89c8358f4774cde2f751fee6bfba11726fe",
+  "report": "F:/codist/dispatch/M10/investigation-drw0066-overengineering.md",
+  "report_bytes": 58633,
+  "schema": "codist/readonly-investigation@1"
+}

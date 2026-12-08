@@ -1,0 +1,22 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one final bounded Scheme A completion dispatch after the verified propose_pending terminal. Preserve the current draft and completed C-06 migration. Build the real 8-family, 23-entry production write-entry by four-timing matrix and save pre-fix red evidence. Repair only defects reproduced by that matrix: adhoc lock-held gate/stamp and clock discipline, plus conditional B-1 convergence reentry and B-2 drawing/waiver defects within the already registered T01 write set. Exclude B-3 cold-restart double dispatch. Preserve legacy requested/started/ended semantics, crash-recovery protocols, C-01..C-08, exact 38-item D-3 set, line/denylist/protected-object gates. If any matrix cell remains blocked within this scope, return propose_pending with exact gaps; do not request host review."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-post-investigation-r3.md",
+    "dispatch/M10/investigation-t01-adhoc-r3.md",
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/workers/a126774422464d37a4b83613c2dea2d9/R2-adhoc-write-end.out",
+    "run/workers/a126774422464d37a4b83613c2dea2d9/R2-adhoc-matrix.out",
+    "run/workers/a126774422464d37a4b83613c2dea2d9/R2-legacy-contract.out",
+    "run/workers/a126774422464d37a4b83613c2dea2d9/gate-results.json",
+    "run/workers/a126774422464d37a4b83613c2dea2d9/d3-compat-check.json",
+    "run/inbox/a126774422464d37a4b83613c2dea2d9.done.json"
+  ],
+  "proposal_id": "terminal:d9d6a522517a7e7e89ec02c7f40e94f0fbf873e1ba1dde56e3e3ee585b38c0ac",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-06T00:24-05:00:m10-supervisor-handoff#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-scheme-a-completion-r3-continue"
+}
