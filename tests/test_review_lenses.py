@@ -651,6 +651,206 @@ class ReviewLenses(_TempFixture):
                 self.assertEqual(err.exception.code, "E_FIELD_OUT_OF_RANGE")
                 self.assertEqual(err.exception.path, "/lenses/biz/coverage")
 
+    def _prompt_snapshot(self, prompt_text):
+        snap, is_delta = review_channel._prompt_context(prompt_text)
+        self.assertIsNotNone(snap, "prompt must contain parseable 输入快照（JSON）")
+        return snap, is_delta
+
+    def test_large_baseline_diff_prompt_links_file_without_mutating_context(self):
+        sentinel = "UNIQUE_LARGE_BASELINE_DIFF_BODY_SENTINEL"
+        large_diff = (
+            "--- a/src/example.py\n+++ b/src/example.py\n@@ -1,2 +1,2 @@\n"
+            f"-# {sentinel}\n+# {sentinel}\n"
+            + ("+value = 1\n" * 6500)
+        )
+        raw_bytes = large_diff.encode("utf-8")
+        self.assertGreater(len(raw_bytes), 65536)
+        diff_sha = hashlib.sha256(raw_bytes).hexdigest()
+        lenses = review_lenses.ReviewLenses(
+            rules=["M1", "R1"],
+            code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": [],
+                        "diff_path": "dispatch/DRW-0064/T01/task.diff"},
+            changed=("src/example.py",), declared=("src/example.py",),
+            diff=large_diff, diff_hash=diff_sha,
+            sources={}, old_sources={}, task="DRW-0064/T01",
+            artifact="dispatch/DRW-0064/T01/code-bundle.json",
+            round_number=1, dispatch=self.dispatch,
+            traces={"req_refs": ["REQ-101"], "ac_refs": ["AC-101", "AC-102"]},
+        )
+        prompt_text = lenses.prompt("lens-answer.json")
+        self.assertNotIn(sentinel, prompt_text)
+        self.assertLess(len(prompt_text), len(large_diff))
+        snap, is_delta = self._prompt_snapshot(prompt_text)
+        self.assertFalse(is_delta)
+        self.assertIsInstance(snap["diff"], dict)
+        self.assertEqual(set(snap["diff"]), {"path", "sha256", "bytes_len", "instruction"})
+        self.assertEqual(snap["diff"]["path"], "dispatch/DRW-0064/T01/task.diff")
+        self.assertEqual(snap["diff"]["sha256"], diff_sha)
+        self.assertEqual(snap["diff"]["bytes_len"], len(raw_bytes))
+        instruction = snap["diff"]["instruction"]
+        for phrase in ("dispatch/DRW-0064/T01/task.diff", "SHA-256", "不得仅凭链接名判断",
+                       "dispatch/DRW-0064/T01/review-brief.md"):
+            self.assertIn(phrase, instruction)
+        self.assertEqual(lenses.context["diff"], large_diff)
+        valid = deepcopy(review_lenses.ANSWER_EXAMPLE)
+        verdict = lenses.evaluate(valid)
+        self.assertEqual(verdict["verdict"], {"biz": "accepted", "break": "accepted", "arch": "accepted"})
+        self.assertEqual(verdict["trace_coverage"], "verified")
+        self.assertEqual(review_channel._structural_problem(valid, ctx=snap, is_delta=False), "")
+        self.assertEqual(review_channel._structural_problem(valid, ctx=lenses.context, evaluator=lenses.evaluate), "")
+        mismatched = deepcopy(review_lenses.ANSWER_EXAMPLE)
+        mismatched["lenses"]["biz"]["coverage"][0]["observed"] = "mismatch"
+        with self.assertRaises(review_lenses.LensError) as caught:
+            lenses.evaluate(mismatched)
+        self.assertEqual((caught.exception.code, caught.exception.path), ("E_FIELD_OUT_OF_RANGE", "/lenses/biz/coverage"))
+        resolved_baseline = deepcopy(review_lenses.ANSWER_EXAMPLE)
+        resolved_baseline["findings"][0]["status"] = "resolved"
+        with self.assertRaises(review_lenses.LensError) as caught_resolved:
+            lenses.evaluate(resolved_baseline)
+        self.assertEqual((caught_resolved.exception.code, caught_resolved.exception.path),
+                         ("E_FIELD_OUT_OF_RANGE", "/findings"))
+        root = self._fixture()
+        (root / "example.py").write_bytes((f"# {sentinel}\n" + ("value = 1\n" * 6500)).encode("utf-8"))
+        (root / "task.diff").write_bytes(raw_bytes)
+        self._bundle(root)
+        answer = baseline_answer()
+        result = self._run(root, answer)
+        _, document, _ = self._assert_report(root, result, answer, retain=True)
+        self.assertEqual(document["input"]["materials"]["diff"], diff_sha)
+        req_prompt = result[3][0][1].prompt
+        self.assertNotIn(sentinel, req_prompt)
+        req_snap, req_delta = self._prompt_snapshot(req_prompt)
+        self.assertFalse(req_delta)
+        self.assertEqual(req_snap["diff"]["path"], "task.diff")
+        self.assertEqual(req_snap["diff"]["sha256"], diff_sha)
+        self.assertEqual(req_snap["diff"]["bytes_len"], len(raw_bytes))
+        self.assertIn("dispatch/DRW-9901/T01/review-brief.md", req_snap["diff"]["instruction"])
+        undeclared_root = self._fixture(declared=())
+        (undeclared_root / "task.diff").write_bytes(raw_bytes)
+        self._bundle(undeclared_root, declared=())
+        self._assert_refused(self._run(undeclared_root, baseline_answer()), "undeclared 路径缺 break finding")
+
+    def test_baseline_diff_threshold_65536_bytes_boundary_and_utf8_bytes(self):
+        header = "--- a/src/example.py\n+++ b/src/example.py\n@@ -1,1 +1,1 @@\n+"
+        at_limit = header + ("a" * (65536 - len(header.encode("utf-8"))))
+        over_limit = at_limit + "b"
+        utf8_over = header + ("中" * 22000)
+        self.assertEqual(len(at_limit.encode("utf-8")), 65536)
+        self.assertEqual(len(over_limit.encode("utf-8")), 65537)
+        self.assertLess(len(utf8_over), 65536)
+        self.assertGreater(len(utf8_over.encode("utf-8")), 65536)
+
+        def make(diff_text, *, with_path=True):
+            facts = {"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": []}
+            if with_path:
+                facts["diff_path"] = "dispatch/DRW-9901/T01/task.diff"
+            raw = diff_text.encode("utf-8")
+            return review_lenses.ReviewLenses(
+                rules=["M1", "R1"], code_facts=facts,
+                changed=("src/example.py",), declared=("src/example.py",),
+                diff=diff_text, diff_hash=hashlib.sha256(raw).hexdigest(),
+                sources={}, old_sources={}, task=self.task,
+                artifact=code_bundle.task_path(self.task),
+                round_number=1, dispatch=self.dispatch,
+                traces={"req_refs": ["REQ-101"], "ac_refs": ["AC-101", "AC-102"]},
+            )
+
+        lenses_at = make(at_limit)
+        snap_at, _ = self._prompt_snapshot(lenses_at.prompt("lens-answer.json"))
+        self.assertIsInstance(snap_at["diff"], str)
+        self.assertEqual(snap_at["diff"], at_limit)
+        self.assertEqual(snap_at, json.loads(json.dumps(lenses_at.context, ensure_ascii=False, sort_keys=True)))
+
+        for label, body in (("ascii_65537", over_limit), ("utf8_multibyte_over_65536", utf8_over)):
+            with self.subTest(case=label):
+                lenses_over = make(body)
+                raw = body.encode("utf-8")
+                prompt_over = lenses_over.prompt("lens-answer.json")
+                snap_over, _ = self._prompt_snapshot(prompt_over)
+                self.assertIsInstance(snap_over["diff"], dict)
+                self.assertEqual(set(snap_over["diff"]), {"path", "sha256", "bytes_len", "instruction"})
+                self.assertEqual(snap_over["diff"]["path"], "dispatch/DRW-9901/T01/task.diff")
+                self.assertEqual(snap_over["diff"]["sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertEqual(snap_over["diff"]["bytes_len"], len(raw))
+                self.assertEqual(lenses_over.context["diff"], body)
+                self.assertEqual(lenses_over.evaluate(deepcopy(review_lenses.ANSWER_EXAMPLE))["trace_coverage"], "verified")
+
+        lenses_no_path = make(over_limit, with_path=False)
+        snap_no_path, _ = self._prompt_snapshot(lenses_no_path.prompt("lens-answer.json"))
+        self.assertIsInstance(snap_no_path["diff"], str)
+        self.assertEqual(snap_no_path["diff"], over_limit)
+
+    def test_small_baseline_and_large_delta_prompts_keep_inline_diff_unchanged(self):
+        small = review_lenses.ReviewLenses(
+            rules=["M1", "R1"],
+            code_facts={"arch_check": {"exit": 0}, "tests": {"exit": 0}, "undeclared": [], "diff_path": "task.diff"},
+            changed=("example.py",), declared=("example.py",),
+            diff=self.diff, diff_hash=hashlib.sha256(self.diff.encode("utf-8")).hexdigest(),
+            sources={}, old_sources={}, task=self.task,
+            artifact=code_bundle.task_path(self.task),
+            round_number=1, dispatch=self.dispatch,
+            traces={"req_refs": ["REQ-101"], "ac_refs": ["AC-101", "AC-102"]},
+        )
+        small_prompt = small.prompt("lens-answer.json")
+        small_snap, small_delta = self._prompt_snapshot(small_prompt)
+        self.assertFalse(small_delta)
+        self.assertIsInstance(small_snap["diff"], str)
+        self.assertEqual(small_snap["diff"], self.diff)
+        self.assertEqual(small_snap, json.loads(json.dumps(small.context, ensure_ascii=False, sort_keys=True)))
+        self.assertNotIn("不得仅凭链接名判断", small_prompt)
+
+        root = self._fixture()
+        base_lines = [f"line_{idx} = {idx}\n" for idx in range(1, 5001)]
+        base_source = "".join(base_lines)
+        base_diff = (
+            f"--- /dev/null\n+++ b/example.py\n@@ -0,0 +1,{len(base_lines)} @@\n"
+            + "".join(f"+{line}" for line in base_lines)
+        )
+        self.assertGreater(len(base_diff.encode("utf-8")), 65536)
+        (root / "example.py").write_bytes(base_source.encode("utf-8"))
+        (root / "task.diff").write_bytes(base_diff.encode("utf-8"))
+        self._bundle(root)
+        r1_answer = baseline_answer()
+        r1_result = self._run(root, r1_answer)
+        _, r1_doc, first = self._assert_report(root, r1_result, r1_answer, retain=True)
+        self.assertEqual(r1_doc["mode"], "baseline")
+        r1_snap, r1_is_delta = self._prompt_snapshot(r1_result[3][0][1].prompt)
+        self.assertFalse(r1_is_delta)
+        self.assertIsInstance(r1_snap["diff"], dict)
+        self.assertNotIn("line_2500 = 2500", r1_result[3][0][1].prompt)
+
+        prior = self._second_round(root, first)
+        delta_sentinel = "UNIQUE_LARGE_DELTA_SENTINEL"
+        r2_lines = [*base_lines, f"# {delta_sentinel}\n"]
+        r2_source = "".join(r2_lines)
+        r2_diff = (
+            f"--- /dev/null\n+++ b/example.py\n@@ -0,0 +1,{len(r2_lines)} @@\n"
+            + "".join(f"+{line}" for line in r2_lines)
+        )
+        self.assertGreater(len(r2_diff.encode("utf-8")), 65536)
+        (root / "example.py").write_bytes(r2_source.encode("utf-8"))
+        (root / "task.diff").write_bytes(r2_diff.encode("utf-8"))
+        self._bundle(root)
+
+        bad_delta = baseline_answer()
+        bad_delta["lenses"]["biz"]["coverage"] = []
+        bad_delta["findings"] = [self._finding(identity="NEW_OLD_LINE", severity="P1", line=1)]
+        self._assert_refused(self._run(root, bad_delta, *prior), "/findings/line")
+
+        good_delta = baseline_answer()
+        good_delta["lenses"]["biz"]["coverage"] = []
+        good_delta["findings"] = [self._finding(identity="NEW_ADDED_LINE", severity="P1", line=len(r2_lines))]
+        r2_result = self._run(root, good_delta, *prior)
+        _, r2_doc, _ = self._assert_report(root, r2_result, good_delta, retain=True)
+        self.assertEqual(r2_doc["mode"], "delta")
+        r2_prompt = r2_result[3][0][1].prompt
+        self.assertIn(delta_sentinel, r2_prompt)
+        self.assertNotIn("不得仅凭链接名判断", r2_prompt)
+        r2_snap, r2_is_delta = self._prompt_snapshot(r2_prompt)
+        self.assertTrue(r2_is_delta)
+        self.assertIsInstance(r2_snap["diff"], str)
+        self.assertEqual(r2_snap["diff"], r2_diff)
+
 class CrossDispatchPriorTest(unittest.TestCase):
     """R30 F-03：前报必须绑定同一任务、同一派发、紧邻上一轮；保留 prior_path 既定形状。"""
 
