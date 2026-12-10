@@ -111,7 +111,7 @@ def _native_argv(group: Group, request: ExecRequest, root: Path, prompt: Path, o
         mode = (("--mode", "plan", "--sandbox") if request.read_only else ("--mode", "accept-edits", "--dangerously-skip-permissions", "--add-dir", str(root)))
         timeout_args = () if timeout is None else ("--print-timeout", f"{timeout}s")
         return ("agy", "--input-format", "stream-json", "--output-format", "stream-json", "--model", model,
-                "--effort", effort, *mode, *timeout_args, "--json-schema", canonical_bytes(schema).decode(), "--print=")
+                *(() if model.endswith(f"-{effort}") else ("--effort", effort)), *mode, *timeout_args, "--json-schema", canonical_bytes(schema).decode(), "--print=")
     if channel == "codex":
         return ("codex", "--ask-for-approval", "never", "exec", "--json", "--ephemeral",
                 "--model", model, "-c", f"model_provider={json.dumps(provider)}",

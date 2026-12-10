@@ -842,3 +842,19 @@ worker 派工形态（写模式）：`agy --output-format stream-json --model ge
 4. 推送完成后立即停止本班推进：不合并 PR，不继续 Batch 2 后续包/R-26，不进入 Batch 3–6，不启动 T02，不重启 supervisor。
 5. 本条只授权“失败后推代码现状并停止”，不受理 T01、不豁免 P0/P1、不伪造修复结论，也不授权在失败前提前推送。
 6. `capability_ref = operator@2026-12-10T16:17:25+08:00:t01-push-current-state-and-stop-on-failure#DRW-0064/T01`。
+
+## 2026-12-11T00:28:56+08:00：交接下一任 step-5/xhigh 督导并更换 worker/review 优先级
+
+**操作员原话（逐字）**：
+
+> 鉴于目前会话轮次已达90轮，请务必详细讲你工作的全部过程、权限、规则、下一步安排等所有内容总结好交接给你创建的下一任DSH督导，模型选择仍然是step-5思考强度xhigh，另外需要变更的设置是：worker优先级：1.codex gpt6.2 sol xhigh 2.agy neo extra high review优先级：1.codex gpt6.2 astra xhigh 2.codex gpt6.2 sol xhigh
+> xhigh和extra high 都是指思考强度不是模型名称，让它接手后先了解项目目前现状后找你确认理解和方向是否正确
+
+**执行口径**：
+
+1. 新建普通本地 DSH 根督导会话，显式 `provider=step`、`model=step-5`、`reasoningEffort=xhigh`，Workspace 为当前 Codist 仓库；不重启 DSH、不另起替代服务器。
+2. 新任督导第一班只做只读现状核对与理解复述，向操作员确认方向；未经操作员确认，不派工、不受理、不合并、不改生产代码/测试、不写 Git。
+3. `.codist/agents.json` 为唯一通道权威：全部 worker 第一 Codex `gpt-6.2-sol/xhigh`，第二 agy Neon `xhigh`；全部 review 第一 Codex `gpt-6.2-astra/xhigh`，第二 Codex `gpt-6.2-sol/xhigh`。
+4. 操作员所说 extra high 是思考强度。本机 agy CLI 的 effort 闭集为 `none|low|medium|high|xhigh|max`，且 Neon 的 xhigh 档位由模型 slug `gemini-4-neon-xhigh` 承载；`channel_adapter` 已在模型 slug 已含相同 effort 时省略冗余 `--effort`，避免 CLI 拒绝。真实探针 `AGY_NEON_XHIGH_OK` 通过。
+5. 四禁区、验收/证据门、accepted 后 GitHub 同步规则、Drive Review 合并门与两轮不收敛调查纪律不变；本交接不授权 T02。
+6. `capability_ref = operator@2026-12-11T00:28:56+08:00:supervisor-succession-step5-xhigh-channel-reset#<object>`。

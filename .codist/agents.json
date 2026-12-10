@@ -11,16 +11,16 @@
       {
         "channel": "codex",
         "provider": "openai",
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-astra",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 1,
         "read_only": true
       },
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 2,
@@ -31,16 +31,16 @@
       {
         "channel": "codex",
         "provider": "openai",
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-astra",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 1,
         "read_only": true
       },
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 2,
@@ -51,16 +51,16 @@
       {
         "channel": "codex",
         "provider": "openai",
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-astra",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 1,
         "read_only": true
       },
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 2,
@@ -71,16 +71,16 @@
       {
         "channel": "codex",
         "provider": "openai",
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-astra",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 1,
         "read_only": true
       },
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 2,
@@ -91,16 +91,16 @@
       {
         "channel": "codex",
         "provider": "openai",
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-astra",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 1,
         "read_only": true
       },
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
+        "channel": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
         "priority": 2,
@@ -111,122 +111,78 @@
   "worker": {
     "requirements": [
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
-        "effort": "xhigh",
-        "timeout_s": 7200,
-        "priority": 1
-      },
-      {
         "channel": "custom-cli",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
-        "priority": 2,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "danger-full-access",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "priority": 1,
+        "argv": ["codex", "--ask-for-approval", "never", "exec", "--json", "--ephemeral", "--model", "{model}", "-c", "model_provider={provider}", "-c", "model_reasoning_effort={effort}", "--sandbox", "danger-full-access", "--cd", "{project}", "--output-last-message", "{output_file}", "-"]
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-neon-xhigh",
+        "effort": "xhigh",
+        "timeout_s": 7200,
+        "priority": 2
       }
     ],
     "arch": [
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
-        "effort": "xhigh",
-        "timeout_s": 7200,
-        "priority": 1
-      },
-      {
         "channel": "custom-cli",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
-        "priority": 2,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "danger-full-access",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "priority": 1,
+        "argv": ["codex", "--ask-for-approval", "never", "exec", "--json", "--ephemeral", "--model", "{model}", "-c", "model_provider={provider}", "-c", "model_reasoning_effort={effort}", "--sandbox", "danger-full-access", "--cd", "{project}", "--output-last-message", "{output_file}", "-"]
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-neon-xhigh",
+        "effort": "xhigh",
+        "timeout_s": 7200,
+        "priority": 2
       }
     ],
     "management": [
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
-        "effort": "xhigh",
-        "timeout_s": 7200,
-        "priority": 1
-      },
-      {
         "channel": "custom-cli",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
-        "priority": 2,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "danger-full-access",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "priority": 1,
+        "argv": ["codex", "--ask-for-approval", "never", "exec", "--json", "--ephemeral", "--model", "{model}", "-c", "model_provider={provider}", "-c", "model_reasoning_effort={effort}", "--sandbox", "danger-full-access", "--cd", "{project}", "--output-last-message", "{output_file}", "-"]
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-neon-xhigh",
+        "effort": "xhigh",
+        "timeout_s": 7200,
+        "priority": 2
       }
     ],
     "code": [
       {
-        "channel": "agy",
-        "provider": "google",
-        "model": "gemini-4-neon-xhigh",
-        "effort": "xhigh",
-        "timeout_s": 7200,
-        "priority": 1
-      },
-      {
         "channel": "custom-cli",
         "provider": "openai",
         "model": "gpt-6.2-sol",
         "effort": "xhigh",
         "timeout_s": 7200,
-        "priority": 2,
-        "argv": [
-          "codex",
-          "--ask-for-approval", "never",
-          "exec", "--json", "--ephemeral",
-          "--model", "{model}",
-          "-c", "model_provider={provider}",
-          "-c", "model_reasoning_effort={effort}",
-          "--sandbox", "danger-full-access",
-          "--cd", "{project}",
-          "--output-last-message", "{output_file}",
-          "-"
-        ]
+        "priority": 1,
+        "argv": ["codex", "--ask-for-approval", "never", "exec", "--json", "--ephemeral", "--model", "{model}", "-c", "model_provider={provider}", "-c", "model_reasoning_effort={effort}", "--sandbox", "danger-full-access", "--cd", "{project}", "--output-last-message", "{output_file}", "-"]
+      },
+      {
+        "channel": "agy",
+        "provider": "google",
+        "model": "gemini-4-neon-xhigh",
+        "effort": "xhigh",
+        "timeout_s": 7200,
+        "priority": 2
       }
     ]
   }

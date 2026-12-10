@@ -610,6 +610,27 @@ class ChannelAdapter(unittest.TestCase):
             self.assertEqual((prompt[1]["sessionId"], prompt[1]["mode"]), (session_id, "queue"))
         self.assertEqual(len(rpc_calls), 6)
 
+    def test_agy_effort_suffix_model_omits_redundant_effort_flag(self):
+        seen = []
+
+        def runner(argv, *, cwd, prompt_file, stdout, stderr, timeout):
+            seen.append(argv)
+            envelope = json.loads(prompt_file.read_text(encoding="utf-8"))
+            request_hash = re.search(r'"request_hash":"([a-f0-9]{64})"', envelope["message"]["content"])[1]
+            stdout.write_text(json.dumps({"event": "result", "result": {
+                "status": "SUCCESS", "response": "OK",
+                "structured_output": {"request_hash": request_hash, "state": "succeeded"},
+            }}) + "\n", encoding="utf-8")
+            stderr.write_bytes(b"")
+            return channel_adapter.ProcessResult(0)
+
+        group = self.group("agy", provider="google", model="gemini-4-neon-xhigh", effort="xhigh")
+        result = channel_adapter.ChannelAdapter(runner=runner).execute(group, self.request)
+        self.assertEqual((result.ok, result.terminal, result.session_terminal), (True, "succeeded", "succeeded"))
+        argv, = seen
+        self.assertEqual(argv[argv.index("--model") + 1], "gemini-4-neon-xhigh")
+        self.assertNotIn("--effort", argv)
+
     def test_agy_false_green_denial_stream_json_and_prompt_guard(self):
         agy = self.group("agy", provider="antigravity-test", model="review-model", effort="low", timeout_s=15)
         calls = []

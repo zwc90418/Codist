@@ -30,12 +30,13 @@ $env:TEMP='F:\codist\.tmp'; $env:TMP='F:\codist\.tmp'
 
 | 角色 | 首选（priority 1） | 次选（priority 2） |
 |---|---|---|
-| 全部施工 worker（requirements/arch/management/code） | `agy` / `gemini-4-neon-xhigh`（`effort=xhigh`） | `custom-cli` / `gpt-6.2-sol`（`effort=xhigh`） |
-| 全部评审 | `codex` / `gpt-6.2-sol`（`effort=xhigh`） | `agy` / `gemini-4-neon-xhigh`（`effort=xhigh`） |
-| 独立调查（2026-12-09 操作员指示） | `agy` / `gemini-4-neon-xhigh`（`effort=xhigh`，只读） | T01 第二轮修后再出新问题或不收敛时，按操作员 18:36 指示改用 `codex` / `gpt-6.2-astra`（只读）再次调查；其余情况不静默换道 |
+| 全部施工 worker（requirements/arch/management/code） | `custom-cli` / Codex `gpt-6.2-sol`（`effort=xhigh`，danger-full-access） | `agy` / `gemini-4-neon-xhigh`（语义为 Neon + xhigh effort） |
+| 全部评审 | `codex` / `gpt-6.2-astra`（`effort=xhigh`，只读） | `codex` / `gpt-6.2-sol`（`effort=xhigh`，只读） |
+| 独立调查 | 按当次操作员专项指定；未另行指定时沿用当前 worker 梯子并强制只读 | 不静默换道；通道故障须记录并按督导篇降级 |
 
-- 2026-12-09 真实探针：`agy --model gemini-4-neon-xhigh --effort xhigh` 返回 `AGY_NEON_XHIGH_OK`；`codex --model gpt-6.2-sol -c model_reasoning_effort="xhigh"` 返回 `CODEX_SOL_XHIGH_OK`。
-- 任意任务同一问题两轮不收敛，停止原样补丁，派上述 agy neon xhigh 只读调查；督导综合全局证据后裁决再派工。T01 第二轮修后再出现新问题或不收敛时，改派 codex `gpt-6.2-astra` 只读调查，不再重复 agy 调查。
+- 2026-12-11 最新优先级覆盖 2026-12-09 旧梯子。操作员明确 `xhigh`/`extra high` 都是思考强度；agy CLI 将 Neon 的 xhigh 档位编码为 `gemini-4-neon-xhigh`，且拒绝再传冗余 `--effort`。`channel_adapter` 已在模型 slug 已含相同 effort 时省略该参数。
+- 2026-12-11 真实探针：配置内 worker p1 返回 `CHANNEL_OK`，worker p2 返回 `CHANNEL_OK`；review p1/p2 在要求标准回执后分别返回 `REVIEW_CHANNEL_OK`。直接模型探针另返回 `CODEX_SOL_XHIGH_OK`、`CODEX_ASTRA_XHIGH_OK`、`AGY_NEON_XHIGH_OK`。
+- 任意任务同一问题两轮不收敛，停止原样补丁并转只读独立调查；督导综合全局证据后裁决再派工。T01 历史上已多次触发该规则，后续不得把旧调查结论当命令直接叠补丁。
 
 - 2026-12-03 的 R32–R34 误用了 `scripts/dispatch_session.py --provider deepseek-account --model deepseek-flash`。
   操作员指示**不叫停**当轮，但之后必须回到本表；`deepseek-*` 不是 worker 梯子。
