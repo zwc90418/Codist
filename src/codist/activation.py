@@ -8,9 +8,9 @@ from pathlib import Path
 
 from typing import Any
 
-from . import clock, drawing_inputs, drawing_registry, ledger_time_view, next_model, plan_model, supervisor_queue
+from . import drawing_inputs, drawing_registry, ledger_time_view, next_model, plan_model, supervisor_queue
 from .ledger_core import DRAWING_ACTIVATED, DRAWING_ACTIVATION_ID, LedgerBusy, LedgerError, validate_append_at
-from .ledger_store import FUTURE_AT_TOLERANCE, Ledger
+from .ledger_store import Ledger
 
 
 class ActivationError(RuntimeError):
@@ -102,15 +102,6 @@ def _activation_plan(drawing_id: str, revision: int, actor: dict[str, str], obj:
     return decide
 
 
-def _check_legacy_at(at: str | None, now: Callable[[], datetime] | None) -> None:
-    if at in (None, ""):
-        raise ActivationError("E_FIELD_MISSING", "--at is required before DRW-0064 activation")
-    validate_append_at(at)
-    current = clock.utc_now() if now is None else now()
-    if not ledger_time_view.within_future_tolerance(at, clock_read=current):
-        raise ActivationError("E_FIELD_OUT_OF_RANGE", f"at exceeds future tolerance ({FUTURE_AT_TOLERANCE.total_seconds():g}s)")
-
-
 def activate(
     root: str | Path, drawing_id: str, revision: int, *, actor: dict[str, str], at: str | None = None,
     ledger: Ledger | None = None, now: Callable[[], datetime] | None = None,
@@ -128,13 +119,16 @@ def activate(
     payload = {"drawing": {"id": drawing_id, "rev": revision}}
     try:
         validate_append_at(at)
-        if at is not None:
-            _check_legacy_at(at, now)
-        elif not store.dir.exists():
-            _check_legacy_at(_planned_at.isoformat() if _planned_at is not None else None, now)
-        if at is None and _planned_at is not None and ledger_time_view.foundation_activated_seq(store.verified_events()) is None:
-            at = _planned_at.isoformat()
-        with store.write_tx("drawing.activate", explicit_at=at, decide=_activation_plan(drawing_id, revision, actor, obj, payload)) as session:
+        planned_at = _planned_at.isoformat() if _planned_at is not None else None
+        if at is None and planned_at is None and not store.dir.exists(): raise ActivationError("E_FIELD_MISSING", "--at is required before DRW-0064 activation")
+        with store.locked(): store.verified_events()
+        def decide(view):
+            if view.foundation_seq is None:
+                stamp = at if at is not None else planned_at
+                if stamp is None: return ledger_time_view.WritePlan.reject("E_FIELD_MISSING", "--at is required before DRW-0064 activation")
+                if not ledger_time_view.within_future_tolerance(stamp, clock_read=view.validation_at or view.gate_at): return ledger_time_view.WritePlan.reject("E_FIELD_OUT_OF_RANGE", "at exceeds future tolerance (5s)")
+            return _activation_plan(drawing_id, revision, actor, obj, payload)(view)
+        with store.write_tx("drawing.activate", explicit_at=at, planned_at=planned_at, decide=decide, read_clock=now) as session:
             outcome = session.outcome
         assert outcome is not None
         if outcome.status in (ledger_time_view.WriteStatus.APPENDED_VISIBLE, ledger_time_view.WriteStatus.REPLAYED_VISIBLE) and outcome.event is not None:

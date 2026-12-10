@@ -163,7 +163,7 @@ def _phase_b_debt_findings(debt: run_debt.RunDebt | None, block: dict, day, visi
 def commit_drawing_tx(
     root: Path, ledger: Ledger, block: dict, payload: dict, archive_source: bytes, *, expected_head: str, prep_receipt,
     signed_from: SignedSource | None = None, apply_source: bytes | None = None, frozen_fn=None, closed_fn=None, waiver=None,
-    expected_finding_hash: str | None = None, run_debt_data: run_debt.RunDebt | None = None, write_owners_fn=None, rebuild_owners_fn=None,
+    expected_finding_hash: str | None = None, run_debt_data: run_debt.RunDebt | None = None, write_owners_fn=None, rebuild_owners_fn=None, verify_waiver_fn=None,
 ) -> list[dict[str, str]]:
     """Phase A snapshot write + Phase B central write_tx(drawing.register) + Phase C projection."""
     did, rev, dhash = payload["drawing_id"], payload["revision"], payload["drawing_hash"]
@@ -191,9 +191,8 @@ def commit_drawing_tx(
             if grant is None or grant["payload"]["authorization"] != conf.get("capability_ref") or (signed_from is not None and signed_from.grant_seq != grant["seq"]):
                 return confirmation_refusal()
         if waiver is not None:
-            _, ev, art, rev_raw, host, _ = waiver
-            if issue := evidence_waiver.decide(visible, ev["payload"], check_at=tx.moment.isoformat(), actor_id=ev["actor"]["id"], envelope_object=ev["object"], expected_artifact=art, expected_finding_hash=expected_finding_hash, review_raw=rev_raw, rerun=json.loads(host.receipt), waiver_seq=ev["seq"], require_rerun=True, require_registered=False):
-                raise LedgerError(issue[1], code=issue[0])
+            if verify_waiver_fn is None: return _blk("E_HEAD_MISMATCH", "/ledger", "missing final waiver verifier")
+            verify_waiver_fn(root, visible, waiver, expected_finding_hash=expected_finding_hash, check_at=tx.moment.isoformat(), require_registered=False)
         locked_same = matching_registration(visible, did, rev, dhash)
         if locked_same is not None:
             ok_j, msg_j = drawing_archive.verify_bounded_sha256(snap_json, locked_same["payload"]["json_hash"])

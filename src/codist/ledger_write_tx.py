@@ -15,7 +15,6 @@ from . import flow_model, ledger_core, ledger_time_view
 from .ledger_codes import CapabilityError, LedgerError, validate_append_at
 from .ledger_time_view import SuffixPolicy, WriteOutcome, WritePlan, WriteStatus, WriteView
 
-
 @dataclass(frozen=True)
 class EntrypointSpec:
     entrypoint_id: str
@@ -23,26 +22,27 @@ class EntrypointSpec:
     event_types: frozenset[str]
     allowed_roles: frozenset[str]
     seal_legacy_append: bool = True
+    clock_gate: bool = False
+    validate_legacy_at: bool = False
+    allow_planned_at: bool = False
     applicable_scenarios: frozenset[str] = frozenset(
         {"rollback", "historical_barrier", "same_cutoff_reentry", "concurrent_head_advance"}
     )
-
 
 def _spec(
     entrypoint_id: str,
     event_type: str,
     *,
     policy: SuffixPolicy = SuffixPolicy.IDEMPOTENT_RETURN,
-    seal_legacy_append: bool = True,
+    seal_legacy_append: bool = True, clock_gate: bool = False, validate_legacy_at: bool = False, allow_planned_at: bool = False,
 ) -> tuple[str, EntrypointSpec]:
     return entrypoint_id, EntrypointSpec(
         entrypoint_id=entrypoint_id,
         policy=policy,
         event_types=frozenset({event_type}),
         allowed_roles=ledger_core.allowed_roles(event_type),
-        seal_legacy_append=seal_legacy_append,
+        seal_legacy_append=seal_legacy_append, clock_gate=clock_gate, validate_legacy_at=validate_legacy_at, allow_planned_at=allow_planned_at,
     )
-
 
 ENTRYPOINT_REGISTRY: Mapping[str, EntrypointSpec] = MappingProxyType(dict((
     _spec("grant.revoke", "grant.revoked"),
@@ -51,16 +51,13 @@ ENTRYPOINT_REGISTRY: Mapping[str, EntrypointSpec] = MappingProxyType(dict((
     _spec("arch.register", "arch.registered"),
     _spec("milestones.confirm", "milestones.confirmed"),
     _spec("drawing.register", "drawing.validated"),
-    _spec("drawing.activate", "drawing.activated", seal_legacy_append=False),
-    _spec("ledger.record_grant", "grant.recorded", seal_legacy_append=False),
+    _spec("drawing.activate", "drawing.activated", seal_legacy_append=False, validate_legacy_at=True, allow_planned_at=True),
+    _spec("ledger.record_grant", "grant.recorded", policy=SuffixPolicy.AUDIT_APPEND_ONLY, seal_legacy_append=False),
+    _spec("drawing.record_evidence_waiver", "evidence.waived", seal_legacy_append=False, clock_gate=True),
     _spec("ledger.record_waiver", "review.waived"),
 )))
 
-MIGRATED_EVENT_TYPES: frozenset[str] = frozenset().union(
-    *(spec.event_types for spec in ENTRYPOINT_REGISTRY.values() if spec.seal_legacy_append)
-)
-
-
+MIGRATED_EVENT_TYPES: frozenset[str] = frozenset().union(*(spec.event_types for spec in ENTRYPOINT_REGISTRY.values() if spec.seal_legacy_append))
 @dataclass(frozen=True)
 class _CommitPermit:
     ledger_id: int
@@ -69,9 +66,7 @@ class _CommitPermit:
     actor_role: str
     actor_id: str
 
-
 _active_tx_permit: ContextVar[_CommitPermit | None] = ContextVar("ledger_write_tx_permit", default=None)
-
 
 def has_commit_permit(ledger: object, event_type: str, actor: Mapping[str, str]) -> bool:
     permit = _active_tx_permit.get()
@@ -83,12 +78,11 @@ def has_commit_permit(ledger: object, event_type: str, actor: Mapping[str, str])
         and permit.actor_id == actor.get("id", "")
     )
 
-
 class _LedgerPort(Protocol):
     def locked(self) -> AbstractContextManager[None]: ...
     def _write_history(self) -> list[dict[str, Any]]: ...
     def _effective_stamp(self, history: list[dict[str, Any]]) -> tuple[datetime, str]: ...
-
+    _write: Any
 
 def resolve_entrypoint(entrypoint_id: str, policy: SuffixPolicy | None = None) -> EntrypointSpec:
     spec = ENTRYPOINT_REGISTRY.get(entrypoint_id)
@@ -101,7 +95,6 @@ def resolve_entrypoint(entrypoint_id: str, policy: SuffixPolicy | None = None) -
         )
     return spec
 
-
 class WriteTxSession:
     """Single-lock write orchestrator separating visible business view from physical suffix."""
 
@@ -113,6 +106,7 @@ class WriteTxSession:
         policy: SuffixPolicy | None = None,
         explicit_at: str | None = None,
         expected_head: str | None = None,
+        planned_at: str | None = None,
         decide: Callable[[WriteView], WritePlan] | None = None,
         read_clock: Callable[[], datetime],
         commit_raw: Callable[..., dict[str, Any]],
@@ -123,13 +117,14 @@ class WriteTxSession:
         self.spec: EntrypointSpec | None = resolve_entrypoint(entrypoint_id, policy) if entrypoint_id is not None else None
         self.entrypoint_id = self.spec.entrypoint_id if self.spec is not None else ""
         self._policy_arg = policy
-        self._explicit_at = explicit_at
+        self._explicit_at = explicit_at; self._planned_at = planned_at
         self.expected_head = expected_head
         self._decide = decide
         self._read_clock = read_clock
         self._commit_raw = commit_raw
         self._record_denial = record_denial
         self._format_stamp = format_stamp
+        self._clock_gate = self.spec.clock_gate if self.spec is not None else False
         self._lock_cm: AbstractContextManager[None] | None = None
         self._physical: list[dict[str, Any]] | None = None
         self._foundation_seq: int | None = None
@@ -142,7 +137,8 @@ class WriteTxSession:
         self.outcome: WriteOutcome | None = None
 
     def __enter__(self) -> WriteTxSession:
-        validate_append_at(self._explicit_at)
+        validate_append_at(self._explicit_at); validate_append_at(self._planned_at)
+        if self._planned_at is not None and (self.spec is None or not self.spec.allow_planned_at): raise CapabilityError(f"{self.entrypoint_id} 不允许 planned_at", path="/write_tx")
         lock_cm = self._ledger.locked()
         lock_cm.__enter__()
         self._lock_cm = lock_cm
@@ -169,12 +165,16 @@ class WriteTxSession:
 
             if foundation_seq is not None:
                 gate_at, stamp_at = self._ledger._effective_stamp(physical)
-            elif self._explicit_at is not None:
+                validation_at = gate_at
+            elif self._explicit_at is not None and not self._clock_gate:
                 gate_at, stamp_at = ledger_time_view.parse_legacy_stamp(self._explicit_at)
+                validation_at = self._read_clock() if self.spec is not None and self.spec.validate_legacy_at else gate_at
             else:
                 moment = self._read_clock()
                 gate_at = moment
-                stamp_at = self._format_stamp(moment)
+                stamp_at = self._explicit_at if self._explicit_at is not None else (self._planned_at if self._planned_at is not None else self._format_stamp(moment))
+                self._ledger._write.commit_at = self._format_stamp(gate_at)
+                validation_at = gate_at
 
             self._gate_at = gate_at
             self._stamp_at = stamp_at
@@ -183,6 +183,7 @@ class WriteTxSession:
                 gate_at=gate_at,
                 stamp_at=stamp_at,
                 foundation_seq=foundation_seq,
+                validation_at=validation_at,
             )
             if self._decide is not None:
                 self.apply(self._decide)

@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from codist import clock, closure, closure_debt, closure_model, drawing, evidence_waiver, ledger_core, ledger_shapes, ledger_store, run_debt, waiver_receipt_model, waiver_snapshot
+from codist import clock, closure, closure_debt, closure_model, drawing, drawing_archive, evidence_waiver, ledger_core, ledger_shapes, ledger_store, ledger_write_tx, run_debt, waiver_receipt_model, waiver_snapshot
 from codist.canonical import canonical_bytes, content_hash, prd_digest, prd_hash, sha256_hex
-from codist.drawing_registry import write_artifact, write_registry
+from codist.drawing_registry import artifact_bytes, write_artifact, write_registry
 from codist.drawing_schema import drawing_hash
 from codist.grant import GrantCli
 from codist.ledger_store import Ledger
@@ -904,7 +904,7 @@ class Waiver(unittest.TestCase):
             for w in reg_block["architecture"].get("wiring") or ():
                 w["e2e"]["cmd"] = "{python} -m unittest tests.test_demo"
                 if "negative" in w:
-                    w["negative"]["cmd"] = "{python} -m unittest tests.test_demo"
+                    w["negative"]["cmd"] = "{python} -c \"import sys; sys.stderr.write('E_CMD_NOT_PORTABLE: x\\n'); sys.exit(2)\""
             reg_block = cs.resign(reg_block)
             official = cs.write_candidate(reg_root, reg_block)
             reg_path = official.rename(reg_root / "candidate.md")
@@ -1146,9 +1146,11 @@ class Waiver(unittest.TestCase):
             "src/codist/legacy_fixture.py": {"lines": 450, "owner": "architect", "due": "M2@2027-07-01"},
         }, ensure_ascii=False), encoding="utf-8")
         self.assertEqual(_run_check(True, (T0 + timedelta(hours=1)).isoformat())[0], 2, "全树快照下修改 arch/ratchet.json 须令旧豁免失效")
+        self.moment = datetime.fromisoformat(instant)
         chain_r1 = self._build_waiver_chain(block, art, fhash, finding_code="E_RUN_DEBT_EXPIRED", review_id="RV-COL-R1")
         drawing.record_evidence_waiver(self.root, chain_r1["payload"], actor=SUPERVISOR, block=block, at=self._tick())
-        rc_r1, raw_r1 = _run_check(True, (T0 + timedelta(hours=1)).isoformat())
+        instant = (self.moment + timedelta(minutes=10)).isoformat()
+        rc_r1, raw_r1 = _run_check(True, instant)
         self.assertEqual(rc_r1, 0)
         report_r1 = json.loads(raw_r1)
         self.assertNotEqual(report1["digest"], report_r1["digest"], "R1 例外 owner/due 变化必须改变当前 digest")
@@ -1178,9 +1180,11 @@ class Waiver(unittest.TestCase):
         fixture.write_text("true", encoding="utf-8")
 
         # 豁免决定变化（新的 review_id / authorization_seq）必须改变 digest
+        self.moment = datetime.fromisoformat(instant)
         chain2 = self._build_waiver_chain(block, art, fhash, finding_code="E_RUN_DEBT_EXPIRED", review_id="RV-COL-02")
         drawing.record_evidence_waiver(self.root, chain2["payload"], actor=SUPERVISOR, block=block, at=self._tick())
-        rc3, raw3 = _run_check(True, (T0 + timedelta(hours=1)).isoformat())
+        instant = (self.moment + timedelta(minutes=10)).isoformat()
+        rc3, raw3 = _run_check(True, instant)
         self.assertEqual(rc3, 0)
         report3 = json.loads(raw3)
         self.assertNotEqual(report_r1["digest"], report3["digest"], "豁免决定变化必须改变当前 digest")
@@ -1189,7 +1193,7 @@ class Waiver(unittest.TestCase):
         v2_block = _finalize_block(copy.deepcopy(block) | {"revision": 2, "title": "rev2 升版"})
         self._register_drawing(v2_block)
         write_artifact(self.root, v2_block)
-        rc_v2, raw_v2 = _run_check(True, (T0 + timedelta(hours=1)).isoformat())
+        rc_v2, raw_v2 = _run_check(True, instant)
         self.assertEqual(rc_v2, 2)
         v2_report = json.loads(raw_v2)
         self.assertFalse(v2_report["ok"])
@@ -1248,19 +1252,19 @@ class Waiver(unittest.TestCase):
         with self.assertRaisesRegex(ledger_core.LedgerError, "落账主体缺失"):
             drawing.record_evidence_waiver(self.root, chain["payload"], actor={"role": "supervisor"}, block=block, at=self._tick())
         self._assert_zero_side_effects(before)
-        real_append = Ledger.append
+        real_commit = Ledger._commit_raw
         late_input = self.root / "tests/late.json"
-        def drifting_append(inst, *args, **kwargs):
+        def drifting_commit(inst, *args, **kwargs):
             late_input.write_text("{}", encoding="utf-8")
-            return real_append(inst, *args, **kwargs)
-        with patch.object(Ledger, "append", drifting_append), self.assertRaisesRegex(ledger_core.LedgerError, "提交输入已漂移"):
+            return real_commit(inst, *args, **kwargs)
+        with patch.object(Ledger, "_commit_raw", drifting_commit), self.assertRaisesRegex(ledger_core.LedgerError, "提交输入已漂移"):
             drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
         self._assert_zero_side_effects(before)
         late_input.unlink()
         (self.root / "run").mkdir(exist_ok=True); (self.root / "run/unrelated.json").write_text("{}", encoding="utf-8")
         def wrong_object(inst, kind, actor, obj, payload, **kwargs):
-            return real_append(inst, kind, actor, obj | {"id": "DRW-OTHER"}, payload, **kwargs)
-        with patch.object(Ledger, "append", wrong_object), self.assertRaisesRegex(ledger_core.PayloadSchemaError, "封套 object"):
+            return real_commit(inst, kind, actor, obj | {"id": "DRW-OTHER"}, payload, **kwargs)
+        with patch.object(Ledger, "_commit_raw", wrong_object), self.assertRaisesRegex(ledger_core.PayloadSchemaError, "封套 object"):
             drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
         self._assert_zero_side_effects(before)
 
@@ -1306,6 +1310,120 @@ class Waiver(unittest.TestCase):
         self.assertEqual(rw["type"], "review.waived")
         self.assertEqual(rw["payload"]["expires_at"], EXPIRY)
 
+    def test_central_write_tx_replay_rechecks_and_visible_prefix_cas(self) -> None:
+        _, phash = self._write_prd()
+        block = _finalize_block(_sample_drawing_block(prd_hash_hex=phash))
+        art = self._register_drawing(block); fhash = self._seed_run_debt(block)
+        chain = self._build_waiver_chain(block, art, fhash, review_id="RV-CENTRAL")
+        real_write_tx, real_commit, calls, permits = Ledger.write_tx, Ledger._commit_raw, [], []
+        def spy_write_tx(inst, entrypoint_id=None, *args, **kwargs):
+            calls.append(entrypoint_id)
+            return real_write_tx(inst, entrypoint_id, *args, **kwargs)
+        def spy_commit(inst, *args, **kwargs):
+            permit = ledger_write_tx._active_tx_permit.get()
+            if permit is not None: permits.append(permit.entrypoint_id)
+            return real_commit(inst, *args, **kwargs)
+        with patch.object(Ledger, "write_tx", spy_write_tx), patch.object(Ledger, "_commit_raw", spy_commit):
+            first = drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
+        self.assertEqual(calls, ["drawing.record_evidence_waiver"]); self.assertIn("drawing.record_evidence_waiver", permits)
+        before = self._snapshot_ledger()
+        with patch.object(drawing, "_waiver_run", wraps=drawing._waiver_run) as rerun:
+            again = drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
+        self.assertEqual(again["seq"], first["seq"]); self.assertEqual(rerun.call_count, 1); self._assert_zero_side_effects(before)
+        future = self.moment + timedelta(hours=1)
+        self.ledger.append("note.recorded", {"role": "worker", "id": "fixture"}, {"kind": "note", "id": "waiver-barrier"},
+                           {"note_id": "waiver-barrier", "kind": "risk", "affects_current": False, "text": "visible prefix drift"}, at=future.isoformat())
+        before, original_run = self._snapshot_ledger(), drawing._waiver_run
+        def advance_after_prepare(*args, **kwargs):
+            result = original_run(*args, **kwargs); self.moment = future; return result
+        with patch.object(drawing, "_waiver_run", side_effect=advance_after_prepare), self.assertRaises(ledger_core.LedgerError) as caught:
+            drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block)
+        self.assertEqual(caught.exception.code, "E_HEAD_MISMATCH"); self._assert_zero_side_effects(before)
+
+    def test_closed_drawing_precedes_waiver_host_run(self) -> None:
+        _, phash = self._write_prd()
+        block = _finalize_block(_sample_drawing_block(prd_hash_hex=phash))
+        art = self._register_drawing(block); fhash = self._seed_run_debt(block)
+        chain = self._build_waiver_chain(block, art, fhash, review_id="RV-CLOSED-FIRST")
+        waived = drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
+        drawing.close_drawing(block, self.root, reason="closed before waiver replay", capability_ref=CAP_WAIVE, at=self._tick())
+        self._write_drawing_md(_finalize_block(copy.deepcopy(block) | {"title": block["title"] + "!"}))
+        with patch.object(drawing, "_waiver_run", side_effect=AssertionError("closed drawing must not run waiver host")):
+            findings = drawing.check_file(self.root / "drawings/DRW-0091.md", root=self.root, register=True, strict=False,
+                                          now=self._tick(), waiver_seq=waived["seq"], expected_finding_hash=fhash)
+        self.assertIn("E_SCOPE_FROZEN", [row.get("code") for row in findings])
+
+    def test_registration_phase_b_rechecks_waiver_tree(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        orig = self.root, self.ledger, self.grants
+        try:
+            self.root, self.ledger, self.grants = root, Ledger(root), GrantCli(root, now=lambda: self.moment)
+            prd = cs.seed_project(root); block = cs.resign(cs.base_block(prd, drawing_id="DRW-0096", revision=1))
+            (root / "tests").mkdir(); (root / "tests/test_demo.py").write_text("import unittest\nclass Demo(unittest.TestCase):\n    def test_ok(self): self.assertTrue(True)\n", encoding="utf-8")
+            for task in block["tasks"]:
+                for step in task.get("steps") or ():
+                    if isinstance(step.get("run"), dict): step["run"]["cmd"] = "{python} -m unittest tests.test_demo"
+            for ep in block["architecture"].get("entrypoints") or ():
+                ep["invoke"] = "{python} -m unittest tests.test_demo"; ep["e2e"]["cmd"] = ep["invoke"]
+            for wiring in block["architecture"].get("wiring") or ():
+                wiring["e2e"]["cmd"] = "{python} -m unittest tests.test_demo"
+                if "negative" in wiring: wiring["negative"]["cmd"] = "{python} -c \"import sys; sys.stderr.write('E_CMD_NOT_PORTABLE: x\\n'); sys.exit(2)\""
+            block = cs.resign(block); path = cs.write_candidate(root, block)
+            art = self._register_drawing(block); finding = self._seed_run_debt(block)
+            chain = self._build_waiver_chain(block, art, finding, review_id="RV-PHASE-B", source=path)
+            waived = drawing.record_evidence_waiver(root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick(), source=path)
+            real_verify, calls = drawing._verify_drawing_waiver, [0]
+            def tamper_after_phase_a(*args, **kwargs):
+                result = real_verify(*args, **kwargs); calls[0] += 1
+                if calls[0] == 2: (root / "tests/late.json").write_text("{}", encoding="utf-8")
+                return result
+            before = self._snapshot_ledger()
+            with patch.object(drawing, "_verify_drawing_waiver", tamper_after_phase_a), self.assertRaises(ledger_core.LedgerError) as caught:
+                drawing.check_file(path, root=root, register=True, strict=False, now=self._tick(), waiver_seq=waived["seq"], expected_finding_hash=finding)
+            self.assertEqual(caught.exception.code, "E_HEAD_MISMATCH"); self._assert_zero_side_effects(before)
+        finally:
+            self.root, self.ledger, self.grants = orig
+
+    def test_waiver_registration_reuses_preexisting_orphan_snapshots(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        orig = self.root, self.ledger, self.grants
+        try:
+            self.root, self.ledger, self.grants = root, Ledger(root), GrantCli(root, now=lambda: self.moment)
+            prd = cs.seed_project(root); block = cs.resign(cs.base_block(prd, drawing_id="DRW-0097", revision=1))
+            (root / "tests").mkdir(); (root / "tests/test_demo.py").write_text("import unittest\nclass Demo(unittest.TestCase):\n    def test_ok(self): self.assertTrue(True)\n", encoding="utf-8")
+            for task in block["tasks"]:
+                for step in task.get("steps") or ():
+                    if isinstance(step.get("run"), dict): step["run"]["cmd"] = "{python} -m unittest tests.test_demo"
+            for ep in block["architecture"].get("entrypoints") or ():
+                ep["invoke"] = "{python} -m unittest tests.test_demo"; ep["e2e"]["cmd"] = ep["invoke"]
+            for wiring in block["architecture"].get("wiring") or ():
+                wiring["e2e"]["cmd"] = "{python} -m unittest tests.test_demo"
+                if "negative" in wiring: wiring["negative"]["cmd"] = "{python} -c \"import sys; sys.stderr.write('E_CMD_NOT_PORTABLE: x\\n'); sys.exit(2)\""
+            block = cs.resign(block); path = cs.write_candidate(root, block)
+            art = {"kind": "drawing", "id": block["drawing_id"], "rev": 1, "hash": drawing_hash(block)}
+            finding = self._seed_run_debt(block)
+            drawing_archive.write_immutable_drawing_json(root, block["drawing_id"], 1, artifact_bytes(block))
+            drawing_archive.write_immutable_archive(root, block["drawing_id"], 1, path.read_bytes())
+            chain = self._build_waiver_chain(block, art, finding, review_id="RV-ORPHAN", source=path)
+            waived = drawing.record_evidence_waiver(root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick(), source=path)
+            findings = drawing.check_file(path, root=root, register=True, strict=False, now=self._tick(), waiver_seq=waived["seq"], expected_finding_hash=finding)
+            self.assertEqual([f for f in findings if f.get("severity") == "block"], [])
+            self.assertTrue(any(ev["type"] == "drawing.validated" and ev["payload"]["drawing_id"] == block["drawing_id"] for ev in self.ledger.verified_events()))
+        finally:
+            self.root, self.ledger, self.grants = orig
+
+    def test_hidden_grant_revocation_blocks_waiver_commit(self) -> None:
+        _, phash = self._write_prd()
+        block = _finalize_block(_sample_drawing_block(prd_hash_hex=phash))
+        art = self._register_drawing(block); fhash = self._seed_run_debt(block)
+        chain = self._build_waiver_chain(block, art, fhash, review_id="RV-HIDDEN-REVOKE")
+        future = self.moment + timedelta(hours=1)
+        self.grants.revoke(actor=SUPERVISOR, capability_ref=CAP_WAIVE, grant_id=str(chain["wgrant"]["seq"]), reason="hidden revoke", at=future.isoformat())
+        before = self._snapshot_ledger()
+        with self.assertRaises(ledger_core.LedgerError) as caught:
+            drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
+        self.assertEqual(caught.exception.code, "E_HEAD_MISMATCH"); self._assert_zero_side_effects(before)
+
     def test_t12_input_identity_and_counterexamples(self) -> None:
         # 1) 缺失输入 hold.json 收集后出现 → 签发/收口均拒且零写；反向 assets/proof.txt 在收口副本不消失
         (self.root / "hold_gate.py").write_text("import pathlib, sys\nsys.exit(1 if pathlib.Path('hold.json').exists() else 0)\n", encoding="utf-8")
@@ -1317,10 +1435,10 @@ class Waiver(unittest.TestCase):
         (self.root / "docs").mkdir(); (self.root / "docs/plan.milestones.json").write_text(json.dumps({"schema": "codist/plan-milestones@2", "milestones": [{"id": "M1", "title": "M1"}], "requirement_milestone": {"REQ-01": "M1"}}), encoding="utf-8")
         (self.root / "arch").mkdir()
         for name, txt in (("ratchet.json", "{}"), ("layers-allowlist.json", "[]"), ("clock-allowlist.json", "[]")): (self.root / "arch" / name).write_text(txt, encoding="utf-8")
-        chain, real_append, hold = self._build_waiver_chain(block, art, fhash, review_id="RV-HOLD"), Ledger.append, self.root / "hold.json"
-        def spawn_hold(inst, *args, **kwargs): hold.write_text("{}", encoding="utf-8"); return real_append(inst, *args, **kwargs)
+        chain, real_commit, hold = self._build_waiver_chain(block, art, fhash, review_id="RV-HOLD"), Ledger._commit_raw, self.root / "hold.json"
+        def spawn_hold(inst, *args, **kwargs): hold.write_text("{}", encoding="utf-8"); return real_commit(inst, *args, **kwargs)
         before = self._snapshot_ledger()
-        with patch.object(Ledger, "append", spawn_hold), self.assertRaises(ledger_core.LedgerError) as caught: drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
+        with patch.object(Ledger, "_commit_raw", spawn_hold), self.assertRaises(ledger_core.LedgerError) as caught: drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
         self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA"); self._assert_zero_side_effects(before); hold.unlink()
         # 4) 同进程伪造 HostRun（空快照摘要 & 无产地见证）→ 写边界拒且零写
         obj, head_h = {"kind": "drawing", "id": "DRW-0091", "rev": 1}, self.ledger.verified_events()[-1]["hash"]
@@ -1347,7 +1465,8 @@ class Waiver(unittest.TestCase):
         with patch.object(ledger_store, "_approve_waiver", slow_approve), self.assertRaises(ledger_core.LedgerError) as caught: drawing.record_evidence_waiver(self.root, mid_chain["payload"], actor=SUPERVISOR, block=block, at=None)
         self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA"); self._assert_zero_side_effects(before)
         # assets/proof.txt 收口通过；锁前创建 hold.json 收口拒；2) setup 暂改身份文件作废；6) 候选映射文件断言；9) P2 限期人工 AC
-        self.moment = T0.replace(hour=10, minute=30); drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
+        (self.root / "reviews/RV-MIDEXP/review.json").unlink(missing_ok=True)
+        self.moment = T0.replace(hour=12, minute=3); drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
         buf = io.StringIO()
         with redirect_stdout(buf): rc = closure.check("M1", self.root, as_json=True, now=self._tick())
         self.assertEqual(rc, 0); self.assertTrue(json.loads(buf.getvalue())["ok"])
@@ -1385,7 +1504,7 @@ class Waiver(unittest.TestCase):
             mc = self._build_waiver_chain(mb, ma, mf, review_id="RV-MAN"); mw = drawing.record_evidence_waiver(t_root, mc["payload"], actor=SUPERVISOR, block=mb, at=self._tick())
             mproof = _write_json(t_root / "run/proof-man.json", {"review": mc["review_doc"], "rerun": mc["rerun"]}, root=t_root)
             ev_map = {e["seq"]: e for e in self.ledger.verified_events()}; self.moment = T0 + timedelta(days=1)
-            closure_debt.waive_decision(t_root, {"debt_sha256": mf}, {"artifact": ma, "code": "E_RUN_DEBT_EXPIRED"}, ev_map, mw["seq"], mproof, check_at="2026-12-01T11:59:00+08:00")
+            closure_debt.waive_decision(t_root, {"debt_sha256": mf}, {"artifact": ma, "code": "E_RUN_DEBT_EXPIRED"}, ev_map, mw["seq"], mproof, check_at="2026-12-01T23:59:00+08:00")
             with self.assertRaisesRegex(ValueError, "绿门或 PRD AC"):
                 closure_debt.waive_decision(t_root, {"debt_sha256": mf}, {"artifact": ma, "code": "E_RUN_DEBT_EXPIRED"}, ev_map, mw["seq"], mproof, check_at="2026-12-02T09:00:00+08:00")
         finally: self.root, self.ledger, self.grants = orig
@@ -1399,11 +1518,11 @@ class Waiver(unittest.TestCase):
         (self.root / "assets").mkdir(); (self.root / "assets/proof.txt").write_text("ok", encoding="utf-8")
         block, art = self._setup_milestone_fixture(green_cmd="{python} join_gate.py")
         fhash = self._seed_run_debt(block); chain = self._build_waiver_chain(block, art, fhash, review_id="RV-T13-JOIN")
-        jhold, thold, pfile, real_append = self.root / "assets/hold.json", self.root / "~hold.json", self.root / "assets/__pycache__", Ledger.append
+        jhold, thold, pfile, real_commit = self.root / "assets/hold.json", self.root / "~hold.json", self.root / "assets/__pycache__", Ledger._commit_raw
         for target in (jhold, thold, pfile):
-            def spawn_target(inst, *a, _t=target, **kw): _t.write_text("{}", encoding="utf-8"); return real_append(inst, *a, **kw)
+            def spawn_target(inst, *a, _t=target, **kw): _t.write_text("{}", encoding="utf-8"); return real_commit(inst, *a, **kw)
             before = self._snapshot_ledger()
-            with patch.object(Ledger, "append", spawn_target), self.assertRaises(ledger_core.LedgerError) as caught:
+            with patch.object(Ledger, "_commit_raw", spawn_target), self.assertRaises(ledger_core.LedgerError) as caught:
                 drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
             self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA"); self._assert_zero_side_effects(before); target.unlink()
         def err_walk(self_p, *, on_error=None, follow_symlinks=False):
@@ -1413,10 +1532,10 @@ class Waiver(unittest.TestCase):
         with patch.object(Path, "walk", err_walk), self.assertRaises(ledger_core.LedgerError) as caught:
             drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
         self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE"); self._assert_zero_side_effects(before)
-        def err_lock_append(inst, *a, **kw):
-            with patch.object(Path, "walk", err_walk): return real_append(inst, *a, **kw)
+        def err_lock_commit(inst, *a, **kw):
+            with patch.object(Path, "walk", err_walk): return real_commit(inst, *a, **kw)
         before = self._snapshot_ledger()
-        with patch.object(Ledger, "append", err_lock_append), self.assertRaises(ledger_core.LedgerError) as caught:
+        with patch.object(Ledger, "_commit_raw", err_lock_commit), self.assertRaises(ledger_core.LedgerError) as caught:
             drawing.record_evidence_waiver(self.root, chain["payload"], actor=SUPERVISOR, block=block, at=self._tick())
         self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA"); self._assert_zero_side_effects(before)
         orig_walk, wcalls = Path.walk, [0]
@@ -1524,7 +1643,7 @@ class Waiver(unittest.TestCase):
             # #9 P2 同一瞬间两个时区必须归一为同一结果 + #8 跨 UTC 午夜人工 AC 过期重取证零写拒绝
             (ws_root / "dispatch/M1").mkdir(parents=True, exist_ok=True)
             (ws_root / "dispatch/M1/manual.jsonl").write_text(json.dumps({"ac_id": "AC-01", "owner": "supervisor", "due": "2026-12-01", "status": "verified", "by": "op", "at": "2026-12-01T10:00:00+08:00", "evidence": "docs/ok"}) + "\n", encoding="utf-8")
-            self.moment = T0.replace(hour=10, minute=10)
+            self.moment = T0.replace(hour=12, minute=0, second=30)
             _, tzp = self._write_prd(verify={"kind": "manual", "who": "op", "what": "ok", "why": "tz"})
             tzb = _finalize_block(_sample_drawing_block(drawing_id="DRW-TZ1", prd_hash_hex=tzp)); tza = self._register_drawing(tzb); tzf = self._seed_run_debt(tzb)
             tzc = self._build_waiver_chain(tzb, tza, tzf, review_id="RV-T13-TZ"); tzw = drawing.record_evidence_waiver(ws_root, tzc["payload"], actor=SUPERVISOR, block=tzb, at=self._tick())
@@ -1546,10 +1665,11 @@ class Waiver(unittest.TestCase):
             with patch.object(Ledger, "locked", midnight_lock), self.assertRaises(ledger_core.LedgerError) as caught:
                 drawing.close_drawing(tzb, ws_root, reason="跨午夜人工AC过期", capability_ref=CAP_WAIVE, waiver_seq=tzw["seq"], expected_finding_hash=tzf, at="2026-12-01T23:59:59+00:00")
             self.assertTrue(crossed["done"]); self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE"); self._assert_zero_side_effects(before)
-            self.moment = datetime.fromisoformat("2026-12-01T23:59:59+00:00"); real_approve = ledger_store._approve_waiver
-            def late_day_approve(r, ev, evs): self.moment = datetime.fromisoformat("2026-12-02T00:00:01+00:00"); return real_approve(r, ev, evs)
+            self.moment = datetime.fromisoformat("2026-12-01T23:59:59+00:00"); original_run = drawing._waiver_run
+            def late_day_run(*args, **kwargs):
+                result = original_run(*args, **kwargs); self.moment = datetime.fromisoformat("2026-12-02T00:00:01+00:00"); return result
             before = self._snapshot_ledger()
-            with patch.object(ledger_store, "_approve_waiver", late_day_approve), self.assertRaises(ledger_core.LedgerError) as caught:
+            with patch.object(drawing, "_waiver_run", late_day_run), self.assertRaises(ledger_core.LedgerError) as caught:
                 drawing.record_evidence_waiver(ws_root, tzc["payload"], actor=SUPERVISOR, block=tzb, at=None)
             self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA"); self._assert_zero_side_effects(before)
         finally: self.root, self.ledger, self.grants = orig

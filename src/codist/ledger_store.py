@@ -188,11 +188,11 @@ class Ledger(_LedgerHead):
                  explicit_at: str | None = None, expected_head: str | None = None,
                  decide: Callable[[ledger_time_view.WriteView], ledger_time_view.WritePlan] | None = None,
                  format_stamp: Callable[[datetime], str] = ledger_time_view.format_effective_at,
-                 read_clock: Callable[[], datetime] | None = None) -> ledger_write_tx.WriteTxSession:
+                 read_clock: Callable[[], datetime] | None = None, planned_at: str | None = None) -> ledger_write_tx.WriteTxSession:
         return ledger_write_tx.WriteTxSession(
             self, entrypoint_id=entrypoint_id, policy=policy, explicit_at=explicit_at, expected_head=expected_head,
             decide=decide, read_clock=self._read_clock or read_clock or clock.utc_now, commit_raw=self._commit_raw,
-            record_denial=self._record_denial, format_stamp=format_stamp,
+            record_denial=self._record_denial, format_stamp=format_stamp, planned_at=planned_at,
         )
 
     def _effective_stamp(self, history: list[dict]) -> tuple[datetime, str]:

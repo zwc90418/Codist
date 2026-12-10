@@ -24,7 +24,7 @@ from codist import supervisor_preview, supervisor_queue, supervisor_reconcile, s
 from codist import supervisor_adhoc, supervisor_bundle_state, supervisor_lease, supervisor_wake, worker, worker_budget, worker_runtime
 from codist.canonical import canonical_bytes, sha256_hex
 from codist.drawing_schema import drawing_hash
-from codist.ledger_core import DISPATCH_RECONCILED, RATCHET_ALLOCATED, LedgerError, PayloadSchemaError
+from codist.ledger_core import DISPATCH_RECONCILED, RATCHET_ALLOCATED, LedgerBusy, LedgerError, PayloadSchemaError
 from codist.ledger_store import Ledger
 from codist.supervisor_queue import DrawingPin
 from tests import design_chain_support, test_impact_matrix, test_m10_adjudication, test_m10_debt, test_m10_dispatch_wiring, test_m10_waiver, test_milestone_close, test_supervisor_adhoc, test_supervisor_preview, test_supervisor_wake
@@ -126,7 +126,6 @@ def _registered_sites(table):
 
 
 _LEDGER_WRITE_SITES = """
-src/codist/activation.py|activate|store.legacy_stamp(_planned_at.isoformat())
 src/codist/closure.py|settle|ledger.gate_view()
 src/codist/closure.py|settle|ledger.legacy_stamp(committed_at)
 src/codist/dispatch.py|_execute|store.legacy_stamp(finished_at)
@@ -137,8 +136,6 @@ src/codist/dispatch.py|_probe_request|store.legacy_stamp(at)
 src/codist/dispatch.py|_write_gate|store.gate_view(lambda: worker_runtime.parse_event_at(legacy, 'clock'))
 src/codist/drawing.py|close_drawing|ledger.gate_view((lambda: evidence_waiver._iso_moment(at)) if at is not None else clock.utc_now)
 src/codist/drawing.py|close_drawing|ledger.legacy_stamp(close_at)
-src/codist/drawing.py|record_evidence_waiver|ledger.gate_time(clock.utc_now)
-src/codist/drawing.py|record_evidence_waiver|ledger.legacy_stamp(at_val)
 src/codist/drawing_rituals.py|amend_apply|ledger.legacy_stamp(at)
 src/codist/drawing_rituals.py|amend_apply|ledger.legacy_stamp(at)
 src/codist/ledger_store.py|gate_time|self.write_time()
@@ -236,6 +233,8 @@ src/codist/gate_adjudication.py|fold_findings|_iso_moment(check_at)
 src/codist/gate_adjudication.py|gate_wrong_todos|_iso_moment(ev['at'])
 src/codist/gate_adjudication.py|verify_drawing_close|_iso_moment(check_at)
 src/codist/grant.py|_recorded_at|datetime.fromisoformat(event['at'])
+src/codist/grant.py|record_evidence_waiver|evidence_waiver._iso_moment(check_at)
+src/codist/grant.py|decide|evidence_waiver._iso_moment(gate_at)
 src/codist/impact_points.py|validate_v2_record_common|datetime.fromisoformat(at[:-1] + '+00:00' if at.endswith('Z') else at)
 src/codist/ledger_codes.py|validate_append_at|ledger_time_view.require_at(at)
 src/codist/ledger_core.py|_is_offset_time|_iso_moment(value)
@@ -1999,8 +1998,11 @@ def check(event, now, today, due, deadline):
                                     {"kind": "note", "id": "future"},
                                     {"note_id": "future", "kind": "risk", "affects_current": False, "text": "fixture"},
                                     at=hidden_until.isoformat())
-        recorded = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR,
-                                                    block=block, at=waiver._tick())
+        with self.assertRaises(LedgerBusy) as hidden:
+            drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR,
+                                           block=block, at=waiver._tick())
+        recorded = next(ev for ev in reversed(waiver.ledger.verified_events()) if ev["type"] == "evidence.waived")
+        self.assertIn(f"seq={recorded['seq']}", str(hidden.exception))
         rows = waiver.ledger.verified_events()
         item = {"gap": True, "code": "E_RUN_DEBT_EXPIRED", "subject": f"{block['drawing_id']}/T01/C-01"}
         rerun = Mock(return_value=(chain["review_path"].read_bytes(), chain["rerun"]))
@@ -2654,8 +2656,11 @@ def independent(timed, cutoff):
         fixture.ledger.append("note.recorded", {"role": "worker", "id": "fixture"}, {"kind": "note", "id": "future"}, {
             "note_id": "future", "kind": "risk", "affects_current": False, "text": "future barrier",
         }, at=hidden_until.isoformat())
-        recorded = drawing.record_evidence_waiver(fixture.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR,
-                                                   block=block, at=fixture._tick())
+        with self.assertRaises(LedgerBusy) as hidden:
+            drawing.record_evidence_waiver(fixture.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR,
+                                           block=block, at=fixture._tick())
+        recorded = next(ev for ev in reversed(fixture.ledger.verified_events()) if ev["type"] == "evidence.waived")
+        self.assertIn(f"seq={recorded['seq']}", str(hidden.exception))
         cutoff = hidden_until - timedelta(minutes=1)
         before = fixture._snapshot_ledger()
         fixture.moment = cutoff
@@ -4604,13 +4609,17 @@ def check(events, cutoff, min_seq):
             if scenario == "concurrent_head_advance":
                 with self.assertRaises(PayloadSchemaError):
                     drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
-                self.assertEqual(len(locked_reads), 1)
+                self.assertEqual(len(locked_reads), 0)
                 self.assertEqual(waiver.ledger.verified_events()[-1]["type"], "note.recorded")
                 return
-            recorded = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
+            try:
+                recorded = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
+            except LedgerBusy as hidden:
+                recorded = next(ev for ev in reversed(waiver.ledger.verified_events()) if ev["type"] == "evidence.waived")
+                self.assertIn(f"seq={recorded['seq']}", str(hidden))
         expected_at = t_head if post else t_obs
         self.assertEqual((recorded["type"], datetime.fromisoformat(recorded["at"])), ("evidence.waived", expected_at))
-        self.assertEqual(len(locked_reads), 1)
+        self.assertEqual(len(locked_reads), 0 if scenario == "concurrent_head_advance" else 1)
         if scenario == "same_cutoff_reentry":
             before_re = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
             before_runs = run_calls[0]
@@ -4618,9 +4627,10 @@ def check(events, cutoff, min_seq):
                   patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
                   patch.object(drawing.clock, "utc_now", side_effect=read_clock),
                   patch.object(drawing, "_waiver_run", side_effect=run_adv)):
-                again = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
-            self.assertEqual(again["seq"], recorded["seq"])
-            self.assertEqual(run_calls[0], before_runs)
+                with self.assertRaises(LedgerBusy) as hidden_again:
+                    drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR, block=block)
+            self.assertIn(f"seq={recorded['seq']}", str(hidden_again.exception))
+            self.assertEqual(run_calls[0], before_runs + 1, "hidden reentry must re-run and re-check the current tree")
             self.assertEqual((waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()), before_re)
             self.assertFalse((waiver.root / supervisor_wake.WAKE_PATH).exists())
 
@@ -4733,8 +4743,11 @@ def check(events, cutoff, min_seq):
             t_early = test_m10_waiver.T0 + timedelta(minutes=15)
             waiver.moment = t_early
             self._matrix_note(waiver.ledger, "hf-barrier", at=t_bar.isoformat())
-            waived = drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR,
-                                                    block=block, at=t_early.isoformat())
+            with self.assertRaises(LedgerBusy) as hidden:
+                drawing.record_evidence_waiver(waiver.root, chain["payload"], actor=test_m10_waiver.SUPERVISOR,
+                                               block=block, at=t_early.isoformat())
+            waived = next(ev for ev in reversed(waiver.ledger.verified_events()) if ev["type"] == "evidence.waived")
+            self.assertIn(f"seq={waived['seq']}", str(hidden.exception))
             before = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
             with self.assertRaises(LedgerError) as refused:
                 drawing.close_drawing(block, waiver.root, reason="hf", capability_ref=test_m10_waiver.CAP_WAIVE,
@@ -4855,7 +4868,7 @@ def check(events, cutoff, min_seq):
 
     def test_every_ledger_write_site_is_registered(self):
         sites = _ledger_source_sites(_LEDGER_WRITER_NAMES)
-        self.assertEqual((len(sites), sites.total()), (54, 60))
+        self.assertEqual((len(sites), sites.total()), (51, 57))
         self.assertEqual(sites, _registered_sites(_LEDGER_WRITE_SITES))
         self.assertFalse(any(p == "src/codist/grant.py" and s == "revoke" for p, s, _ in sites))
         self.assertFalse(any(p == "src/codist/supervisor.py" and s == "_handover" and "append_planned" in e for p, s, e in sites))
@@ -4863,7 +4876,7 @@ def check(events, cutoff, min_seq):
 
     def test_event_time_sources_are_registered(self):
         sites = _ledger_source_sites(_LEDGER_TIME_PARSERS, time_parser=True)
-        self.assertEqual((len(sites), sites.total()), (100, 101))
+        self.assertEqual((len(sites), sites.total()), (102, 103))
         self.assertEqual(sites, _registered_sites(_LEDGER_TIME_SITES))
 
     def test_all_recovery_paths_share_visible_prefix(self):
@@ -6394,19 +6407,19 @@ def check(events, cutoff, min_seq):
         scan_write_sites = self._scan_write_entrypoint_sites
 
         registered_writes = Counter({
-            ("src/codist/activation.py", "activate", "append"): 2,
+            ("src/codist/activation.py", "activate", "write_tx"): 1,
             ("src/codist/closure.py", "confirm/settle", "append"): 1,
             ("src/codist/dispatch.py", "request", "append"): 1,
             ("src/codist/dispatch.py", "end", "append"): 1,
             ("src/codist/dispatch.py", "_probe_request", "append"): 2,
             ("src/codist/dispatch.py", "_execute", "append"): 1,
-            ("src/codist/drawing.py", "record_evidence_waiver", "append"): 2,
             ("src/codist/drawing.py", "close_drawing", "append"): 1,
             ("src/codist/drawing.py", "reopen_drawing", "append"): 1,
             ("src/codist/drawing_rituals.py", "append_registration", "append"): 1,
             ("src/codist/drawing_rituals.py", "amend_apply", "append"): 2,
-            ("src/codist/grant.py", "GrantCli/record", "append"): 1,
+            ("src/codist/grant.py", "GrantCli/record", "write_tx"): 1,
             ("src/codist/grant.py", "GrantCli/revoke", "write_tx"): 1,
+            ("src/codist/grant.py", "record_evidence_waiver", "write_tx"): 2,
             ("src/codist/ledger_store.py", "Ledger/append_planned", "append"): 1,
             ("src/codist/ledger_store.py", "Ledger/append", "append"): 1,
             ("src/codist/ledger_store.py", "Ledger/_record_review_fact", "write_tx"): 1,
@@ -6500,7 +6513,8 @@ def check(events, cutoff, min_seq):
     def test_batch1_grant_revoke_central_tx_and_write_view_ast(self):
         self.assertEqual(set(ledger_write_tx.ENTRYPOINT_REGISTRY), {
             "grant.revoke", "prd.register", "prd.resign", "arch.register",
-            "milestones.confirm", "drawing.register", "ledger.record_grant", "ledger.record_waiver",
+            "milestones.confirm", "drawing.register", "drawing.activate", "ledger.record_grant",
+            "drawing.record_evidence_waiver", "ledger.record_waiver",
         })
         self.assertEqual(
             time_comparisons("def bad(view, cutoff):\n    return view.gate_at > cutoff\n"),

@@ -22,6 +22,7 @@ from codist import (
     arch_register,
     arch_schema,
     arch_snapshot,
+    activation,
     clock,
     closure_model,
     drawing,
@@ -154,7 +155,9 @@ class Batch2RegistrationWriteTxTest(unittest.TestCase):
             "arch.register",
             "milestones.confirm",
             "drawing.register",
+            "drawing.activate",
             "ledger.record_grant",
+            "drawing.record_evidence_waiver",
             "ledger.record_waiver",
         }
         self.assertEqual(set(ledger_write_tx.ENTRYPOINT_REGISTRY), expected)
@@ -533,15 +536,16 @@ class Batch2RegistrationWriteTxTest(unittest.TestCase):
             with _patch_clocks(read_clock):
                 with self.assertRaises(LedgerBusy):
                     ledger.record_grant(grant_payload, actor=SUPERVISOR)
-                # Same-cutoff reentry -> deferred_hidden -> LedgerBusy, +0 events
+                # Audit-append semantics: exact duplicates and different scopes still append behind the barrier.
                 grant_count = len([e for e in ledger.events() if e["type"] == "grant.recorded"])
                 self.assertEqual(grant_count, 1)
                 with self.assertRaises(LedgerBusy):
                     ledger.record_grant(grant_payload, actor=SUPERVISOR)
-                self.assertEqual(len([e for e in ledger.events() if e["type"] == "grant.recorded"]), 1)
-                # Different semantic payload on same object behind barrier -> conflict (LedgerError)
+                self.assertEqual(len([e for e in ledger.events() if e["type"] == "grant.recorded"]), 2)
+                # Different semantic payload on same object behind barrier -> audit append + LedgerBusy.
                 with self.assertRaises(LedgerError):
                     ledger.record_grant({**grant_payload, "reason": "conflicting grant"}, actor=SUPERVISOR)
+                self.assertEqual(len([e for e in ledger.events() if e["type"] == "grant.recorded"]), 3)
                 with self.assertRaises(LedgerBusy):
                     ledger.record_waiver(waiver_payload, actor=SUPERVISOR)
                 hidden_grant_seq = next(e["seq"] for e in ledger.events() if e["type"] == "grant.recorded")
@@ -559,10 +563,10 @@ class Batch2RegistrationWriteTxTest(unittest.TestCase):
                     ledger.append("ratchet.allocated", SUPERVISOR, ratchet_obj, ratchet_payload)
                 self.assertEqual(caught.exception.code, "E_LEDGER_SCHEMA")
                 self.assertIn("grant", str(caught.exception).lower())
-                # Advance past barrier -> visible replay succeeds (created=False, +0 events) and ratchet.allocated is NOW approved!
+                # Advance past barrier -> audit-append a new visible grant and ratchet.allocated is NOW approved!
                 set_clock(T_VISIBLE)
                 ev_g, created_g = ledger.record_grant(grant_payload, actor=SUPERVISOR)
-                self.assertFalse(created_g)
+                self.assertTrue(created_g)
                 self.assertEqual(ev_g["type"], "grant.recorded")
                 ev_w, created_w = ledger.record_waiver(waiver_payload, actor=SUPERVISOR)
                 self.assertFalse(created_w)
@@ -996,15 +1000,17 @@ class Batch2RegistrationWriteTxTest(unittest.TestCase):
                     code, _o, err = _run_cli(milestones.main, ["confirm", "--root", str(root)])
                     self.assertEqual(code, 0, err)
 
-            # 4) drawing.register
+            # 4) drawing.register + drawing.activate
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 read_clock, _ = _step_clock(T_BASE)
                 with _patch_clocks(read_clock):
                     path, _ = _seed_drawing_root(root, drawing_id="DRW-9012")
                     self.assertEqual(drawing.check_file(path, root=root, register=True), [])
+                    with self.assertRaises(activation.ActivationError):
+                        activation.activate(root, "DRW-9013", 1, actor=SUPERVISOR, at=T_BASE.isoformat())
 
-            # 5) ledger.record_grant + ledger.record_waiver + grant.revoke
+            # 5) ledger.record_grant + ledger.record_waiver + grant.revoke + evidence.waived entrypoint
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 read_clock, _ = _step_clock(T_BASE)
@@ -1034,6 +1040,8 @@ class Batch2RegistrationWriteTxTest(unittest.TestCase):
                         grant_id=str(ev_g["seq"]),
                         reason="trigger revoke",
                     )
+                    with self.assertRaises(CapabilityError):
+                        drawing.record_evidence_waiver(root, {}, actor={"role": "worker", "id": "trigger"}, at=T_BASE.isoformat())
 
         self.assertEqual(triggered, set(ledger_write_tx.ENTRYPOINT_REGISTRY))
         self.assertEqual(io_violations, [], f"in-lock violations: {io_violations}")
@@ -2002,7 +2010,10 @@ class Batch2Repair1Test(unittest.TestCase):
                         grant_id=str(ev_g["seq"]), reason="r11 revoke",
                     )
 
-        self.assertEqual(set(committed_entrypoints), set(ledger_write_tx.ENTRYPOINT_REGISTRY))
+        registration_entrypoints = {"grant.revoke", "prd.register", "prd.resign", "arch.register", "milestones.confirm",
+                                    "drawing.register", "ledger.record_grant", "ledger.record_waiver"}
+        self.assertEqual(set(committed_entrypoints), registration_entrypoints)
+        self.assertEqual(scan_registered_write_edges(sources), set(ledger_write_tx.ENTRYPOINT_REGISTRY))
         self.assertEqual(io_violations, [], f"forbidden in-lock operations: {io_violations}")
 
     def test_r12_milestones_rev43_strict_backfill_and_refusals(self) -> None:

@@ -370,7 +370,6 @@ def check_file(
         return findings
 
     pref_vis, expected_head, pref_now = registration_transaction.preflight_visible(ledger)
-    waiver = _prepare_waiver(base, ledger, block, waiver_seq, source=Path(path)) if waiver_seq is not None else None
     moment_iso = pref_now.isoformat()
     archive_source, signed_from, receipt_findings, prep_box = source, None, [], []
     if sign is not None:
@@ -382,6 +381,8 @@ def check_file(
         return [drawing_finding("E_MILESTONE_NOT_READY", "/milestone", f"{block.get('milestone')}：{_FROZEN_MESSAGE}")]
     if drawing_closed(block, pref_vis):
         return [drawing_finding("E_SCOPE_FROZEN", "/drawing_id", "图已收口；要改先 operator 授权重开（drawing.reopened）")]
+    waiver = _prepare_waiver(base, ledger, block, waiver_seq, source=Path(path)) if waiver_seq is not None else None
+    if waiver is not None: _verify_drawing_waiver(base, pref_vis, waiver, expected_finding_hash=expected_finding_hash, check_at=moment_iso, require_registered=False)
     verify = drawing_rituals.candidate_receipt(base, path, source, pref_vis, moment_iso, prepared_out=prep_box)
     def receipt(candidate, legacy_required):
         receipt_findings.extend(verify(candidate, legacy_required))
@@ -412,8 +413,6 @@ def check_file(
         hmap = drawing_rituals.waivable_finding_hashes(base, block, day=pref_now.date(), debt=debt_data) if waiver is not None else {}
         if waiver is None and is_blocking(findings):
             return findings
-        if waiver is not None and (not expected_finding_hash or not str(expected_finding_hash).strip()):
-            _verify_drawing_waiver(base, pref_vis, waiver, expected_finding_hash=expected_finding_hash, check_at=moment_iso, require_registered=False)
         if is_blocking(findings) and any(f.get("severity") == "block" and f.get("code") != (w_pay or {}).get("finding_code") for f in findings):
             return findings
         register_check(block, events=pref_vis, entries=entries, missing=missing, require_checks=require_checks, findings=findings)
@@ -434,9 +433,11 @@ def check_file(
         base, kind="drawing", artifact_id=payload["drawing_id"], revision=payload["revision"], digest=payload["drawing_hash"], path=path, snapshot=source,
         pins=review_record_gate.drawing_review_pins(block), scope=drawing_arch_pin._review_scope(block), legacy_required=False, events=pref_vis, at=moment_iso,
     ))
+    waiver_ignore_paths = tuple(path for path in (f"drawings/{block['drawing_id']}.rev{block['revision']}.json", f"drawings/archive/{block['drawing_id']}.rev{block['revision']}.md") if not (base / path).exists())
     commit_err = drawing_rituals.commit_drawing_tx(
         base, ledger, block, payload, archive_source, expected_head=expected_head, prep_receipt=prep_rc, signed_from=signed_from, frozen_fn=_milestone_frozen,
         closed_fn=drawing_closed, waiver=waiver, expected_finding_hash=expected_finding_hash, run_debt_data=debt_data, rebuild_owners_fn=lambda blocks, r: rebuild_owners(blocks, root=r),
+        verify_waiver_fn=lambda root, events, waiver, **kw: _verify_drawing_waiver(root, events, waiver, check_head=False, ignore_paths=waiver_ignore_paths, **kw),
     )
     return findings + commit_err
 
@@ -1128,51 +1129,37 @@ def _waiver_check_at(events):
 def record_evidence_waiver(root: str | Path, payload: dict[str, Any], *, actor: dict[str, str], block: dict[str, Any] | None = None,
                            expected_artifact: Mapping[str, Any] | None = None, expected_finding_hash: str | None = None,
                            at: str | None = None, source: Path | None = None) -> dict[str, Any]:
-    root_p, ledger = Path(root).resolve(), Ledger(root)
-    if not isinstance(actor, Mapping) or actor.get("role") not in ledger_core.allowed_roles(ledger_core.EVIDENCE_WAIVED):
-        return ledger.append(ledger_core.EVIDENCE_WAIVED, dict(actor or {}), {"kind": "drawing"}, payload, at=at)
-    if problems := evidence_waiver.payload_violations(payload): raise LedgerError("；".join(problems), code="E_LEDGER_SCHEMA")
-    events = ledger.verified_events()
-    if at is None and ledger_time_view.foundation_activated_seq(events) is None and (prev := ledger_time_view.classify_suffix(events, ledger_time_view.visible_prefix(events, clock.utc_now()), relevant=lambda _: False, same_write=lambda e: e.get("type") == ledger_core.EVIDENCE_WAIVED and e.get("actor") == dict(actor) and e.get("payload") == payload)[1]) is not None and (expected_artifact is None or dict(expected_artifact) == payload["artifact"]) and (expected_finding_hash is None or expected_finding_hash == payload.get("finding_hash")): return prev
-    cur_art, rev_raw, host, manual = _waiver_run(root_p, payload["artifact"], block, events, payload, source, check_at=_waiver_check_at(events))
-    if expected_artifact is not None and dict(expected_artifact) != cur_art: raise LedgerError("豁免绑定的制品哈希或版本已漂移", code="E_LEDGER_SCHEMA")
-    obj = evidence_waiver.envelope_for_artifact(cur_art)
-    with ledger.locked():
-        ledger.check_explicit_at(at)
-        gate_dt = ledger.gate_time(clock.utc_now)
-        gate_at = ledger_time_view.format_effective_at(gate_dt)
-        at_val = at or gate_at
-        if at is None and not ledger.monotonic_writes() and (prev := ledger_time_view.classify_suffix(locked := ledger._write_history(), ledger_time_view.visible_prefix(locked, gate_dt), relevant=lambda _: False, same_write=lambda e: e.get("type") == ledger_core.EVIDENCE_WAIVED and e.get("actor") == dict(actor) and e.get("object") == obj and e.get("payload") == payload)[1]) is not None: return prev
-        if ledger.monotonic_writes():
-            _verify_waiver_manual(root_p, manual, gate_at)
-        if issue := evidence_waiver.decide(events, payload, at=at_val, check_at=gate_at, actor_id=actor.get("id"), envelope_object=obj, expected_artifact=cur_art, expected_finding_hash=expected_finding_hash, review_raw=rev_raw, rerun=json.loads(host.receipt), require_rerun=True, require_registered=False): raise LedgerError(issue[1], code=issue[0])
-        token = ledger_store._host_waiver.set((root_p, _waiver_head(events), host))
-        try: return ledger.append(ledger_core.EVIDENCE_WAIVED, dict(actor), obj, payload, locked=True, at=ledger.legacy_stamp(at_val))
-        finally: ledger_store._host_waiver.reset(token)
+    from .grant import record_evidence_waiver as _record
+    return _record(root, payload, actor=actor, ledger=Ledger(root), block=block, expected_artifact=expected_artifact,
+                   expected_finding_hash=expected_finding_hash, at=at, source=source, waiver_check_at=_waiver_check_at,
+                   waiver_head=_waiver_head, waiver_run=_waiver_run, verify_manual=_verify_waiver_manual)
 def _prepare_waiver(root, ledger, block, waiver_seq, *, source=None, check_at=None):
     events = ledger.verified_events()
     cutoff = check_at if check_at is not None else _waiver_check_at(events)
     visible = ledger_time_view.visible_prefix(events, evidence_waiver._iso_moment(cutoff))
     ev = next((item for item in visible if item.get("seq") == waiver_seq and item.get("type") == ledger_core.EVIDENCE_WAIVED and item.get("actor", {}).get("role") in ledger_core.allowed_roles(ledger_core.EVIDENCE_WAIVED)), None)
     if ev is None: raise LedgerError("找不到已核验的 evidence.waived 豁免事件", code="E_LEDGER_SCHEMA")
-    art, raw, host, manual = _waiver_run(Path(root).resolve(), ev["payload"]["artifact"], block, events, ev["payload"], source, check_at=cutoff)
-    return _waiver_head(events), ev, art, raw, host, manual
-def _verify_drawing_waiver(root, events, prepared, *, expected_finding_hash, check_at, require_registered=True, legacy_clock=False):
-    head, ev, art, rev_raw, host, manual = prepared
+    art, raw, host, manual = _waiver_run(Path(root).resolve(), ev["payload"]["artifact"], block, visible, ev["payload"], source, check_at=cutoff)
+    return _waiver_head(events), ev, art, raw, host, manual, visible
+def _verify_drawing_waiver(root, events, prepared, *, expected_finding_hash, check_at, require_registered=True, legacy_clock=False, check_head=True, ignore_paths: Sequence[str] = ()):
+    head, ev, art, rev_raw, host, manual, prepared_visible = prepared
     if not isinstance(expected_finding_hash, str) or not expected_finding_hash.strip(): raise LedgerError("图纸门禁复核豁免必须绑定原 finding", code="E_LEDGER_SCHEMA")
+    if not check_head and [(row.get("seq"), row.get("hash")) for row in prepared_visible] != [(row.get("seq"), row.get("hash")) for row in events]: raise LedgerError("图纸豁免核验可见前缀已漂移", code="E_HEAD_MISMATCH")
     receipt = json.loads(host.receipt)
-    try: live_files = ledger_store._waiver_tree(root, events, waiver=True)
+    try: live_files = ledger_store._waiver_tree(root, prepared_visible, waiver=True)
     except OSError as exc: raise LedgerError(f"无法完整遍历工作树：{exc}", code="E_HEAD_MISMATCH") from exc
+    for path in ignore_paths: live_files.pop(path, None)
     smap = receipt.get("source_map") if isinstance(receipt, dict) and isinstance(receipt.get("source_map"), dict) else {}
     final_at = utc_now_ms() if legacy_clock else check_at
     final_day = fm.date().isoformat() if (fm := evidence_waiver._iso_moment(final_at)) else ""
-    if head != _waiver_head(events) or not host.verified_origin() or not host.matches(live_files, smap) or any(src not in live_files for src in smap.values()) or (host.eval_day and host.eval_day != final_day):
-        raise LedgerError("图纸豁免核验后账本头、核验日或输入已漂移", code="E_HEAD_MISMATCH")
-    rev_path = evidence_waiver.review_report_path(events, ev["payload"])
+    if (check_head and head != _waiver_head(events)) or not host.verified_origin() or not host.matches(live_files, smap) or any(src not in live_files for src in smap.values()):
+        raise LedgerError("图纸豁免核验后账本头或输入已漂移", code="E_HEAD_MISMATCH")
+    rev_path = evidence_waiver.review_report_path(prepared_visible, ev["payload"])
     live_rev = ledger_store._waiver_input_bytes(root, rev_path) if rev_path else rev_raw
     for moment in (final_at, *((check_at,) if check_at and check_at != final_at else ())):
         _verify_waiver_manual(root, manual, moment)
-        if issue := evidence_waiver.decide(events, ev["payload"], check_at=moment, actor_id=ev["actor"]["id"], envelope_object=ev["object"], expected_artifact=art, expected_finding_hash=expected_finding_hash, review_raw=live_rev, rerun=receipt, waiver_seq=ev["seq"], require_rerun=True, require_registered=require_registered): raise LedgerError(issue[1], code=issue[0])
+        if issue := evidence_waiver.decide(prepared_visible, ev["payload"], check_at=moment, actor_id=ev["actor"]["id"], envelope_object=ev["object"], expected_artifact=art, expected_finding_hash=expected_finding_hash, review_raw=live_rev, rerun=receipt, waiver_seq=ev["seq"], require_rerun=True, require_registered=require_registered): raise LedgerError(issue[1], code=issue[0])
+    if host.eval_day and host.eval_day != final_day: raise LedgerError("图纸豁免核验跨日漂移", code="E_HEAD_MISMATCH")
 def close_drawing(
     block: dict[str, Any], root: str | Path = ".", *, reason: str, capability_ref: str, scope: Sequence[str] = (),
     basis: str = DEFAULT_CLOSE_BASIS, waiver_seq: int | None = None, expected_finding_hash: str | None = None, at: str | None = None,
