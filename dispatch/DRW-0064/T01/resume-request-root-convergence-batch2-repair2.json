@@ -1,0 +1,27 @@
+{
+  "action": "terminal_resume",
+  "actor_role": "supervisor",
+  "actor_id": "codist.supervisor",
+  "target": "DRW-0064/T01",
+  "task_id": "T01",
+  "drawing_id": "DRW-0064",
+  "authorization": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "reason": "Batch 2 Repair 1 attempt 28 returned propose_pending. Supervisor verification passed all targeted, regression, gate, hash and protected-object checks, but independent read-only review returned fail with P0=1/P1=9/P2=2. Accept F-01 through F-10 and S-05/S-06 as R-13 through R-24 and authorize only the second bounded repair under adjudication-root-convergence-batch2-repair2.md: single-source receipt proof and waiver expiry rebinding, bounded amend snapshot checks, monotonic published-prefix floor, duplicate archive-binding rejection, completed-amend projection recovery, target-only strict PRD snapshot validation, deterministic empty OWNERS, PRD confirmation projection validation, all snapshot-bearing ARCH drift rejection, single RUN-DEBT input, complete commit-edge evidence, and ledger-verified backfill events. Preserve historical ledger and snapshots, keep rev29 direct replay fail-closed, do not accept T01, do not request formal HostReview, do not write Git, do not update PR #6, and do not start T02. If this repair still leaves converging P0/P1 findings, stop and dispatch read-only investigation before any further patch.",
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261210T101920+0800.json",
+    "run/inbox/887c72dde523488e9e39cbe4ce62fc02.done.json",
+    "run/workers/887c72dde523488e9e39cbe4ce62fc02/terminal.json",
+    "run/workers/887c72dde523488e9e39cbe4ce62fc02/blocked.md",
+    "run/t01-supervisor-verify-batch2-repair1-20261210/final-verification.json",
+    "run/t01-supervisor-verify-batch2-repair1-20261210/supervisor-findings.md",
+    "dispatch/DRW-0064/T01/batch2-repair1-independent-review.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair2.md",
+    "dispatch/DRW-0064/T01/task_guidance.md",
+    "run/t01-batch2-repair2-baseline-20261210/baseline.json",
+    "dispatch/M10/operator-authorizations.md"
+  ],
+  "proposal_id": "terminal:5b01966f9f07b8e9701277272d778d21b57cc34442876eb7afdfff471321847e",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch2-repair2"
+}

@@ -1,0 +1,23 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Batch 1 dispatch D-a247024ce4214f79b78d410176c245e3 returned propose_pending after completing the authorized nine-path implementation. Supervisor independently verified 20 evidence hashes, 207 targeted tests, C-02-C-05/C-06/C-08, ARCH rev75/rev76 bounded exceptions, ratchet, rules, diff check, full ledger verification, and the official ledger suffix. Independent read-only review then found three real behavior defects, all reproduced by the supervisor in isolated ledgers: R1 mutable hidden physical rows reach plan predicates and can corrupt the committed sequence; R2 visible replay masks hidden semantic mismatch or double hidden same-key writes; R3 explicit historical at still reads global clock.now_ms through uuid7. Approve one Batch 1 repair round under adjudication-root-convergence-batch1-addendum2.md: deep-freeze predicate inputs, classify hidden suffix before visible replay with conflict precedence, and derive UUIDv7 time from the already selected effective/explicit at. Expected write set remains the same nine paths; require true red/green combination tests and rerun all original gates. This is the first post-implementation repair, not a second nonconvergence round. Do not accept T01, close findings, update or merge PR #6, or authorize T02."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/07cfca28f9b64560bc718569739a83f6.done.json",
+    "run/workers/07cfca28f9b64560bc718569739a83f6/blocked.md",
+    "run/t01-supervisor-verify-batch1-20261210/reproduce_review_findings.py",
+    "run/t01-supervisor-verify-batch1-20261210/review-findings-reproduction.json",
+    "run/t01-supervisor-verify-batch1-20261210/summary.json",
+    "run/t01-batch1-repair-baseline-20261210/baseline-repair1.json",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch1-addendum2.md",
+    "dispatch/M10/operator-authorizations.md",
+    "dispatch/M10/root-convergence-final-plan.md"
+  ],
+  "proposal_id": "terminal:954e21e67472a1881295cc6e59d34dfefc22d5cbf9c03afc2fa3b4e66d047a66",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch1-addendum2-continue"
+}

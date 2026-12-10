@@ -1,0 +1,21 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "The zero-change review dispatch stopped before requesting HostReview because the supervisor's 24-path cumulative bundle omitted three second-round production fixes. Supervisor verified that supervisor_handover.py, gate_adjudication.py, and closure_debt.py are declared T01 paths, differ from pre-T01 commit 2246982d, and carry F-01/F-02/F-03. This is a review-input scope error, not a new code finding, and no HostReview round was consumed. Authorize rebuilding and staging the exact 27-path cumulative bundle, then dispatching one zero-change official HostReview on the original agy/gemini-4-neon-xhigh/xhigh channel. Reuse the prior review worker's saved evidence and do not repeat static investigation. Do not modify source, tests, receipt, ledger history, drawings, PRD, ARCH, or Git; do not start T02. If the formal review finds new problems, recurrence, or nonconvergence, stop blind patching and use the operator-authorized codex gpt-6.2-astra read-only investigation."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/185409613cb14a008d6aec0a73464c47.done.json",
+    "run/workers/185409613cb14a008d6aec0a73464c47/terminal.json",
+    "run/workers/185409613cb14a008d6aec0a73464c47/blocked.md",
+    "run/workers/185409613cb14a008d6aec0a73464c47/02-verification-summary.json",
+    "run/workers/185409613cb14a008d6aec0a73464c47/01-implementation-evidence-verify.out",
+    "dispatch/DRW-0064/T01/adjudication-hostreview-input-scope-27.md",
+    "dispatch/DRW-0064/T01/receipt.md"
+  ],
+  "proposal_id": "terminal:05696605657d8d386394696b0772d87ab186e37cc5fad43e5c996463cd1fd48b",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T18:36:40+08:00:t01-second-bounded-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-hostreview-scope-27-continue"
+}

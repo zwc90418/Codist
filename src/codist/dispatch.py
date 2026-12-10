@@ -522,7 +522,7 @@ def _write_gate(store: ledger_store.Ledger, clock: Callable[[], str]):
     return legacy if legacy is not None else ledger_store.ledger_time_view.format_effective_at(at), at, visible, physical
 
 
-def check_request_gates(root: str | Path, spec: DispatchSpec, store: ledger_store.Ledger, *, clock: Callable[[], str], drawing_store=None) -> str:
+def _request_gates(root: str | Path, spec: DispatchSpec, store: ledger_store.Ledger, *, clock: Callable[[], str], drawing_store=None):
     now, at, visible, physical = _write_gate(store, clock)
     if drawing_store is not None:
         physical = drawing_store.verified_events()
@@ -531,7 +531,11 @@ def check_request_gates(root: str | Path, spec: DispatchSpec, store: ledger_stor
         raise DispatchError("conflict", reason)
     review_gate(root, now=now)
     impact_gate(root, spec, now=now)
-    return now
+    return now, visible, physical
+
+
+def check_request_gates(root: str | Path, spec: DispatchSpec, store: ledger_store.Ledger, *, clock: Callable[[], str], drawing_store=None) -> str:
+    return _request_gates(root, spec, store, clock=clock, drawing_store=drawing_store)[0]
 
 
 def _drawing_closed_reason(
@@ -550,10 +554,7 @@ def _drawing_closed_reason(
     closed = hidden or (last if last and last["type"] == "drawing.closed" else None)
     if closed is None:
         return None
-    return (
-        f"E_SCOPE_FROZEN: {drawing_id} 已收口（seq {closed.get('seq')}）；"
-        "收口后不得再派工，要改先走 drawing.reopened 授权重开"
-    )
+    return f"E_SCOPE_FROZEN: {drawing_id} 已收口（seq {closed.get('seq')}）；收口后不得再派工，要改先走 drawing.reopened 授权重开"
 
 
 def _check_start_time(requested_at: str, started_at: str) -> None:
@@ -699,7 +700,7 @@ def _execute(
         raced = _check_existing(store, spec, fields=fields)
         if raced is not None:
             return raced
-        requested_at = check_request_gates(root, spec, store, clock=clock, drawing_store=ledger_store.Ledger(root) if dry_run else None)
+        requested_at, visible, physical = _request_gates(root, spec, store, clock=clock, drawing_store=ledger_store.Ledger(root) if dry_run else None)
         if run is None:
             raise DispatchError("invalid_input", "spec 没有 command；离线测试请注入 runner")
         started_payload = {"dispatch_id": spec.dispatch_id, "prompt_sha256": spec.prompt_sha256}
@@ -708,13 +709,14 @@ def _execute(
             raise DispatchError("invalid_input", "timeout_s 必须是正整数")
         started_at = requested_at if plan is not None or store.monotonic_writes() else clock()
         _check_start_time(requested_at, started_at)
+        need_active = not dry_run and (spec.artifact_kind == "code" or target_drawing is not None)
+        if need_active and (target_drawing is None or target_drawing == spec.drawing_id) and activation.has_hidden_activation(visible, physical, spec.drawing_id, spec.drawing_revision):
+            raise activation.ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {spec.drawing_id!r} revision {spec.drawing_revision!r} is not active")
         request(store, spec, store.legacy_stamp(requested_at), locked=True, actor=initiator, fields=fields)
-        if not dry_run and (spec.artifact_kind == "code" or target_drawing is not None):
+        if need_active:
             if target_drawing is not None and target_drawing != spec.drawing_id:
-                raise activation.ActivationError(
-                    "E_DRAWING_NOT_ACTIVE", f"target drawing {target_drawing!r} does not match {spec.drawing_id!r}",
-                )
-            activation.require_active(root, spec.drawing_id, spec.drawing_revision)
+                raise activation.ActivationError("E_DRAWING_NOT_ACTIVE", f"target drawing {target_drawing!r} does not match {spec.drawing_id!r}")
+            activation.require_active(root, spec.drawing_id, spec.drawing_revision, events=visible)
         if plan is None:
             started = store.append(STARTED, initiator, {"kind": "dispatch", "id": spec.dispatch_id},
                                    started_payload, at=store.legacy_stamp(started_at), locked=True)

@@ -7,6 +7,7 @@ import json
 import shlex
 import tempfile
 import unittest
+import uuid
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -16,6 +17,7 @@ from codist import arch_ratchet, clock, ledger_core, supervisor_authority, super
 from codist.grant import GrantCli, GrantError, main
 from codist.ledger_store import Ledger
 from tests.registration_support import fixture_append
+from tests.test_ledger_write_tx import seed_grant_revoked
 
 NOW = datetime.fromisoformat("2026-11-30T00:07:00+08:00")
 EXPIRY = (NOW + timedelta(days=1)).isoformat()
@@ -65,7 +67,7 @@ class Grant(unittest.TestCase):
                                   payload, at=NOW.isoformat())
 
     def _old_revoke(self, event, *, grant_id, cause_seq=None, capability_ref="operator@legacy:revoke"):
-        return self.ledger.append("grant.revoked", ACTOR, event["object"],
+        return seed_grant_revoked(self.ledger, ACTOR, event["object"],
                                   {"grant_id": grant_id, "reason": "old revoke", "capability_ref": capability_ref},
                                   cause_seq=cause_seq, at=self.moment.isoformat())
 
@@ -101,15 +103,28 @@ class Grant(unittest.TestCase):
         for moment, future_visible in ((revoked_at, False), (future_at, True)):
             with self.subTest(legacy_field=field, now=moment):
                 self.moment = moment
-                expected = [(str(first["seq"]), revoke["seq"])]
+                view = self.service.list()
+                expected = [(str(first["seq"]), None)]
                 if future_visible:
                     expected.append((str(future["seq"]), None))
-                view = self.service.list()
-                self.assertEqual(view["conflicts"], baseline["conflicts"])
-                self.assertEqual(view.get("historical_ambiguities"), baseline.get("historical_ambiguities"))
+                    expected_ambiguity = {
+                        "revocation_seq": revoke["seq"],
+                        "grant_ids": [str(first["seq"]), str(future["seq"])],
+                    }
+                    expected_history = [*(baseline.get("historical_ambiguities") or []), expected_ambiguity]
+                    self.assertEqual(view.get("historical_ambiguities"), expected_history)
+                    new_conflicts = [item for item in view["conflicts"] if item not in baseline["conflicts"]]
+                    self.assertEqual(len(new_conflicts), 1)
+                    self.assertEqual(
+                        (new_conflicts[0]["code"], new_conflicts[0]["revocation_seq"], new_conflicts[0]["grant_ids"]),
+                        ("E_GRANT_REVOKE_AMBIGUOUS", revoke["seq"], [str(first["seq"]), str(future["seq"])]),
+                    )
+                else:
+                    self.assertEqual(view["conflicts"], baseline["conflicts"])
+                    self.assertEqual(view.get("historical_ambiguities"), baseline.get("historical_ambiguities"))
                 self.assertEqual([(row["grant_id"], row["revoked_by_seq"]) for row in view["grants"]
                                   if row["authorization"] == authorization], expected)
-                self.assertFalse(self._allocation_valid(first))
+                self.assertTrue(self._allocation_valid(first))
                 self.assertIs(self._allocation_valid(future), future_visible)
 
     def _bytes(self):
@@ -489,17 +504,23 @@ class Grant(unittest.TestCase):
         self.moment = granted_at
         grant = self._headroom()
         self.moment = revoked_at
+        before = self._bytes()
         with self.assertRaisesRegex(GrantError, "no visible grant"):
             self._revoke(grant)
+        self.assertEqual(self._bytes(), before)
         premature = self._old_revoke(grant, grant_id=str(grant["seq"]))
         self.assertLess(grant["seq"], premature["seq"])
         self.assertEqual(self.service.list()["grants"], [])
-        self.moment = granted_at
-        self.assertTrue(self._allocation_valid(grant))
-        self.assertFalse(self.service.list()["grants"][0]["revoked"])
-        valid = self._revoke(grant)
-        self.assertEqual(self.service.list()["grants"][0]["revoked_by_seq"], valid["seq"])
         self.assertFalse(self._allocation_valid(grant))
+        self.moment = granted_at
+        self.assertFalse(self._allocation_valid(grant))
+        self.assertTrue(self.service.list()["grants"][0]["revoked"])
+        self.assertEqual(self.service.list()["grants"][0]["revoked_by_seq"], premature["seq"])
+        after_seed = self._bytes()
+        with self.assertRaisesRegex(GrantError, "already revoked") as caught:
+            self._revoke(grant)
+        self.assertEqual(caught.exception.code, "E_GRANT_REVOKED")
+        self.assertEqual(self._bytes(), after_seed)
 
     def test_legacy_ambiguity_history_is_not_an_open_conflict(self):
         first, second = self._headroom(revision=52), self._headroom(revision=53)
@@ -564,3 +585,265 @@ class Grant(unittest.TestCase):
         for version in ("BLOCK_CODE_TABLE@99", "", 2):
             with self.subTest(version=version), self.assertRaises(ledger_core.PayloadSchemaError):
                 ledger_core.validate_payload("task.blocked", blocked | {"block_code_table": version})
+
+    def _seed_barrier(self, at):
+        return self.ledger.append(
+            "note.recorded", {"role": "worker", "id": "fixture"}, {"kind": "note", "id": "barrier"},
+            {"note_id": "barrier", "kind": "risk", "affects_current": False, "text": "historical barrier"},
+            at=at.isoformat(),
+        )
+
+    def test_revoke_hidden_same_key_defers_with_zero_append_and_replays_at_later_cutoff(self):
+        target = self._headroom()
+        barrier_at = NOW + timedelta(minutes=2)
+        self._seed_barrier(barrier_at)
+        self.moment = NOW + timedelta(minutes=1)
+        with self.assertRaises(GrantError) as first_err:
+            self._revoke(target)
+        self.assertEqual(first_err.exception.code, "E_GRANT_DEFERRED")
+        after_first = self._bytes()
+        events_after_first = self.ledger.verified_events()
+        self.assertEqual(sum(ev["type"] == "grant.revoked" for ev in events_after_first), 1)
+        self.assertFalse(self.service.list()["grants"][0]["revoked"])
+
+        with self.assertRaises(GrantError) as retry_err:
+            self._revoke(target)
+        self.assertEqual(retry_err.exception.code, "E_GRANT_DEFERRED")
+        self.assertEqual(self._bytes(), after_first)
+
+        code, out, stderr = self._cli(
+            "revoke", "--actor-id", ACTOR["id"], "--capability-ref", "operator@fixture:revoke",
+            "--reason", "fixture revoke", "--grant-id", str(target["seq"]),
+        )
+        self.assertEqual((code, out), (1, None))
+        self.assertTrue(stderr.startswith("E_GRANT_DEFERRED:"), stderr)
+        self.assertEqual(self._bytes(), after_first)
+
+        self.moment = barrier_at
+        cold_service = GrantCli(self.root, now=lambda: self.moment)
+        rows = cold_service.list()["grants"]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["revoked"])
+        self.assertEqual(rows[0]["revoked_by_seq"], events_after_first[-1]["seq"])
+        self.assertFalse(self._allocation_valid(target))
+        with self.assertRaises(GrantError) as replay_err:
+            cold_service.revoke(
+                actor=ACTOR, capability_ref="operator@fixture:revoke",
+                grant_id=str(target["seq"]), reason="fixture revoke",
+            )
+        self.assertEqual(replay_err.exception.code, "E_GRANT_REVOKED")
+        self.assertEqual(self._bytes(), after_first)
+
+    def test_revoke_hidden_conflicts_double_hidden_and_semantic_mismatch_reject_zero_append(self):
+        cases = ("semantic_mismatch", "two_hidden_same_writes", "hidden_relevant_conflict", "same_write_plus_conflict")
+        for case in cases:
+            with self.subTest(case=case):
+                root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                moment_box = [NOW]
+                service = GrantCli(root, now=lambda: moment_box[0])
+                store = Ledger(root, clock_source=lambda: moment_box[0])
+                target = service.record(
+                    actor=ACTOR, capability_ref=CAPABILITY, scope=SCOPES[1],
+                    object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=51,
+                    reason="fixture grant", expires_at=EXPIRY,
+                )
+                barrier_at = NOW + timedelta(minutes=2)
+                store.append(
+                    "note.recorded", {"role": "worker", "id": "fixture"}, {"kind": "note", "id": f"bar-{case}"},
+                    {"note_id": f"bar-{case}", "kind": "risk", "affects_current": False, "text": "barrier"},
+                    at=barrier_at.isoformat(),
+                )
+                early_at = NOW + timedelta(minutes=1)
+                moment_box[0] = early_at
+                same_payload = {"grant_id": str(target["seq"]), "reason": "fixture revoke",
+                                "capability_ref": "operator@fixture:revoke"}
+                if case == "semantic_mismatch":
+                    self._seed_revoke_on(store, target["object"], same_payload | {"reason": "different reason"}, early_at)
+                elif case == "two_hidden_same_writes":
+                    self._seed_revoke_on(store, target["object"], same_payload, early_at)
+                    self._seed_revoke_on(store, target["object"], same_payload, early_at)
+                elif case == "hidden_relevant_conflict":
+                    self._seed_revoke_on(store, target["object"], {
+                        "grant_id": CAPABILITY, "reason": "legacy auth revoke", "capability_ref": CAPABILITY,
+                    }, early_at)
+                elif case == "same_write_plus_conflict":
+                    self._seed_revoke_on(store, target["object"], same_payload, early_at)
+                    self._seed_revoke_on(store, target["object"], {
+                        "grant_id": CAPABILITY, "reason": "legacy auth revoke", "capability_ref": CAPABILITY,
+                    }, early_at)
+                before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                with self.assertRaises(GrantError) as caught:
+                    service.revoke(
+                        actor=ACTOR, capability_ref="operator@fixture:revoke",
+                        grant_id=str(target["seq"]), reason="fixture revoke",
+                    )
+                self.assertEqual(caught.exception.code, "E_GRANT_CONFLICT")
+                after = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                self.assertEqual(after, before)
+
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    rc = main([
+                        "--root", str(root), "revoke", "--actor-id", ACTOR["id"],
+                        "--capability-ref", "operator@fixture:revoke", "--reason", "fixture revoke",
+                        "--grant-id", str(target["seq"]),
+                    ], now=lambda: moment_box[0])
+                self.assertEqual((rc, out.getvalue()), (1, ""))
+                self.assertTrue(err.getvalue().startswith("E_GRANT_CONFLICT:"), err.getvalue())
+                self.assertEqual({p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}, before)
+
+    def _seed_revoke_on(self, store, obj, payload, at):
+        return seed_grant_revoked(store, ACTOR, obj, payload, at=at.isoformat())
+
+    def test_raw_ledger_append_rejects_migrated_grant_revoked(self):
+        target = self._headroom()
+        guarded = Ledger(self.root, clock_source=lambda: self.moment)
+        payload = {"grant_id": str(target["seq"]), "reason": "bare bypass", "capability_ref": "operator@fixture:revoke"}
+        with self.assertRaises(ledger_core.CapabilityError):
+            guarded.append("grant.revoked", ACTOR, target["object"], payload, at=self.moment.isoformat())
+        with guarded.locked(), self.assertRaises(ledger_core.CapabilityError):
+            guarded.append("grant.revoked", ACTOR, target["object"], payload, locked=True, at=self.moment.isoformat())
+        with self.assertRaises(ledger_core.CapabilityError):
+            guarded.append_planned("grant.revoked", ACTOR, target["object"], payload, planned_at=self.moment.isoformat())
+        self.assertEqual([ev for ev in guarded.verified_events() if ev["type"] == "grant.revoked"], [])
+
+    def test_revoke_visible_duplicate_with_hidden_suffix_matrix(self):
+        cases = (
+            ("no_hidden_blocker", "E_GRANT_REVOKED"),
+            ("hidden_same_write", "E_GRANT_DEFERRED"),
+            ("hidden_semantic_mismatch", "E_GRANT_CONFLICT"),
+            ("two_hidden_same_writes", "E_GRANT_CONFLICT"),
+            ("hidden_same_plus_conflict", "E_GRANT_CONFLICT"),
+            ("hidden_relevant_conflict", "E_GRANT_CONFLICT"),
+        )
+        for case, expected_code in cases:
+            with self.subTest(case=case):
+                root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                moment_box = [NOW]
+                service = GrantCli(root, now=lambda: moment_box[0])
+                store = Ledger(root, clock_source=lambda: moment_box[0])
+                target = service.record(
+                    actor=ACTOR, capability_ref=CAPABILITY, scope=SCOPES[1],
+                    object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=51,
+                    reason="fixture grant", expires_at=EXPIRY,
+                )
+                gid = str(target["seq"])
+                same_payload = {"grant_id": gid, "reason": "fixture revoke",
+                                "capability_ref": "operator@fixture:revoke"}
+                service.revoke(
+                    actor=ACTOR, capability_ref="operator@fixture:revoke",
+                    grant_id=gid, reason="fixture revoke",
+                )
+                barrier_at = NOW + timedelta(minutes=2)
+                store.append(
+                    "note.recorded", {"role": "worker", "id": "fixture"}, {"kind": "note", "id": f"r2-{case}"},
+                    {"note_id": f"r2-{case}", "kind": "risk", "affects_current": False, "text": "barrier"},
+                    at=barrier_at.isoformat(),
+                )
+                early_at = NOW + timedelta(minutes=1)
+                if case == "hidden_same_write":
+                    self._seed_revoke_on(store, target["object"], same_payload, early_at)
+                elif case == "hidden_semantic_mismatch":
+                    self._seed_revoke_on(store, target["object"], same_payload | {"reason": "different"}, early_at)
+                elif case == "two_hidden_same_writes":
+                    self._seed_revoke_on(store, target["object"], same_payload, early_at)
+                    self._seed_revoke_on(store, target["object"], same_payload, early_at)
+                elif case == "hidden_same_plus_conflict":
+                    self._seed_revoke_on(store, target["object"], same_payload, early_at)
+                    self._seed_revoke_on(store, target["object"], {
+                        "grant_id": CAPABILITY, "reason": "legacy auth revoke", "capability_ref": CAPABILITY,
+                    }, early_at)
+                elif case == "hidden_relevant_conflict":
+                    self._seed_revoke_on(store, target["object"], {
+                        "grant_id": CAPABILITY, "reason": "legacy auth revoke", "capability_ref": CAPABILITY,
+                    }, early_at)
+                moment_box[0] = early_at
+                before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                with self.assertRaises(GrantError) as caught:
+                    service.revoke(
+                        actor=ACTOR, capability_ref="operator@fixture:revoke",
+                        grant_id=gid, reason="fixture revoke",
+                    )
+                self.assertEqual(caught.exception.code, expected_code)
+                self.assertEqual({p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}, before)
+
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    rc = main([
+                        "--root", str(root), "revoke", "--actor-id", ACTOR["id"],
+                        "--capability-ref", "operator@fixture:revoke", "--reason", "fixture revoke",
+                        "--grant-id", gid,
+                    ], now=lambda: moment_box[0])
+                self.assertEqual((rc, out.getvalue()), (1, ""))
+                self.assertTrue(err.getvalue().startswith(f"{expected_code}:"), err.getvalue())
+                self.assertEqual({p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}, before)
+
+    def test_revoke_explicit_and_default_at_never_read_global_wall_clock(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        calls = []
+        moment_box = [NOW]
+
+        def counting_now():
+            calls.append(moment_box[0])
+            return moment_box[0]
+
+        service = GrantCli(root, now=counting_now)
+        store = Ledger(root, clock_source=counting_now)
+        with patch.object(clock, "now_ms", side_effect=AssertionError("unexpected global clock.now_ms")) as ms_mock:
+            g1 = service.record(
+                actor=ACTOR, capability_ref=CAPABILITY, scope=SCOPES[1],
+                object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=61,
+                reason="r3 grant 1", expires_at=EXPIRY,
+            )
+            g2 = service.record(
+                actor=ACTOR, capability_ref=CAPABILITY, scope=SCOPES[1],
+                object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=62,
+                reason="r3 grant 2", expires_at=EXPIRY,
+            )
+            calls.clear()
+            explicit_dt = NOW + timedelta(minutes=1)
+            rev_explicit = service.revoke(
+                actor=ACTOR, capability_ref="operator@fixture:revoke",
+                grant_id=str(g1["seq"]), reason="explicit-at", at=explicit_dt.isoformat(),
+            )
+            self.assertEqual(calls, [])
+            self.assertEqual(ms_mock.call_count, 0)
+            self.assertEqual(rev_explicit["at"], explicit_dt.isoformat())
+            eid1 = uuid.UUID(rev_explicit["event_id"])
+            self.assertEqual((eid1.version, eid1.variant, eid1.int >> 80),
+                             (7, uuid.RFC_4122, int(explicit_dt.timestamp() * 1000)))
+
+            moment_box[0] = NOW + timedelta(minutes=2)
+            calls.clear()
+            rev_default = service.revoke(
+                actor=ACTOR, capability_ref="operator@fixture:revoke",
+                grant_id=str(g2["seq"]), reason="default-at",
+            )
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(ms_mock.call_count, 0)
+            eid2 = uuid.UUID(rev_default["event_id"])
+            self.assertEqual((eid2.version, eid2.variant, eid2.int >> 80),
+                             (7, uuid.RFC_4122, int(datetime.fromisoformat(rev_default["at"]).timestamp() * 1000)))
+
+            store.append(
+                "drawing.activated", ACTOR, {"kind": "drawing", "id": "DRW-0064", "rev": 1},
+                {"drawing": {"id": "DRW-0064", "rev": 1}}, at=(NOW + timedelta(minutes=5)).isoformat(),
+            )
+            g3 = service.record(
+                actor=ACTOR, capability_ref=CAPABILITY, scope=SCOPES[1],
+                object_kind="arch", object_id=arch_ratchet.ARCH_ID, revision=63,
+                reason="r3 grant 3", expires_at=EXPIRY,
+            )
+            moment_box[0] = NOW + timedelta(minutes=3)
+            calls.clear()
+            rev_mono = service.revoke(
+                actor=ACTOR, capability_ref="operator@fixture:revoke",
+                grant_id=str(g3["seq"]), reason="mono-at",
+            )
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(ms_mock.call_count, 0)
+            self.assertEqual(datetime.fromisoformat(rev_mono["at"]), NOW + timedelta(minutes=5))
+            eid3 = uuid.UUID(rev_mono["event_id"])
+            self.assertEqual((eid3.version, eid3.variant, eid3.int >> 80),
+                             (7, uuid.RFC_4122, int((NOW + timedelta(minutes=5)).timestamp() * 1000)))
+            store.verify()

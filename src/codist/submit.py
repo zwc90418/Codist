@@ -70,12 +70,6 @@ def stage_chain(
 def _dispatch_succeeded(payload: Mapping[str, Any]) -> bool:
     return payload["outcome"] == "returned" and payload["exit_code"] == 0
 
-def _require_success(events: Iterable[dict[str, Any]], dispatch_id: str) -> None:
-    ended = next((event["payload"] for event in events if event["type"] == "dispatch.ended"
-                  and event["payload"]["dispatch_id"] == dispatch_id), None)
-    if ended is None or not _dispatch_succeeded(ended):
-        raise SubmitError("E_STAGE_SKIP", f"{dispatch_id}: dispatch must return with exit_code 0")
-
 def _completed_stages(events: Iterable[dict[str, Any]], worker_type: str) -> set[str]:
     requested = {}
     completed = set()
@@ -197,7 +191,8 @@ def _receipt(
         raise SubmitError("E_FIELD_OUT_OF_RANGE", str(exc)) from exc
     if not lifecycle.requested or not lifecycle.started or not lifecycle.ended:
         raise SubmitError("E_FIELD_MISSING", f"{dispatch_id}: requested, started and ended events are required")
-    _require_success(events, dispatch_id)
+    if not _dispatch_succeeded(lifecycle.ended["payload"]):
+        raise SubmitError("E_STAGE_SKIP", f"{dispatch_id}: dispatch must return with exit_code 0")
     try:
         worker_receipt.require_receipt_for_submit({
             "receipt": receipt, "started": lifecycle.started, "ended": lifecycle.ended,
@@ -670,9 +665,12 @@ def register_code_review(root: str | Path, store: Ledger, submission: dict[str, 
     history, axes = (store._write_history() if current is None else current), _axes(submission, code=True)
     artifact = _artifact(Path(root), submission)
     review_id, dispatch_id, path, digest = _code_review_key(submission, artifact)
-    request = _code_review_request(history, review_id, dispatch_id, path, digest)
-    task = _bundle_task(root, artifact) if request is None else None
+    visible_req = _code_review_request(events, review_id, dispatch_id, path, digest)
+    task = _bundle_task(root, artifact) if visible_req is None else None
     _receipt(submission, events, axes, digest, first_submission=True, code_task=task)
+    request = _code_review_request(history, review_id, dispatch_id, path, digest)
+    if request is not None and visible_req is None:
+        raise SubmitError("E_STAGE_SKIP", "code review request is not visible at current cutoff")
     payload = {"review_id": review_id, "dispatch_id": dispatch_id, "package": {"artifact": {"path": path, "sha256": digest}},
                "channels": [], "rubric": review_schema.RUBRIC, "checklist": {}}
     try:
@@ -687,7 +685,9 @@ def begin_code_review(root: str | Path, submission: dict[str, Any], *, actor: di
         raise SubmitError("E_STAGE_SKIP", "reviewing must follow code completion")
     store = Ledger(root)
     with store.locked():
-        request = register_code_review(root, store, submission, actor=actor, events=_events(store), at=at)
+        store.check_explicit_at(at)
+        gate_dt, visible, current = store.gate_view(None if at is None else (lambda: ledger_time_view.require_at(at)))
+        request = register_code_review(root, store, submission, actor=actor, events=visible, at=at if at is not None else store.legacy_stamp(gate_dt.isoformat()), current=current)
     return {"status": "reviewing", "review_id": request["payload"]["review_id"]}
 
 
@@ -696,11 +696,11 @@ def accepted_task_payload(task_id: str, **fields: Any) -> dict[str, Any]:
     except closure_policy.PolicyError as exc: raise SubmitError(exc.code, exc.detail) from exc
 
 
-def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str]) -> dict[str, Any]:
+def accept_code(root: str | Path, submission: dict[str, Any], *, actor: dict[str, str], events: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     submission = _object(submission, "submission")
     axes = _axes(submission, code=True)
     artifact = _artifact(Path(root), submission)
-    events = _events(Ledger(root))
+    events = _events(Ledger(root)) if events is None else events
     if submission.get("status") is None and submission.get("report_path") is None:
         _receipt(submission, events, axes, artifact[1], first_submission=True)
         return {"status": "completed"}

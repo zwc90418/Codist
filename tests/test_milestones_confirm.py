@@ -53,7 +53,8 @@ class PinBase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        fixture = support.milestones_confirm_root(self.root)
+        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat("2026-11-08T00:00:00+00:00")):
+            fixture = support.milestones_confirm_root(self.root)
         self.prd = fixture["prd"]
         self.plan = fixture["plan"]
         self.digest = fixture["digest"]

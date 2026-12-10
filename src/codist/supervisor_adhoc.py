@@ -1,10 +1,10 @@
 """用户临时单独任务（target="adhoc/<标识>"）调度、写权门与排空恢复协调服务（REQ-181 / AC-207，service 层）。"""
 from __future__ import annotations
 import difflib, hmac, json, os, secrets, stat, time; from collections.abc import Callable, Iterator, Mapping, Sequence; from contextlib import contextmanager, nullcontext, suppress; from dataclasses import asdict, dataclass, replace; from datetime import datetime; from hashlib import sha256; from pathlib import Path; from typing import Any, Literal; from uuid import uuid4; from zoneinfo import ZoneInfo
-from . import activation, agents_config, channel_adapter, channel_probe, clock, codes, dispatch, ledger_core, ledger_store, ledger_view, ownership, supervisor_budget, supervisor_lease, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_config, worker_runtime, ledger_time_view; from .canonical import canonical_bytes, content_hash
+from . import activation, agents_config, channel_adapter, channel_probe, clock, codes, dispatch, ledger_core, ledger_store, ledger_view, ownership, scope_drift, supervisor_budget, supervisor_lease, supervisor_loop, supervisor_queue, supervisor_reconcile, worker_config, worker_runtime, ledger_time_view; from .canonical import canonical_bytes, content_hash
 ADHOC_STATE_SCHEMA, ADHOC_FINALIZE_SCHEMA, ADHOC_STATE_PATH, ADHOC_TZ, ADHOC_ACTOR, ADHOC_OBJ = "codist/supervisor-adhoc@1", "codist/supervisor-adhoc-finalize@1", Path("run/supervisor/adhoc_state.json"), ZoneInfo("Asia/Shanghai"), {"role": "supervisor", "id": "codist.supervisor"}, {"kind": "system", "id": "supervisor"}; SCOPE_DRIFT, RANGE_ERROR, CHANNEL_CONFIG, QUEUE_INVALID, CORE_DENY_BLOCK = "E_SCOPE_DRIFT", "E_FIELD_OUT_OF_RANGE", "E_CHANNEL_CONFIG", "E_SUPERVISOR_QUEUE_INVALID", "BLOCK_WORKER_DENYLIST"
 MAX_PROMPT_BYTES, MAX_STATE_BYTES, MAX_FINALIZE_BYTES, caller_from_env, DispatchError = 1024 * 1024, 65536, 4 * 1024 * 1024, supervisor_lease.caller_from_env, dispatch.DispatchError; Category, WorkerRunner = Literal["business_reject", "input_error", "conflict", "system_error"], Callable[[channel_probe.Group, dispatch.DispatchSpec, Path], dispatch.RawResult]
-_WALK_SKIP, _PROTECTED_TREES, _PROTECTED_SUP_FILES, _VALID_STATUSES, _PAUSE_ACTIONS = frozenset({".git", "__pycache__", ".venv"}), frozenset({"ledger", "reviews", "dispatch", "run"}), frozenset({"queue.json", "adhoc_state.json", "budget.json", "wake_packet.json", "stall.json"}), frozenset({"idle", "draining", "drained", "running", "awaiting_confirm"}), frozenset({"paused", "in_flight", "reclaiming", "wake_retry_pending", "wake", "standby", "channel_cooled"})
+_VALID_STATUSES, _PAUSE_ACTIONS = frozenset({"idle", "draining", "drained", "running", "awaiting_confirm"}), frozenset({"paused", "in_flight", "reclaiming", "wake_retry_pending", "wake", "standby", "channel_cooled"})
 class AdhocError(ValueError):
     def __init__(self, code: str, path: str, detail: str, kind: Category = "business_reject") -> None: self.code, self.path, self.detail, self.kind = code, path, detail, kind; self.fix = codes.OTHER_CODES[code]["fix"] if code in codes.OTHER_CODES else (codes.CODES[code].fix if code in codes.CODES else ""); super().__init__(f"{code}: {path}: {detail}")
     def to_dict(self) -> dict[str, Any]: return {"code": self.code, "fix": self.fix, "kind": self.kind, "message": self.detail, "ok": False, "path": self.path}
@@ -121,38 +121,11 @@ def _check_modified_lines(root: Path, rel: str, rule: Mapping[str, Any], old_lin
     try: new_lines, _ = (None, 0) if (supervisor_loop._is_link((p := root / rel).lstat()) or not stat.S_ISREG(p.lstat().st_mode)) else _read_bounded_lines(p, budget[0] if budget is not None else ((MAX_FINALIZE_BYTES - 1024) if limit is None else limit), "modified", budget)
     except (OSError, UnicodeError): return False
     return new_lines is not None and bool(ops := [op for op in difflib.SequenceMatcher(None, list(old_lines), new_lines).get_opcodes() if op[0] != "equal"]) and all((tag not in ("replace", "insert") or all(ownership._in_ranges(dict(rule), j + 1, new_lines[j].rstrip("\r\n")) for j in range(j1, j2))) and (tag not in ("replace", "delete") or all(ownership._in_ranges(dict(rule), i + 1, old_lines[i].rstrip("\r\n")) for i in range(i1, i2))) for tag, i1, i2, j1, j2 in ops)
-def _artifact_scope_ok(rel: str, wt: str, ak: str) -> bool: return False if _is_static_core_denylist(rel.split("/")) else ((rel.split("/", 1)[0].lower() not in ("prd", "arch", "drawings", "reqdiscuss", "reviews", "ledger") and rel != "docs/MILESTONES.draft.md") if (wt, ak) == ("code", "code") else (rel == "docs/MILESTONES.draft.md" if (wt, ak) == ("management", "milestones") else (p := {("requirements", "reqdiscuss"): "reqdiscuss/", ("requirements", "prd"): "prd/", ("arch", "arch"): "arch/", ("management", "drawing"): "drawings/"}.get((wt, ak))) is not None and rel.startswith(p)))
-def _is_static_core_denylist(parts: Sequence[str]) -> bool: return bool(parts) and ((low := [p.lower() for p in parts])[0] == "ledger" or low[-1] == "registry.json" or low == ["docs", "plan.milestones.json"] or (len(low) == 3 and low[:2] == ["run", "supervisor"] and low[2] in _PROTECTED_SUP_FILES) or (len(low) >= 2 and low[:2] == ["run", "inbox"]) or (len(low) >= 3 and low[:3] == ["run", "supervisor", "inflight"]) or (low[0] == "reqdiscuss" and low[-1] == "coverage.json") or (len(low) > 1 and low[0] == "dispatch" and low[1] == "briefs") or (low[0] == "dispatch" and low[-1] == "dry-run.md") or (low[0] == "reviews" and low[-1].endswith(".placeholder.json")))
-def _is_core_protected_path(root: Path, rel: str, events: Sequence[Mapping[str, Any]]) -> bool:
-    if _is_static_core_denylist(rel.split("/")) or ((entry := activation.registered_core_targets(root, events).get(rel)) is not None and (entry[3] or not (fp := root / rel).exists() or supervisor_loop._is_link(fp.lstat()))): return True
-    try: return False if entry is None else (not isinstance((res := entry[1]((root / rel).read_text(encoding="utf-8")))[0], dict) or bool(res[1]) or (res[0].get(entry[0]), res[0].get("revision")) in entry[2])
-    except (OSError, ValueError, UnicodeError): return True
+_artifact_scope_ok, _is_static_core_denylist, _is_core_protected_path, _snapshots = scope_drift.artifact_scope_ok, scope_drift.is_static_core_denylist, scope_drift.is_core_protected_path, scope_drift.workspace_snapshots
 def _read_before_lines(root: Path, mod_rules: Mapping[str, Any], limit: int | None = None) -> dict[str, list[str]]:
     out, rem = {}, (MAX_FINALIZE_BYTES - 1024) if limit is None else limit
     for p in sorted(mod_rules): (out.__setitem__(p, r[0]), rem := rem - r[1]) if (fp := root / p).is_file() and not supervisor_loop._is_link(fp.lstat()) and (r := _read_bounded_lines(fp, rem, "baseline")) else None
     return out
-def _snapshots(root: Path, events: Sequence[Mapping[str, Any]]) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
-    core, errs, ws, targets = {}, {}, {}, activation.registered_core_targets(root, events); [targets.setdefault(p, None) for p in ("docs/plan.milestones.json", *(f"run/supervisor/{f}" for f in _PROTECTED_SUP_FILES))]
-    for cur_dir, dirs, files in os.walk(root, followlinks=False, onerror=lambda e: errs.__setitem__(Path(e.filename).relative_to(root).as_posix() if e.filename and Path(e.filename).is_relative_to(root) else ".", str(e))):
-        parent = Path(cur_dir); rel_dir = () if parent == root else parent.relative_to(root).parts; kept = []; targets.update({"/".join(rp): None for name in dirs + files if _is_static_core_denylist(rp := (*rel_dir, name))})
-        for d in dirs:
-            low = [p.lower() for p in (*rel_dir, d)]
-            if (not rel_dir and d in _WALK_SKIP) or (low[0] == "run" and low not in (["run"], ["run", "supervisor"]) and low[:2] != ["run", "inbox"] and low[:3] != ["run", "supervisor", "inflight"]) or (not supervisor_loop._is_link((dp := parent / d).lstat()) and (kept.append(d) or True)): continue
-            ws[rel_d := "/".join((*rel_dir, d))] = "dirlink"
-            try: outside = not dp.resolve(strict=True).is_relative_to(root)
-            except (OSError, RuntimeError): outside = True
-            if outside or (rel_dir and rel_dir[0].lower() in _PROTECTED_TREES) or d.lower() in _PROTECTED_TREES: errs[rel_d] = "linked protected or escaping directory"
-        dirs[:] = kept
-        for name in files:
-            if (rp := (*rel_dir, name))[0].lower() in ("ledger", "run") or _is_static_core_denylist(rp) or (rel := "/".join(rp)) in targets: continue
-            try: ws[rel] = "link" if supervisor_loop._is_link((p := parent / name).lstat()) else (activation.file_sha256(p) if stat.S_ISREG(p.lstat().st_mode) else "")
-            except OSError as exc: errs[rel] = str(exc)
-    for rel, conf in sorted(targets.items()):
-        try:
-            if (fp := activation.fingerprint_core(root, rel, conf)) is not None: core[rel] = fp
-            elif (p := root / rel).is_file() and not supervisor_loop._is_link(p.lstat()): ws[rel] = activation.file_sha256(p)
-        except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc: (None if isinstance(exc, FileNotFoundError) else errs.__setitem__(rel, str(exc)))
-    return core, errs, {k: v for k, v in ws.items() if v}
 def _check_ro_append_locked(store, after, before_len, before_tail, prior_fp, **kwargs):
     return worker_runtime.audit_adhoc_ledger_append(store, after, before_len, before_tail, prior_fp, actor=ADHOC_ACTOR, **kwargs)
 def _verify_ro_ledger_append(store: ledger_store.Ledger, before_events: Sequence[Mapping[str, Any]], prior_fp: str | None) -> tuple[bool, set[str]]:
@@ -186,7 +159,7 @@ def _transfer_start_owner(root, lease_store, state, base, home, relative, spec, 
     planned = {ADHOC_STATE_PATH.as_posix(): canonical_bytes(next_state.document()) + b"\n"}
     if (meta := supervisor_loop.read_inflight_meta(root, spec.dispatch_id, None) if spec.runner.channel != "dsh" else None) is not None:
         planned[f"run/supervisor/inflight/{spec.dispatch_id}.json"] = supervisor_reconcile.serialize_inflight_meta(replace(meta, run_id=spec.runner.run_id, pid=next_state.owner_pid))
-    read_fingerprint = lambda path: activation.fingerprint_core(root, path, None)
+    read_fingerprint = lambda path: scope_drift.fingerprint_core(root, path, None)
     if (goal := supervisor_lease.prepare_owner_handoff(base["before_snap"][0], base.get("owner_handoff", {}), planned, read_fingerprint)) is None:
         raise AdhocError(SCOPE_DRIFT, "/adhoc/baseline", "adhoc ownership files changed before recovery", "conflict")
     _write_json_atomic(home, relative, base | {"owner_handoff": goal}, f"/{relative.as_posix()}", limit=MAX_FINALIZE_BYTES)
@@ -256,7 +229,7 @@ class AdhocDispatcher:
             if auth == worker_config.WriteAuthority.WRITE_ACTIVE_CURRENT_CODE:
                 if (active_pin := supervisor_queue.drawing_facts(events).active) is None or not activation.is_active(self.root, active_pin.drawing_id, active_pin.revision): raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "unplanned code write rejected: no active drawing in ledger (REQ-140/REQ-149)", at)
                 if not (bound := authority_task.strip() if isinstance(authority_task, str) and authority_task.strip() else None) or (auth_cur := ledger_view.authoritative_current_task(events, active_pin.drawing_id, active_pin.revision)) != bound: raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", "unplanned code write rejected: missing active current task authority (REQ-140/REQ-149)", at)
-                if not (dec := worker_runtime.require_role("code", "code.write", target=bound, current_task=auth_cur)).allowed or (tc := activation.task_write_contract(self.root, active_pin, bound.split("/", 1)[1], _normalize_rel_posix)) is None: raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", (dec.denial["reason"] if dec.denial else "code write unauthorized") if not dec.allowed else f"bound task {bound} missing from registered drawing", at)
+                if not (dec := worker_runtime.require_role("code", "code.write", target=bound, current_task=auth_cur)).allowed or (tc := scope_drift.task_write_contract(self.root, active_pin, bound.split("/", 1)[1], _normalize_rel_posix)) is None: raise self._deny(caller, "adhoc.run", SCOPE_DRIFT, "/adhoc/write_authority", (dec.denial["reason"] if dec.denial else "code write unauthorized") if not dec.allowed else f"bound task {bound} missing from registered drawing", at)
                 task_paths, mod_rules = tc
             if write_scope is not None:
                 if isinstance(write_scope, (str, bytes)) or not isinstance(write_scope, Sequence): raise AdhocError(RANGE_ERROR, "/adhoc/write_scope", "write_scope must be a sequence of relative POSIX paths", "input_error")
@@ -291,7 +264,7 @@ class AdhocDispatcher:
                 duplicate = _has_dispatch_id(cur_evs, did) and (pending is None or worker_runtime.pending_adhoc_write(cur_evs, did, ADHOC_ACTOR) != pending)
                 lost_slot = current is not None and (current.status != "running" or current.last_adhoc_dispatch_id != did)
                 if duplicate or lost_slot or (not readonly and _active_main_inflight(self.root, visible, now_fn=lambda: start_dt)): raise AdhocError(QUEUE_INVALID, "/adhoc/dispatch_id" if duplicate else "/adhoc/drain", f"dispatch_id already exists in ledger: {did}" if duplicate else "write-class adhoc task requires drained exclusive workspace with zero in-flight rounds", "conflict")
-                if claimed_pin is not None and (supervisor_queue.drawing_facts(visible).active != claimed_pin or (bound := ledger_view.authoritative_current_task(visible, claimed_pin.drawing_id, claimed_pin.revision)) != authority_task.strip() or activation.task_write_contract(self.root, claimed_pin, bound.split("/", 1)[1], _normalize_rel_posix) != (declared_paths, mod_rules)):
+                if claimed_pin is not None and (supervisor_queue.drawing_facts(visible).active != claimed_pin or (bound := ledger_view.authoritative_current_task(visible, claimed_pin.drawing_id, claimed_pin.revision)) != authority_task.strip() or scope_drift.task_write_contract(self.root, claimed_pin, bound.split("/", 1)[1], _normalize_rel_posix) != (declared_paths, mod_rules)):
                     raise AdhocError(SCOPE_DRIFT, "/adhoc/write_authority", "active current task authority changed during the channel probe", "conflict")
                 if write_scope is not None and allowed_explicit is not None and any(_is_core_protected_path(self.root, rel, visible) or _reject_links(self.root, rel, "/adhoc/write_scope", require_exists=False) is None for rel in allowed_explicit):
                     raise AdhocError(SCOPE_DRIFT, "/adhoc/write_scope", "write scope changed during the channel probe", "conflict")
@@ -367,16 +340,43 @@ class AdhocDrainCoordinator:
             if (open_drw is not None and pay.get("revision") in (None, open_drw[1]) and pay.get("drawing_revision") in (None, open_drw[1]) and ((et in ("task.activated", "task.completed", "task.accepted") and pay.get("drawing_id") == open_drw[0] and (exp_tid is None or pay.get("task_id") == exp_tid) and ledger_view._task_revision(dict(ev.get("object") or {"kind": "task"}), open_drw[0], {open_drw[0]: open_drw[1], **revs}) == open_drw[1]) or (et == dispatch.REQUESTED and revs.get(open_drw[0], open_drw[1]) == open_drw[1] and ((pay.get("target") == exp_task) if exp_task is not None else (pay.get("target") or "").startswith(f"{open_drw[0]}/"))))) or (open_drw is None and ((et == "drawing.activated" and exp_drw is not None and _valid_drw(pay.get("drawing")) == exp_drw) or (exp_drw is None and not closed and et in ("arch.registered", "milestones.confirmed")))): return True
         return False
     def _already_advanced(self, events: Sequence[Mapping[str, Any]], state: AdhocState) -> bool: facts, drw = supervisor_queue.drawing_facts(events), _valid_drw(state.active_drawing); return self._has_progress(events, state.resume_base_seq, drw if drw is not None and drw[0] not in facts.closed else None, _valid_drw(state.resume_expected_drawing), facts.closed, state.resume_expected_task)
+    def _resume_locked(self, events: Sequence[Mapping[str, Any]], moment: datetime, has_ledger: bool) -> tuple[str, Any]:
+        if (state := _read_state(self.root, self.lease_store)).status != "idle" or not state.resume_pending:
+            return "return", {"action": "adhoc_resume_noop", "already_resumed": state.resumed_count > 0, "ok": True, "resumed": False, "resumed_count": state.resumed_count, "resumed_target": state.resumed_target}
+        pause = lambda sub: ("return", {"action": "paused", "ok": True, "resumed": False, "resumed_count": state.resumed_count, "sub_action": sub})
+        gate_dt, gate_vis, physical = self.ledger.gate_view(lambda: moment) if has_ledger else (moment, ledger_time_view.visible_prefix(events, moment), list(events))
+        obs_facts = supervisor_queue.drawing_facts(obs_vis := ledger_time_view.visible_prefix(physical, moment))
+        if self._already_advanced(obs_vis, state):
+            _write_state_atomic(self.root, replace(state, active_drawing={"id": obs_facts.active.drawing_id, "rev": obs_facts.active.revision} if obs_facts.active is not None else state.active_drawing, resume_pending=False, resume_expected_drawing=None, resume_expected_task=None, resumed_at=moment.isoformat(), resumed_count=max(1, state.resumed_count), updated_at=moment.isoformat()), self.lease_store)
+            return "return", {"action": "adhoc_resume_noop", "already_resumed": True, "ok": True, "recovered": True, "resumed": False, "resumed_count": max(1, state.resumed_count), "resumed_target": state.resumed_target}
+        if (self.root / supervisor_queue.WAKE_PATH).is_file():
+            return "wake_stop", {"action": "paused", "ok": True, "resumed": False, "resumed_count": state.resumed_count, "wake_packet": supervisor_queue.WAKE_PATH.as_posix()}
+        gate_facts, phys_facts = supervisor_queue.drawing_facts(gate_vis), supervisor_queue.drawing_facts(physical)
+        open_drw, exp = (drw if (drw := _valid_drw(state.active_drawing)) is not None and drw[0] not in obs_facts.closed else None), _valid_drw(state.resume_expected_drawing)
+        target_pair = (open_drw[0], obs_facts.active.revision if (obs_facts.active is not None and obs_facts.active.drawing_id == open_drw[0] and obs_facts.active.revision >= open_drw[1]) else open_drw[1]) if open_drw is not None else None
+        if self._already_advanced(physical, state) or (open_drw is not None and (open_drw[0] in gate_facts.closed or open_drw[0] in phys_facts.closed)) or ledger_time_view.classify_suffix(physical, obs_vis, relevant=lambda r: r.get("type") in ("drawing.activated", "drawing.closed", "drawing.reopened", "drawing.amended", "milestone.closed"), same_write=lambda r: target_pair is not None and r.get("seq", 0) > state.resume_base_seq and r.get("type") == "drawing.activated" and _valid_drw((r.get("payload") or {}).get("drawing")) == target_pair)[0] != "clear":
+            return pause({"action": "suffix_deferred"})
+        activated = False
+        if open_drw is not None and target_pair is not None and (obs_facts.active is None or (obs_facts.active.drawing_id, obs_facts.active.revision) != target_pair) and has_ledger and open_drw in gate_facts.registered:
+            self.ledger.append("drawing.activated", ADHOC_ACTOR, {"kind": "drawing", "id": target_pair[0]}, {"drawing": {"id": target_pair[0], "rev": target_pair[1]}}, at=self.ledger.legacy_stamp(gate_dt.isoformat()), locked=True, expected_head=physical[-1]["hash"] if physical else ledger_core.ZERO_HASH)
+            obs_facts = supervisor_queue.drawing_facts(obs_vis := ledger_time_view.visible_prefix(physical := self.ledger._write_history(), moment))
+            if obs_facts.active is None or (obs_facts.active.drawing_id, obs_facts.active.revision) != target_pair:
+                return pause({"action": "activation_pending_visible"})
+            activated = True
+        return "proceed", (state, obs_vis, obs_facts, open_drw, exp, {"id": target_pair[0], "rev": target_pair[1]} if target_pair is not None else None, activated, (physical[-1]["seq"], physical[-1]["hash"]) if physical else (0, ledger_core.ZERO_HASH))
     def resume_once(self, events: Sequence[Mapping[str, Any]], *, at: datetime | None = None, run_design: Callable[[], dict[str, Any] | None] | None = None, run_wake: Callable[[], dict[str, Any] | None] | None = None, run_queue: Callable[[], dict[str, Any] | None] | None = None, refresh: Callable[[], Any] | None = None, request_stop: Callable[[], None] | None = None) -> dict[str, Any]:
         moment = self.dispatcher._now(at)
         with _state_locked(self.root, retries=20):
-            if (state := _read_state(self.root, self.lease_store)).status != "idle" or not state.resume_pending: return {"action": "adhoc_resume_noop", "already_resumed": state.resumed_count > 0, "ok": True, "resumed": False, "resumed_count": state.resumed_count, "resumed_target": state.resumed_target}
-            if self._already_advanced(cur_events := self.dispatcher._events(moment) or ledger_time_view.visible_prefix(events, moment), state): act_rec = supervisor_queue.drawing_facts(cur_events).active; _write_state_atomic(self.root, replace(state, active_drawing={"id": act_rec.drawing_id, "rev": act_rec.revision} if act_rec is not None else state.active_drawing, resume_pending=False, resume_expected_drawing=None, resume_expected_task=None, resumed_at=moment.isoformat(), resumed_count=max(1, state.resumed_count), updated_at=moment.isoformat()), self.lease_store); return {"action": "adhoc_resume_noop", "already_resumed": True, "ok": True, "recovered": True, "resumed": False, "resumed_count": max(1, state.resumed_count), "resumed_target": state.resumed_target}
-            if (self.root / supervisor_queue.WAKE_PATH).is_file(): (request_stop() if request_stop else None); return {"action": "paused", "ok": True, "resumed": False, "resumed_count": state.resumed_count, "wake_packet": supervisor_queue.WAKE_PATH.as_posix()}
-            restored_drw, resumed_task, sub_action, seq_before, pend = None, None, None, (cur_events[-1]["seq"] if cur_events else 0), (); facts, drw, exp = supervisor_queue.drawing_facts(cur_events), _valid_drw(state.active_drawing), _valid_drw(state.resume_expected_drawing); open_drw = drw if drw is not None and drw[0] not in facts.closed else None; wake_drw = open_drw; exp_task = state.resume_expected_task
-            if open_drw is not None:
-                restored_drw = {"id": open_drw[0], "rev": facts.active.revision if (facts.active is not None and facts.active.drawing_id == open_drw[0] and facts.active.revision >= open_drw[1]) else open_drw[1]}
-                if (facts.active is None or (facts.active.drawing_id, facts.active.revision) != (restored_drw["id"], restored_drw["rev"])) and open_drw in facts.registered: self.ledger.append_planned("drawing.activated", ADHOC_ACTOR, {"kind": "drawing", "id": open_drw[0]}, {"drawing": restored_drw}, planned_at=moment.isoformat()); (refresh() if refresh else None); facts = supervisor_queue.drawing_facts(cur_events := self.dispatcher._events(moment))
+            has_ledger = (self.root / "ledger").exists() and not ledger_store.empty_skeleton(self.root)
+            tag, payload = _with_ledger_lock(self.ledger, lambda: self._resume_locked(events, moment, True)) if has_ledger else self._resume_locked(events, moment, False)
+            if tag != "proceed":
+                if tag == "wake_stop" and request_stop: request_stop()
+                return payload
+            state, cur_events, facts, open_drw, exp, restored_drw, activated, head_after = payload
+            if activated and refresh: refresh()
+            if has_ledger and (((cur_phys[-1]["seq"], cur_phys[-1]["hash"]) if (cur_phys := _all_events(self.root, self.ledger)) else (0, ledger_core.ZERO_HASH)) != head_after):
+                return {"action": "paused", "ok": True, "resumed": False, "resumed_count": state.resumed_count, "sub_action": {"action": "head_changed"}}
+            resumed_task, sub_action, seq_before, pend, wake_drw, exp_task = None, None, (cur_events[-1]["seq"] if cur_events else 0), (), open_drw, state.resume_expected_task
             if facts.active is not None:
                 if open_drw is None and exp is not None and (facts.active.drawing_id, facts.active.revision) != exp: return {"action": "paused", "ok": True, "resumed": False, "resumed_count": state.resumed_count, "sub_action": {"action": "unrelated_active_drawing", "active": facts.active.drawing_id, "expected": exp[0]}}
                 wake_drw, restored_drw, exp_task, sub_action = (facts.active.drawing_id, facts.active.revision), {"id": facts.active.drawing_id, "rev": facts.active.revision}, (exp_task or activation.ready_task_preview(self.root, cur_events, facts.active)), (run_wake() if run_wake else None); (refresh() if refresh else None); cur_events = self.dispatcher._events(moment); resumed_task = (sub_action.get("target") or activation.ready_task_preview(self.root, cur_events, facts.active)) if isinstance(sub_action, dict) else None

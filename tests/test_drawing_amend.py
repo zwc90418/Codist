@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
-from codist import drawing
+from codist import drawing, drawing_archive, registration_transaction
 from codist.ledger_store import Ledger
 
 from tests import change_support as support
@@ -393,22 +393,29 @@ class CommitAtomicityTest(unittest.TestCase):
 
     def test_registry_failure_leaves_nothing(self) -> None:
         before = state(self.root)
-        with mock.patch.object(drawing, "registry_bytes", side_effect=RuntimeError("注入：registry")):
+        with mock.patch.object(drawing_archive, "publish_drawing_projections", side_effect=RuntimeError("注入：registry")):
             with self.assertRaises(RuntimeError):
                 drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
-        self.assert_untouched(before)
+        after = state(self.root)
+        self.assertEqual(after["events"], before["events"] + 1)
+        self.assertEqual(after["registry"], before["registry"])
+        self.assertEqual(drawing.amend_file(self.path, reason="repair", of=1, root=self.root), [])
+        self.assertEqual(state(self.root)["events"], after["events"])
 
     def test_event_failure_leaves_nothing(self) -> None:
         before = state(self.root)
         with mock.patch.object(
-            Ledger, "append", side_effect=RuntimeError("注入：事件")
+            registration_transaction._Transaction, "commit", side_effect=RuntimeError("注入：事件")
         ):
             with self.assertRaises(RuntimeError):
                 drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
-        self.assert_untouched(before)
+        after = state(self.root)
+        self.assertEqual(after["events"], before["events"])
+        self.assertEqual(after["registry"], before["registry"])
+        self.assertEqual(after["temps"], [])
 
     def test_artifact_replace_failure_is_recoverable_by_rerun(self) -> None:
-        """替换阶段失败：事件已进链，产物/索引落后；同一条 amend 重跑按事件幂等重建。"""
+        """事件前快照替换失败：零事件追加、零临时文件残留；同一条 amend 重跑成功落事件与投影。"""
         before = state(self.root)
         real = os.replace
 
@@ -417,21 +424,20 @@ class CommitAtomicityTest(unittest.TestCase):
                 raise OSError("注入：产物替换")
             return real(source, destination)
 
-        with mock.patch.object(drawing.os, "replace", side_effect=flaky):
+        with mock.patch.object(drawing_archive.os, "replace", side_effect=flaky):
             with self.assertRaises(OSError):
                 drawing.amend_file(self.path, reason="repair", of=1, root=self.root)
         after_failure = state(self.root)
-        self.assertEqual(after_failure["events"], before["events"] + 1,
-                         "事件已经追加（唯一真值），产物还没换上")
+        self.assertEqual(after_failure["events"], before["events"],
+                         "事件前快照替换失败时不得追加事件")
         self.assertEqual(after_failure["temps"], [], "临时文件必须清理")
         self.assertFalse((self.root / "drawings" / "DRW-9002.rev2.json").exists())
-        # 重跑：不重复追加事件，补齐产物与 REGISTRY。
+        # 重跑：正常追加事件，补齐快照与 REGISTRY。
         self.assertEqual(
             drawing.amend_file(self.path, reason="repair", of=1, root=self.root), []
         )
         self.assertTrue((self.root / "drawings" / "DRW-9002.rev2.json").is_file())
-        self.assertEqual(state(self.root)["events"], after_failure["events"],
-                         "重建不重复落事件")
+        self.assertEqual(state(self.root)["events"], before["events"] + 1)
 
     def test_registry_replace_failure_is_recoverable_by_rerun(self) -> None:
         before = state(self.root)

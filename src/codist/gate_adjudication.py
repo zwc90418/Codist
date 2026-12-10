@@ -191,10 +191,21 @@ def decide(
         return None, ("E_LEDGER_SCHEMA", "封套 object 与 payload.artifact 不一致")
     if art != dict(expected_artifact) or payload["code"] != expected_code:
         return None, ("E_FIELD_MISSING", "裁决绑定的制品哈希/版本或门禁码与当前 finding 不符")
-    adj_at, verify_at = _iso_moment(event.get("at")), _iso_moment(check_at)
-    if not ledger_time_view.is_at_or_before(adj_at, verify_at):
+    verify_at = _iso_moment(check_at)
+    if verify_at is None:
         return None, ("E_FIELD_MISSING", "裁决事件时刻或核验时刻无效")
-    seq_list = ledger_time_view.visible_prefix((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), verify_at)
+    visible = ledger_time_view.visible_prefix_times((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), verify_at)
+    adj_seq = event.get("seq") if type(event.get("seq")) is int else None
+    adj_eff = None if adj_seq is None else next((
+        stamp for ev, stamp in visible
+        if ev["seq"] == adj_seq and ev.get("type") == FINDING_ADJUDICATED
+        and (ev.get("actor") or {}) == (event.get("actor") or {})
+        and dict(ev.get("object") or {}) == dict(event.get("object") or {})
+        and ev.get("payload") == payload and ledger_time_view.same_instant(ev.get("at"), event.get("at"))
+    ), None)
+    if adj_eff is None:
+        return None, ("E_FIELD_MISSING", "找不到可见前缀中已核验的 finding.adjudicated 裁决事件")
+    seq_list = [ev for ev, _ in visible]
     if art["kind"] in {"drawing", "prd", "arch"}:
         latest = latest_registrations(seq_list).get((art["kind"], art["id"]))
         if latest is _CONFLICT:
@@ -203,8 +214,7 @@ def decide(
             return None, ("E_FIELD_MISSING", "制品未注册、已升版或哈希与当前最新注册版本不符")
         if not require_registered and latest is not None and (art["rev"] < latest[0] or (art["rev"] == latest[0] and art["hash"] != latest[1])):
             return None, ("E_FIELD_MISSING", "制品为历史版本或与已注册版本哈希不符")
-    adj_seq = event.get("seq") if type(event.get("seq")) is int else None
-    grant, grant_err = _single_valid_grant(seq_list, artifact=art, code=payload["code"], adj_at=adj_at, verify_at=verify_at, adj_seq=adj_seq)
+    grant, grant_err = _single_valid_grant(seq_list, artifact=art, code=payload["code"], adj_at=adj_eff, verify_at=verify_at, adj_seq=adj_seq)
     if grant is None:
         return None, ("E_FIELD_MISSING", grant_err or "缺有效操作员裁决授权")
     if payload["ruling"] != "gate_wrong":
@@ -230,8 +240,12 @@ def fold_findings(
     unblock_fn: Callable[[Mapping[str, Any], Mapping[str, Any]], dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """在真实消费入口 findings 上折叠 @2 裁决：单列原 finding，不删不覆盖。"""
-    candidates = sorted((ev for ev in events if _is_v2_event(ev) and (ev.get("payload") or {}).get("ruling") == "gate_wrong"),
-                        key=lambda item: item.get("seq", 0) if type(item.get("seq")) is int else 0, reverse=True)
+    verify_at = _iso_moment(check_at)
+    visible = [] if verify_at is None else ledger_time_view.visible_prefix(
+        (ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), verify_at,
+    )
+    candidates = sorted((ev for ev in visible if _is_v2_event(ev) and (ev.get("payload") or {}).get("ruling") == "gate_wrong"),
+                        key=lambda item: item["seq"], reverse=True)
     blocking_check = is_blocking_fn or (lambda item: item.get("severity") == "block" or item.get("gap") is True)
     updated, adjudicated = [], []
     for item in findings:
@@ -239,7 +253,7 @@ def fold_findings(
         if not blocking_check(row) or not code or art is None or unadjudicable_category(code, row) is not None:
             updated.append(row)
             continue
-        matched = next((proj for ev in candidates for proj, err in (decide(events, ev, expected_artifact=art, expected_code=code, check_at=check_at, finding=row, require_registered=require_registered),) if err is None and proj is not None), None)
+        matched = next((proj for ev in candidates for proj, err in (decide(visible, ev, expected_artifact=art, expected_code=code, check_at=check_at, finding=row, require_registered=require_registered),) if err is None and proj is not None), None)
         if matched is None:
             updated.append(row)
             continue
@@ -259,15 +273,21 @@ def fold_drawing_findings(events: Sequence[Mapping[str, Any]], findings: Sequenc
 
 def verify_drawing_close(events: Sequence[Mapping[str, Any]], block: Mapping[str, Any], *, current_hash: str, check_at: str, adjudication_seq: int | None = None) -> tuple[str, str] | None:
     """关图锁内复核：同哈希与授权仍有效才放行，哈希漂移或授权失效即拒。"""
+    verify_at = _iso_moment(check_at)
+    if verify_at is None:
+        return "E_FIELD_MISSING", "核验时刻无效"
+    visible = ledger_time_view.visible_prefix(
+        (ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), verify_at,
+    )
     art = {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"], "hash": current_hash}
     def _check_ev(ev: Mapping[str, Any], code: str) -> tuple[str, str] | None:
-        return decide(events, ev, expected_artifact=art, expected_code=code, check_at=check_at,
+        return decide(visible, ev, expected_artifact=art, expected_code=code, check_at=check_at,
                       finding={"code": code, "subject": f"{art['id']}@rev{art['rev']}"}, require_registered=True)[1]
     if adjudication_seq is not None:
-        ev = next((item for item in events if item.get("seq") == adjudication_seq), None)
+        ev = next((item for item in visible if item.get("seq") == adjudication_seq), None)
         return ("E_FIELD_MISSING", f"找不到指定的门禁裁决事件 seq={adjudication_seq}") if ev is None else _check_ev(ev, str((ev.get("payload") or {}).get("code") or ""))
     env_obj, by_code = envelope_for_artifact(art), {}
-    for ev in events:
+    for ev in visible:
         if _is_v2_event(ev) and (ev.get("payload") or {}).get("ruling") == "gate_wrong" and dict(ev.get("object") or {}) == env_obj:
             by_code.setdefault(str((ev.get("payload") or {}).get("code") or ""), []).append(ev)
     for code, group in sorted(by_code.items()):
@@ -303,16 +323,17 @@ def _valid_v2_records(
     events: Sequence[Mapping[str, Any]], *, at: datetime | str | None = None, ruling: str,
 ) -> list[tuple[Mapping[str, Any], Mapping[str, Any]]]:
     cutoff = at.astimezone(timezone.utc) if isinstance(at, datetime) else (_iso_moment(at) if at is not None else None)
-    seq_list = ledger_time_view.visible_prefix((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), cutoff)
+    visible = ledger_time_view.visible_prefix_times((ev for ev in events if isinstance(ev, Mapping) and type(ev.get("seq")) is int), cutoff)
+    seq_list = [ev for ev, _ in visible]
     seen, rows = set(), []
-    for ev in sorted(seq_list, key=lambda item: item["seq"]):
+    for ev, adj_eff in visible:
         if not _is_v2_event(ev):
             continue
-        pay, adj_at = ev["payload"], _iso_moment(ev.get("at"))
+        pay = ev["payload"]
         art = pay.get("artifact")
-        if pay.get("ruling") != ruling or payload_violations(pay) or adj_at is None or dict(ev.get("object") or {}) != envelope_for_artifact(art):
+        if pay.get("ruling") != ruling or payload_violations(pay) or dict(ev.get("object") or {}) != envelope_for_artifact(art):
             continue
-        grant, _ = _single_valid_grant(seq_list, artifact=art, code=pay["code"], adj_at=adj_at, verify_at=adj_at, adj_seq=ev["seq"])
+        grant, _ = _single_valid_grant(seq_list, artifact=art, code=pay["code"], adj_at=adj_eff, verify_at=adj_eff, adj_seq=ev["seq"])
         dedupe = (ev["seq"], pay["code"], artifact_ref(art))
         if grant is not None and dedupe not in seen:
             seen.add(dedupe)

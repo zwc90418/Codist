@@ -226,18 +226,21 @@ class WakeService:
             if not active.future.done(): return {"action": "paused" if paused else "in_flight"}
         if active.control.error is not None: raise _invalid(f"process-tree owner failed: {active.control.error}")
         active.future.result()
-        if not active.stalled and not active.reclaim_reason and (tracked := self.budget.read().active) is not None and tracked.dispatch_id == run.dispatch_id and tracked.status in ("killed", "reclaimed_unreachable"):
-            active.reclaim_reason = tracked.status
+        if not active.stalled and not active.reclaim_reason and (tracked := self.budget.read().active) is not None and tracked.dispatch_id == run.dispatch_id and tracked.status in ("killed", "reclaimed_unreachable"): active.reclaim_reason = tracked.status
         if active.stalled or active.reclaim_reason:
             if run.group["channel"] == "dsh": self.active = None; return self._remote_pause(at, run.route["target"], dispatch_id=run.dispatch_id)
             excerpt = {"reason": STALE, "cooled_priority": run.group["priority"]} if active.stalled else {"reason": active.reclaim_reason, "terminal_state": active.reclaim_reason}
             with self.store.locked():
                 gate_at, visible, current = self.store.gate_view(lambda: at)
-                if ledger_time_view.classify_suffix(current, visible, relevant=lambda row: supervisor_judge.ledger_drift(row, target=run.route["target"], dispatch_id=run.dispatch_id, history=current), same_write=lambda row: row["type"] == dispatch.ENDED and row["payload"]["dispatch_id"] == run.dispatch_id)[0] != "clear" or supervisor_resume.dispatch_event(visible, dispatch.ENDED, run.dispatch_id) is not None: return {"action": "in_flight"}
-                self.store.append(dispatch.ENDED, ACTOR, started["object"], {"dispatch_id": run.dispatch_id, "outcome": "timeout", "exit_code": None, "error_class": None, "excerpt": excerpt, "tier": 1, "blocked_code": None}, at=self.store.legacy_stamp(gate_at.isoformat()), locked=True)
+                if ledger_time_view.classify_suffix(current, visible, relevant=lambda row: supervisor_judge.ledger_drift(row, target=run.route["target"], dispatch_id=run.dispatch_id, history=current), same_write=lambda row: row["type"] == dispatch.ENDED and row["payload"]["dispatch_id"] == run.dispatch_id)[0] != "clear": return {"action": "in_flight"}
+                if (existing := supervisor_resume.dispatch_event(visible, dispatch.ENDED, run.dispatch_id)) is None:
+                    self.store.append(dispatch.ENDED, ACTOR, started["object"], {"dispatch_id": run.dispatch_id, "outcome": "timeout", "exit_code": None, "error_class": None, "excerpt": excerpt, "tier": 1, "blocked_code": None}, at=self.store.legacy_stamp(gate_at.isoformat()), locked=True)
             self.active = None
+            if existing is not None and existing["payload"].get("outcome") != "timeout": return self._finish_terminal(at, run.dispatch_id, existing, paused=paused)
             if active.stalled:
-                self._finish_budget(run.dispatch_id, at); count = self._stalls(run.route["target"]) + 1; self._set_stalls(run.route["target"], count, at)
+                self._finish_budget(run.dispatch_id, at)
+                count = self._stalls(run.route["target"]) + 1
+                self._set_stalls(run.route["target"], count, at)
                 return self.pause(STALE, at, run.route["target"], "consecutive silent process trees reclaimed") if count >= MAX_STALLS else {"action": "channel_cooled", "code": STALE}
             reason = active.reclaim_reason; self._finish_budget(run.dispatch_id, at, ending=None)
             if reason == "killed": self.budget.confirm_killed(run.dispatch_id, now=at); self.loop.request_stop(); return {"action": "killed", "target": run.route["target"], "dispatch_id": run.dispatch_id}
@@ -262,8 +265,7 @@ class WakeService:
                 gate_at, visible, current = self.store.gate_view(lambda: at)
                 if (requested := supervisor_resume.dispatch_event(events, dispatch.REQUESTED, did)) is None: requested = supervisor_resume.dispatch_event(events := visible, dispatch.REQUESTED, did)
                 same_write = lambda row: row["type"] == dispatch.ENDED and row["payload"]["dispatch_id"] == did
-                if _verify_no_drift_check(self.root, events, visible, current, target=_bound_attempt(events, requested).request["payload"]["target"], dispatch_id=did, same_write=same_write):
-                    return None
+                if _verify_no_drift_check(self.root, events, visible, current, target=_bound_attempt(events, requested).request["payload"]["target"], dispatch_id=did, same_write=same_write): return None
                 if ended := supervisor_resume.dispatch_event(events, dispatch.ENDED, did): return ended
                 actions = supervisor_reconcile.SupervisorReconcile().plan(visible, envelopes={did: snapshot}, inflight={did: meta}, reconcile_at=gate_at.isoformat(), defer_early=True)
                 if action := next((row for row in actions if row.dispatch_id == did and row.kind == "record_ended"), None):
@@ -321,17 +323,15 @@ class WakeService:
             argued, blockers, debts = submit.classify_code_findings(report_doc["findings"], stamp, visible, report_path, digest, did)
             if not argued and not blockers:
                 submit._release_basis(report_doc)
-                if issue := review_inputs.code_handoff_issue(receipt, [fid for fid, _ in debts]):
-                    raise submit.SubmitError("E_FIELD_OUT_OF_RANGE", issue)
+                if issue := review_inputs.code_handoff_issue(receipt, [fid for fid, _ in debts]): raise submit.SubmitError("E_FIELD_OUT_OF_RANGE", issue)
                 if task_state == "active":
-                    submit.accept_code(self.root, submission, actor=ACTOR)
+                    submit.accept_code(self.root, submission, actor=ACTOR, events=visible)
                     self._append_task_event("task.completed", target, stamp, revision=pin.revision)
                     return {"action": "complete", "target": target}
                 if registered is None:
-                    submit.register_code_review(self.root, self.store, submission, actor=ACTOR, events=visible,
-                                                at=self.store.legacy_stamp(stamp.isoformat()), current=current)
+                    submit.register_code_review(self.root, self.store, submission, actor=ACTOR, events=visible, at=self.store.legacy_stamp(stamp.isoformat()), current=current)
                     return {"action": "reviewing", "target": target}
-                accepted = submit.accept_code(self.root, submission | {"status": "reviewing", "report_path": report_path}, actor=ACTOR)
+                accepted = submit.accept_code(self.root, submission | {"status": "reviewing", "report_path": report_path}, actor=ACTOR, events=visible)
                 if accepted["report_sha256"] != digest: raise _invalid("report changed during acceptance")
                 if debts:
                     due = (stamp.astimezone(supervisor_queue.QUEUE_TZ).date() + timedelta(days=30)).isoformat()

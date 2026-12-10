@@ -3,21 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-import json
-import stat
 from datetime import datetime
-from hashlib import file_digest
 from pathlib import Path
 
 from typing import Any
 
-from . import arch_schema, arch_snapshot, clock, drawing_inputs, drawing_parse, drawing_registry, ledger_time_view, next_model, ownership, plan_model, prd_parse, supervisor_loop, supervisor_queue
-from .canonical import content_hash
+from . import clock, drawing_inputs, drawing_registry, ledger_time_view, next_model, plan_model, supervisor_queue
 from .ledger_core import DRAWING_ACTIVATED, DRAWING_ACTIVATION_ID, LedgerBusy, LedgerError, allowed_roles, validate_append_at
 from .ledger_store import FUTURE_AT_TOLERANCE, Ledger
-
-
-_REGISTERED_SPEC = {"prd.registered": ("prd", "prd_id", prd_parse.parse_document), "arch.registered": ("arch", "arch_id", arch_schema.parse), "drawing.validated": ("drawings", "drawing_id", drawing_parse.parse_document)}
 
 
 class ActivationError(RuntimeError):
@@ -46,25 +39,47 @@ def _is_registered(events: Iterable[dict], drawing_id: str, revision: int) -> bo
     )
 
 
-def _find(store: Ledger, drawing_id: str | None, revision: int | None) -> dict | None:
+def _find(
+    store: Ledger | None, drawing_id: str | None, revision: int | None,
+    *, events: Iterable[dict] | None = None,
+) -> dict | None:
     if not isinstance(drawing_id, str) or type(revision) is not int:
         return None
-    events = store.verified_events()
-    if not _is_registered(events, drawing_id, revision):
+    history = list(store.verified_events() if events is None else events)
+    if not _is_registered(history, drawing_id, revision):
         return None
-    return _find_activation(events, drawing_id, revision)
+    return _find_activation(history, drawing_id, revision)
 
 
 def is_active(root: str | Path, drawing_id: str | None, revision: int | None) -> bool:
     return _find(Ledger(root), drawing_id, revision) is not None
 
 
+def has_hidden_activation(
+    visible: list[dict], physical: Sequence[dict],
+    drawing_id: str | None, revision: int | None,
+) -> bool:
+    if not isinstance(drawing_id, str) or type(revision) is not int:
+        return False
+    if _find(None, drawing_id, revision, events=visible) is not None:
+        return False
+    def _matches(row: dict) -> bool:
+        p = row.get("payload") or {}
+        return (
+            (row.get("type") == "drawing.validated" and p.get("drawing_id") == drawing_id and p.get("revision") == revision)
+            or (row.get("type") == DRAWING_ACTIVATED and p.get("drawing") == {"id": drawing_id, "rev": revision})
+        )
+    state, _ = ledger_time_view.classify_suffix(physical, visible, relevant=_matches)
+    return state == "conflict" and _find(None, drawing_id, revision, events=physical) is not None
+
+
 def require_active(
     root: str | Path, drawing_id: str | None, revision: int | None, *, mode: str = "dispatch",
+    events: Iterable[dict] | None = None,
 ) -> dict | None:
     if mode == "dry_run":
         return None
-    event = _find(Ledger(root), drawing_id, revision)
+    event = _find(None if events is not None else Ledger(root), drawing_id, revision, events=events)
     if event is None:
         raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not active")
     return event
@@ -130,65 +145,6 @@ def registered_contract(root: Path, registration: dict) -> dict:
             or not drawing_inputs._block_authentic(current, [registration])):
         raise ValueError(f"cannot verify registered drawing {drawing_id} rev{revision}")
     return current
-
-def registered_core_targets(root: Path, events: Sequence[Mapping[str, Any]]) -> dict[str, tuple[str, Any, set[tuple[str, int]], bool]]:
-    targets: dict[str, tuple[str, Any, set[tuple[str, int]], bool]] = {}
-    for ev in events:
-        if not (spec := _REGISTERED_SPEC.get(ev.get("type", ""))) or not isinstance(name := (pay := ev.get("payload") or {}).get(spec[1]), str) or type(rev := pay.get("revision")) is not int: continue
-        folder, key, parser = spec; ident = (name, rev); targets.setdefault(f"{folder}/{name}.md", (key, parser, set(), False))[2].add(ident); targets[arch_snapshot.snapshot_path(root, name, rev).relative_to(root).as_posix() if folder == "arch" else f"{folder}/archive/{name}.rev{rev}.md"] = (key, parser, {ident}, True)
-        if folder in ("prd", "drawings"): targets[f"{folder}/{name}.rev{rev}.json"] = (key, None if folder == "prd" else (lambda _t, p=dict(pay): ((r := drawing_registry._artifact_matches(root, p))[0], [r[1]] if r[1] else [])), {ident}, True)
-    return targets
-
-
-def file_sha256(path: Path) -> str:
-    with path.open("rb") as handle:
-        return file_digest(handle, "sha256").hexdigest()
-
-
-def task_write_contract(
-    root: Path, pin: supervisor_queue.DrawingPin, task_id: str, normalize: Callable[..., str],
-) -> tuple[frozenset[str], dict[str, dict[str, Any]]] | None:
-    block = drawing_registry._registered_text_block(root, pin.drawing_id, pin.revision, pin.drawing_hash)
-    if block is None or not isinstance(block.get("tasks"), list):
-        return None
-    task = next((row for row in block["tasks"] if isinstance(row, Mapping) and row.get("task_id") == task_id), None)
-    if task is None:
-        return None
-
-    declarations = task.get("declarations")
-    declarations = declarations if isinstance(declarations, Mapping) else {}
-    scope = set()
-    rules = {}
-    for kind in ("modified", "created", "retires", "writes"):
-        for entry in declarations.get(kind) or ():
-            if isinstance(entry, Mapping) and isinstance(entry.get("path"), str):
-                path = entry["path"]
-            elif kind == "writes" and isinstance(entry, str):
-                path = entry
-            else:
-                continue
-            relative = normalize(path, "/adhoc/write_authority", allow_dir=kind in ("created", "writes"))
-            scope.add(relative)
-            if kind == "modified" and (ownership._line_ranges(entry) or entry.get("fields")):
-                rules[relative] = dict(entry)
-    for item in task.get("deliverables") or ():
-        if isinstance(item, Mapping) and item.get("kind") == "artifact" and isinstance(item.get("name"), str):
-            scope.add(normalize(item["name"], "/adhoc/write_authority"))
-    return frozenset(scope), rules
-
-
-def fingerprint_core(root: Path, rel: str, conf: tuple[str, Any, set[tuple[str, int]], bool] | None) -> str | None:
-    path = root / rel
-    if any(anc != Path(".") and supervisor_loop._is_link((root / anc).lstat()) for anc in reversed(path.relative_to(root).parents)) or supervisor_loop._is_link(path.lstat()): raise ValueError("core protected path or ancestor is linked")
-    if stat.S_ISDIR(mode := path.lstat().st_mode) and conf is None: return "dir"
-    if not stat.S_ISREG(mode): raise ValueError("core protected path is not a regular file")
-    if rel == "ledger/.lock":
-        return "lock"
-    digest = file_sha256(path)
-    if conf is None:
-        return "file:" + digest
-    key, parser, idents, fixed = conf; blk, findings = parser(path.read_text(encoding="utf-8")) if parser else (json.loads(path.read_text(encoding="utf-8"))["machine"], [])
-    return (_ for _ in ()).throw(ValueError("corrupt registered confirmation")) if not isinstance(blk, dict) or findings else (("conf:" + content_hash([ident, {k: blk[k] for k in ("confirmation",) if k in blk}, digest])) if (ident := (blk.get(key), blk.get("revision"))) in idents else ((_ for _ in ()).throw(ValueError("registered archive identity mismatch")) if fixed else None))
 
 
 def ready_task_preview(root: Path, events: Sequence[Mapping[str, Any]], pin: supervisor_queue.DrawingPin) -> str | None:

@@ -1,0 +1,22 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Accept the verified third bounded structural repair implementation terminal and authorize only one zero-change official HostReview over the reconciled 30-path cumulative bundle. The implementation write set is nine declared paths plus the operator-authorized undeclared src/codist/scope_drift.py; the old 27-path scope also gains review.py and supervisor_lease.py. Supervisor independently reran the seven convergence tests, C-02 through C-08, architecture, ratchet, and rules checks with exit 0. Preserve all production/test bytes, receipt section 11, cumulative bundle and diff. Verify the official prompt remains below 1,048,576 characters, then request exactly one host-executed review with the new dispatch/run identity. Do not modify source, tests, implementation receipt, drawings, PRD, ARCH, ledger history, or Git; do not start T02. F-05/C-01 historical red evidence remains open: if P0/P1 are zero but F-05 is still open, return propose_pending for an operator evidence decision rather than claiming acceptance. If new problems, recurrence, or nonconvergence appear, stop blind patching; the supervisor must judge whether the issue exceeds the astra investigation boundary and report the suspicion direction."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261209T154118Z.json",
+    "run/inbox/764e4702cc474a2eaa1f7a1906863a29.done.json",
+    "run/workers/764e4702cc474a2eaa1f7a1906863a29/terminal.json",
+    "run/workers/764e4702cc474a2eaa1f7a1906863a29/blocked.md",
+    "run/workers/764e4702cc474a2eaa1f7a1906863a29/gate-results.json",
+    "run/workers/764e4702cc474a2eaa1f7a1906863a29/r3-structural-audit.out",
+    "run/t01-supervisor-verify-r3-20261209/summary.json",
+    "dispatch/DRW-0064/T01/adjudication-third-implementation-verified.md",
+    "dispatch/DRW-0064/T01/receipt.md"
+  ],
+  "proposal_id": "terminal:b45720095196ce370b75115d9e244125bd2cc1b8bb76dfb7316d9c2dc911c985",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T21:54:07+08:00:t01-third-bounded-structural-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-third-repair-hostreview-continue"
+}

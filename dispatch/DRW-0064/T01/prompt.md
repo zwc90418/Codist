@@ -38,9 +38,9 @@
    - `src/codist/review_debt.py`：生效后不得再向 `Ledger.append` 透传外生 `at`；保留生效前兼容、债务表恢复绑定与幂等，C-08 增加真实写链反例。
    - 新建 `scripts/ledger_task_event.py`：从旧 dispatch helper 迁移，`--at` 改为可选；生效后由锁内写者盖章，生效前保留原参数兼容；dry-run 不写账本。旧 `dispatch/M9/ledger_task_event.py` 保留为历史，不再修改或作为生效后入口。T02 后续再在新脚本增加显式谱系承接参数，本轮不提前实现谱系逻辑。
 
-## 精确写集
+## 写集口径
 
-只写 `drawings/DRW-0064.md` 机器块 T01 的 `declarations.writes` 53 条路径。重点包括：
+以 `drawings/DRW-0064.md` 机器块 T01 的 `declarations.writes` 53 条路径为影响面基线；声明写集不是允许列表，只有图级 `forbidden` 与通用受保护路径是硬边界。实际写集超出声明时，在 report 实名说明理由并更新实际写集证据，不得借此绕过 scope、权限或架构门。重点包括：
 
 - 新建：`src/codist/ledger_time_view.py`、`tests/test_ledger_time_view.py`。
 - 写者/写链：`ledger_store.py`、`_ledger_recover.py`、`ledger_core.py`、`ledger_codes.py`、`registration_transaction.py`、`drawing_rituals.py`、`activation.py`、`grant.py`、`arch_headroom.py`、`arch_ratchet.py`、`evidence_waiver.py`、`closure.py`、`closure_debt.py`、`drawing.py`、`drawing_relations.py`、`dispatch.py`、`submit.py`、`prd.py`、`review.py`、`review_inputs.py`、`review_debt.py`、`worker_runtime.py`、`supervisor*.py` 中声明者、`gate_adjudication.py`、`flow_model.py`、`scripts/ledger_task_event.py`。
@@ -57,7 +57,7 @@
 
 ## 证据命令
 
-使用 `E:\python\python.exe -X utf8`，设置 `PYTHONPATH=src;.`、`PYTHONDONTWRITEBYTECODE=1`。每条命令原始 stdout/stderr 落 `dispatch/DRW-0064/T01/run/<编号>-<slug>.out`，并追加 `run/gates.log`。
+使用 `{python}`（本机为 `py -X utf8`），设置 `PYTHONPATH=src;.`、`PYTHONDONTWRITEBYTECODE=1`。每条命令原始 stdout/stderr 落 `dispatch/DRW-0064/T01/run/<编号>-<slug>.out`，并追加 `run/gates.log`。
 
 1. **C-01 red**：先写 `tests.test_ledger_time_view.LedgerTimeView.test_writer_stamps_monotonic_time` 与 `test_explicit_at_rejected_after_activation`、`test_clock_regression_uses_previous_max`，在实现前跑 `test_writer_stamps_monotonic_time`，必须 exit 1 且失败点是断言，不是导入错误。
 2. **C-02**：`{python} -m unittest tests.test_ledger_time_view.LedgerTimeView.test_writer_stamps_monotonic_time` → exit 0。必须证明假时钟锁内恰读一次、10:00/10:02/10:01 到期授权拒绝且零追加、成功盖章 10:02、CAS 不弱。
@@ -68,7 +68,7 @@
 7. **C-07**：`{python} -m unittest tests.test_ledger_time_view` → exit 0。
 8. **C-08**：`{python} -m unittest tests.test_m10_rituals tests.test_ledger_time_view` → exit 0；覆盖 `review_debt` 与新 `scripts/ledger_task_event.py` 的生效前兼容、生效后拒绝外生 at、锁内盖章与零旁路。
 
-不要跑全量 `unittest discover`，不要启动 nested codex/agy 自评审；督导会另起 astra 独立评审并复跑更广门禁。
+不要跑全量 `unittest discover`，不要启动 nested codex/agy 自评审；宿主会按 `.codist/agents.json` 执行官方 HostReview，督导负责独立复核与更广门禁。
 
 ## 回执
 

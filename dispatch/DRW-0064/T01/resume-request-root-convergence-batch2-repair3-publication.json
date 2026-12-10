@@ -1,0 +1,28 @@
+{
+  "action": "terminal_resume",
+  "actor_role": "supervisor",
+  "actor_id": "codist.supervisor",
+  "target": "DRW-0064/T01",
+  "task_id": "T01",
+  "drawing_id": "DRW-0064",
+  "authorization": "operator@2026-12-10T14:26:45+08:00:t01-batch2-publication-record-b#DRW-0064/T01",
+  "reason": "Batch 2 Repair 2 attempt 29 returned propose_pending. Supervisor verification passed all non-baseline checks, but S-07 confirmed that the shared publisher still leaks an unpublished historical-inversion suffix (M2 to M3). Source-backed independent investigation recommended persistent publication records and split repair packages. Operator selected B. Authorize only Repair 3 package one under adjudication-root-convergence-batch2-repair3-publication.md: persist recoverable publication endpoints, separate authorized visible endpoint W from published endpoint P and time cutoff C, unify four Phase C publishers and explicit rebuild write edges under a stable cross-process lock, and implement prepared/committed crash recovery with fail-closed migration. Allow the new projection_publication module and four projection sidecar records under the exact temporary ARCH mapping override seq 2183. Do not implement the later R-26 package in this round, do not change event types or historical ledger/snapshots, do not accept T01, do not request formal HostReview, do not write Git, do not update PR #6, and do not start T02.",
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261209T223524-0800.json",
+    "run/inbox/29ed0fda1ad24cf4966a87d86184a9e8.done.json",
+    "run/workers/29ed0fda1ad24cf4966a87d86184a9e8/terminal.json",
+    "run/workers/29ed0fda1ad24cf4966a87d86184a9e8/blocked.md",
+    "run/t01-supervisor-verify-batch2-repair2-20261210/final-verification.json",
+    "run/t01-supervisor-verify-batch2-repair2-20261210/supervisor-findings.md",
+    "dispatch/M10/investigation-t01-batch2-repair2-convergence.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair3-publication.md",
+    "dispatch/DRW-0064/T01/task_guidance.md",
+    "run/t01-batch2-repair3-baseline-20261210/baseline.json",
+    "run/t01-batch2-repair3-baseline-20261210/arch-override.json",
+    "dispatch/M10/operator-authorizations.md"
+  ],
+  "proposal_id": "terminal:980a38d05e6801eb3700b1694e14b445bc425ca25e598cc66de4b153d34802a0",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T14:26:45+08:00:t01-batch2-publication-record-b#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch2-repair3-publication"
+}

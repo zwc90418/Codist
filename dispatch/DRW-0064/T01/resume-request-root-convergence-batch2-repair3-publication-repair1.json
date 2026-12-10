@@ -1,0 +1,28 @@
+{
+  "action": "terminal_resume",
+  "actor_role": "supervisor",
+  "actor_id": "codist.supervisor",
+  "target": "DRW-0064/T01",
+  "task_id": "T01",
+  "drawing_id": "DRW-0064",
+  "authorization": "operator@2026-12-10T14:26:45+08:00:t01-batch2-publication-record-b#DRW-0064/T01",
+  "reason": "The addendum-aligned package one passed supervisor verification, but independent read-only review returned fail with P0=0/P1=6/P2=0. Accept the six findings as R-27 through R-32: drawing shared endpoint must not advance without complete OWNERS publication; prepared/committed manifests must be validated at the old endpoint before advancement and ARCH may not skip same-endpoint checks; ARCH registration replay and explicit rebuild must share one deterministic target builder; the cross-process lock root must ignore per-process LOCALAPPDATA/XDG_CACHE_HOME overrides; projection-plus-record loss at the same cutoff must reject a stale partial W; and the shared publication module must receive physical-ledger verification by injection instead of importing ledger_store and creating a production cycle. Authorize only the bounded package-one correction under adjudication-root-convergence-batch2-repair3-publication-repair1.md. Allow the new projection_lock.py module under the exact temporary ARCH mapping override seq 2192. Require red-to-green regressions for all six findings, the full R-25 matrix, 20 affected suites, Batch 1, C-02-C-08, architecture exceptions, ratchet, rules, diff check, full ledger verification, protected-object audit, and a production dependency-cycle scan. If any P0/P1 remains after this correction, stop and dispatch read-only investigation before any further patch. Do not implement R-26, do not change PRD/ARCH/drawings/event types/historical ledger or immutable snapshots, do not accept T01, do not request HostReview, do not write Git, do not update PR #6, and do not start T02.",
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261210T154856+0800.json",
+    "run/inbox/530222ebddbb461293a456a39d5b56be.done.json",
+    "run/workers/530222ebddbb461293a456a39d5b56be/terminal.json",
+    "run/workers/530222ebddbb461293a456a39d5b56be/blocked.md",
+    "run/t01-supervisor-verify-batch2-repair3-addendum1-20261210/final-verification.json",
+    "run/t01-supervisor-verify-batch2-repair3-addendum1-20261210/test-summary.json",
+    "dispatch/DRW-0064/T01/batch2-repair3-package1-independent-review.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair3-publication-repair1.md",
+    "dispatch/DRW-0064/T01/task_guidance.md",
+    "run/append_batch2_repair3_lock_arch_override.py",
+    "run/t01-batch2-repair3-baseline-20261210/baseline.json",
+    "dispatch/M10/operator-authorizations.md"
+  ],
+  "proposal_id": "terminal:f675aea0a260a469a88954ecb59f4010342cb5d8f6c9927fc40b036e744af49e",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T14:26:45+08:00:t01-batch2-publication-record-b#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch2-repair3-publication-repair1"
+}

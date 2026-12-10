@@ -6,9 +6,13 @@
 > **下一棒督导先读本页 §「M9 已收口」与 `dispatch/RUN12B/worker-report.md`**（接手时状态、本轮做完什么、遗留全部转入 M10）。
 > **2026-12-05 操作员新增，后续各班必守**：每个任务正式 `task.accepted` 后，立即按 [`docs/roles/SUPERVISOR.md`](docs/roles/SUPERVISOR.md) §5.1 完成提交、push、向 `main` 开 PR、合并，并确认本地 `main` 与 `origin/main` 同一 SHA；未完成不得开下一任务或收口。交班必须显式告知，接班者复述、前任核对后方可推进。本文旧状态仅为历史快照。
 >
+> **2026-12-09 最新通道覆盖**：全部 worker 第一 agy `gemini-4-neon-xhigh/xhigh`、第二 Codex `gpt-6.2-sol/xhigh`；全部 review 第一 Codex `gpt-6.2-sol/xhigh`、第二 agy `gemini-4-neon-xhigh/xhigh`。任意任务两轮不收敛强制派 agy neon xhigh 只读调查；云端审计推送不自动暂停推进。以 `.codist/agents.json` 与 `dispatch/M10/operator-authorizations.md` 最新记录为准。
+>
 > **调查后备（2026-12-05 已验证）**：首选 agy / `gemini-4-carbon-high` / high / 只读；仅当 agy 额度耗尽时，可用 Claude Code / `claude-fable-5-2` / high / 只读。该后备不替换 astra 评审或 sol 施工主通道；凭据只从用户配置/环境读取。执行与零写入模式见督导篇 §2.3，接班者必须一并复述。
 >
 > **M10C 生命周期 helper（2026-12-05 rev3）**：受支持入口改为 `scripts/ledger_task_event.py`；旧 `dispatch/M9/ledger_task_event.py` 仅保留为历史，REQ-210 生效后不得再使用。接班者不得按旧交接命令补写任务事件。
+>
+> **2026-12-10T16:51:55+08:00 当前停点**：DRW-0064/T01 仍未验收。Repair 3 包一修正后，督导动态探针确认 R-33（P1）：ARCH committed 同端点记录与投影一致性篡改仍被接受。操作员已明确“将代码现状推一次 PR 然后停下来”；本班只更新 PR #6 保存代码与证据，不合并、不继续 R-26/Batch 3–6/T02、不重启 supervisor。下一棒必须先读 `dispatch/DRW-0064/T01/batch2-repair3-package1-repair1-supervisor-findings.md`、`dispatch/M10/operator-authorizations.md` 最新追加授权与 `docs/TODO.md` 的 R-33 条目，再由操作员决定下一轮方案。
 
 ## M9 已收口（2026-11-29）
 

@@ -1,0 +1,27 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Batch 0 implementation dispatch D-93848879c60d414e82c462c8a0c3770f returned propose_pending after completing only the authorized review_lenses.py and test_review_lenses.py prompt-linking change. Supervisor independently reviewed the exact diff, verified all worker evidence SHA-256 values, reran 18 review-lens tests and 66 related review tests, reran prompt budget plus architecture rev75/latest, ratchet, rules and diff checks, and reconstructed the sole post-worker ledger event seq 2155 to explain the expected ledger HEAD/current drift; all checks passed. The real prompt fell from 1,000,989 to 6,342 chars while the machine context retains the complete 957,343-byte diff. Approve one precise local commit of only src/codist/review_lenses.py and tests/test_review_lenses.py so the official reviewer HEAD snapshot contains this change, followed by prompt/readability verification and preparation of Batch 1. Do not push, update or merge PR #6, accept T01, close F-01-F-04, rewrite C-01, or authorize T02."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/c8d69182b30e4ca09dec978336479d19.done.json",
+    "run/workers/c8d69182b30e4ca09dec978336479d19/terminal.json",
+    "run/workers/c8d69182b30e4ca09dec978336479d19/blocked.md",
+    "run/workers/c8d69182b30e4ca09dec978336479d19/b0-audit.out",
+    "run/workers/c8d69182b30e4ca09dec978336479d19/b0-test_review_lenses.out",
+    "run/workers/c8d69182b30e4ca09dec978336479d19/b0-reg-review-related.out",
+    "run/workers/c8d69182b30e4ca09dec978336479d19/b0-probe-after.out",
+    "run/t01-supervisor-verify-batch0-20261210/summary.json",
+    "dispatch/DRW-0064/T01/receipt.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch0.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-implementation.md",
+    "dispatch/M10/operator-authorizations.md",
+    "dispatch/M10/root-convergence-final-plan.md"
+  ],
+  "proposal_id": "terminal:2cf97ea090b5e7aa1c98ca3f255555ff009f328207728058f887595e541272c3",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch0-two-file-commit"
+}

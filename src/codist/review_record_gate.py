@@ -39,10 +39,12 @@ import hashlib
 import json
 import re
 import subprocess
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import agents_config, arch_schema, channel_adapter, doc_review, review_channel, review_checks, review_inputs, review_lenses, review_model, review_placeholder, review_schema
+from . import agents_config, arch_schema, channel_adapter, doc_review, ledger_time_view, review_channel, review_checks, review_debt, review_inputs, review_lenses, review_model, review_placeholder, review_schema
+from .canonical import canonical_bytes, sha256_hex
 from .drawing_codes import OTHER_CODES, drawing_finding
 from .ledger_store import empty_skeleton
 
@@ -123,14 +125,8 @@ def _target_path(
 
 
 def _artifact(
-    root: str | Path,
-    *,
-    kind: str,
-    artifact_id: str,
-    revision: int,
-    path: Any,
-    snapshot: Any,
-    scope: Any,
+    root: str | Path, *, kind: str, artifact_id: str, revision: int,
+    path: Any, snapshot: Any, scope: Any,
 ) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     """本次注册对象的独立 artifact：字节哈希 + 仓库相对路径 + 机器块 scope。
 
@@ -165,13 +161,8 @@ def _artifact(
             "无法把 @2 报告绑到本次注册的字节，判不了即拒",
         )]
     view: dict[str, Any] = {
-        "kind": kind,
-        "id": artifact_id,
-        "rev": revision,
-        "label": target.name,
-        "path": relative,
-        "sha256": hashlib.sha256(raw).hexdigest(),
-        "bytes_len": len(raw),
+        "kind": kind, "id": artifact_id, "rev": revision, "label": target.name,
+        "path": relative, "sha256": hashlib.sha256(raw).hexdigest(), "bytes_len": len(raw),
     }
     scope_value = _resolve(scope)
     if scope_value is not None:
@@ -180,19 +171,10 @@ def _artifact(
 
 
 def gate(
-    root: str | Path,
-    *,
-    kind: str,
-    artifact_id: str,
-    revision: int,
-    digest: str | None = None,
-    path: str | Path | None = None,
-    snapshot: Any = None,
-    pins: Any = None,
-    scope: Any = None,
-    pin_only: bool = False,
-    now: str | None = None,
-    legacy_fix: str = "",
+    root: str | Path, *, kind: str, artifact_id: str, revision: int,
+    digest: str | None = None, path: str | Path | None = None, snapshot: Any = None,
+    pins: Any = None, scope: Any = None, pin_only: bool = False, now: str | None = None,
+    legacy_fix: str = "", events: Any = None, proof_out: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
     """注册门的唯一入口：``@2`` 走 ``review_checks.gates``，其余走 legacy 记录。
 
@@ -203,60 +185,42 @@ def gate(
     ``fix:`` 行）；``@2`` findings 保持 gate 的原样形状，不掺入调用方的 fix。
     """
     report_path = review_placeholder.review_path(root, artifact_id, revision)
+    raw = b""
     try:
         raw = report_path.read_bytes()
         report = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError):
         report = None
-    if not (
-        isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA
-    ):
+    if not (isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA):
         if not empty_skeleton(root):
-            if problems := review_checks.document_policy_findings(root, kind, now):
+            if problems := review_checks.document_policy_findings(root, kind, now, events=events):
                 return problems
-        return _legacy(
-            root, kind=kind, artifact_id=artifact_id, revision=revision,
-            digest=digest, legacy_fix=legacy_fix,
-        )
+        res = _legacy(root, kind=kind, artifact_id=artifact_id, revision=revision, digest=digest, legacy_fix=legacy_fix)
+        if proof_out is not None and not res:
+            proof_out.update({"mode": "legacy", "report_sha256": hashlib.sha256(raw).hexdigest() if raw else None, "report_bytes_len": len(raw), "waived_blocking": []})
+        return res
     try:
         required_pins = _resolve(pins)
-        artifact, problems = _artifact(
-            root,
-            kind=kind,
-            artifact_id=artifact_id,
-            revision=revision,
-            path=path,
-            snapshot=snapshot,
-            scope=scope,
-        )
+        artifact, problems = _artifact(root, kind=kind, artifact_id=artifact_id, revision=revision, path=path, snapshot=snapshot, scope=scope)
     except GateInputsUnreadable as exc:
         return [dict(item) for item in exc.findings]
     if artifact is None:
         return problems
+    gate_kw = {"proof_out": proof_out} if proof_out is not None else {}
     verdict = review_checks.gates(
-        root,
-        report=report,
-        artifact=artifact,
-        required_pins=required_pins,
-        pin_only=pin_only,
-        now=now,
+        root, report=report, artifact=artifact, required_pins=required_pins,
+        pin_only=pin_only, now=now, events=events, **gate_kw,
     )["registration"]
     if verdict["verdict"] in review_schema.PASSING_CONCLUSIONS:
+        if proof_out is not None:
+            proof_out.update({"mode": "review@2", "report_sha256": hashlib.sha256(raw).hexdigest(), "report_bytes_len": len(raw), "artifact_sha256": artifact["sha256"], "artifact_bytes_len": artifact["bytes_len"]})
         return []
-    return [
-        {key: value for key, value in item.items() if key != "fix"}
-        for item in verdict["findings"]
-    ]
+    return [{key: value for key, value in item.items() if key != "fix"} for item in verdict["findings"]]
 
 
 def _legacy(
-    root: str | Path,
-    *,
-    kind: str,
-    artifact_id: str,
-    revision: int,
-    digest: str | None,
-    legacy_fix: str = "",
+    root: str | Path, *, kind: str, artifact_id: str, revision: int,
+    digest: str | None, legacy_fix: str = "",
 ) -> list[dict[str, str]]:
     """历史路径：占位或 legacy 评审记录，与 ``require_record`` 逐字一致。"""
     if digest is None:
@@ -267,13 +231,8 @@ def _legacy(
         )]
     else:
         findings = [
-            dict(item)
-            for item in review_placeholder.require_record(
-                root,
-                kind=kind,
-                artifact_id=artifact_id,
-                revision=revision,
-                digest=digest,
+            dict(item) for item in review_placeholder.require_record(
+                root, kind=kind, artifact_id=artifact_id, revision=revision, digest=digest,
             )
         ]
     if legacy_fix:
@@ -282,6 +241,54 @@ def _legacy(
 
 
 __all__ = ["GateInputsUnreadable", "gate"]
+
+
+def _hex64(val: Any) -> bool:
+    return isinstance(val, str) and len(val) == 64 and all(c in "0123456789abcdef" for c in val)
+
+
+def policy_snapshot(events: Sequence[Mapping[str, Any]], kind: str, artifact_id: str, revision: int, snap_sha: str | None, claimed_exec: str | None, at: str) -> dict[str, Any]:
+    res = review_inputs.resolve_document_policy(events, {"kind": kind, "id": artifact_id, "rev": revision, "sha256": snap_sha or ""}, at, claimed_exec=claimed_exec)
+    return {"applies": res.applies, "required": res.required, "require_native": res.require_native, "need_exec": res.need_exec,
+            "trusted_exec": res.trusted_exec, "author": [res.author.get("provider"), res.author.get("model")] if isinstance(res.author, Mapping) else None}
+
+
+def proof_fp(proof: Mapping[str, Any]) -> str:
+    return sha256_hex(canonical_bytes(ledger_time_view.thaw_value(proof)))
+
+
+def build_receipt_proof(mode_tag: str, gate_proof: Mapping[str, Any], snap_sha: str, snap_len: int, digest: str) -> tuple[str | None, str, dict[str, Any] | None]:
+    if mode_tag != "gate":
+        return None, mode_tag, {"mode": mode_tag, "snap_sha": snap_sha, "digest": digest, "report_sha256": None, "report_bytes_len": 0, "doc_receipt": None, "policy": None, "waived_blocking": []}
+    if gate_proof.get("mode") == "review@2":
+        if gate_proof.get("artifact_sha256") != snap_sha or gate_proof.get("artifact_bytes_len") != snap_len or not _hex64(gate_proof.get("report_sha256")):
+            return None, "review@2", None
+        return gate_proof.get("claimed_exec"), "review@2", {"mode": "review@2", "snap_sha": snap_sha, "digest": digest, "report_sha256": gate_proof["report_sha256"], "report_bytes_len": gate_proof.get("report_bytes_len"), "doc_receipt": gate_proof.get("doc_receipt"), "policy": gate_proof.get("policy"), "waived_blocking": list(gate_proof.get("waived_blocking") or ())}
+    if gate_proof.get("mode") == "legacy":
+        return None, "legacy", {"mode": "legacy", "snap_sha": snap_sha, "digest": digest, "report_sha256": gate_proof.get("report_sha256"), "report_bytes_len": gate_proof.get("report_bytes_len", 0), "doc_receipt": None, "policy": None, "waived_blocking": []}
+    return None, "", None
+
+
+def verify_receipt_proof(proof: Mapping[str, Any], *, pmode: str, snap_sha: str | None, cexec: str | None, digest: str, pfp: str, cur_pol: dict[str, Any], at: str) -> bool:
+    if proof_fp(proof) != pfp or proof.get("mode") != pmode or proof.get("snap_sha") != snap_sha or proof.get("digest") != digest:
+        return False
+    if pmode == "review@2":
+        doc_rec = proof.get("doc_receipt")
+        if proof.get("policy") != ledger_time_view.freeze_value(cur_pol) or not _hex64(proof.get("report_sha256")) or (doc_rec is not None and (not isinstance(doc_rec, Mapping) or doc_rec.get("exec_sha256") != cexec)):
+            return False
+        if cur_pol["need_exec"] and (not isinstance(doc_rec, Mapping) or not _hex64(doc_rec.get("sha256")) or type(doc_rec.get("bytes_len")) is not int or not _hex64(doc_rec.get("exec_sha256")) or type(doc_rec.get("exec_bytes_len")) is not int):
+            return False
+    waived = proof.get("waived_blocking")
+    if not isinstance(waived, (tuple, list)):
+        return False
+    for it in waived:
+        if not isinstance(it, Mapping) or it.get("status") != "waived" or not isinstance(w := it.get("waiver"), Mapping):
+            return False
+        if not set(w).issubset({"authorization", "expires_at", "reason"}) or not isinstance(w.get("expires_at"), str):
+            return False
+        if ("authorization" in w and review_debt._waiver_problem(dict(w))) or not review_debt.waiver_active(it, now=at):
+            return False
+    return True
 
 
 def dedupe_findings(findings: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -341,19 +348,12 @@ def drawing_review_pins(block: dict[str, Any]) -> list[dict[str, Any]]:
     from .drawing_schema import arch_of, is_dict
 
     pins: list[dict[str, Any]] = []
-    prd = block.get("prd")
-    if is_dict(prd):
+    if is_dict(prd := block.get("prd")):
+        pins.append({"kind": "prd", "id": prd.get("id"), "rev": prd.get("rev"), "hash": prd.get("hash")})
+    if is_dict(arch := arch_of(block).get("arch")):
         pins.append({
-            "kind": "prd", "id": prd.get("id"),
-            "rev": prd.get("rev"), "hash": prd.get("hash"),
-        })
-    arch = arch_of(block).get("arch")
-    if is_dict(arch):
-        pins.append({
-            "kind": "arch",
-            "id": arch.get("arch_id", arch.get("id")),
-            "rev": arch.get("revision", arch.get("rev")),
-            "hash": arch.get("hash"),
+            "kind": "arch", "id": arch.get("arch_id", arch.get("id")),
+            "rev": arch.get("revision", arch.get("rev")), "hash": arch.get("hash"),
         })
     return pins
 

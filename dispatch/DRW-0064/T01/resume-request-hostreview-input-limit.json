@@ -1,0 +1,24 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "The zero-change official review dispatch D-4472ef3dbc3746cea8e3075b5fea5522 returned propose_pending after the HostReview bridge again failed at turn/start with no formal report. Supervisor reproduced the root cause: the actual Codist review prompt is 1,066,728 characters, exceeding Codex's 1,048,576-character input limit by 18,152. The same direct codex executable and arguments succeed with a small prompt and fail with a same-size minimal payload, whose stderr reports input_too_large. Authorize rebuilding the cumulative diff with one line of context instead of three, retaining all 27 paths, all changed lines, and all hunks, then dispatching one zero-change official HostReview on the original agy/gemini-4-neon-xhigh/xhigh worker channel and official review ladder. The rebuilt prompt must be captured and verified below the character limit before dispatch. Reuse hash-verified evidence; do not modify production code/tests or Git, do not start T02, and do not treat bridge failure as a review finding. If the same input-limit or channel-start failure recurs, stop identical retries. If a formal report finds new problems, recurrence, or nonconvergence, switch to the operator-authorized codex gpt-6.2-astra read-only investigation."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/82fbed6fc98143438aa4adbc1f842f9e.done.json",
+    "run/workers/82fbed6fc98143438aa4adbc1f842f9e/terminal.json",
+    "run/workers/82fbed6fc98143438aa4adbc1f842f9e/blocked.md",
+    "run/workers/82fbed6fc98143438aa4adbc1f842f9e/03-post-hostreview-verify.out",
+    "dispatch/DRW-0064/T01/review-result-1.json",
+    "dispatch/DRW-0064/T01/adjudication-hostreview-input-limit.md",
+    "run/t01-review-command-probe-20261209/actual-review-request.json",
+    "run/t01-review-command-probe-20261209/size-probe-stderr.log",
+    "run/t01-review-command-probe-20261209/small-direct-output.json",
+    "dispatch/DRW-0064/T01/receipt.md"
+  ],
+  "proposal_id": "terminal:28616daff76574cada9a1b4521f9a4d449a7a9d0fa3e895dc7004c2221db5c63",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T18:36:40+08:00:t01-second-bounded-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-hostreview-input-limit-continue"
+}

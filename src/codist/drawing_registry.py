@@ -184,7 +184,7 @@ def _artifact_matches(
 
 
 def rebuild_entries(
-    root: str | Path, events: Sequence[dict[str, Any]]
+    root: str | Path, events: Sequence[dict[str, Any]], *, allow_corrupt_existing: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     """从**已校验**的 ``drawing.validated`` 事件重建 registry 条目（纯读，不写盘）。
 
@@ -238,46 +238,42 @@ def rebuild_entries(
             ))
             continue
         key = (drawing_id, revision)
+        actor = event.get("actor") if isinstance(event.get("actor"), dict) else {}
+        prim = [actor[k] for k in ("signed_archive_sha256", "apply_source_sha256", "archive_sha256") if k in actor]
+        rev_src = actor.get("reviewed_source_sha256") if "reviewed_source_sha256" in actor else None
+        bad_bind = (
+            any(not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)) for v in prim)
+            or (rev_src is not None and not (isinstance(rev_src, str) and len(rev_src) == 64 and all(c in "0123456789abcdef" for c in rev_src)))
+            or len(set(prim)) > 1
+        )
+        bound = prim[0] if prim and not bad_bind else (rev_src if rev_src is not None and not bad_bind else None)
+        if bad_bind:
+            findings.append(_rebuild_finding("E_REGISTRY_DRIFT", REGISTRY_PATH.as_posix(), f"{drawing_id} rev{revision} 存在非法或冲突的多归档绑定（seq={event.get('seq')}）"))
         if key in seen:
             first = seen[key]
-            if (first["drawing_hash"], first["json_hash"], first["prd_hash"]) != (
-                payload["drawing_hash"], payload["json_hash"], payload["prd"]["hash"]
-            ):
-                findings.append(_rebuild_finding(
-                    "E_REGISTRY_DRIFT", REGISTRY_PATH.as_posix(),
-                    f"{drawing_id} rev{revision} 的 drawing.validated 事件哈希不一致"
-                    f"（seq={event.get('seq')}）；同一版本不能有两种内容",
-                ))
+            if (first["drawing_hash"], first["json_hash"], first["prd_hash"]) != (payload["drawing_hash"], payload["json_hash"], payload["prd"]["hash"]):
+                findings.append(_rebuild_finding("E_REGISTRY_DRIFT", REGISTRY_PATH.as_posix(), f"{drawing_id} rev{revision} 的 drawing.validated 事件哈希不一致（seq={event.get('seq')}）；同一版本不能有两种内容"))
+            elif not bad_bind and first.get("bound_archive") != bound:
+                findings.append(_rebuild_finding("E_REGISTRY_DRIFT", REGISTRY_PATH.as_posix(), f"{drawing_id} rev{revision} 的 drawing.validated 归档绑定冲突（seq={event.get('seq')}）"))
             continue
         # 先登记“这个 (id, rev) 的哈希”，再核对产物：第一条坏了时，后面的
         # 同版本事件仍按“重复项”比较，不能换一条新哈希重新当首条。
-        seen[key] = {
-            "drawing_hash": payload["drawing_hash"],
-            "json_hash": payload["json_hash"],
-            "prd_hash": payload["prd"]["hash"],
-        }
+        seen[key] = {"drawing_hash": payload["drawing_hash"], "json_hash": payload["json_hash"], "prd_hash": payload["prd"]["hash"], "bound_archive": bound}
         _, problem = _artifact_matches(root, payload)
         if problem is not None:
             findings.append(_rebuild_finding("E_REGISTRY_ARTIFACT", label, problem))
             continue
         at = event.get("at")
         if not isinstance(at, str) or not at.strip():
-            findings.append(_rebuild_finding(
-                "E_REGISTRY_DRIFT", label,
-                f"seq={event.get('seq')} 缺封套 at，无法重建 registry 的登记时间",
-            ))
+            findings.append(_rebuild_finding("E_REGISTRY_DRIFT", label, f"seq={event.get('seq')} 缺封套 at，无法重建 registry 的登记时间"))
             continue
-        entries.append({
-            "drawing_id": payload["drawing_id"],
-            "revision": payload["revision"],
-            "drawing_hash": payload["drawing_hash"],
-            "prd_hash": payload["prd"]["hash"],
-            "at": at,
-        })
+        entries.append({"drawing_id": payload["drawing_id"], "revision": payload["revision"], "drawing_hash": payload["drawing_hash"], "prd_hash": payload["prd"]["hash"], "at": at})
 
     try:
         existing = load_registry(root)
     except RuntimeError as exc:
+        if allow_corrupt_existing:
+            return entries, findings
         findings.append(_rebuild_finding(
             "E_REGISTRY_ARTIFACT", REGISTRY_PATH.as_posix(),
             f"现有 registry 读不了，不能判断孤儿/漂移：{exc}",

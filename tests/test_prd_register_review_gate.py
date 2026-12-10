@@ -13,7 +13,7 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from codist import prd, review_checks, review_placeholder, review_schema
+from codist import clock, prd, review_checks, review_placeholder, review_schema
 from codist.canonical import prd_hash
 from codist.ledger_store import Ledger
 
@@ -92,7 +92,8 @@ class ReviewGateRoot:
         self.root = root
 
     def adopt(self) -> None:
-        support.append_arch(self.root, support.arch_block())
+        with mock.patch.object(clock, "utc_now", return_value=datetime.fromisoformat("2026-11-16T08:00:00+00:00")):
+            support.append_arch(self.root, support.arch_block())
 
     def write_prd(self, block: dict) -> Path:
         path = self.root / "prd" / f"{block['prd_id']}.md"

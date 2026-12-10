@@ -41,8 +41,8 @@ from typing import Any, Iterable, Sequence
 
 from .canonical import prd_digest, prd_hash
 from .codes import CODES, finding
-from .ledger_store import Ledger, LedgerBusy, LedgerError
-from . import arch_impact, clock, prd_contract_baseline, registration_transaction, review_record_gate
+from .ledger_store import Ledger, LedgerBusy, LedgerError, visible_read_scope
+from . import arch_impact, clock, drawing_archive, ledger_time_view, prd_contract_baseline, prd_registry, registration_transaction, review_record_gate
 from .prd_checks import check_consistency, check_glossary, check_semantics
 from .prd_consistency import check_requirement_refs
 from .prd_parse import parse_document as parse_document
@@ -309,55 +309,43 @@ def _registered_payload(
     return payload
 
 
-def _ensure_event(
-    ledger: Ledger,
-    block: dict[str, Any],
-    content_hash: str,
-) -> dict[str, Any]:
+def _ensure_event(ledger: Ledger, block: dict[str, Any], content_hash: str) -> dict[str, Any]:
     """Read the committed event required to rebuild a registration projection."""
     existing = ledger.find_event(
-        "prd.registered",
-        prd_id=block["prd_id"],
-        revision=block["revision"],
-        prd_hash=content_hash,
+        "prd.registered", prd_id=block["prd_id"], revision=block["revision"], prd_hash=content_hash,
     )
     if existing is None:
         raise registration_transaction._denied()
     return existing
 
 
-def _revision_conflict(
-    ledger: Ledger, prd_id: str, revision: int, content_hash: str
-) -> bool:
-    """账本里同一版本已存在且哈希不同 → 拒绝；账本是版本唯一性的主判据。"""
-    other = ledger.find_event("prd.registered", prd_id=prd_id, revision=revision)
-    if other is None:
-        return False
-    same = ledger.find_event(
-        "prd.registered", prd_id=prd_id, revision=revision, prd_hash=content_hash
-    )
-    return same is None
+def _visible_prd_event(
+    events: Sequence[dict[str, Any]], prd_id: str, revision: int, content_hash: str | None = None
+) -> dict[str, Any] | None:
+    for ev in events:
+        if ev.get("type") != "prd.registered":
+            continue
+        p = ev.get("payload") or {}
+        if p.get("prd_id") == prd_id and p.get("revision") == revision:
+            if content_hash is None or p.get("prd_hash") == content_hash:
+                return ev
+    return None
 
 
-def _project_registration(
-    root: str | Path,
-    event: dict[str, Any],
-    block: dict[str, Any],
-    content_hash: str,
-    digest: str,
-) -> Path:
-    artifact = write_artifact(root, block, content_hash, digest)
-    append_registry(
-        root,
-        {
-            "prd_id": block["prd_id"],
-            "revision": block["revision"],
-            "prd_hash": content_hash,
-            "digest": digest,
-            "at": event["at"],
-        },
-    )
-    return artifact
+def _visible_registry_entries(root: str | Path, events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    for ev in events:
+        if ev.get("type") != "prd.registered":
+            continue
+        p = ev.get("payload") or {}
+        key = (p.get("prd_id"), p.get("revision"))
+        if isinstance(key[0], str) and type(key[1]) is int and key not in seen:
+            seen.add(key)
+            entries.append({"prd_id": key[0], "revision": key[1], "prd_hash": p.get("prd_hash", ""), "digest": p.get("digest", ""), "at": ev.get("at", "")})
+    if entries or (Path(root) / "ledger" / "current.jsonl").is_file():
+        return entries
+    return load_registry(root)
 
 
 def _coverage_open(findings: list[dict[str, str]]) -> dict[str, str]:
@@ -409,96 +397,108 @@ def register_file(
     path: str | Path, *, root: str | Path = ".",
     now: datetime | None = None, today: date | None = None,
 ) -> dict[str, Any]:
-    """全量校验（与 ``check`` 共用 :func:`_verdict`，含契约债基线）通过后注册。
-
-    整段事务持写者锁。``today`` 可判契约债，历史 ``now`` 参数仅为调用兼容。
-    """
-    ledger = Ledger(root)
-    with registration_transaction.begin(root, ledger) as tx:
-        if today is None:
-            today = arch_impact.verdict_day(tx.moment, None)
-        try:
-            path = tx.candidate_path(path)
-        except review_record_gate.GateInputsUnreadable as exc:
-            return {"ok": False, "findings": exc.findings}
-        text, block, parse_findings = read_source(path)
-        if block is None or parse_findings:
-            return {"ok": False, "findings": parse_findings}
-
-        prd_id = block["prd_id"]
-        revision = block["revision"]
-        content_hash = prd_hash(block)
-        digest = prd_digest(block["requirements"], block["acceptance"])
-        # 与 check 同一判定：基线命中的存量债在这里同样降级为 warn，不再阻断注册；
-        # 基线外的新债仍是 block。失败判据就是“block findings 非空”——warning
-        # （需求引用、无命令可达等）照旧不拒绝，但原样交回调用方，不静默。
+    """Phase A 锁外准备与不可变快照 → Phase B 锁内中央写事务 → Phase C 锁外投影。"""
+    base = Path(root).resolve()
+    ledger = Ledger(base)
+    try:
+        target = registration_transaction.resolve_candidate_path(base, path)
+    except review_record_gate.GateInputsUnreadable as exc:
+        return {"ok": False, "findings": exc.findings}
+    text, block, parse_findings = read_source(target)
+    if block is None or parse_findings:
+        return {"ok": False, "findings": parse_findings}
+    prd_id, revision = block["prd_id"], block["revision"]
+    content_hash = prd_hash(block)
+    digest = prd_digest(block["requirements"], block["acceptance"])
+    pref_visible, expected_head, pref_now = registration_transaction.preflight_visible(ledger)
+    day = today if today is not None else arch_impact.verdict_day(pref_now, None)
+    with visible_read_scope(base, pref_visible):
         verdict = _verdict(
-            path,
-            root,
-            stage="full",
-            include_warnings=True,
-            today=today,
-            registry_entries=load_registry(root),
+            target, base, stage="full", include_warnings=True, today=day,
+            registry_entries=_visible_registry_entries(base, pref_visible),
             source=(text, block, parse_findings),
         )
-        findings = [item for item in verdict if item.get("severity") != "warn"]
-        if findings:
-            return {"ok": False, "findings": findings}
-        warnings = [item for item in verdict if item.get("severity") == "warn"]
-        if _revision_conflict(ledger, prd_id, revision, content_hash):
-            return {
-                "ok": False,
-                "findings": [
-                    finding(
-                        "E_REVISION_REWRITTEN",
-                        "/revision",
-                        f"账本已注册 {prd_id} rev{revision} 且内容哈希不同；同版本不许改写",
-                    )
-                ],
-            }
-        # 覆盖门禁：新版本才查；已注册的同一版重放不因为账本后改而失败。
-        replay = ledger.find_event(
-            "prd.registered", prd_id=prd_id, revision=revision, prd_hash=content_hash
+    findings = [item for item in verdict if item.get("severity") != "warn"]
+    if findings:
+        return {"ok": False, "findings": findings}
+    warnings = [item for item in verdict if item.get("severity") == "warn"]
+    other_vis = _visible_prd_event(pref_visible, prd_id, revision)
+    if other_vis is not None and (other_vis.get("payload") or {}).get("prd_hash") != content_hash:
+        return {"ok": False, "findings": [finding("E_REVISION_REWRITTEN", "/revision", f"账本已注册 {prd_id} rev{revision} 且内容哈希不同；同版本不许改写")]}
+    replay_vis = _visible_prd_event(pref_visible, prd_id, revision, content_hash)
+    prepared_receipt: registration_transaction.PreparedReceipt | None = None
+    snap_path: Path | None = None
+    snap_sha: str | None = None
+    if replay_vis is None:
+        gate = gate_findings(base, block)
+        if gate:
+            return {"ok": False, "findings": [_coverage_open(gate)]}
+        from .sources import registration_baseline
+
+        baseline = registration_baseline(base)
+        if baseline:
+            return {"ok": False, "findings": baseline}
+        prepared_receipt = registration_transaction.prepare_receipt(
+            base, kind="prd", artifact_id=prd_id, revision=revision, digest=content_hash,
+            path=target, snapshot=text.encode("utf-8") if isinstance(text, str) else None,
+            pins=[], scope=review_record_gate.prd_review_scope(block),
+            events=pref_visible, at=pref_now.isoformat(),
         )
-        if replay is None:
-            gate = gate_findings(Path(root), block)
-            if gate:
-                return {"ok": False, "findings": [_coverage_open(gate)]}
-            # REQ-114 后半句：新版本注册自身核的是**锚点单调基线**——历史锚点不得消失、
-            # 判定不得降级，判不了即拒（B4：这条以前不在注册链上）。
-            from .sources import registration_baseline
+        if any(f.get("severity") != "warn" for f in prepared_receipt.findings):
+            return {"ok": False, "findings": prepared_receipt.findings}
+        try:
+            snap_path, snap_sha, _ = prd_registry.write_immutable_artifact(base, block, content_hash, digest)
+        except drawing_archive.SnapshotConflictError as exc:
+            return {"ok": False, "findings": [finding(exc.code, "/revision", exc.detail)]}
+    else:
+        ok, reason = prd_registry.verify_snapshot_artifact(base, prd_id, revision, content_hash, digest, event_payload=replay_vis["payload"])
+        if not ok:
+            code = "E_CONFIRMATION_STALE" if "E_CONFIRMATION_STALE" in reason else "E_REGISTRY_MISMATCH"
+            return {"ok": False, "findings": [finding(code, "/confirmation/projection" if code == "E_CONFIRMATION_STALE" else "/artifact", reason)]}
+        snap_path = base / "prd" / f"{prd_id}.rev{revision}.json"
+        snap_sha = prd_registry.sha256_hex(snap_path.read_bytes())
 
-            baseline = registration_baseline(root)
-            if baseline:
-                return {"ok": False, "findings": baseline}
-            # 同一份锁内读入的字节交给评审门：注册提交的机器块与 @2 报告核的
-            # 字节必须是同一份，不在门里二次读盘（README 的“读一次、校验一次”）。
-            review = _review_gate(
-                root, block, content_hash, path,
-                text.encode("utf-8") if isinstance(text, str) else None,
-                tx=tx,
-            )
-            if review:
-                return {"ok": False, "findings": review}
-
-            tx.append("prd.registered", {"role": "validator", "id": "codist.prd"},
-                      {"kind": "prd", "id": prd_id, "rev": revision},
-                      _registered_payload(block, content_hash, digest))
-        event = _ensure_event(ledger, block, content_hash)
-        artifact = _project_registration(root, event, block, content_hash, digest)
-        return {
-            "ok": True,
-            "prd_id": prd_id,
-            "revision": revision,
-            "prd_hash": content_hash,
-            "digest": digest,
-            "artifact": _display_path(artifact, root),
-            "event_seq": event["seq"],
-            "already": replay is not None,
-            # 注册不因 warning 拒绝（REQ-52/53），但注册路径也不许静默：
-            # 判定里的 warn（需求引用、无命令可达、已冻结契约债）原样交回，由 CLI 打印。
-            "warnings": warnings,
-        }
+    actor = {"role": "validator", "id": "codist.prd"}
+    obj = {"kind": "prd", "id": prd_id, "rev": revision}
+    payload = _registered_payload(block, content_hash, digest)
+    with registration_transaction.begin(base, ledger, entrypoint_id="prd.register", expected_head=expected_head) as tx:
+        if tx.cas_conflict is not None:
+            return {"ok": False, "findings": [{"code": "E_HEAD_MISMATCH", "severity": "block", "path": "/ledger", "message": "注册期间账本链尾已改变"}]}
+        visible = tx.events
+        locked_other = _visible_prd_event(visible, prd_id, revision)
+        if locked_other is not None and (locked_other.get("payload") or {}).get("prd_hash") != content_hash:
+            return {"ok": False, "findings": [finding("E_REVISION_REWRITTEN", "/revision", f"账本已注册 {prd_id} rev{revision} 且内容哈希不同；同版本不许改写")]}
+        locked_replay = _visible_prd_event(visible, prd_id, revision, content_hash)
+        if locked_replay is not None:
+            if snap_path is None or snap_sha is None:
+                return {"ok": False, "findings": [{"code": "E_HEAD_MISMATCH", "severity": "block", "path": "/ledger", "message": "注册期间可见状态已改变"}]}
+            ok, reason = drawing_archive.verify_bounded_sha256(snap_path, snap_sha)
+            if not ok:
+                return {"ok": False, "findings": [finding("E_REGISTRY_MISMATCH", "/artifact", reason)]}
+            outcome = tx.replay_visible("prd.registered", actor, obj, payload)
+        else:
+            if prepared_receipt is None or snap_path is None or snap_sha is None:
+                return {"ok": False, "findings": [{"code": "E_HEAD_MISMATCH", "severity": "block", "path": "/ledger", "message": "注册期间可见状态已改变"}]}
+            review_err = tx.approve_prepared_receipt(prepared_receipt)
+            if review_err:
+                return {"ok": False, "findings": review_err}
+            ok, reason = drawing_archive.verify_bounded_sha256(snap_path, snap_sha)
+            if not ok:
+                return {"ok": False, "findings": [finding("E_REGISTRY_MISMATCH", "/artifact", reason)]}
+            outcome = tx.commit("prd.registered", actor, obj, payload)
+        try:
+            event, already = registration_transaction.unwrap_registration_outcome(outcome)
+        except LedgerBusy:
+            raise
+        except LedgerError as exc:
+            return {"ok": False, "findings": [{"code": exc.code, "severity": "block", "path": "/ledger", "message": exc.detail}]}
+        assert tx.view is not None
+        visible_after, tx_moment = [ledger_time_view.thaw_value(e) for e in tx.view.visible], tx.moment
+    artifact = prd_registry.rebuild_registry_from_events(base, visible_after, target_id=prd_id, target_rev=revision, min_cutoff=tx_moment, read_clock=ledger._read_clock)
+    return {
+        "ok": True, "prd_id": prd_id, "revision": revision, "prd_hash": content_hash, "digest": digest,
+        "artifact": _display_path(artifact, base), "event_seq": event["seq"], "already": already, "warnings": warnings,
+    }
 
 
 def _display_path(path: Path, root: str | Path) -> str:
@@ -509,50 +509,82 @@ def _display_path(path: Path, root: str | Path) -> str:
         return path.as_posix()
 
 
-def _ensure_resign_event(
-    root: str | Path,
-    block: dict[str, Any],
-    superseded: dict[str, str],
-    digest: str,
-    *,
-    signed_at: str,
-    by: str,
-    authorization: str | None,
+def _resign_prd(
+    path: str | Path, *, by: str, at: str | None, authorization: str | None, root: str | Path
 ) -> dict[str, Any]:
-    """把一次重签写进账本：新签名 + 被取代的旧签名（REQ-111）。
-
-    幂等键是 ``(type, prd_id, revision, digest)``：同内容重复重签不追加第二条事件；
-    若上一次在「账本已写、文件未落」之间中断，重跑命中同键事件后照常补写文件。
-    旧签名只进历史、不覆盖——``superseded`` 里的 ``digest``/``at`` 就是前后两条。
-    """
+    """N-04 专用重签路径：Phase A 保留原文 → Phase B 中央 write_tx(prd.resign) → Phase C 仅可见后原子替换。"""
+    problems = prd_registration.signature_problems(by, authorization)
+    if problems:
+        raise IdentityError(problems)
+    target = Path(path)
+    raw = target.read_bytes()
+    text = raw.decode("utf-8")
+    block, findings = parse_document(text)
+    if block is None or findings:
+        raise ValueError("PRD 机器块不可用；先跑 codist.prd check --stage list")
+    digest, phash = prd_registration.confirmation_hash(block), prd_hash(block)
+    existing_conf = block.get("confirmation")
+    if not isinstance(existing_conf, dict):
+        raise ValueError("--resign 需要已有 confirmation：这是首次签名，用 ``prd confirm``；升版后摘要不符时才用 ``prd confirm --resign``")
+    if existing_conf.get("digest") == digest:
+        return {"ok": True, "already": True, "digest": digest, "prd_hash": phash, "prd_id": block.get("prd_id"),
+                "revision": block.get("revision"), "wrote": False, "superseded": None, "registration": None, "debt": []}
+    superseded = prd_registration._superseded_signature(existing_conf)
     ledger = Ledger(root)
-    existing = ledger.find_event(
-        "prd.resigned",
-        prd_id=block["prd_id"],
-        revision=block["revision"],
-        digest=digest,
-    )
-    if existing is not None:
-        return existing
-    payload: dict[str, Any] = {
-        "prd_id": block["prd_id"],
-        "revision": block["revision"],
-        "prd_hash": prd_hash(block),
-        "digest": digest,
-        "confirmed_by": by,
-        "confirmed_at": signed_at,
-        "superseded": dict(superseded),
-        "validator": prd_registration.VALIDATOR,
+    _, expected_head, _ = registration_transaction.preflight_visible(ledger)
+    prd_id, revision = block["prd_id"], block["revision"]
+    actor = {"role": "validator", "id": prd_registration.VALIDATOR}
+    obj = {"kind": "prd", "id": prd_id, "rev": revision}
+
+    def decide(view: ledger_time_view.WriteView) -> ledger_time_view.WritePlan:
+        vis_same = next(
+            (ev for ev in view.visible if ev.get("type") == "prd.resigned"
+             and (p := ev.get("payload") or {}).get("prd_id") == prd_id
+             and p.get("revision") == revision and p.get("digest") == digest),
+            None,
+        )
+        signed_at = vis_same["payload"]["confirmed_at"] if (vis_same is not None and at is None) else view.stamp_at
+        payload: dict[str, Any] = {
+            "prd_id": prd_id, "revision": revision, "prd_hash": phash, "digest": digest,
+            "confirmed_by": by, "confirmed_at": signed_at, "superseded": dict(superseded),
+            "validator": prd_registration.VALIDATOR,
+        }
+        if authorization is not None:
+            payload["authorization"] = authorization
+        f_actor = ledger_time_view.freeze_value(actor)
+        f_obj = ledger_time_view.freeze_value(obj)
+        f_intent = {k: v for k, v in ledger_time_view.freeze_value(payload).items() if k != "confirmed_at"}
+        return ledger_time_view.WritePlan(
+            action="append", event_type="prd.resigned", actor=actor, obj=obj, payload=payload,
+            key_match=lambda ev: ev.get("type") == "prd.resigned" and (p := ev.get("payload") or {}).get("prd_id") == prd_id and p.get("revision") == revision and p.get("digest") == digest,
+            semantic_match=lambda ev: ev.get("type") == "prd.resigned" and ev.get("object") == f_obj and ev.get("actor") == f_actor and ev.get("cause_seq") is None and isinstance(ev.get("payload"), dict | ledger_time_view.MappingProxyType) and {k: v for k, v in ev["payload"].items() if k != "confirmed_at"} == f_intent,
+            relevant=lambda ev: ev.get("type") == "prd.resigned" and (p := ev.get("payload") or {}).get("prd_id") == prd_id and p.get("revision") == revision,
+        )
+
+    with ledger.write_tx(
+        "prd.resign", explicit_at=at, expected_head=expected_head, decide=decide,
+        format_stamp=lambda dt: dt.astimezone().isoformat(timespec="seconds"),
+        read_clock=lambda: clock.utc_now(),
+    ) as session:
+        assert session.outcome is not None
+        event, already = registration_transaction.unwrap_registration_outcome(session.outcome)
+
+    ep = event["payload"]
+    updated = dict(block)
+    conf: dict[str, Any] = {"by": ep["confirmed_by"], "at": ep["confirmed_at"], "digest": ep["digest"]}
+    if isinstance(ep.get("authorization"), str):
+        conf["authorization"] = ep["authorization"]
+    updated["confirmation"] = conf
+    new_text = prd_registration._replace_machine_block(text, updated)
+    new_block, new_findings = parse_document(new_text)
+    if new_block is None or new_findings or prd_hash(new_block) != phash or prd_hash(new_block) != ep["prd_hash"]:
+        raise ValueError("重签后机器块漂移或不可解析；拒绝落盘")
+    prd_registry.replace_prd_text_cas(target, raw, new_text.encode("utf-8"))
+    return {
+        "ok": True, "already": already, "digest": ep["digest"], "prd_hash": phash,
+        "prd_id": prd_id, "revision": revision, "wrote": True,
+        "superseded": dict(ep["superseded"]), "registration": None, "debt": [],
     }
-    if authorization is not None:
-        payload["authorization"] = authorization
-    return ledger.append_planned(
-        "prd.resigned",
-        {"role": "validator", "id": prd_registration.VALIDATOR},
-        {"kind": "prd", "id": block["prd_id"], "rev": block["revision"]},
-        payload,
-        planned_at=signed_at,
-    )
 
 
 def confirm(
@@ -567,23 +599,12 @@ def confirm(
     """重算 requirements + acceptance 摘要并写 confirmation；不改正文。
 
     ``by`` 默认 ``agent``（REQ-109）：没有显式授权时任何路径都不得写出 operator。
-    ``resign=True`` 是**升版后的重签**（REQ-111）：摘要不符时不再抛
-    :class:`ConfirmationMismatch`，而是把旧签名（``digest`` + ``at``）追加成一条
-    ``prd.resigned`` 事件后再写新签名；同内容重放幂等（字节不变、不新增事件）。
+    ``resign=True`` 走专用中央重签路径（REQ-111 / N-04）。
     """
+    if resign:
+        return _resign_prd(path, by=by, at=at, authorization=authorization, root=root)
     stamp = at or clock.utc_now().astimezone().isoformat(timespec="seconds")
-
-    def record(block: dict[str, Any], superseded: dict[str, str], digest: str) -> None:
-        # 只有重签分支会调用；写账本失败时上层不会落盘（旧签名历史先于文件）。
-        _ensure_resign_event(
-            root, block, superseded, digest,
-            signed_at=stamp, by=by, authorization=authorization,
-        )
-
-    return write_confirmation(
-        path, by=by, at=stamp, authorization=authorization,
-        resign=resign, record=record if resign else None,
-    )
+    return write_confirmation(path, by=by, at=stamp, authorization=authorization, resign=False, record=None)
 
 
 #: 旧调用面的兼容别名；图纸 produces 的符号是 ``prd#confirm``。

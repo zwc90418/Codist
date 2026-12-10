@@ -3,7 +3,7 @@ from __future__ import annotations
 import errno, json, os, secrets, signal, stat, struct, subprocess, threading, time
 from collections import Counter; from collections.abc import Callable, Iterator, Mapping; from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
 from dataclasses import dataclass, replace; from datetime import datetime; from pathlib import Path; from typing import Any, BinaryIO
-from . import agents_config, clock, ledger_store, supervisor_config, supervisor_reconcile, ledger_time_view; from .canonical import canonical_bytes, sha256_hex
+from . import agents_config, clock, ledger_store, supervisor_config, supervisor_lease, supervisor_reconcile, ledger_time_view; from .canonical import canonical_bytes, sha256_hex
 SUPERVISOR_DIR, HEARTBEAT_SCHEMA, _RECONCILE_ACTOR = Path("run") / "supervisor", "codist/supervisor-heartbeat@1", {"role": "supervisor", "id": "codist.supervisor"}
 LOCK_FILENAME, HEARTBEAT_FILENAME, OPS_FILENAME, OPS_BACKUP_FILENAME = "supervisor.lock", "heartbeat.json", "ops.jsonl", "ops.jsonl.1"
 DEFAULT_OPS_MAX_BYTES, LOG_LEVELS, _LOCK_OFFSET, _TAIL_CHUNK_BYTES = 2 * 1024 * 1024, ("debug", "info", "warn", "error"), 4096, 65536
@@ -281,7 +281,7 @@ def read_ops_logs(root: Path, *, tail: int | None = None, since: str | None = No
                             if tail is not None and len(matched) >= tail: return matched[::-1]
         finally: _close_fds(*fds)
     return matched[::-1]
-def _is_link(st: os.stat_result) -> bool: return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+def _is_link(st: os.stat_result) -> bool: return supervisor_lease.is_link_stat(st)
 def _read_safe_bytes(root: Path, parts: tuple[str, ...], logical: str, *, code: str = "E_TYPE_MISMATCH", limit: int = 65536) -> tuple[bytes, _FileId] | None:
     cur, base = root, root.resolve()
     for idx, part in enumerate(parts):
@@ -333,9 +333,9 @@ def _reconcile_startup(root: Path, now_fn: Callable[[], datetime], pinned: _Pinn
     if not (ldir := root / "ledger").is_dir() or ledger_store.empty_skeleton(root) or ((cseg := ldir / "current.jsonl").is_file() and cseg.stat().st_size == 0 and not (ldir / "archive").exists()): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
     inflight: dict[str, supervisor_reconcile.InflightMeta] = {}; envelopes: dict[str, supervisor_reconcile.EnvelopeSnapshot] = {}; pstates: dict[str, str] = {}
     try:
-        if not (orphans := supervisor_reconcile.find_orphans(ledger_time_view.visible_prefix((store := ledger_store.Ledger(root, retry_busy=True, clock_source=now_fn)).verified_events(), obs_at := now_fn()))): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
+        if not (orphans := supervisor_reconcile.find_orphans(visible := ledger_time_view.visible_prefix(raw := (store := ledger_store.Ledger(root, retry_busy=True, clock_source=now_fn)).verified_events(), obs_at := now_fn()))): return supervisor_reconcile.ReconcileSummary(0, 0, 0, 0, ())
         for o in orphans:
-            if (meta := read_inflight_meta(root, did := o.dispatch_id, o.run_id)) is None: continue
+            if ledger_time_view.classify_suffix(raw, visible, same_write=lambda r, d=o.dispatch_id: r["type"] in (supervisor_reconcile.ledger_core.DISPATCH_ENDED, supervisor_reconcile.ledger_core.DISPATCH_RECONCILED) and (r.get("payload") or {}).get("dispatch_id") == d, relevant=lambda _: False)[0] != "clear" or (meta := read_inflight_meta(root, did := o.dispatch_id, o.run_id)) is None: continue
             if (snap := _find_envelope(root, did, inflight.setdefault(did, meta))) is not None: envelopes[did] = snap; continue
             with suppress(OSError, OverflowError):
                 if o.channel != "dsh" and meta.pid is not None: pstates[did] = supervisor_reconcile.normalize_process_state(is_pid_alive(meta.pid))

@@ -11,14 +11,14 @@
 
 from __future__ import annotations
 
-import argparse
-import ast
-import re
+import argparse, ast, json, os, re, stat
 from dataclasses import dataclass
+from hashlib import file_digest
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from . import ownership
+from . import arch_schema, arch_snapshot, drawing_registry, ownership, prd_parse, supervisor_lease
+from .canonical import content_hash
 from .drawing_codes import DRAWING_CODES
 from .drawing_parse import parse_document
 from .ownership import Issue, OwnerEntry, RepoIndex, relative_path
@@ -274,6 +274,124 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{finding['code']} {finding['path']}:{finding['line']} {finding['detail']}")
         print(f"  fix: {finding['fix']}")
     return 2 if findings else 0
+
+
+_PROTECTED_SUP_FILES = frozenset({"queue.json", "adhoc_state.json", "budget.json", "wake_packet.json", "stall.json"})
+_REGISTERED_SPEC = {"prd.registered": ("prd", "prd_id", prd_parse.parse_document), "arch.registered": ("arch", "arch_id", arch_schema.parse), "drawing.validated": ("drawings", "drawing_id", parse_document)}
+
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as handle:
+        return file_digest(handle, "sha256").hexdigest()
+
+def registered_core_targets(root: Path, events: Sequence[Mapping[str, Any]]) -> dict[str, tuple[str, Any, set[tuple[str, int]], bool]]:
+    targets: dict[str, tuple[str, Any, set[tuple[str, int]], bool]] = {}
+    for ev in events:
+        spec, pay = _REGISTERED_SPEC.get(ev.get("type", "")), ev.get("payload") or {}
+        if not spec or not isinstance(name := pay.get(spec[1]), str) or type(rev := pay.get("revision")) is not int:
+            continue
+        (folder, key, parser), ident = spec, (name, rev)
+        targets.setdefault(f"{folder}/{name}.md", (key, parser, set(), False))[2].add(ident)
+        targets[arch_snapshot.snapshot_path(root, name, rev).relative_to(root).as_posix() if folder == "arch" else f"{folder}/archive/{name}.rev{rev}.md"] = (key, parser, {ident}, True)
+        if folder in ("prd", "drawings"):
+            sidecar = None if folder == "prd" else (lambda _t, p=dict(pay): ((r := drawing_registry._artifact_matches(root, p))[0], [r[1]] if r[1] else []))
+            targets[f"{folder}/{name}.rev{rev}.json"] = (key, sidecar, {ident}, True)
+    return targets
+
+def task_write_contract(root: Path, pin: Any, task_id: str, normalize: Callable[..., str]) -> tuple[frozenset[str], dict[str, dict[str, Any]]] | None:
+    block = drawing_registry._registered_text_block(root, pin.drawing_id, pin.revision, pin.drawing_hash)
+    if block is None or not isinstance(block.get("tasks"), list) or (task := next((row for row in block["tasks"] if isinstance(row, Mapping) and row.get("task_id") == task_id), None)) is None:
+        return None
+    decls = task.get("declarations") if isinstance(task.get("declarations"), Mapping) else {}
+    scope, rules = set(), {}
+    for kind in ("modified", "created", "retires", "writes"):
+        for entry in decls.get(kind) or ():
+            path = entry.get("path") if isinstance(entry, Mapping) else (entry if kind == "writes" else None)
+            if isinstance(path, str):
+                rel = normalize(path, "/adhoc/write_authority", allow_dir=kind in ("created", "writes"))
+                scope.add(rel)
+                if kind == "modified" and isinstance(entry, Mapping) and (ownership._line_ranges(entry) or entry.get("fields")):
+                    rules[rel] = dict(entry)
+    scope.update(normalize(i["name"], "/adhoc/write_authority") for i in task.get("deliverables") or () if isinstance(i, Mapping) and i.get("kind") == "artifact" and isinstance(i.get("name"), str))
+    return frozenset(scope), rules
+
+def fingerprint_core(root: Path, rel: str, conf: tuple[str, Any, set[tuple[str, int]], bool] | None) -> str | None:
+    path = root / rel
+    if any(anc != Path(".") and supervisor_lease.is_link_stat((root / anc).lstat()) for anc in reversed(path.relative_to(root).parents)) or supervisor_lease.is_link_stat(path.lstat()):
+        raise ValueError("core protected path or ancestor is linked")
+    mode = path.lstat().st_mode
+    if stat.S_ISDIR(mode) and conf is None:
+        return "dir"
+    if not stat.S_ISREG(mode):
+        raise ValueError("core protected path is not a regular file")
+    if rel == "ledger/.lock" or conf is None:
+        return "lock" if rel == "ledger/.lock" else "file:" + file_sha256(path)
+    key, parser, idents, fixed = conf
+    blk, findings = parser(path.read_text(encoding="utf-8")) if parser else (json.loads(path.read_text(encoding="utf-8"))["machine"], [])
+    if not isinstance(blk, dict) or findings:
+        raise ValueError("corrupt registered confirmation")
+    if (ident := (blk.get(key), blk.get("revision"))) in idents:
+        return "conf:" + content_hash([ident, {k: blk[k] for k in ("confirmation",) if k in blk}, file_sha256(path)])
+    if fixed:
+        raise ValueError("registered archive identity mismatch")
+    return None
+
+def is_static_core_denylist(parts: Sequence[str]) -> bool:
+    low = [p.lower() for p in parts]
+    return bool(low) and (low[0] == "ledger" or low[-1] == "registry.json" or low == ["docs", "plan.milestones.json"] or (len(low) == 3 and low[:2] == ["run", "supervisor"] and low[2] in _PROTECTED_SUP_FILES) or (len(low) >= 2 and low[:2] == ["run", "inbox"]) or (len(low) >= 3 and low[:3] == ["run", "supervisor", "inflight"]) or (low[0] == "reqdiscuss" and low[-1] == "coverage.json") or (len(low) > 1 and low[0] == "dispatch" and low[1] == "briefs") or (low[0] == "dispatch" and low[-1] == "dry-run.md") or (low[0] == "reviews" and low[-1].endswith(".placeholder.json")))
+
+def artifact_scope_ok(rel: str, wt: str, ak: str) -> bool:
+    if is_static_core_denylist(rel.split("/")):
+        return False
+    if (wt, ak) == ("code", "code"):
+        return rel.split("/", 1)[0].lower() not in ("prd", "arch", "drawings", "reqdiscuss", "reviews", "ledger") and rel != "docs/MILESTONES.draft.md"
+    return rel == "docs/MILESTONES.draft.md" if (wt, ak) == ("management", "milestones") else ((p := {("requirements", "reqdiscuss"): "reqdiscuss/", ("requirements", "prd"): "prd/", ("arch", "arch"): "arch/", ("management", "drawing"): "drawings/"}.get((wt, ak))) is not None and rel.startswith(p))
+
+def is_core_protected_path(root: Path, rel: str, events: Sequence[Mapping[str, Any]]) -> bool:
+    if is_static_core_denylist(rel.split("/")) or ((entry := registered_core_targets(root, events).get(rel)) is not None and (entry[3] or not (fp := root / rel).exists() or supervisor_lease.is_link_stat(fp.lstat()))):
+        return True
+    try:
+        return False if entry is None else (not isinstance((res := entry[1]((root / rel).read_text(encoding="utf-8")))[0], dict) or bool(res[1]) or (res[0].get(entry[0]), res[0].get("revision")) in entry[2])
+    except (OSError, ValueError, UnicodeError):
+        return True
+
+def workspace_snapshots(root: Path, events: Sequence[Mapping[str, Any]]) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    core, errs, ws = {}, {}, {}
+    targets: dict[str, Any] = {**{p: None for p in ("docs/plan.milestones.json", *(f"run/supervisor/{f}" for f in _PROTECTED_SUP_FILES))}, **registered_core_targets(root, events)}
+    for cur_dir, dirs, files in os.walk(root, followlinks=False, onerror=lambda e: errs.__setitem__(Path(e.filename).relative_to(root).as_posix() if e.filename and Path(e.filename).is_relative_to(root) else ".", str(e))):
+        rel_dir, kept = (() if (parent := Path(cur_dir)) == root else parent.relative_to(root).parts), []
+        targets.update({"/".join(rp): None for name in dirs + files if is_static_core_denylist(rp := (*rel_dir, name))})
+        for d in dirs:
+            low = [p.lower() for p in (*rel_dir, d)]
+            if (not rel_dir and d in {".git", "__pycache__", ".venv"}) or (low[0] == "run" and low not in (["run"], ["run", "supervisor"]) and low[:2] != ["run", "inbox"] and low[:3] != ["run", "supervisor", "inflight"]):
+                continue
+            if not supervisor_lease.is_link_stat((dp := parent / d).lstat()):
+                kept.append(d)
+            else:
+                ws[rel_d := "/".join((*rel_dir, d))] = "dirlink"
+                try:
+                    outside = not dp.resolve(strict=True).is_relative_to(root)
+                except (OSError, RuntimeError):
+                    outside = True
+                if outside or (rel_dir and rel_dir[0].lower() in {"ledger", "reviews", "dispatch", "run"}) or d.lower() in {"ledger", "reviews", "dispatch", "run"}:
+                    errs[rel_d] = "linked protected or escaping directory"
+        dirs[:] = kept
+        for name in files:
+            if (rp := (*rel_dir, name))[0].lower() in ("ledger", "run") or is_static_core_denylist(rp) or (rel := "/".join(rp)) in targets:
+                continue
+            try:
+                ws[rel] = "link" if supervisor_lease.is_link_stat(st := (p := parent / name).lstat()) else (file_sha256(p) if stat.S_ISREG(st.st_mode) else "")
+            except OSError as exc:
+                errs[rel] = str(exc)
+    for rel, conf in sorted(targets.items()):
+        try:
+            if (fp := fingerprint_core(root, rel, conf)) is not None:
+                core[rel] = fp
+            elif (p := root / rel).is_file() and not supervisor_lease.is_link_stat(p.lstat()):
+                ws[rel] = file_sha256(p)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+            if not isinstance(exc, FileNotFoundError):
+                errs[rel] = str(exc)
+    return core, errs, {k: v for k, v in ws.items() if v}
 
 
 if __name__ == "__main__":

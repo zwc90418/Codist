@@ -1,0 +1,27 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "The zero-change official HostReview dispatch D-8aace9bf4b3446e7b2d712757c0791d1 returned propose_pending after a valid formal report reviews/D-8aace9bf4b3446e7b2d712757c0791d1.json concluded fail with P0=0, P1=2, P2=3, P3=1. The prior five technical findings did not recur, but four new same-class entrypoint/visibility findings remain open in dispatch.py, supervisor_wake.py, review.py, and grant.py; F-05/C-01 historical red evidence remains open, and F-06 records the operator-authorized undeclared scope_drift.py write-set expansion. The common root-cause diagnosis remains plausible, but the new findings exceed the prior astra investigation's concrete file-level plan and convergence proof. Per the operator's explicit stop rule, do not start a fourth blind repair. Approve transition to a codex gpt-6.2-astra xhigh read-only independent investigation to verify all six findings, inventory all state-advancing entrypoints, explain the missing coverage closure, and propose a budget-compliant structural repair with a machine-checkable convergence matrix. This decision does not accept T01, waive any finding or evidence obligation, authorize production changes, update or merge PR #6, or authorize T02."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261209T161610Z.json",
+    "run/inbox/306c41169b8e432bbe0917db50e55c89.done.json",
+    "run/workers/306c41169b8e432bbe0917db50e55c89/terminal.json",
+    "run/workers/306c41169b8e432bbe0917db50e55c89/blocked.md",
+    "run/workers/306c41169b8e432bbe0917db50e55c89/03-post-hostreview-verify.out",
+    "dispatch/DRW-0064/T01/report.md",
+    "dispatch/DRW-0064/T01/review-result-1.json",
+    "reviews/D-8aace9bf4b3446e7b2d712757c0791d1.json",
+    "dispatch/DRW-0064/T01/receipt.md",
+    "dispatch/DRW-0064/T01/adjudication-third-implementation-verified.md",
+    "dispatch/DRW-0064/T01/adjudication-hostreview-r3-astra-investigation.md",
+    "dispatch/M10/investigation-t01-hostreview-r2.md",
+    "dispatch/M10/investigation-t01-hostreview-r3-prompt.md",
+    "dispatch/DRW-0064/T01/task_guidance.md"
+  ],
+  "proposal_id": "terminal:52a90cb6802fd5ae34ffaafa9a542e7abcf2b6932675128c4fe3966d826dde88",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T21:54:07+08:00:t01-third-bounded-structural-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-hostreview-r3-astra-investigation-continue"
+}

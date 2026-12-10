@@ -29,7 +29,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable, Sequence
 
 from .canonical import canonical_bytes
-from . import ledger_store
+from . import drawing_archive, ledger_store
 from .declarations import drawing_hash
 from .drawing_codes import drawing_finding
 from .drawing_parse import parse_document
@@ -92,7 +92,7 @@ def _closing_task(block: dict[str, Any]) -> str | None:
 
 
 def _settled_sources(
-    blocks: Sequence[dict[str, Any]], root: str | Path
+    blocks: Sequence[dict[str, Any]], root: str | Path, events: Sequence[dict[str, Any]] | None = None,
 ) -> set[str] | None:
     """收口事实已成立的图集合；无法读取账本时返回 ``None``（不额外过滤）。
 
@@ -100,14 +100,15 @@ def _settled_sources(
     ``task.accepted``。REQ-73 的“收口任务未完成前不得移交写权”按它过滤 handover，
     不按“有没有写过 handover 字段”猜。
     """
-    ledger_dir = Path(root) / "ledger"
-    if not ledger_dir.exists() or ledger_store.empty_skeleton(root):
-        return None  # 没有账本事实可判：保持旧口径，不额外过滤
-    try:
-        events = ledger_store.Ledger(root).verified_events()
-    except (ledger_store.LedgerError, OSError, ValueError, RuntimeError):
-        # 账本目录存在（含只剩 archive）但不可验证 = fail-closed。
-        return set()
+    if events is None:
+        ledger_dir = Path(root) / "ledger"
+        if not ledger_dir.exists() or ledger_store.empty_skeleton(root):
+            return None  # 没有账本事实可判：保持旧口径，不额外过滤
+        try:
+            events = ledger_store.Ledger(root).verified_events()
+        except (ledger_store.LedgerError, OSError, ValueError, RuntimeError):
+            # 账本目录存在（含只剩 archive）但不可验证 = fail-closed。
+            return set()
     if not events:
         return set()
     closed_milestones = {
@@ -1148,59 +1149,52 @@ def check_registration(
                 f"模块 {module} 被多个任务声明：{' / '.join(labels)}"))
 
 
-def write_owners(block: dict[str, Any], root: str | Path = ".") -> Path | None:
-    """物化 ``OWNERS.json``：同内容不重写，变化时先校验再原子替换（DEC-20）。
+def _commit_owners(entries: tuple[OwnerEntry, ...], check: Iterable[OwnerEntry], known: set[str], root: str | Path) -> Path:
+    issues = list(owner_issues(entries))
+    issues.extend(Issue("E_OWNER_UNKNOWN", e.path, 0, f"OWNERS 属主 {e.owner} 不是已注册任务") for e in check if e.owner not in known)
+    if issues:
+        raise RuntimeError(f"OWNERS 表校验失败：{issues[0].code} {issues[0].path}")
+    payload = {"schema": OWNERS_SCHEMA, "entries": [{"path": e.path, "owner": e.owner, "reason": e.reason} for e in entries]}
+    data = canonical_bytes(payload) + b"\n"
+    target = Path(root) / OWNERS_FILE
+    if not target.exists() or target.read_bytes() != data:
+        drawing_archive.atomic_replace(target, data)
+    return target
 
-    单图 ``drawing check`` 会走到这里，但它写的是**仓库级**表，不是该图的投影：
-    先把现有表读进来，再用本图的条目按 ``path`` 覆盖；条目只增不减，避免一张图
-    的注册把别的图的属主条目删掉（A4 复核发现）。没有“按单块重建”的公开路径：
-    那正是会压掉全局表的误用面。
-    """
+
+def rebuild_owners(blocks: Sequence[dict[str, Any]], root: str | Path = ".") -> Path:
+    """按可见已核快照事件顺序从零确定性重建 OWNERS.json（不读现有表；只增不减、后版覆盖同 path）。"""
+    merged: dict[str, OwnerEntry] = {}
+    known: set[str] = set()
+    for block in blocks:
+        tasks = block.get("tasks")
+        known.update(task_label(block, t) for t in (tasks if isinstance(tasks, list) else ()) if isinstance(t, dict))
+        block_entries = owner_entries(block)
+        if block_issues := owner_issues(block_entries):
+            raise RuntimeError(f"OWNERS 表校验失败：{block_issues[0].code} {block_issues[0].path}")
+        for entry in block_entries:
+            merged[entry.path] = entry
+    entries = tuple(sorted(merged.values(), key=lambda item: item.path))
+    return _commit_owners(entries, entries, known, root)
+
+
+def write_owners(block: dict[str, Any], root: str | Path = ".") -> Path | None:
+    """物化 ``OWNERS.json``：同内容不重写，变化时先校验再原子替换（DEC-20）。"""
     block_entries = owner_entries(block)
     if not block_entries:
         return None
-    block_issues = owner_issues(block_entries)
-    if block_issues:
+    if block_issues := owner_issues(block_entries):
         raise RuntimeError(f"OWNERS 表校验失败：{block_issues[0].code} {block_issues[0].path}")
-
     existing = load_owners(root)
-    existing_issues = owner_issues(existing)
-    if existing_issues:
-        raise RuntimeError(
-            f"OWNERS 表校验失败：{existing_issues[0].code} {existing_issues[0].path}"
-        )
+    if existing_issues := owner_issues(existing):
+        raise RuntimeError(f"OWNERS 表校验失败：{existing_issues[0].code} {existing_issues[0].path}")
     merged: dict[str, OwnerEntry] = {entry.path: entry for entry in existing}
     for entry in block_entries:
         merged[entry.path] = entry
     entries = tuple(sorted(merged.values(), key=lambda item: item.path))
-
-    issues = owner_issues(entries)
     tasks = block.get("tasks")
-    known = {task_label(block, task)
-             for task in (tasks if isinstance(tasks, list) else []) if isinstance(task, dict)}
+    known = {task_label(block, t) for t in (tasks if isinstance(tasks, list) else ()) if isinstance(t, dict)}
     known.update(entry.owner for entry in existing)
     for other in _latest_blocks(root):
-        known.update(task_label(other, task)
-                     for task in (other.get("tasks") if isinstance(other.get("tasks"), list) else [])
-                     if isinstance(task, dict))
-    for entry in block_entries:
-        if entry.owner not in known:
-            issues.append(Issue("E_OWNER_UNKNOWN", entry.path, 0,
-                                f"OWNERS 属主 {entry.owner} 不是已注册任务"))
-    if issues:
-        raise RuntimeError(f"OWNERS 表校验失败：{issues[0].code} {issues[0].path}")
-    payload = {
-        "schema": OWNERS_SCHEMA,
-        "entries": [
-            {"path": entry.path, "owner": entry.owner, "reason": entry.reason}
-            for entry in sorted(entries, key=lambda item: item.path)
-        ],
-    }
-    data = canonical_bytes(payload) + b"\n"
-    target = Path(root) / OWNERS_FILE
-    if target.exists() and target.read_bytes() == data:
-        return target
-    temporary = target.with_name(target.name + ".tmp")
-    temporary.write_bytes(data)
-    os.replace(temporary, target)
-    return target
+        known.update(task_label(other, t) for t in (other.get("tasks") if isinstance(other.get("tasks"), list) else ()) if isinstance(t, dict))
+    return _commit_owners(entries, block_entries, known, root)

@@ -113,10 +113,15 @@ class DrawingArchiveRegistrationTest(unittest.TestCase):
             self.assertTrue(arch1.is_file())
             self.assertEqual(arch1.read_bytes(), raw1)
 
-            # Re-running full check with different prose outside machine block does not overwrite existing archive.
+            # Re-running full check with different prose outside machine block conflicts (R-05/R-07) and never overwrites archive.
             path1_alt, raw1_alt = _write_raw_drawing(root, rev1, prefix="rev1 改写正文", newline="\n")
             self.assertNotEqual(raw1_alt, raw1)
-            self.assertEqual(drawing.check_file(path1_alt, stage="full", root=root), [])
+            alt1_findings = drawing.check_file(path1_alt, stage="full", root=root)
+            self.assertIn("E_HEAD_MISMATCH", [f["code"] for f in alt1_findings], alt1_findings)
+            self.assertEqual(arch1.read_bytes(), raw1)
+            # Re-running with exact registered bytes succeeds idempotently without overwriting archive.
+            path1_exact, _ = _write_raw_drawing(root, rev1, prefix="rev1 正文保留", newline="\r\n")
+            self.assertEqual(drawing.check_file(path1_exact, stage="full", root=root), [])
             self.assertEqual(arch1.read_bytes(), raw1)
 
             # Amend (repair) writes rev2 archive byte-for-byte while preserving rev1 archive.
@@ -131,18 +136,71 @@ class DrawingArchiveRegistrationTest(unittest.TestCase):
             self.assertEqual(arch2.read_bytes(), raw2)
             self.assertEqual(arch1.read_bytes(), raw1)
 
-            # Idempotent amend replay does not overwrite rev2 archive.
+            # Amend replay with altered prose conflicts and preserves rev2 archive; exact bytes replay succeeds.
             path2_alt, _ = _write_raw_drawing(root, rev2, prefix="rev2 replay 正文", newline="\n")
-            self.assertEqual(
-                drawing.amend_file(path2_alt, reason="repair", of=1, root=root),
-                [],
-            )
+            alt2_findings = drawing.amend_file(path2_alt, reason="repair", of=1, root=root)
+            self.assertIn("E_HEAD_MISMATCH", [f["code"] for f in alt2_findings], alt2_findings)
+            self.assertEqual(arch2.read_bytes(), raw2)
+            path2_exact, _ = _write_raw_drawing(root, rev2, prefix="rev2 amend 正文", newline="\r\n")
+            self.assertEqual(drawing.amend_file(path2_exact, reason="repair", of=1, root=root), [])
             self.assertEqual(arch2.read_bytes(), raw2)
 
-            # Replaying check_file on an already-registered drawing without an archive file stays read-only.
+            # R-05: deleting an event-bound archive and replaying exact bytes restores archive with +0 events.
             arch1.unlink()
-            self.assertEqual(drawing.check_file(path1, stage="full", root=root), [])
-            self.assertFalse(arch1.exists())
+            path1_exact.write_bytes(raw1)
+            self.assertEqual(drawing.check_file(path1_exact, stage="full", root=root), [])
+            self.assertTrue(arch1.is_file())
+            self.assertEqual(arch1.read_bytes(), raw1)
+
+    def test_visible_replay_restores_event_bound_archive_and_refuses_mismatch(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        from codist import clock, ledger_store, review_placeholder, supervisor_queue
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            t0 = datetime(2026, 12, 10, 8, 0, 0, tzinfo=timezone.utc)
+            with mock.patch.object(clock, "utc_now", return_value=t0):
+                prd = support.seed_project(root)
+                block = support.base_block(prd, revision=1)
+                block.pop("confirmation")
+                path, raw = _write_raw_drawing(root, block, prefix="绑定签名正文", newline="\n")
+                identity = {"kind": "drawing", "id": block["drawing_id"], "revision": 1}
+                review_placeholder.write_placeholder(root, review_placeholder.make_placeholder(
+                    "drawing", block["drawing_id"], 1, drawing.drawing_hash(block),
+                    reason="archive replay fixture", target_milestone=block["milestone"],
+                    created_by="supervisor", at=t0.isoformat(),
+                ))
+                grant, _ = ledger_store.Ledger(root).record_grant(
+                    {
+                        "object": identity,
+                        "authorization": f"operator@{t0.isoformat()}:design confirmation",
+                        "reason": "archive replay fixture",
+                        "expires_at": (t0 + timedelta(hours=2)).isoformat(),
+                    },
+                    actor={"role": "supervisor", "id": "fixture-supervisor"},
+                )
+                findings = supervisor_queue.register_drawing_candidate(root, identity, grant, t0, drawing.check_file)
+                self.assertEqual(findings, [])
+                arch = root / "drawings" / "archive" / f"{block['drawing_id']}.rev1.md"
+                bound_bytes = arch.read_bytes()
+                events_before = ledger_store.Ledger(root).verified_events()
+
+                # Delete archive: replay with arbitrary different prose OR mismatched plain actor must fail closed.
+                arch.unlink()
+                signed_block, errs = drawing.parse_document_bytes(bound_bytes)
+                self.assertEqual(errs, [])
+                path_bad, _ = _write_raw_drawing(root, signed_block, prefix="任意改写正文", newline="\n")
+                bad_findings = drawing.check_file(path_bad, stage="full", root=root, register=True)
+                self.assertIn("E_HEAD_MISMATCH", [f["code"] for f in bad_findings], bad_findings)
+                self.assertFalse(arch.exists())
+
+                # Replay via original supervisor delegation path restores exact event-bound archive with +0 events.
+                path_unsigned = root / "drawings" / f"{block['drawing_id']}.md"
+                path_unsigned.write_bytes(raw)
+                self.assertEqual(supervisor_queue.register_drawing_candidate(root, identity, grant, t0, drawing.check_file), [])
+                self.assertTrue(arch.is_file())
+                self.assertEqual(arch.read_bytes(), bound_bytes)
+                self.assertEqual(ledger_store.Ledger(root).verified_events(), events_before)
 
 
 if __name__ == "__main__":  # pragma: no cover

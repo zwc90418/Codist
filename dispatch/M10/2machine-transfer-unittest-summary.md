@@ -46,3 +46,11 @@ $env:PYTHONDONTWRITEBYTECODE='1'
 1. 在操作员重新授权施工后，用同一 Python 与命令对 base 做全量或分批对照，保存失败测试 ID 集合。
 2. 先修评审/注册/督导主链，再处理仓库级棘轮、便携性与平台隔离问题。
 3. 每个修复批次附定向测试、失败→通过证据与未决清单；不得以删断言、改阈值或跳过失败求绿。
+
+## 2026-12-09 base/head 全量对照
+
+- base：`origin/main=edf9dd088ea935b9ec1a4dcf5e2c479d08e4a1d0`，4689 项，244 failures / 44 errors / 3 skipped，exit 1。
+- head：`16b4efb506d9010abc105312e14de8f77b075a59` 加本轮冻结文档/配置，4689 项，241 failures / 45 errors / 3 skipped，exit 1。
+- 失败 ID 差集：新增 8 个 failure ID、5 个 error ID；消失 11 个 failure ID、4 个 error ID。
+- `tests.test_entrypoint_reference.ReferenceFixtureCliTest` 的 7 个 failure 在 head 稳定复现、base 全绿，判为当前仓库状态相关新增红；`test_install_clean_env`、`test_negative_cli` 与 `test_prd_revision.ReadOnlyTest` 的红由既有不可读 `run/` 临时目录 ACL 触发；`test_supervisor_handover` 未复现；`test_t12fix2_write_isolation` 仅为 failure→error 类别变化。
+- 完整机器可读差集：ignored `run/full-suite-comparison-20261209.json`。本轮 T01 只关闭六项授权 finding，B74 清理另排批次，不把新增红冒充已修。

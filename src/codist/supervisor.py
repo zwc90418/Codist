@@ -146,13 +146,12 @@ class _QueueRuntime:
         if (grant := queue_model.stage_grant(stage, identity, self.events, at)) is None: return {"stage": stage, "blocker": "BLOCK_CONFIRM_REQUIRED"}
         blocked = {"stage": stage, "grant_seq": grant["seq"], "blocker": "BLOCK_CONFIRM_REQUIRED"}
         if stage == "arch":
-            with arch_register.registration_transaction.begin(self.root, self.store) as tx:
-                if not arch_schema.ID.fullmatch(identity["id"]): return blocked
-                source = self.root / "arch" / f"{identity['id']}.md"; block, findings = arch_schema.parse(source.read_bytes().decode("utf-8"))
-                if not block or findings or (block.get("arch_id"), block.get("revision")) != (identity["id"], identity["revision"]): return {**blocked, "findings": findings}
-                report = arch_register._commit_registration(self.root, source, tx, sign=lambda draft, moment: queue_model.signed_arch(draft, block, grant, moment, _checked_time(supervisor_resume.aware_events_up_to, tx.events, moment, err_cls=supervisor_loop.SupervisorLoopError, path="/ledger/at")))
-                if not report["ok"]: return {**blocked, "findings": report["findings"]}
-                at = ledger_store.ledger_time_view.observation_at(at, report["event_at"])
+            if not arch_schema.ID.fullmatch(identity["id"]): return blocked
+            report = arch_register.register_file(self.root / "arch" / f"{identity['id']}.md", self.root, ledger=self.store,
+                sign=lambda d, b, m, e: queue_model.signed_arch(d, b, grant, m, e) if (b.get("arch_id"), b.get("revision")) == (identity["id"], identity["revision"]) else None,
+                verify_sign=lambda e, m: queue_model.stage_grant("arch", identity, e, m) == grant)
+            if not report["ok"]: return {**blocked, "findings": report["findings"]}
+            at = ledger_store.ledger_time_view.observation_at(at, report["event_at"])
         elif stage == "milestones":
             with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
                 if milestones.main(["confirm", "--root", str(self.root), "--json"], delegation=(identity["revision"], grant)): return {**blocked, "detail": output.getvalue() or errors.getvalue()}
@@ -316,23 +315,23 @@ class SupervisorCli:
         if args.check and args.takeover: return self._emit_err(supervisor_handover.HandoverError("E_FIELD_OUT_OF_RANGE", "/args", "--check and --takeover cannot be combined", "input_error"), args.json)
         try:
             with supervisor_loop.pin_project_root(args.project, args.root) as (root, _):
-                now, policy, store = clock.utc_now(), supervisor_handover.HandoverPolicy(), ledger_store.Ledger(root); guard = SupervisorLeaseGuard(root, now_fn=lambda: now, ledger=store); events = store.verified_events() if (root / "ledger").exists() and not ledger_store.empty_skeleton(root) else []; wake_pkt = _read_wake_packet(root)
-                try: pending = tuple(item.drawing_id for item in queue_model.SupervisorQueue(root, now_fn=lambda: now).read().pending)
-                except (queue_model.QueueError, OSError): pending = ()
-                if args.takeover:
-                    caller, existing = supervisor_lease.caller_from_env(), guard.store.read()
-                    if caller is not None and (caller.role != "supervisor" or (caller.epoch is not None and (existing is None or caller.epoch != existing.epoch)) or (caller.lease_key is not None and (existing is None or not hmac.compare_digest(caller.lease_key, existing.lease_key)))): guard.authorize("handover.takeover", caller, now=now, obj=_HANDOVER_OBJ)
-                    try: cap = policy.validate_capability_ref(args.capability_ref)
-                    except supervisor_handover.HandoverError as exc: role, aid = supervisor_lease._safe_actor(caller.role if caller else None, caller.actor_id if caller else None, caller.session_id if caller else args.to_session); supervisor_lease.record_capability_denied(root, supervisor_lease.LeaseDenial(exc.code, exc.path, "supervisor.handover.takeover", role, aid, exc.detail), now=now, obj=_HANDOVER_OBJ, ledger=store); raise
-                    if existing is None: role, aid = supervisor_lease._safe_actor(caller.role if caller else "supervisor", caller.actor_id if caller else args.to_session, caller.session_id if caller else args.to_session); denial = supervisor_lease.LeaseDenial(supervisor_lease.SCOPE_DRIFT, "/lease", "supervisor.handover.takeover", role, aid, "no active supervisor lease to take over"); supervisor_lease.record_capability_denied(root, denial, now=now, obj=_HANDOVER_OBJ, ledger=store); raise supervisor_lease.LeaseError(supervisor_lease.SCOPE_DRIFT, "/lease", denial.reason, "business_reject", denial=denial)
-                    plan = policy.plan_takeover(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, capability_ref=cap, now=now, wake_packet=wake_pkt, pending_drawings=pending); new_lease = guard.rotate(plan.to_session, expected_epoch=existing.epoch, now=now, actor_role="supervisor", takeover=True)
-                else:
-                    existing = guard.authorize_cli("handover", now=now, obj=_HANDOVER_OBJ)
-                    if args.check:
-                        if not (res := policy.check_warm(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, now=now, wake_packet=wake_pkt, pending_drawings=pending)).ok: raise supervisor_handover.HandoverError(res.code or "E_FIELD_MISSING", "/handover/check", f"warm check refused (missing={len(res.missing)}, dangling={len(res.dangling)})", "business_reject", missing=res.missing, dangling=res.dangling)
-                        print(json.dumps(res.to_dict(), ensure_ascii=False, sort_keys=True) if args.json else f"ok: handover check passed (epoch={existing.epoch})"); return 0
-                    plan = policy.plan_warm(events, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, now=now, wake_packet=wake_pkt, pending_drawings=pending); new_lease = guard.rotate(plan.to_session, expected_epoch=existing.epoch, current_lease_key=existing.lease_key, now=now, actor_role="supervisor")
-                ev = store.append_planned("supervisor.handover", supervisor_lease.VALIDATOR_ACTOR, _HANDOVER_OBJ, plan.payload, planned_at=plan.at); supervisor_loop.OpsLog(root).append("info", "supervisor.handover.completed", at=now, data=plan.ops_data(ev["seq"]))
+                policy, store = supervisor_handover.HandoverPolicy, ledger_store.Ledger(root, clock_source=clock.utc_now)
+                with nullcontext() if args.check else store.locked():
+                    gate_dt, visible, physical = (clock.utc_now(), store.verified_events() if (root / "ledger").exists() and not ledger_store.empty_skeleton(root) else [], []) if args.check else store.gate_view()
+                    guard, wake_pkt, pending = SupervisorLeaseGuard(root, now_fn=lambda: gate_dt, ledger=store), _read_wake_packet(root), ()
+                    with suppress(queue_model.QueueError, OSError): pending = tuple(item.drawing_id for item in queue_model.SupervisorQueue(root, now_fn=lambda: gate_dt).read().pending)
+                    if args.takeover:
+                        caller, existing = supervisor_lease.caller_from_env(), guard.store.read()
+                        if caller is not None and (caller.role != "supervisor" or (caller.epoch is not None and (existing is None or caller.epoch != existing.epoch)) or (caller.lease_key is not None and (existing is None or not hmac.compare_digest(caller.lease_key, existing.lease_key)))): guard.authorize("handover.takeover", caller, now=gate_dt, obj=_HANDOVER_OBJ)
+                        try: cap = policy.validate_capability_ref(args.capability_ref)
+                        except supervisor_handover.HandoverError as exc: role, aid = supervisor_lease._safe_actor(caller.role if caller else None, caller.actor_id if caller else None, caller.session_id if caller else args.to_session); supervisor_lease.record_capability_denied(root, supervisor_lease.LeaseDenial(exc.code, exc.path, "supervisor.handover.takeover", role, aid, exc.detail), now=gate_dt, obj=_HANDOVER_OBJ, ledger=store); raise
+                        if existing is None: role, aid = supervisor_lease._safe_actor(caller.role if caller else "supervisor", caller.actor_id if caller else args.to_session, caller.session_id if caller else args.to_session); denial = supervisor_lease.LeaseDenial(supervisor_lease.SCOPE_DRIFT, "/lease", "supervisor.handover.takeover", role, aid, "no active supervisor lease to take over"); supervisor_lease.record_capability_denied(root, denial, now=gate_dt, obj=_HANDOVER_OBJ, ledger=store); raise supervisor_lease.LeaseError(supervisor_lease.SCOPE_DRIFT, "/lease", denial.reason, "business_reject", denial=denial)
+                    else:
+                        cap, existing = None, guard.authorize_cli("handover", now=gate_dt, obj=_HANDOVER_OBJ)
+                        if args.check: print(policy.check_warm_output(visible, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, now=gate_dt, wake_packet=wake_pkt, pending_drawings=pending, as_json=args.json)); return 0
+                    plan = policy.plan_commit(visible, physical, takeover=args.takeover, from_session=existing.session_id, to_session=args.to_session, reason=args.reason, current_epoch=existing.epoch, capability_ref=cap, now=gate_dt, wake_packet=wake_pkt, pending_drawings=pending)
+                    new_lease = guard.rotate(plan.to_session, expected_epoch=existing.epoch, current_lease_key=None if args.takeover else existing.lease_key, now=gate_dt, actor_role="supervisor", takeover=args.takeover)
+                    ev = store.append("supervisor.handover", supervisor_lease.VALIDATOR_ACTOR, _HANDOVER_OBJ, plan.payload, at=store.legacy_stamp(plan.at), locked=True); supervisor_loop.OpsLog(root).append("info", "supervisor.handover.completed", at=gate_dt, data=plan.ops_data(ev["seq"]))
             print(json.dumps(plan.cli_result(ev["seq"]), ensure_ascii=False, sort_keys=True) if args.json else f"ok: mode={plan.mode} epoch={new_lease.epoch} from={plan.from_session} to={plan.to_session}"); return 0
         except (supervisor_handover.HandoverError, supervisor_lease.LeaseError, agents_config.ConfigError, supervisor_loop.SupervisorLoopError, ledger_core.LedgerError, ledger_store.ledger_time_view.EventTimeError) as exc: return self._emit_err(exc, args.json)
         except (OSError, ValueError, RuntimeError) as exc: print(exc, file=sys.stderr); return 3

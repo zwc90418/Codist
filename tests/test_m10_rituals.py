@@ -202,7 +202,11 @@ class Rituals(unittest.TestCase):
         self.assertEqual(lock_states, [False, True])
         self.assertEqual(result, 2, stdout)
         self.assertIn("E_CAPABILITY", stdout)
-        self.assertEqual(self.snapshot(), before)
+        # R-02.2: Phase A pre-writes immutable rev2 snapshots outside lock; refusal leaves ledger/canonical/projections untouched.
+        after = self.snapshot()
+        prewritten = {Path("drawings") / f"{owner}.rev2.json", Path("drawings") / "archive" / f"{owner}.rev2.md"}
+        self.assertEqual({k: v for k, v in after.items() if k not in prewritten}, before)
+        self.assertEqual(after[Path("drawings") / "archive" / f"{owner}.rev2.md"], path.read_bytes())
         original = ledger_store.Ledger.append
         def interrupted(store, kind, *args, **kwargs):
             if kind == "drawing.activated":

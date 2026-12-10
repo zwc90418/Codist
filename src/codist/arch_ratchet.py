@@ -92,10 +92,10 @@ def load_registered_anchor(root: Path, events: list[dict[str, Any]]) -> tuple[in
     return _latest_anchor(root, _registered(events))
 
 
-def _latest_anchor(root: Path, registered: dict[int, dict[str, Any]]) -> tuple[int, str, str] | None:
+def _latest_anchor(root: Path | None, registered: dict[int, dict[str, Any]], *, read_marker=None) -> tuple[int, str, str] | None:
     if registered:
         revision = max(registered)
-        marker = _registered_marker(root, registered[revision])
+        marker = (read_marker or (lambda ev: _registered_marker(root, ev)))(registered[revision])
         if marker is not None:
             return revision, marker["path"], marker["sha256"]
     return None
@@ -177,17 +177,24 @@ def _authorize(events: list[dict[str, Any]], revision: int, marker: dict[str, st
                        "E_ARCH_RATCHET_GROWTH")
 
 
-def _select_baseline(root: Path, revision: int, text: str | None, events: list[dict[str, Any]],
-                     arch_id: str, now: datetime, rollback: bool) -> tuple[dict[str, Any], dict[str, str] | None]:
+def _select_baseline(
+    root: Path | None, revision: int, text: str | None, events: list[dict[str, Any]],
+    arch_id: str, now: datetime, rollback: bool, *,
+    marker_val: dict[str, str] | None = None, text_sha: str | None = None,
+    read_marker=None, read_baseline=None,
+) -> tuple[dict[str, Any], dict[str, str] | None]:
+    get_marker = read_marker or (lambda ev: _registered_marker(root, ev))
+    get_baseline = read_baseline or (lambda m: _fixed_baseline(root, m))
     registered = _registered(events)
     latest = max(registered, default=0)
-    anchor = _latest_anchor(root, registered) if max(latest, revision) >= BOOTSTRAP_REV else None
+    anchor = _latest_anchor(root, registered, read_marker=get_marker) if max(latest, revision) >= BOOTSTRAP_REV else None
     parent_marker = {"path": anchor[1], "sha256": anchor[2]} if anchor else None
-    parent = _fixed_baseline(root, parent_marker) if parent_marker else {}
+    parent = get_baseline(parent_marker) if parent_marker else {}
 
-    if text is None:
+    if text is None and text_sha is None:
         return parent, parent_marker
-    marker = parse_marker(text)
+    marker = parse_marker(text) if text is not None else marker_val
+    body_sha = ratchet_inputs.hash_bytes(text.encode("utf-8")) if text is not None else text_sha
     if arch_id != ARCH_ID:
         if marker is not None:
             raise RatchetError("/ratchet/marker", f"基线标记只允许出现在 {ARCH_ID}")
@@ -195,14 +202,20 @@ def _select_baseline(root: Path, revision: int, text: str | None, events: list[d
     if marker is not None and revision < BOOTSTRAP_REV:
         raise RatchetError("/ratchet/marker", f"基线标记从 rev{BOOTSTRAP_REV} 起生效")
     existing = registered.get(revision)
-    if existing and revision >= BOOTSTRAP_REV:
+    if existing and (revision >= BOOTSTRAP_REV or isinstance(existing["payload"].get("snapshot"), dict)):
         snapshot = existing["payload"].get("snapshot")
-        if snapshot is None or snapshot["sha256"] != ratchet_inputs.hash_bytes(text.encode("utf-8")):
+        if snapshot is None:
             raise RatchetError("/revision", f"已注册 rev{revision} 的完整快照不能改写", "E_ARCH_REVISION_REWRITTEN")
-        if not anchor or revision != anchor[0]:
-            historical = _registered_marker(root, existing)
-            if historical is not None:
-                _fixed_baseline(root, historical)
+        if snapshot["sha256"] != body_sha:
+            if text is None or root is None:
+                raise RatchetError("/revision", f"已注册 rev{revision} 的完整快照不能改写", "E_ARCH_REVISION_REWRITTEN")
+            hist_m = get_marker(existing)
+            snap_text = ratchet_inputs.read_text(ratchet_inputs.checked_path(root, snapshot["path"]))
+            if not arch_snapshot.only_confirmation_differs(snap_text, text) or marker != hist_m:
+                raise RatchetError("/revision", f"已注册 rev{revision} 的完整快照不能改写", "E_ARCH_REVISION_REWRITTEN")
+        if revision >= BOOTSTRAP_REV and (not anchor or revision != anchor[0]):
+            if (historical := get_marker(existing)) is not None:
+                get_baseline(historical)
         return parent, parent_marker
     if marker is None:
         if (anchor is not None and not existing) or revision >= BOOTSTRAP_REV:
@@ -216,11 +229,11 @@ def _select_baseline(root: Path, revision: int, text: str | None, events: list[d
     expected_path = f"arch/ratchet-baselines/{ARCH_ID}.rev{revision}.json"
     historical = marker["path"] != expected_path and rollback and any(
         marker["path"] == f"arch/ratchet-baselines/{ARCH_ID}.rev{older}.json"
-        and _registered_marker(root, event) == marker for older, event in registered.items()
+        and get_marker(event) == marker for older, event in registered.items()
     )
     if marker["path"] != expected_path and not historical:
         raise RatchetError("/ratchet/marker/path", f"rev{revision} 基线必须使用 {expected_path}")
-    child = _fixed_baseline(root, marker)
+    child = get_baseline(marker)
     _authorize(events, revision, marker, parent_event, parent_marker["sha256"] if parent_marker else None,
                parent, child, now)
     return child, marker
@@ -262,31 +275,13 @@ def _valid_approval(approval: Any) -> bool:
             and type(approval["lines"]) is int and approval["lines"] > LINE_LIMIT)
 
 
-def check_repository(root: Path, current_rev: int, *, text: str | None = None,
-                     events: list[dict[str, Any]] | None = None, arch_id: str = ARCH_ID,
-                     rollback: bool = False, now: datetime | None = None,
-                     limit: int = LINE_LIMIT) -> list[dict[str, str]]:
-    try:
-        events = Ledger(root).verified_events() if events is None else events
-        instant = now or clock.utc_now()
-        baseline, marker = _select_baseline(root, current_rev, text, events, arch_id, instant, rollback)
-        if marker is not None:
-            try:
-                raw = ratchet_inputs.read_baseline_bytes(root / WORKING_BASELINE)
-            except FileNotFoundError:
-                raw = None
-            if raw is None or ratchet_inputs.hash_bytes(raw) != marker["sha256"]:
-                raise RatchetError("/ratchet/baseline", f"{WORKING_BASELINE} 与已核验的基线 sha256 不符")
-        measured = {path.relative_to(root).as_posix(): len(ratchet_inputs.read_text(path).splitlines())
-                    for path in ratchet_inputs.source_paths(root)}
-    except RatchetError as exc:
-        return exc.findings
-    except (OSError, ValueError, LedgerError) as exc:
-        return [finding("E_ARCH_RATCHET", "/ratchet", f"无法读取基线或源码：{exc}")]
+def _evaluate_baseline(
+    baseline: Any, measured: dict[str, int], current_rev: int,
+    events: list[dict[str, Any]], now: datetime, limit: int,
+) -> list[dict[str, str]]:
     if not isinstance(baseline, dict):
         return [finding("E_ARCH_RATCHET", "/ratchet", "基线必须按 path 索引")]
-    entries = []
-    findings = []
+    entries, findings = [], []
     for path, row in sorted(baseline.items()):
         if not _valid_row(row):
             findings.append(finding("E_ARCH_RATCHET", f"/ratchet/{path}", "基线需要 owner 与超限行数"))
@@ -297,14 +292,89 @@ def check_repository(root: Path, current_rev: int, *, text: str | None = None,
                 if measured[path] <= row["lines"]:
                     findings.append(finding("E_ARCH_RATCHET", f"/ratchet/{path}/approval", "增长审批不完整"))
             entries.append(entry)
-    return findings + check(entries, measured, current_rev, events=events, now=instant, limit=limit)
+    return findings + check(entries, measured, current_rev, events=events, now=now, limit=limit)
 
 
-def check_registration(root: Path, block: dict[str, Any], text: str,
-                       events: list[dict[str, Any]], *, now: datetime | None = None) -> list[dict[str, str]]:
-    return check_repository(root, block["revision"], text=text, events=events, arch_id=block["arch_id"],
-                            rollback="rollback_of" in block, now=now)
+def _measure_sources(root: Path) -> dict[str, int]:
+    return {p.relative_to(root).as_posix(): len(ratchet_inputs.read_text(p).splitlines()) for p in ratchet_inputs.source_paths(root)}
 
+def _working_sha(root: Path) -> str | None:
+    try:
+        return ratchet_inputs.hash_bytes(ratchet_inputs.read_baseline_bytes(root / WORKING_BASELINE))
+    except FileNotFoundError:
+        return None
+
+
+def check_repository(root: Path, current_rev: int, *, text: str | None = None,
+                     events: list[dict[str, Any]] | None = None, arch_id: str = ARCH_ID,
+                     rollback: bool = False, now: datetime | None = None,
+                     limit: int = LINE_LIMIT) -> list[dict[str, str]]:
+    try:
+        events = Ledger(root).verified_events() if events is None else events
+        instant = now or clock.utc_now()
+        baseline, marker = _select_baseline(root, current_rev, text, events, arch_id, instant, rollback)
+        if marker is not None and _working_sha(root) != marker["sha256"]:
+            raise RatchetError("/ratchet/baseline", f"{WORKING_BASELINE} 与已核验的基线 sha256 不符")
+        measured = _measure_sources(root)
+    except RatchetError as exc:
+        return exc.findings
+    except (OSError, ValueError, LedgerError) as exc:
+        return [finding("E_ARCH_RATCHET", "/ratchet", f"无法读取基线或源码：{exc}")]
+    return _evaluate_baseline(baseline, measured, current_rev, events, instant, limit)
+
+
+def prepare_registration(root: Path, block: dict[str, Any], text: str, preflight_events: list[dict[str, Any]]) -> dict[str, Any]:
+    """Phase A unlocked prep: measure source tree and preload fixed baselines/snapshot markers."""
+    state: dict[str, Any] = {
+        "revision": block["revision"], "arch_id": block["arch_id"], "rollback": "rollback_of" in block,
+        "text_sha": ratchet_inputs.hash_bytes(text.encode("utf-8")), "marker": None, "work_sha": None,
+        "measured": {}, "fixed": {}, "snap_markers": {}, "prep_findings": [],
+    }
+    try:
+        state["marker"], state["work_sha"], state["measured"] = parse_marker(text), _working_sha(root), _measure_sources(root)
+        for rev, ev in _registered(preflight_events).items():
+            snap, m = ev["payload"].get("snapshot"), _registered_marker(root, ev)
+            if isinstance(snap, dict):
+                state["snap_markers"][(rev, snap["sha256"], ev["payload"]["arch_hash"])] = m
+                if (rev == block["revision"] and state["text_sha"] != snap["sha256"]
+                        and state["marker"] == m and arch_snapshot.only_confirmation_differs(ratchet_inputs.read_text(ratchet_inputs.checked_path(root, snap["path"])), text)):
+                    state["text_sha"] = snap["sha256"]
+            if m is not None:
+                state["fixed"][(m["path"], m["sha256"])] = _fixed_baseline(root, m)
+        if (mk := state["marker"]) is not None and (mk["path"], mk["sha256"]) not in state["fixed"]:
+            state["fixed"][(mk["path"], mk["sha256"])] = _fixed_baseline(root, mk)
+    except RatchetError as exc:
+        state["prep_findings"] = exc.findings
+    except (OSError, ValueError, LedgerError) as exc:
+        state["prep_findings"] = [finding("E_ARCH_RATCHET", "/ratchet", f"无法读取基线或源码：{exc}")]
+    return state
+
+def verify_prepared_registration(prepared: dict[str, Any], events: list[dict[str, Any]], *, now: datetime, limit: int = LINE_LIMIT) -> list[dict[str, str]]:
+    """Phase B locked pure re-verification against WriteView.visible (zero disk IO)."""
+    if prepared["prep_findings"]:
+        return list(prepared["prep_findings"])
+    def read_marker(ev: dict[str, Any]) -> dict[str, str] | None:
+        snap = ev["payload"].get("snapshot")
+        if snap is None and ev["payload"]["revision"] < BOOTSTRAP_REV:
+            return None
+        key = (ev["payload"]["revision"], snap["sha256"], ev["payload"]["arch_hash"]) if isinstance(snap, dict) else None
+        if key not in prepared["snap_markers"]:
+            raise RatchetError("/ratchet/baseline", "锁内锚点快照未预载", "E_HEAD_MISMATCH")
+        return prepared["snap_markers"][key]
+    def read_baseline(m: dict[str, str]) -> dict[str, Any]:
+        if (item := prepared["fixed"].get((m["path"], m["sha256"]))) is None:
+            raise RatchetError("/ratchet/baseline", "目标基线未预载", "E_HEAD_MISMATCH")
+        return item
+    try:
+        baseline, chosen = _select_baseline(None, prepared["revision"], None, events, prepared["arch_id"], now, prepared["rollback"], marker_val=prepared["marker"], text_sha=prepared["text_sha"], read_marker=read_marker, read_baseline=read_baseline)
+        if chosen is not None and prepared["work_sha"] != chosen["sha256"]:
+            raise RatchetError("/ratchet/baseline", f"{WORKING_BASELINE} 与已核验的基线 sha256 不符")
+    except RatchetError as exc:
+        return exc.findings
+    return _evaluate_baseline(baseline, prepared["measured"], prepared["revision"], events, now, limit)
+
+def check_registration(root: Path, block: dict[str, Any], text: str, events: list[dict[str, Any]], *, now: datetime | None = None) -> list[dict[str, str]]:
+    return check_repository(root, block["revision"], text=text, events=events, arch_id=block["arch_id"], rollback="rollback_of" in block, now=now)
 
 def rebuild(root: Path, events: list[dict[str, Any]], *, dry_run: bool) -> dict[str, Any]:
     referenced = set()

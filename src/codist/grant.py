@@ -176,23 +176,95 @@ class GrantCli:
         return result
 
     def revoke(self, *, actor: dict[str, str], capability_ref: str | None = None,
-               grant_id: str, reason: str) -> dict:
+               grant_id: str, reason: str, expected_head: str | None = None,
+               at: str | None = None) -> dict:
         authorization = _require_writer(GRANT_REVOKED, actor, capability_ref)
         if not isinstance(grant_id, str) or not _GRANT_ID.fullmatch(grant_id):
             raise GrantError("E_GRANT_ID", "grant_id must be a grant.recorded event seq in decimal")
         if not isinstance(reason, str) or not reason.strip():
             raise GrantError("E_GRANT_REASON", "revoke requires a nonempty reason")
-        with self.ledger.locked():
-            now, visible, _ = self.ledger.gate_view()
-            recorded, revoked, _ = project_grants(visible, now)
+
+        def decide(view: ledger_time_view.WriteView) -> ledger_time_view.WritePlan:
+            recorded, revoked, _ = project_grants(view.visible, view.gate_at)
             if grant_id not in recorded:
-                raise GrantError("E_GRANT_NOT_FOUND", f"no visible grant.recorded event at seq {grant_id}")
-            if grant_id in revoked:
-                raise GrantError("E_GRANT_REVOKED", f"grant {grant_id} is already revoked")
-            identity = recorded[grant_id]["payload"]["object"]
+                return ledger_time_view.WritePlan.reject(
+                    "E_GRANT_NOT_FOUND", f"no visible grant.recorded event at seq {grant_id}",
+                )
+            target_event = recorded[grant_id]
+            obj = _envelope_object(target_event["payload"]["object"])
             payload = {"grant_id": grant_id, "reason": reason, "capability_ref": authorization}
-            return self.ledger.append(GRANT_REVOKED, actor, _envelope_object(identity), payload,
-                                      locked=True, at=self.ledger.legacy_stamp(now.isoformat()))
+            target_auth = target_event["payload"]["authorization"]
+            frozen_actor = ledger_time_view.freeze_value(actor)
+            frozen_obj = ledger_time_view.freeze_value(obj)
+            frozen_payload = ledger_time_view.freeze_value(payload)
+            if grant_id in revoked:
+                existing = revoked[grant_id]
+                same_sem = (
+                    existing["actor"] == frozen_actor
+                    and existing["object"] == frozen_obj
+                    and existing["payload"] == frozen_payload
+                    and existing.get("cause_seq") is None
+                )
+                if not same_sem:
+                    return ledger_time_view.WritePlan.reject(
+                        "E_GRANT_REVOKED", f"grant {grant_id} is already revoked",
+                    )
+
+            def same_key(event: Any) -> bool:
+                if event.get("type") != GRANT_REVOKED:
+                    return False
+                sequences, _ = revocation_refs(event)
+                return event["payload"].get("grant_id") == grant_id or grant_id in sequences
+
+            def same_semantics(event: Any) -> bool:
+                return (
+                    same_key(event)
+                    and event["actor"] == frozen_actor
+                    and event["object"] == frozen_obj
+                    and event["payload"] == frozen_payload
+                    and event.get("cause_seq") is None
+                )
+
+            def is_relevant(event: Any) -> bool:
+                if event.get("type") != GRANT_REVOKED:
+                    return False
+                sequences, refs = revocation_refs(event)
+                return (
+                    event["payload"].get("grant_id") == grant_id
+                    or grant_id in sequences
+                    or target_auth in refs
+                )
+
+            return ledger_time_view.WritePlan.append(
+                GRANT_REVOKED, actor, obj, payload,
+                key_match=same_key, semantic_match=same_semantics, relevant=is_relevant,
+            )
+
+        with self.ledger.write_tx(
+            entrypoint_id="grant.revoke",
+            policy=ledger_time_view.SuffixPolicy.IDEMPOTENT_RETURN,
+            explicit_at=at,
+            expected_head=expected_head,
+            decide=decide,
+        ) as tx:
+            outcome = tx.outcome
+        assert outcome is not None
+        if outcome.status == ledger_time_view.WriteStatus.APPENDED_VISIBLE:
+            return outcome.event_dict()
+        if outcome.status == ledger_time_view.WriteStatus.REPLAYED_VISIBLE:
+            raise GrantError("E_GRANT_REVOKED", f"grant {grant_id} is already revoked")
+        if outcome.status in (ledger_time_view.WriteStatus.DEFERRED_HIDDEN, ledger_time_view.WriteStatus.APPENDED_HIDDEN):
+            detail = (
+                f"grant {grant_id} revocation is hidden behind a later barrier and not yet visible"
+                if outcome.status == ledger_time_view.WriteStatus.APPENDED_HIDDEN
+                else f"grant {grant_id} has a hidden same-key revocation not yet visible"
+            )
+            raise GrantError("E_GRANT_DEFERRED", detail)
+        if outcome.status == ledger_time_view.WriteStatus.CONFLICT:
+            if outcome.error_code == "E_HEAD_MISMATCH":
+                raise LedgerError(outcome.error_detail or "ledger predecessor changed", code="E_HEAD_MISMATCH")
+            raise GrantError("E_GRANT_CONFLICT", outcome.error_detail or f"grant {grant_id} revocation conflicts with pending ledger suffix")
+        raise GrantError(outcome.error_code or "E_GRANT_REJECTED", outcome.error_detail or f"grant {grant_id} revocation rejected")
 
 
 def _object_args(parser: argparse.ArgumentParser, *, required: bool = False) -> None:

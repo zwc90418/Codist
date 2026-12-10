@@ -36,7 +36,7 @@ def _evidence_kind(path: PurePosixPath) -> str | None:
     return None
 
 
-def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]:
+def check(block: dict[str, Any], root: str | Path = ".", *, events: list[dict[str, Any]] | None = None) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     base = Path(root)
     for index, claim in enumerate(block.get("current_state") or []):
@@ -93,18 +93,18 @@ def check(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]
             if line > len(lines):
                 findings.append(finding("E_ARCH_EVIDENCE_LINE", f"/current_state/{index}/evidence/{offset}/line",
                                         f"行号越界：{path}:{line}"))
-    findings.extend(check_prd_pin(block, base))
+    findings.extend(check_prd_pin(block, base, events=events))
     return findings
 
 
-def _is_registered_arch(block: dict[str, Any], root: Path) -> bool:
+def _is_registered_arch(block: dict[str, Any], root: Path, *, events: list[dict[str, Any]] | None = None) -> bool:
     """判断该 ARCH 的 ``(arch_id, revision, arch_hash)`` 是否已在账本注册。"""
     arch_id, revision = block.get("arch_id"), block.get("revision")
     if not isinstance(arch_id, str) or not isinstance(revision, int) or isinstance(revision, bool):
         return False
     try:
         digest = arch_schema.content_digest(block)
-        events = Ledger(root).verified_events()
+        ev = Ledger(root).verified_events() if events is None else events
     except (LedgerError, OSError, ValueError, RuntimeError, TypeError):
         return False
     return any(
@@ -114,7 +114,7 @@ def _is_registered_arch(block: dict[str, Any], root: Path) -> bool:
         and event["payload"].get("arch_id") == arch_id
         and event["payload"].get("revision") == revision
         and event["payload"].get("arch_hash") == digest
-        for event in events
+        for event in ev
     )
 
 
@@ -139,7 +139,25 @@ def _read_prd_artifact(
     return machine
 
 
-def check_prd_pin(block: dict[str, Any], root: str | Path = ".") -> list[dict[str, str]]:
+def _visible_prd_entries(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    for ev in events:
+        if not isinstance(ev, dict) or ev.get("type") != "prd.registered":
+            continue
+        payload = ev.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        pid, rev, phash = payload.get("prd_id"), payload.get("revision"), payload.get("prd_hash")
+        if isinstance(pid, str) and type(rev) is int and isinstance(phash, str) and (pid, rev) not in seen:
+            seen.add((pid, rev))
+            rows.append({"prd_id": pid, "revision": rev, "prd_hash": phash, "at": ev.get("at", "")})
+    return rows
+
+
+def check_prd_pin(
+    block: dict[str, Any], root: str | Path = ".", *, events: list[dict[str, Any]] | None = None
+) -> list[dict[str, str]]:
     """``@2/@3/@4`` 的 prd pin：未注册候选必须钉最新；已注册 ARCH 走切片等价判定。"""
     if block.get("schema") not in arch_schema.DECLARED_SCHEMAS:
         return []
@@ -148,6 +166,12 @@ def check_prd_pin(block: dict[str, Any], root: str | Path = ".") -> list[dict[st
         entries = prd_registry.load_registry(base_root)
     except (OSError, UnicodeDecodeError, RuntimeError) as exc:
         return [finding("E_ARCH_PRD_REGISTRY", "/prd", f"读不了 prd/REGISTRY.json：{exc}")]
+    if events is not None:
+        visible_prds = _visible_prd_entries(events)
+        if visible_prds:
+            entries = visible_prds
+        elif entries and all("at" in row for row in entries if isinstance(row, dict)):
+            entries = []
     findings = arch_schema.check_prd(block, entries)
     codes = {item.get("code") for item in findings}
     if codes & {"E_ARCH_PRD_UNKNOWN", "E_ARCH_PRD_HASH"}:
@@ -169,7 +193,7 @@ def check_prd_pin(block: dict[str, Any], root: str | Path = ".") -> list[dict[st
         ]
     if "E_ARCH_PRD_NOT_LATEST" not in codes:
         return findings
-    if not _is_registered_arch(block, base_root):
+    if not _is_registered_arch(block, base_root, events=events):
         return findings
     mine = [
         entry for entry in entries

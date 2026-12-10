@@ -5,30 +5,32 @@ import inspect
 import io
 import json
 import os
+import stat
 from collections import Counter
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from codist import channel_adapter, closure, deferred_resume, dispatch, doctor, drawing, grant, ledger_store, ledger_time_view, ledger_view
-from codist import evidence_waiver, next as next_tool, review, review_debt, submit
+from codist import activation, channel_adapter, closure, closure_debt, deferred_resume, dispatch, doctor, drawing, gate_adjudication, grant, ledger_store, ledger_time_view, ledger_view, ledger_write_tx
+from codist import evidence_waiver, next as next_tool, review, review_debt, scope_drift, submit, worker_receipt
 from scripts import ledger_task_event
 from codist import supervisor, supervisor_authority, supervisor_budget, supervisor_handover, supervisor_judge, supervisor_loop
 from codist import supervisor_preview, supervisor_queue, supervisor_reconcile, supervisor_recovery_projection as projection, supervisor_resume
 from codist import supervisor_adhoc, supervisor_bundle_state, supervisor_lease, supervisor_wake, worker, worker_budget, worker_runtime
-from codist.canonical import canonical_bytes
+from codist.canonical import canonical_bytes, sha256_hex
 from codist.drawing_schema import drawing_hash
 from codist.ledger_core import DISPATCH_RECONCILED, RATCHET_ALLOCATED, LedgerError, PayloadSchemaError
 from codist.ledger_store import Ledger
 from codist.supervisor_queue import DrawingPin
-from tests import design_chain_support, test_impact_matrix, test_m10_waiver, test_milestone_close, test_supervisor_adhoc, test_supervisor_preview, test_supervisor_wake
+from tests import design_chain_support, test_impact_matrix, test_m10_adjudication, test_m10_debt, test_m10_dispatch_wiring, test_m10_waiver, test_milestone_close, test_supervisor_adhoc, test_supervisor_preview, test_supervisor_wake
 from tests import test_supervisor_converge, test_worker_contract
 from tests.registration_support import fixture_append
+from tests.test_ledger_write_tx import scan_migrated_production_bypasses, seed_grant_revoked
 from tests.test_dispatch_events import spec_for
 from tests.test_m6_review import _gate_debt, _write_p2
 from tests.test_supervisor_authority import _bind_supervisor_lease
@@ -38,12 +40,19 @@ ACTOR = {"role": "supervisor", "id": "fixture"}
 DRAWING = {"kind": "drawing", "id": "DRW-0064"}
 ARCH = {"kind": "arch", "id": "ARCH-0001", "rev": 1}
 SOURCE = "src/codist/example.py"
-# Full fixture replay captured with the pre-T01 closure and canonical functions at 2246982d.
+# Full fixture replay captured with the pre-T01 ledger_view, next, closure, and canonical
+# functions at origin/main (edf9dd088ea935b9ec1a4dcf5e2c479d08e4a1d0).
 PRE_T01_CLOSURE = (
     b'{"closed_with_waiver":[],"counts":{"by_basis":{"accepted_task":1,"historical_pre_ledger":0,'
     b'"superseded_chain":0},"closed_with_waiver":0,"verified":1},"verified":[{"basis":{"kind":'
     b'"accepted_task"},"close_seq":8,"drawing_id":"DRW-0002","revision":1}]}'
 )
+PRE_T01_FULL_REPLAY = {
+    "active_drawing": b'{"id":"DRW-0001","rev":1}',
+    "current_task": b'{"attempt":0,"goal":"Current","id":"T02","state":"current"}',
+    "accepted_tasks": b'["DRW-0001/T01"]',
+    "closure_summary": PRE_T01_CLOSURE,
+}
 
 
 def moment(minute):
@@ -126,25 +135,23 @@ src/codist/dispatch.py|_execute|store.legacy_stamp(started_at)
 src/codist/dispatch.py|_probe_request|store.legacy_stamp(at)
 src/codist/dispatch.py|_probe_request|store.legacy_stamp(at)
 src/codist/dispatch.py|_write_gate|store.gate_view(lambda: worker_runtime.parse_event_at(legacy, 'clock'))
-src/codist/drawing.py|close_drawing|ledger.gate_time(clock.utc_now)
+src/codist/drawing.py|close_drawing|ledger.gate_view((lambda: evidence_waiver._iso_moment(at)) if at is not None else clock.utc_now)
 src/codist/drawing.py|close_drawing|ledger.legacy_stamp(close_at)
 src/codist/drawing.py|record_evidence_waiver|ledger.gate_time(clock.utc_now)
 src/codist/drawing.py|record_evidence_waiver|ledger.legacy_stamp(at_val)
 src/codist/drawing_rituals.py|amend_apply|ledger.legacy_stamp(at)
 src/codist/drawing_rituals.py|amend_apply|ledger.legacy_stamp(at)
-src/codist/grant.py|revoke|self.ledger.gate_view()
-src/codist/grant.py|revoke|self.ledger.legacy_stamp(now.isoformat())
 src/codist/ledger_store.py|gate_time|self.write_time()
 src/codist/ledger_store.py|gate_view|self.gate_time(fallback)
 src/codist/ledger_store.py|gate_view|self.write_time()
-src/codist/prd.py|_ensure_resign_event|ledger.append_planned('prd.resigned', {'role': 'validator', 'id': prd_registration.VALIDATOR}, {'kind': 'prd', 'id': block['prd_id'], 'rev': block['revision']}, payload, planned_at=signed_at)
-src/codist/registration_transaction.py|__init__|ledger.gate_view()
-src/codist/registration_transaction.py|_commit|self._ledger.legacy_stamp(self.moment.isoformat())
 src/codist/submit.py|accept_p2|store.gate_view()
 src/codist/submit.py|accept_p2|store.legacy_stamp(at)
+src/codist/submit.py|begin_code_review|store.gate_view(None if at is None else lambda: ledger_time_view.require_at(at))
+src/codist/submit.py|begin_code_review|store.legacy_stamp(gate_dt.isoformat())
 src/codist/supervisor.py|_converge_guard|runtime.store.gate_time
 src/codist/supervisor.py|_converge_guard|runtime.store.legacy_stamp(ev.at)
-src/codist/supervisor.py|_handover|store.append_planned('supervisor.handover', supervisor_lease.VALIDATOR_ACTOR, _HANDOVER_OBJ, plan.payload, planned_at=plan.at)
+src/codist/supervisor.py|_handover|store.gate_view()
+src/codist/supervisor.py|_handover|store.legacy_stamp(plan.at)
 src/codist/supervisor.py|enforce_convergence_gate|store.gate_time
 src/codist/supervisor.py|enforce_convergence_gate|store.legacy_stamp(ev.at)
 src/codist/supervisor.py|record_adjudication|store.gate_time
@@ -155,13 +162,14 @@ src/codist/supervisor_adhoc.py|_claim_write_slot|self.ledger.gate_time(lambda: s
 src/codist/supervisor_adhoc.py|_finish|store.gate_view(lambda: end_dt_val if fin_doc is not None else end_dt_val if at is None else at)
 src/codist/supervisor_adhoc.py|_finish|store.legacy_stamp(end_dt_iso)
 src/codist/supervisor_adhoc.py|_finish|store.legacy_stamp(term_t['at'] if fin_doc is None and after_up is not None and ((term_t := (_find_ev(after_up, dispatch.ENDED, did) or _find_ev(after_up, 'dispatch.reconciled', did))) is not None) else end_dt_val.isoformat())
+src/codist/supervisor_adhoc.py|_resume_locked|self.ledger.gate_view(lambda: moment)
+src/codist/supervisor_adhoc.py|_resume_locked|self.ledger.legacy_stamp(gate_dt.isoformat())
 src/codist/supervisor_adhoc.py|_start_tx|self.ledger.gate_time(lambda: req_dt if now is not None else self._now())
 src/codist/supervisor_adhoc.py|_start_tx|self.ledger.legacy_stamp((req_dt or start_dt).isoformat())
 src/codist/supervisor_adhoc.py|_start_tx|self.ledger.legacy_stamp(start_dt.isoformat())
 src/codist/supervisor_adhoc.py|_start_tx|self.ledger.legacy_stamp(start_dt.isoformat())
 src/codist/supervisor_adhoc.py|dispatch|self.ledger.gate_time(lambda: start_dt if now is not None else ledger_time_view.completion_at(start_dt, self._now()).astimezone(start_dt.tzinfo))
 src/codist/supervisor_adhoc.py|dispatch|self.ledger.legacy_stamp(self.ledger.gate_time(lambda: start_dt if now is not None else ledger_time_view.completion_at(start_dt, self._now()).astimezone(start_dt.tzinfo)).isoformat())
-src/codist/supervisor_adhoc.py|resume_once|self.ledger.append_planned('drawing.activated', ADHOC_ACTOR, {'kind': 'drawing', 'id': open_drw[0]}, {'drawing': restored_drw}, planned_at=moment.isoformat())
 src/codist/supervisor_lease.py|record_capability_denied|store.append_planned('capability.denied', VALIDATOR_ACTOR, audit_obj, denial.ledger_payload(), planned_at=at)
 src/codist/supervisor_loop.py|_reconcile_startup|store.gate_view(lambda: ledger_time_view.completion_at(obs_at, now_fn()))
 src/codist/supervisor_loop.py|_reconcile_startup|store.legacy_stamp(a.event_at)
@@ -193,10 +201,7 @@ src/codist/arch_schema.py|is_iso_at|datetime.fromisoformat(text)
 src/codist/closure.py|_collect_fixed|ledger_store.ledger_time_view.require_at(stamp)
 src/codist/closure.py|rerun|evidence_waiver._iso_moment(check_ts)
 src/codist/closure.py|run_waiver_rerun|evidence_waiver._iso_moment(check_at or ledger_store.utc_now_ms())
-src/codist/closure.py|settle|time_view.require_at(collected_at)
-src/codist/closure.py|settle|time_view.require_at(committed_at)
 src/codist/closure_debt.py|check|datetime.fromisoformat(check_at)
-src/codist/closure_debt.py|check|ledger_time_view.parse_at(event['at'])
 src/codist/closure_debt.py|waive_decision|evidence_waiver._iso_moment(check_at)
 src/codist/dispatch.py|_check_start_time|worker_runtime.parse_event_at(requested_at, 'requested.at')
 src/codist/dispatch.py|_check_start_time|worker_runtime.parse_event_at(started_at, 'started.at')
@@ -208,9 +213,11 @@ src/codist/drawing.py|_historical_close_basis|datetime.fromisoformat(at)
 src/codist/drawing.py|_prepare_waiver|evidence_waiver._iso_moment(cutoff)
 src/codist/drawing.py|_verify_drawing_waiver|evidence_waiver._iso_moment(final_at)
 src/codist/drawing.py|_verify_waiver_manual|evidence_waiver._iso_moment(at)
+src/codist/drawing.py|close_drawing|evidence_waiver._iso_moment(at)
 src/codist/drawing.py|close_drawing|evidence_waiver._iso_moment(gate_at)
 src/codist/drawing_relations.py|_moment|parse_event_at(value, 'at')
 src/codist/drawing_rituals.py|_preflight|supervisor_authority._parse_iso_aware(activation['at'])
+src/codist/drawing_rituals.py|verify|ledger_time_view.parse_at(at)
 src/codist/dry_run.py|_require_timestamp|parse_event_at(at, 'at')
 src/codist/evidence_waiver.py|_iso_moment|datetime.fromisoformat(value.replace('Z', '+00:00'))
 src/codist/evidence_waiver.py|apply_milestone_waivers|_iso_moment(check_at)
@@ -224,10 +231,10 @@ src/codist/gate_adjudication.py|_single_valid_grant|_iso_moment(ev.get('at'))
 src/codist/gate_adjudication.py|_single_valid_grant|_iso_moment(gp.get('expires_at'))
 src/codist/gate_adjudication.py|_single_valid_grant|_iso_moment(grant.get('at'))
 src/codist/gate_adjudication.py|_valid_v2_records|_iso_moment(at)
-src/codist/gate_adjudication.py|_valid_v2_records|_iso_moment(ev.get('at'))
 src/codist/gate_adjudication.py|decide|_iso_moment(check_at)
-src/codist/gate_adjudication.py|decide|_iso_moment(event.get('at'))
+src/codist/gate_adjudication.py|fold_findings|_iso_moment(check_at)
 src/codist/gate_adjudication.py|gate_wrong_todos|_iso_moment(ev['at'])
+src/codist/gate_adjudication.py|verify_drawing_close|_iso_moment(check_at)
 src/codist/grant.py|_recorded_at|datetime.fromisoformat(event['at'])
 src/codist/impact_points.py|validate_v2_record_common|datetime.fromisoformat(at[:-1] + '+00:00' if at.endswith('Z') else at)
 src/codist/ledger_codes.py|validate_append_at|ledger_time_view.require_at(at)
@@ -235,6 +242,7 @@ src/codist/ledger_core.py|_is_offset_time|_iso_moment(value)
 src/codist/ledger_core.py|_iso_moment|datetime.fromisoformat(value.replace('Z', '+00:00'))
 src/codist/ledger_query.py|moment|ledger_time_view.parse_at(value)
 src/codist/ledger_store.py|_approve_waiver|evidence_waiver._iso_moment(final_at)
+src/codist/ledger_store.py|_commit_raw|ledger_time_view.parse_at(at)
 src/codist/note.py|_parse_at|datetime.fromisoformat(text)
 src/codist/prd_consistency.py|parse_iso_time|datetime.fromisoformat(text)
 src/codist/review.py|_offset_time|datetime.fromisoformat(value.replace('Z', '+00:00'))
@@ -245,6 +253,7 @@ src/codist/review_inputs.py|resolve_document_policy|datetime.fromisoformat
 src/codist/review_inputs.py|resolve_document_policy|datetime.fromisoformat(object_at)
 src/codist/review_placeholder.py|_timezone_stamp|datetime.fromisoformat(value.replace('Z', '+00:00'))
 src/codist/review_schema.py|is_offset_time|datetime.fromisoformat(value.replace('Z', '+00:00'))
+src/codist/submit.py|begin_code_review|ledger_time_view.require_at(at)
 src/codist/supervisor_adhoc.py|_finalize_write_dispatch|datetime.fromisoformat(end_dt_iso)
 src/codist/supervisor_adhoc.py|_write_state_atomic|datetime.fromisoformat(state.updated_at)
 src/codist/supervisor_authority.py|verify_journal_entry|_parse_iso_aware(dec.get('at'))
@@ -288,9 +297,15 @@ src/codist/worker_status.py|__post_init__|datetime.fromisoformat(getattr(self, n
 def _bindings(target, value):
     if isinstance(target, ast.Name):
         yield target.id, value
-    elif isinstance(target, (ast.Tuple, ast.List)) and isinstance(value, (ast.Tuple, ast.List)):
-        for item, expression in zip(target.elts, value.elts):
-            yield from _bindings(item, expression)
+    elif isinstance(target, (ast.Tuple, ast.List)):
+        if isinstance(value, (ast.Tuple, ast.List)):
+            for item, expression in zip(target.elts, value.elts):
+                yield from _bindings(item, expression)
+        elif isinstance(value, ast.Call) and _call_name(value.func) == "gate_view" and target.elts:
+            yield from _bindings(target.elts[0], ast.Subscript(value=value, slice=ast.Constant(value=0)))
+        elif isinstance(value, ast.IfExp):
+            yield from _bindings(target, value.body)
+            yield from _bindings(target, value.orelse)
 
 
 def time_comparisons(source, *, non_ledger=()):
@@ -315,7 +330,8 @@ def time_comparisons(source, *, non_ledger=()):
             case ast.Call(func=ast.Attribute(value=ast.Name(id="date" | "time"), attr="fromisoformat")):
                 return False
             case ast.Call(func=ast.Attribute(value=value, attr="total_seconds" | "timestamp" | "astimezone" |
-                                            "timetuple" | "utctimetuple"), args=args):
+                                            "timetuple" | "utctimetuple" | "date" | "time" | "timetz" |
+                                            "toordinal" | "isocalendar" | "replace"), args=args):
                 return time_value(value, names) or any(time_value(arg, names) for arg in args)
             case ast.Call(func=ast.Attribute(attr="mktime" | "timegm" | "fromtimestamp" | "utcfromtimestamp"), args=args):
                 return any(time_value(arg, names) for arg in args)
@@ -324,8 +340,11 @@ def time_comparisons(source, *, non_ledger=()):
                 if isinstance(func, ast.Name) and name == "next" and args:
                     return time_value(args[0], names)
                 return name in time_calls or (name in {"min", "max"} and any(time_value(arg, names) for arg in args))
-            case ast.Attribute(value=value, attr="days" | "seconds" | "microseconds"):
+            case ast.Attribute(value=value, attr="days" | "seconds" | "microseconds" |
+                               "year" | "month" | "day" | "hour" | "minute" | "second" | "microsecond"):
                 return time_value(value, names)
+            case ast.Attribute(attr="gate_at" | "stamp_at"):
+                return True
             case ast.GeneratorExp(elt=item, generators=generators) | ast.ListComp(elt=item, generators=generators) | ast.SetComp(elt=item, generators=generators):
                 local = names.copy()
                 for generator in generators:
@@ -344,6 +363,8 @@ def time_comparisons(source, *, non_ledger=()):
     def indexed_time(container, index, names, seen):
         if is_prefix_row(container):
             return index in (1, -1)
+        if isinstance(container, ast.Call) and _call_name(container.func) == "gate_view":
+            return index in (0, -3)
         match container:
             case ast.List(elts=items) | ast.Tuple(elts=items):
                 return -len(items) <= index < len(items) and time_value(items[index], names)
@@ -444,6 +465,10 @@ def production_time_comparisons(root):
     # These expressions compare external clocks, raw record identities, or a schema sentinel.
     non_ledger = {
         "src/codist/arch_impact.py": {("active_grants", "expires <= current"), ("_grant_miss_reason", "expires <= current")},
+        "src/codist/drawing_relations.py": {
+            ("_moment", "date.fromisoformat(value[:pos]) == parsed.date()"),
+            ("_moment", "time.fromisoformat(value[pos + 1:]) == parsed.timetz()"),
+        },
         "src/codist/review_schema.py": {("validate_report", "value != AT_UNSPECIFIED")},
         "src/codist/supervisor.py": {("record_adjudication", "oe.get('at') != supervisor_loop._format_iso(rec_at)")},
         "src/codist/supervisor_loop.py": {("_match_record", "parse_iso_aware(rec.get('at'), '/at') < since_dt")},
@@ -2538,7 +2563,7 @@ def check(event, now, today, due, deadline):
         policy = supervisor_authority.AuthorityPolicy()
         self.assertTrue(policy.evaluate(request, events=self.ledger.verified_events(), now=moment(2)).allowed)
         for raw_at in (moment(1), moment(2)):
-            self.ledger.append("grant.revoked", ACTOR, recorded["object"], revoked, at=raw_at.isoformat())
+            seed_grant_revoked(self.ledger, ACTOR, recorded["object"], revoked, at=raw_at.isoformat())
             events = self.ledger.verified_events()
             before = self.ledger.path.read_bytes(), self.ledger.head_path.read_bytes()
             for cutoff, wanted in ((moment(1), False), (moment(2), True), (moment(3), True)):
@@ -2722,7 +2747,7 @@ def check(events, cutoff, seq):
         recorded = [self.ledger.record_grant(
             {"object": {"kind": "prd", "id": prd_id, "revision": 1}, "authorization": authorization,
              "reason": "fixture", "expires_at": moment(5).isoformat()}, actor=ACTOR)[0] for prd_id in prds]
-        ambiguous = self.ledger.append("grant.revoked", ACTOR, {"kind": "grant", "id": "legacy"}, {
+        ambiguous = seed_grant_revoked(self.ledger, ACTOR, {"kind": "grant", "id": "legacy"}, {
             "grant_id": authorization, "capability_ref": authorization, "reason": "ambiguous legacy target",
         })
         policy = supervisor_authority.AuthorityPolicy()
@@ -2741,7 +2766,7 @@ def check(events, cutoff, seq):
 
         check([True, True], set())
         seq = str(recorded[0]["seq"])
-        self.ledger.append("grant.revoked", ACTOR, {"kind": "grant", "id": seq}, {
+        seed_grant_revoked(self.ledger, ACTOR, {"kind": "grant", "id": seq}, {
             "grant_id": seq, "capability_ref": authorization, "reason": "explicit target",
         })
         check([False, True], {seq})
@@ -2761,7 +2786,7 @@ def check(events, cutoff, seq):
         with self.assertRaisesRegex(grant.GrantError, "no visible grant"):
             cli.revoke(**revoke)
         self.assertEqual((self.ledger.path.read_bytes(), self.ledger.head_path.read_bytes()), before)
-        ambiguous = self.ledger.append("grant.revoked", ACTOR, {"kind": "grant", "id": "legacy"}, {
+        ambiguous = seed_grant_revoked(self.ledger, ACTOR, {"kind": "grant", "id": "legacy"}, {
             "grant_id": authorization, "capability_ref": authorization, "reason": "historical revocation",
         }, at=at.isoformat())
 
@@ -4502,7 +4527,13 @@ def check(events, cutoff, min_seq):
             with (patch.object(Ledger, "locked", track),
                   patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
                   patch.object(drawing, "parse_document_bytes", side_effect=parse_adv)):
-                findings = drawing.check_file(drw_path, root=reg_root, register=True)
+                if not post and scenario in ("historical_barrier", "same_cutoff_reentry"):
+                    with self.assertRaises(ledger_store.LedgerBusy):
+                        drawing.check_file(drw_path, root=reg_root, register=True)
+                    findings = []
+                    self.assertFalse((reg_root / "drawings" / "REGISTRY.json").exists())
+                else:
+                    findings = drawing.check_file(drw_path, root=reg_root, register=True)
             self.assertEqual([f for f in findings if f["code"].startswith("E_")], [])
             ev = reg_store.last()
             expected_at = t_adv if scenario == "concurrent_head_advance" else (t_head if post else t_obs)
@@ -4511,7 +4542,11 @@ def check(events, cutoff, min_seq):
             if scenario == "same_cutoff_reentry":
                 before = reg_store.path.read_bytes(), reg_store.head_path.read_bytes()
                 with patch.object(Ledger, "locked", track), patch.object(ledger_store.clock, "utc_now", side_effect=read_clock):
-                    drawing.check_file(drw_path, root=reg_root, register=True)
+                    if not post:
+                        with self.assertRaises(ledger_store.LedgerBusy):
+                            drawing.check_file(drw_path, root=reg_root, register=True)
+                    else:
+                        drawing.check_file(drw_path, root=reg_root, register=True)
                 self.assertEqual((reg_store.path.read_bytes(), reg_store.head_path.read_bytes()), before)
                 self.assertFalse((reg_root / supervisor_wake.WAKE_PATH).exists())
             return
@@ -4589,6 +4624,66 @@ def check(events, cutoff, min_seq):
             self.assertEqual((waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()), before_re)
             self.assertFalse((waiver.root / supervisor_wake.WAKE_PATH).exists())
 
+    def _matrix_supervisor_handover(self, mode, scenario):
+        post = scenario in ("rollback", "concurrent_head_advance")
+        root, _, store, guard, _, env = self._seed_handover_root(post_foundation=post)
+        if post:
+            self._matrix_note(Ledger(root, clock_source=lambda: moment(2)), "mx-head")
+        else:
+            self._matrix_note(store, "mx-barrier", at=moment(2).isoformat())
+        held, locked_reads, orig_lock, advanced = [], [], Ledger.locked, [False]
+
+        @contextmanager
+        def track(inst):
+            if scenario == "concurrent_head_advance" and not advanced[0] and not held:
+                advanced[0] = True
+                self._matrix_note(Ledger(root, clock_source=lambda: moment(4)), "mx-conc")
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+
+        def read_clock():
+            self.assertTrue(held and held[-1]._owns_lock(), "handover write must read clock only inside ledger lock")
+            locked_reads.append(True)
+            return moment(1)
+
+        args = (["--to-session", "sup-mx-2", "--reason", "mx warm"] if mode == "warm"
+                else ["--takeover", "--to-session", "sup-mx-2", "--reason", "mx takeover",
+                      "--capability-ref", "operator@mx:takeover#1"])
+        with patch.object(Ledger, "locked", track), patch.object(supervisor.clock, "utc_now", side_effect=read_clock):
+            rc, out, err = self._run_handover_cli(root, args, env_overrides=env if mode == "warm" else None)
+        self.assertEqual((rc, err), (0, ""), out)
+        self.assertEqual(len(locked_reads), 1)
+        expected_at = moment(4) if scenario == "concurrent_head_advance" else (moment(2) if post else moment(1))
+        ho_ev = [e for e in store.verified_events() if e["type"] == "supervisor.handover"][-1]
+        self.assertEqual(datetime.fromisoformat(ho_ev["at"]), expected_at)
+        ops = [e for e in supervisor_loop.read_ops_logs(root) if e.get("event") == "supervisor.handover.completed"]
+        self.assertEqual(datetime.fromisoformat(ops[-1]["at"]), expected_at)
+        lease2 = guard.store.read()
+        self.assertEqual((lease2.session_id, lease2.epoch), ("sup-mx-2", 2))
+        if scenario == "same_cutoff_reentry":
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            lease_before = guard.store.path.read_bytes()
+            locked_reads.clear()
+            env2 = {
+                "CODIST_SUPERVISOR_ROLE": "supervisor", "CODIST_SUPERVISOR_SESSION_ID": lease2.session_id,
+                "CODIST_SUPERVISOR_EPOCH": str(lease2.epoch), "CODIST_SUPERVISOR_LEASE_KEY": lease2.lease_key,
+            }
+            args2 = (["--to-session", "sup-mx-3", "--reason", "mx warm 2"] if mode == "warm"
+                     else ["--takeover", "--to-session", "sup-mx-3", "--reason", "mx takeover 2",
+                           "--capability-ref", "operator@mx:takeover#2"])
+            with patch.object(Ledger, "locked", track), patch.object(supervisor.clock, "utc_now", side_effect=read_clock):
+                rc2, _, err2 = self._run_handover_cli(root, args2, env_overrides=env2 if mode == "warm" else None)
+            self.assertEqual(rc2, 2)
+            self.assertEqual(json.loads(err2)["code"], "E_SCOPE_DRIFT")
+            self.assertEqual(len(locked_reads), 1)
+            self.assertEqual(guard.store.path.read_bytes(), lease_before)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            self.assertFalse((root / supervisor_wake.WAKE_PATH).exists())
+
     def test_write_paths_share_gate_view_invariants(self):
         scenarios = ("rollback", "historical_barrier", "same_cutoff_reentry", "concurrent_head_advance")
         matrix = (
@@ -4604,6 +4699,8 @@ def check(events, cutoff, min_seq):
             ("supervisor", "record_adjudication", self._matrix_supervisor_adjudicate),
             ("supervisor", "converge_guard", self._matrix_supervisor_converge_guard),
             ("supervisor", "enforce_convergence_gate", self._matrix_supervisor_enforce_converge),
+            ("supervisor", "handover_warm", lambda s: self._matrix_supervisor_handover("warm", s)),
+            ("supervisor", "handover_takeover", lambda s: self._matrix_supervisor_handover("takeover", s)),
             ("supervisor_adhoc", "start", lambda s: self._matrix_adhoc("start", s)),
             ("supervisor_adhoc", "readonly_end", lambda s: self._matrix_adhoc("readonly_end", s)),
             ("supervisor_adhoc", "write_finalize", lambda s: self._matrix_adhoc("write_finalize", s)),
@@ -4616,7 +4713,7 @@ def check(events, cutoff, min_seq):
             ("drawing", "close", lambda s: self._matrix_drawing("close", s)),
             ("drawing", "record_waiver", lambda s: self._matrix_drawing("record_waiver", s)),
         )
-        self.assertEqual((len({f for f, _, _ in matrix}), len(matrix), len(scenarios)), (8, 23, 4))
+        self.assertEqual((len({f for f, _, _ in matrix}), len(matrix), len(scenarios)), (8, 25, 4))
         for family, entry, runner in matrix:
             for scenario in scenarios:
                 with self.subTest(family=family, entry=entry, scenario=scenario):
@@ -4714,9 +4811,10 @@ def check(events, cutoff, min_seq):
             store = Ledger(root)
             auth = "operator@2026-12-05T10:00+00:00:hf-grant"
             self._matrix_note(store, "hf-barrier", at=moment(2).isoformat())
-            store.record_grant({"object": {"kind": "prd", "id": "PRD-0001", "revision": 1}, "authorization": auth,
-                                "reason": "fixture", "expires_at": moment(5).isoformat()},
-                               actor=ACTOR, at=moment(1).isoformat())
+            with self.assertRaises(ledger_store.LedgerBusy):
+                store.record_grant({"object": {"kind": "prd", "id": "PRD-0001", "revision": 1}, "authorization": auth,
+                                    "reason": "fixture", "expires_at": moment(5).isoformat()},
+                                   actor=ACTOR, at=moment(1).isoformat())
             (root / "proof.txt").write_text("evidence\n", encoding="utf-8")
             req = supervisor_authority.AuthorityRequest(
                 supervisor_authority.ACTION_PRD_SIGN, "supervisor", "fixture", "PRD-0001", "confirm",
@@ -4731,14 +4829,41 @@ def check(events, cutoff, min_seq):
                                                idempotency_key="hf-later", env=env)
             self.assertTrue(approved["allowed"])
 
+        with self.subTest(kind="finding.adjudicated@2"):
+            adj_reg, block_reg, md_reg, art_reg, _ = self._seed_hidden_adjudication_fixture(
+                register_drawing=False, barrier_at=moment(2), adj_at=moment(1))
+            adj_reg.moment = moment(1)
+            early_reg = drawing.check_file(md_reg, root=adj_reg.root, stage="full", register=True)
+            self.assertIn("E_RUN_DEBT_EXPIRED", [f["code"] for f in early_reg if f.get("severity") == "block"])
+            adj_reg.moment = moment(2)
+            ok_reg = drawing.check_file(md_reg, root=adj_reg.root, stage="full", register=True)
+            self.assertEqual([f for f in ok_reg if f.get("severity") == "block"], [])
+
+            adj_cls, block_cls, _, art_cls, adj_ev = self._seed_hidden_adjudication_fixture(
+                register_drawing=True, barrier_at=moment(2), adj_at=moment(1))
+            events = adj_cls.ledger.verified_events()
+            gap_row = {"code": "E_RUN_DEBT_EXPIRED", "gap": True, "subject": block_cls["drawing_id"]}
+            upd_early, done_early = gate_adjudication.fold_milestone_findings(
+                events, [gap_row], blocks=[block_cls], check_at=moment(1).isoformat(), drawing_hash_fn=drawing_hash)
+            self.assertEqual((upd_early[0]["gap"], done_early), (True, []))
+            self.assertIsNone(gate_adjudication.decide(
+                events, adj_ev, expected_artifact=art_cls, expected_code="E_RUN_DEBT_EXPIRED",
+                check_at=moment(1).isoformat(), finding=gap_row, require_registered=True)[0])
+            upd_ok, done_ok = gate_adjudication.fold_milestone_findings(
+                events, [gap_row], blocks=[block_cls], check_at=moment(2).isoformat(), drawing_hash_fn=drawing_hash)
+            self.assertEqual((upd_ok[0]["gap"], len(done_ok)), (False, 1))
+
     def test_every_ledger_write_site_is_registered(self):
         sites = _ledger_source_sites(_LEDGER_WRITER_NAMES)
-        self.assertEqual((len(sites), sites.total()), (55, 61))
+        self.assertEqual((len(sites), sites.total()), (54, 60))
         self.assertEqual(sites, _registered_sites(_LEDGER_WRITE_SITES))
+        self.assertFalse(any(p == "src/codist/grant.py" and s == "revoke" for p, s, _ in sites))
+        self.assertFalse(any(p == "src/codist/supervisor.py" and s == "_handover" and "append_planned" in e for p, s, e in sites))
+        self.assertFalse(any(p == "src/codist/supervisor_adhoc.py" and "append_planned" in e for p, s, e in sites))
 
     def test_event_time_sources_are_registered(self):
         sites = _ledger_source_sites(_LEDGER_TIME_PARSERS, time_parser=True)
-        self.assertEqual((len(sites), sites.total()), (99, 100))
+        self.assertEqual((len(sites), sites.total()), (100, 101))
         self.assertEqual(sites, _registered_sites(_LEDGER_TIME_SITES))
 
     def test_all_recovery_paths_share_visible_prefix(self):
@@ -4806,19 +4931,18 @@ def check(events, cutoff, min_seq):
         history = self.ledger.verified_events()
         before = self.ledger.path.read_bytes()
         visible = ledger_time_view.visible_prefix(history, moment(2))
-        original = json.loads(ledger_view._project_tier(self.root, 1, history, history, now=moment(2)))
         replayed = json.loads(ledger_view.build_tier(self.root, 1, now=moment(2)))
         self.assertEqual(replayed["active_drawing"], {"id": "DRW-0001", "rev": 1})
         self.assertEqual(replayed["current_task"], {"id": "T02", "state": "current", "goal": "Current", "attempt": 0})
-        for key in ("active_drawing", "current_task"):
-            self.assertEqual(canonical_bytes(replayed[key]), canonical_bytes(original[key]))
+        self.assertEqual(canonical_bytes(replayed["active_drawing"]), PRE_T01_FULL_REPLAY["active_drawing"])
+        self.assertEqual(canonical_bytes(replayed["current_task"]), PRE_T01_FULL_REPLAY["current_task"])
         accepted = next_tool._accepted_tasks(visible)
         self.assertEqual(accepted, ["DRW-0001/T01"])
-        self.assertEqual(canonical_bytes(accepted), canonical_bytes(next_tool._accepted_tasks(history)))
+        self.assertEqual(canonical_bytes(accepted), PRE_T01_FULL_REPLAY["accepted_tasks"])
         summary = closure._drawing_summary(visible)
         self.assertEqual(summary["verified"], [{"drawing_id": "DRW-0002", "revision": 1,
                                                "close_seq": close["seq"], "basis": {"kind": "accepted_task"}}])
-        self.assertEqual(canonical_bytes(summary), PRE_T01_CLOSURE)
+        self.assertEqual(canonical_bytes(summary), PRE_T01_FULL_REPLAY["closure_summary"])
         self.assertEqual(self.ledger.path.read_bytes(), before)
 
     def _assert_foreign_task_does_not_advance_commit(self):
@@ -4869,3 +4993,1545 @@ def check(events, cutoff, min_seq):
             disposition = supervisor_resume.fold_terminal_disposition(prefix, requested=requested, ended=ended, pin=pin)
             self.assertEqual(disposition.state, supervisor_resume.Disposition.PAUSED)
             self.assertIsNone(disposition.proposal_id)
+
+    def test_f01_visible_ended_reclaims_active_and_budget(self):
+        for mode in ("silent", "timeout"):
+            with self.subTest(mode=mode):
+                fixture = self._reentry_fixture()
+                fixture.now = moment(0)
+                future, next_future, pool = Future(), Future(), Mock()
+                pool.submit.side_effect = [future, next_future]
+                store = fixture.store = Ledger(fixture.root)
+                wake = fixture.service(start=lambda run, at, _: supervisor_wake.start_dispatch(
+                    fixture.root, store, run, at, pool, lambda: fixture.now, Mock(),
+                ))
+                self.assertEqual(fixture.tick()["action"], "dispatch")
+                active = wake.active
+                cutoff = fixture.now + timedelta(seconds=wake.loop.config.stall_timeout_s)
+                if mode == "silent":
+                    fixture.now = cutoff
+                    self.assertEqual(fixture.tick(seconds=0), {"action": "reclaiming"})
+                    self.assertTrue(active.stalled)
+                else:
+                    tracked = wake.budget.read().active
+                    cutoff = fixture.now + timedelta(seconds=tracked.effective_budget_s)
+                    fixture.now = cutoff
+                    (active.run.run_dir / "status.json").write_text(json.dumps({
+                        "run_id": active.run.run_id, "task_id": active.run.route["target"],
+                        "worker_type": "code", "channel": "fake", "model": "fixture",
+                        "phase": "execution", "self_review_round": 0, "stream_bytes": 0,
+                        "started_at": active.started["at"], "updated_at": cutoff.isoformat(),
+                        "last_activity": cutoff.isoformat(),
+                    }), encoding="utf-8")
+                    self.assertEqual(fixture.tick(seconds=0)["action"], "wake")
+                    wake_id = wake.budget.read().active.wake_id
+                    wake.budget.intervene(action="kill", dispatch_id=active.run.dispatch_id, wake_id=wake_id,
+                                          idempotency_key="f01-kill", confirm_kill=False, now=cutoff)
+                    (fixture.root / supervisor_wake.WAKE_PATH).unlink(missing_ok=True)
+                    self.assertEqual(fixture.tick(seconds=0), {"action": "reclaiming", "reason": "killed"})
+                    self.assertEqual(active.reclaim_reason, "killed")
+                other_t = cutoff + timedelta(seconds=2)
+                concurrent = Ledger(fixture.root)
+                self._matrix_note(concurrent, "f01-barrier", at=other_t.isoformat())
+                concurrent.append(dispatch.ENDED, ACTOR, active.started["object"], {
+                    "dispatch_id": active.run.dispatch_id, "outcome": "timeout", "exit_code": None,
+                    "error_class": None, "excerpt": {"reason": supervisor_wake.STALE if mode == "silent" else "killed"},
+                    "tier": 1, "blocked_code": None,
+                }, at=cutoff.isoformat())
+                future.set_result(None)
+                physical = store.verified_events()
+                pin = supervisor_queue.drawing_facts(physical).active
+                before = store.path.read_bytes(), store.head_path.read_bytes()
+                self.assertEqual(wake.tick(cutoff, physical, drawing_active=pin), {"action": "in_flight"})
+                self.assertIs(wake.active, active)
+                self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+                self.assertTrue(wake.budget.read().active.is_active)
+
+                res_visible = wake.tick(other_t, store.verified_events(), drawing_active=pin)
+                self.assertEqual(res_visible["action"], "channel_cooled" if mode == "silent" else "killed")
+                ended_rows = [ev for ev in store.verified_events()
+                              if ev["type"] == dispatch.ENDED and ev["payload"]["dispatch_id"] == active.run.dispatch_id]
+                self.assertEqual(len(ended_rows), 1)
+                self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+                self.assertIsNone(wake.active)
+                tracked_after = wake.budget.read().active
+                self.assertTrue(tracked_after is None or not tracked_after.is_active)
+
+                next_res = wake.tick(other_t + timedelta(seconds=1), store.verified_events(), drawing_active=pin)
+                self.assertNotEqual(next_res, {"action": "in_flight"})
+
+    def test_f02_hidden_accepted_cannot_close_drawing(self):
+        waiver = test_m10_waiver.Waiver()
+        self.addCleanup(waiver.doCleanups)
+        waiver.setUp()
+        _, prd_hash = waiver._write_prd()
+        block = test_m10_waiver._finalize_block(test_m10_waiver._sample_drawing_block(prd_hash_hex=prd_hash))
+        waiver._register_drawing(block, accept_task=False)
+        t_1000 = test_m10_waiver.T0 + timedelta(minutes=10)
+        t_1001 = test_m10_waiver.T0 + timedelta(minutes=11)
+        t_1002 = test_m10_waiver.T0 + timedelta(minutes=12)
+        self._matrix_note(waiver.ledger, "f02-barrier", at=t_1002.isoformat())
+        accepted = waiver.ledger.append(
+            "task.accepted", test_m10_waiver.SUPERVISOR,
+            {"kind": "task", "id": "T01", "rev": block["revision"]},
+            {"task_id": "T01", "drawing_id": block["drawing_id"]},
+            at=t_1000.isoformat(),
+        )
+        before = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
+        with self.assertRaisesRegex(drawing.DrawingStateError, "尚未受理"):
+            drawing.close_drawing(block, waiver.root, reason="f02 close", capability_ref="operator@f02:close",
+                                  at=t_1001.isoformat())
+        self.assertEqual((waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()), before)
+
+        closed = drawing.close_drawing(block, waiver.root, reason="f02 close", capability_ref="operator@f02:close",
+                                       at=t_1002.isoformat())
+        self.assertEqual(closed["type"], "drawing.closed")
+        all_events = waiver.ledger.verified_events()
+        closed_rows = [ev for ev in all_events if ev["type"] == "drawing.closed"]
+        self.assertEqual(len(closed_rows), 1)
+        visible = ledger_time_view.visible_prefix(all_events, t_1002)
+        self.assertIn(closed["payload"]["basis"]["accepted_seq"], {ev["seq"] for ev in visible})
+        self.assertEqual(closed["payload"]["basis"]["accepted_seq"], accepted["seq"])
+
+    def test_f03_waiver_expiry_uses_commit_time(self):
+        waiver = test_m10_waiver.Waiver()
+        self.addCleanup(waiver.doCleanups)
+        waiver.setUp()
+        _, prd_hash = waiver._write_prd()
+        block = test_m10_waiver._finalize_block(test_m10_waiver._sample_drawing_block(prd_hash_hex=prd_hash))
+        artifact = waiver._register_drawing(block, accept_task=False)
+        finding = waiver._seed_run_debt(block)
+        t_1000 = test_m10_waiver.T0 + timedelta(minutes=30)
+        t_1001 = t_1000 + timedelta(minutes=1)
+        t_1002 = t_1000 + timedelta(minutes=2)
+        t_1005 = t_1000 + timedelta(minutes=5)
+        chain_exp = waiver._build_waiver_chain(block, artifact, finding, review_id="RV-F03-EXP",
+                                               waive_expires_at=t_1001.isoformat())
+        chain_ok = waiver._build_waiver_chain(block, artifact, finding, review_id="RV-F03-OK",
+                                              waive_expires_at=t_1005.isoformat())
+        held, locked_reads, decide_check_ats = [], [], []
+        orig_lock = Ledger.locked
+        orig_decide = evidence_waiver.decide
+
+        @contextmanager
+        def track_lock(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+
+        def read_clock():
+            val = t_1002.astimezone(UTC)
+            if held and held[-1]._owns_lock():
+                locked_reads.append(val)
+            return val
+
+        def spy_decide(*args, **kwargs):
+            decide_check_ats.append(kwargs.get("check_at"))
+            return orig_decide(*args, **kwargs)
+
+        expected_commit = ledger_time_view.format_effective_at(t_1002)
+        before = waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()
+        with (patch.object(Ledger, "locked", track_lock),
+              patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+              patch.object(evidence_waiver, "decide", side_effect=spy_decide)):
+            with self.assertRaises(LedgerError) as refused:
+                drawing.record_evidence_waiver(waiver.root, chain_exp["payload"], actor=test_m10_waiver.SUPERVISOR,
+                                               block=block, at=t_1000.isoformat())
+        self.assertEqual(refused.exception.code, "E_LEDGER_SCHEMA")
+        self.assertEqual((waiver.ledger.path.read_bytes(), waiver.ledger.head_path.read_bytes()), before)
+        self.assertEqual(len(locked_reads), 1)
+        self.assertTrue(decide_check_ats)
+        self.assertTrue(all(check_at == expected_commit for check_at in decide_check_ats))
+
+        locked_reads.clear()
+        decide_check_ats.clear()
+        with (patch.object(Ledger, "locked", track_lock),
+              patch.object(ledger_store.clock, "utc_now", side_effect=read_clock),
+              patch.object(evidence_waiver, "decide", side_effect=spy_decide)):
+            recorded = drawing.record_evidence_waiver(waiver.root, chain_ok["payload"], actor=test_m10_waiver.SUPERVISOR,
+                                                      block=block, at=t_1000.isoformat())
+        self.assertEqual(recorded["type"], "evidence.waived")
+        self.assertEqual(recorded["at"], t_1000.isoformat())
+        self.assertEqual(len(locked_reads), 1)
+        self.assertEqual(decide_check_ats, [expected_commit, expected_commit])
+
+    def test_f04_gate_view_unbindings_are_time_values(self):
+        bad_unpack = (
+            "def probe(ledger, cutoff):\n"
+            "    gate_at, visible, physical = ledger.gate_view()\n"
+            "    if gate_at > cutoff:\n"
+            "        return True\n"
+            "    return False\n"
+        )
+        bad_index = (
+            "def probe(ledger, cutoff):\n"
+            "    snap = ledger.gate_view()\n"
+            "    return snap[0] > cutoff\n"
+        )
+        safe_unpack = (
+            "def probe(ledger):\n"
+            "    gate_at, visible, physical = ledger.gate_view()\n"
+            "    return visible == physical\n"
+        )
+        self.assertEqual(time_comparisons(bad_unpack), [(3, "gate_at > cutoff")])
+        self.assertEqual(time_comparisons(bad_index), [(3, "snap[0] > cutoff")])
+        self.assertEqual(time_comparisons(safe_unpack), [])
+        self.assertEqual(production_time_comparisons(Path(__file__).resolve().parents[1]), [])
+
+    def test_f05_full_replay_matches_pre_t01_fixture(self):
+        baseline = globals().get("PRE_T01_FULL_REPLAY", {"closure_summary": PRE_T01_CLOSURE})
+        expected_keys = {"active_drawing", "current_task", "accepted_tasks", "closure_summary"}
+        self.assertEqual(set(baseline), expected_keys)
+        helper_src = inspect.getsource(self._assert_full_replay_bytes)
+        self.assertNotIn("ledger_view._project_tier", helper_src)
+        self.assertNotIn("next_tool._accepted_tasks(history)", helper_src)
+        for key in expected_keys:
+            self.assertIn(f'PRE_T01_FULL_REPLAY["{key}"]', helper_src)
+        self._inverted_history()
+        self._assert_full_replay_bytes()
+
+        smoke_root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        smoke_ledger = Ledger(smoke_root)
+        base_t = moment(0)
+        peak_t = base_t + timedelta(minutes=60)
+        self._matrix_note(smoke_ledger, "inv-peak", at=peak_t.isoformat())
+        for idx in range(56):
+            inv_t = base_t + timedelta(seconds=idx)
+            self._matrix_note(smoke_ledger, f"inv-{idx}", at=inv_t.isoformat())
+        smoke_rows = smoke_ledger.verified_events()
+        anomalies = ledger_time_view.inspect_time_anomalies(smoke_rows, at=peak_t)
+        self.assertEqual(len(anomalies.historical_inversions), 56)
+        self.assertEqual(ledger_time_view.visible_prefix(smoke_rows, peak_t), smoke_rows)
+        self.assertIn("historical inversions: 56", doctor._future_check(smoke_rows, peak_t))
+
+    def test_f06_hidden_activation_cannot_request_dispatch(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        (root / "prompt.md").write_text("fixture prompt\n", encoding="utf-8")
+        (root / "worker").mkdir()
+        (root / "worker" / "code.json").write_text(json.dumps({"channels": [
+            {"vendor": "offline", "model": "fake-worker", "effort": "high", "channel": "local"},
+        ]}), encoding="utf-8")
+        store = Ledger(root)
+        drw_obj = {"kind": "drawing", "id": "DRW-0099", "rev": 1}
+        fixture_append(store, "drawing.validated", {"role": "validator", "id": "codist.drawing"}, drw_obj, {
+            "drawing_id": "DRW-0099", "revision": 1, "drawing_hash": "a" * 64, "json_hash": "b" * 64,
+            "prd": {"id": "PRD-0001", "rev": 1, "hash": "c" * 64}, "task_ids": ["T01"], "milestone": "M1",
+        }, at=moment(0).isoformat())
+        self._matrix_note(store, "f06-barrier", at=moment(2).isoformat())
+        store.append("drawing.activated", ACTOR, drw_obj, {"drawing": {"id": "DRW-0099", "rev": 1}},
+                     at=moment(0).isoformat())
+        spec = spec_for(root, dispatch_id="D-f06-hidden", target="DRW-0099/T01",
+                        drawing_id="DRW-0099", drawing_revision=1,
+                        worker_type="code", artifact_kind="code", stage="build")
+        runner = Mock(return_value=dispatch.RawResult(0, "ok"))
+        before = store.path.read_bytes(), store.head_path.read_bytes()
+        with self.assertRaises(activation.ActivationError) as caught:
+            dispatch.once(root, spec=spec, runner=runner, probe=lambda _: {"ok": True},
+                          now=lambda: moment(1).isoformat(), ledger=store, expected_stage="build")
+        self.assertEqual(caught.exception.code, "E_DRAWING_NOT_ACTIVE")
+        dispatches = [ev for ev in store.verified_events()
+                      if ev["type"] in (dispatch.REQUESTED, dispatch.STARTED)]
+        self.assertEqual(dispatches, [])
+        runner.assert_not_called()
+        self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+
+        ok = dispatch.once(root, spec=spec, runner=runner, probe=lambda _: {"ok": True},
+                           now=lambda: moment(2).isoformat(), ledger=store, expected_stage="build")
+        self.assertEqual(ok.status, "recorded")
+        rows = [ev["type"] for ev in store.verified_events() if ev["object"].get("id") == spec.dispatch_id]
+        self.assertEqual(rows, [dispatch.REQUESTED, dispatch.STARTED, dispatch.ENDED])
+        runner.assert_called_once()
+
+    def _run_handover_cli(self, root, args, *, env_overrides=None):
+        out, err = io.StringIO(), io.StringIO()
+        clean = {k: "" for k in supervisor_lease.ENV_KEYS}
+        with patch.dict(os.environ, clean):
+            for key in supervisor_lease.ENV_KEYS:
+                os.environ.pop(key, None)
+            with (patch.dict(os.environ, env_overrides or {}),
+                  redirect_stdout(out), redirect_stderr(err)):
+                rc = supervisor.main(["handover", *args, "--root", str(root), "--json"])
+        return rc, out.getvalue(), err.getvalue()
+
+    def _seed_handover_root(self, *, post_foundation=True, with_risk_at=None):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        home = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(home)}))
+        store = Ledger(root)
+        if post_foundation:
+            self._matrix_activate_foundation(store, at=moment(0))
+        else:
+            store.append("drawing.activated", ACTOR, {"kind": "drawing", "id": "DRW-0001", "rev": 1},
+                         {"drawing": {"id": "DRW-0001", "rev": 1}}, at=moment(0).isoformat())
+        if with_risk_at is not None:
+            writer = Ledger(root, clock_source=lambda: with_risk_at) if post_foundation else store
+            writer.append("note.recorded", {"role": "worker", "id": "w1"}, {"kind": "note", "id": "risk-1002"},
+                          {"note_id": "risk-1002", "kind": "risk", "affects_current": True, "text": "open risk"},
+                          at=None if post_foundation else with_risk_at.isoformat())
+        guard = supervisor.SupervisorLeaseGuard(root, codist_home=home, now_fn=lambda: moment(0))
+        lease = guard.bind("sup-1", supervisor_pid=71001, now=moment(0))
+        env = {
+            "CODIST_SUPERVISOR_ROLE": "supervisor",
+            "CODIST_SUPERVISOR_SESSION_ID": lease.session_id,
+            "CODIST_SUPERVISOR_EPOCH": str(lease.epoch),
+            "CODIST_SUPERVISOR_LEASE_KEY": lease.lease_key,
+        }
+        return root, home, store, guard, lease, env
+
+    def test_r2_f01_handover_revalidates_under_ledger_lock(self):
+        # 1. Post-foundation rollback counterexample: 10:02 open risk + clock at 10:01 -> warm handover refused, lease untouched
+        with self.subTest(case="rollback_open_risk_refused"):
+            root, _, store, guard, _, env = self._seed_handover_root(post_foundation=True, with_risk_at=moment(2))
+            lease_before = guard.store.path.read_bytes()
+            ledger_before = store.path.read_bytes(), store.head_path.read_bytes()
+            with patch.object(supervisor.clock, "utc_now", return_value=moment(1)):
+                rc, _, err = self._run_handover_cli(root, ["--to-session", "sup-2", "--reason", "warm"], env_overrides=env)
+            self.assertEqual(rc, 2, f"warm handover must refuse 10:02 risk under 10:01 rollback: {err}")
+            self.assertEqual(json.loads(err)["code"], "E_FIELD_MISSING")
+            self.assertEqual(guard.store.path.read_bytes(), lease_before)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), ledger_before)
+
+        # 2. Concurrent append after outside read / before locked gate_view() -> warm handover refused, lease untouched
+        for kind in ("risk", "in_flight"):
+            with self.subTest(case=f"concurrent_{kind}_before_gate_view"):
+                root, _, store, guard, _, env = self._seed_handover_root(post_foundation=True)
+                lease_before = guard.store.path.read_bytes()
+                orig_lock, injected = Ledger.locked, [False]
+
+                @contextmanager
+                def inject_before_lock(inst):
+                    if not injected[0]:
+                        injected[0] = True
+                        conc = Ledger(root, clock_source=lambda: moment(2))
+                        if kind == "risk":
+                            conc.append("note.recorded", {"role": "worker", "id": "w1"}, {"kind": "note", "id": "conc-risk"},
+                                        {"note_id": "conc-risk", "kind": "risk", "affects_current": True, "text": "concurrent risk"})
+                        else:
+                            conc.append("dispatch.requested", ACTOR, {"kind": "dispatch", "id": "D-conc"}, {
+                                "dispatch_id": "D-conc", "kind": "worker", "target": "DRW-0064/T01",
+                                "runner": {"channel": "codex", "provider": "p", "model": "m", "effort": "high", "run_id": "r-conc"},
+                                "timeout_s": 60, "prompt": {"path": "p.md", "sha256": "a" * 64}, "fingerprint": "b" * 64, "task_id": "T01",
+                            })
+                            conc.append("dispatch.started", ACTOR, {"kind": "dispatch", "id": "D-conc"},
+                                        {"dispatch_id": "D-conc", "prompt_sha256": "a" * 64})
+                    with orig_lock(inst):
+                        yield
+
+                with (patch.object(Ledger, "locked", inject_before_lock),
+                      patch.object(supervisor.clock, "utc_now", return_value=moment(1))):
+                    rc, _, err = self._run_handover_cli(root, ["--to-session", "sup-2", "--reason", "warm"], env_overrides=env)
+                self.assertTrue(injected[0])
+                self.assertEqual(rc, 2, f"warm handover must re-validate inside lock after concurrent {kind}: {err}")
+                self.assertEqual(json.loads(err)["code"], "E_FIELD_MISSING")
+                self.assertEqual(guard.store.path.read_bytes(), lease_before)
+                self.assertEqual([e for e in store.verified_events() if e["type"] == "supervisor.handover"], [])
+
+        # 3. Lock contention (LedgerBusy) leaves lease untouched; rotate CAS/cross-project conflict leaves zero handover event
+        with self.subTest(case="ledger_busy_and_rotate_conflict"):
+            root, home, store, guard, lease, env = self._seed_handover_root(post_foundation=True)
+            lease_before = guard.store.path.read_bytes()
+            with store.locked(), patch.object(supervisor.clock, "utc_now", return_value=moment(1)):
+                rc_busy, _, err_busy = self._run_handover_cli(root, ["--to-session", "sup-2", "--reason", "busy"], env_overrides=env)
+            self.assertEqual(rc_busy, 2)
+            self.assertEqual(guard.store.path.read_bytes(), lease_before)
+            self.assertEqual([e for e in store.verified_events() if e["type"] == "supervisor.handover"], [])
+
+            other = Path(self.enterContext(TemporaryDirectory())).resolve()
+            self._matrix_note(Ledger(other), "o", at=moment(0).isoformat())
+            other_guard = supervisor.SupervisorLeaseGuard(other, codist_home=home, now_fn=lambda: moment(0))
+            other_lease = other_guard.bind("sup-other", supervisor_pid=71002, now=moment(0))
+            other_before = other_guard.store.path.read_bytes()
+            with patch.object(supervisor.clock, "utc_now", return_value=moment(1)):
+                rc_col, _, err_col = self._run_handover_cli(root, ["--to-session", other_lease.session_id, "--reason", "col"], env_overrides=env)
+            self.assertEqual(rc_col, 2)
+            self.assertEqual(json.loads(err_col)["code"], "E_FIELD_OUT_OF_RANGE")
+            self.assertEqual(guard.store.path.read_bytes(), lease_before)
+            self.assertEqual(other_guard.store.path.read_bytes(), other_before)
+            self.assertEqual([e for e in store.verified_events() if e["type"] == "supervisor.handover"], [])
+
+            orig_rot, raced = supervisor.SupervisorLeaseGuard.rotate, [False]
+            def cas_race(g_inst, *args, **kwargs):
+                if not raced[0]:
+                    raced[0] = True
+                    g_inst.store.rotate("sup-raced", expected_epoch=1, current_lease_key=lease.lease_key, now=moment(1))
+                return orig_rot(g_inst, *args, **kwargs)
+            with (patch.object(supervisor.SupervisorLeaseGuard, "rotate", cas_race),
+                  patch.object(supervisor.clock, "utc_now", return_value=moment(1))):
+                rc_cas, _, err_cas = self._run_handover_cli(root, ["--to-session", "sup-2", "--reason", "cas"], env_overrides=env)
+            self.assertTrue(raced[0])
+            self.assertEqual(rc_cas, 2)
+            self.assertEqual(json.loads(err_cas)["code"], "E_SCOPE_DRIFT")
+            self.assertEqual(guard.store.read().session_id, "sup-raced")
+            self.assertEqual([e for e in store.verified_events() if e["type"] == "supervisor.handover"], [])
+
+        # 4. Pre-foundation hidden note.closed behind 10:02 barrier cannot unblock 10:01 warm handover; 10:02 succeeds
+        with self.subTest(case="pre_foundation_hidden_close"):
+            root, _, store, guard, _, env = self._seed_handover_root(post_foundation=False, with_risk_at=moment(0))
+            risk_seq = store.verified_events()[-1]["seq"]
+            self._matrix_note(store, "f01-barrier", at=moment(2).isoformat())
+            store.append("note.closed", ACTOR, {"kind": "note", "id": "risk-1002"},
+                         {"note_seq": risk_seq, "reason": "resolved", "disposition": "resolved"}, at=moment(1).isoformat())
+            lease_before = guard.store.path.read_bytes()
+            with patch.object(supervisor.clock, "utc_now", return_value=moment(1)):
+                rc1, _, err1 = self._run_handover_cli(root, ["--to-session", "sup-2", "--reason", "warm"], env_overrides=env)
+            self.assertEqual(rc1, 2, err1)
+            self.assertEqual(guard.store.path.read_bytes(), lease_before)
+            self.assertEqual([e for e in store.verified_events() if e["type"] == "supervisor.handover"], [])
+            with patch.object(supervisor.clock, "utc_now", return_value=moment(2)):
+                rc2, out2, err2 = self._run_handover_cli(root, ["--to-session", "sup-2", "--reason", "warm"], env_overrides=env)
+            self.assertEqual((rc2, err2), (0, ""), out2)
+            ho_ev = [e for e in store.verified_events() if e["type"] == "supervisor.handover"][-1]
+            self.assertEqual(datetime.fromisoformat(ho_ev["at"]), moment(2))
+
+        # 5. Positive cases: clean warm handover, lock-free --check, and rollback --takeover capturing 10:02 risk
+        with self.subTest(case="positive_warm_check_and_takeover"):
+            self._assert_r2_f01_positive_handover()
+
+    def _assert_r2_f01_positive_handover(self):
+        root, _, store, guard, _, env = self._seed_handover_root(post_foundation=True)
+        self._matrix_note(Ledger(root, clock_source=lambda: moment(2)), "unrelated-1002")
+        before_prefix = store.path.read_bytes()
+        with (patch.object(Ledger, "locked", side_effect=AssertionError("--check must not acquire ledger lock")),
+              patch.object(supervisor.clock, "utc_now", return_value=moment(2))):
+            rc_chk, out_chk, err_chk = self._run_handover_cli(
+                root, ["--check", "--to-session", "sup-2", "--reason", "check"], env_overrides=env)
+        self.assertEqual((rc_chk, err_chk), (0, ""), out_chk)
+        self.assertTrue(json.loads(out_chk)["ok"])
+        self.assertEqual(store.path.read_bytes(), before_prefix)
+
+        held, reads, orig_lock = [], [], Ledger.locked
+        @contextmanager
+        def track_lock(inst):
+            with orig_lock(inst):
+                held.append(inst)
+                try:
+                    yield
+                finally:
+                    held.pop()
+
+        def counting_now():
+            self.assertTrue(held and held[-1]._owns_lock(), "clock must only be read inside ledger lock")
+            reads.append(moment(1))
+            return moment(1)
+
+        with patch.object(Ledger, "locked", track_lock), patch.object(supervisor.clock, "utc_now", side_effect=counting_now):
+            rc_ok, out_ok, err_ok = self._run_handover_cli(root, ["--to-session", "sup-2", "--reason", "warm"], env_overrides=env)
+        self.assertEqual((rc_ok, err_ok), (0, ""), out_ok)
+        self.assertEqual(len(reads), 1)
+        self.assertTrue(store.path.read_bytes().startswith(before_prefix))
+        ho_ev = [e for e in store.verified_events() if e["type"] == "supervisor.handover"][-1]
+        self.assertEqual(datetime.fromisoformat(ho_ev["at"]), moment(2))
+        ops = [e for e in supervisor_loop.read_ops_logs(root) if e.get("event") == "supervisor.handover.completed"]
+        self.assertEqual(datetime.fromisoformat(ops[-1]["at"]), moment(2))
+
+        root_tk, _, store_tk, _, _, _ = self._seed_handover_root(post_foundation=True, with_risk_at=moment(2))
+        reads.clear()
+        with patch.object(Ledger, "locked", track_lock), patch.object(supervisor.clock, "utc_now", side_effect=counting_now):
+            rc_tk, out_tk, err_tk = self._run_handover_cli(
+                root_tk, ["--takeover", "--to-session", "sup-tk", "--reason", "takeover",
+                          "--capability-ref", "operator@2026-12-09:takeover#1"])
+        self.assertEqual((rc_tk, err_tk), (0, ""), out_tk)
+        self.assertEqual(len(reads), 1)
+        tk_ev = [e for e in store_tk.verified_events() if e["type"] == "supervisor.handover"][-1]
+        self.assertEqual(datetime.fromisoformat(tk_ev["at"]), moment(2))
+        self.assertEqual(tk_ev["payload"]["snapshot"]["dangling_count"], 1)
+        self.assertEqual(tk_ev["payload"]["snapshot"]["dangling"][0]["kind"], "open_risk_note")
+        ops_tk = [e for e in supervisor_loop.read_ops_logs(root_tk) if e.get("event") == "supervisor.handover.completed"]
+        self.assertEqual(datetime.fromisoformat(ops_tk[-1]["at"]), moment(2))
+
+    def _seed_hidden_adjudication_fixture(self, *, register_drawing, barrier_at=None, adj_at=None,
+                                          grant_expires_at=None, adj_before_barrier=False):
+        adj_fix = test_m10_adjudication.Adjudication()
+        self.addCleanup(adj_fix.doCleanups)
+        adj_fix.setUp()
+        t_base = moment(0)
+        adj_fix.moment = t_base - timedelta(minutes=5)
+        block, md_path, art, _, _ = adj_fix._setup_unified_e2e_root(drawing_id="DRW-9012")
+        if register_drawing:
+            fixture_append(adj_fix.ledger, "drawing.validated", {"role": "validator", "id": "codist.drawing"},
+                           {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]}, {
+                               "drawing_id": block["drawing_id"], "revision": block["revision"],
+                               "drawing_hash": art["hash"], "json_hash": art["hash"],
+                               "prd": block["prd"], "task_ids": ["T01"], "milestone": block["milestone"],
+                           }, at=t_base.isoformat())
+            test_m10_adjudication.write_artifact(adj_fix.root, block)
+            test_m10_adjudication.write_registry(adj_fix.root, [{
+                "drawing_id": block["drawing_id"], "revision": block["revision"],
+                "drawing_hash": art["hash"], "prd_hash": block["prd"]["hash"], "at": t_base.isoformat(),
+            }])
+        adj_fix.ledger.record_grant({
+            "object": {"kind": "drawing", "id": block["drawing_id"], "revision": block["revision"]},
+            "authorization": test_m10_adjudication.CAP_ADJ, "reason": "fixture gate grant",
+            "expires_at": (grant_expires_at or moment(10)).isoformat(),
+            "scope": {"kind": "gate_adjudication@1", "artifact": gate_adjudication.artifact_ref(art), "code": "E_RUN_DEBT_EXPIRED"},
+        }, actor=test_m10_adjudication.SUPERVISOR, at=t_base.isoformat())
+        def append_adj(stamp):
+            return adj_fix.ledger.append(
+                "finding.adjudicated", test_m10_adjudication.REVIEWER,
+                {"kind": "drawing", "id": block["drawing_id"], "rev": block["revision"]}, {
+                    "schema": "finding.adjudicated@2", "source": "gate", "code": "E_RUN_DEBT_EXPIRED",
+                    "ruling": "gate_wrong", "reason": "fixture gate_wrong", "artifact": dict(art),
+                }, at=stamp.isoformat())
+        if adj_before_barrier:
+            adj_ev = append_adj(adj_at or t_base)
+            if barrier_at is not None:
+                self._matrix_note(adj_fix.ledger, "f02-suffix", at=barrier_at.isoformat())
+        else:
+            if barrier_at is not None:
+                self._matrix_note(adj_fix.ledger, "f02-barrier", at=barrier_at.isoformat())
+            adj_ev = append_adj(adj_at or moment(1))
+        return adj_fix, block, md_path, art, adj_ev
+
+    def test_r2_f02_hidden_gate_adjudication_never_unblocks(self):
+        # 1. Hidden gate_wrong behind 10:02 barrier cannot unblock drawing register at 10:01; advances cleanly at 10:02
+        with self.subTest(case="drawing_register_hidden_and_advance"):
+            adj_fix, _, md_path, _, _ = self._seed_hidden_adjudication_fixture(
+                register_drawing=False, barrier_at=moment(2), adj_at=moment(1))
+            adj_fix.moment = moment(1)
+            findings_early = drawing.check_file(md_path, root=adj_fix.root, stage="full", register=True)
+            self.assertIn("E_RUN_DEBT_EXPIRED", [f["code"] for f in findings_early if f.get("severity") == "block"])
+            self.assertEqual([e for e in adj_fix.ledger.verified_events() if e["type"] == "drawing.validated"], [])
+            adj_fix.moment = moment(2)
+            findings_ok = drawing.check_file(md_path, root=adj_fix.root, stage="full", register=True)
+            self.assertEqual([f for f in findings_ok if f.get("severity") == "block"], [])
+            self.assertEqual(len([e for e in adj_fix.ledger.verified_events() if e["type"] == "drawing.validated"]), 1)
+
+        # 2. closure, verify_drawing_close, and direct decide all refuse hidden gate_wrong at 10:01 and unblock at 10:02
+        with self.subTest(case="closure_verify_close_and_decide"):
+            adj_fix, block, _, art, adj_ev = self._seed_hidden_adjudication_fixture(
+                register_drawing=True, barrier_at=moment(2), adj_at=moment(1))
+            events = adj_fix.ledger.verified_events()
+            finding = {"code": "E_RUN_DEBT_EXPIRED", "gap": True, "subject": block["drawing_id"]}
+            with patch.object(closure, "_load_prd", return_value=test_m10_adjudication.cs.tiny_prd()):
+                rc_early, out_early, _ = adj_fix._run_closure_cli(
+                    ["check", "--milestone", "M1", "--root", str(adj_fix.root), "--now", moment(1).isoformat(), "--json"])
+                rep_early = json.loads(out_early)
+                self.assertEqual(rc_early, 2, out_early)
+                self.assertEqual(rep_early["adjudicated"], [])
+                self.assertIn("E_RUN_DEBT_EXPIRED", {g["code"] for g in rep_early["gaps"]})
+            self.assertIsNotNone(gate_adjudication.verify_drawing_close(
+                events, block, current_hash=art["hash"], check_at=moment(1).isoformat(), adjudication_seq=adj_ev["seq"]))
+            proj_early, err_early = gate_adjudication.decide(
+                events, adj_ev, expected_artifact=art, expected_code="E_RUN_DEBT_EXPIRED",
+                check_at=moment(1).isoformat(), finding=finding, require_registered=True)
+            self.assertIsNone(proj_early)
+            self.assertIsNotNone(err_early)
+
+            with patch.object(closure, "_load_prd", return_value=test_m10_adjudication.cs.tiny_prd()):
+                rc_ok, out_ok, err_ok = adj_fix._run_closure_cli(
+                    ["check", "--milestone", "M1", "--root", str(adj_fix.root), "--now", moment(2).isoformat(), "--json"])
+                rep_ok = json.loads(out_ok)
+                self.assertEqual(rc_ok, 0, f"{out_ok} {err_ok}")
+                self.assertEqual(rep_ok["gaps"], [])
+                self.assertEqual(len(rep_ok["adjudicated"]), 1)
+            self.assertIsNone(gate_adjudication.verify_drawing_close(
+                events, block, current_hash=art["hash"], check_at=moment(2).isoformat(), adjudication_seq=adj_ev["seq"]))
+            proj_ok, err_ok = gate_adjudication.decide(
+                events, adj_ev, expected_artifact=art, expected_code="E_RUN_DEBT_EXPIRED",
+                check_at=moment(2).isoformat(), finding=finding, require_registered=True)
+            self.assertIsNone(err_ok)
+            self.assertEqual(proj_ok["adjudication_seq"], adj_ev["seq"])
+            # Idempotent replay with duplicated events matches field-for-field
+            replayed = [*events, *events]
+            self.assertEqual(gate_adjudication.decide(
+                replayed, adj_ev, expected_artifact=art, expected_code="E_RUN_DEBT_EXPIRED",
+                check_at=moment(2).isoformat(), finding=finding, require_registered=True), (proj_ok, None))
+            self.assertEqual(gate_adjudication.fold_findings(
+                replayed, [finding], artifact_resolver=lambda _: art, check_at=moment(2).isoformat()),
+                gate_adjudication.fold_findings(events, [finding], artifact_resolver=lambda _: art, check_at=moment(2).isoformat()))
+
+        # 3. Unrelated future suffix does not block a visible 10:00 gate_wrong at 10:01
+        with self.subTest(case="unrelated_suffix_positive"):
+            adj_fix, block, _, art, adj_ev = self._seed_hidden_adjudication_fixture(
+                register_drawing=True, barrier_at=moment(2), adj_at=moment(0), adj_before_barrier=True)
+            events = adj_fix.ledger.verified_events()
+            proj, err = gate_adjudication.decide(
+                events, adj_ev, expected_artifact=art, expected_code="E_RUN_DEBT_EXPIRED",
+                check_at=moment(1).isoformat(), finding={"code": "E_RUN_DEBT_EXPIRED", "gap": True}, require_registered=True)
+            self.assertIsNone(err)
+            self.assertEqual(proj["adjudication_seq"], adj_ev["seq"])
+            self.assertIsNone(gate_adjudication.verify_drawing_close(
+                events, block, current_hash=art["hash"], check_at=moment(1).isoformat(), adjudication_seq=adj_ev["seq"]))
+
+        # 4. Inverted effective time (10:02) exceeding grant expiry (10:01:30) is rejected at both 10:01 and 10:02
+        with self.subTest(case="inverted_effective_time_past_grant_expiry"):
+            adj_fix, block, _, art, adj_ev = self._seed_hidden_adjudication_fixture(
+                register_drawing=True, barrier_at=moment(2), adj_at=moment(1),
+                grant_expires_at=moment(1) + timedelta(seconds=30))
+            events = adj_fix.ledger.verified_events()
+            for cutoff in (moment(1), moment(2)):
+                proj, err = gate_adjudication.decide(
+                    events, adj_ev, expected_artifact=art, expected_code="E_RUN_DEBT_EXPIRED",
+                    check_at=cutoff.isoformat(), finding={"code": "E_RUN_DEBT_EXPIRED", "gap": True}, require_registered=True)
+                self.assertIsNone(proj)
+                self.assertIsNotNone(err)
+                self.assertIsNotNone(gate_adjudication.verify_drawing_close(
+                    events, block, current_hash=art["hash"], check_at=cutoff.isoformat(), adjudication_seq=adj_ev["seq"]))
+
+    def test_r2_f03_closure_debt_local_date_prefix_and_ast_date_gate(self):
+        # 1. Local dates [12-05, 12-06, 12-05] with check_at omitted must keep only continuous prefix [seq 1]
+        t_d5_a = datetime(2026, 12, 5, 10, 0).astimezone().isoformat()
+        t_d6 = datetime(2026, 12, 6, 10, 0).astimezone().isoformat()
+        t_d5_b = datetime(2026, 12, 5, 11, 0).astimezone().isoformat()
+        today = date(2026, 12, 5)
+        for case, stamps, expected_seqs in (
+            ("inverted_local_dates", (t_d5_a, t_d6, t_d5_b), [1]),
+            ("monotonic_local_dates", (t_d5_a, t_d5_b), [1, 2]),
+        ):
+            with self.subTest(case=case):
+                debt_fix = test_m10_debt.DebtClearance()
+                self.addCleanup(debt_fix.doCleanups)
+                debt_fix.setUp()
+                for child in (debt_fix.root / "ledger").iterdir():
+                    if child.is_file():
+                        child.unlink()
+                fresh = Ledger(debt_fix.root)
+                fixture_append(fresh, "arch.registered", {"role": "validator", "id": "codist.arch"},
+                               {"kind": "arch", "id": "ARCH-0001", "rev": 12},
+                               {"arch_id": "ARCH-0001", "revision": 12, "arch_hash": "1" * 64}, at=stamps[0])
+                if len(stamps) == 3:
+                    self._matrix_note(fresh, "f03-day-barrier", at=stamps[1])
+                fresh.append("milestone.closed", {"role": "validator", "id": "codist.closure"},
+                             {"kind": "milestone", "id": "M9"},
+                             {"milestone_id": "M9", "evidence_digest": "2" * 64}, at=stamps[-1])
+                seen_seqs = []
+                orig_reconcile = closure_debt._reconcile
+
+                def spy_reconcile(root, milestone, day, index, evs, check_at, original, current, report):
+                    seen_seqs.append([e["seq"] for e in evs])
+                    return orig_reconcile(root, milestone, day, index, evs, check_at, original, current, report)
+
+                with patch.object(closure_debt, "_reconcile", side_effect=spy_reconcile):
+                    report = closure_debt.check(debt_fix.root, "M10A", today)
+                self.assertEqual(seen_seqs, [expected_seqs])
+                missing_m9 = any("milestone.closed (M9)" in f.get("detail", "") for f in report["findings"])
+                self.assertEqual(missing_m9, case == "inverted_local_dates")
+
+        # 2. AST gate tracks .date() and sibling derivations on parsed timestamps and stays clean repo-wide
+        self.assertEqual(time_comparisons(
+            "def f(e, today):\n    return parse_at(e['at']).astimezone().date() <= today\n"),
+            [(2, "parse_at(e['at']).astimezone().date() <= today")])
+        self.assertEqual(time_comparisons(
+            "def f(a, b):\n    return require_at(a).date() != require_at(b).date()\n"),
+            [(2, "require_at(a).date() != require_at(b).date()")])
+        self.assertEqual(time_comparisons(
+            "def f(e, today):\n    return parse_at(e['at']).toordinal() <= today.toordinal()\n"),
+            [(2, "parse_at(e['at']).toordinal() <= today.toordinal()")])
+        self.assertEqual(time_comparisons("def f(due, today):\n    return date.fromisoformat(due) <= today\n"), [])
+        self.assertEqual(production_time_comparisons(Path(__file__).resolve().parents[1]), [])
+
+    def test_r2_f04_cold_start_skips_diff_for_physical_terminal(self):
+        # 1. Hidden physical terminal (reconciled / ended) + dead PID + no envelope + throwing diff_provider -> 0 diff calls
+        for terminal_type in (DISPATCH_RECONCILED, dispatch.ENDED):
+            with self.subTest(terminal=terminal_type):
+                root, store, run = self._resident_fixture(activated=False, clock_read=lambda: moment(0))
+                pool, runner = Mock(), Mock()
+                pool.submit.return_value = Future()
+                supervisor_wake.start_dispatch(root, store, run, moment(0), pool, lambda: moment(0), runner)
+                supervisor_loop.write_inflight_meta(root, run.dispatch_id, run_id=run.run_id, pid=999123)
+                self._matrix_note(store, "f04-barrier", at=moment(2).isoformat())
+                if terminal_type == DISPATCH_RECONCILED:
+                    store.append(DISPATCH_RECONCILED, ACTOR, {"kind": "dispatch", "id": run.dispatch_id},
+                                 supervisor_reconcile.reconciled_payload(run.dispatch_id), at=moment(0).isoformat())
+                else:
+                    store.append(dispatch.ENDED, ACTOR, {"kind": "dispatch", "id": run.dispatch_id}, {
+                        "dispatch_id": run.dispatch_id, "outcome": "returned", "exit_code": 0,
+                        "error_class": None, "excerpt": {"terminal_state": "ready_to_accept"},
+                        "tier": None, "blocked_code": None, "task_id": "T01",
+                    }, at=moment(0).isoformat())
+                self.assertFalse((root / "run" / "inbox" / f"{run.run_id}.done.json").exists())
+                before = store.path.read_bytes(), store.head_path.read_bytes()
+                pid = Mock(return_value=False)
+                diff = Mock(side_effect=RuntimeError("git diff must not run for physically terminated dispatch"))
+                loop = supervisor_loop.SupervisorLoop(
+                    root, supervisor._WAKE_CFG, now_fn=lambda: moment(1), sleep_fn=lambda _: None,
+                    install_signals=False, is_pid_alive=pid, diff_provider=diff,
+                )
+                try:
+                    summary = loop.run(max_ticks=1)
+                except RuntimeError as exc:
+                    self.fail(f"cold start invoked diff_provider before excluding physical {terminal_type}: {exc}")
+                diff.assert_not_called()
+                self.assertEqual((summary.reconcile.orphans_found, summary.reconcile.ended_recorded,
+                                  summary.reconcile.reconciled_recorded, summary.reconcile.patches_archived),
+                                 (1, 0, 0, ()))
+                self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+                self.assertFalse((root / "run" / "supervisor" / "patches").exists())
+
+        # 2. Positive case: genuine dead orphan without physical terminal or envelope still collects patch and reconciles
+        with self.subTest(case="real_dead_orphan_reconciles_with_patch"):
+            root, store, run = self._resident_fixture(activated=False, clock_read=lambda: moment(0))
+            pool, runner = Mock(), Mock()
+            pool.submit.return_value = Future()
+            supervisor_wake.start_dispatch(root, store, run, moment(0), pool, lambda: moment(0), runner)
+            supervisor_loop.write_inflight_meta(root, run.dispatch_id, run_id=run.run_id, pid=999124)
+            pid = Mock(return_value=False)
+            diff = Mock(return_value=b"diff --git a/demo.txt b/demo.txt\n+reconciled\n")
+            loop = supervisor_loop.SupervisorLoop(
+                root, supervisor._WAKE_CFG, now_fn=lambda: moment(1), sleep_fn=lambda _: None,
+                install_signals=False, is_pid_alive=pid, diff_provider=diff,
+            )
+            summary = loop.run(max_ticks=1)
+            diff.assert_called_once_with(root)
+            self.assertEqual((summary.reconcile.orphans_found, summary.reconcile.reconciled_recorded), (1, 1))
+            self.assertEqual(len(summary.reconcile.patches_archived), 1)
+            self.assertTrue((root / summary.reconcile.patches_archived[0]).is_file())
+            self.assertEqual(store.verified_events()[-1]["type"], DISPATCH_RECONCILED)
+
+    def test_closure_cutoff_controls_acceptance_and_due(self):
+        # 1. Hidden task.accepted behind 10:02 barrier must NOT select legacy@1 at 10:01; at 10:02 it restores legacy pairing
+        with self.subTest(case="hidden_task_accepted_and_legacy_pairing"):
+            root = test_milestone_close.build_root(self.enterContext(TemporaryDirectory()), red_control=True)
+            store = Ledger(root)
+            self._matrix_note(store, "f01-init", at=moment(0).isoformat())
+            self._matrix_note(store, "f01-barrier", at=moment(2).isoformat())
+            store.append(
+                "task.accepted", ACTOR, {"kind": "task", "id": "DRW-0001/T02"},
+                {"task_id": "T02", "drawing_id": "DRW-0001"}, at=datetime(2026, 12, 5, 9, 59, tzinfo=UTC).isoformat(),
+            )
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            code_1001, out_1001, err_1001 = test_milestone_close.run(
+                root, "check", "--milestone", "M1", "--now", moment(1).isoformat(), "--json",
+            )
+            self.assertEqual(code_1001, 2, out_1001 + err_1001)
+            rep_1001 = json.loads(out_1001)
+            hist_1001 = {r["task"]: r for r in rep_1001["policy_columns"]["historical"]["tasks"]}
+            self.assertEqual(hist_1001["DRW-0001/T02"]["status"], "unaccepted")
+            self.assertTrue(any(g["subject"] == "DRW-0001/T02/C-01" for g in rep_1001["gaps"]))
+            conf_1001, _, _ = test_milestone_close.run(
+                root, "confirm", "--milestone", "M1", "--now", moment(1).isoformat(), "--json",
+            )
+            self.assertEqual(conf_1001, 2)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+
+            code_1002, out_1002, err_1002 = test_milestone_close.run(
+                root, "check", "--milestone", "M1", "--now", moment(2).isoformat(), "--json",
+            )
+            self.assertEqual(code_1002, 0, out_1002 + err_1002)
+            rep_1002 = json.loads(out_1002)
+            self.assertEqual(rep_1002["gaps"], [])
+            self.assertEqual(rep_1002["red_control_flipped"][0]["pair_id"], "C-02")
+            conf_1002, _, err_c2 = test_milestone_close.run(
+                root, "confirm", "--milestone", "M1", "--now", moment(2).isoformat(), "--json",
+            )
+            self.assertEqual(conf_1002, 0, err_c2)
+            self.assertEqual(store.last()["type"], "milestone.closed")
+
+        # 2. Hidden M2 milestone.closed must NOT trigger premature overdue debt for M1 at 10:01; at 10:02 it does
+        with self.subTest(case="hidden_other_milestone_closed_debt_due"):
+            root = test_milestone_close.build_root(self.enterContext(TemporaryDirectory()), red_control=False)
+            (root / "arch").mkdir(parents=True, exist_ok=True)
+            (root / "arch" / "layers-allowlist.json").write_text(json.dumps([
+                {"from": "domain", "to": "io", "owner": "supervisor", "due": "M2@2099-12-31"},
+            ]), encoding="utf-8")
+            store = Ledger(root)
+            self._matrix_note(store, "f01-debt-init", at=moment(0).isoformat())
+            self._matrix_note(store, "f01-debt-barrier", at=moment(2).isoformat())
+            store.append(
+                "milestone.closed", closure.ACTOR, {"kind": "milestone", "id": "M2"},
+                {"milestone_id": "M2", "evidence_digest": "a" * 64},
+                at=datetime(2026, 12, 5, 9, 59, tzinfo=UTC).isoformat(),
+            )
+            c_1001, out_1001, err_1001 = test_milestone_close.run(
+                root, "check", "--milestone", "M1", "--now", moment(1).isoformat(), "--json",
+            )
+            self.assertEqual(c_1001, 0, out_1001 + err_1001)
+            self.assertEqual(json.loads(out_1001)["gaps"], [])
+            c_1002, out_1002, err_1002 = test_milestone_close.run(
+                root, "check", "--milestone", "M1", "--now", moment(2).isoformat(), "--json",
+            )
+            self.assertEqual(c_1002, 2, out_1002 + err_1002)
+            self.assertTrue(any(g["code"] == "E_ARCH_LAYER_IMPORT_OVERDUE" for g in json.loads(out_1002)["gaps"]))
+
+        # 3. Same-cutoff exact replay keeps ledger/HEAD/projection unchanged; conflicting suffix milestone.closed is refused
+        with self.subTest(case="same_cutoff_exact_replay_and_conflicting_suffix"):
+            root = test_milestone_close.build_root(self.enterContext(TemporaryDirectory()), red_control=False)
+            store = Ledger(root)
+            self._matrix_note(store, "f01-re-init", at=moment(0).isoformat())
+            self._matrix_note(store, "f01-re-barrier", at=moment(2).isoformat())
+            rc1, _, err1 = test_milestone_close.run(root, "confirm", "--milestone", "M1", "--now", moment(1).isoformat(), "--json")
+            self.assertEqual(rc1, 0, err1)
+            proj_path = root / "docs" / "closure" / "M1.json"
+            before = store.path.read_bytes(), store.head_path.read_bytes(), proj_path.read_bytes()
+            rc2, out2, err2 = test_milestone_close.run(root, "confirm", "--milestone", "M1", "--now", moment(1).isoformat(), "--json")
+            self.assertEqual(rc2, 0, out2 + err2)
+            self.assertEqual(json.loads(out2)["appended"], False)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes(), proj_path.read_bytes()), before)
+
+            # Conflicting hidden milestone.closed in suffix (different digest) MUST be refused with zero append
+            croot = test_milestone_close.build_root(self.enterContext(TemporaryDirectory()), red_control=False)
+            cstore = Ledger(croot)
+            self._matrix_note(cstore, "f01-cf-init", at=moment(0).isoformat())
+            self._matrix_note(cstore, "f01-cf-barrier", at=moment(2).isoformat())
+            cstore.append(
+                "milestone.closed", closure.ACTOR, {"kind": "milestone", "id": "M1"},
+                {"milestone_id": "M1", "evidence_digest": "f" * 64},
+                at=moment(1).isoformat(),
+            )
+            cproj = croot / "docs" / "closure" / "M1.json"
+            cbefore = cstore.path.read_bytes(), cstore.head_path.read_bytes(), cproj.read_bytes() if cproj.exists() else None
+            rc_cf, out_cf, err_cf = test_milestone_close.run(
+                croot, "confirm", "--milestone", "M1", "--now", moment(1).isoformat(), "--json",
+            )
+            self.assertEqual(rc_cf, 2, out_cf + err_cf)
+            self.assertEqual(
+                (cstore.path.read_bytes(), cstore.head_path.read_bytes(), cproj.read_bytes() if cproj.exists() else None),
+                cbefore,
+            )
+
+    def _seed_resume_root(self, *, post_foundation=True):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        home = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.enterContext(patch.dict(os.environ, {"CODIST_HOME": str(home)}))
+        (root / "run" / "supervisor").mkdir(parents=True, exist_ok=True)
+        (root / "drawings").mkdir(parents=True, exist_ok=True)
+        store = Ledger(root)
+        prd_ref = {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}
+        validator = {"role": "validator", "id": "codist.drawing"}
+        drw_hashes = {}
+        for did in ("DRW-0001", "DRW-0002", "DRW-0003"):
+            blk = {
+                "schema": "codist/drawing@7", "drawing_id": did, "revision": 1, "milestone": "M10C",
+                "prd": prd_ref, "forbidden": [],
+                "tasks": [{"task_id": "T01", "kind": "build", "depends_on": [], "traces": {"req_refs": ["REQ-210"]}}],
+            }
+            dh = drawing_hash(blk)
+            drw_hashes[did] = dh
+            (root / "drawings" / f"{did}.md").write_text(f"```codist-drawing\n{json.dumps(blk)}\n```\n", encoding="utf-8")
+            fixture_append(
+                store, "drawing.validated", validator, {"kind": "drawing", "id": did, "rev": 1},
+                {"drawing_id": did, "revision": 1, "drawing_hash": dh, "json_hash": "b" * 64,
+                 "prd": prd_ref, "task_ids": ["T01"], "milestone": "M10C"},
+                at=moment(0).isoformat(),
+            )
+        store.append("drawing.activated", ACTOR, {"kind": "drawing", "id": "DRW-0001"},
+                     {"drawing": {"id": "DRW-0001", "rev": 1}}, at=moment(0).isoformat())
+        store.append("drawing.activated", ACTOR, {"kind": "drawing", "id": "DRW-0002"},
+                     {"drawing": {"id": "DRW-0002", "rev": 1}}, at=moment(0).isoformat())
+        if post_foundation:
+            self._matrix_activate_foundation(store, at=moment(0), reactivate="DRW-0002")
+        lease_store = supervisor_lease.LeaseStore(root, codist_home=home, now_fn=lambda: moment(0))
+        return root, home, store, lease_store, drw_hashes
+
+    def test_resume_restore_uses_one_locked_decision(self):
+        # 1. Post-foundation rollback: visible 10:00 active=B, physical 10:02 already activated A -> 10:01 tick defers with 0 append, 0 callbacks, 0 count
+        with self.subTest(case="hidden_same_key_activation_defers_cleanly"):
+            root, _, store, lstore, _ = self._seed_resume_root(post_foundation=True)
+            base_seq = store.verified_events()[-1]["seq"]
+            Ledger(root, clock_source=lambda: moment(2)).append(
+                "drawing.activated", supervisor_adhoc.ADHOC_ACTOR,
+                {"kind": "drawing", "id": "DRW-0001"}, {"drawing": {"id": "DRW-0001", "rev": 1}},
+            )
+            supervisor_adhoc._write_state_atomic(root, supervisor_adhoc.AdhocState(
+                status="idle", active_drawing={"id": "DRW-0001", "rev": 1},
+                confirmed_dispatch_id="D-adhoc-f02-1", resume_pending=True,
+                resume_base_seq=base_seq, resume_expected_task="DRW-0001/T01",
+                updated_at=moment(0).isoformat(),
+            ), lstore)
+            coord = supervisor_adhoc.AdhocDrainCoordinator(root, lease_store=lstore, ledger=Ledger(root, clock_source=lambda: moment(1)), now_fn=lambda: moment(1))
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            wake_cb, design_cb, queue_cb, ref_cb = Mock(), Mock(), Mock(), Mock()
+            for _ in range(2):
+                res = coord.resume_once(
+                    store.verified_events(), at=moment(1),
+                    run_wake=wake_cb, run_design=design_cb, run_queue=queue_cb, refresh=ref_cb,
+                )
+                self.assertFalse(res["resumed"])
+                self.assertEqual(res["resumed_count"], 0)
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            wake_cb.assert_not_called()
+            design_cb.assert_not_called()
+            queue_cb.assert_not_called()
+            ref_cb.assert_not_called()
+            self.assertTrue(coord.read_state().resume_pending)
+
+            # Once clock advances to 10:02 (visible), activates NO duplicate drawing.activated, invokes wake once, advances task -> resumed_count=1
+            def advance_t01():
+                Ledger(root, clock_source=lambda: moment(2)).append(
+                    "task.activated", ACTOR, {"kind": "task", "id": "DRW-0001/T01"},
+                    {"drawing_id": "DRW-0001", "task_id": "T01"},
+                )
+                return {"action": "activate_task", "target": "DRW-0001/T01"}
+
+            acts_before = [e for e in store.verified_events() if e["type"] == "drawing.activated"]
+            ok = coord.resume_once(store.verified_events(), at=moment(2), run_wake=advance_t01)
+            self.assertTrue(ok["resumed"])
+            self.assertEqual(ok["resumed_count"], 1)
+            self.assertFalse(coord.read_state().resume_pending)
+            acts_after = [e for e in store.verified_events() if e["type"] == "drawing.activated"]
+            self.assertEqual(len(acts_after), len(acts_before))
+
+        # 2. Post-foundation rollback with unrelated 10:02 barrier + A/B drift: writes A ONCE at 10:02, defers callbacks while 10:01 cannot see A, second 10:01 tick writes 0 duplicates
+        with self.subTest(case="unrelated_barrier_single_activation_no_wrong_callbacks"):
+            root, _, store, lstore, _ = self._seed_resume_root(post_foundation=True)
+            base_seq = store.verified_events()[-1]["seq"]
+            self._matrix_note(Ledger(root, clock_source=lambda: moment(2)), "f02-barrier")
+            supervisor_adhoc._write_state_atomic(root, supervisor_adhoc.AdhocState(
+                status="idle", active_drawing={"id": "DRW-0001", "rev": 1},
+                confirmed_dispatch_id="D-adhoc-f02-2", resume_pending=True,
+                resume_base_seq=base_seq, resume_expected_task="DRW-0001/T01",
+                updated_at=moment(0).isoformat(),
+            ), lstore)
+            coord = supervisor_adhoc.AdhocDrainCoordinator(root, lease_store=lstore, ledger=Ledger(root, clock_source=lambda: moment(1)), now_fn=lambda: moment(1))
+            wake_cb, design_cb, queue_cb, ref_cb = Mock(), Mock(), Mock(), Mock()
+            r1 = coord.resume_once(
+                store.verified_events(), at=moment(1),
+                run_wake=wake_cb, run_design=design_cb, run_queue=queue_cb, refresh=ref_cb,
+            )
+            self.assertFalse(r1["resumed"])
+            self.assertEqual(r1["resumed_count"], 0)
+            wake_cb.assert_not_called()
+            design_cb.assert_not_called()
+            queue_cb.assert_not_called()
+            ref_cb.assert_not_called()
+            after_first = store.path.read_bytes(), store.head_path.read_bytes()
+            new_acts = [e for e in store.verified_events() if e["seq"] > base_seq and e["type"] == "drawing.activated"]
+            self.assertEqual(len(new_acts), 1)
+            self.assertEqual((new_acts[0]["payload"]["drawing"], datetime.fromisoformat(new_acts[0]["at"])),
+                             ({"id": "DRW-0001", "rev": 1}, moment(2)))
+            r2 = coord.resume_once(
+                store.verified_events(), at=moment(1),
+                run_wake=wake_cb, run_design=design_cb, run_queue=queue_cb, refresh=ref_cb,
+            )
+            self.assertFalse(r2["resumed"])
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), after_first)
+            wake_cb.assert_not_called()
+            design_cb.assert_not_called()
+            queue_cb.assert_not_called()
+
+        # 3. Race closed in suffix defers without re-activating closed drawing; crash recovery after task advance recovers once
+        with self.subTest(case="race_close_in_suffix_and_crash_recovery"):
+            root, _, store, lstore, dhashes = self._seed_resume_root(post_foundation=True)
+            base_seq = store.verified_events()[-1]["seq"]
+            Ledger(root, clock_source=lambda: moment(2)).append(
+                "drawing.closed", {"role": "validator", "id": "codist.drawing"},
+                {"kind": "drawing", "id": "DRW-0001", "rev": 1},
+                {"drawing_id": "DRW-0001", "revision": 1, "drawing_hash": dhashes["DRW-0001"],
+                 "reason": "closed in race", "capability_ref": "operator@f02:close", "scope": [], "handover": []},
+            )
+            supervisor_adhoc._write_state_atomic(root, supervisor_adhoc.AdhocState(
+                status="idle", active_drawing={"id": "DRW-0001", "rev": 1},
+                confirmed_dispatch_id="D-adhoc-f02-3", resume_pending=True,
+                resume_base_seq=base_seq, resume_expected_task="DRW-0001/T01",
+                updated_at=moment(0).isoformat(),
+            ), lstore)
+            coord = supervisor_adhoc.AdhocDrainCoordinator(root, lease_store=lstore, ledger=Ledger(root, clock_source=lambda: moment(1)), now_fn=lambda: moment(1))
+            before = store.path.read_bytes(), store.head_path.read_bytes()
+            wake_cb, queue_cb = Mock(), Mock()
+            res = coord.resume_once(store.verified_events(), at=moment(1), run_wake=wake_cb, run_queue=queue_cb)
+            self.assertFalse(res["resumed"])
+            self.assertEqual((store.path.read_bytes(), store.head_path.read_bytes()), before)
+            wake_cb.assert_not_called()
+            queue_cb.assert_not_called()
+
+            # Crash after task advance committed at 10:02 before state updated: 10:01 defers, 10:02 recovers with resumed_count=1
+            croot, _, cstore, clstore, _ = self._seed_resume_root(post_foundation=True)
+            cbase = cstore.verified_events()[-1]["seq"]
+            Ledger(croot, clock_source=lambda: moment(2)).append(
+                "drawing.activated", supervisor_adhoc.ADHOC_ACTOR,
+                {"kind": "drawing", "id": "DRW-0001"}, {"drawing": {"id": "DRW-0001", "rev": 1}},
+            )
+            Ledger(croot, clock_source=lambda: moment(2)).append(
+                "task.activated", ACTOR, {"kind": "task", "id": "DRW-0001/T01"},
+                {"drawing_id": "DRW-0001", "task_id": "T01"},
+            )
+            supervisor_adhoc._write_state_atomic(croot, supervisor_adhoc.AdhocState(
+                status="idle", active_drawing={"id": "DRW-0001", "rev": 1},
+                confirmed_dispatch_id="D-adhoc-f02-4", resume_pending=True,
+                resume_base_seq=cbase, resume_expected_task="DRW-0001/T01",
+                updated_at=moment(0).isoformat(),
+            ), clstore)
+            ccoord = supervisor_adhoc.AdhocDrainCoordinator(croot, lease_store=clstore, ledger=Ledger(croot, clock_source=lambda: moment(1)), now_fn=lambda: moment(1))
+            cbefore = cstore.path.read_bytes(), cstore.head_path.read_bytes()
+            cwake = Mock()
+            c_def = ccoord.resume_once(cstore.verified_events(), at=moment(1), run_wake=cwake)
+            self.assertFalse(c_def["resumed"])
+            self.assertEqual((cstore.path.read_bytes(), cstore.head_path.read_bytes()), cbefore)
+            cwake.assert_not_called()
+            c_rec = ccoord.resume_once(cstore.verified_events(), at=moment(2), run_wake=cwake)
+            self.assertTrue(c_rec.get("recovered"))
+            self.assertEqual(c_rec["resumed_count"], 1)
+            self.assertFalse(ccoord.read_state().resume_pending)
+            cwake.assert_not_called()
+
+    def test_public_and_resident_review_share_receipt_prefix(self):
+        # 1. Pre-foundation hidden dispatch.ended behind 10:02 barrier: public begin_code_review(at=10:01) MUST reject with E_FIELD_MISSING and 0 append
+        class SubmissionFixture(_SubmissionFixture, TestCase):
+            pass
+
+        with self.subTest(case="hidden_ended_refused_then_visible_registered_once"):
+            fix = SubmissionFixture()
+            self.addCleanup(fix.doCleanups)
+            fix.setUp()
+            template = json.loads((Path(__file__).resolve().parent / "fixtures" / "worker" / "receipt" / "complete.json").read_text(encoding="utf-8"))
+            artifact_path = fix._code_artifact()
+            digest = sha256_hex(artifact_path.read_bytes())
+            did = "D-f03-hidden-end"
+            obj = {"kind": "dispatch", "id": did}
+            axes = {"worker_type": "code", "artifact_kind": "code", "stage": "build"}
+            receipt = dict(template["receipt"])
+            receipt.update(worker_type="code", stage="build", by=fix.worker["id"], review="pending",
+                           artifact={"kind": "code", "id": test_worker_contract.CODE_TASK, "rev": 1, "hash": digest})
+            cfg = receipt["config"]
+            req_payload = {
+                **template["requested"]["payload"], **axes, "dispatch_id": did,
+                "target": test_worker_contract.CODE_TASK,
+                "worker_md": {"sha256": cfg["worker_md_sha256"]}, "config_digest": cfg["config_digest"],
+            }
+            t_start = datetime(2026, 12, 5, 9, 58, tzinfo=UTC)
+            t_end = datetime(2026, 12, 5, 9, 59, tzinfo=UTC)
+            fix.store.append("dispatch.requested", fix.supervisor, obj, req_payload, at=t_start.isoformat())
+            started = fix.store.append("dispatch.started", fix.supervisor, obj,
+                                       {"dispatch_id": did, "prompt_sha256": cfg["prompt_sha256"]},
+                                       at=t_start.isoformat())
+            self._matrix_note(fix.store, "f03-barrier", at=moment(2).isoformat())
+            ended = fix.store.append("dispatch.ended", fix.supervisor, obj, {
+                **template["ended"]["payload"], "dispatch_id": did, "outcome": "returned", "exit_code": 0,
+            }, at=t_end.isoformat())
+            receipt.pop("budget", None)
+            receipt.pop("at", None)
+            receipt = json.loads(worker_receipt.serialize(receipt, started=started, ended=ended))
+            submission = {
+                **axes, "dispatch_id": did, "status": "completed",
+                "artifact": {"path": artifact_path.relative_to(fix.root).as_posix(), "sha256": digest},
+                "receipt": receipt,
+            }
+            before = fix.store.path.read_bytes(), fix.store.head_path.read_bytes()
+            with self.assertRaises(submit.SubmitError) as caught:
+                submit.begin_code_review(fix.root, submission, actor=fix.supervisor, at=moment(1).isoformat())
+            self.assertEqual(caught.exception.code, "E_FIELD_MISSING")
+            self.assertEqual((fix.store.path.read_bytes(), fix.store.head_path.read_bytes()), before)
+            self.assertEqual([e for e in fix.store.verified_events() if e["type"] == "review.requested"], [])
+
+            # Visible at 10:02 -> registers once; replay at 10:02 idempotent
+            opened = submit.begin_code_review(fix.root, submission, actor=fix.supervisor, at=moment(2).isoformat())
+            self.assertEqual(opened, {"status": "reviewing", "review_id": f"code:{did}"})
+            after_open = fix.store.path.read_bytes(), fix.store.head_path.read_bytes()
+            self.assertEqual(submit.begin_code_review(fix.root, submission, actor=fix.supervisor, at=moment(2).isoformat()), opened)
+            self.assertEqual((fix.store.path.read_bytes(), fix.store.head_path.read_bytes()), after_open)
+
+        # 2. Hidden same-key review.requested in suffix MUST NOT skip bundle check or prematurely return reviewing; swapped bundle rejected
+        with self.subTest(case="hidden_same_key_never_skips_bundle_or_grants_reviewing"):
+            fix = SubmissionFixture()
+            self.addCleanup(fix.doCleanups)
+            fix.setUp()
+            template = json.loads((Path(__file__).resolve().parent / "fixtures" / "worker" / "receipt" / "complete.json").read_text(encoding="utf-8"))
+            artifact_path = fix._code_artifact()
+            digest = sha256_hex(artifact_path.read_bytes())
+            did = "D-f03-hidden-key"
+            obj = {"kind": "dispatch", "id": did}
+            axes = {"worker_type": "code", "artifact_kind": "code", "stage": "build"}
+            receipt = dict(template["receipt"])
+            receipt.update(worker_type="code", stage="build", by=fix.worker["id"], review="pending",
+                           artifact={"kind": "code", "id": test_worker_contract.CODE_TASK, "rev": 1, "hash": digest})
+            cfg = receipt["config"]
+            fix.store.append("dispatch.requested", fix.supervisor, obj, {
+                **template["requested"]["payload"], **axes, "dispatch_id": did,
+                "target": test_worker_contract.CODE_TASK,
+                "worker_md": {"sha256": cfg["worker_md_sha256"]}, "config_digest": cfg["config_digest"],
+            }, at=moment(0).isoformat())
+            started = fix.store.append("dispatch.started", fix.supervisor, obj,
+                                       {"dispatch_id": did, "prompt_sha256": cfg["prompt_sha256"]},
+                                       at=moment(0).isoformat())
+            ended = fix.store.append("dispatch.ended", fix.supervisor, obj, {
+                **template["ended"]["payload"], "dispatch_id": did, "outcome": "returned", "exit_code": 0,
+            }, at=moment(0).isoformat())
+            receipt.pop("budget", None)
+            receipt.pop("at", None)
+            receipt = json.loads(worker_receipt.serialize(receipt, started=started, ended=ended))
+            submission = {
+                **axes, "dispatch_id": did, "status": "completed",
+                "artifact": {"path": artifact_path.relative_to(fix.root).as_posix(), "sha256": digest},
+                "receipt": receipt,
+            }
+            self._matrix_note(fix.store, "f03-key-barrier", at=moment(2).isoformat())
+            fix.store.append("review.requested", fix.supervisor, {"kind": "review", "id": f"code:{did}"}, {
+                "review_id": f"code:{did}", "dispatch_id": did,
+                "package": {"artifact": dict(submission["artifact"])},
+                "channels": [], "rubric": submit.review_schema.RUBRIC, "checklist": {},
+            }, at=moment(1).isoformat())
+            before = fix.store.path.read_bytes(), fix.store.head_path.read_bytes()
+            with patch.object(submit, "_bundle_task", wraps=submit._bundle_task) as bundle_check:
+                with self.assertRaises(submit.SubmitError) as err:
+                    submit.begin_code_review(fix.root, submission, actor=fix.supervisor, at=moment(1).isoformat())
+            bundle_check.assert_called_once()
+            self.assertEqual(err.exception.code, "E_STAGE_SKIP")
+            self.assertEqual((fix.store.path.read_bytes(), fix.store.head_path.read_bytes()), before)
+
+            # Swapped artifact against hidden review.requested is also rejected
+            alt_path = artifact_path.with_name("alt-bundle.json")
+            alt_path.write_bytes(artifact_path.read_bytes() + b"\n")
+            alt_digest = sha256_hex(alt_path.read_bytes())
+            alt_sub = {
+                **submission, "artifact": {"path": alt_path.relative_to(fix.root).as_posix(), "sha256": alt_digest},
+                "receipt": {**receipt, "artifact": {**receipt["artifact"], "hash": alt_digest}},
+            }
+            with self.assertRaises(submit.SubmitError) as swap_err:
+                submit.begin_code_review(fix.root, alt_sub, actor=fix.supervisor, at=moment(2).isoformat())
+            self.assertEqual(swap_err.exception.code, "E_STAGE_SKIP")
+            self.assertEqual((fix.store.path.read_bytes(), fix.store.head_path.read_bytes()), before)
+
+        # 3. Post-foundation public begin_code_review reads clock ONCE inside lock and rejects explicit at replay; matches resident entry
+        with self.subTest(case="post_foundation_single_clock_read_and_resident_parity"):
+            fix = SubmissionFixture()
+            self.addCleanup(fix.doCleanups)
+            fix.setUp()
+            draft = fix._submission(stage="build")
+            draft.update(submit.accept_code(fix.root, draft, actor=fix.worker))
+            self._matrix_activate_foundation(fix.store, at=moment(2))
+            held, reads, orig_lock = [], [], Ledger.locked
+            @contextmanager
+            def track(inst):
+                with orig_lock(inst):
+                    held.append(inst)
+                    try:
+                        yield
+                    finally:
+                        held.pop()
+            def read_clock():
+                self.assertTrue(held and held[-1]._owns_lock())
+                reads.append(True)
+                return moment(1)
+            with patch.object(Ledger, "locked", track), patch.object(ledger_store.clock, "utc_now", side_effect=read_clock):
+                opened = submit.begin_code_review(fix.root, draft, actor=fix.supervisor)
+            self.assertEqual(opened["status"], "reviewing")
+            self.assertEqual(reads, [True])
+            self.assertEqual(datetime.fromisoformat(fix.store.last()["at"]), moment(2))
+            before = fix.store.path.read_bytes(), fix.store.head_path.read_bytes()
+            with self.assertRaises(LedgerError) as exp_err:
+                submit.begin_code_review(fix.root, draft, actor=fix.supervisor, at=moment(2).isoformat())
+            self.assertEqual(exp_err.exception.code, "E_FIELD_OUT_OF_RANGE")
+            self.assertEqual((fix.store.path.read_bytes(), fix.store.head_path.read_bytes()), before)
+
+    def test_review_write_cli_preserves_explicit_at(self):
+        def run_cli(*argv):
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = review.main(list(argv))
+            return code, out.getvalue(), err.getvalue()
+
+        auth = "operator@2026-12-09T10:00+08:00:f04-fixture"
+        expires = "2026-12-31T23:59:59+08:00"
+        due_backoff = ({"ok": True, "payload": {"due": [{"review_id": "R-TICK-DUE"}], "retry_after": [900, 3600, 10800]}}, [], 0)
+        (self.root / "prd").mkdir(exist_ok=True)
+        (self.root / "prd" / "PRD-0001.md").write_text("# fixture\n", encoding="utf-8")
+
+        # 1. Pre-foundation: valid offset --at succeeds for waive, request, and tick(due)
+        self.assertEqual(run_cli(
+            "waive", "--root", str(self.root), "--type", "prd", "--artifact-id", "PRD-0001", "--revision", "1",
+            "--reason", "pre", "--expires-at", expires, "--authorization", auth, "--at", moment(0).isoformat(),
+        )[0], 0)
+        self.assertEqual(run_cli(
+            "request", "--root", str(self.root), "--type", "prd", "--artifact", "prd/PRD-0001.md",
+            "--review-id", "R-REQ-PRE", "--at", moment(0).isoformat(),
+        )[0], 0)
+        with patch.object(review, "_invoke_channel", return_value=due_backoff):
+            self.assertEqual(run_cli("tick", "--root", str(self.root), "--at", moment(0).isoformat())[0], 0)
+
+        # 2. Post-foundation: explicit --at "" and valid non-empty --at MUST fail exit 2 / E_FIELD_OUT_OF_RANGE with 0 bytes changed
+        self.activate()
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        cases = (
+            ("waive_new", ["waive", "--root", str(self.root), "--type", "prd", "--artifact-id", "PRD-0001",
+                           "--revision", "2", "--reason", "post", "--expires-at", expires, "--authorization", auth]),
+            ("waive_existing_key", ["waive", "--root", str(self.root), "--type", "prd", "--artifact-id", "PRD-0001",
+                                    "--revision", "1", "--reason", "pre", "--expires-at", expires, "--authorization", auth]),
+            ("request", ["request", "--root", str(self.root), "--type", "prd", "--artifact", "prd/PRD-0001.md",
+                         "--review-id", "R-REQ-POST"]),
+            ("tick_due", ["tick", "--root", str(self.root)]),
+        )
+        with (patch.object(ledger_store.clock, "utc_now", return_value=moment(1)),
+              patch.object(review, "_invoke_channel", return_value=due_backoff)):
+            for label, base_argv in cases:
+                for bad_at in ("", moment(2).isoformat()):
+                    with self.subTest(cmd=label, bad_at=bad_at):
+                        rc, _, err = run_cli(*base_argv, "--at", bad_at)
+                        self.assertEqual(rc, 2, f"{label} with --at {bad_at!r} must exit 2, got {rc}: {err}")
+                        self.assertIn("E_FIELD_OUT_OF_RANGE", err)
+                        self.assertEqual(
+                            {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()},
+                            before,
+                        )
+
+            # 3. Post-foundation: omitted --at succeeds for waive (new & replay), request, and tick(due) with monotonic stamp
+            for label, base_argv in cases:
+                with self.subTest(cmd=label, omitted=True):
+                    rc, out, err = run_cli(*base_argv)
+                    self.assertEqual(rc, 0, f"{label} without --at failed: {out} {err}")
+            self.assertTrue(all(datetime.fromisoformat(e["at"]) == moment(2) for e in self.ledger.verified_events()[-3:]))
+
+    def test_c01_transfer_distinguishes_original_from_rerun(self):
+        cmd = "{python} -m unittest tests.test_ledger_time_view.LedgerTimeView.test_writer_stamps_monotonic_time"
+        red_gate = {"id": "C-01", "cmd": cmd, "expect_exit": 1}
+        gates = [red_gate, {"id": "C-02", "cmd": cmd, "expect_exit": 0}]
+        target = "DRW-0064/T01"
+        artifact = f"dispatch/{target}/code-bundle.json"
+
+        # 1. Transferred-package shape: parseable gate-results.json with row 0 exit_code=0 (current green) MUST fail _verify_red_evidence
+        with self.subTest(case="transferred_package_current_green_is_rejected"):
+            pkg_root = Path(self.enterContext(TemporaryDirectory())).resolve()
+            run_dir = pkg_root / "run" / "workers" / "transferred"
+            run_dir.mkdir(parents=True)
+            (pkg_root / "src" / "codist").mkdir(parents=True)
+            impl_file = pkg_root / "src" / "codist" / "ledger_time_view.py"
+            impl_file.write_text("# impl\n", encoding="utf-8")
+            (pkg_root / "dispatch" / target).mkdir(parents=True)
+            (pkg_root / artifact).write_text(json.dumps({"changed": ["src/codist/ledger_time_view.py"]}), encoding="utf-8")
+            (run_dir / "C-01-current-green.out").write_bytes(b"Ran 1 test in 0.01s\n\nOK\n")
+            (run_dir / "C-02.out").write_bytes(b"Ran 1 test in 0.01s\n\nOK\n")
+            (run_dir / "gate-results.json").write_text(json.dumps([
+                {"cmd": cmd, "exit_code": 0, "output": "C-01-current-green.out"},
+                {"cmd": cmd, "exit_code": 0, "output": "C-02.out"},
+            ]), encoding="utf-8")
+            receipts = worker_receipt.gate_receipts(run_dir, gates)
+            self.assertEqual((len(receipts), receipts[0]["exit_code"]), (2, 0))
+            verified, err = worker_receipt._verify_red_evidence(pkg_root, target, red_gate, artifact, receipts[0])
+            self.assertIsNone(verified)
+            self.assertIn("mismatched worker receipt entry", err)
+
+        # 2. Genuine pre-implementation red output passes; green-only, wrong hash, newer mtime, manifest-only all fail
+        with self.subTest(case="genuine_original_passes_and_forgeries_fail"):
+            ok_root = Path(self.enterContext(TemporaryDirectory())).resolve()
+            (ok_root / "src" / "codist").mkdir(parents=True)
+            impl_file = ok_root / "src" / "codist" / "ledger_time_view.py"
+            impl_file.write_text("# impl\n", encoding="utf-8")
+            (ok_root / "dispatch" / target / "run").mkdir(parents=True)
+            (ok_root / artifact).write_text(json.dumps({"changed": ["src/codist/ledger_time_view.py"]}), encoding="utf-8")
+            red_bytes = b"FAIL: test_writer_stamps_monotonic_time\nAssertionError: PayloadSchemaError not raised\nactual_exit: 1\n"
+            red_sha = sha256_hex(red_bytes)
+            red_file = ok_root / "dispatch" / target / "run" / "C-01-orig.out"
+            red_file.write_bytes(red_bytes)
+            os.utime(red_file, (1700000000, 1700000000))
+            os.utime(impl_file, (1700001000, 1700001000))
+            (ok_root / "dispatch" / target / "report.md").write_text(
+                f"| C-01 | red | `{cmd}` | 1 | `run/C-01-orig.out` | `{red_sha}` |\n", encoding="utf-8",
+            )
+            good_receipt = {"cmd": cmd, "exit_code": 1, "output_sha256": red_sha}
+            verified, err = worker_receipt._verify_red_evidence(ok_root, target, red_gate, artifact, good_receipt)
+            self.assertIsNone(err)
+            self.assertEqual(verified, (f"dispatch/{target}/run/C-01-orig.out", red_sha))
+
+            # Wrong hash rejected
+            self.assertIsNotNone(worker_receipt._verify_red_evidence(
+                ok_root, target, red_gate, artifact, {**good_receipt, "output_sha256": "0" * 64})[1])
+            # Post-implementation mtime rejected
+            os.utime(red_file, (1700002000, 1700002000))
+            self.assertIn("not older", worker_receipt._verify_red_evidence(ok_root, target, red_gate, artifact, good_receipt)[1])
+            # Green output claiming exit 1 rejected
+            os.utime(red_file, (1700000000, 1700000000))
+            green_bytes = b"actual_exit: 0\nRan 1 test\n\nOK\n"
+            green_sha = sha256_hex(green_bytes)
+            red_file.write_bytes(green_bytes)
+            os.utime(red_file, (1700000000, 1700000000))
+            (ok_root / "dispatch" / target / "report.md").write_text(
+                f"| C-01 | red | `{cmd}` | 1 | `run/C-01-orig.out` | `{green_sha}` |\n", encoding="utf-8",
+            )
+            self.assertIn("actual_exit 0 invalid", worker_receipt._verify_red_evidence(
+                ok_root, target, red_gate, artifact, {**good_receipt, "output_sha256": green_sha})[1])
+            # Manifest-only (missing file) rejected
+            red_file.unlink()
+            self.assertIn("missing or unreadable", worker_receipt._verify_red_evidence(
+                ok_root, target, red_gate, artifact, {**good_receipt, "output_sha256": green_sha})[1])
+
+        # 3. Live transferred package check when run/ is present in working tree
+        repo_root = Path(__file__).resolve().parents[1]
+        live_run = repo_root / "run" / "workers" / "e50fd880c2ef44d2982462b03c9b8868"
+        if (live_run / "gate-results.json").is_file() and (repo_root / "drawings" / "DRW-0064.md").is_file():
+            with self.subTest(case="live_transferred_package_reports_missing_c01"):
+                from codist.drawing_parse import parse_document
+                drw, _ = parse_document((repo_root / "drawings" / "DRW-0064.md").read_text(encoding="utf-8"))
+                t01 = next(t for t in drw["tasks"] if t["task_id"] == "T01")
+                t01_gates = [s["run"] for s in t01["steps"] if s.get("run")]
+                live_receipts = worker_receipt.gate_receipts(live_run, t01_gates)
+                self.assertEqual((len(live_receipts), live_receipts[0]["exit_code"]), (8, 0))
+                ver, live_err = worker_receipt._verify_red_evidence(
+                    repo_root, target, t01_gates[0], artifact, live_receipts[0],
+                )
+                self.assertIsNone(ver)
+                self.assertIsNotNone(live_err)
+
+    def test_adhoc_workspace_has_one_owner(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        act_tree = ast.parse((repo_root / "src" / "codist" / "activation.py").read_text(encoding="utf-8"))
+        sd_tree = ast.parse((repo_root / "src" / "codist" / "scope_drift.py").read_text(encoding="utf-8"))
+        loop_tree = ast.parse((repo_root / "src" / "codist" / "supervisor_loop.py").read_text(encoding="utf-8"))
+
+        def top_defs(tree):
+            return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+        def relative_imports(tree):
+            mods = set()
+            for n in ast.walk(tree):
+                if isinstance(n, ast.ImportFrom) and n.level == 1:
+                    if n.module:
+                        mods.add(n.module.split(".")[0])
+                    else:
+                        mods.update(a.name.split(".")[0] for a in n.names)
+            return mods
+
+        audit_funcs = {"registered_core_targets", "file_sha256", "task_write_contract", "fingerprint_core"}
+        self.assertEqual(top_defs(act_tree) & audit_funcs, set(), "activation.py must not own adhoc workspace audit functions")
+        self.assertNotIn("supervisor_loop", relative_imports(act_tree), "activation.py must not import supervisor_loop")
+        self.assertTrue(audit_funcs | {"workspace_snapshots"} <= top_defs(sd_tree),
+                        "scope_drift.py must own adhoc workspace audit and snapshot helpers")
+        sd_imports = relative_imports(sd_tree)
+        self.assertNotIn("supervisor_adhoc", sd_imports)
+        self.assertNotIn("supervisor_loop", sd_imports)
+        self.assertIn("supervisor_lease", sd_imports)
+        self.assertIn("supervisor_lease", relative_imports(loop_tree))
+
+        # Runtime behavioral checks on the single owner (scope_drift) and link predicate (supervisor_lease)
+        self.assertTrue(supervisor_loop._is_link(SimpleNamespace(st_mode=stat.S_IFLNK, st_file_attributes=0)))
+        self.assertTrue(supervisor_lease.is_link_stat(SimpleNamespace(st_mode=stat.S_IFREG, st_file_attributes=getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))))
+        self.assertFalse(supervisor_loop._is_link(SimpleNamespace(st_mode=stat.S_IFREG, st_file_attributes=0)))
+
+        wroot = Path(self.enterContext(TemporaryDirectory())).resolve()
+        (wroot / "prd" / "archive").mkdir(parents=True)
+        (wroot / "src" / "codist").mkdir(parents=True)
+        prd_blk = {"schema": "codist/prd@2", "prd_id": "PRD-0001", "revision": 1, "title": "t",
+                   "confirmation": {"by": "op", "at": moment(0).isoformat()},
+                   "requirements": [], "acceptance": []}
+        prd_md = f"```codist-prd\n{json.dumps(prd_blk)}\n```\n"
+        (wroot / "prd" / "PRD-0001.md").write_text(prd_md, encoding="utf-8")
+        (wroot / "prd" / "archive" / "PRD-0001.rev1.md").write_text(prd_md, encoding="utf-8")
+        (wroot / "src" / "codist" / "demo.py").write_text("line1\nline2\nline3\n", encoding="utf-8")
+        evs = [{"seq": 1, "type": "prd.registered", "payload": {"prd_id": "PRD-0001", "revision": 1}}]
+        targets = scope_drift.registered_core_targets(wroot, evs)
+        self.assertIn("prd/PRD-0001.md", targets)
+        self.assertIn("prd/archive/PRD-0001.rev1.md", targets)
+        fp_main = scope_drift.fingerprint_core(wroot, "prd/PRD-0001.md", targets["prd/PRD-0001.md"])
+        fp_arch = scope_drift.fingerprint_core(wroot, "prd/archive/PRD-0001.rev1.md", targets["prd/archive/PRD-0001.rev1.md"])
+        self.assertEqual(fp_main, fp_arch)
+        self.assertEqual(scope_drift.workspace_snapshots(wroot, evs), scope_drift.workspace_snapshots(wroot, evs))
+
+        # Linked ancestor / reparse point rejected by fingerprint_core
+        orig_lstat = Path.lstat
+        def fake_reparse_lstat(p):
+            st = orig_lstat(p)
+            if p == wroot / "prd":
+                return SimpleNamespace(st_mode=st.st_mode, st_file_attributes=getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+            return st
+        with patch.object(Path, "lstat", fake_reparse_lstat):
+            with self.assertRaisesRegex(ValueError, "linked"):
+                scope_drift.fingerprint_core(wroot, "prd/PRD-0001.md", targets["prd/PRD-0001.md"])
+
+        # Line-range write contract & out-of-range edit rejection
+        drw_blk = {
+            "schema": "codist/drawing@7", "drawing_id": "DRW-0001", "revision": 1, "milestone": "M10C",
+            "prd": {"id": "PRD-0001", "rev": 1, "hash": "a" * 64}, "forbidden": [],
+            "tasks": [{"task_id": "T01", "kind": "build", "depends_on": [], "traces": {"req_refs": ["REQ-210"]},
+                       "declarations": {"modified": [{"path": "src/codist/demo.py", "lines": "2-2", "reason": "demo"}]}}],
+        }
+        dh = drawing_hash(drw_blk)
+        (wroot / "drawings").mkdir()
+        (wroot / "drawings" / "DRW-0001.md").write_text(f"```codist-drawing\n{json.dumps(drw_blk)}\n```\n", encoding="utf-8")
+        pin = DrawingPin("DRW-0001", 1, dh)
+        scope_set, mod_rules = scope_drift.task_write_contract(wroot, pin, "T01", supervisor_adhoc._normalize_rel_posix)
+        self.assertEqual(scope_set, frozenset({"src/codist/demo.py"}))
+        self.assertIn("src/codist/demo.py", mod_rules)
+        old_lines = ["line1\n", "line2\n", "line3\n"]
+        (wroot / "src" / "codist" / "demo.py").write_text("line1\nLINE2\nline3\n", encoding="utf-8", newline="\n")
+        self.assertTrue(supervisor_adhoc._check_modified_lines(wroot, "src/codist/demo.py", mod_rules["src/codist/demo.py"], old_lines))
+        (wroot / "src" / "codist" / "demo.py").write_text("LINE1\nline2\nline3\n", encoding="utf-8", newline="\n")
+        self.assertFalse(supervisor_adhoc._check_modified_lines(wroot, "src/codist/demo.py", mod_rules["src/codist/demo.py"], old_lines))
+
+    @staticmethod
+    def _scan_write_entrypoint_sites(source_map):
+        sites = Counter()
+        violations = []
+        defs = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        write_names = {"append", "append_planned", "record_waiver", "record_grant", "append_worker_event", "register_code_review", "write_tx"}
+        physical_names = {"physical", "current", "locked", "_events"}
+        for rel, text in sorted(source_map.items()):
+            tree = ast.parse(text)
+            def walk(node, stack):
+                scope = "/".join(stack) or "<module>"
+                for child in ast.iter_child_nodes(node):
+                    if isinstance(child, defs):
+                        walk(child, stack + (child.name,))
+                        continue
+                    if isinstance(child, ast.Call):
+                        func = child.func
+                        name = func.attr if isinstance(func, ast.Attribute) else (func.id if isinstance(func, ast.Name) else None)
+                        recv = ast.unparse(func.value) if isinstance(func, ast.Attribute) else ""
+                        kw_map = {k.arg: k.value for k in child.keywords if k.arg is not None}
+                        if name in write_names and "at" in kw_map and isinstance(kw_map["at"], ast.BoolOp) and isinstance(kw_map["at"].op, ast.Or):
+                            if any(isinstance(v, ast.Constant) and v.value is None for v in kw_map["at"].values):
+                                violations.append(f"{rel}:{scope}: swallows explicit empty at via '{ast.unparse(kw_map['at'])}'")
+                        if name == "register_code_review" and "events" in kw_map:
+                            arg_src = ast.unparse(kw_map["events"])
+                            if any(tok in arg_src for tok in ("_events(", "verified_events(", "physical", "current")):
+                                violations.append(f"{rel}:{scope}: passes physical history '{arg_src}' to register_code_review")
+                        if name == "_receipt" and len(child.args) >= 2:
+                            arg_src = ast.unparse(child.args[1])
+                            if arg_src in physical_names or "_events(" in arg_src or "verified_events(" in arg_src:
+                                violations.append(f"{rel}:{scope}: passes physical history '{arg_src}' to _receipt")
+                        if rel == "src/codist/closure.py" and scope == "_collect_fixed" and name in ("extract_task_bases", "check_debt_tables"):
+                            arg_node = kw_map.get("events") if name == "check_debt_tables" else (child.args[0] if child.args else None)
+                            if arg_node is not None and ast.unparse(arg_node) == "events":
+                                violations.append(f"{rel}:{scope}: passes raw physical 'events' to {name}")
+                        if name == "append_planned" and child.args and isinstance(child.args[0], ast.Constant) and child.args[0].value == "drawing.activated":
+                            violations.append(f"{rel}:{scope}: uses stamp-only append_planned for drawing.activated")
+                        if "ops_log" not in recv and "OpsLog" not in recv:
+                            is_ledger_append = (
+                                name == "append"
+                                and not recv.endswith("WritePlan")
+                                and (len(child.args) >= 4 or bool(set(kw_map) & {"at", "locked", "cause_seq", "expected_head"}))
+                                and any(k in recv for k in ("ledger", "store", "self", "Ledger", "_ledger", "tx"))
+                            )
+                            is_dispatch_write = name in ("request", "end") and recv in ("dispatch",)
+                            if is_ledger_append or is_dispatch_write or name in (write_names - {"append"}):
+                                sites[(rel, scope, name)] += 1
+                    walk(child, stack)
+            walk(tree, ())
+        return sites, violations
+
+    def test_registered_entrypoints_cover_actual_writes(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        scan_write_sites = self._scan_write_entrypoint_sites
+
+        registered_writes = Counter({
+            ("src/codist/activation.py", "activate", "append"): 2,
+            ("src/codist/closure.py", "confirm/settle", "append"): 1,
+            ("src/codist/dispatch.py", "request", "append"): 1,
+            ("src/codist/dispatch.py", "end", "append"): 1,
+            ("src/codist/dispatch.py", "_probe_request", "append"): 2,
+            ("src/codist/dispatch.py", "_execute", "append"): 1,
+            ("src/codist/drawing.py", "record_evidence_waiver", "append"): 2,
+            ("src/codist/drawing.py", "close_drawing", "append"): 1,
+            ("src/codist/drawing.py", "reopen_drawing", "append"): 1,
+            ("src/codist/drawing_rituals.py", "append_registration", "append"): 1,
+            ("src/codist/drawing_rituals.py", "amend_apply", "append"): 2,
+            ("src/codist/grant.py", "GrantCli/record", "append"): 1,
+            ("src/codist/grant.py", "GrantCli/revoke", "write_tx"): 1,
+            ("src/codist/ledger_store.py", "Ledger/append_planned", "append"): 1,
+            ("src/codist/ledger_store.py", "Ledger/append", "append"): 1,
+            ("src/codist/ledger_store.py", "Ledger/_record_review_fact", "write_tx"): 1,
+            ("src/codist/ledger_store.py", "Ledger/_record_denial", "append"): 1,
+            ("src/codist/prd.py", "_record_identity_denial", "append"): 1,
+            ("src/codist/prd.py", "_resign_prd", "write_tx"): 1,
+            ("src/codist/registration_transaction.py", "begin", "write_tx"): 1,
+            ("src/codist/review.py", "_append_event", "append"): 1,
+            ("src/codist/review.py", "command_waive", "record_waiver"): 1,
+            ("src/codist/review.py", "command_waive", "append"): 1,
+            ("src/codist/review_debt.py", "argue", "append"): 1,
+            ("src/codist/submit.py", "handoff_p2", "append_worker_event"): 1,
+            ("src/codist/submit.py", "accept_p2", "append"): 1,
+            ("src/codist/submit.py", "register_code_review", "append"): 1,
+            ("src/codist/submit.py", "begin_code_review", "register_code_review"): 1,
+            ("src/codist/supervisor.py", "_verify_commit_lease", "append"): 1,
+            ("src/codist/supervisor.py", "SupervisorDryRunCli/record_adjudication", "append"): 1,
+            ("src/codist/supervisor.py", "SupervisorDryRunCli/enforce_convergence_gate", "append"): 1,
+            ("src/codist/supervisor.py", "SupervisorCli/_handover", "append"): 1,
+            ("src/codist/supervisor.py", "SupervisorCli/_run/on_tick/_converge_guard", "append"): 1,
+            ("src/codist/supervisor_adhoc.py", "_finalize_write_dispatch/_finish", "append"): 1,
+            ("src/codist/supervisor_adhoc.py", "_finalize_write_dispatch/_finish", "end"): 1,
+            ("src/codist/supervisor_adhoc.py", "AdhocDispatcher/dispatch/_start_tx", "append"): 2,
+            ("src/codist/supervisor_adhoc.py", "AdhocDispatcher/dispatch/_start_tx", "request"): 1,
+            ("src/codist/supervisor_adhoc.py", "AdhocDispatcher/dispatch", "end"): 1,
+            ("src/codist/supervisor_adhoc.py", "AdhocDrainCoordinator/_resume_locked", "append"): 1,
+            ("src/codist/supervisor_lease.py", "record_capability_denied", "append"): 1,
+            ("src/codist/supervisor_lease.py", "record_capability_denied", "append_planned"): 1,
+            ("src/codist/supervisor_loop.py", "_reconcile_startup", "append"): 1,
+            ("src/codist/supervisor_preview.py", "CustomDispatchValidator/custom_dispatch", "request"): 1,
+            ("src/codist/supervisor_wake.py", "WakeService/_poll", "append"): 1,
+            ("src/codist/supervisor_wake.py", "WakeService/_consume", "append"): 1,
+            ("src/codist/supervisor_wake.py", "WakeService/_advance", "register_code_review"): 1,
+            ("src/codist/supervisor_wake.py", "WakeService/_append_task_event", "append"): 1,
+            ("src/codist/supervisor_wake.py", "start_dispatch", "request"): 1,
+            ("src/codist/supervisor_wake.py", "start_dispatch", "append"): 1,
+            ("src/codist/worker_runtime.py", "require_initiator", "append"): 1,
+            ("src/codist/worker_runtime.py", "authorize_worker_request", "append"): 1,
+            ("src/codist/worker_runtime.py", "append_worker_event", "append"): 1,
+        })
+        registered_writes = +registered_writes
+
+        # Bind key public/tick/recovery entrypoints to executable test methods
+        entrypoint_tests = {
+            "closure.confirm": "test_closure_cutoff_controls_acceptance_and_due",
+            "supervisor_adhoc.resume_once": "test_resume_restore_uses_one_locked_decision",
+            "submit.begin_code_review": "test_public_and_resident_review_share_receipt_prefix",
+            "review.waive_request_tick": "test_review_write_cli_preserves_explicit_at",
+            "supervisor.handover": "test_r2_f01_handover_revalidates_under_ledger_lock",
+            "supervisor_wake.advance": "test_write_paths_share_gate_view_invariants",
+            "dispatch.once": "test_f06_hidden_activation_cannot_request_dispatch",
+            "drawing.close": "test_f02_hidden_accepted_cannot_close_drawing",
+            "grant.revoke": "test_batch1_grant_revoke_central_tx_and_write_view_ast",
+        }
+        for entry_name, test_name in entrypoint_tests.items():
+            self.assertTrue(callable(getattr(self, test_name, None)), f"{entry_name} missing test {test_name}")
+
+        # 1. Four negative source fixtures MUST fail the gate
+        for label, snippet in (
+            ("unregistered_bare_append", "def rogue(store):\n    store.append('note.recorded', {}, {}, {}, locked=True)\n"),
+            ("unregistered_wrapper", "def rogue_wrap(root, store, sub, actor):\n    return register_code_review(root, store, sub, actor=actor, events=visible, at=None)\n"),
+            ("physical_to_receipt", "def bad_receipt(sub, store, axes, digest):\n    return _receipt(sub, physical, axes, digest)\n"),
+            ("unlocked_select_append_planned", "def bad_resume(self, moment):\n    return self.ledger.append_planned('drawing.activated', {}, {}, {}, planned_at=moment)\n"),
+        ):
+            with self.subTest(negative=label):
+                s_sites, s_viol = scan_write_sites({f"src/codist/{label}.py": snippet})
+                self.assertTrue(bool(s_viol) or any(k not in registered_writes for k in s_sites),
+                                f"{label} must fail write entrypoint gate")
+
+        # 2. Positive source fixtures (read-only full history, CAS head check, visible + classify_suffix) pass with 0 violations
+        pos_snippet = (
+            "def readonly_summary(store):\n    return store.verified_events()\n"
+            "def cas_and_suffix(store, visible, same_write):\n"
+            "    physical = store._write_history()\n"
+            "    return physical[-1]['hash'], ledger_time_view.classify_suffix(physical, visible, relevant=lambda _: False, same_write=same_write)\n"
+        )
+        p_sites, p_viol = scan_write_sites({"src/codist/positive_example.py": pos_snippet})
+        self.assertEqual((dict(p_sites), p_viol), ({}, []))
+
+        # 3. Live repository scan MUST have zero contract violations and exact write-site match
+        repo_sources = {
+            p.relative_to(repo_root).as_posix(): p.read_text(encoding="utf-8-sig")
+            for base in ("src/codist", "scripts")
+            for p in sorted((repo_root / base).rglob("*.py"))
+        }
+        actual_sites, actual_violations = scan_write_sites(repo_sources)
+        self.assertEqual(actual_violations, [], f"write entrypoint contract violations: {actual_violations}")
+        self.assertEqual(actual_sites, registered_writes)
+        self.assertEqual(scan_migrated_production_bypasses(repo_sources), [])
+
+    def test_batch1_grant_revoke_central_tx_and_write_view_ast(self):
+        self.assertEqual(set(ledger_write_tx.ENTRYPOINT_REGISTRY), {
+            "grant.revoke", "prd.register", "prd.resign", "arch.register",
+            "milestones.confirm", "drawing.register", "ledger.record_grant", "ledger.record_waiver",
+        })
+        self.assertEqual(
+            time_comparisons("def bad(view, cutoff):\n    return view.gate_at > cutoff\n"),
+            [(2, "view.gate_at > cutoff")],
+        )
+        self.assertEqual(production_time_comparisons(Path(__file__).resolve().parents[1]), [])
+        auth = "operator@2026-12-05T10:00+00:00:b1-grant"
+        rev_auth = "operator@2026-12-05T10:00+00:00:b1-revoke"
+        now_box = [moment(0)]
+        cli = grant.GrantCli(self.root, now=lambda: now_box[0])
+        recorded = cli.record(
+            actor=ACTOR, capability_ref=auth, object_kind="prd", object_id="PRD-0001", revision=1,
+            reason="fixture", expires_at=moment(10).isoformat(),
+            scope={"kind": "fastlane@1", "milestone": "M10C", "req_ids": ["REQ-210"]},
+        )
+        self._matrix_note(self.ledger, "b1-bar", at=moment(2).isoformat())
+        now_box[0] = moment(1)
+        with self.assertRaises(grant.GrantError) as first_err:
+            cli.revoke(actor=ACTOR, capability_ref=rev_auth, grant_id=str(recorded["seq"]), reason="b1")
+        self.assertEqual(first_err.exception.code, "E_GRANT_DEFERRED")
+        snap = self.ledger.path.read_bytes(), self.ledger.head_path.read_bytes()
+        with self.assertRaises(grant.GrantError) as second_err:
+            cli.revoke(actor=ACTOR, capability_ref=rev_auth, grant_id=str(recorded["seq"]), reason="b1")
+        self.assertEqual(second_err.exception.code, "E_GRANT_DEFERRED")
+        self.assertEqual((self.ledger.path.read_bytes(), self.ledger.head_path.read_bytes()), snap)
+        with self.assertRaises(grant.GrantError) as conflict_err:
+            cli.revoke(actor=ACTOR, capability_ref=rev_auth, grant_id=str(recorded["seq"]), reason="other")
+        self.assertEqual(conflict_err.exception.code, "E_GRANT_CONFLICT")
+        self.assertEqual((self.ledger.path.read_bytes(), self.ledger.head_path.read_bytes()), snap)
+        now_box[0] = moment(2)
+        with self.assertRaises(grant.GrantError) as replay_err:
+            cli.revoke(actor=ACTOR, capability_ref=rev_auth, grant_id=str(recorded["seq"]), reason="b1")
+        self.assertEqual(replay_err.exception.code, "E_GRANT_REVOKED")
+        self.assertEqual((self.ledger.path.read_bytes(), self.ledger.head_path.read_bytes()), snap)

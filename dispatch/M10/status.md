@@ -4754,3 +4754,323 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - DRW-0066 A/B 组已备份并移出工作区；`ownership.py` 的 early-handover 特判、`review.py` 的额外 CLI、`review_docs.py`/`supervisor_lineage.py` 预写草稿均未进入 `2machine-transfer`。
 - `terminal_resume(continue)` seq 2101 已官方落账，旧 wake 已归档；本包不消费该授权，不产生 T01/T02 dispatch、accept 或 close。
 - 分支已合并 `origin/main=edf9dd08`，保留 T01 C2 WIP、完整账本与调查证据；下一步仅交接、验证、push、开 PR 与 clone 对照。
+
+## 2026-12-09T13:43:02+08:00 直接接任督导；授权一轮 T01 有界修复
+
+- 另一台机器已不可远程联系，操作员明确由本会话直接接任督导。本机已核对无遗留 wake、无 Python supervisor 进程；本地/远端/fresh clone HEAD 与 tree 一致，ledger verify --full 通过。
+- 操作员选择「授权一轮 T01 修复」，capability_ref=`operator@2026-12-09T13:43:02+08:00:t01-one-bounded-repair#DRW-0064/T01`。范围仅 DRW-0064 rev3/T01 一轮，不自动推进 T02。
+- 旧正式报告 `D-923b7e74` 绑定 diff `157acbf8…` 已与当前 `task.diff` SHA `932267d6…` 漂移；本轮先做 origin/main base 与当前 head 全量失败 ID 对照，再重建 24 路径 bundle/diff，六项红测后按 F-06 → F-02/F-03 → F-01 → F-04/F-05 修复。
+- 本轮 guidance 已写入 `dispatch/DRW-0064/T01/task_guidance.md`。base/head 全量对照完成并冻结文档后，才暂存累计包并启动受管官方督导；后台运行期间不再改仓内文件。
+
+## 2026-12-09T15:12:19+08:00 继任督导：xhigh 通道与两轮不收敛调查规则生效
+
+- 操作员正式由本会话接任督导并授予无人值守权限；原话与 capability_ref 已记入 `dispatch/M10/operator-authorizations.md`。四禁区、验收/证据门与 accepted 后 GitHub 同步规则不变。
+- `.codist/agents.json` 已切换：全部 worker 第一 agy `gemini-4-neon-xhigh/xhigh`、第二 Codex `gpt-6.2-sol/xhigh`；全部 review 第一 Codex `gpt-6.2-sol/xhigh`、第二 agy `gemini-4-neon-xhigh/xhigh`。配置解析通过，digest=`8b9413e161e51cdb9c5d7c790c8ee246911b80fcbe570337ea6e8f0f94785f6b`。
+- 真实通道探针通过：agy 返回 `AGY_NEON_XHIGH_OK`，Codex 返回 `CODEX_SOL_XHIGH_OK`。
+- 任意任务同一问题两轮不收敛，停止原样补丁，派 agy neon xhigh 只读调查；督导综合全局证据裁决后再派工。规则已同步 `docs/roles/SUPERVISOR.md`、`dispatch/M10/dispatch-channel-rule.md` 与 `docs/TODO.md`。
+- 云端审计推送不自动暂停推进；只有督导明确决定暂停受影响任务时才暂停，修复/裁决/PR 后立即续推。
+- origin/main 基线 worktree 已建立在 ignored `run/base-main-20261209`；base 全量 unittest 由受管后台作业 `pwsh-acfcfa922b7d4b52` 执行。head 早期作业 `pwsh-664fb906795f4a27` 已主动终止，避免文档冻结前读取到半改状态；文档冻结后重启 head 全量。结果落 ignored `run/full-suite-{base,head}-20261209/`。
+- 通道定向套件 `tests.test_agents_config tests.test_channel_adapter tests.test_review_channel tests.test_supervisor_adhoc` 在 base 与 head 均为 81 项、1 failure/1 error，失败 ID 完全相同（`test_drained_without_write_authority_rejected`、`test_write_drain_exec_and_confirmed_resume_once`），判为 base 既有红，不是本次配置引入。
+
+## 2026-12-09T16:09:38+08:00 base/head 全量 unittest 对照
+
+- base `origin/main=edf9dd08`：4689 项，244 failures / 44 errors / 3 skipped，exit 1。
+- head `16b4efb` + 本轮冻结文档/配置：4689 项，241 failures / 45 errors / 3 skipped，exit 1。
+- 失败 ID 差集：新增 8 个 failure ID、5 个 error ID；消失 11 个 failure ID、4 个 error ID。完整清单见 ignored `run/full-suite-comparison-20261209.json`。
+- 归因：① `tests.test_entrypoint_reference.ReferenceFixtureCliTest` 的 7 个 failure 在 head 可稳定复现、base 全绿，属于当前仓库状态相关的新增红（`E_REVIEW_RECORD_STALE /input/doc_receipt`），记入 B74，不混入 T01 六项 finding 的修复范围；② `test_install_clean_env`、`test_negative_cli` 派生失败与 `test_prd_revision.ReadOnlyTest` 的 error 均因 head 工作区既有不可读 `run/t05-tmp-*`、`run/tmp/*`、`run/workers/*/gate-temp/*` 目录触发 `shutil.copytree WinError 5`，是环境 ACL 问题；③ `test_supervisor_handover` 的 error 未在定向复跑中重现；④ `test_t12fix2_write_isolation` 两项只是从 failure 变为 error，规范化为同一测试 ID 后不是新增。
+- T01 注册证据套件与 `arch check` 已启动复核；全量新增红不冒充已修，也不扩大本轮 T01 六项 finding 的授权范围。
+- `codist.arch check arch/ARCH-0001.md` 退出 0；C-02–C-08 对应定向套件合计 **207 tests OK**，退出 0。文档随后冻结，接下来重建 24 路径累计 bundle/diff 并暂存。
+- 流程校正：修复 worker 会改变工作树，不能在同一 dispatch 内采纳预先暂存的累计包。因此本轮改为“实施 dispatch → 督导重建并暂存累计包 → 零改动官方 HostReview dispatch”两段，仍属同一轮有界修复；实施 worker 不请求 HostReview，也不写 canonical done 报告。
+
+## 2026-12-09T17:01:58+08:00 T01 实施段核验与官方复核段裁决
+
+- 唤醒包 SHA-256 `cfba8d2a…40b` 校验通过；实施派工 `D-8131c526…` / run `110be1205b…` 于 seq 2104 以 `propose_pending` 结束。收据引用的 23 份输出逐项复算 SHA-256 全部一致；实际源码/测试写集恰为六文件，行数 222/789/1675/423/400/5137，保护对象 929 项零错误。
+- 督导独立复跑：C-02–C-05 各 1 项、C-06 96 项、C-07 99 项、C-08 113 项、六项 finding 6 项全部退出 0；`arch check` 与 `rules check` 退出 0。`tests.test_supervisor_wake` 30 项仍为 25 failures/3 errors，规范化失败 ID 和实施段输出完全一致（added=0/removed=0），不冒充全绿。
+- 完整 `Activation` 类复跑另见 `test_c5` 既有红：期望 diff 仅 `at/hash`，实际含 `prev_hash`；同一测试在未应用本轮修复的 detached HEAD `16b4efb` 上同样失败。worker 授权的 4 条 Activation 与 `test_dispatch_events` 合计 43 项在当前树全绿。该基线红记入 B75，不混入 T01 六项修复。
+- 实施段存在为满足封顶而行数收整的多语句压缩；不追加修复授权，完整差异交官方 HostReview 判定。若形成 P0/P1，按本轮授权边界停止补丁并转独立调查。
+- `terminal_resume(continue)` 已官方落账 seq 2105，只授权同一轮修复的零改动 HostReview 段；旧唤醒包已验哈希后归档。下一步按 HEAD `16b4efb` 重建 24 路径累计 bundle/diff、冻结工作树、暂存，再受管派官方复核。
+- Drive Review 监控已启动（受管作业 `pwsh-65687952cd404f5a`，每 300 秒），Google/DSH 自检通过并建立 9 份历史报告基线；`find --sha 16b4efb` 当前无报告。操作员再次确认：正式 accepted 后立即精确提交、push 并更新 PR #6，不等云端 Review；报告缺失或 SHA 未对齐只阻断合并。
+
+## 2026-12-09T17:15:00+08:00 累计包基线勘误并重核 24 路径
+
+- seq 2105 裁决中“相对 HEAD `16b4efb` 重建 24 路径”表述不准确；该文件已被账本绑定，不修改其字节，独立勘误见 `dispatch/DRW-0064/T01/bundle-baseline-correction.md`。
+- 首版六路径 HEAD-relative 包已在派工前发现并暂停，未请求 HostReview。正确基线为 T01 前提交 `2246982d`，范围严格取旧累计包的 24 条 `changed`；实测 `scope_count=24 / changed_count=24`。若扫描全部 53 条声明写集会得到 50 条并混入其他任务变更，故不采用。
+- 旧正式 diff `157acbf8…` 已历史漂移，当前 HEAD 内 diff 为 `932267d6…`；本轮从核定基线与当前工作树确定性重建，不沿用旧 diff 字节。下一步归档错误 stage 记录、重建并暂存正确累计包，再派零改动官方 HostReview。
+
+## 2026-12-09T17:45:00+08:00 T01 官方复核出现新 P1；停止盲补并转只读调查
+
+- 正确 24 路径累计包已暂存：bundle `cf07e61a…ffad3`、diff `837822da…95f`；stage 与工作树指纹一致。官方复核派工 `D-f3a7d687…` / run `1b791e8e…` 已完成唯一一次 HostReview，seq 2108 以 `propose_pending` 结束。
+- 正式报告 `reviews/D-f3a7d6876e5244aa81c54a84a98ee303.json`（SHA-256 `21968050…93e5`）结论 fail：P0=0 / P1=2 / P2=2 / P3=0；旧六项 finding 未复现。新 P1 为暖交接锁外判门与里程碑收口消费隐藏裁决；新 P2 为日期派生比较/AST 漏检与冷启动提前采集补丁，均保持 open。
+- 唤醒包 `66709c58…9f60c` 已验哈希并归档；`codist.review check` 与 `ledger verify --full` 均退出 0。督导裁决见 `dispatch/DRW-0064/T01/adjudication-hostreview-r1-stop.md`：本轮有界修复不再盲补，T01 不受理、不提交/push、不更新 PR #6、不派 T02。
+- 已按操作员规则准备 agy / gemini-4-neon-xhigh / xhigh 只读独立调查，题面 `dispatch/M10/investigation-t01-hostreview-r1-prompt.md`；调查返回前保持当前生产/测试/累计包字节不变。
+
+## 2026-12-09T17:56:00+08:00 独立调查确认新 P1/P2；方案 A 待操作员授权
+
+- agy 只读调查首次因 bootstrap 租约已清理而未启动，第二次因 headless `run_command` 权限被拒而返回空结果；均未产生有效结论。题面收紧为仅文件读取/搜索后，第三次成功：`D-adhoc-6fc293755c1147d3` / run `754bdbdd7a854475983dfae50a367d74`，seq 2112–2114，outcome=`returned`。
+- 调查报告 `dispatch/M10/investigation-t01-hostreview-r1.md` 确认 F-01/F-02 两条 P1 与 F-03/F-04 两条 P2 均为真缺陷，并发现 F-02 同源波及 `drawing register`。共同根因是锁外观察时点/物理全链进入放行与不可逆副作用；23×4 矩阵、隐藏事实反例与 AST 门漏覆真实入口。
+- 督导裁决 `dispatch/DRW-0064/T01/adjudication-post-investigation-r1.md` 采纳方案 A，但一轮授权已消耗，不自行开第二轮；T01 保持未受理，不提交/push、不更新 PR #6、不派 T02。待操作员选择“再授权一轮有界修复”或“保持停止并升图/拆分”。
+
+## 2026-12-09T18:00:00+08:00 PR #6 云端首审到达：合并门阻断，本地决策不变
+
+- Drive 报告 [`PR6_第1次审查_2machine-transfer.md`](https://docs.google.com/document/d/1u-LWYi6U8u7yvkY1xgDNeyvs1XjSF0Q9YcA7hXM42eA/edit) 审查 PR head `16b4efb5`，结论 BLOCKED：P0=1 / P1=4 / P2=3 / P3=2；原件导出 `run/drive-review-6/review-r1.txt`。报告 SHA 命名缺失，但审查对象与当前 PR head 一致；本地修复尚未提交/push，因此报告对 PR head 仍有效。
+- 判定：**不合并 PR #6**。P0-1 是“未验收交接 WIP 指向 main”，与 PR 用途一致但绝不放行；P1-2 的四条旧 P1 已在本地工作树修复，尚未推送，不能视为云端已核销；P1-3/P1-4 与 P2/P3 属于 PR 卫生、历史授权与债务，记录后不混入当前 T01 代码修复。
+- P1-1 已由督导只读复核成立：seq 2079 的 `scope.kind=doc_review_effective@1` 使四类文档评审政策在当前账本全局生效，base seq≤2065 则均 false。已记 B78；不手改账本、不消费 DRW-0066 承载路线，后续文档注册或 PR #6 合并前必须由操作员决定处置。
+- 本次云端通知**不是**暂停原因；T01 暂停施工的真实原因是一轮修复授权已消耗、正在等待操作员选择。恢复条件：操作员选择 A 并授予新一轮有界修复，或选择 B 保持停止/升图拆分。
+
+## 2026-12-09T18:41:01+08:00 操作员授权第二轮；实施段已放行
+
+- 操作员选择 A，并追加规则：本轮修后再出新问题或不收敛时，换 codex `gpt-6.2-astra` 只读调查，不再重复 agy 调查。授权与边界已记入 `dispatch/M10/operator-authorizations.md`。
+- 第二轮裁决 `dispatch/DRW-0064/T01/adjudication-second-bounded-repair.md`：只修 F-01–F-04、handover 矩阵、隐藏裁决反例与 `.date()` AST 门；实施 worker 不请求 HostReview。
+- 旧官方复核段 guidance、请求/回执与报告已归档到 `review-runs/D-f3a7d6876e5244aa81c54a84a98ee303/`；新 guidance 预览通过，SHA-256 `d294fc840743865e780194e01e7bf0acb9a2fee853003bd08c129fdbf186a86a`。
+- `terminal_resume(continue)` 已官方落账 seq 2115，ledger head `48b7d9a1200991c85b8b72688c45a1b3bc80bfb63b9944af948ee1532dd3716e`。下一步重新暂存当前 24 路径累计包并启动官方督导派实施 worker；T02 仍未授权。
+
+## 2026-12-09T19:25:25+08:00 第二轮实施段核验；准备零改动官方 HostReview
+
+- 实施派工 `D-1adfb0d42b1f40dcbc5bb977fa04de77` / run `a38f9ee5a163425e9292ae2b4236ac01` 已在 seq 2118 以 `propose_pending` 结束；唤醒包 SHA-256 `3ae757b9…187bf`、终态信封 SHA-256 `9cd8e2a0…c96d84` 与账本绑定一致。
+- 督导复算收据第七节 21 份输出 SHA-256 全部一致；第二轮实际写集严格为 8 文件，旧累计包精确 24 路径仍全部相对 T01 前提交 `2246982d` 有差异，无授权写集外漂移。
+- 督导独立复跑全部退出 0：C-02–C-05 各 1 项、C-06 96 项、C-07 103 项、C-08 117 项、第二轮四类 finding 4 项、旧六项 6 项；架构/规则检查与 `git diff --check` 均退出 0。
+- 回归套唯一失败 `tests.test_supervisor_loop.Reconcile.test_orphan_with_envelope` 已在未应用本轮修复的 HEAD `16b4efb` 复现，同 `120.0005s` 超时期望失败，属 B49 的 3600 秒实验值基线红，不是本轮新增回归。
+- 新裁决 `dispatch/DRW-0064/T01/adjudication-second-hostreview.md` 已落盘；官方 `terminal_resume(continue)` 已落账 seq 2119，旧唤醒包已验哈希后归档。下一步按 `2246982d` 基线与旧 24 路径重建/暂存累计包，再派零改动官方 HostReview。T01 尚未受理，PR #6 未更新，T02 未授权。
+
+## 2026-12-09T19:49:23+08:00 复核段发现累计包遗漏；纠正为 27 路径后续派
+
+- 唤醒包 SHA-256 `a02620f7…320fe` 校验通过；复核派工 `D-441a6a54…` / run `185409613c…` 在 seq 2122 以 `propose_pending` 结束，终态信封 SHA-256 `34584f6a…40b8a7` 与账本一致。
+- worker 在 HostReview 请求前发现 24 路径包遗漏 `supervisor_handover.py`、`gate_adjudication.py`、`closure_debt.py`；三文件均为第二轮核心修复且属 T01 声明写集。本段未生成 `review-request-1.json`、`review-result-1.json` 或正式报告，未消耗评审轮次。
+- 督导核验成立，定性为评审输入范围错误而非新代码 finding；旧 24 ∪ 第二轮新增 3 = 27，27/27 相对 `2246982d` 有差异。已记 B79，并落裁决 `dispatch/DRW-0064/T01/adjudication-hostreview-input-scope-27.md`。
+- 操作员要求原复核 worker 接着审以节省成本；原会话已结束，续派保持 `agy / gemini-4-neon-xhigh / xhigh`，复用上一段证据，不换 codex、不另起调查。官方 `terminal_resume(continue)` 已落账 seq 2123，旧唤醒包已归档；下一步重建/暂存 27 路径包，再请求唯一一次正式 HostReview。T01 未受理，PR #6 未更新，T02 未授权。
+
+## 2026-12-09T20:28:02+08:00 官方 HostReview 桥失败；批准原通道一次有界重试
+
+- 唤醒包 SHA-256 `b3b59ff2…8eba0` 校验通过；复核派工 `D-1b3ca1cf…` / run `545559cb…` 在 seq 2126 以 `propose_pending` 结束，终态信封 SHA-256 `6270c875…d7fb`。
+- worker 已完成 27 路径包、实施证据与全部本地门禁的零改动核对；唯一一次 HostReview 约 18m37s 后返回 `status=failed`、`report=null`、`E_FIELD_MISSING/input_incomplete`，首路 codex `gpt-6.2-sol` 报 `turn/start`，两路评审通道均未提供结构化作答。没有正式报告，不能视为评审通过或代码 finding。
+- 裁决 `dispatch/DRW-0064/T01/adjudication-hostreview-bridge-retry.md`：保持原 agy 通道与官方评审梯子，只重试一次零改动 HostReview；复用 run `545559cb…` 已验哈希证据，不重复静态调查与完整套件。若同故障再发，停止原样重试并处理评审入口；若正式报告出现新问题/复发/不收敛，转 codex astra 只读调查。
+- 已记 B80。27 路径范围独立复核 `changed_count=27/27`；bundle/diff 哈希未变。T01 尚未受理，PR #6 未更新、不合并，T02 未授权。
+- 官方 `terminal_resume(continue)` 已落账 seq 2128，ledger head `6a8dc1974f8180ff2606f637da12462b60d1b8384fc69918c8becc7b0f2a4f79`；旧唤醒包与失败评审协议文件将原字节归档，再暂存当前 27 路径包并启动原通道官方复核。
+- 首次续派启动在派工前被 `E_SUPERVISOR_WAKE_INVALID` 拒绝：guidance 正文把 `run/**` 暂存记录与复用来源写成了受保护路径；未生成 dispatch、未消耗 HostReview。唤醒包 SHA-256 `93b4d944…de8c12`。已将路径移入 `## 只读引用` 并改用占位表述，官方 preview 通过；归档该唤醒包后重新暂存并启动。这是督导指导 authoring 错误，不是生产代码 finding。
+
+## 2026-12-09T20:53:45+08:00 HostReview 再次失败；定位为提示词超限并缩减 diff 上下文
+
+- 唤醒包 SHA-256 `c5bf9727…743ac3b` 校验通过；复核派工 `D-4472ef3d…` / run `82fbed6f…` 在 seq 2131 以 `propose_pending` 结束，终态信封 SHA-256 `ac7b754e…be8c`。HostReview 回执仍为 `status=failed`、`report=null`，同一 `turn/start` 故障连续第二次出现。
+- 操作员纠正连通性正常且额度有消耗后，督导改查命令与请求体：捕获官方真实提示词 1,066,728 字符；codex.exe 同参数小提示词 exit 0，同尺寸最小载荷 exit 1，完整 stderr 明确 `max_chars=1048576, actual_chars=1066728`。根因是输入超限，不是通道、额度或模型故障。
+- 裁决 `dispatch/DRW-0064/T01/adjudication-hostreview-input-limit.md`：diff 上下文 3→1，保留全部 27 路径、全部改动行与 hunk；diff 预计 1,017,751→934,371 B。已记 B81；不改生产代码/测试。重建后须再次捕获真实提示词核验低于上限再派。
+- T01 尚未受理，PR #6 未更新、不合并，T02 未授权。
+- 官方 `terminal_resume(continue)` 已落账 seq 2132，ledger head `8868290211ca413ee9b5101e38f4b8d6426dcc0a90a28b899b0016880ed76297`；下一步归档失败协议与旧暂存状态，按 1 行上下文重建并核验真实提示词低于上限。
+
+## 2026-12-09T21:35:18+08:00 正式 HostReview 完成但新增 6 项；转 codex astra 只读调查
+
+- 唤醒包 SHA-256 `34a89f16…47419` 校验通过并归档；复核派工 `D-074999d4…` / run `e50fd880…` 在 seq 2135 以 `propose_pending` 结束。唯一一次官方 HostReview 已成功完成，回执 `status=completed`、`ok=true`、`exit_code=0`，不是通道故障。
+- 正式报告 `reviews/D-074999d440734cb1879750ee99ad289c.json`（SHA-256 `941b3c3b…2512284`）经 `codist.review check` 退出 0，结论 fail：P0=0 / P1=3 / P2=3 / P3=0。上一轮 F-01–F-04 与旧六项均未复发；新 finding 为 closure 隐藏 accepted、adhoc 恢复跨时点、submit 物理全链、review waive 空 at、C-01 历史红证缺件、activation R16 职责归属。
+- 督导裁决 `dispatch/DRW-0064/T01/adjudication-hostreview-r2-astra-investigation.md`：按操作员规则停止盲补，不自行开第三轮；官方 `terminal_resume(continue)` 已落账 seq 2136，批准 codex `gpt-6.2-astra/xhigh` 只读独立调查。
+- 官方 adhoc 组无法合法选择 astra（worker 组仅 agy/codex sol），故按督导篇 §3 降级派工：受管后台作业 `pwsh-bf753173a54f4cc4`，提示词 `dispatch/M10/investigation-t01-hostreview-r2-prompt.md`，SHA-256 `de2ddbb82c7f3ee5258c643f5668d68242ef21820e53bdfbfe1d14714e87ebbc9`；产出目标 `dispatch/M10/investigation-t01-hostreview-r2.md`，原始日志在 ignored `run/t01-astra-investigation-r2-20261209/`。
+- 调查只读，不改生产/测试/账本/图纸/报告/配置或 Git，不跑测试套件，不推进 T02。T01 仍未受理；PR #6 不合并、未更新。
+
+## 2026-12-09T21:50:01+08:00 astra 调查确认六项；第三轮结构修复待操作员授权
+
+- `pwsh-bf753173a54f4cc4` 正常结束，exit 0；报告 `dispatch/M10/investigation-t01-hostreview-r2.md` 已做机器路径便携化清理，结论未改，SHA-256 `7cd1d3e0…a6c21`。
+- 调查确认六条 finding 全部成立，维持 P0=0/P1=3/P2=3。F-04 另证实 `review request` 与有 due 项的 `review tick` 两条同构空 `--at` 写入旁路；F-05 核查 3,195 个可读候选零命中、160 个访问失败，原机/可信备份仍可能存有原件；F-06 确认为 R16 职责归属问题。
+- 共同根因是入口虽已持锁或调用时间地基，后续判据仍取得另一份事件集合；25×4 手列矩阵漏公开 `begin_code_review` 与 `resume_once`，隐藏事实测试未绑定入口决策，AST 门不能发现全链传入或 `at or None`。
+- 督导裁决 `dispatch/DRW-0064/T01/adjudication-hostreview-r2-post-investigation.md`：推荐方案 A（一次有界结构修复 + 新模块映射/图纸 amend + 入口契约测试），但第三轮不在前两轮授权内，暂不施工；C-01 若不可恢复，任何豁免或验收义务变更需操作员单独决定。
+- 当前生产/测试字节保持不变；T01 未受理，PR #6 未更新、不合并，T02 未授权。待操作员选择 A/B 后再继续。
+
+## 2026-12-09T22:00:02+08:00 操作员授权第三轮；实施指引与 ARCH rev77 候选就绪
+
+- 操作员选择 A，并追加要求：若再不收敛，督导须判断是否超出调查 worker 的判断，超出时说明怀疑方向。授权逐字记入 `dispatch/M10/operator-authorizations.md`，capability_ref=`operator@2026-12-09T21:54:07+08:00:t01-third-bounded-structural-repair#DRW-0064/T01`。
+- 第三轮裁决 `dispatch/DRW-0064/T01/adjudication-third-bounded-structural-repair.md`：只做入口可见性契约、F-04 同构写入口、F-06 工作区职责迁移与七项收敛测试；C-01 保持缺件，不伪造、不偷偷豁免。
+- 决定不升 DRW-0064 rev3、不改 PRD/ARCH/plan pin：新增文件不属于禁写路径，实际写集扩张由操作员授权、裁决、guidance 与收据逐项说明；避免纯模块映射触发 PRD rev54/plan rev43 重钉与额外文档评审级联。
+- `arch/ARCH-0001.rev77.md` 候选已登记 planned `supervisor_adhoc_workspace`（supervisor/service），`arch check` 退出 0；独立 REVIEW 作业 `pwsh-7ed4a0f355ef4afd` 运行中。注册后才允许 worker 创建新模块。
+- 第三轮实施 guidance 已通过官方 preview：SHA-256 `6406214b9076cfb90aac6a91428a8965af628bf3800b86af7e1805cd8e543518`，prompt SHA-256 `d03b27f57ebe686b962501a177d788327295c6e2294bb3ea8fc2ea6cf0d0ff40`。旧复核 guidance/报告/协议已归档到 `review-runs/D-074999d440734cb1879750ee99ad289c/`。
+- 当前尚未派实施 worker；T01 未受理，PR #6 未更新、不合并，T02 未授权。
+
+## 2026-12-09T22:36:23+08:00 ARCH rev77 评审失败；改用既有 scope_drift，避免新模块
+
+- ARCH rev77 独立评审作业 `pwsh-7ed4a0f355ef4afd` 退出 1，未生成正式报告；失败原件 `reviews/attempts/a25848e04701499b96d56a6b171cd0cd.001.fail.json`。两项阻断为 REQ-94 缺可继承前报，以及跨分片 rubric/coverage.lines 冲突键；不是代码 finding。
+- 只读诊断确认：rev77 的 delta scope 仅 REQ-94；rev76 只有占位报告，无法继承该项。新增模块使评审范围触发 REQ-94，形成“新模块 → delta 范围 → 占位前报不可继承”的工具链阻断。
+- 督导改选既有 `scope_drift.py`（ownership/service，当前 280/400）承接 F-06 工作区审计与写权解析：它已是写权/scope 判定权威，有 120 行余量，不需新增模块或 ARCH revision。候选 `arch/ARCH-0001.rev77.md` 已归档到 `run/t01-arch-rev77-not-used-20261209.md`，不注册、不激活。
+- 第三轮裁决与 guidance 已同步：实际写集增加 `scope_drift.py`，不新增生产/测试文件；七项测试仍写入既有 `test_ledger_time_view.py`。这是操作员授权下的实际写集扩张，收据须逐项说明。
+- 最终 guidance 已通过官方 preview：SHA-256 `03bf4a82b1380a1ee3d2f90440a6e912b4438b8e896617dbf2f334adaaf5eda6`，prompt SHA-256 `fcbbf9433ea5c9f0d3c54c037886b763cbda5b8a0e3794330979d14d1389d32f`；`doctor --preflight supervisor` 全绿，wake_packet 缺席。
+- 下一步启动受管官方督导派实施 worker；运行期间不再改仓内文件。T01 未受理，PR #6 未更新、不合并，T02 未授权。
+
+## 2026-12-09T23:43:40+08:00 第三轮实施段核验通过；纠正为 30 路径并准备官方复核
+
+- 唤醒包 SHA-256 `7508043f…e28bc` 校验通过；实施派工 `D-430985ac…` / run `764e4702…` 在 seq 2139 以 `propose_pending` 结束，终态信封 SHA-256 `6c43a28a…223f` 与账本绑定一致。
+- 督导独立复跑七项收敛测试、C-02–C-08、架构/棘轮/规则检查全部退出 0；结构审计确认 9 个生产文件守预算、单函数 ≤148 行、LF、零新增分号。宿主终态审计 1109 项零错误零变化；督导复算仅账本因本次 dispatch 生命周期正常推进。
+- 第三轮实际写集为 10 文件：9 个声明路径加授权扩张 `scope_drift.py`。旧 27 路径另加 `review.py`、`supervisor_lease.py`、`scope_drift.py`，正确累计范围为 **30 路径**；30/30 相对 `2246982d` 有差异，唯一未声明项为 `scope_drift.py`。已记 B85 并修正累计脚本。
+- 新裁决 `dispatch/DRW-0064/T01/adjudication-third-implementation-verified.md`：不升 ARCH、不改图/pin；`scope_drift.py` 已是既有映射模块。批准仅派一次零改动官方 HostReview。
+- F-05/C-01 历史红证仍 open；若本轮 P0/P1=0 但 F-05 未关闭，复核 worker 必须返回 `propose_pending` 交操作员决定证据义务，不得自行受理。
+- 官方 `terminal_resume(continue)` 已落账 seq 2141（ledger head `9f572f08d273c102e73b39be88dc18cc13eb5adec693c826df8e539f1e317adc`）。首次无租约直调被拒并留下 seq 2140 `capability.denied`，随后用 ephemeral supervisor lease 正规落账；未重复提案、未改实现字节。
+- 复核 guidance 已通过官方 preview，SHA-256 `976b7e3938f1c48b5795fb316e3fc67e40d93e74efe13369e871dfb74f1649d3`。
+- 30 路径 U=1 包暂存后实测官方提示词 codex 1,073,536 / agy 1,073,407 字符，仍超上限；已记 B86，diff 上下文改为 0，保留全部路径、改动行与 hunk。须重建并再次核验两路提示词低于上限。
+- 下一步重建并暂存 30 路径包后启动官方督导。T01 未受理，PR #6 未更新、不合并，T02 未授权。
+
+## 2026-12-10T00:19:26+08:00 第三轮正式复核仍新增 4 项；转 codex astra 再调查
+
+- 唤醒包 SHA-256 `7b1f0be8…db789` 校验通过并归档为 `run/supervisor/wake_packet.handled-20261209T161610Z.json`；复核派工 `D-8aace9bf…` / run `306c4116…` 在 seq 2144 以 `propose_pending` 结束。
+- 唯一一次官方 HostReview 已成功完成，回执 `status=completed / ok=true / exit_code=0`；正式报告 `reviews/D-8aace9bf4b3446e7b2d712757c0791d1.json`（SHA-256 `18b38317…e44df`）经 `codist.review check` 退出 0，结论 fail：P0=0 / P1=2 / P2=3 / P3=1。
+- 上轮五项技术 finding 全部关闭且未复发；新 finding 为 `dispatch.py:533` 影响面门消费物理全链、`supervisor_wake.py:238` 回收在终态不可见时清理 active、`review.py:1311` 退避与盖章跨时点、`grant.py:186` 隐藏同键撤销重复落账。F-05/C-01 历史红证仍 open；F-06 记录 `scope_drift.py` 为操作员授权的未声明实际写集。
+- 督导裁决 `dispatch/DRW-0064/T01/adjudication-hostreview-r3-astra-investigation.md`：共同根因判断仍成立，但已超出上一轮 astra 调查的具体文件方案与收敛证明边界；怀疑方向是全入口仍靠手工拼接可见前缀与手列测试，缺少共同写入口/判据层和机器可证的覆盖闭环。按操作员规则停止盲补，不自行开第四轮。
+- 官方 `terminal_resume(continue)` 已落账 seq 2145，ledger head `35c58ded9e462c326c473927b5a3a39eda6bbcfaf34fa326fc1802881d2ca0b8`；已记 B87。已按既定降级口径派 codex `gpt-6.2-astra/xhigh` 只读调查：受管后台作业 `pwsh-a78caf7042934e36`，提示词 `dispatch/M10/investigation-t01-hostreview-r3-prompt.md`（8,701 B，SHA-256 `7b957a9623c812b522c622184453e1fc0ba1f69d1d44902e74930be234bb04a0`），产出目标 `dispatch/M10/investigation-t01-hostreview-r3.md`，原始日志在 ignored `run/t01-astra-investigation-r3-20261209/`。
+- 操作员随后要求并行增加一名 agy 调查 worker：已派官方只读 adhoc `adhoc/investigation-t01-hostreview-r3-agy`，通道按 `.codist/agents.json` 首 selection 为 `agy / gemini-4-neon-xhigh / xhigh`；受管后台作业 `pwsh-08bf3deea22a45d4`，提示词 `dispatch/M10/investigation-t01-hostreview-r3-agy-prompt.md`（9,291 B，SHA-256 `76906b25002c2897ca337138d04ccee3d7ef69d2726ec40823d68cc8359f10cd`）。首次调用误把提示词正文当作 `--prompt` 参数，被 `/adhoc/prompt` 安全路径校验拒绝，未生成派工；改为传仓库相对路径后正常起派。
+- 官方 agy adhoc `D-adhoc-de2ce8464e074b22` / run `d380cbf98a0340b2a18cafea69a5f6e0` 在 seq 2148 正常结束（exit 0），但适配器强制 `request_hash/state` 结构化回执，自由文本调查报告未落入 `excerpt.txt` 或 result.response；不能把该次 `succeeded` 冒充调查完成。已记 B88。
+- 为保留操作员指定的同一 agy/neon/xhigh 题面与只读边界，已按督导篇 §3 降级补派直接受管作业 `pwsh-dd265a2943624a59`：`agy --input-format stream-json --output-format stream-json --model gemini-4-neon-xhigh --effort xhigh --mode plan --sandbox --print-timeout 7200s --print=`；输入 `run/t01-agy-investigation-r3-20261209/input.ndjson`，日志同目录，完成后从最终 result.response 提取报告。
+- codex astra 作业 `pwsh-a78caf7042934e36` 已正常结束（exit 0）；报告 `dispatch/M10/investigation-t01-hostreview-r3.md`（42,016 B，SHA-256 `067fde3329f26b0a502e7a89370922f8582efc95044d1e0558e6423525f3b860`）确认四条新代码 finding 均成立，F-05 仍 open，F-06 为已授权且已披露的实际写集差异。astra 还指出 `tests/test_ledger_time_view.py:3759` 的 historical_barrier 预期与 F-02 正确行为相反，须督导依 AC 明裁；建议先建“入口—写点/副作用—前件”机器门，再在门内修四处，但第四轮尚未授权。
+- agy 直接作业 `pwsh-dd265a2943624a59` 已正常结束（exit 0）；最终 result.response 为 49,902 字符，已便携化归档为 `dispatch/M10/investigation-t01-hostreview-r3-agy.md`（66,452 B，SHA-256 `60e2dbaaf0aa0d6bbbb29ab2022bf6d1f2c2b36606b344b7af3d4c799581530a`）。agy 确认 F-01–F-04 成立、F-05 当前合同下不能关闭、F-06 为已授权披露；另列出 8+ 处同构风险入口，并推荐先对齐 DRW-0064 rev4/F-05 再全入口收敛。
+- 两份调查均已完成并相互独立，只读、未改生产/测试/账本/图纸/报告/配置或 Git，未跑测试套件，未推进 T02。督导暂不定方案；综合判断为：接受“统一锁内视图契约 + 三集合门未闭环”的共同根因，暂不接受把 8+ 处风险入口全部定性为已证实缺陷，也不接受在 F-05 未裁决前直接按 agy 推荐升图/改验收义务。T01 未受理；PR #6 未更新、不合并。
+
+## 2026-12-10T01:12:36+08:00 操作员授权第四次有界修复与评审提示词链接化
+
+- 操作员授权只修已确认 F-01–F-04、纠正 F-02 错误测试预期、补真实语义覆盖门；额外要求官方评审提示词用文件链接替代大段复述，不改变评审标准或其它影响面。若本次评审仍不通过，停止后续修复与调查，只报告判断与信心变化。
+- 授权逐字记入 `dispatch/M10/operator-authorizations.md`；capability_ref=`operator@2026-12-10T01:12:36+08:00:t01-fourth-bounded-repair-prompt-links#DRW-0064/T01`。
+- 裁决 `dispatch/DRW-0064/T01/adjudication-fourth-bounded-repair.md`：实施写集限 8 路径；其中 `review_lenses.py` 与 `tests/test_review_lenses.py` 为本次明确授权的未声明扩张。C-01/F-05 仍 open，不含证据豁免。
+- 旧复核 guidance 已归档到 `review-runs/D-8aace9bf4b3446e7b2d712757c0791d1/task_guidance.md`；新实施 guidance 已通过官方 preview。显式 redispatch 条目已更新为本次授权范围。
+- `doctor --preflight supervisor` 通过；wake_packet 缺席；当前任务仍为 `DRW-0064/T01` active，上一轮 attempt 已 ended 且无 refusal。
+- 两项只读审计已回收：设计边界审计确认 8 路径范围可开工；提示词审计确认官方 HostReview 从 HEAD 快照启动，实施核验后须只提交 `review_lenses.py` 与 `test_review_lenses.py` 两个提示词文件使其生效，不暂存其它 WIP、不 push。链接化只压缩 diff，持久化 sources 与报告绑定不动。
+- 下一步启动受管官方督导派实施 worker；运行期间不再改仓内文件。T01 未受理，PR #6 未更新、不合并，T02 未授权。
+
+## 2026-12-10T01:37:50+08:00 第四次实施段触发硬止损；停止修复与调查
+
+- 唤醒包 SHA-256 `a051170fd4619e2742c6997985f835338f669fc07036c16f6a376a861a733589` 校验通过；实施派工 `D-fd3bfe17551b430fbb985c8585584fc9` / run `e7d44c2abcd34ce39af1481a090860d5` 以 `propose_pending` 结束，原因 `stop_loss_fifth_independent_production_defect_confirmed`。
+- worker 在修改任何源码/测试前执行只读反例探针，报告清单外 8 处独立生产缺陷（7 处在本轮 8 路径外，5 处在现有 30 路径累计包内），并报告 F-03 与禁改 `review_channel.py` 的边界冲突；触发既定止损。原始输出 `run/workers/e7d44c2abcd34ce39af1481a090860d5/r4-readonly-probes.out`，零漂移审计为 `r4-zero-drift-audit.out`。
+- 督导独立复算八路径 SHA-256，全部与 worker 止损快照逐字节一致；本轮零生产/测试改动，未做提示词链接化，未提交两个提示词文件，未重建累计包，未派官方 HostReview。停止后续修复、调查与扩包，不重启督导，不启动 T02。
+- F-01–F-04 与 F-05/C-01 均未关闭；T01 未受理，PR #6 未更新、不合并。后续范围与 C-01 证据义务须由操作员重新决定。
+
+## 2026-12-10T01:47:51+08:00 操作员改定全写入口根治；派 agy carbon high 调查
+
+- 操作员明确改为“全部写入口统一收敛”的根治口径，暂时授权绕过历史证据与工程严谨性缺失；要求先读统一计划，再由督导审、codex astra 审，三方汇合后给最优方案。授权逐字记入 `dispatch/M10/operator-authorizations.md`，capability_ref=`operator@2026-12-10T01:47:51+08:00:t01-root-convergence-investigation#DRW-0064/T01`。
+- 指定统一计划已原样归档到 `docs/codist_optimal_remediation_plan.md`，SHA-256 `29d007a5fda88a68b783f79e9faf77ea09a16c68af1d6b0bcc385d8b7d9d7746`。
+- 已派独立只读调查 worker `agy / gemini-4-carbon-high / effort=high`，受管后台作业 `pwsh-9c67cbd8d3cb401c`。采用直接 agy 降级通道，原因是官方 adhoc 既有自由文本产物丢失缺陷 B88，且本次模型由操作员明确指定；只读 plan/sandbox 边界不变。
+- 调查提示词 `dispatch/M10/investigation-t01-root-convergence-carbon-high-prompt.md`（7,514 B stdin 载荷，提示词 SHA-256 `7d6c663ca1c4c5302c25c6d776281121c5b5678a3c45b27158faecb20e64360f`），原始日志在 `run/t01-root-convergence-carbon-high-20261210/`。
+- 当前只授权调查与方案会审，不授权实施、受理 T01、推送 PR #6 或启动 T02。下一步等调查返回，督导审议后交 codex astra 独立审查。
+- 首次 agy 运行因模型尝试命令工具被 headless 权限门拒绝，最终 response 为空，未生成调查报告；已记 B91。提示词随后收紧为仅文件读取/列举/搜索，禁止一切命令执行，并以同一 carbon/high、只读 plan/sandbox 重派，作业 `pwsh-9800620863024b87`；重派提示词 SHA-256 `7318567b94e05886727d073db40aba45eb933de546f25042ff5c94fa658309fe`。
+
+## 2026-12-10T02:07:04+08:00 agy 根治报告返回；督导修订后交 codex astra 审查
+
+- agy carbon high 重派成功，最终 `status=SUCCESS`、response 非空、无 denied actions；报告已归档到 `dispatch/M10/investigation-t01-root-convergence-carbon-high.md`（102,599 B、485 行，SHA-256 `ff5df815c27ff97328d144c985c45f71c13cf7c86fb8c86865a134a0afc8c4fe`）。
+- 督导只读 AST 审计确认：现有登记表为 56 项/55 非零/60 调用/21 模块，纠正 agy 的 19 模块口径；关键模块行数与报告一致。审计脚本与结果在 `run/root-convergence-supervisor-audit.{py,json}`。
+- 督导审议结论：接受“唯一写事务门禁 + Strangler 分批接管”方向，但不接受原稿直接实施。修订稿 `dispatch/M10/root-convergence-supervisor-review.md` 指出模块归属、锁内文件 IO、兼容壳后门、全量测试准出、C-01 授权 schema 与 OP 对照等六类问题。
+- 已派 codex `gpt-6.2-astra / high / read-only` 独立审查，受管作业 `pwsh-3adaad79c3814bfa`；提示词 `dispatch/M10/root-convergence-astra-review-prompt.md`，原始输出在 `run/t01-root-convergence-astra-review-20261210/`。
+- 当前仍只做方案会审，不实施、不受理 T01、不更新 PR #6、不启动 T02。
+
+## 2026-12-10T02:15:07+08:00 三方会审完成；最优根治方案待签批
+
+- codex astra 独立审查已完成，报告归档 `dispatch/M10/root-convergence-astra-review.md`（25,187 B，SHA-256 `df41af965f60d2c940850c960864070cec91a3a106a12fc6f71293de29d06da1`）。结论为有条件推荐根治方向，但当前仍不能实施。
+- astra 补充三项阻断：事件与副作用必须共用可恢复提交点；真实 worker 启动必须独立验可见 `started` 与租约；底层 `prepare_append_payload` 与注册子门仍会重读物理链。另纠正 `legacy_stamp` 实际 34 处、副作用统计口径、恢复实现误读与 C-01 通用 grant 扩张风险。
+- 三方汇合稿 `dispatch/M10/root-convergence-final-plan.md` 已定稿（SHA-256 `e847ec4ee76a1bb89bef1eb66594f7a56f660555935839b6d0ed5db21e427740`）：新建 `ledger_write_tx.py`（ledger/io），纯域契约留在 `ledger_time_view.py`，原始提交由 `ledger_store.py` 独占；采用显式入口策略、不可变可见视图、可恢复副作用意图、真实启动门与七批 Strangler 迁移。
+- 最终验收采用专项全绿 + C-02–C-08 + 全量失败集合差分无新增失败 + 正式 HostReview P0/P1=0；不要求清零 B74 既有全仓红测。
+- 待操作员签批三项：实施范围与 ARCH 路线、C-01 一次性 `operator-waived` 验收例外、B74 隔离副本全量差分执行。签批前不实施、不受理 T01、不更新 PR #6、不启动 T02。
+
+## 2026-12-10T02:34:56+08:00 操作员批准三方方案；Batch 0 提示词优化放行
+
+- 操作员逐字批准全部三项，并一次性超级授权不影响实际效果的历史证据/工程严谨性缺口绕过；高密度监督规则与 agy carbon 调查、换通道/双通道/停机三级升级路径已记入授权记录。capability_ref=`operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01`。
+- 旧 wake packet `a051170f…3589` 已验哈希并归档；`doctor --preflight supervisor` 复跑通过，当前无督导进程、零在途。
+- 提示词预算实测：30 路径包 baseline prompt 1,000,989 字符 / 1,004,979 UTF-8 字节，diff 954,685 字符；仅链接化 diff 后估算约 6,192 字符。已记 B92。
+- Batch 0 裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch0.md` 与审查简报已落盘；guidance 通过官方 preview。本批只允许改 `review_lenses.py` 与 `tests/test_review_lenses.py`，不进入写入口迁移。
+- 下一步启动受管官方督导派 Batch 0 独立 worker；完成后督导复核、只提交两文件并重测真实提示词，再进入 Batch 1。T01 未受理，PR #6 未更新，T02 未授权。
+
+## 2026-12-10T02:57:17+08:00 Batch 0 复核、官方裁决与精确提交完成
+
+- Batch 0 派工 `D-93848879c60d414e82c462c8a0c3770f` / run `c8d69182b30e4ca09dec978336479d19` 以 `propose_pending` 结束；督导独立复核两文件 diff、13 份证据 SHA-256、18 项目标测试、66 项关联评审测试、架构 rev75/latest、棘轮、规则与 diff check，全部通过。
+- worker 快照后的唯一账本变化为官方 `dispatch.ended` seq 2155；督导按 seq 2154 前缀重算 `ledger/current.jsonl` 与 `ledger/HEAD.json` 哈希并核验 seq 2155 身份，确认不是 worker 越界。独立摘要 `run/t01-supervisor-verify-batch0-20261210/summary.json`。
+- 官方 `terminal_resume(continue)` 落账 seq 2156，hash `a3d58348e99e47b5d96d4f36c31e16835810e98dc413873e58630936e7e9c0e7`；wake packet SHA-256 `07408bfcb4e11b0815ce022d0abe0c34e71a379fbcb24e5051ed604a7170d581`，已归档，preflight 复跑通过。
+- 仅提交 `src/codist/review_lenses.py` 与 `tests/test_review_lenses.py`：`5ff0f4dca059f356f676c9c953148b04ad3d0aca`。未暂存其它 WIP，未 push，未更新 PR #6。
+- 提交后真实 prompt 6,342 字符 / 7,826 UTF-8 字节；Codex/agy 只读载荷 6,506/6,377 字符，均保留 path/SHA-256/bytes 链接，完整 diff 仍在机器上下文。证据 `run/t01-supervisor-verify-batch0-20261210/post_commit_summary.json`。
+
+## 2026-12-10T03:00:03+08:00 Batch 1 架构例外落账并冻结派工范围
+
+- 精确 `operator.override` seq 2157，hash `18e3f892bdff0adc1016b2ab66e9f1e6ca9ff2c19ed70c36dd29bf3066f1ee70`；仅允许 `src/codist/ledger_write_tx.py` 临时未映射为 `ledger/io/planned`，只绕过 `E_ARCH_MODULE_UNMAPPED` 与 `W_ARCH_PLANNED_MATERIALIZED`，owner=supervisor，due=before M10C closure。账本全量校验退出 0。
+- Batch 1 裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch1.md` 已落盘；预期写集为中央写事务、纯域时间视图、账本存储、grant 服务及三份测试。`arch check` 必须继续如实显示未映射事实，不得改红为绿。
+- Batch 0 guidance 已按原 SHA-256 归档到对应 review-run；Batch 1 guidance 与审查简报已更新。下一步跑官方 preview、冻结保护快照并启动受管督导派 Batch 1。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+- 官方 preview 连续两次在派工前拒绝 guidance 措辞（元字段同义词、受保护路径写法），已按高密度监督规则分类为督导 engineering-rigor、零行为影响，记 B93；不绕过校验器，已删除触发措辞。第三次官方 preview 通过，B93 解除。
+
+## 2026-12-10T03:16:58+08:00 Batch 1 动码前止损；边界修正后准备重派
+
+- 唤醒包 SHA-256 `e2fd21024c31a4611b45fed6f0c0e341a997f6bd3ee1fdf0727a1888433f271b` 校验通过；派工 `D-2ab0c387f6444ff08f5c2eceb3f0b544` / run `f2c1db9bed5347dcaf7d9657d569b331` 以 `propose_pending` 结束，零生产/测试改动。
+- worker 动码前实证三项边界遗漏：seq 2157 未列 `E_ARCH_LAYER_IMPORT_INPUT`；`test_m10_grant` 3 项/5 子测旧倒序期望与 REQ-210/r18 互斥；封裸写会破坏写集外两套 60/60 fixture 测试。督导独立复核 5 份证据哈希、16,635 文件清单、1,109 保护对象与累计 bundle，确认零越界；基线测试复跑结果独立留存。
+- 分类：首次 Batch 1 动码前止损，属裁决边界遗漏，不是新实现缺陷，也不计“两次修复不收敛”。采用补充裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch1-addendum1.md` 一次修齐：写集 7→9、迁移 3 处旧断言与 5 处 fixture、明确 deferred/conflict 错误码。
+- 补充 `operator.override` seq 2161，hash `c8b96172d7be7795739f711156f22a60cdf74858a3ea7cfca0e46118aed3c5e8`；仅豁免 `ledger_write_tx` 精确未归层导入事实，不放行真实越层、时钟、棘轮或行为门。账本全量校验退出 0。
+- 旧 guidance 已按 SHA-256 `65401379325641b03c8b5dedc7d19a9744ad6971fb51e98d8192ab28daf6c0e7` 归档；修订 guidance、审查简报、TODO 与 B94 已更新。官方 preview 已通过（首次修订仅因正文路径写法被拒，已纠正）。
+- 官方 `terminal_resume(continue)` 落账 seq 2162，hash `5ca2b5c1ca0edff3d1710631c2066a7f2a88d78d4a5ecad8b8bfc25e74c4179b`；wake packet 已验原 SHA 并归档。下一步重建 9 路径基线、preflight 并重派 Batch 1。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T04:03:21+08:00 Batch 1 attempt 25 复核通过原门；独立审查发现三项行为缺陷并转修复
+
+- 唤醒包 SHA-256 `2b60b0b1…a6b362` 校验通过；派工 `D-a247024c…` / run `07cfca28…` 在 seq 2165 以 `propose_pending` 结束。9 路径已实施，不是零代码止损。
+- 督导独立复跑五套件 207/207、C-02–C-05 4/4、C-06 96/96、C-08 125/125，全部通过；ARCH rev75/rev76 均仅报告 seq 2157/2161 授权的 6 项未映射事实，棘轮/规则/diff check/账本全量校验通过。20 份证据哈希全匹配；1,109 个受保护对象仅官方账本 HEAD/current 变化，seq 2162 前缀与冻结基线逐字节一致。
+- 独立只读代码复核随后发现 P1×1、P2×2；督导用隔离临时账本逐项复现：R1 计划谓词可改隐藏物理行 `seq` 并提交损坏账本；R2 可见重放掩盖隐藏同键异义/双隐藏同写；R3 显式历史 `at` 仍读全局 `clock.now_ms`。三项均属真实行为缺陷，不能按历史/严谨性缺口绕过。
+- 补充裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch1-addendum2.md` 已落盘：只修 R1–R3，写集仍 9 路径；先新增组合/不可变/时钟反例并保存红测，再修生产代码。已记 B95。这是实施后第一次修复轮，不计“两次修复不收敛”。
+- 旧 guidance 已按 SHA-256 `dce685031c54eb5ccffb09e885fe8f8091a62c5ef0ae048660149c0b0b78b521` 归档到 attempt 25 review-run；修复 guidance、审查简报、TODO 与缺陷记录已更新。
+- 修复 guidance 已通过官方 preview，SHA-256 `73c4d2d78dba21f1e498864b3da3f34d13cff10df4d376119bb0bec094cee26f`；修复前基线已冻结（16,640 文件、1,109 保护对象、零错误，ledger seq 2165）。官方 `terminal_resume(continue)` 已落账 seq 2166，hash `973518fec8ddc914989b3ebb82b16592bd6c0f64106e08a5db2992fca95cd4b1`；wake packet 已验原 SHA 并归档，preflight 通过。
+- 下一步启动受管官方督导派 Batch 1 修复 worker。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T04:36:52+08:00 Batch 1 修复轮 attempt 26 完成；督导全部检查通过
+
+- 唤醒包 SHA-256 `7f8f3714…5196fe` 校验通过；修复派工 `D-40890087…` / run `6609a0ed…` 在 seq 2169 以 `propose_pending` 结束。实际只改 5 文件，其余 4 路径零改动，未越出 9 路径。
+- 督导独立复现镜像通过：R1 可见/隐藏行顶层及嵌套修改均 `TypeError`、零追加、账本可校验；R2 六组组合分别返回 `E_GRANT_REVOKED`/`E_GRANT_DEFERRED`/`E_GRANT_CONFLICT`，均零追加；R3 显式/默认/monotonic 全局墙钟读取均为 0。
+- 五套件独立复跑 212/212、C-02–C-05 4/4、C-06 96/96、C-08 125/125，全部通过；ARCH rev75/rev76 仍仅报告授权 6 项未映射事实，棘轮/规则/diff check/账本全量校验通过。22 份证据哈希全匹配；1,109 个受保护对象仅官方账本变化，seq 2165 前缀与修复前基线逐字节一致。
+- 下游 73 项消费者回归仍为原有 11 failures/3 errors，新增失败 0。独立代码复审仍在进行；结果返回前不标记 Batch 1 完成、不派 Batch 2。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T04:40:00+08:00 Batch 1 完成；Batch 2 等待一个持久制品契约确认
+
+- 独立只读复审结论通过，未发现 P0/P1/P2；R1–R3 在本次权威限定范围内已真正修复，旧 grant 引用、CAS、双线程、多事件续步与裸写拒却均无回归。
+- 督导验收裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch1-verified.md` 已落盘；B95 关闭，TODO Batch 1 勾选完成。T01 仍未受理，C-01 仍 `missing/open`，ARCH 未映射事实与 seq 2157/2161 例外继续并存。
+- Batch 2 只读范围规划预计 22 个既有生产文件、0 个新模块；九项契约冲突已形成推荐裁决。唯一建议交操作员确认：是否批准 `docs/plan.milestones.rev<n>.json` 作为 milestones 事件前不可变快照。批准可完整满足“事件后 plan 丢失可恢复”；不批准则只能草案 digest 一致时恢复，否则 fail-closed。
+- 操作员已于 2026-12-10T07:26:13+08:00 选择 A，逐字记录到 `dispatch/M10/operator-authorizations.md`；capability_ref=`operator@2026-12-10T07:26:13+08:00:t01-batch2-plan-snapshot#DRW-0064/T01`。
+- Batch 2 裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch2.md` 已落盘：22 生产文件、快照/投影协议、milestones 幂等、隐藏 API、两阶段锁边界、semantic_match 与 PRD 重签路径均已定。
+- Batch 2 guidance 前五次 preview 因督导措辞被拒，已按零行为影响分类并纠正，记 B96；第六次 preview 通过，SHA-256 `232bfe0df9f33c2c0832975d04e30fbaae39f3359bb9f6e485403f2f3e64a969`。基线已冻结（16,643 文件、1,109 保护对象、零错误，ledger seq 2169）。
+- 官方 `terminal_resume(continue)` 已落账 seq 2170，hash `e7580748cb539de38feca2ea47daec67750eb3757e28a4f60808c6504243ad0a`；preflight 通过。下一步启动受管官方督导派 Batch 2。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T09:07:12+08:00 Batch 2 首次实施复核未过；第一次修复已派
+
+- attempt 27 派工 `D-a2f180b54f204df8a162a71df6633f42` / run `992e419e00c345b1859b192bab07edef` 已以 `propose_pending` 结束。实际写集为 21 生产文件、13 个既有测试更新与 1 个新增测试；`ledger_core.py` 与 `drawing_registry.py` 零改动，额外 `arch.py` 仅为隐藏/延期 CLI 返回 4。
+- 督导独立复跑：新测试 12/12、Batch 1 212/212、受影响 19 套件 290/290、waiver 定向 1/1、C-02–C-08 全绿；ARCH 正本/rev75 仅报告 seq 2157/2161 授权事实，棘轮、规则、diff check、账本全量校验通过。19 份证据与 34 份源码/测试哈希全匹配；1,109 个保护对象仅官方账本 HEAD/current 变化，seq 2169 前缀与基线逐字节一致。
+- 独立只读复审 `dispatch/DRW-0064/T01/batch2-independent-review.md` 判 fail（P0=1/P1=8/P2=2）。督导另动态复现：文档策略跨生效点仍批准、旧前缀可把 plan rev2 回退到 rev1、非目标 drawing 快照缺失未 fail-closed、amend OWNERS 重放不补且快照写入发生在锁内。
+- 合并裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair1.md` 定为 R-01–R-12；这是 Batch 2 第一次修复，不计“两次修复不收敛”。操作员 07:34 文件/写集自主授权已记录，未向操作员请求逐项审批。
+- 修复 guidance 已通过官方 preview；preflight 通过。官方 `terminal_resume(continue)` 落账 seq 2175，hash `4e0358232ef1ba6c5328a3c0f2f2cd41dcda303338e52a37c21af0981111944e`。受管督导作业 `pwsh-0a0285f2aff8446e` 已启动并派出 attempt 28：`D-ad3988b24d784c82a3e87a323ce6b044` / run `887c72dde523488e9e39cbe4ce62fc02`。修复前基线已冻结（16,649 文件、1,109 保护对象、零错误，ledger seq 2177 / hash `83233b078f6c240ff382ecedd465cbc85a3c9f44026f5709954e358d05c80196`）。
+- T01 未受理，C-01 仍 `missing/open`，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T10:08:11+08:00 Batch 2 第一次修复 attempt 28 复核；发现两项新增行为问题
+
+- 唤醒包 SHA-256 `ccbe738ebd6eaa170db27962b2fbe37b591de814cb55c20f285b025e156566dd` 校验通过；attempt 28 已以 `propose_pending` 结束，实际修改 14 个生产文件、5 个测试文件，并严格补档 `docs/plan.milestones.rev43.json`。
+- 督导独立复跑：R-01–R-12 12/12、Batch 2 24/24、Batch 1 212/212、受影响 19 套件 290/290、C-02–C-08 全部通过；5 个反例探针全部退出 0。20 个收据文件哈希、23 个证据哈希全匹配；1,109 个保护对象除官方终态事件导致的账本 HEAD/current 前进外零漂移；账本全量校验通过。
+- 两个旧探针脚本自身存在退出条件笔误/错误调用面，已由督导修正为真实生产路径后复跑；生产代码未因探针修正而改变。
+- 只读审计真实账本发现 S-05：`PRD-0001.rev29.json` 首签时间与 seq 214 不一致，当前 PRD registry 全历史严格校验会阻断本仓后续任何 PRD 注册/重放。临时夹具发现 S-06：空可见属主集合调用 `rebuild_owners([], root)` 会留下陈旧 `OWNERS.json`。两项均属行为问题，不能按历史证据缺口绕过。
+- 独立只读复审已启动，要求逐项复核 R-01–R-12 并裁决 S-05/S-06；结果返回前不标记 Batch 2 完成、不进入 Batch 3。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T10:19:20+08:00 Batch 2 Repair 1 独立复审 fail；第二次修复已裁决
+
+- `gpt-6.2-sol/xhigh` 复审结论 `fail`：P0=1、P1=9、P2=2。R-07、R-09 关闭；其余 R-01–R-06、R-08、R-10–R-12 未完全关闭。
+- 督导逐条核对后接受 F-01–F-10 与 S-05/S-06，合并为 R-13–R-24：收据单次取证及豁免到期重绑、amend 快照锁内有界核验、已发布前缀单调下界、重复归档绑定冲突、过期授权后的已完成 amend 投影恢复、PRD 目标快照严格校验、空 OWNERS、确认投影校验、早期 ARCH 快照拒漂、RUN-DEBT 单次读取、提交边证据、补档账本核验。
+- 第二次修复裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair2.md` 已落盘；生产写集受限扩张到评审门与图纸任务检查直接接缝，`drawing_checks.py` 与 `drawing_task.py` 必须净增 0 行。若本轮仍不收敛，停止原样补丁并转只读调查。
+- 修复 guidance 已通过官方 preview，prompt SHA-256 `7d17319a2829890ca5ea3f32ed0fe9ea011751eec50a3d61155ed4d2ed407dde`。修复前基线已冻结（16,652 文件、1,109 保护对象、零错误，ledger seq 2178 / hash `fbec7f46a5a5ddec897ab02569f167110bcba95a3bca0b401dd7f722375a037c`）。
+- 官方 `terminal_resume(continue)` 已落账 seq 2179，hash `c7f965354b8f9e9ebc9625a84a172de05daca2c75be1142027d1ddddbddff2fd`；wake packet 已验原 SHA 并归档，preflight 通过。下一步启动受管官方督导派 Batch 2 第二次修复。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T11:14:40+08:00 Batch 2 Repair 2 仍不收敛；止损转只读调查
+
+- attempt 29 派工 `D-0a2abb892b864a1f82ca2fd54f7d2a62` / run `29ed0fda1ad24cf4966a87d86184a9e8` 已以 `propose_pending` 结束；worker 声称 R-13–R-24 完成，收据第二十节列 16 个生产文件、1 个测试文件及完整先红后绿/回归证据。
+- 督导复跑进行中，并独立复现 S-07：R-15 的已发布 seq 下界仍会让后来追加的历史倒序 PLAN rev3 在旧调用时钟回拨时泄漏，实测 `M2 → M3`。这违反第二次修复裁决“已发布前缀不缩短且未发布未来后缀不泄漏”的明确要求。
+- 按高密度监督规则，Batch 2 两次修复后仍不收敛，停止原样补丁；已派 `agy / gemini-4-neon-xhigh / xhigh / 只读` 独立调查根因、反例封闭性、合法路径兼容与方案 A/B。调查返回前不派第三轮修复、不受理 T01。
+- agy 首次启动因模型别名已包含 xhigh、CLI 拒绝冗余 `--effort xhigh` 而零轮失败；同通道去掉冗余参数后仍因 OAuth 认证 60 秒超时零轮失败。已记录 B103/B104，并显式改道配置内 Codex `gpt-6.2-sol/xhigh` 只读调查；保留 agy 失败日志，不冒充其产出。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+- 督导额外复跑 `tests.test_review_record_gate` 的 27 failures/2 errors 与隔离 HEAD 副本完全同集，记 B105 基线既有红，不判 Repair 2 新增回归；worker 的 20 套件清单未包含该模块。
+- 完整复跑结果：R-13–R-24 12/12、Batch 2 36/36、Batch 1 212/212、C-02–C-08、架构例外、棘轮、规则、账本校验、真实账本审计与 6 个探针全部通过；唯一失败是额外纳入的 B105 基线红套件，已单独排除复跑。S-07 仍成立，Repair 2 判不收敛。
+
+## 2026-12-10T11:34:47+08:00 Repair 2 源码取证调查完成；发布记录方案待操作员选择
+
+- 第二次 Codex 只读调查实际读取源码与测试，报告归档 `dispatch/M10/investigation-t01-batch2-repair2-convergence.md`（SHA-256 `5ee65154c0257f58859c46123665cadf913cb44f5ad3e492dd462dab11748c19`）。结论：Repair 2 fail；S-07 根因是共享发布器把已发布 seq 下界抬成全局时间授权。
+- 调查确认其余剩余风险：R-13 legacy 二次读报告/债表多读与豁免形状校验；R-16 同摘要多绑定未拒；R-17 激活授权重验混用原始 at；R-18/R-20 历史快照消费接缝未严格校验；R-23 `_commit_raw` spy 只记录有许可调用。R-22 的 `amend --apply` 双读属已划给 Batch 3 的生命周期边界。
+- 调查建议方案 B：为四类投影持久化可恢复的发布终点 `(seq, hash)` 与目标字节摘要，并把两条显式 rebuild 写边纳入同一发布锁域。方案 A 只加 seq 上限并从现有投影恢复终点，成本低，但 plan A→B→A、registry 末行丢失或投影损坏时无法可靠恢复旧终点。
+- 发布记录的持久路径、旧仓缺证引导与“投影和记录同时丢失且时钟回拨”的恢复承诺属于操作员级取舍；督导暂停第三轮修复派工，向操作员给出 A/B 选择。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T14:26:45+08:00 操作员选择 B；Repair 3 拆成两个串行包
+
+- 操作员选择 `B：持久化发布记录（推荐）`，并追问影响面与工程量；选择与追加问题已逐字记入 `dispatch/M10/operator-authorizations.md`，capability_ref=`operator@2026-12-10T14:26:45+08:00:t01-batch2-publication-record-b#DRW-0064/T01`。
+- 影响面预估：新增 1 个共享生产模块（约 250–350 行）与 4 个投影 sidecar 记录；修改四类发布器、ARCH/drawing 显式 rebuild 及稳定锁域；新增约 30–40 个崩溃/回拨/迁移测试。生产代码总计约 500–800 行，测试约 800–1200 行。
+- 工程量预估：包一实现约 1–2 个受管派工轮次，每轮 1–2 小时；包二剩余注册门修复约 1 轮；加督导复跑与独立复审，总计约 3–5 个轮次、4–8 小时墙钟时间。采用精确临时 ARCH 映射例外避免改活动图纸 pin；不注册新 ARCH 版本。
+- 精确 `operator.override` seq 2183，hash `05ea25bab0fa37e73b19c81a4082e2a47d32babe4b1e600a94d986a779bd4e74`，只允许 `projection_publication.py` 临时映射为 `drawing/io/planned` 及精确未归层导入事实，due=before M10C closure。
+- Repair 3 包一裁决 `dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair3-publication.md` 已落盘；官方 preview 通过，prompt SHA-256 `98b299889e8b6eb5fddd679ca9bdc3f67ff9433ecece677956ab69388c672da1`。修复前基线已冻结（16,659 文件、1,161 保护对象、零错误，ledger seq 2183 / hash `05ea25bab0fa37e73b19c81a4082e2a47d32babe4b1e600a94d986a779bd4e74`）。
+- 官方 `terminal_resume(continue)` 已落账 seq 2184，hash `23d6fb260586cd0a4bd9a49a654510a4f1d6ed3d7a55ac8bdadb1b53283531dd`；wake packet 已验原 SHA 并归档，preflight 通过。下一步启动受管官方督导派 Repair 3 包一。T01 未受理，PR #6 未更新/不合并，T02 未授权。
+
+## 2026-12-10T16:51:55+08:00 Repair 3 包一修正仍未收敛；按操作员指令推代码现状后停止
+
+- attempt 32 派工 `D-ce19453b92034e4bacd24bc78c4db54c` / run `7ade5d0b22c245d8adde023b6bf38577` 已以 `propose_pending` 结束，worker 自述 R-27–R-32 全部关闭并给出 15/15、36/36、328/328、212/212 等离线证据。
+- 督导复核确认 12 个文件哈希、22 个证据哈希、1,161 个保护对象、行数/LF/分号、ARCH 精确例外与运行时反向依赖检查均通过；但额外动态探针确认新增 R-33（P1）：ARCH committed 同端点记录在 `input.orphans`、目标哈希与 REGISTRY 字节被一致性篡改时，仍被 `arch rebuild` 接受并覆盖。
+- R-33 根因：`src/codist/arch_snapshot.py:329-343` 的 committed 旧端点核验直接注入记录自带 `input.orphans`，未用同一确定性构建器重算，违反 R-28 同端点 fail-closed 要求。详细证据见 `dispatch/DRW-0064/T01/batch2-repair3-package1-repair1-supervisor-findings.md`。
+- 操作员 2026-12-10T16:17:25+08:00 已明确：本次若仍有问题，推送代码现状到 PR 后停止。触发条件已成立；不再派下一轮修复、不启动独立复审、不请求 HostReview、不受理 T01。
+- 当前动作：保存代码、测试、收据与督导证据，精确提交并 push 到 `2machine-transfer`，更新 PR #6 写明 R-33 与停止原因；推送后不合并、不继续 R-26/Batch 3–6/T02，不重启 supervisor。

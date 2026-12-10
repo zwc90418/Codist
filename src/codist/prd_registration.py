@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from . import prd_registry
 from .canonical import prd_hash
 from .prd_parse import FENCE_CLOSE, FENCE_OPEN, parse_document
 from .prd_schema import add, confirmation_hash, is_int
@@ -412,9 +412,7 @@ def write_confirmation(
     if prd_hash(new_block) != prd_hash(block):
         raise ValueError("写 confirmation 改变了 prd_hash；拒绝落盘")
 
-    temp = target.with_name(target.name + ".tmp")
-    temp.write_bytes(new_text.encode("utf-8"))
-    os.replace(temp, target)
+    prd_registry.replace_prd_text_cas(target, raw, new_text.encode("utf-8"))
     return {
         "ok": True,
         "already": False,

@@ -63,6 +63,7 @@ class SnapshotTest(unittest.TestCase):
 
     def test_missing_snapshot_refuses_to_rebuild(self) -> None:
         result = self.register()
+        (self.root / "arch" / "REGISTRY.json").unlink(missing_ok=True)
         (self.root / result["snapshot"]["path"]).unlink()
         projection = arch_register.rebuild_file(self.root)
         self.assertFalse(projection["ok"])
@@ -151,6 +152,7 @@ class SnapshotTest(unittest.TestCase):
 
     def test_dry_run_does_not_write(self) -> None:
         self.register()
+        (self.root / "arch" / "REGISTRY.json").unlink(missing_ok=True)
         projection = arch_register.rebuild_file(self.root, dry_run=True)
         self.assertTrue(projection["ok"])
         self.assertFalse(projection["written"])

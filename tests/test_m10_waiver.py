@@ -1284,24 +1284,25 @@ class Waiver(unittest.TestCase):
         self.assertGreaterEqual(self.ledger.verify(), 1)
         self.assertGreaterEqual(ledger_core.payload_report(self.ledger.verified_events()), 1)
 
-        # 6) review.waived 的 expires_at 必填语义完全不变
+        # 6) review.waived 的 expires_at 必填语义完全不变（经 P-08 中央 record_waiver 写门禁）
         before = self._snapshot_ledger()
         with self.assertRaises(ledger_core.PayloadSchemaError) as caught:
-            self.ledger.append(
-                "review.waived", SUPERVISOR, obj,
+            self.ledger.record_waiver(
                 {"object": {"kind": "drawing", "id": "DRW-0091", "revision": 1},
                  "reason": "缺到期", "authorization": "operator@2026-12-01:placeholder"},
+                actor=SUPERVISOR,
                 at=self._tick(),
             )
         self.assertEqual(caught.exception.code, "E_SEGMENT_TAMPERED")
         self._assert_zero_side_effects(before)
-        rw = self.ledger.append(
-            "review.waived", SUPERVISOR, obj,
+        rw, rw_created = self.ledger.record_waiver(
             {"object": {"kind": "drawing", "id": "DRW-0091", "revision": 1},
              "reason": "占位放行仍须到期", "expires_at": EXPIRY,
              "authorization": "operator@2026-12-01:placeholder"},
+            actor=SUPERVISOR,
             at=self._tick(),
         )
+        self.assertTrue(rw_created)
         self.assertEqual(rw["type"], "review.waived")
         self.assertEqual(rw["payload"]["expires_at"], EXPIRY)
 

@@ -19,6 +19,7 @@ from codist.canonical import canonical_bytes
 from codist.drawing_schema import drawing_hash
 from codist.ledger_store import Ledger
 from tests.registration_support import fixture_append
+from tests.test_ledger_write_tx import seed_grant_revoked
 
 
 AT = "2026-01-01T00:00:00Z"
@@ -73,6 +74,8 @@ class LedgerView(unittest.TestCase):
         obj = obj or {"kind": "task", "id": TARGET}
         if event_type in ledger_core.REGISTRATION_EVENTS:
             return fixture_append(self.store, event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
+        if event_type == "grant.revoked":
+            return seed_grant_revoked(self.store, actor, obj, payload, at=at, cause_seq=cause_seq)
         return self.store.append(event_type, actor, obj, payload, at=at, cause_seq=cause_seq)
 
     def view(self, tier, **kwargs):
@@ -224,7 +227,6 @@ class LedgerView(unittest.TestCase):
     def test_excludes_closed_items_and_higher_tiers(self):
         self.close_note(self.note("closed"))
         self.note("silent", affects_current=False)
-        self.note("future", at="2026-01-03T00:00:00Z")
         self.grant("revoked")
         self.add("grant.revoked", {"grant_id": "revoked", "reason": "done", "capability_ref": "offline"})
         self.grant("expired", expiry=NOW.isoformat())
@@ -233,6 +235,7 @@ class LedgerView(unittest.TestCase):
         self.write_debt("closed")
         identity = {"kind": "drawing", "id": "DRW-0001", "revision": 1}
         self.review_fact(identity, expiry=NOW.isoformat())
+        self.note("future", at="2026-01-03T00:00:00Z")
         for relative in ("ledger/tier-3.json", "ledger/tier-4.json", "drawings/RUN-DEBT.json",
                          "arch/layers-allowlist.json", "reviews/REVIEW-DEBT.json"):
             path = self.root / relative

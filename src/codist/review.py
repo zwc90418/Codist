@@ -711,7 +711,7 @@ def _append_event(
         {"role": actor, "id": "codist.review"},
         {"kind": "review", "id": review_id, "rev": 1},
         payload,
-        at=at or None,
+        at=at,
     )
     return int(appended["seq"])
 
@@ -1646,7 +1646,7 @@ def command_waive(args: argparse.Namespace) -> int:
         actor_value = {"role": actor, "id": "codist.review"}
         if event == "review.waived":
             appended, created = ledger.record_waiver(
-                payload, actor=actor_value, at=args.at or None,
+                payload, actor=actor_value, at=args.at,
             )
         else:
             appended = ledger.append(
@@ -1655,7 +1655,7 @@ def command_waive(args: argparse.Namespace) -> int:
                 {"kind": WAIVE_KINDS[args.type], "id": args.artifact_id,
                  "rev": args.revision},
                 payload,
-                at=args.at or None,
+                at=args.at,
             )
             created = True
     except Exception as exc:  # noqa: BLE001 - 五事实/时区/越权都有自己的码
