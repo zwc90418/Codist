@@ -365,7 +365,7 @@ class CentralWriteTxTest(unittest.TestCase):
         self.assertIsInstance(ledger_write_tx.ENTRYPOINT_REGISTRY, MappingProxyType)
         self.assertEqual(set(ledger_write_tx.ENTRYPOINT_REGISTRY), {
             "grant.revoke", "prd.register", "prd.resign", "arch.register",
-            "milestones.confirm", "drawing.register", "ledger.record_grant", "ledger.record_waiver",
+            "milestones.confirm", "drawing.register", "drawing.activate", "ledger.record_grant", "ledger.record_waiver",
         })
         spec = ledger_write_tx.ENTRYPOINT_REGISTRY["grant.revoke"]
         self.assertEqual(spec.policy, SuffixPolicy.IDEMPOTENT_RETURN)

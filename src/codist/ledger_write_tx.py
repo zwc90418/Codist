@@ -51,6 +51,7 @@ ENTRYPOINT_REGISTRY: Mapping[str, EntrypointSpec] = MappingProxyType(dict((
     _spec("arch.register", "arch.registered"),
     _spec("milestones.confirm", "milestones.confirmed"),
     _spec("drawing.register", "drawing.validated"),
+    _spec("drawing.activate", "drawing.activated", seal_legacy_append=False),
     _spec("ledger.record_grant", "grant.recorded", seal_legacy_append=False),
     _spec("ledger.record_waiver", "review.waived"),
 )))

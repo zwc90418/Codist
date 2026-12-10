@@ -101,6 +101,13 @@ class Tolerance(unittest.TestCase):
         self.assertEqual(self.store.path.read_bytes(), before_segment)
         self.assertEqual(self.store.head_path.read_bytes(), before_head)
 
+    def test_activate_uses_central_write_tx(self) -> None:
+        self._register("DRW-9010", 1)
+        with patch.object(self.store, "write_tx", wraps=self.store.write_tx) as spy:
+            event = activation.activate(self.root, "DRW-9010", 1, actor=SUPERVISOR, at=self.now.isoformat(), ledger=self.store)
+        self.assertEqual(event["type"], "drawing.activated")
+        self.assertEqual(spy.call_args.args[0], "drawing.activate")
+
     def test_beyond_tolerance_rejected(self) -> None:
         self._register("DRW-9008", 1)
         before_segment = self.store.path.read_bytes()
