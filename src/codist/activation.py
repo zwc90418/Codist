@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import clock, drawing_inputs, drawing_registry, ledger_time_view, next_model, plan_model, supervisor_queue
-from .ledger_core import DRAWING_ACTIVATED, DRAWING_ACTIVATION_ID, LedgerBusy, LedgerError, allowed_roles, validate_append_at
+from .ledger_core import DRAWING_ACTIVATED, DRAWING_ACTIVATION_ID, LedgerBusy, LedgerError, validate_append_at
 from .ledger_store import FUTURE_AT_TOLERANCE, Ledger
 
 
@@ -85,6 +85,23 @@ def require_active(
     return event
 
 
+def _activation_plan(drawing_id: str, revision: int, actor: dict[str, str], obj: dict[str, Any], payload: dict[str, Any]) -> Callable[[ledger_time_view.WriteView], ledger_time_view.WritePlan]:
+    identity = ledger_time_view.freeze_value({"id": drawing_id, "rev": revision})
+
+    def same_activation(event: Any) -> bool:
+        return event.get("type") == DRAWING_ACTIVATED and (event.get("payload") or {}).get("drawing") == identity
+
+    def decide(view: ledger_time_view.WriteView) -> ledger_time_view.WritePlan:
+        if not _is_registered(view.visible, drawing_id, revision):
+            return ledger_time_view.WritePlan.reject("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
+        return ledger_time_view.WritePlan.append(
+            DRAWING_ACTIVATED, actor, obj, payload, key_match=same_activation, semantic_match=same_activation,
+            relevant=lambda ev: ev.get("type") == DRAWING_ACTIVATED and ((ev.get("payload") or {}).get("drawing") or {}).get("id") == drawing_id,
+        )
+
+    return decide
+
+
 def _check_legacy_at(at: str | None, now: Callable[[], datetime] | None) -> None:
     if at in (None, ""):
         raise ActivationError("E_FIELD_MISSING", "--at is required before DRW-0064 activation")
@@ -115,21 +132,16 @@ def activate(
             _check_legacy_at(at, now)
         elif not store.dir.exists():
             _check_legacy_at(_planned_at.isoformat() if _planned_at is not None else None, now)
-        with store.locked():
-            store.check_explicit_at(at)
-            if at is None and _planned_at is not None:
-                at = store.legacy_stamp(_planned_at.isoformat())
-            if not store.monotonic_writes():
-                _check_legacy_at(at, now)
-            if actor.get("role") not in allowed_roles(DRAWING_ACTIVATED):
-                return store.append(DRAWING_ACTIVATED, actor, obj, payload, at=at, locked=True)
-            events = store.verified_events()
-            if not _is_registered(events, drawing_id, revision):
-                raise ActivationError("E_DRAWING_NOT_ACTIVE", f"drawing {drawing_id!r} revision {revision!r} is not registered")
-            existing = _find_activation(events, drawing_id, revision)
-            if existing is not None:
-                return existing
-            return store.append(DRAWING_ACTIVATED, actor, obj, payload, at=at, locked=True)
+        if at is None and _planned_at is not None and ledger_time_view.foundation_activated_seq(store.verified_events()) is None:
+            at = _planned_at.isoformat()
+        with store.write_tx("drawing.activate", explicit_at=at, decide=_activation_plan(drawing_id, revision, actor, obj, payload)) as session:
+            outcome = session.outcome
+        assert outcome is not None
+        if outcome.status in (ledger_time_view.WriteStatus.APPENDED_VISIBLE, ledger_time_view.WriteStatus.REPLAYED_VISIBLE) and outcome.event is not None:
+            return ledger_time_view.thaw_value(outcome.event)
+        if outcome.status in (ledger_time_view.WriteStatus.APPENDED_HIDDEN, ledger_time_view.WriteStatus.DEFERRED_HIDDEN):
+            raise LedgerBusy(outcome.error_detail or "drawing activation hidden by later ledger time")
+        raise ActivationError(outcome.error_code or "E_DRAWING_NOT_ACTIVE", outcome.error_detail or "drawing activation rejected")
     except LedgerBusy:
         raise
     except LedgerError as exc:
