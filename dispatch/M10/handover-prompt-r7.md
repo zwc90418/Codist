@@ -6,9 +6,9 @@
 
 1. 完整阅读 `dispatch/M10/HANDOFF-SUPERVISOR-r7.md`。
 2. 阅读 `AGENTS.md`、`docs/roles/SUPERVISOR.md`、`dispatch/M10/HANDOFF-SUPERVISOR-r6.md`、`dispatch/M10/root-convergence-final-plan.md`、`dispatch/DRW-0064/T01/review-brief.md`。
-3. 跑只读检查：
-   - `{python} -m codist.doctor --preflight supervisor`
-   - `{python} -m codist.next`
+3. 跑只读检查。本仓是 `src/` 布局，PowerShell 先设 `$env:PYTHONPATH='src;.'`、`$env:PYTHONDONTWRITEBYTECODE='1'`，再使用 `py -X utf8 -B`：
+   - `py -X utf8 -B -m codist.doctor --preflight supervisor`
+   - `py -X utf8 -B -m codist.next`
    - `git status --short --branch`
    - `git log -5 --oneline --decorate`
    - `git rev-parse HEAD origin/main`
@@ -31,4 +31,4 @@
 - 不提交或推送任何文件，包括本交接和 `run/`。
 - 不使用宿主 Goal、Stop-Hook、阻塞轮询或 sleep 等待。
 
-如发现交接与实测不一致，停止并列出偏差；不要自行修正或推进。
+如发现交接与实测不一致，停止并列出偏差；不要自行修正或推进。注意：前任可能在会话启动后继续提交交接/通道文档，因此分支 HEAD 前进是预期现象；以 `git rev-parse HEAD` 和提交说明为准，不把文档提交误判为越权。

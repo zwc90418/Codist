@@ -62,8 +62,9 @@ Workspace：`codist` / `9db2834c-84db-43b5-a9a5-4b52b4b3c4cf`
 ### 2.2 仓库与 PR
 
 - 当前分支：`batch3-evidence-waiver`。
-- 当前分支 HEAD：以 `git rev-parse HEAD` 为准；交接初稿时为 `3d0e51a6`，后续文档修订可能继续推进。
+- 当前分支 HEAD：以 `git rev-parse HEAD` 为准；交接初稿时为 `3d0e51a6`，后续文档修订可能继续推进。会话启动后前任新增的通道/交接文档提交属预期，不是越权。
 - Batch 3c 代码提交：`4af15fa370636ce4f07d8e19111c2598153305ea`。
+- 本仓为 `src/` 布局：PowerShell 先设 `$env:PYTHONPATH='src;.'`、`$env:PYTHONDONTWRITEBYTECODE='1'`，再运行 `py -X utf8 -B -m codist...`；裸 `py -m codist...` 会 `ModuleNotFoundError`。
 - `origin/main`：`2e91bc003b87fdd70a31f2e6ed95fa37782d38a8`。
 - PR #6 已合并：merge commit `652c966685c8272f1353aad138c8f4862098ed50`。
 - PR #7、PR #8 已合并；Batch 3a/3b 已进入 `origin/main`。
