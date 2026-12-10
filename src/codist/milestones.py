@@ -806,11 +806,11 @@ def _confirm_plan(
         snap_sha: str | None = None
         if not findings:
             if replay_vis is not None:
-                doc, err = plan_inputs.verify_plan_snapshot(base, revision, replay_vis["payload"])
+                doc, err = plan_inputs.verify_plan_snapshot(base, revision, replay_vis["payload"], sha_out=(snap_sha_box := {}))
                 if doc is None or err:
                     raise LedgerError(err or "里程碑不可变快照校验失败", code="E_HEAD_MISMATCH")
                 snap_path = plan_inputs.plan_snapshot_path(base, revision)
-                snap_sha = sha256_hex(snap_path.read_bytes())
+                snap_sha = snap_sha_box["sha256"]
             else:
                 prep_receipt = registration_transaction.prepare_receipt(
                     base, kind="milestones", artifact_id=review_model.MILESTONES_ID, revision=revision, digest=content_hash(plan),

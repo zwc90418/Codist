@@ -31,28 +31,36 @@ def sidecar_lock(lock_path: Path) -> Iterator[None]:
         yield
 
 def assert_lock_available(lock_path: Path) -> None:
-    """Non-mutating probe: if an existing ledger/.lock is held by another writer, raise LedgerBusy."""
+    """Non-mutating shared-lock probe: raise LedgerBusy iff an exclusive writer holds ledger/.lock."""
     if not lock_path.is_file():
         return
-    fd = os.open(lock_path, os.O_RDWR)
-    msvcrt = __import__("msvcrt") if os.name == "nt" else None
-    fcntl = None if os.name == "nt" else __import__("fcntl")
-    locked = False
+    fd = os.open(lock_path, os.O_RDONLY)
     try:
         if os.fstat(fd).st_size == 0:
             return
-        os.lseek(fd, 0, os.SEEK_SET)
+        if os.name == "nt":
+            import ctypes, ctypes.wintypes as wt, msvcrt
+            class _Ov(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_size_t), ("b", ctypes.c_size_t), ("lo", wt.DWORD), ("hi", wt.DWORD), ("ev", wt.HANDLE)]
+            k32, h, ov = ctypes.WinDLL("kernel32", use_last_error=True), wt.HANDLE(msvcrt.get_osfhandle(fd)), _Ov()
+            k32.LockFileEx.argtypes, k32.LockFileEx.restype = [wt.HANDLE, wt.DWORD, wt.DWORD, wt.DWORD, wt.DWORD, ctypes.POINTER(_Ov)], wt.BOOL
+            k32.UnlockFileEx.argtypes, k32.UnlockFileEx.restype = [wt.HANDLE, wt.DWORD, wt.DWORD, wt.DWORD, ctypes.POINTER(_Ov)], wt.BOOL
+            if not k32.LockFileEx(h, 0x1, 0, 1, 0, ctypes.byref(ov)):
+                lock_error = ctypes.get_last_error()
+                if lock_error == 33:
+                    raise LedgerBusy("另一个写者正持有账本锁")
+                raise ctypes.WinError(lock_error)
+            k32.UnlockFileEx(h, 0, 1, 0, ctypes.byref(ov))
+            return
+        fcntl = __import__("fcntl")
         try:
-            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1) if msvcrt is not None else fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
         except OSError as exc:
             if exc.errno in (errno.EAGAIN, errno.EACCES, errno.EDEADLK):
                 raise LedgerBusy("另一个写者正持有账本锁") from exc
             raise
-        locked = True
+        fcntl.flock(fd, fcntl.LOCK_UN)
     finally:
-        if locked:
-            os.lseek(fd, 0, os.SEEK_SET)
-            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1) if msvcrt is not None else fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
 
 def atomic_replace(
@@ -294,7 +302,7 @@ def _old_drawing_targets_verifier(
         old_entries, old_findings = rebuild_entries(base, old_events, allow_corrupt_existing=True)
         if old_blocking := list(old_findings) + archive_binding_findings(old_events):
             raise LedgerError(f"{old_blocking[0]['code']}: {old_blocking[0]['message']}", code="E_HEAD_MISMATCH")
-        old_blocks, _, _ = _collect_drawing_artifacts(base, old_events, target_id=None, target_rev=None, archive_source=None, replayed=False, verify_archives=True)
+        old_blocks, _, _ = _collect_drawing_artifacts(base, old_events, target_id=None, target_rev=None, archive_source=None, replayed=False, verify_archives=False)
         expected = {REGISTRY_PATH.as_posix(): sha256_hex(registry_bytes(old_entries))}
         rec_paths = {t["path"] for t in rec["targets"]}
         if "OWNERS.json" in rec_paths or _blocks_declare_owners(old_blocks):

@@ -1198,6 +1198,68 @@ class LegacyReviewGateTest(unittest.TestCase):
         )
         self.assertEqual(self._findings(), [])
 
+    def test_t10_legacy_review_record_is_read_exactly_once(self) -> None:
+        record = {
+            "schema": "codist/review@1",
+            "artifact": {
+                "kind": "arch", "id": "ARCH-0001", "rev": 2, "hash": self.digest,
+            },
+            "conclusion": "pass",
+            "reviewer": {
+                "by": "codex",
+                "role": "independent-reviewer",
+                "independence_declared": True,
+            },
+            "at": REPORT_AT,
+            "scope": {"requirements": ["REQ-01"]},
+        }
+        target = review_placeholder.review_path(self.root, "ARCH-0001", 2)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8", newline="\n",
+        )
+        reads: list[str] = []
+        real_read_bytes, real_read_text = Path.read_bytes, Path.read_text
+
+        def spy_bytes(path_self: Path, *args, **kwargs):
+            if path_self.resolve() == target.resolve():
+                reads.append("bytes")
+            return real_read_bytes(path_self, *args, **kwargs)
+
+        def spy_text(path_self: Path, *args, **kwargs):
+            if path_self.resolve() == target.resolve():
+                reads.append("text")
+            return real_read_text(path_self, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_bytes", spy_bytes), mock.patch.object(Path, "read_text", spy_text):
+            self.assertEqual(self._findings(), [])
+        self.assertEqual(reads, ["bytes"], "legacy report must be consumed from the gate's single byte read")
+
+    def test_t10_unreadable_legacy_report_is_incomplete_not_missing(self) -> None:
+        record = {
+            "schema": "codist/review@1",
+            "artifact": {"kind": "arch", "id": "ARCH-0001", "rev": 2, "hash": self.digest},
+            "conclusion": "pass",
+            "reviewer": {"by": "codex", "role": "independent-reviewer", "independence_declared": True},
+            "at": REPORT_AT,
+            "scope": {"requirements": ["REQ-01"]},
+        }
+        target = review_placeholder.review_path(self.root, "ARCH-0001", 2)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(record), encoding="utf-8")
+        real_read_bytes = Path.read_bytes
+
+        def deny_report(path_self: Path, *args, **kwargs):
+            if path_self.resolve() == target.resolve():
+                raise PermissionError("denied")
+            return real_read_bytes(path_self, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_bytes", deny_report):
+            findings = self._findings()
+        self.assertIn("E_REVIEW_RECORD_INCOMPLETE", codes(findings))
+        self.assertNotIn("E_PLACEHOLDER_MISSING", codes(findings))
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

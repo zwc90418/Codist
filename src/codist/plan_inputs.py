@@ -200,7 +200,7 @@ def write_plan_snapshot(root: str | Path, revision: int, plan: Mapping[str, Any]
 
 
 def verify_plan_snapshot(
-    root: str | Path, revision: int, expected_payload: Mapping[str, Any]
+    root: str | Path, revision: int, expected_payload: Mapping[str, Any], *, sha_out: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any] | None, str]:
     """Verify immutable docs/plan.milestones.rev<n>.json against event digest/pins/counts."""
     path = plan_snapshot_path(root, revision)
@@ -211,7 +211,8 @@ def verify_plan_snapshot(
     if info.st_size > drawing_archive.MAX_SNAPSHOT_BYTES or not path.is_file() or path.is_symlink():
         return None, f"里程碑快照无效：{path.name}"
     try:
-        doc = json.loads(path.read_bytes().decode("utf-8"))
+        raw = path.read_bytes()
+        doc = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         return None, f"里程碑快照损坏（{path.name}）：{exc}"
     if not isinstance(doc, dict):
@@ -233,6 +234,8 @@ def verify_plan_snapshot(
         or len(req_map) != expected_payload.get("requirement_count")
     ):
         return None, f"里程碑快照计数与事件不符：{path.name}"
+    if sha_out is not None:
+        sha_out["sha256"] = sha256_hex(raw)
     return doc, ""
 
 
@@ -289,10 +292,11 @@ def _plan_targets_for_prefix(
                 latest_rev, latest = rev, ev
     if latest is None or not target_found or not isinstance(payload := latest.get("payload"), Mapping):
         raise LedgerError("可见账本缺少对应版本的 milestones.confirmed 事件或 payload", code="E_HEAD_MISMATCH")
-    doc, err = verify_plan_snapshot(base, latest_rev, payload)
+    snap_sha_box: dict[str, str] = {}
+    doc, err = verify_plan_snapshot(base, latest_rev, payload, sha_out=snap_sha_box)
     if doc is None or err:
         raise LedgerError(err or "里程碑快照不可核验", code="E_HEAD_MISMATCH")
-    snap_sha = sha256_hex(plan_snapshot_path(base, latest_rev).read_bytes())
+    snap_sha = snap_sha_box["sha256"]
     return doc, [("docs/plan.milestones.json", plan_bytes(doc))], [(f"docs/plan.milestones.rev{latest_rev}.json", snap_sha)]
 
 

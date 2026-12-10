@@ -1048,15 +1048,15 @@ def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str
     if isinstance(report, Mapping) and conclusion is None:
         conclusion = report["conclusion"] if isinstance(report.get("conclusion"), str) else None
     entries.extend(v for item in (findings if isinstance(findings, (list, tuple)) else ()) if (v := _entry_view(item)) is not None)
-    table_entries = [v for row in review_debt.p2_rows(root_path) if (v := _entry_view(row)) is not None]
+    debt_snapshot = review_debt._read_p2_checked(root_path)
+    debt_document, debt_present, debt_problems = debt_snapshot
+    debt_items = debt_document.get("items") if isinstance(debt_document, dict) else None
+    table_entries = [v for row in (debt_items if isinstance(debt_items, list) else ()) if isinstance(row, dict) and (v := _entry_view(row)) is not None]
+    count = sum(isinstance(row, dict) for row in debt_items) if isinstance(debt_items, list) else 0
+    state = "absent" if not debt_present else "malformed" if not isinstance(debt_items, list) else "empty" if count == 0 else "items"
+    table_state = {"state": state, "present": debt_present, "count": count if state in {"empty", "items"} else 0}
+    table_problems = [_gate_finding("E_REVIEW_DEBT_SHAPE", "/items", f"{review_debt.P2_PATH.as_posix()} 存在但形状不成立：读不出来不能当成“没有债务”")] if state == "malformed" else debt_problems if debt_present else []
     combined = entries + table_entries
-    table_state = review_debt.p2_state(root_path)
-    table_problems: list[dict[str, str]] = []
-    if table_state["state"] == "malformed":
-        table_problems.append(_gate_finding("E_REVIEW_DEBT_SHAPE", "/items", f"{review_debt.P2_PATH.as_posix()} 存在但形状不成立：读不出来不能当成“没有债务”"))
-    elif table_state["present"]:
-        table_problems.extend(review_debt.validate_p2(review_debt.p2_document(root_path)))
-
     # ---------------- 注册门 ----------------
     registration = _gate_result("registration")
     registration["findings"].extend(review_rubric.arch_guard_problems(report, None, None, artifact))
@@ -1132,7 +1132,7 @@ def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str
     # ---------------- 收口门 ----------------
     closure = _gate_result("closure")
     closure["findings"].extend(table_problems)
-    closure["findings"].extend(review_debt.closure_gate(root_path, now=now))
+    closure["findings"].extend(review_debt.closure_gate(root_path, now=now, snapshot=debt_snapshot))
     closure["findings"].extend(review_debt.legacy_debt_problems(root_path))
     closure["findings"].extend(review_store.split_decision_problems(root_path))
     closure["blocking"] = _blocking(table_entries, "closure", now=now)

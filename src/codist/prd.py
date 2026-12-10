@@ -451,12 +451,15 @@ def register_file(
         except drawing_archive.SnapshotConflictError as exc:
             return {"ok": False, "findings": [finding(exc.code, "/revision", exc.detail)]}
     else:
-        ok, reason = prd_registry.verify_snapshot_artifact(base, prd_id, revision, content_hash, digest, event_payload=replay_vis["payload"])
+        snap_sha_box: dict[str, str] = {}
+        ok, reason = prd_registry.verify_snapshot_artifact(
+            base, prd_id, revision, content_hash, digest, event_payload=replay_vis["payload"], sha_out=snap_sha_box,
+        )
         if not ok:
             code = "E_CONFIRMATION_STALE" if "E_CONFIRMATION_STALE" in reason else "E_REGISTRY_MISMATCH"
             return {"ok": False, "findings": [finding(code, "/confirmation/projection" if code == "E_CONFIRMATION_STALE" else "/artifact", reason)]}
         snap_path = base / "prd" / f"{prd_id}.rev{revision}.json"
-        snap_sha = prd_registry.sha256_hex(snap_path.read_bytes())
+        snap_sha = snap_sha_box["sha256"]
 
     actor = {"role": "validator", "id": "codist.prd"}
     obj = {"kind": "prd", "id": prd_id, "rev": revision}

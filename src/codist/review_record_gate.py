@@ -185,17 +185,20 @@ def gate(
     ``fix:`` 行）；``@2`` findings 保持 gate 的原样形状，不掺入调用方的 fix。
     """
     report_path = review_placeholder.review_path(root, artifact_id, revision)
-    raw = b""
+    raw, report, report_present = b"", None, True
     try:
         raw = report_path.read_bytes()
         report = json.loads(raw.decode("utf-8"))
+    except FileNotFoundError:
+        report_present = False
     except (OSError, ValueError):
-        report = None
+        pass
     if not (isinstance(report, dict) and report.get("schema") == review_schema.SCHEMA):
         if not empty_skeleton(root):
             if problems := review_checks.document_policy_findings(root, kind, now, events=events):
                 return problems
-        res = _legacy(root, kind=kind, artifact_id=artifact_id, revision=revision, digest=digest, legacy_fix=legacy_fix)
+        res = _legacy(root, kind=kind, artifact_id=artifact_id, revision=revision, digest=digest, legacy_fix=legacy_fix,
+                      review_snapshot=(report_present, report))
         if proof_out is not None and not res:
             proof_out.update({"mode": "legacy", "report_sha256": hashlib.sha256(raw).hexdigest() if raw else None, "report_bytes_len": len(raw), "waived_blocking": []})
         return res
@@ -220,7 +223,7 @@ def gate(
 
 def _legacy(
     root: str | Path, *, kind: str, artifact_id: str, revision: int,
-    digest: str | None, legacy_fix: str = "",
+    digest: str | None, legacy_fix: str = "", review_snapshot: tuple[bool, Any] | None = None,
 ) -> list[dict[str, str]]:
     """历史路径：占位或 legacy 评审记录，与 ``require_record`` 逐字一致。"""
     if digest is None:
@@ -233,6 +236,7 @@ def _legacy(
         findings = [
             dict(item) for item in review_placeholder.require_record(
                 root, kind=kind, artifact_id=artifact_id, revision=revision, digest=digest,
+                review_snapshot=review_snapshot,
             )
         ]
     if legacy_fix:

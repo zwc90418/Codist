@@ -2082,7 +2082,8 @@ class Batch2Repair2Test(unittest.TestCase):
             prd_b = dcs.prd_block(("REQ-01", "REQ-02"))
             prd_h = prd_hash(prd_b)
             dcs.write_prd_registry(root, revision=19, prd_hash=prd_h)
-            dcs.write_prd_history(root, revisions=(19,), requirements=("REQ-01", "REQ-02"))
+            with _patch_clocks(lambda: T_BASE):
+                dcs.write_prd_history(root, revisions=(19,), requirements=("REQ-01", "REQ-02"))
             dcs.write_clock_sources(root)
             pin = {"id": "PRD-0001", "rev": 19, "hash": prd_h}
             block = dcs.arch_block(revision=1, prd=pin)
@@ -2157,7 +2158,8 @@ class Batch2Repair2Test(unittest.TestCase):
             prd_b = dcs.prd_block(("REQ-01", "REQ-02"))
             prd_h = prd_hash(prd_b)
             dcs.write_prd_registry(root, revision=19, prd_hash=prd_h)
-            dcs.write_prd_history(root, revisions=(19,), requirements=("REQ-01", "REQ-02"))
+            with _patch_clocks(lambda: T_BASE):
+                dcs.write_prd_history(root, revisions=(19,), requirements=("REQ-01", "REQ-02"))
             dcs.write_clock_sources(root)
             pin = {"id": "PRD-0001", "rev": 19, "hash": prd_h}
             block = dcs.arch_block(revision=1, prd=pin)
@@ -2247,7 +2249,8 @@ class Batch2Repair2Test(unittest.TestCase):
         case = Rituals()
         case.setUp()
         try:
-            base, candidate, path = case.candidate()
+            with _patch_clocks(lambda: T_BASE):
+                base, candidate, path = case.candidate()
             owner = base["drawing_id"]
             stamp = T_BASE
             actor = {"role": "supervisor", "id": "codist.supervisor"}
@@ -2483,7 +2486,8 @@ class Batch2Repair2Test(unittest.TestCase):
         case = Rituals()
         case.setUp()
         try:
-            base, candidate, path = case.candidate()
+            with _patch_clocks(lambda: T_BASE):
+                base, candidate, path = case.candidate()
             created = candidate["tasks"][0]["declarations"]["created"][0]
             created_path = created["path"] if isinstance(created, dict) else created
             candidate["tasks"][0]["declarations"]["owners"] = [
@@ -2615,6 +2619,58 @@ class Batch2Repair2Test(unittest.TestCase):
             self.assertIn("E_CONFIRMATION_STALE", [f["code"] for f in replay_res["findings"]], replay_res)
             self.assertEqual(len(Ledger(root).verified_events()), events_before)
             self.assertEqual((root / prd_registry.REGISTRY_PATH).read_bytes(), reg_before)
+
+    def test_r26_non_target_prd_snapshot_projection_tamper_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ledger = Ledger(root)
+            events: list[dict[str, Any]] = []
+            for rev, moment in ((1, T_BASE), (2, T_BASE + timedelta(minutes=1))):
+                block = copy.deepcopy(prd_support.signed_sample())
+                block["revision"] = rev
+                block["title"] = f"PRD rev {rev}"
+                digest = prd_digest(block["requirements"], block["acceptance"])
+                block["confirmation"]["digest"] = digest
+                block["confirmation"]["at"] = moment.isoformat()
+                phash = prd_hash(block)
+                prd_registry.write_immutable_artifact(root, block, phash, digest)
+                events.append(fixture_append(
+                    ledger, "prd.registered", {"role": "validator", "id": "codist.prd"},
+                    {"kind": "prd", "id": "PRD-0001", "rev": rev},
+                    {"prd_id": "PRD-0001", "revision": rev, "prd_hash": phash, "digest": digest,
+                     "title": block["title"], "req_count": len(block["requirements"]),
+                     "ac_count": len(block["acceptance"]), "confirmed_by": block["confirmation"]["by"],
+                     "confirmed_at": moment.isoformat(), "authorization": block["confirmation"].get("authorization")},
+                    at=moment.isoformat(),
+                ))
+            snapshot_reads = {"rev1": 0, "rev2": 0}
+            real_read_bytes = Path.read_bytes
+
+            def spy_snapshot_read(path_self: Path, *args, **kwargs):
+                if path_self.name == "PRD-0001.rev1.json":
+                    snapshot_reads["rev1"] += 1
+                elif path_self.name == "PRD-0001.rev2.json":
+                    snapshot_reads["rev2"] += 1
+                return real_read_bytes(path_self, *args, **kwargs)
+
+            with mock.patch.object(Path, "read_bytes", spy_snapshot_read):
+                prd_registry.rebuild_registry_from_events(
+                    root, events, target_id="PRD-0001", target_rev=2,
+                    min_cutoff=T_BASE + timedelta(minutes=1), read_clock=lambda: T_BASE + timedelta(minutes=1),
+                )
+            self.assertEqual(snapshot_reads, {"rev1": 1, "rev2": 1}, "each PRD snapshot must be verified and bound from one read")
+            registry_before = (root / prd_registry.REGISTRY_PATH).read_bytes()
+            snap_path = root / "prd" / "PRD-0001.rev1.json"
+            snap_doc = json.loads(snap_path.read_text(encoding="utf-8"))
+            snap_doc["machine"]["confirmation"]["projection"] = {"requirements": [], "acceptance": []}
+            snap_path.write_bytes(prd_registry.artifact_bytes(snap_doc["machine"], snap_doc["prd_hash"], snap_doc["digest"]))
+            with self.assertRaises(LedgerError) as caught:
+                prd_registry.rebuild_registry_from_events(
+                    root, events, target_id="PRD-0001", target_rev=2,
+                    min_cutoff=T_BASE + timedelta(minutes=1), read_clock=lambda: T_BASE + timedelta(minutes=1),
+                )
+            self.assertIn("E_CONFIRMATION_STALE", str(caught.exception))
+            self.assertEqual((root / prd_registry.REGISTRY_PATH).read_bytes(), registry_before)
 
     def test_r21_arch_rejects_prose_drift_for_all_snapshot_bound_revisions(self) -> None:
         from codist import arch_ratchet
@@ -2871,7 +2927,8 @@ class Batch2Repair2Test(unittest.TestCase):
             case = Rituals()
             case.setUp()
             try:
-                base, candidate, path_a = case.candidate()
+                with _patch_clocks(lambda: T_BASE):
+                    base, candidate, path_a = case.candidate()
                 owner = base["drawing_id"]
                 actor = {"role": "supervisor", "id": "codist.supervisor"}
                 case.store.append("drawing.activated", actor, {"kind": "drawing", "id": owner}, {"drawing": {"id": owner, "rev": 1}}, at=T_BASE.isoformat())

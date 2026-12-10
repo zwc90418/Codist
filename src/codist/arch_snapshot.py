@@ -326,23 +326,15 @@ def publish_registry_from_events(root: str | Path, events: Iterable[dict[str, An
                     row_status, row_detail = projection_publication.check_existing_rows(ex_rows, document["archs"], key_fn=lambda r: (r.get("arch_id"), r.get("revision")), label="arch/REGISTRY.json")
                     if row_status == "orphan_or_conflict":
                         return {"ok": False, "findings": [finding("E_ARCH_SNAPSHOT_HASH", "/registry", row_detail)], "registry": None, "written": False}
+            disk_doc = {"schema": document["schema"], "archs": document["archs"]}
             def _verify_old(rec: dict[str, Any]) -> dict[str, str]:
                 old_sel, old_hid = plan.physical[:rec["endpoint"]["seq"]], plan.physical[rec["endpoint"]["seq"]:]
-                if rec["state"] == "prepared":
-                    old_doc, old_orphans, old_errs = _build_arch_doc(base, old_sel, old_hid, additional_orphans=additional_orphans, prepare_hook=prepare_hook)
-                    if old_errs or old_doc is None or rec["input"]["orphans"] != old_orphans:
-                        raise LedgerError("ARCH prepared 发布记录旧端点清单或 orphans 与重算结果不符", code="E_HEAD_MISMATCH")
-                else:
-                    old_doc, old_errs = registry_document(base, old_sel, hidden_events=old_hid)
-                    if old_errs or any(name in {f"{r['arch_id']}.rev{r['revision']}.md" for r in old_doc["archs"]} for name in rec["input"]["orphans"]):
-                        raise LedgerError("ARCH committed 发布记录旧端点核验失败", code="E_HEAD_MISMATCH")
-                    if rec["input"]["orphans"]:
-                        old_doc["orphans"] = rec["input"]["orphans"]
-                    else:
-                        old_doc.pop("orphans", None)
-                return {REGISTRY.as_posix(): sha256_hex(_serialize_registry(old_doc))}
+                old_doc, old_errs = registry_document(base, old_sel, hidden_events=old_hid)
+                if old_errs:
+                    raise LedgerError("ARCH 发布记录旧端点核验失败", code="E_HEAD_MISMATCH")
+                return {REGISTRY.as_posix(): sha256_hex(_serialize_registry({"schema": old_doc["schema"], "archs": old_doc["archs"]}))}
             snapshots = [(row["snapshot"]["path"], row["snapshot"]["sha256"]) for row in document["archs"] if isinstance(row.get("snapshot"), dict)]
-            projection_publication.commit_publication(base, plan, [(REGISTRY.as_posix(), _serialize_registry(document))], snapshots, extra_input={"orphans": orphans}, verify_existing_targets=_verify_old)
+            projection_publication.commit_publication(base, plan, [(REGISTRY.as_posix(), _serialize_registry(disk_doc))], snapshots, verify_existing_targets=_verify_old)
             return {"ok": True, "findings": [], "registry": document, "written": True}
     except LedgerBusy:
         raise

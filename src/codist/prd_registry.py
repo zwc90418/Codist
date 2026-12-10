@@ -158,6 +158,7 @@ def verify_snapshot_artifact(
     expected_digest: str,
     *,
     event_payload: Mapping[str, Any] | None = None,
+    sha_out: dict[str, str] | None = None,
 ) -> tuple[bool, str]:
     """Verify immutable PRD rev snapshot: canonical bytes + prd_hash/digest + first-registration signature."""
     path = Path(root) / "prd" / f"{prd_id}.rev{revision}.json"
@@ -205,6 +206,8 @@ def verify_snapshot_artifact(
                 return False, f"PRD 不可变快照 {ev_k} 与首注册事件不符：{path.name}"
         if conf.get("authorization") != event_payload.get("authorization") or conf.get("digest") != expected_digest:
             return False, f"PRD 不可变快照签字授权或摘要与首注册事件不符：{path.name}"
+    if sha_out is not None:
+        sha_out["sha256"] = sha256_hex(raw)
     return True, ""
 
 
@@ -291,11 +294,13 @@ def rebuild_registry_from_events(
         )
         if target_payload is None:
             raise LedgerError(f"可见账本缺少 {target_id} rev{target_rev} 的 prd.registered", code="E_HEAD_MISMATCH")
+        target_sha: dict[str, str] = {}
         ok, reason = verify_snapshot_artifact(
-            base, target_id, target_rev, target_payload["prd_hash"], target_payload["digest"], event_payload=target_payload,
+            base, target_id, target_rev, target_payload["prd_hash"], target_payload["digest"],
+            event_payload=target_payload, sha_out=target_sha,
         )
         if not ok:
-            raise LedgerError(reason, code="E_CONFIRMATION_STALE" if "E_CONFIRMATION_STALE" in reason else "E_HEAD_MISMATCH")
+            raise LedgerError(reason, code="E_HEAD_MISMATCH")
         if plan.has_trusted_record:
             ex_state, ex_rows, _ = _read_existing_prd_entries(base)
             if ex_state == "ok":
@@ -305,14 +310,27 @@ def rebuild_registry_from_events(
                 if row_status == "orphan_or_conflict":
                     raise LedgerError(row_detail, code="E_HEAD_MISMATCH")
         snap_path = base / "prd" / f"{target_id}.rev{target_rev}.json"
-        snap_sha = sha256_hex(snap_path.read_bytes())
+        snapshots: list[tuple[str, str]] = []
+        for row in entries:
+            r_id, r_rev = row["prd_id"], row["revision"]
+            rel = f"prd/{r_id}.rev{r_rev}.json"
+            if r_id == target_id and r_rev == target_rev:
+                snapshots.append((rel, target_sha["sha256"]))
+                continue
+            row_sha: dict[str, str] = {}
+            ok_r, reason_r = verify_snapshot_artifact(
+                base, r_id, r_rev, row["prd_hash"], row["digest"], event_payload=None, sha_out=row_sha,
+            )
+            if not ok_r:
+                raise LedgerError(reason_r, code="E_HEAD_MISMATCH")
+            snapshots.append((rel, row_sha["sha256"]))
         data = canonical_bytes({"schema": REGISTRY_SCHEMA, "entries": entries}) + b"\n"
         def _old_prd_targets(rec: dict[str, Any]) -> dict[str, str]:
             old_entries, _ = _prd_truth_rows(plan.physical[:rec["endpoint"]["seq"]])
             old_bytes = canonical_bytes({"schema": REGISTRY_SCHEMA, "entries": old_entries}) + b"\n"
             return {REGISTRY_PATH.as_posix(): sha256_hex(old_bytes)}
         projection_publication.commit_publication(
-            base, plan, [(REGISTRY_PATH.as_posix(), data)], [(f"prd/{target_id}.rev{target_rev}.json", snap_sha)],
+            base, plan, [(REGISTRY_PATH.as_posix(), data)], snapshots,
             verify_existing_targets=_old_prd_targets,
         )
         return snap_path

@@ -1381,7 +1381,9 @@ class ProjectionPublicationR27ToR32Test(unittest.TestCase):
                 self.assertEqual(_read_record(root, "arch")["state"], "committed")
                 reg_doc = json.loads((root / arch_snapshot.REGISTRY).read_text(encoding="utf-8"))
                 self.assertEqual([a["revision"] for a in reg_doc["archs"]], [1, 2])
-                self.assertIn("ratchet-baselines/ARCH-0001.rev99.json", reg_doc.get("orphans", []))
+                self.assertNotIn("orphans", reg_doc, "persisted arch/REGISTRY.json must remain pure ledger-derived")
+                dry_rep = arch_register.rebuild_file(root, dry_run=True)
+                self.assertIn("ratchet-baselines/ARCH-0001.rev99.json", dry_rep["registry"].get("orphans", []))
                 self.assertNotIn("ARCH-0002.rev1.md", reg_doc.get("orphans", []))
                 self.assertNotIn("ARCH-0001.rev3.md", reg_doc.get("orphans", []))
                 self.assertNotIn("ratchet-baselines/ARCH-0001.rev3.json", reg_doc.get("orphans", []))
@@ -1665,6 +1667,198 @@ class ProjectionPublicationR27ToR32Test(unittest.TestCase):
             self.assertFalse(arch_snapshot.publish_registry_from_events(root, forged, min_cutoff=T1, read_clock=lambda: T1)["ok"])
             with self.assertRaises(LedgerError):
                 drawing_archive.publish_drawing_projections(root, forged, target_id="DRW-9250", target_rev=1, min_cutoff=T1, read_clock=lambda: T1)
+
+
+class ProjectionPublicationR33AndHiddenP1sTest(unittest.TestCase):
+    """R-33 + 4 newly uncovered P1 regression tests (pure ledger-derived projections & shared lock probe)."""
+
+    def test_r33_arch_consistent_orphan_tamper_rejected_at_same_and_advancing_endpoint(self) -> None:
+        """R-33: consistent tamper of ARCH committed record + arch/REGISTRY.json fails closed on both same and advancing endpoints."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            dcs.write_prd_registry(root)
+            dcs.write_clock_sources(root)
+            blk1 = dcs.arch_block()
+            arch_path = root / "arch" / "ARCH-0001.md"
+            arch_path.parent.mkdir(parents=True, exist_ok=True)
+            arch_path.write_text(dcs.arch_markdown(blk1), encoding="utf-8", newline="\n")
+            baselines = root / "arch" / "ratchet-baselines"
+            baselines.mkdir(parents=True, exist_ok=True)
+            (baselines / "ARCH-0001.rev99.json").write_text("{}\n", encoding="utf-8", newline="\n")
+
+            with mock.patch.object(clock, "utc_now", return_value=T1):
+                r1 = arch_register.register_file(arch_path, root, require_review_record=False)
+            self.assertTrue(r1["ok"], r1)
+
+            rec_path = root / RECORD_RELS["arch"]
+            reg_path = root / arch_snapshot.REGISTRY
+            rec = json.loads(rec_path.read_text(encoding="utf-8"))
+            self.assertNotIn("orphans", rec["input"])
+            reg = json.loads(reg_path.read_text(encoding="utf-8"))
+            self.assertNotIn("orphans", reg)
+
+            # Variant A: inject fake orphans into REGISTRY.json + update record target sha256 consistently
+            fake_reg = copy.deepcopy(reg)
+            fake_reg["orphans"] = ["ratchet-baselines/ARCH-0001.rev88.json"]
+            fake_reg_bytes = (json.dumps(fake_reg, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+            tampered_rec = copy.deepcopy(rec)
+            tampered_rec["targets"][0]["sha256"] = sha256_hex(fake_reg_bytes)
+            tampered_rec_bytes = canonical_bytes(tampered_rec) + b"\n"
+            reg_path.write_bytes(fake_reg_bytes)
+            rec_path.write_bytes(tampered_rec_bytes)
+
+            # Same-endpoint rebuild must fail-closed and preserve tampered bytes
+            with mock.patch.object(clock, "utc_now", return_value=T1):
+                res_same = arch_register.rebuild_file(root)
+            self.assertFalse(res_same["ok"], res_same)
+            self.assertEqual(rec_path.read_bytes(), tampered_rec_bytes)
+            self.assertEqual(reg_path.read_bytes(), fake_reg_bytes)
+
+            # Advancing-endpoint register rev2 must ALSO fail-closed and preserve tampered rev1 record
+            blk2 = copy.deepcopy(blk1)
+            blk2["revision"] = 2
+            arch_path.write_text(dcs.arch_markdown(blk2) + "\n<!-- rev2 -->\n", encoding="utf-8", newline="\n")
+            with mock.patch.object(clock, "utc_now", return_value=T2):
+                res_adv = arch_register.register_file(arch_path, root, require_review_record=False)
+            self.assertFalse(res_adv["ok"], res_adv)
+            self.assertEqual(rec_path.read_bytes(), tampered_rec_bytes)
+            self.assertEqual(reg_path.read_bytes(), fake_reg_bytes)
+
+            # Variant B: also attempt injecting extra `input.orphans` key into record -> schema check rejects
+            with_key = copy.deepcopy(tampered_rec)
+            with_key["input"]["orphans"] = ["ratchet-baselines/ARCH-0001.rev88.json"]
+            raw_with_key = canonical_bytes(with_key) + b"\n"
+            rec_path.write_bytes(raw_with_key)
+            with mock.patch.object(clock, "utc_now", return_value=T1):
+                res_key = arch_register.rebuild_file(root)
+            self.assertFalse(res_key["ok"], res_key)
+            self.assertEqual(rec_path.read_bytes(), raw_with_key)
+
+    def test_r34_arch_legitimate_recovery_and_corrupt_rebuild_succeed_after_new_disk_orphan_appears(self) -> None:
+        """New orphan files on disk (e.g. failed Phase A pre-writes) never brick corrupt REGISTRY repair or prepared recovery."""
+        # 34a) Committed record + new orphan snapshot on disk + corrupted REGISTRY.json -> rebuild repairs cleanly!
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            dcs.write_prd_registry(root)
+            dcs.write_clock_sources(root)
+            blk1 = dcs.arch_block()
+            arch_path = root / "arch" / "ARCH-0001.md"
+            arch_path.parent.mkdir(parents=True, exist_ok=True)
+            arch_path.write_text(dcs.arch_markdown(blk1), encoding="utf-8", newline="\n")
+            with mock.patch.object(clock, "utc_now", return_value=T1):
+                self.assertTrue(arch_register.register_file(arch_path, root, require_review_record=False)["ok"])
+            (root / "arch" / "ARCH-0001.rev2.md").write_text("orphan prewrite", encoding="utf-8")
+            (root / arch_snapshot.REGISTRY).write_bytes(b"{corrupt-json")
+            with mock.patch.object(clock, "utc_now", return_value=T1):
+                repaired = arch_register.rebuild_file(root)
+            self.assertTrue(repaired["ok"], repaired)
+            self.assertEqual(repaired["registry"].get("orphans"), ["ARCH-0001.rev2.md"])
+            on_disk = json.loads((root / arch_snapshot.REGISTRY).read_text(encoding="utf-8"))
+            self.assertNotIn("orphans", on_disk)
+            self.assertEqual([a["revision"] for a in on_disk["archs"]], [1])
+
+        # 34b) Prepared record + new orphan snapshot on disk before recovery -> recovery succeeds cleanly!
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            dcs.write_prd_registry(root)
+            dcs.write_clock_sources(root)
+            blk1 = dcs.arch_block()
+            arch_path = root / "arch" / "ARCH-0001.md"
+            arch_path.parent.mkdir(parents=True, exist_ok=True)
+            arch_path.write_text(dcs.arch_markdown(blk1), encoding="utf-8", newline="\n")
+            real_replace = os.replace
+            fired = {"n": 0}
+
+            def crash_reg(src, dst):
+                if Path(dst).name == "REGISTRY.json" and fired["n"] == 0:
+                    fired["n"] += 1
+                    raise OSError("crash before REGISTRY.json")
+                return real_replace(src, dst)
+
+            with mock.patch.object(clock, "utc_now", return_value=T1), mock.patch("os.replace", side_effect=crash_reg):
+                arch_register.register_file(arch_path, root, require_review_record=False)
+            self.assertEqual(_read_record(root, "arch")["state"], "prepared")
+            (root / "arch" / "ARCH-0002.rev1.md").write_text("orphan prewrite", encoding="utf-8")
+            with mock.patch.object(clock, "utc_now", return_value=T1):
+                recovered = arch_register.rebuild_file(root)
+            self.assertTrue(recovered["ok"], recovered)
+            self.assertEqual(_read_record(root, "arch")["state"], "committed")
+            self.assertEqual(recovered["registry"].get("orphans"), ["ARCH-0002.rev1.md"])
+
+    def test_r35_prd_stale_phase_c_preserves_all_selected_snapshots_and_rejects_deleted_latest_snapshot(self) -> None:
+        """Stale PRD Phase C must bind all snapshots in plan.selected and never unbind newer revision snapshots."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ledger = Ledger(root)
+            e1 = _append_prd(root, ledger, 1, T1)
+            e2 = _append_prd(root, ledger, 2, T2)
+            prd_registry.rebuild_registry_from_events(root, [e1, e2], target_id="PRD-0001", target_rev=2, min_cutoff=T2, read_clock=lambda: T2)
+            # Stale rev1 Phase C runs after rev2 published
+            prd_registry.rebuild_registry_from_events(root, [e1], target_id="PRD-0001", target_rev=1, min_cutoff=T1, read_clock=lambda: T1)
+            rec = _read_record(root, "prd")
+            self.assertEqual([s["path"] for s in rec["input"]["snapshots"]], ["prd/PRD-0001.rev1.json", "prd/PRD-0001.rev2.json"])
+            # Deleting PRD-0001.rev2.json must fail-closed even when replaying rev1
+            (root / "prd" / "PRD-0001.rev2.json").unlink()
+            (root / prd_registry.REGISTRY_PATH).write_bytes(b"{corrupt")
+            with self.assertRaises(LedgerError):
+                prd_registry.rebuild_registry_from_events(root, [e1], target_id="PRD-0001", target_rev=1, min_cutoff=T1, read_clock=lambda: T1)
+
+    def test_r36_drawing_tampered_record_with_unbound_archive_target_fails_closed(self) -> None:
+        """Injecting an unbound drawings/archive/*.rev*.md target into drawing publication record fails closed at same endpoint."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ledger = Ledger(root)
+            e1, _ = _append_drawing(root, ledger, 1, T1)
+            drawing_archive.publish_drawing_projections(
+                root, [e1], target_id="DRW-9250", target_rev=1,
+                rebuild_owners_fn=lambda blocks, r: ownership.rebuild_owners(blocks, root=r),
+                min_cutoff=T1, read_clock=lambda: T1,
+            )
+            evil_rel = "drawings/archive/DRW-EVIL.rev99.md"
+            (root / evil_rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / evil_rel).write_bytes(b"evil archive")
+            rec_path = root / RECORD_RELS["drawing"]
+            rec = json.loads(rec_path.read_text(encoding="utf-8"))
+            rec["targets"].append({"path": evil_rel, "sha256": sha256_hex(b"evil archive")})
+            rec["targets"].sort(key=lambda item: item["path"])
+            tampered_bytes = canonical_bytes(rec) + b"\n"
+            rec_path.write_bytes(tampered_bytes)
+
+            with self.assertRaises(LedgerError):
+                drawing_archive.rebuild_drawing_registry(
+                    root, [e1], min_cutoff=T1, read_clock=lambda: T1,
+                    recover_owners_fn=lambda blocks, r: ownership.rebuild_owners(blocks, root=r),
+                )
+            self.assertEqual(rec_path.read_bytes(), tampered_bytes)
+
+    def test_r37_concurrent_readonly_phase_a_preflights_never_false_busy_each_other(self) -> None:
+        """Concurrent read-only Phase A preflight_visible probes use shared lock and never throw LedgerBusy without a writer."""
+        from concurrent.futures import ThreadPoolExecutor
+        import threading
+        from codist import registration_transaction
+        from codist.ledger_core import LedgerBusy
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ledger = Ledger(root)
+            _append_plan(root, ledger, 1, _make_plan("M1", "REQ-001"), T1)
+            for _ in range(25):
+                barrier = threading.Barrier(4)
+
+                def probe():
+                    barrier.wait(timeout=5)
+                    return registration_transaction.preflight_visible(Ledger(root), at=T1)
+
+                with ThreadPoolExecutor(4) as pool:
+                    futures = [pool.submit(probe) for _ in range(4)]
+                    for fut in futures:
+                        vis, head, _ = fut.result(timeout=10)
+                        self.assertEqual(len(vis), 1)
+                        self.assertTrue(head)
+            # When an actual writer holds Ledger.locked(), assert_lock_available still raises LedgerBusy
+            with Ledger(root).locked():
+                with self.assertRaises(LedgerBusy):
+                    drawing_archive.assert_lock_available(Ledger(root).lock_path)
 
 
 if __name__ == "__main__":

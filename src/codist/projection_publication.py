@@ -1,4 +1,4 @@
-"""Persistent publication endpoints and crash recovery protocol (R-25/R-28/R-31/R-32)."""
+"""Persistent publication endpoints and crash recovery protocol (R-25/R-28/R-31/R-32/R-33)."""
 
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ RELEVANT_EVENT_TYPE = {k: v[2] for k, v in _SPECS.items()}
 PRIMARY_PROJECTION_PATH = {k: v[3] for k, v in _SPECS.items()}
 _RECORD_KEYS = frozenset({"schema", "kind", "state", "chain", "previous", "endpoint", "targets", "input"})
 _ARCHIVE_TARGET_RE = re.compile(r"drawings/archive/[A-Za-z0-9_.-]+\.rev[1-9][0-9]*\.md\Z")
-_ARCH_ORPHAN_RE = re.compile(r"(?:ratchet-baselines/)?ARCH-\d{4}\.rev[0-9]+\.(?:md|json)\Z")
 
 class SnapshotConflictError(RuntimeError):
     """Fixed-revision immutable snapshot already exists with different bytes."""
@@ -189,12 +188,6 @@ def _check_manifest(entries: Any, *, kind: str, require_nonempty: bool, target_m
     if len(set(seen)) != len(seen) or seen != sorted(seen):
         raise LedgerError("发布记录清单路径必须唯一且有序", code="E_HEAD_MISMATCH")
 
-def _check_arch_orphans(orphans: Any, rec_name: str) -> None:
-    if (not isinstance(orphans, list)
-            or any(not isinstance(item, str) or _ARCH_ORPHAN_RE.fullmatch(item) is None for item in orphans)
-            or len(set(orphans)) != len(orphans) or orphans != sorted(orphans)):
-        raise LedgerError(f"发布记录 ARCH orphans 列表非法：{rec_name}", code="E_HEAD_MISMATCH")
-
 def load_and_verify_record(base: Path, kind: str, physical: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
     """Read and strictly verify the publication record against kind and verified physical ledger L."""
     rec_path = base / RECORD_PATHS[kind]
@@ -220,13 +213,11 @@ def load_and_verify_record(base: Path, kind: str, physical: Sequence[Mapping[str
         raise LedgerError(f"发布记录终点事件类型与 {kind} 不符：{rec_path.name}", code="E_HEAD_MISMATCH")
     _check_manifest(doc["targets"], kind=kind, require_nonempty=True, target_mode=True)
     inp = doc["input"]
-    expected_keys = {"kind", "prefix_sha256", "snapshots", "orphans"} if kind == "arch" else {"kind", "prefix_sha256", "snapshots"}
+    expected_keys = {"kind", "prefix_sha256", "snapshots"}
     if (not isinstance(inp, dict) or set(inp) != expected_keys or inp["kind"] != kind
             or inp["prefix_sha256"] != prefix_identity_sha256(kind, physical[:end_ep.seq])):
         raise LedgerError(f"发布记录 input 身份或前缀摘要不符：{rec_path.name}", code="E_HEAD_MISMATCH")
     _check_manifest(inp["snapshots"], kind=kind, require_nonempty=False, target_mode=False)
-    if kind == "arch":
-        _check_arch_orphans(inp["orphans"], rec_path.name)
     return doc
 
 def prepare_plan(
@@ -301,29 +292,20 @@ def _verify_existing_record(
             ok_s, msg_s = verify_bounded_sha256(base / sp, ssha)
             if not ok_s:
                 raise LedgerError(f"发布记录绑定快照核验失败：{sp}（{msg_s}）", code="E_HEAD_MISMATCH")
+    _verify_old_manifest(rec, verify_existing_targets, f"{state} 发布记录")
     if advancing:
         if state == "prepared":
             for old_t in rec["targets"]:
                 if not _disk_matches_sha(base, old_t["path"], old_t["sha256"]):
                     raise LedgerError(f"存在未完成 prepared 发布记录，旧目标 {old_t['path']} 尚未按旧清单落盘，须先按原端点恢复", code="E_HEAD_MISMATCH")
-            _verify_old_manifest(rec, verify_existing_targets, "prepared 发布记录")
             atomic_replace(base / RECORD_PATHS[plan.kind], canonical_bytes({**rec, "state": "committed"}) + b"\n", replace_fn=replace_fn)
-        else:
-            _verify_old_manifest(rec, verify_existing_targets, "committed 发布记录")
         return plan.previous.to_dict()
-    if plan.kind == "drawing" and "OWNERS.json" in target_sha_map and "OWNERS.json" not in rec_paths:
-        _verify_old_manifest(rec, verify_existing_targets, f"{state} 发布记录")
-    expected_old: dict[str, str] | None = None
     for old_t in rec["targets"]:
         old_path, old_sha = old_t["path"], old_t["sha256"]
         if old_path in target_sha_map:
-            if target_sha_map[old_path] == old_sha:
-                continue
-            if state == "committed" and verify_existing_targets is not None:
-                expected_old = expected_old if expected_old is not None else verify_existing_targets(rec)
-                if expected_old.get(old_path) == old_sha and _disk_matches_sha(base, old_path, old_sha):
-                    continue
-            raise LedgerError(f"{state} 发布记录目标摘要与重算结果不符：{old_path}", code="E_HEAD_MISMATCH")
+            if target_sha_map[old_path] != old_sha:
+                raise LedgerError(f"{state} 发布记录目标摘要与重算结果不符：{old_path}", code="E_HEAD_MISMATCH")
+            continue
         if old_path.startswith("drawings/archive/") and _disk_matches_sha(base, old_path, old_sha):
             continue
         raise LedgerError(f"{state} 发布记录目标缺失或尚未恢复：{old_path}", code="E_HEAD_MISMATCH")
@@ -332,7 +314,6 @@ def _verify_existing_record(
 def commit_publication(
     base: Path, plan: PublicationPlan, targets: Sequence[tuple[str, bytes]], snapshots: Sequence[tuple[str, str]], *,
     replace_fn: Callable[[os.PathLike[str] | str, os.PathLike[str] | str], None] | None = None,
-    extra_input: Mapping[str, Any] | None = None,
     verify_existing_targets: Callable[[dict[str, Any]], dict[str, str]] | None = None,
 ) -> bool:
     """Write prepared record -> atomically replace changed targets -> write committed record."""
@@ -354,10 +335,7 @@ def commit_publication(
     input_obj: dict[str, Any] = {
         "kind": plan.kind, "prefix_sha256": prefix_identity_sha256(plan.kind, plan.selected),
         "snapshots": [{"path": rel, "sha256": sha} for rel, sha in sorted(snap_map.items())],
-        **(dict(extra_input) if extra_input else {}),
     }
-    if plan.kind == "arch":
-        _check_arch_orphans(input_obj.get("orphans"), RECORD_PATHS["arch"].name)
     prev_field = plan.previous.to_dict()
     if plan.existing_record is not None:
         prev_field = _verify_existing_record(base, plan, plan.existing_record, target_sha_map, snap_map, verify_existing_targets=verify_existing_targets, replace_fn=replace_fn)

@@ -1633,7 +1633,7 @@ def close_p2(root: str | Path, item_id: str) -> dict[str, Any] | None:
     return set_status(root, item_id, CLOSED_STATUS)
 
 
-def closure_gate(root: str | Path, *, now: str | None = None) -> list[dict[str, str]]:
+def closure_gate(root: str | Path, *, now: str | None = None, snapshot: tuple[Any, bool, list[dict[str, str]]] | None = None) -> list[dict[str, str]]:
     """REQ-57 / AC-73 的收口门：p1/p2 未关闭、P3 未转欠账 → 拒。
 
     判据只有一条来源（``reviews/P2-DEBT.json``）：
@@ -1649,7 +1649,7 @@ def closure_gate(root: str | Path, *, now: str | None = None) -> list[dict[str, 
     **没有 p2→p3 自动降级路径**：本函数只读 ``severity``，不写它；``close_p2``
     也只改 ``status``。``escalate`` 取高时 ``p2/p3`` 返回 p2。
     """
-    document, present, problems = _read_p2_checked(root)
+    document, present, problems = _read_p2_checked(root) if snapshot is None else snapshot
     if problems or not present:
         return problems
     findings: list[dict[str, str]] = []

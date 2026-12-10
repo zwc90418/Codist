@@ -403,6 +403,7 @@ def require_record(
     artifact_id: str,
     revision: int,
     digest: str,
+    review_snapshot: tuple[bool, Any] | None = None,
 ) -> list[dict[str, str]]:
     """注册门 helper：占位或**可核的**评审记录二者之一必须存在且指向本次注册。
 
@@ -421,10 +422,9 @@ def require_record(
     if placeholder_file.exists():
         return [finding("E_PLACEHOLDER_SHAPE", "/",
                         f"{placeholder_file.name} 不是合法 JSON 对象")]
-    review = load_review(root, artifact_id, revision)
-    if review is not None:
-        return validate_review_record(review, expect=expect)
-    if review_file.exists():
+    review_present, review = review_snapshot or (review_file.exists(), load_review(root, artifact_id, revision))
+    if review is not None: return validate_review_record(review, expect=expect)
+    if review_present:
         return [finding("E_REVIEW_RECORD_INCOMPLETE", "/",
                         f"{review_file.name} 不是合法 JSON 对象，不能当评审结论")]
     return [finding(
