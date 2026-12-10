@@ -5077,7 +5077,7 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 
 ## 2026-12-11T00:28:56+08:00 Batch 3c 已推送；交接下一任 step-5/xhigh 督导
 
-- PR #6 已合并（merge commit `652c9666`），PR #7/#8 已合并，`origin/main=2e91bc00`。Batch 3c 分支 `batch3-evidence-waiver` 已推送，代码提交=`4af15fa370636ce4f07d8e19111c2598153305ea`，分支 HEAD=`3d0e51a6`（含通道/交接）；PR #9 尚未创建，当前无 open PR。
+- PR #6 已合并（merge commit `652c9666`），PR #7/#8 已合并，`origin/main=2e91bc00`。Batch 3c 分支 `batch3-evidence-waiver` 已推送，代码提交=`4af15fa370636ce4f07d8e19111c2598153305ea`；分支另含通道/交接文档提交，HEAD 以 `git rev-parse HEAD` 为准。PR #9 尚未创建，当前无 open PR。
 - Batch 3c 将 evidence waiver 接入中央写事务，修复 Batch 3a/b 暴露的 grant/activation/注册表契约回归；定向 162/162、正式 20 套件 328/328、独立复审 P0/P1/P2=0，架构/规则/账本/diff 门通过。
 - 操作员本轮要求交接并重置通道：worker 第一 Codex `gpt-6.2-sol/xhigh`、第二 agy Neon `xhigh`；review 第一 Codex `gpt-6.2-astra/xhigh`、第二 Codex `gpt-6.2-sol/xhigh`。配置 digest=`a29a7a4a7dbd9cc56e249c732e2d83e79b0a554c6b9ba14f0e15f36cd7b77d32`。
 - 修复 B109：agy Neon xhigh slug 已含 effort，适配器现省略冗余 `--effort`；75 项通道回归与配置内两档 worker、两档 review 真实探针通过。

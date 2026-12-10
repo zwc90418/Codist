@@ -62,7 +62,7 @@ Workspace：`codist` / `9db2834c-84db-43b5-a9a5-4b52b4b3c4cf`
 ### 2.2 仓库与 PR
 
 - 当前分支：`batch3-evidence-waiver`。
-- 当前分支 HEAD：`3d0e51a6`（通道重置、适配器修复与交接文档）。
+- 当前分支 HEAD：以 `git rev-parse HEAD` 为准；交接初稿时为 `3d0e51a6`，后续文档修订可能继续推进。
 - Batch 3c 代码提交：`4af15fa370636ce4f07d8e19111c2598153305ea`。
 - `origin/main`：`2e91bc003b87fdd70a31f2e6ed95fa37782d38a8`。
 - PR #6 已合并：merge commit `652c966685c8272f1353aad138c8f4862098ed50`。
@@ -220,7 +220,7 @@ Batch 3c 最终验证：
    - Drive Review 清单全部满足。
 4. 收到 review 通知不得自动停摆；只有督导基于证据明确决定暂停才暂停，修复/裁决/PR 推送完成后立即续推。
 5. 督导与云端判断不一致时，复核文档必须随下一次 PR 推送提交，并在 PR 正文指向。
-6. 当前 Batch 3c：先建 PR #9，再查绑定 PR 最新完整 commit（初始为 `3d0e51a6`，代码提交为 `4af15fa3`）的 Drive 报告；**没有 SHA 对齐报告不得合并**。
+6. 当前 Batch 3c：先建 PR #9，再从 GitHub 读取 PR 最新完整 commit SHA，查绑定该 SHA 的 Drive 报告；代码提交为 `4af15fa3`，但文档/配置提交可能使 PR head 不同。**没有 SHA 对齐报告不得合并**。
 
 ---
 
