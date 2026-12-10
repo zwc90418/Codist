@@ -5081,4 +5081,4 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - Batch 3c 将 evidence waiver 接入中央写事务，修复 Batch 3a/b 暴露的 grant/activation/注册表契约回归；定向 162/162、正式 20 套件 328/328、独立复审 P0/P1/P2=0，架构/规则/账本/diff 门通过。
 - 操作员本轮要求交接并重置通道：worker 第一 Codex `gpt-6.2-sol/xhigh`、第二 agy Neon `xhigh`；review 第一 Codex `gpt-6.2-astra/xhigh`、第二 Codex `gpt-6.2-sol/xhigh`。配置 digest=`a29a7a4a7dbd9cc56e249c732e2d83e79b0a554c6b9ba14f0e15f36cd7b77d32`。
 - 修复 B109：agy Neon xhigh slug 已含 effort，适配器现省略冗余 `--effort`；75 项通道回归与配置内两档 worker、两档 review 真实探针通过。
-- 交接书 `dispatch/M10/HANDOFF-SUPERVISOR-r7.md`。新任督导第一班只读复述并等待操作员确认；不派 T02、不受理 T01、不合并 PR、不追加正式收口事件。工作树仅有既有 `run/` 督导运行时改动，未暂存。
+- 交接书 `dispatch/M10/HANDOFF-SUPERVISOR-r7.md`。新任 DSH 督导会话 `session-37037605-d0de-4663-ab7c-752631fe9954` 已创建，`step-5/xhigh`，Workspace `9db2834c-84db-43b5-a9a5-4b52b4b3c4cf`；第一班只读复述并等待操作员确认。通道/适配器/交接提交 `093d45bd` 已推送。不派 T02、不受理 T01、不合并 PR、不追加正式收口事件。工作树仅有既有 `run/` 督导运行时改动，未暂存。

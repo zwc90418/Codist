@@ -2,7 +2,7 @@
 
 交接时间：2026-12-11T00:28:56+08:00  
 前任会话：`session-93c30e3e-1e71-44d3-a674-5705d2576fc3`  
-新任会话：待 `scripts/dispatch_session.py new` 回执后补入  
+新任会话：`session-37037605-d0de-4663-ab7c-752631fe9954`  
 新任模型：DSH `standard`，`provider=step`，`model=step-5`，`reasoningEffort=xhigh`  
 Workspace：`codist` / `9db2834c-84db-43b5-a9a5-4b52b4b3c4cf`
 
