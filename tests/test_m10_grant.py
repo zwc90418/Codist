@@ -405,6 +405,12 @@ class Grant(unittest.TestCase):
         row, = self.service.list(status="revoked")["grants"]
         self.assertEqual((row["grant_id"], row["revoked_by_seq"]), (str(target["seq"]), revoke["seq"]))
 
+    def test_record_uses_central_write_tx(self):
+        with patch.object(self.service.ledger, "write_tx", wraps=self.service.ledger.write_tx) as spy:
+            event = self._record()
+        self.assertEqual(event["type"], "grant.recorded")
+        self.assertEqual(spy.call_args.args[0], "ledger.record_grant")
+
     def test_duplicate_grant_conflict(self):
         first = self._record()
         second = self._record(scope=SCOPES[1])
