@@ -58,10 +58,22 @@ class RegistrationCutoverTest(unittest.TestCase):
         self.assertEqual(arch_events(self.root), [])
 
     def test_arch_audits_fixture_bypass_before_cutover(self):
-        status, result = self.register_arch(BEFORE, bypass=True)
-        self.assertEqual(status, 0, result)
-        self.assertIn("生效前夹具通道", str(result["warnings"]))
-        self.assertEqual(datetime.fromisoformat(arch_events(self.root)[0]["at"]), datetime.fromisoformat(BEFORE))
+        with tempfile.TemporaryDirectory() as clean_tmp:
+            clean_root = Path(clean_tmp)
+            write_prd_registry(clean_root)
+            path = write_arch(clean_root, SAMPLE)
+            argv = ["register", str(path), "--root", str(clean_root), "--json", "--no-placeholder"]
+            with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)), redirect_stdout(StringIO()) as out:
+                status = arch.main(argv)
+            result = json.loads(out.getvalue())
+            self.assertEqual(status, 0, result)
+            self.assertIn("生效前夹具通道", str(result["warnings"]))
+            self.assertEqual(datetime.fromisoformat(arch_events(clean_root)[0]["at"]), datetime.fromisoformat(BEFORE))
+        # Behind an already-committed future CUTOVER override, registering at BEFORE fails closed with exit 4.
+        write_prd_registry(self.root)
+        path = write_arch(self.root, SAMPLE)
+        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)), redirect_stdout(StringIO()):
+            self.assertEqual(arch.main(["register", str(path), "--root", str(self.root), "--json", "--no-placeholder"]), 4)
 
     def test_arch_default_still_requires_receipt_after_cutover(self):
         status, result = self.register_arch(AFTER, bypass=False)
@@ -102,18 +114,21 @@ class RegistrationCutoverTest(unittest.TestCase):
         self.assertEqual(repo.registered_events(), [])
 
     def test_prd_checks_and_commits_at_one_instant_before_cutover(self):
-        repo = ReviewGateRoot(self.root)
-        repo.adopt()
-        block = signed_sample()
-        path = repo.write_prd(block)
-        repo.write_placeholder(block)
-        with (
-            patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)),
-            patch.object(review_record_gate, "gate", wraps=review_record_gate.gate) as gate,
-        ):
-            result = prd.register_file(path, root=self.root)
-        self.assertTrue(result["ok"], result)
-        self.assertEqual(gate.call_args.kwargs["now"], repo.registered_events()[0]["at"])
+        with tempfile.TemporaryDirectory() as clean_tmp:
+            clean_root = Path(clean_tmp)
+            repo = ReviewGateRoot(clean_root)
+            with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)):
+                repo.adopt()
+            block = signed_sample()
+            path = repo.write_prd(block)
+            repo.write_placeholder(block)
+            with (
+                patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)),
+                patch.object(review_record_gate, "gate", wraps=review_record_gate.gate) as gate,
+            ):
+                result = prd.register_file(path, root=clean_root)
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(gate.call_args.kwargs["now"], repo.registered_events()[0]["at"])
 
     def test_doctor_warns_for_commands_only_when_policy_is_effective(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True, capture_output=True)
@@ -136,50 +151,54 @@ class RegistrationCutoverTest(unittest.TestCase):
                 self.assertEqual("生效后不支持关闭收据门" in row["detail"], instant == CUTOVER, row)
                 self.assertNotIn("reference.md", row["detail"])
 
-    def drawing_cutover_candidate(self, reason):
+    def drawing_cutover_candidate(self, reason, *, target_root=None):
+        root = self.root if target_root is None else target_root
         with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)):
             if reason is None:
                 return change_support.write_candidate(
-                    self.root, change_support.base_block(change_support.seed_project(self.root)))
-            base = change_support.base_block(change_support.seed_project(self.root))
-            path = change_support.write_candidate(self.root, base)
-            self.assertEqual(drawing.check_file(path, root=self.root, now=BEFORE), [])
+                    root, change_support.base_block(change_support.seed_project(root)))
+            base = change_support.base_block(change_support.seed_project(root))
+            path = change_support.write_candidate(root, base)
+            self.assertEqual(drawing.check_file(path, root=root, now=BEFORE), [])
         candidate = (change_support.repair_candidate(base) if reason == "repair"
                      else change_support.scope_candidate(base))
-        return change_support.write_candidate(self.root, candidate)
+        return change_support.write_candidate(root, candidate)
 
     def assert_drawing_cutover_rejects(self, reason):
-        path = self.drawing_cutover_candidate(reason)
-        argv = ["register", str(path)] if reason is None else [
-            "amend", str(path), "--of", "1", "--reason", reason,
-        ]
-        argv += ["--now", BEFORE, "--root", str(self.root), "--json"]
-        ledger = Ledger(self.root)
-        original = ledger.verified_events()
-        revision = 1 if reason is None else 2
-        # A pre-cutover run on an independent root accepts the same candidate.
-        with tempfile.TemporaryDirectory() as control:
-            shutil.copytree(self.root, control, dirs_exist_ok=True)
-            control_argv = [*argv]
-            control_argv[1] = str(Path(control) / path.relative_to(self.root))
-            control_argv[-2] = control
-            with (patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)),
-                  redirect_stdout(StringIO()) as out):
-                self.assertEqual(drawing.main(control_argv), 0, out.getvalue())
-            event = Ledger(control).find_event("drawing.validated", drawing_id=path.stem, revision=revision)
-            self.assertEqual(datetime.fromisoformat(event["at"]), datetime.fromisoformat(BEFORE))
-            projected = drawing.load_registry(control)
-            with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(AFTER)), redirect_stdout(StringIO()) as out:
-                self.assertEqual(drawing.main(control_argv), 0, out.getvalue())
-            self.assertEqual(Ledger(control).verified_events()[-1], event)
-            self.assertEqual(drawing.load_registry(control), projected)
+        with tempfile.TemporaryDirectory() as base_tmp:
+            base_root = Path(base_tmp)
+            path = self.drawing_cutover_candidate(reason, target_root=base_root)
+            argv = ["register", str(path)] if reason is None else [
+                "amend", str(path), "--of", "1", "--reason", reason,
+            ]
+            argv += ["--now", BEFORE, "--root", str(base_root), "--json"]
+            revision = 1 if reason is None else 2
+            # A pre-cutover run on an independent root accepts the same candidate.
+            with tempfile.TemporaryDirectory() as control:
+                shutil.copytree(base_root, control, dirs_exist_ok=True)
+                control_argv = [*argv]
+                control_argv[1] = str(Path(control) / path.relative_to(base_root))
+                control_argv[-2] = control
+                with (patch.object(clock, "utc_now", return_value=datetime.fromisoformat(BEFORE)),
+                      redirect_stdout(StringIO()) as out):
+                    self.assertEqual(drawing.main(control_argv), 0, out.getvalue())
+                event = Ledger(control).find_event("drawing.validated", drawing_id=path.stem, revision=revision)
+                self.assertEqual(datetime.fromisoformat(event["at"]), datetime.fromisoformat(BEFORE))
+                projected = drawing.load_registry(control)
+                with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(AFTER)), redirect_stdout(StringIO()) as out:
+                    self.assertEqual(drawing.main(control_argv), 0, out.getvalue())
+                self.assertEqual(Ledger(control).verified_events()[-1], event)
+                self.assertEqual(drawing.load_registry(control), projected)
 
-        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(AFTER)), redirect_stdout(StringIO()) as out:
-            status = drawing.main(argv)
-        self.assertEqual(status, 2, out.getvalue())
-        self.assertIn("E_REVIEW_RECORD_STALE", out.getvalue())
-        self.assertEqual(ledger.verified_events(), original)
-        self.assertFalse((path.parent / f"{path.stem}.rev{revision}.json").exists())
+            enable_receipts(base_root)
+            ledger = Ledger(base_root)
+            original = ledger.verified_events()
+            with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(AFTER)), redirect_stdout(StringIO()) as out:
+                status = drawing.main(argv)
+            self.assertEqual(status, 2, out.getvalue())
+            self.assertIn("E_REVIEW_RECORD_STALE", out.getvalue())
+            self.assertEqual(ledger.verified_events(), original)
+            self.assertFalse((path.parent / f"{path.stem}.rev{revision}.json").exists())
 
     def test_drawing_register_cannot_backdate_gate(self):
         self.assert_drawing_cutover_rejects(None)
@@ -205,75 +224,81 @@ class RegistrationCutoverTest(unittest.TestCase):
         self.assertFalse((self.root / "arch/ARCH-0001.rev1.md").exists())
 
     def test_drawing_apply_rechecks_cutover_after_lock(self):
-        path = self.drawing_cutover_candidate("repair")
-        owner = path.stem
-        candidate = path.rename(path.parent / "candidate.md")
-        path.write_bytes((path.parent / "archive" / f"{owner}.rev1.md").read_bytes())
-        ledger = Ledger(self.root)
-        actor = {"role": "supervisor", "id": "fixture-supervisor"}
-        ledger.append("drawing.activated", actor, {"kind": "drawing", "id": owner},
-                      {"drawing": {"id": owner, "rev": 1}}, at=BEFORE)
-        ledger.append("task.activated", actor, {"kind": "task", "id": f"{owner}/T01", "rev": 1},
-                      {"task_id": "T01", "drawing_id": owner}, at=BEFORE)
-        auth = f"operator@{BEFORE}:repair-fixture"
-        ledger.record_grant({"object": {"kind": "drawing", "id": owner, "revision": 1},
-                             "reason": "repair_amend: fixture", "authorization": auth,
-                             "expires_at": "2026-12-03T00:00:00+00:00"}, actor=actor, at=BEFORE)
-        original = ledger.verified_events()
-        argv = ["amend", str(candidate), "--root", str(self.root), "--reason", "repair", "--of", "1",
-                "--now", BEFORE, "--apply", "--task-id", "T01", "--capability-ref", auth, "--json"]
-        real_lock = Ledger.locked
-        locked = False
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self.drawing_cutover_candidate("repair", target_root=root)
+            owner = path.stem
+            candidate = path.rename(path.parent / "candidate.md")
+            path.write_bytes((path.parent / "archive" / f"{owner}.rev1.md").read_bytes())
+            ledger = Ledger(root)
+            actor = {"role": "supervisor", "id": "fixture-supervisor"}
+            ledger.append("drawing.activated", actor, {"kind": "drawing", "id": owner},
+                          {"drawing": {"id": owner, "rev": 1}}, at=BEFORE)
+            ledger.append("task.activated", actor, {"kind": "task", "id": f"{owner}/T01", "rev": 1},
+                          {"task_id": "T01", "drawing_id": owner}, at=BEFORE)
+            auth = f"operator@{BEFORE}:repair-fixture"
+            ledger.record_grant({"object": {"kind": "drawing", "id": owner, "revision": 1},
+                                 "reason": "repair_amend: fixture", "authorization": auth,
+                                 "expires_at": "2026-12-03T00:00:00+00:00"}, actor=actor, at=BEFORE)
+            enable_receipts(root)
+            original = ledger.verified_events()
+            argv = ["amend", str(candidate), "--root", str(root), "--reason", "repair", "--of", "1",
+                    "--now", BEFORE, "--apply", "--task-id", "T01", "--capability-ref", auth, "--json"]
+            real_lock = Ledger.locked
+            locked = False
 
-        @contextmanager
-        def track_lock(store):
-            nonlocal locked
-            with real_lock(store):
-                locked = True
-                try:
-                    yield
-                finally:
-                    locked = False
+            @contextmanager
+            def track_lock(store):
+                nonlocal locked
+                with real_lock(store):
+                    locked = True
+                    try:
+                        yield
+                    finally:
+                        locked = False
 
-        with (
-            patch.object(Ledger, "locked", track_lock),
-            patch.object(clock, "utc_now", side_effect=lambda: datetime.fromisoformat(AFTER if locked else BEFORE)),
-            redirect_stdout(StringIO()) as out,
-        ):
-            status = drawing.main(argv)
-        self.assertEqual(status, 2, out.getvalue())
-        self.assertIn("E_REVIEW_RECORD_STALE", out.getvalue())
-        self.assertEqual(ledger.verified_events(), original)
-        self.assertFalse((path.parent / f"{owner}.rev2.json").exists())
+            with (
+                patch.object(Ledger, "locked", track_lock),
+                patch.object(clock, "utc_now", side_effect=lambda: datetime.fromisoformat(AFTER if locked else BEFORE)),
+                redirect_stdout(StringIO()) as out,
+            ):
+                status = drawing.main(argv)
+            self.assertEqual(status, 2, out.getvalue())
+            self.assertIn("E_REVIEW_RECORD_STALE", out.getvalue())
+            self.assertEqual(ledger.verified_events(), original)
+            self.assertFalse((path.parent / f"{owner}.rev2.json").exists())
 
     def test_drawing_delegation_checks_receipts_once_at_registration(self):
-        path = self.drawing_cutover_candidate(None)
-        block, findings = drawing.parse_document(path.read_text(encoding="utf-8"))
-        self.assertFalse(findings)
-        block.pop("confirmation")
-        change_support.write_candidate(self.root, block)
-        identity = {"kind": "drawing", "id": path.stem, "revision": 1}
-        review_placeholder.write_placeholder(self.root, review_placeholder.make_placeholder(
-            "drawing", path.stem, 1, drawing.drawing_hash(block),
-            reason="offline fixture", target_milestone=block["milestone"], created_by="supervisor", at=BEFORE,
-        ))
-        runtime = supervisor._QueueRuntime(self.root)
-        runtime.queue.path.parent.mkdir(parents=True)
-        grant, _ = runtime.store.record_grant(
-            {"object": identity, "authorization": f"operator@{BEFORE}:design confirmation",
-             "reason": "offline confirmation", "expires_at": "2026-12-03T00:00:00+00:00"},
-            actor={"role": "supervisor", "id": "fixture-supervisor"}, at=BEFORE,
-        )
-        with (
-            patch.object(clock, "utc_now", return_value=datetime.fromisoformat(AFTER)),
-            patch.object(review_record_gate, "gate", wraps=review_record_gate.gate) as gate,
-        ):
-            findings = supervisor_queue.register_drawing_candidate(
-                self.root, identity, grant, datetime.fromisoformat(BEFORE), drawing.check_file)
-        self.assertEqual(gate.call_count, 1, findings)
-        self.assertEqual(datetime.fromisoformat(gate.call_args.kwargs["now"]), datetime.fromisoformat(AFTER))
-        self.assertIn("E_REVIEW_RECORD_STALE", [row["code"] for row in findings])
-        self.assertIsNone(runtime.store.find_event("drawing.validated", drawing_id=path.stem))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self.drawing_cutover_candidate(None, target_root=root)
+            block, findings = drawing.parse_document(path.read_text(encoding="utf-8"))
+            self.assertFalse(findings)
+            block.pop("confirmation")
+            change_support.write_candidate(root, block)
+            identity = {"kind": "drawing", "id": path.stem, "revision": 1}
+            review_placeholder.write_placeholder(root, review_placeholder.make_placeholder(
+                "drawing", path.stem, 1, drawing.drawing_hash(block),
+                reason="offline fixture", target_milestone=block["milestone"], created_by="supervisor", at=BEFORE,
+            ))
+            runtime = supervisor._QueueRuntime(root)
+            runtime.queue.path.parent.mkdir(parents=True)
+            grant, _ = runtime.store.record_grant(
+                {"object": identity, "authorization": f"operator@{BEFORE}:design confirmation",
+                 "reason": "offline confirmation", "expires_at": "2026-12-03T00:00:00+00:00"},
+                actor={"role": "supervisor", "id": "fixture-supervisor"}, at=BEFORE,
+            )
+            enable_receipts(root)
+            with (
+                patch.object(clock, "utc_now", return_value=datetime.fromisoformat(AFTER)),
+                patch.object(review_record_gate, "gate", wraps=review_record_gate.gate) as gate,
+            ):
+                findings = supervisor_queue.register_drawing_candidate(
+                    root, identity, grant, datetime.fromisoformat(BEFORE), drawing.check_file)
+            self.assertEqual(gate.call_count, 1, findings)
+            self.assertEqual(datetime.fromisoformat(gate.call_args.kwargs["now"]), datetime.fromisoformat(AFTER))
+            self.assertIn("E_REVIEW_RECORD_STALE", [row["code"] for row in findings])
+            self.assertIsNone(runtime.store.find_event("drawing.validated", drawing_id=path.stem))
 
     def supervisor_arch(self, *, with_receipt):
         fixture = test_doc_review_run.DocReviewRun()

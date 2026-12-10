@@ -30,9 +30,12 @@ $env:TEMP='F:\codist\.tmp'; $env:TMP='F:\codist\.tmp'
 
 | 角色 | 首选（priority 1） | 次选（priority 2） |
 |---|---|---|
-| 施工 worker | `codex` / `gpt-6.2-sol`（`effort=high`） | `agy` / `gemini-4-neon-high` |
-| 评审 | `codex` / `gpt-6.2-astra`（`effort=high`） | `agy` / `gemini-4-carbon` |
-| 独立调查（2026-12-03 操作员指示） | `agy` / `gemini-4-carbon`（`effort=high`） | `codex` / `gpt-6.2-astra`（`effort=high`） |
+| 全部施工 worker（requirements/arch/management/code） | `agy` / `gemini-4-neon-xhigh`（`effort=xhigh`） | `custom-cli` / `gpt-6.2-sol`（`effort=xhigh`） |
+| 全部评审 | `codex` / `gpt-6.2-sol`（`effort=xhigh`） | `agy` / `gemini-4-neon-xhigh`（`effort=xhigh`） |
+| 独立调查（2026-12-09 操作员指示） | `agy` / `gemini-4-neon-xhigh`（`effort=xhigh`，只读） | T01 第二轮修后再出新问题或不收敛时，按操作员 18:36 指示改用 `codex` / `gpt-6.2-astra`（只读）再次调查；其余情况不静默换道 |
+
+- 2026-12-09 真实探针：`agy --model gemini-4-neon-xhigh --effort xhigh` 返回 `AGY_NEON_XHIGH_OK`；`codex --model gpt-6.2-sol -c model_reasoning_effort="xhigh"` 返回 `CODEX_SOL_XHIGH_OK`。
+- 任意任务同一问题两轮不收敛，停止原样补丁，派上述 agy neon xhigh 只读调查；督导综合全局证据后裁决再派工。T01 第二轮修后再出现新问题或不收敛时，改派 codex `gpt-6.2-astra` 只读调查，不再重复 agy 调查。
 
 - 2026-12-03 的 R32–R34 误用了 `scripts/dispatch_session.py --provider deepseek-account --model deepseek-flash`。
   操作员指示**不叫停**当轮，但之后必须回到本表；`deepseek-*` 不是 worker 梯子。
@@ -80,7 +83,7 @@ $env:HTTP_PROXY='http://127.0.0.1:10808'; $env:HTTPS_PROXY='http://127.0.0.1:108
 
 ```powershell
 Get-Content -Raw <prompt.md> | cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol `
-  -c 'model_reasoning_effort="high"' -s danger-full-access -C F:\codist -o <out>.md -
+  -c 'model_reasoning_effort="xhigh"' -s danger-full-access -C F:\codist -o <out>.md -
 ```
 
 - 评审保持 `-s read-only`（只读，不受影响）。

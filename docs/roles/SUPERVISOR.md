@@ -37,9 +37,7 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 - **何时起**：根因不清、方案代价差距大、牵涉多模块或契约，或同一问题已处置两次仍失败。
 - **交付**：只读调查，不改仓库；产出 `dispatch/<里程碑>/investigation-<主题>.md`，包含事实（file:line / 命令输出）→ 根因 → 方案 A/B（代价、风险、影响面）→ 推荐。
-- **调查通道**（2026-12-05 操作员指定，思考强度 `high`）：首选 agy / `gemini-4-carbon-high` / 只读。**仅当 agy 额度耗尽时**，允许直接起 Claude Code `/ claude-fable-5-2 / high / 只读`作为后备；该路线已于 2026-12-05 真实探针验证（CLI 2.1.337、模型回执、零权限拒绝、零子代理）。此前 Opus 安排已废止，不静默改用 Gemini。
-- Claude Code 后备按 §3 手工降级、受管后台执行：原生 `channel=claude` 当前配置接受但执行器不支持，不得写进 `review.*` 或 `worker.code`。首选零写入模式 `--permission-mode plan --permission-prompts none --tools Read,Grep,Glob --strict-mcp-config --disable-slash-commands --setting-sources user --no-session-persistence --output-format json -p`，由督导把 result 正文原样落到调查报告；若必须让 worker 写报告，工具集只允许 Read/Glob/Grep/Write并在题面钉死单一报告路径，事后核写集。供应商与 key 只从 Claude Code 用户配置/环境读取，不得进入仓库配置、提示词、日志、账本或报告。
-- agy 启动 EOF 按有界瞬断重试；额度耗尽转 Claude Code 后备。两者都不可用时按通道故障留痕并等待操作员调整，不静默改道。
+- **调查通道**（2026-12-09 操作员指定，思考强度 `xhigh`）：固定使用 agy / `gemini-4-neon-xhigh` / `xhigh` / 只读；适用于全部 worker 类型。启动 EOF 按有界瞬断重试；额度耗尽或不可用时记录通道故障并继续无关本地工作，不静默改道，也不得因此停掉整个督导。此前 Carbon/Claude Code 调查安排自本条起停止使用。
 - **派发**：走督导进程的只读 adhoc（`{python} -m codist.supervisor adhoc run --readonly --target adhoc/investigation-<主题> …`），进程不可用时按 §3 降级。
 - **裁决**：督导据调查书裁决，结论、依据与 seq 落账并进简报。
 
@@ -54,7 +52,7 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 - **云端复核反馈随 PR 提交**：督导判定与云端 review 不一致时（包括误报、已授权边界、既有债或严重度争议），下一次向该 PR 推送修复必须把复核文档一并提交并推送，并在 PR 正文指向该文档；不能只留在本地或只写在对话里。云端下次审查应能直接读取督导的逐条反馈与证据。
 - **手工入口**（仅限降级）：
   - 派工：`{python} -X utf8 scripts/dispatch_session.py new --title "<任务名>" --prompt-file <prompt.md> --workspace-path .`；回执用受管后台任务跑 `… wait --session-id <sid> --until-file <report.md>`。或直接 `cmd /c codex exec …`（见 `docs/DISPATCH-TEMPLATE.md`「codex 通道」）。
-  - 评审：`{python} -X utf8 scripts/review.py --prompt-file <f> --out <f> --model gpt-6.2-astra --effort high`。模型名写全 `gpt-6.2-astra`（`gpt-6-astra` 是旧笔误，会静默落到旧模型）；提示从 stdin 传入；评审者只读、不跑测试套件。
+  - 评审：`{python} -X utf8 scripts/review.py --prompt-file <f> --out <f> --model gpt-6.2-sol --effort xhigh`。提示从 stdin 传入；评审者只读、不跑测试套件。
 - **通道组**以 `.codist/agents.json` 为唯一权威（按 worker_type / review type 分组、按 priority 串行探针）；派工书不硬编码模型。DSH 会话桥不读该配置：用它时必须显式 `session/selectModel` 钉模型，`deepseek-*` 不是 worker 梯子（2026-12-03 操作员纠正）。不重启、不停 DSH 服务，密钥只放内存（`docs/DSH-BRIDGE.md`）。
 - **worker 配置/适配器直修例外**（操作员 2026-12-07T07:47:01-05:00 授权）：worker 通道配置语法或适配器问题阻断官方派工时，督导可直接做最小修复并跑通验证；范围限 `.codist/agents.json`、通道适配/启动包装及其直接测试，不扩张为任意产品代码修改权。必须保留安全、收据、隔离与证据门，并记录根因、实际写集和测试/真实探针结果。
 - **施工 worker 必须是独立会话**（督导进程派发，或降级时新建会话），不用子代理：子代理没有再派工、再评审的能力。
@@ -84,7 +82,7 @@ PRD 另行点名须操作员单独授权的事项同样不代决：证据豁免�
 
 - 四档：重试换道 / 声明默认值推进 / 降级加通知 / 阻塞。档 1–3 不停，只有档 4 停；BLOCK 码闭集外即拒（REQ-07/190）。
 - 未收敛：同任务累计 K 轮（默认 2）后停止原样重派，改走 repair、改图、换组、记债或升人类（REQ-179）。
-- **两轮修复后的收敛判断**：同一任务累计修复 2 轮仍不过，督导先判断再续派：①旧 finding 已修死、剩余问题局部同因、再派一轮有明确收敛依据，属代码质量问题；②两轮无收敛迹象、影响面转移，或每轮冒新问题，属不收敛风险，停止盲修并转 §2.3 独立调查。数量收敛但影响面转移也算风险；判断写入 `dispatch/<里程碑>/status.md`。
+- **两轮修复后的收敛判断**：任意任务（含图纸等文档任务与代码任务）同一问题累计两轮仍不收敛，立即停止原样补丁并转 §2.3 独立调查；不得因“看起来还能再修一处”而盲开第三轮。调查 worker 固定 `agy / gemini-4-neon-xhigh / xhigh / 只读`，从全局视角回答根因、反例封闭性、合法路径兼容性与方案代价。督导结合当前代码、契约、证据链与修复成本选择根治且风险最优的方案，记录选择理由后再派工；偏离调查建议也要说明依据。
 - **调查结论的使用**：调查结论是建议而非命令；督导须结合当前代码、契约、证据链与修复成本等现状，选择能根治问题且风险与代价最优的修复方案，并记录选择理由；不得未经评估直接照办，偏离建议也要说明依据。
 - 软预算到限不 kill：读介入包后用 `supervisor intervene --action kill|extend` 决定（REQ-176）。
 

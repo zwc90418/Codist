@@ -1,0 +1,28 @@
+{
+  "action": "terminal_resume",
+  "actor_role": "supervisor",
+  "actor_id": "codist.supervisor",
+  "target": "DRW-0064/T01",
+  "task_id": "T01",
+  "drawing_id": "DRW-0064",
+  "authorization": "operator@2026-12-10T14:26:45+08:00:t01-batch2-publication-record-b#DRW-0064/T01",
+  "reason": "Batch 2 Repair 3 package one attempt 30 returned propose_pending after implementing R-25. Independent supervisor verification passed the 9 publication tests, 36 registration transaction tests, S-07 closure across all four publishers, seven existing probes, 212 Batch 1 regressions, C-02-C-08, bounded ARCH exceptions, ratchet, rules, full ledger verification, 10 file hashes, 22 evidence hashes, and 1161 protected objects with zero non-ledger drift. The only failure among 328 affected tests is the legacy test_missing_ledger_event_is_rebuilt, which expects silent replacement of a chain-A publication record after deleting the ledger and creating chain B; that expectation conflicts with R-25 wrong-chain fail-closed semantics. Adopt proposal A and authorize only the test-contract alignment in adjudication-root-convergence-batch2-repair3-publication-addendum1.md: preserve production behavior, assert fail-closed rejection and preserved suspicious bytes for a residual old-chain record, and add a legitimate clean-slate rebuild positive case after explicitly clearing the old-chain record and projections. Rerun the affected suites and package-one tests. Do not implement R-26, do not change production code or other tests, do not accept T01, do not request HostReview, do not write Git, do not update PR #6, and do not start T02.",
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261210T153714+0800.json",
+    "run/inbox/138d4e67702d42c3b8672549e9ffb492.done.json",
+    "run/workers/138d4e67702d42c3b8672549e9ffb492/terminal.json",
+    "run/workers/138d4e67702d42c3b8672549e9ffb492/blocked.md",
+    "run/t01-supervisor-verify-batch2-repair3-20261210/final-verification.json",
+    "run/t01-supervisor-verify-batch2-repair3-20261210/supervisor-findings.md",
+    "dispatch/DRW-0064/T01/receipt.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair3-publication-addendum1.md",
+    "dispatch/DRW-0064/T01/task_guidance.md",
+    "run/t01-batch2-repair3-baseline-20261210/baseline.json",
+    "run/t01-batch2-repair3-baseline-20261210/arch-override.json",
+    "dispatch/M10/operator-authorizations.md"
+  ],
+  "proposal_id": "terminal:f4da57186e198418b10a68e81b0e010b0abf40c89bef73e3fe12c002f66ff497",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T14:26:45+08:00:t01-batch2-publication-record-b#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch2-repair3-publication-addendum1"
+}

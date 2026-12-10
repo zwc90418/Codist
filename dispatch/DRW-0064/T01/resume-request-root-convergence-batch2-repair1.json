@@ -1,0 +1,28 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Batch 2 first implementation D-a2f180b54f204df8a162a71df6633f42 returned propose_pending. Supervisor independently verified 12 new tests, 212 Batch 1 regressions, 290 affected tests, C-02-C-08, bounded ARCH exceptions, ratchet, rules, diff check, full ledger, 19 evidence hashes, 34 source/test hashes, 1109 protected objects and the official ledger suffix. However independent read-only review found P0=1/P1=8/P2=2, and supervisor probes reproduced policy-cutover stale approval, stale projection-prefix regression, missing non-target drawing snapshot acceptance, amend OWNERS recovery failure, and lock IO. Approve the first repair under adjudication-root-convergence-batch2-repair1.md: fix R-01 through R-12 only, including policy/proof rebinding, lock-out preparation and bounded commit checks, current-visible projection rebuild, deterministic OWNERS, archive and PRD snapshot binding, request-based replay comparison, ARCH/PRD resign replay semantics, Phase B RUN-DEBT evaluation, real commit-edge/IO evidence, and strictly verified milestones rev43 snapshot backfill. Allow the adjudicated existing-file write set; do not migrate the rest of amend lifecycle, accept T01, request formal HostReview, write Git, update PR #6, or start T02."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261210T090004+0800.json",
+    "run/inbox/992e419e00c345b1859b192bab07edef.done.json",
+    "run/workers/992e419e00c345b1859b192bab07edef/blocked.md",
+    "run/t01-supervisor-verify-batch2-20261210/test-summary.json",
+    "run/t01-supervisor-verify-batch2-20261210/evidence-verification.json",
+    "run/t01-supervisor-verify-batch2-20261210/supervisor-findings.md",
+    "run/t01-supervisor-verify-batch2-20261210/probe_p0_policy_cutover.py",
+    "run/t01-supervisor-verify-batch2-20261210/probe_arch_supervisor_lock_io.py",
+    "run/t01-supervisor-verify-batch2-20261210/probe_drawing_snapshot_fail_closed.py",
+    "run/t01-supervisor-verify-batch2-20261210/probe_amend_apply_projection_recovery.py",
+    "run/t01-supervisor-verify-batch2-20261210/probe_stale_projection_prefix.py",
+    "dispatch/DRW-0064/T01/batch2-independent-review.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch2-repair1.md",
+    "dispatch/DRW-0064/T01/task_guidance.md",
+    "dispatch/M10/operator-authorizations.md"
+  ],
+  "proposal_id": "terminal:9e3f1544f628b6cfc21944e3dc1b4b4e281ce302a63139ba8184b6f0f2582a7d",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch2-repair1"
+}

@@ -1,0 +1,20 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Accept the verified implementation-stage terminal and authorize only the zero-change official HostReview stage of the same bounded repair. Preserve all six production/test files, receipt, cumulative bundle and diff bytes. Re-run C-02..C-08, the six finding tests, architecture/rules and evidence checks; request exactly one host-executed review with the new dispatch/run identity. Do not edit code or tests, do not hand-write review reports, and do not start T02. Any P0/P1 or bridge failure returns propose_pending for supervisor investigation rather than another blind patch."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-one-bounded-repair.md",
+    "dispatch/DRW-0064/T01/receipt.md",
+    "dispatch/DRW-0064/T01/task_guidance.md",
+    "run/workers/110be1205b90481abcdf7f1bc3f9329b/gate-results.json",
+    "run/workers/110be1205b90481abcdf7f1bc3f9329b/denylist.json",
+    "run/workers/110be1205b90481abcdf7f1bc3f9329b/terminal.json",
+    "run/inbox/110be1205b90481abcdf7f1bc3f9329b.done.json"
+  ],
+  "proposal_id": "terminal:4b3d528ec4838541c9344948dde538de48d79bb8e1de2543c923e4f657fbc9db",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T13:43:02+08:00:t01-one-bounded-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-one-bounded-repair-host-review-continue"
+}

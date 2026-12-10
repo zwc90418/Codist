@@ -1,0 +1,23 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "The zero-change official HostReview dispatch D-074999d440734cb1879750ee99ad289c returned propose_pending after a valid formal report reviews/D-074999d440734cb1879750ee99ad289c.json concluded fail with P0=0, P1=3, P2=3, P3=0. The prior F-01 through F-04 and original six findings did not recur, but six new findings remain open. Per the operator's explicit instruction, do not start a third blind repair. Approve transition to the authorized codex gpt-6.2-astra xhigh read-only independent investigation of all six findings, their common root cause, impact surface, line-budget-compliant repair options, and a convergence-proof test plan. This decision does not accept T01, waive P2, authorize T02, or authorize production changes."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261209T133600Z.json",
+    "run/inbox/e50fd880c2ef44d2982462b03c9b8868.done.json",
+    "run/workers/e50fd880c2ef44d2982462b03c9b8868/terminal.json",
+    "run/workers/e50fd880c2ef44d2982462b03c9b8868/blocked.md",
+    "dispatch/DRW-0064/T01/report.md",
+    "dispatch/DRW-0064/T01/review-result-1.json",
+    "reviews/D-074999d440734cb1879750ee99ad289c.json",
+    "dispatch/DRW-0064/T01/receipt.md",
+    "dispatch/DRW-0064/T01/adjudication-second-bounded-repair.md",
+    "dispatch/DRW-0064/T01/task_guidance.md"
+  ],
+  "proposal_id": "terminal:9e37fb621c47499217a83a8dfa1d42a0c31e42267eff95cf033d6c91fe78fdd6",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T18:36:40+08:00:t01-second-bounded-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-hostreview-r2-astra-investigation-continue"
+}

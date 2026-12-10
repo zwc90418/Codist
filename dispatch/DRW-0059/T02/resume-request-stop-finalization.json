@@ -1,0 +1,17 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0059/T02",
+    "reason": "zero-change evidence finalization is blocked by B32; stop repeated T02 dispatches and repair the host cumulative-bundle admission path before resuming"
+  },
+  "evidence_paths": [
+    "run/inbox/5f3c01c169964e5c86f1ca3646e97690.done.json",
+    "run/workers/5f3c01c169964e5c86f1ca3646e97690/report.md",
+    "dispatch/DRW-0059/T02/review-result-1.json",
+    "reviews/DRW-0059.T02.cumulative-r2.json",
+    "dispatch/DRW-0059/T02/run/host-cumulative-publish-r2.json"
+  ],
+  "proposal_id": "terminal:dea1288c7822952843c8ca6bad9c3241675a16697adfd66356861aa24df2ba51",
+  "proposal_decision": "denied",
+  "idempotency_key": "t02-stop-finalization-for-b32"
+}

@@ -1,0 +1,27 @@
+FAIL
+
+**DRW-0059 rev2 / T02 / REQ-204 / AC-230 独立复审 r2：5 项 P1，P0、P2、P3 无新增。** 上轮 4 项 P1 的原始反例均有修复，但每项仍有未覆盖的失败路径。上轮 P2 已修复。第 5 项 P1 是原合同要求的回归证据缺口。
+
+已核验当前账本中本轮 `dispatch.requested`、`dispatch.started`、`dispatch.ended` 分别为 seq 1717、1718、1719。实际信封的 `dispatch_id`、`run_id` 和 SHA-256 均与本轮相符。以下反例使用账本的内存副本或静态调用链，未运行测试套件，未写 Git。当前会话的文件系统只读，指定的 [astra-r2.md](F:/codist/dispatch/DRW-0059/T02/astra-r2.md) 仍为 0 字节，本报告未落盘。
+
+### P1
+
+1. **终态写入口仍能批准内部身份错配的信封。** 请求的显式 task/drawing、开始事件的 `run_id`、结束信封路径和摘要格式已被核对。写入口也要求路径与 SHA-256 **成对**匹配 `ended.excerpt`。六维键虽在开始事件和信封路径核对前计算，但这些检查失败时不会对外返回可裁决键。剩余问题在信封字节的身份验证。我在内存中分别只改信封内部的 `dispatch_id` 或 `run_id`，保留预期路径，并将相应字节的真实 SHA-256 同时交给 ended 摘录和证据引用。两例均通过 ended 载荷与前驱校验，正常信封解析器均拒绝，裁决写入口使用的 `AdjudicationRecorder.plan` 却均生成 `approved`。此外，文件在双锁外完成哈希并关闭，若在取证后、落账前被替换或移走，提交仍使用旧摘要。**最小修法**是在服务层对同一份固定字节计算摘要并调用现有 `parse_done_envelope`，传入预期的两个 ID；首次写入和 pending 补写都应在提交边界确认这份证据仍有效。纯折叠模块可继续保持零 I/O。[折叠检查](F:/codist/src/codist/supervisor_resume.py:78) · [证据比对](F:/codist/src/codist/supervisor_resume.py:219) · [锁外取证](F:/codist/src/codist/supervisor.py:234) · [现有解析器](F:/codist/src/codist/supervisor_reconcile.py:165)
+
+2. **结束后新增的合法申请仍可能被漏掉。** 上轮“同轮 continue + repair 两个不同 ID”反例**已修复**，现有用例验证批准终态后仍暂停、总请求数保持 1。单申请正例、显式带齐图纸和任务的后续申请、未关闭 risk note 也有覆盖。遗漏发生在结束之后：我在 seq 1719 后放入批准，再放一条 `repair` 申请，仅填 `task_id="DRW-0059/T02"`。该载荷通过 schema，完整任务名已明确归属。实际折叠返回 `granted`、下一动作为 `dispatch`，派工前使用的 `open_dispatch_signal` 返回 `None`。给同一申请补上 `drawing_id` 就恢复暂停。原因是保守归属检查只扫描 request 与 ended 之间，结束后的检查又要求 `drawing_id` 显式相等。**最小修法**是让折叠与派工前检查共用同一套申请归属规则。只有可消费的单申请受 ended 上界限制，后续未决申请应持续阻断。补一条完整任务名、省略 `drawing_id` 的冷启动零派工用例。[区间上界](F:/codist/src/codist/supervisor_resume.py:184) · [暂停信号判定](F:/codist/src/codist/supervisor_resume.py:200) · [派工前检查](F:/codist/src/codist/supervisor_judge.py:453) · [现有后续申请用例](F:/codist/tests/test_supervisor_resume.py:228)
+
+3. **抢占图关闭后再重开，会丢失尚未归还的抢占。** 普通历史、其它图完整抢占归还、其它图自己的任务激活，以及原图换版、关闭重开、任务重新激活等原反例**已修复**。遗漏在 `preemptors` 只处理激活和关闭。用通过载荷校验的事件比较，`B 激活 → A 激活` 返回 `paused`；`B 激活 → B 关闭 → B 重开 → A 激活` 却返回 `granted`。第二条历史里，B 重开时已重新成为活动图，此后没有再次关闭。`DrawingContext` 恢复了 B 的活动状态，`preemptors` 中的 B 却已被第一次关闭删除。**最小修法**是按每条图纸事件前后的实际活动图维护未归还抢占，包括 `drawing.reopened` 使其它图恢复活动的情况。补测第二条历史应暂停且 `proposal_id` 为空，B 再次关闭后才允许归还。[抢占集合](F:/codist/src/codist/supervisor_resume.py:105) · [活动图的重开语义](F:/codist/src/codist/deferred_resume.py:96) · [现有抢占矩阵](F:/codist/tests/test_supervisor_resume.py:266)
+
+4. **pending 虽在双锁内重验，仍可能看不见已经落账的拒绝。** 拒绝先落账、随后才发起重试的原反例**已修复**。对于已落账的原计划，恢复分支按计划匹配原事件并幂等返回，已有精确事件断言。剩余窗口是重试先在锁外取得时刻 `t0`，另一请求于 `t1 > t0` 先落拒绝，重试随后取得双锁。扫描结果包含拒绝，但重验把旧 `t0` 传给 `plan`，后者过滤掉 `event.at > t0` 的事件。我用同一份含已落账拒绝的历史调用该重验，传 `t0` 时得到 `approved`，传晚于拒绝的时刻则返回 `E_FIELD_OUT_OF_RANGE`。前一种结果会让恢复分支继续补写旧批准。**最小修法**是在双锁内按已验证账本的当前序号检查终态冲突，首次提交和未落账恢复都使用该检查；保留已命中原计划事件的重放分支。补测“重试已取时、拒绝先获锁”的交错顺序。[锁外取时](F:/codist/src/codist/supervisor.py:230) · [锁内重验](F:/codist/src/codist/supervisor.py:248) · [时间过滤](F:/codist/src/codist/supervisor_authority.py:83) · [补写位置](F:/codist/src/codist/supervisor.py:251) · [已落账重放断言](F:/codist/tests/test_supervisor_resume.py:305)
+
+5. **原合同要求的 supervisor 八套回归尚无本轮完整比对。** 我从 HEAD、工作树和督导 r2 的原始输出分别抽取了 `FAIL:` / `ERROR:` 标签，三个集合确实相同，各有 27 项。问题在运行范围：HEAD 只跑 authority、wake 共 40 项，工作树和督导加上 resume 共 51 项，均为 25 failures + 2 errors。原合同另要求 supervisor 八套逐名比对，仓内已有八套模块清单和 131 项基线。这三份日志能证明所跑模块没有新增失败，尚不能证明八套均无新增。**最小修法**是由执行方在相同环境下补齐合同八套的 HEAD 与当前树输出，保留含子用例名的差集。本项是验收证据缺口，尚未观察到新增套件失败。[原合同](F:/codist/dispatch/DRW-0059/T02/prompt.md:66) · [八套模块清单](F:/codist/dispatch/M10/toolfix-b9/report-r5.md:87) · [worker 报告的实际范围](F:/codist/dispatch/DRW-0059/T02/report.md:36) · [督导输出](F:/codist/dispatch/DRW-0059/T02/run/supervisor-regression-r2.out:1478)
+
+### P2、P0、P3
+
+**上轮 P2 普通 ID 已修复。** 我独立调用普通裁决计划，`terminal:manual` 原样进入 `proposal.decided`；同一入口传入本轮真实六维键则返回 `E_FIELD_OUT_OF_RANGE`。专用格式限定为 `terminal:` 加 64 位小写十六进制摘要。P0、P3 均未发现。[格式检查](F:/codist/src/codist/supervisor_resume.py:237) · [普通 ID 对照用例](F:/codist/tests/test_supervisor_resume.py:323)
+
+### AC、证据与范围
+
+- **AC-230 c1/c2/c3 的登记场景有实质覆盖。** 用例经 `supervisor.main`、真实测试账本和假 worker，检查无裁决或被拒时零新派工、六个单字段错键分别被拒、重复批准只落一条裁决，以及后继使用新的 dispatch/run ID。后继对账后再次冷启动，总请求数仍是 2。旧 ended 同时核对事件唯一性与原始账本行字节，旧轮没有 `task.completed` 或 `task.accepted`。未发现 skip、expectedFailure 或原断言弱化。[假 worker 与 CLI](F:/codist/tests/test_supervisor_resume.py:34) · [原始字节断言](F:/codist/tests/test_supervisor_resume.py:95) · [后继与重启断言](F:/codist/tests/test_supervisor_resume.py:134)
+- **红→绿证据支持已覆盖的修复。** 修复前 11 项出现 23 个失败、2 个错误，修复后 11 项全绿。对照变异源码与输出，默认放行和删除后继守卫分别使 C-04、C-06 失去预期暂停触发，散列退化为仅含 dispatch ID 使 C-05 的错键获准。本轮宿主结果记录为 `aborted / host review session closed`，未计作有效评审。[修复前](F:/codist/run/workers/bb87fbf925b84cc3b4aae284a876a942/findings-red.out:286) · [修复后](F:/codist/run/workers/bb87fbf925b84cc3b4aae284a876a942/findings-green.out:14) · [C-04 变异](F:/codist/run/workers/bb87fbf925b84cc3b4aae284a876a942/mutation-C-04.out:11) · [C-05 变异](F:/codist/run/workers/bb87fbf925b84cc3b4aae284a876a942/mutation-C-05.out:44) · [C-06 变异](F:/codist/run/workers/bb87fbf925b84cc3b4aae284a876a942/mutation-C-06.out:9)
+- **行数与批准范围符合。** 相对 HEAD `e1119a0f`，`supervisor_wake.py`、`supervisor_authority.py`、`supervisor.py` 均为 **400 → 400**，新 `supervisor_resume.py` 为 **240 行**。四个生产文件的当前字节摘要与 worker 行数回执一致。authority 的接线和 supervisor 的 pending 重验属于督导批准范围。当前生产 diff 未新增事件类型、任务状态、队列 schema 或 CLI 子命令，未见 `review.waived`、closure 语义变化或提前实现 T03。[范围裁定](F:/codist/dispatch/DRW-0059/T02/task_guidance.md:5) · [行数及摘要回执](F:/codist/run/workers/bb87fbf925b84cc3b4aae284a876a942/line-check.out:1)

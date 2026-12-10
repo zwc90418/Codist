@@ -1,0 +1,23 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Batch 1 dispatch D-2ab0c387f6444ff08f5c2eceb3f0b544 returned propose_pending before changing any production or test code. Its three findings are verified: seq 2157 omitted the exact E_ARCH_LAYER_IMPORT_INPUT missing-module condition; three test_m10_grant cases/five subtests retain pre-REQ-210 inverted-time expectations that conflict with the authoritative ledger_time_view tests; and rejecting raw grant.revoked writes requires migrating five fixtures in two currently green test files outside the original seven-path impact set. Supervisor verified all five evidence hashes, the 16,635-file workspace manifest, 1,109 protected objects, the cumulative bundle, and independently reproduced the baseline results (m10_grant 23 tests/5 failures; outside fixtures 60/60 OK; ledger_time_view 110/110 OK). Approve one corrected Batch 1 redispatch under adjudication-root-convergence-batch1-addendum1.md: supplemental operator.override seq 2161 is already appended and narrowly limited to the unmapped ledger_write_tx import-input condition; impact set expands from seven to nine paths; migrate the three obsolete inverted-time expectations and five historical fixtures without weakening safety assertions; use E_GRANT_DEFERRED and E_GRANT_CONFLICT for hidden non-success outcomes. This is the first pre-code Batch 1 stop, not a second failed repair. Do not accept T01, close findings, update or merge PR #6, or authorize T02."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/f2c1db9bed5347dcaf7d9657d569b331.done.json",
+    "run/workers/f2c1db9bed5347dcaf7d9657d569b331/blocked.md",
+    "run/workers/f2c1db9bed5347dcaf7d9657d569b331/b1-probe-arch-override-gap.out",
+    "run/workers/f2c1db9bed5347dcaf7d9657d569b331/b1-probe-baseline-m10-grant.out",
+    "run/workers/f2c1db9bed5347dcaf7d9657d569b331/b1-probe-grant-revoked-callers.out",
+    "run/t01-batch1-stop-verify-20261210/summary.json",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch1-addendum1.md",
+    "dispatch/M10/operator-authorizations.md",
+    "dispatch/M10/root-convergence-final-plan.md"
+  ],
+  "proposal_id": "terminal:51be5b7ef525d6f94203d5d376905356bf364ff5174ece9dadaa8aedd94f856d",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch1-addendum1-continue"
+}

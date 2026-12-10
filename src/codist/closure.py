@@ -221,34 +221,17 @@ def _is_closure_run(argv: Sequence[str]) -> bool:
 _DRAWING_MUTATORS = frozenset({"amend", "close", "reopen"})
 
 _WRITE_COMMANDS: frozenset[tuple[str, str]] = frozenset({
-    ("codist", "init"),
-    ("codist.__main__", "init"),
-    ("codist.prd", "confirm"),
-    ("codist.prd", "register"),
-    ("codist.arch", "register"),
-    ("codist.arch", "rebuild"),
-    ("codist.milestones", "confirm"),
-    ("codist.closure", "confirm"),
-    ("codist.sources", "init"),
-    ("codist.ledger", "recover"),
-    ("codist.drawing", "registry"),
-    ("codist.review", "run"),
-    ("codist.review", "request"),
-    ("codist.review", "tick"),
-    ("codist.review", "argue"),
-    ("codist.review", "waive"),
-    ("codist.flow", "dispatch"),
-    ("codist.flow", "note"),
+    ("codist", "init"), ("codist.__main__", "init"), ("codist.prd", "confirm"),
+    ("codist.prd", "register"), ("codist.arch", "register"), ("codist.arch", "rebuild"),
+    ("codist.milestones", "confirm"), ("codist.closure", "confirm"), ("codist.sources", "init"),
+    ("codist.ledger", "recover"), ("codist.drawing", "registry"), ("codist.review", "run"),
+    ("codist.review", "request"), ("codist.review", "tick"), ("codist.review", "argue"),
+    ("codist.review", "waive"), ("codist.flow", "dispatch"), ("codist.flow", "note"),
     ("codist.review_placeholder", "wake"),
 })
 
-_WRITE_ONLY_WITH_FLAGS: Mapping[tuple[str, str], frozenset[str]] = {
-    ("codist.claims", "init"): frozenset({"--write"}),
-}
-
-_WRITE_UNLESS_FLAGS: Mapping[str, frozenset[str]] = {
-    "codist.plan": frozenset({"--check", "--stdout"}),
-}
+_WRITE_ONLY_WITH_FLAGS: Mapping[tuple[str, str], frozenset[str]] = {("codist.claims", "init"): frozenset({"--write"})}
+_WRITE_UNLESS_FLAGS: Mapping[str, frozenset[str]] = {"codist.plan": frozenset({"--check", "--stdout"})}
 
 _READ_ONLY_FORMS: Mapping[tuple[str, str], frozenset[str]] = {
     ("codist.arch", "rebuild"): frozenset({"--dry-run"}),
@@ -1162,18 +1145,19 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
     unreachable = [i for i in (prd_consistency.unreachable_acs(prd, root) if strict and (root / "src").is_dir() else []) if i.get("ac_id") in set(ac_ids)]
     l0 = closure_model.l0_closure({"milestone": milestone, "requirement_milestone": plan["requirement_milestone"]}, prd, blocks, deferred)
     manual_at = ledger_store.ledger_time_view.require_at(stamp) if (stamp := check_at or now) else None
+    visible = ledger_store.ledger_time_view.visible_prefix(events, manual_at)
     inputs = _l1_inputs(root, milestone, prd, blocks, deferred, req_ids, today=today, manual_at=manual_at)
     if evidence_frozen:
         results = dict(proofs["results"])
     else:
         results = _run_evidence(inputs, root, source_root=original, check_identity=check_identity)
         if proofs is not None: proofs["results"] = dict(results)
-    task_bases = closure_policy.extract_task_bases(events)
-    results["red_evidence"], red_timing_map = closure_red_receipt.collect_red_evidence(original, inputs, events, task_bases)
+    task_bases = closure_policy.extract_task_bases(visible)
+    results["red_evidence"], red_timing_map = closure_red_receipt.collect_red_evidence(original, inputs, visible, task_bases)
     l1_gaps = (unreachable_gaps := closure_model.unreachable_ac_gaps(unreachable)) + closure_model.l1_closure(inputs, results, task_policies=gate_pairing.l1_task_policies(inputs, task_bases), task_bases=task_bases)
     l1_green = not any(item.get("gap") for item in l1_gaps)
-    findings = l0 + l1_gaps + teaching.closure_gaps(root, milestone, now=now) + check_debt_tables(root, milestone, events=events, today=today)
-    findings.extend(check_align_retires(root, milestone, prd, blocks, results["acs"], events=events, strict=strict,
+    findings = l0 + l1_gaps + teaching.closure_gaps(root, milestone, now=now) + check_debt_tables(root, milestone, events=visible, today=today)
+    findings.extend(check_align_retires(root, milestone, prd, blocks, results["acs"], events=visible, strict=strict,
                                         deferred_acs=closure_model.deferred_index(deferred, "ac_deferred", "ac_id"), today=today,
                                         fallback_results=proofs.setdefault("align", {}) if proofs is not None else None,
                                         evidence_frozen=evidence_frozen))
@@ -1185,18 +1169,18 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
         if proofs is not None:
             manual = waiver_receipt_model.rerun_spec(block, prd_block, payload)["manual_acs"]
             verified = not manual or _manual_acs_verified(root, manual, block["milestone"], evidence_waiver._iso_moment(check_ts), today)
-            key = (canonical_bytes(payload), verified)
+            key = (canonical_bytes(payload), verified, len(visible))
             if evidence_frozen:
                 if key not in proofs: raise _ClosureProofMissing()
                 return proofs[key]
-        raw, witness = run_waiver_rerun(root, block, prd_block, events, payload, check_at=check_ts, today=today)
+        raw, witness = run_waiver_rerun(root, block, prd_block, visible, payload, check_at=check_ts, today=today)
         receipt = (raw, json.loads(witness.receipt))
         if proofs is not None: proofs[key] = receipt
         return receipt
     findings, adjudicated = gate_adjudication.fold_milestone_findings(
-        events, findings, blocks=blocks, check_at=check_ts, drawing_hash_fn=drawing_schema.drawing_hash,
+        visible, findings, blocks=blocks, check_at=check_ts, drawing_hash_fn=drawing_schema.drawing_hash,
     )
-    findings, waived = evidence_waiver.apply_milestone_waivers(events, findings, l1_green=l1_green, blocks=blocks, check_at=check_ts,
+    findings, waived = evidence_waiver.apply_milestone_waivers(visible, findings, l1_green=l1_green, blocks=blocks, check_at=check_ts,
         finding_hash_fn=closure_model.finding_hash, drawing_hash_fn=drawing_schema.drawing_hash, run_rerun_fn=rerun)
     self_skipped = sorted(k for group in ("tasks", "acs") for k, v in results[group].items() if isinstance(v, Mapping) and v.get("self_skipped"))
     entries = closure_model.evidence_entries(inputs, results, deferred, findings)
@@ -1211,11 +1195,11 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
         "legacy_digest": closure_model.legacy_evidence_digest(entries),
         "ledger_head": (events[-1]["seq"], events[-1]["hash"]) if events else (0, ledger_core.ZERO_HASH),
         "red_timing": [red_timing_map[s] for s in sorted({f["subject"] for f in findings if f.get("red_control_flipped")}) if s in red_timing_map],
-        "event": _closed_event(events, milestone), "previous": previous,
+        "event": _closed_event(visible, milestone), "previous": previous,
         "deferred": deferred,
         "red_control_flipped": [f for f in findings if f.get("red_control_flipped")],
         "self_skipped": self_skipped,
-        "drawing_closures": _drawing_summary(events, {
+        "drawing_closures": _drawing_summary(visible, {
             block["drawing_id"] for block in blocks if block.get("milestone") == milestone
         }),
         "counts": {"reqs": len(req_ids), "acs": len(ac_ids),
@@ -1223,7 +1207,7 @@ def _collect_fixed(root, original, events, milestone, *, today, strict, now, che
                    "ac_evidence": len(ac_ids),
                    "case_evidence": sum(len(ac.get("cases") or []) for ac in inputs["acs"] if not ac.get("deferred") and ac.get("kind") == "cases"),
                    "setup_evidence": sum(len(ac.get("setup") or []) for ac in inputs["acs"] if not ac.get("deferred") and ac.get("kind") == "cases"),
-                   "command_substitutions": sum(1 for e in events if isinstance(e, Mapping) and e.get("type") == "note.recorded" and isinstance(e.get("payload"), Mapping) and e["payload"].get("kind") == "command_substitution" and isinstance(e.get("object"), Mapping) and e["object"].get("kind") == "ac" and e["object"].get("id") in ac_ids)},
+                   "command_substitutions": sum(1 for e in visible if isinstance(e, Mapping) and e.get("type") == "note.recorded" and isinstance(e.get("payload"), Mapping) and e["payload"].get("kind") == "command_substitution" and isinstance(e.get("object"), Mapping) and e["object"].get("kind") == "ac" and e["object"].get("id") in ac_ids)},
     }
 
 def _public(data: Mapping[str, Any], command: str, *, appended: bool = False,
@@ -1381,7 +1365,8 @@ def _impact_hold_findings(root: Path, milestone: str, now: str | None = None, *,
     except (ledger_store.LedgerError, OSError) as exc:
         return [{"code": getattr(exc, "code", "E_LEDGER_BUSY"), "severity": "block", "path": "/ledger",
                  "message": f"账本不可读（{getattr(exc, 'detail', str(exc))}）：影响面无法判定，拒绝收口"}]
-    return arch_impact.check_hold(root, "milestone_close", events=events, milestone=milestone, now=now)
+    visible = ledger_store.ledger_time_view.visible_prefix(events, arch_impact.clock_arg(now) if now is not None else None)
+    return arch_impact.check_hold(root, "milestone_close", events=visible, milestone=milestone, now=now)
 def _hold_gap_rows(findings: Sequence[Mapping[str, str]]) -> list[dict[str, Any]]:
     """把影响面 findings 投影成收口缺口行（只影响展示与退出码，不进证据摘要）。"""
     return [{"level": "L0", "gap": True, "code": item.get("code") or "E_IMPACT_HOLD", "subject": "impact", "detail": item.get("message") or ""} for item in findings]
@@ -1409,10 +1394,14 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str | Non
                 except OSError: return 2
                 if head != data["ledger_head"] or not waiver_snapshot.same_snapshot(live_snap, data["input_snapshot"]): return None
             ledger.check_explicit_at(now)
-            committed_at = now or time_view.format_effective_at(ledger.gate_view()[0])
-            if (blocked := _confirm_gates(root, milestone, committed_at, locked)) is not None or data is None:
+            if now is not None:
+                committed_at, visible = now, time_view.visible_prefix(locked, arch_impact.clock_arg(now))
+            else:
+                committed_dt, visible, _ = ledger.gate_view()
+                committed_at = time_view.format_effective_at(committed_dt)
+            if (blocked := _confirm_gates(root, milestone, committed_at, visible)) is not None or data is None:
                 return blocked
-            if (day(committed_at), time_view.require_at(committed_at).date()) != (today, time_view.require_at(collected_at).date()):
+            if day(committed_at) != today or not time_view.same_date(committed_at, collected_at):
                 next_prepare = committed_at
                 return None
             try: data = recheck(committed_at)
@@ -1423,7 +1412,15 @@ def confirm(milestone: str, root: Path, as_json: bool = False, *, now: str | Non
             if data["gaps"]:
                 _report(data, "confirm", as_json)
                 return 2
-            existing = _closed_event(locked, milestone)
+            is_close = lambda row: row.get("type") == "milestone.closed" and (row.get("payload") or {}).get("milestone_id") == milestone
+            same_close = lambda row: is_close(row) and row.get("actor") == ACTOR and _confirm_matches(data, (row.get("payload") or {}).get("evidence_digest"))
+            suffix_state, suffix_ev = time_view.classify_suffix(locked, visible, relevant=is_close, same_write=same_close)
+            if suffix_state == "conflict":
+                print("E_HEAD_MISMATCH: 截止时刻之后已存在冲突的 milestone.closed 事件，拒绝重复落账", file=sys.stderr)
+                return 2
+            if suffix_state == "defer" and suffix_ev is not None:
+                return data, suffix_ev, False
+            existing = _closed_event(visible, milestone)
             if existing is not None and _confirm_matches(data, existing["payload"].get("evidence_digest")):
                 return data, existing, False
             event = ledger.append("milestone.closed", ACTOR, {"kind": "milestone", "id": milestone},

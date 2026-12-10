@@ -1,0 +1,17 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded redispatch under DRW-0064 rev3 after the first host review channel failed with terminal_state_unverifiable. Preserve the completed r6 code and tests, rerun gates, and request host review again; if the second review also lacks a structured terminal, stop and investigate rather than retry blindly. This is not acceptance."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-r7.md",
+    "dispatch/DRW-0064/T01/review-result-1.json",
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/inbox/9193de0eefef457c8c347c0a104ed488.done.json"
+  ],
+  "proposal_id": "terminal:f65b071ebae216cf5f630817ef5eeb09e0f586e3e7ce5f5b41bf52a86590bde0",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+  "idempotency_key": "drw0064-t01-rev3-r7-review-retry-continue"
+}

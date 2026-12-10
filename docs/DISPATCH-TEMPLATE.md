@@ -72,13 +72,13 @@ py -m unittest discover -s tests -t .   > run/02-unittest-all.out 2>&1
 题目写 `dispatch/<图纸>/<任务>/review-task-r1.md`，只读、不跑测试套件（**不写裸 `codex`**，见 D-CH13；优先用固定入口 `scripts/review.py` 或 `cmd /c codex exec`）：
 
 ```powershell
-py -X utf8 scripts/review.py --prompt-file dispatch/<图纸>/<任务>/review-task-r1.md --out dispatch/<图纸>/<任务>/codex-r1.md --model gpt-6.2-astra --timeout 1800
+py -X utf8 scripts/review.py --prompt-file dispatch/<图纸>/<任务>/review-task-r1.md --out dispatch/<图纸>/<任务>/codex-r1.md --model gpt-6.2-sol --effort xhigh --timeout 1800
 ```
 
 若直接调用 CLI，必须走 `cmd /c codex exec`（不要写裸 `codex`）：
 
 ```powershell
-Get-Content dispatch/<图纸>/<任务>/review-task-r1.md -Raw -Encoding UTF8 | cmd /c codex exec --skip-git-repo-check -m gpt-6.2-astra -c model_reasoning_effort="high" -s read-only -C <repo> -o dispatch/<图纸>/<任务>/codex-r1.md -
+Get-Content dispatch/<图纸>/<任务>/review-task-r1.md -Raw -Encoding UTF8 | cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="xhigh" -s read-only -C <repo> -o dispatch/<图纸>/<任务>/codex-r1.md -
 ```
 
 `--skip-git-repo-check` 不能省（仓库不在 codex trusted 列表时会直接失败）。
@@ -176,9 +176,9 @@ worker 与 review 都走 codex CLI，不再是 DSH 会话。差异与硬约束�
 
 | 项 | worker | review |
 |---|---|---|
-| 命令 | `Get-Content -Raw <prompt.md> \| cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="high" -s danger-full-access -C <repo> -o <out>.md -` | `py -X utf8 scripts/review.py --prompt-file <review-task.md> --out <out>.md --model gpt-6.2-astra --timeout 1800`（或 `cmd /c codex exec` + `-m gpt-6.2-astra` + `-s read-only`，不写裸 `codex`） |
+| 命令 | `Get-Content -Raw <prompt.md> \| cmd /c codex exec --skip-git-repo-check -m gpt-6.2-sol -c model_reasoning_effort="xhigh" -s danger-full-access -C <repo> -o <out>.md -` | `py -X utf8 scripts/review.py --prompt-file <review-task.md> --out <out>.md --model gpt-6.2-sol --effort xhigh --timeout 1800`（或 `cmd /c codex exec` + `-m gpt-6.2-sol` + `-s read-only`，不写裸 `codex`） |
 | 写权 | 合同白名单 + 督导 `git diff` 复核（`danger-full-access` 下没有沙箱兜底，别再写 `workspace-write`：那里 `tempfile.mkdtemp` 目录不可写，整套件成片假红，见 `dispatch/M10/dispatch-channel-rule.md` §3） | 只能写 `dispatch/<任务>/**` |
-| 自评审 | **不能**：codex worker 里起不了嵌套 codex（`failed to initialize in-process app-server client: 拒绝访问`），评审必须由督导另起一条 astra 命令 | — |
+| 自评审 | **不能**：codex worker 里起不了嵌套 codex（`failed to initialize in-process app-server client: 拒绝访问`），评审必须由督导另起一条 sol/xhigh 命令 | — |
 | 解释器 | worker 侧用 `python`（它环境里 `py` 启动器不可用） | 只读，不需要 |
 | 噪声 | PowerShell 抓 stderr 会带 `System.Management.Automation.RemoteException` 前缀，只是观感，判据看退出码与文件字节 | — |
 

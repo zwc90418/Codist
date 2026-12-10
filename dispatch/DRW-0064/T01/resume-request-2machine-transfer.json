@@ -1,0 +1,18 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded T01 repair dispatch under the 2machine-transfer plan after the Agy Carbon investigation. Stop the DRW-0066 route, preserve REQ-210/211 and AC-236/237, repair F-01/F-02/F-03/F-06 and close F-04/F-05 with bounded evidence, then proceed to T02. This is not acceptance and does not authorize DRW-0066 registration, early-handover override, ledger truncation, or a second blind repair round."
+  },
+  "evidence_paths": [
+    "dispatch/M10/2machine-transfer-plan.md",
+    "dispatch/M10/investigation-drw0066-overengineering.md",
+    "reviews/D-923b7e747efe4a8f9fcc3b029af0717d.json",
+    "run/supervisor/wake_packet.json",
+    "run/inbox/a1236c92628c45f8981aa6995b063e05.done.json"
+  ],
+  "proposal_id": "terminal:cbf0ed88992bcd710539dbaaba2189fa6718840cc96e805e45cd4561aa9729d4",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-07T23:13:34-05:00:2machine-transfer-once#M10C",
+  "idempotency_key": "drw0064-t01-2machine-transfer-once-continue"
+}

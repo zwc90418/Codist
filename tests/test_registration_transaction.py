@@ -93,9 +93,16 @@ class RegistrationTransactionTest(unittest.TestCase):
             self.assertFalse(snapshot.exists())
         self.assertEqual(self.registered(), [])
         with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(cutover.BEFORE)), redirect_stdout(StringIO()) as out:
-            self.assertEqual(arch.main(argv), 0, out.getvalue())
-        self.assertIn("W_ARCH_PRE_EFFECTIVE_FIXTURE /review", out.getvalue())
-        self.assertTrue(snapshot.is_file())
+            self.assertEqual(arch.main(argv), 4, out.getvalue())
+        with tempfile.TemporaryDirectory() as clean_tmp:
+            clean_root = Path(clean_tmp)
+            cutover.write_prd_registry(clean_root)
+            clean_path = cutover.write_arch(clean_root, cutover.SAMPLE)
+            clean_argv = ["register", str(clean_path), "--root", str(clean_root), "--no-placeholder"]
+            with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(cutover.BEFORE)), redirect_stdout(StringIO()) as out:
+                self.assertEqual(arch.main(clean_argv), 0, out.getvalue())
+            self.assertIn("W_ARCH_PRE_EFFECTIVE_FIXTURE /review", out.getvalue())
+            self.assertTrue((clean_root / "arch/ARCH-0001.rev1.md").is_file())
 
     def test_e4_prd_cutover_blocks_without_arch_adoption(self):
         cutover.enable_receipts(self.root)
@@ -122,7 +129,8 @@ class RegistrationTransactionTest(unittest.TestCase):
         self.assertEqual(self.registered(), [first])
 
     def test_e6_check_file_uses_locked_and_injected_read_only_dates(self):
-        prd_block = change_support.seed_project(self.root)
+        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(cutover.BEFORE)):
+            prd_block = change_support.seed_project(self.root)
         block = change_support.base_block(prd_block)
         path = change_support.write_candidate(self.root, block)
         instant = datetime.fromisoformat(cutover.AFTER)
@@ -168,7 +176,8 @@ class RegistrationTransactionTest(unittest.TestCase):
         self.assertEqual(amended["payload"]["revision"], 2)
 
     def test_e7_drawing_signature_preserves_crlf_outside_machine_block(self):
-        block = change_support.base_block(change_support.seed_project(self.root))
+        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(cutover.BEFORE)):
+            block = change_support.base_block(change_support.seed_project(self.root))
         block.pop("confirmation")
         path = change_support.write_candidate(self.root, block)
         prefix, suffix = "中文前言\r\n\r\n".encode(), "\r\n正文末行".encode()
@@ -234,12 +243,12 @@ class RegistrationTransactionTest(unittest.TestCase):
             self.assert_capability(tx.append, "drawing.validated", ACTOR, obj, payload | bad_tasks)
 
     def test_adopted_drawing_requires_legacy_gate_even_if_caller_opts_out(self):
-        block = change_support.base_block(change_support.seed_project(self.root))
-        path = change_support.write_candidate(self.root, block)
-        fixture_append(self.ledger, "arch.registered", ACTOR, {"kind": "arch", "id": "ARCH-0001", "rev": 2},
-                       {"arch_id": "ARCH-0001", "revision": 2, "arch_hash": "c" * 64, "schema": "codist/arch@3",
-                        "snapshot": {"path": "arch/ARCH-0001.rev2.json", "sha256": "d" * 64}})
         with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(cutover.BEFORE)):
+            block = change_support.base_block(change_support.seed_project(self.root))
+            path = change_support.write_candidate(self.root, block)
+            fixture_append(self.ledger, "arch.registered", ACTOR, {"kind": "arch", "id": "ARCH-0001", "rev": 2},
+                           {"arch_id": "ARCH-0001", "revision": 2, "arch_hash": "c" * 64, "schema": "codist/arch@3",
+                            "snapshot": {"path": "arch/ARCH-0001.rev2.json", "sha256": "d" * 64}}, at=cutover.BEFORE)
             with registration_transaction.begin(self.root, self.ledger) as tx:
                 findings = tx.verify_receipt(kind="drawing", artifact_id=block["drawing_id"], revision=1,
                                              digest=drawing.drawing_hash(block), path=path,
@@ -248,7 +257,8 @@ class RegistrationTransactionTest(unittest.TestCase):
                                  [("E_PLACEHOLDER_MISSING", "/")])
 
     def test_signature_callback_cannot_change_reviewed_prose(self):
-        block = change_support.base_block(change_support.seed_project(self.root))
+        with patch.object(clock, "utc_now", return_value=datetime.fromisoformat(cutover.BEFORE)):
+            block = change_support.base_block(change_support.seed_project(self.root))
         block.pop("confirmation")
         path = change_support.write_candidate(self.root, block)
         identity = {"kind": "drawing", "id": block["drawing_id"], "revision": 1}
@@ -312,7 +322,7 @@ class RegistrationTransactionTest(unittest.TestCase):
         other = Ledger(self.root)
         with registration_transaction.begin(self.root, self.ledger) as tx:
             self.assertEqual(self.verify_prd(tx, path, obj, payload), [])
-            with patch.object(self.ledger, "append", side_effect=other.append):
+            with patch.object(tx._session, "_commit_raw", side_effect=other._commit_raw):
                 self.assert_capability(tx.append, "prd.registered", ACTOR, obj, payload)
         self.assertEqual(self.registered(), [])
 

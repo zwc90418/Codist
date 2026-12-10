@@ -1,0 +1,23 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Batch 1 repair dispatch D-40890087a05241e1b38614a911264acc returned propose_pending after fixing R1-R3. Supervisor independently verified all three repairs, 212 targeted tests, C-02-C-05/C-06/C-08, bounded ARCH exceptions, ratchet, rules, diff check, full ledger verification, 22 evidence hashes, and the official ledger suffix; independent re-review found no P0/P1/P2. Batch 1 is complete under adjudication-root-convergence-batch1-verified.md. The operator separately selected A and approved docs/plan.milestones.rev<n>.json as the immutable milestones snapshot. Approve Batch 2 under adjudication-root-convergence-batch2.md: migrate the registration base, PRD/ARCH/milestones/drawing registration and PRD resign, low-level grant/waiver and receipt gates; use pre-event immutable snapshots plus post-visible deterministic projections; expected production write set is 22 existing files with no new module or event type. Require true red/green evidence, crash recovery, hidden-fact, exact-waiver, lock-IO, AST and Batch 1 regression coverage. Do not accept T01, close findings, update or merge PR #6, or authorize T02."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.handled-20261210T044000+0800.json",
+    "run/inbox/6609a0ed38474745962f3ab7fd987a3c.done.json",
+    "run/workers/6609a0ed38474745962f3ab7fd987a3c/blocked.md",
+    "run/t01-supervisor-verify-batch1-repair1-20261210/summary.json",
+    "run/t01-supervisor-verify-batch1-repair1-20261210/repair-verification.json",
+    "run/t01-batch2-baseline-20261210/baseline.json",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch1-verified.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch2.md",
+    "dispatch/M10/operator-authorizations.md",
+    "dispatch/M10/root-convergence-final-plan.md"
+  ],
+  "proposal_id": "terminal:625fd462cacf6434c17e01b0e6f5d2bd96cd7aa4b0dc6d82a99256b891d909b9",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch2-continue"
+}

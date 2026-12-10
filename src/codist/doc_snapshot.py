@@ -64,12 +64,12 @@ class SnapshotSession:
 
     __slots__ = ("root", "snaps", "files", "candidate", "_events", "_registries", "_plan")
 
-    def __init__(self, root: Path, candidate: tuple[str, str, int, str] | None = None) -> None:
+    def __init__(self, root: Path, candidate: tuple[str, str, int, str] | None = None, *, events: list[dict[str, Any]] | None = None) -> None:
         self.root = Path(root)
         self.snaps: dict[tuple[Any, ...], tuple[VerifiedSnapshot | None, list[dict[str, str]]]] = {}
         self.files: dict[str, ReadResult] = {}
         self.candidate = candidate
-        self._events: list[dict[str, Any]] | None = None
+        self._events: list[dict[str, Any]] | None = list(events) if events is not None else None
         self._registries: dict[str, Any] = {}
         self._plan: dict[str, Any] | None = None
 
@@ -325,9 +325,9 @@ def _check_binding(snapshot: VerifiedSnapshot, binding: Mapping[str, Any]) -> li
     return []
 
 
-def open_operation(root: str | Path, candidate: tuple[str, str, int, str] | None = None) -> SnapshotSession:
+def open_operation(root: str | Path, candidate: tuple[str, str, int, str] | None = None, *, events: list[dict[str, Any]] | None = None) -> SnapshotSession:
     """一次文档评审的唯一会话工厂：材料、注册表、事件视图与计划首读都挂在它上面。"""
-    return SnapshotSession(Path(root), candidate)
+    return SnapshotSession(Path(root), candidate, events=events)
 
 
 def load_snapshot(root: str | Path, ref: Mapping[str, Any] | tuple[Any, ...], binding: Mapping[str, Any] | None = None, *, store: SnapshotSession | None = None) -> tuple[VerifiedSnapshot | None, list[dict[str, str]]]:

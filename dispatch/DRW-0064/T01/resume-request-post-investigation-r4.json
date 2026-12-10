@@ -1,0 +1,22 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one measured-blocker closure dispatch after the verified r3 propose_pending terminal. Preserve the current draft and completed C-06 migration. First build the complete real 8-family, 23-entry production write-entry by four-timing matrix and save every pre-fix red result before editing production. Correct the invalid assertion that binds final ledger append time to the earlier process stall decision; bind it to the actual lock-held gate_view stamp instead. Repair only reproduced defects in the five already registered T01 paths: supervisor_adhoc.py, supervisor.py, drawing.py, ledger_store.py, and supervisor_wake.py. For silent reclaim, classify the physical suffix under the append lock: unrelated facts pass, hidden same-key dispatch.ended defers with zero append/no wake/no active clear/no stall increment, relevant facts veto. Preserve legacy adhoc three-time semantics, crash recovery, C-01..C-08, exact 38-item D-3 set, line/denylist/protected-object gates. Exclude B-3. If any out-of-scope blocker remains, stop with exact evidence; do not request host review."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-post-investigation-r4.md",
+    "dispatch/M10/investigation-t01-adhoc-r3.md",
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/workers/6018d7f25d3a4edda9059280861ee617/R3-resident-reclaim.py",
+    "run/workers/6018d7f25d3a4edda9059280861ee617/R3-resident-reclaim-red.out",
+    "run/workers/6018d7f25d3a4edda9059280861ee617/gate-results.json",
+    "run/workers/6018d7f25d3a4edda9059280861ee617/d3-compat-check.json",
+    "run/workers/6018d7f25d3a4edda9059280861ee617/r3-line-baseline.out",
+    "run/inbox/6018d7f25d3a4edda9059280861ee617.done.json"
+  ],
+  "proposal_id": "terminal:cd8ae67a9ad41fae286fd6291a1caef42ac0b2109a2d81ed36dfb83ba9bb9636",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-06T00:24-05:00:m10-supervisor-handoff#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-scheme-a-measured-blocker-r4-continue"
+}

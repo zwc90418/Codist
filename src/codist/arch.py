@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from . import arch_clock
@@ -158,10 +159,15 @@ def main(argv: list[str] | None = None) -> int:
         return _check(args.file, Path(args.root), placeholder=args.placeholder, as_json=args.json)
 
     from . import arch_register
+    from .ledger_store import LedgerBusy
 
-    result = arch_register.register_file(
-        args.file, args.root, require_review_record=not args.no_placeholder
-    )
+    try:
+        result = arch_register.register_file(
+            args.file, args.root, require_review_record=not args.no_placeholder
+        )
+    except LedgerBusy as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 4
     if args.json:
         print(arch_register.dump(result))
     elif not result["ok"]:

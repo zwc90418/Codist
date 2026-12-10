@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
-from typing import Any
+from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
+from types import MappingProxyType
+from typing import Any, ClassVar
 
 FOUNDATION_DRAWING = "DRW-0064"
 LEGACY_FUTURE_TOLERANCE = timedelta(seconds=5)
@@ -110,6 +112,23 @@ def visible_prefix[Event: Mapping[str, Any]](
     return [row for row, _ in visible_prefix_times(events, at) if role_filter is None or role_filter(row)]
 
 
+def visible_prefix_on_local_date[Event: Mapping[str, Any]](
+    events: Iterable[Event], today: date, *,
+    role_filter: Callable[[Event], bool] | None = None,
+) -> list[Event]:
+    timed = list(prefix_effective_times(events))
+    cutoff = len(timed)
+    for index, (_, effective) in enumerate(timed):
+        if effective.astimezone().date() > today:
+            cutoff = index
+            break
+    return [row for row, _ in timed[:cutoff] if role_filter is None or role_filter(row)]
+
+
+def same_date(left: object, right: object) -> bool:
+    return require_at(left).date() == require_at(right).date()
+
+
 def classify_suffix[Event: Mapping[str, Any]](
     physical: Iterable[Event], visible: list[Event], *, relevant: Callable[[Event], bool],
     same_write: Callable[[Event], bool] = lambda row: False,
@@ -188,3 +207,186 @@ def inspect_time_anomalies(events: Iterable[Mapping[str, Any]], *, at: datetime)
         if not within_future_tolerance(stamp, clock_read=at):
             future.append(event)
     return TimeAnomalies(tuple(inversions), tuple(future))
+
+
+class SuffixPolicyKind(StrEnum):
+    IDEMPOTENT_RETURN = "idempotent_return"
+    IDEMPOTENT_DEFER = "idempotent_defer"
+    UNIQUE_LIFECYCLE = "unique_lifecycle"
+    AUDIT_APPEND_ONLY = "audit_append_only"
+
+
+class WriteStatus(StrEnum):
+    APPENDED_VISIBLE = "appended_visible"
+    APPENDED_HIDDEN = "appended_hidden"
+    REPLAYED_VISIBLE = "replayed_visible"
+    DEFERRED_HIDDEN = "deferred_hidden"
+    CONFLICT = "conflict"
+    REJECTED = "rejected"
+
+
+@dataclass(frozen=True)
+class SuffixPolicy:
+    kind: SuffixPolicyKind
+    allow_visible_replay: bool
+    hidden_same_write: str
+    hidden_relevant: str
+    enforce_cas: bool = True
+    IDEMPOTENT_RETURN: ClassVar[SuffixPolicy]
+    IDEMPOTENT_DEFER: ClassVar[SuffixPolicy]
+    UNIQUE_LIFECYCLE: ClassVar[SuffixPolicy]
+    AUDIT_APPEND_ONLY: ClassVar[SuffixPolicy]
+
+
+SuffixPolicy.IDEMPOTENT_RETURN = SuffixPolicy(SuffixPolicyKind.IDEMPOTENT_RETURN, True, "defer", "conflict")
+SuffixPolicy.IDEMPOTENT_DEFER = SuffixPolicy(SuffixPolicyKind.IDEMPOTENT_DEFER, True, "defer", "defer")
+SuffixPolicy.UNIQUE_LIFECYCLE = SuffixPolicy(SuffixPolicyKind.UNIQUE_LIFECYCLE, False, "conflict", "conflict")
+SuffixPolicy.AUDIT_APPEND_ONLY = SuffixPolicy(SuffixPolicyKind.AUDIT_APPEND_ONLY, False, "append", "append")
+
+
+@dataclass(frozen=True)
+class WriteView:
+    visible: tuple[Mapping[str, Any], ...]
+    gate_at: datetime
+    stamp_at: str
+    monotonic: bool
+    foundation_seq: int | None
+    visible_head_seq: int
+    visible_head_hash: str | None
+
+
+def freeze_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: freeze_value(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(freeze_value(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(freeze_value(item) for item in value)
+    return value
+
+
+def thaw_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: thaw_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [thaw_value(item) for item in value]
+    return value
+
+
+def parse_legacy_stamp(explicit_at: str) -> tuple[datetime, str]:
+    return require_at(explicit_at), explicit_at
+
+
+@dataclass(frozen=True)
+class WritePlan:
+    action: str
+    event_type: str | None = None
+    actor: Mapping[str, str] | None = None
+    obj: Mapping[str, Any] | None = None
+    payload: Mapping[str, Any] | None = None
+    cause_seq: int | None = None
+    key_match: Callable[[Mapping[str, Any]], bool] | None = None
+    semantic_match: Callable[[Mapping[str, Any]], bool] | None = None
+    relevant: Callable[[Mapping[str, Any]], bool] | None = None
+    error_code: str | None = None
+    error_detail: str | None = None
+
+    @classmethod
+    def append(
+        cls, event_type: str, actor: Mapping[str, str], obj: Mapping[str, Any], payload: Mapping[str, Any], *,
+        cause_seq: int | None = None, key_match: Callable[[Mapping[str, Any]], bool] | None = None,
+        semantic_match: Callable[[Mapping[str, Any]], bool] | None = None,
+        relevant: Callable[[Mapping[str, Any]], bool] | None = None,
+    ) -> WritePlan:
+        return cls(
+            action="append", event_type=event_type, actor=freeze_value(actor), obj=freeze_value(obj),
+            payload=freeze_value(payload), cause_seq=cause_seq, key_match=key_match,
+            semantic_match=semantic_match, relevant=relevant,
+        )
+
+    @classmethod
+    def reject(cls, code: str, detail: str) -> WritePlan:
+        return cls(action="reject", error_code=code, error_detail=detail)
+
+
+@dataclass(frozen=True)
+class WriteOutcome:
+    status: WriteStatus
+    entrypoint_id: str
+    gate_at: datetime | None
+    stamp_at: str | None
+    expected_head: str | None
+    observed_head: str | None
+    committed_head: str | None
+    event: Mapping[str, Any] | None = None
+    post_visible: bool = False
+    error_code: str | None = None
+    error_detail: str | None = None
+    conflict_seq: int | None = None
+
+    def event_dict(self) -> dict[str, Any]:
+        if self.event is None:
+            raise ValueError("WriteOutcome has no committed event")
+        return thaw_value(self.event)
+
+
+def build_write_view(
+    physical: Iterable[Mapping[str, Any]], *, gate_at: datetime, stamp_at: str, foundation_seq: int | None,
+) -> WriteView:
+    rows = visible_prefix(physical, gate_at)
+    return WriteView(
+        visible=tuple(freeze_value(row) for row in rows), gate_at=require_at(gate_at), stamp_at=stamp_at,
+        monotonic=foundation_seq is not None, foundation_seq=foundation_seq,
+        visible_head_seq=rows[-1]["seq"] if rows else 0, visible_head_hash=rows[-1]["hash"] if rows else None,
+    )
+
+
+def is_event_visible(physical: Iterable[Mapping[str, Any]], event_seq: int, at: datetime) -> bool:
+    return any(row["seq"] == event_seq for row in visible_prefix(physical, at))
+
+
+def evaluate_write_gate(
+    physical: Sequence[Mapping[str, Any]], visible: Sequence[Mapping[str, Any]],
+    policy: SuffixPolicy, plan: WritePlan,
+) -> tuple[WriteStatus | None, Mapping[str, Any] | None, str | None]:
+    if plan.action == "reject":
+        return WriteStatus.REJECTED, None, plan.error_detail
+    if policy.kind == SuffixPolicyKind.AUDIT_APPEND_ONLY:
+        return None, None, None
+    key_match = plan.key_match or (lambda _row: False)
+    semantic_match = plan.semantic_match or (lambda _row: False)
+    relevant = plan.relevant or key_match
+    frozen_visible = tuple(freeze_value(row) for row in visible)
+    visible_hits = [row for row in frozen_visible if key_match(row)]
+    if visible_hits:
+        if not policy.allow_visible_replay:
+            return WriteStatus.CONFLICT, visible_hits[0], "visible duplicate lifecycle key"
+        if mismatch := next((row for row in visible_hits if not semantic_match(row)), None):
+            return WriteStatus.CONFLICT, mismatch, "visible same-key semantic mismatch"
+    visible_head = frozen_visible[-1]["seq"] if frozen_visible else 0
+    same_writes, mismatches, conflicts = [], [], []
+    for raw in _seq_order(physical):
+        if raw["seq"] <= visible_head:
+            continue
+        row = freeze_value(raw)
+        if key_match(row):
+            (same_writes if semantic_match(row) else mismatches).append(row)
+        elif relevant(row):
+            conflicts.append(row)
+    if mismatches:
+        return WriteStatus.CONFLICT, mismatches[0], "hidden same-key semantic mismatch"
+    if len(same_writes) > 1:
+        return WriteStatus.CONFLICT, same_writes[1], "multiple hidden same-key writes"
+    if same_writes and conflicts:
+        return WriteStatus.CONFLICT, conflicts[0], "hidden same-key write interleaved with relevant conflict"
+    if conflicts:
+        return ((WriteStatus.DEFERRED_HIDDEN, None, "hidden relevant suffix pending")
+                if policy.hidden_relevant == "defer"
+                else (WriteStatus.CONFLICT, conflicts[0], "hidden relevant conflict"))
+    if same_writes:
+        return ((WriteStatus.DEFERRED_HIDDEN, None, "hidden same-key write pending")
+                if policy.hidden_same_write == "defer"
+                else (WriteStatus.CONFLICT, same_writes[0], "hidden duplicate lifecycle key"))
+    if visible_hits:
+        return WriteStatus.REPLAYED_VISIBLE, visible_hits[0], None
+    return None, None, None

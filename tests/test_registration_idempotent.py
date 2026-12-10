@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import tempfile
 import unittest
 from datetime import date
@@ -50,6 +51,13 @@ class RegistrationIdempotentTest(unittest.TestCase):
         block = fresh_block()
         with tempfile.TemporaryDirectory() as tmp:
             root = make_root(Path(tmp))
+            # R-04 fail-closed: copied real ledger requires matching historical drawing snapshots & bound archives.
+            shutil.copytree(
+                ROOT / "drawings",
+                root / "drawings",
+                dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns("REGISTRY.json", ".lock", "*.tmp"),
+            )
             path = write_block(root, block)
             before = len(Ledger(root).verified_events())
             with all_checkers():

@@ -59,7 +59,7 @@ def confirm_owner_handoff(expected: dict[str, str], read_fingerprint: Callable[[
         if read_fingerprint(path) != fingerprint:
             raise OSError(f"Failed to update protected file {path}")
     return expected
-def _is_link_stat(st: os.stat_result) -> bool: return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+def is_link_stat(st: os.stat_result) -> bool: return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
 if os.name == "nt":
     import ctypes, msvcrt
     from ctypes import wintypes
@@ -152,7 +152,7 @@ else:
     def _replace_pinned(pinned: _Pinned, src: str, dst: str, logical: str) -> None:
         with suppress(FileNotFoundError):
             st = os.stat(dst, dir_fd=pinned[1], follow_symlinks=False)
-            if _is_link_stat(st) or not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: raise LeaseError(RANGE_ERROR, logical, "expected single-link regular lease file")
+            if is_link_stat(st) or not stat.S_ISREG(st.st_mode) or st.st_nlink > 1: raise LeaseError(RANGE_ERROR, logical, "expected single-link regular lease file")
         os.replace(src, dst, src_dir_fd=pinned[1], dst_dir_fd=pinned[1])
     def _unlink_pinned(pinned: _Pinned, name: str) -> None:
         with suppress(OSError): os.unlink(name, dir_fd=pinned[1])
@@ -258,7 +258,7 @@ class LeaseStore:
         raw_root = Path(root)
         try:
             st = raw_root.lstat()
-            if _is_link_stat(st) or not stat.S_ISDIR(st.st_mode): raise LeaseError(RANGE_ERROR, "/root", "project root must be a real directory (no symlinks)")
+            if is_link_stat(st) or not stat.S_ISDIR(st.st_mode): raise LeaseError(RANGE_ERROR, "/root", "project root must be a real directory (no symlinks)")
             self.root = raw_root.resolve()
         except FileNotFoundError: raise LeaseError(RANGE_ERROR, "/root", "project root does not exist", "input_error") from None
         except LeaseError: raise
@@ -285,7 +285,7 @@ class LeaseStore:
             for probe in (self.home, self.runtime_root, self.runtime_root / self._project_id):
                 try: st = probe.lstat()
                 except FileNotFoundError: return False
-                if _is_link_stat(st) or not stat.S_ISDIR(st.st_mode): return True
+                if is_link_stat(st) or not stat.S_ISDIR(st.st_mode): return True
             try: (self.runtime_root / self._project_id / LEASE_FILENAME).lstat(); return True
             except FileNotFoundError: return False
         except OSError: return True
@@ -324,7 +324,7 @@ class LeaseStore:
         for name in names:
             if name == RUNTIME_LOCK_NAME or _same_name(name, self._project_id): continue
             st = (runtime_dir / name).lstat()
-            if _is_link_stat(st): raise LeaseError(RANGE_ERROR, f"/runtime/{name}", "symlink or reparse point rejected in runtime dir")
+            if is_link_stat(st): raise LeaseError(RANGE_ERROR, f"/runtime/{name}", "symlink or reparse point rejected in runtime dir")
             if not stat.S_ISDIR(st.st_mode): continue
             with _pin_path(self.home, (RUNTIME_DIRNAME, name), create=False, logical=f"/runtime/{name}") as sub:
                 if sub is not None and (raw := _read_pinned_bytes(sub, LEASE_FILENAME, f"/runtime/{name}/{LEASE_FILENAME}")) is not None:

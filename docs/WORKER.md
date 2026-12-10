@@ -198,8 +198,8 @@ py -m unittest tests.test_worker_contract.Teaching
 - **通道配置只有一个来源**：`.codist/agents.json` 的 `worker.code[]` 与 `review[]`，每项写
   `channel`/`provider`/`model`/`effort`/`timeout_s`/`priority`；`priority` 小者先用、失败按序换下一只。
   派工事件与收据里都带 `config_digest`，改配置等于换一轮口径，别只改命令行。
-- **codex 与 agy 的启动差异**：`codex` 通道（施工 `gpt-6.2-sol`、评审 `gpt-6.2-astra`）要求项目在 Git 工作树内，
-  否则起手就 `Not inside a trusted directory`（临时沙箱先 `git init`，不是放宽门禁）；`agy`（`gemini-4-neon-high`）
+- **codex 与 agy 的启动差异**：`codex` 通道（施工/评审 `gpt-6.2-sol/xhigh`）要求项目在 Git 工作树内，
+  否则起手就 `Not inside a trusted directory`（临时沙箱先 `git init`，不是放宽门禁）；`agy`（`gemini-4-neon-xhigh/xhigh`）
   不需要，但整轮不吐增量，进度只能看 `status.json` 与输出文件 mtime。agy 启动自检偶发 `EOF` 是通道瞬断，
   有界重试，不按间隔退避、不据此判通道损坏。
 - **评审的执行位置（REQ-182）**：worker 只**触发**评审（收据里的 `review` 字段），评审进程由宿主/督导在 worker

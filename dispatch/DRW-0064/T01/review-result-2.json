@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-05T22:30:22.579153+00:00",
+  "bound_dispatch_id": "D-214306301b024832bbbf64de2ecb6d7d",
+  "bound_run_id": "9193de0eefef457c8c347c0a104ed488",
+  "bound_task": "DRW-0064/T01",
+  "code": "E_FIELD_MISSING",
+  "dispatch_id": "D-214306301b024832bbbf64de2ecb6d7d",
+  "error_kind": "input_error",
+  "exit_code": 2,
+  "ignored_fields": [],
+  "ignored_fields_truncated": false,
+  "message": "通道没提供结构化作答（已尝试 1 路全部失败）：[priority=1 codex/openai/gpt-6.2-astra] 执行失败：terminal=terminal_state_unverifiable error=terminal_state_unverifiable exit=1 stderr='Error: turn/start: turn/start fai",
+  "ok": false,
+  "reason": "input_incomplete",
+  "report": null,
+  "report_sha256": null,
+  "request_sha256": "9c4591691de5a5819e2092b3fd112f685726776d330a7db57dd6b114cc3dc0a0",
+  "request_sig": [
+    164,
+    1796509800003728000,
+    2347880123774247271,
+    2251799813953527,
+    33206,
+    1
+  ],
+  "round": 2,
+  "run_id": "9193de0eefef457c8c347c0a104ed488",
+  "schema": "codist/review-bridge-result@1",
+  "status": "failed",
+  "task": "DRW-0064/T01",
+  "type": "code"
+}

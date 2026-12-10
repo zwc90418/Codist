@@ -100,6 +100,7 @@ def check_task_contracts(
     root: str | Path | None = None,
     advisories: list[str] | None = None,
     today: date,
+    debt: run_debt.RunDebt | None = None,
 ) -> None:
     """逐任务检查三个合同字段；结构缺字段由 drawing_schema 先报。
 
@@ -111,10 +112,8 @@ def check_task_contracts(
     ``advisories`` 收集豁免命中行的文本（由 CLI 打到 stdout，不是 finding）。
     ``today`` 由调用方注入，本次任务检查共用同一日期。
     """
-    version = (
-        as_if_version if as_if_version is not None else schema_version(block.get("schema"))
-    )
-    debt = run_debt.load(root) if root is not None else run_debt.empty()
+    version = as_if_version if as_if_version is not None else schema_version(block.get("schema"))
+    debt = debt if debt is not None else (run_debt.load(root) if root is not None else run_debt.empty())
     for path, message in debt.malformed:
         add(findings, "E_RUN_DEBT_MALFORMED", path, run_debt.malformed_message(path, message))
     if debt.present:

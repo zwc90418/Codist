@@ -1,0 +1,1008 @@
+diff --git a/src/codist/supervisor_recovery_projection.py b/src/codist/supervisor_recovery_projection.py
+new file mode 100644
+--- /dev/null
++++ b/src/codist/supervisor_recovery_projection.py
+@@ -0,0 +1,332 @@
++"""Pure projection of the ledger facts that determine terminal recovery."""
++
++from __future__ import annotations
++
++import re
++from collections.abc import Mapping, Sequence
++from contextlib import suppress
++from datetime import datetime
++from itertools import groupby
++from operator import itemgetter
++from typing import Any
++
++from . import deferred_resume, ledger_core, supervisor_judge, supervisor_reconcile
++from .canonical import content_hash
++from .supervisor_judge import ResidentAttempt
++
++PROPOSAL_PREFIX = "terminal:"
++PROPOSAL_DECIDED = "proposal.decided"
++Event = Mapping[str, Any]
++_DRAWING_REOPENED = "drawing.reopened"
++
++
++class ProjectionError(ValueError):
++    """Invalid terminal identity or projection timestamp."""
++
++
++def terminal_proposal_id(
++    dispatch_id: str, run_id: str, ended_seq: int, drawing_id: str, revision: int, task_id: str,
++) -> str:
++    """Derive the proposal key from all six terminal coordinates."""
++    for value, label in ((dispatch_id, "dispatch_id"), (run_id, "run_id")):
++        try:
++            supervisor_reconcile.validate_safe_token(value, f"/{label}")
++        except supervisor_reconcile.ReconcileError as exc:
++            raise ProjectionError(f"invalid {label}") from exc
++    if (
++        type(ended_seq) is not int or ended_seq < 1
++        or type(revision) is not int or revision < 1
++        or not isinstance(drawing_id, str) or not re.fullmatch(r"DRW-[0-9]+", drawing_id)
++        or not isinstance(task_id, str) or not re.fullmatch(r"T[0-9]+", task_id)
++    ):
++        raise ProjectionError("invalid end sequence, drawing, revision or task")
++    return PROPOSAL_PREFIX + content_hash([dispatch_id, run_id, ended_seq, drawing_id, revision, task_id])
++
++
++def _authorized(row: Event) -> bool:
++    return row["actor"]["role"] in ledger_core.allowed_roles(row["type"])
++
++
++def _worker_request(row: Event, target: str) -> bool:
++    return (row["type"] == ledger_core.DISPATCH_REQUESTED and _authorized(row)
++            and row["payload"]["kind"] == "worker" and row["payload"]["target"] == target)
++
++
++def _task_registration_on_drawing(
++    row: Event, context: deferred_resume.DrawingContext, drawing_id: str, revision: int | None,
++) -> deferred_resume.TaskRegistration | None:
++    scope = context.task_registration(row["object"], row["payload"])
++    if scope and (scope.registration["drawing_id"], scope.registration["revision"]) == (drawing_id, revision):
++        return scope
++    return None
++
++
++def _task_on_drawing(row: Event, context: deferred_resume.DrawingContext, drawing_id: str, revision: int | None) -> bool:
++    return _task_registration_on_drawing(row, context, drawing_id, revision) is not None
++
++
++def dispatch_event(events: Sequence[Event], kind: str, dispatch_id: str) -> Event | None:
++    return next((row for row in reversed(events) if row["type"] == kind
++                 and row["payload"]["dispatch_id"] == dispatch_id and _authorized(row)), None)
++
++
++def matching_end(events: Sequence[Event], requested: Event) -> Event | None:
++    return dispatch_event(events, ledger_core.DISPATCH_ENDED, requested["payload"]["dispatch_id"])
++
++
++def terminal_attempt(events: Sequence[Event], target: str) -> ResidentAttempt | None:
++    attempt = supervisor_judge.resident_attempts(events)[1].get(target)
++    return attempt if attempt and attempt.can_settle and attempt.state == "active" and attempt.pin else None
++
++
++def _anchor_seq(history: Sequence[Event], observed_at: datetime | None) -> int | None:
++    """Preserve the historical state visible in seq replay with the earliest sufficient fact."""
++    if observed_at is None:
++        return history[-1]["seq"]
++    final_kind = history[-1]["type"]
++    # DrawingContext treats a drawing as open until a visible close says otherwise.
++    visible_kind, visible_seq = _DRAWING_REOPENED, None
++    future_states: list[tuple[datetime, int, str]] = []
++    for row in history:
++        at = supervisor_judge._parse_iso_aware(row.get("at"))
++        if at is None:
++            continue
++        if at <= observed_at:
++            visible_kind, visible_seq = row["type"], row["seq"]
++            future_states.clear()
++        else:
++            future_states.append((at, row["seq"], row["type"]))
++    if visible_kind == final_kind:
++        return visible_seq
++    # A timestamp reveals every row at that instant. Only the latest seq can decide the state.
++    newest_seq = visible_seq or 0
++    for _, simultaneous in groupby(sorted(future_states), key=itemgetter(0)):
++        _, seq, kind = max(simultaneous, key=itemgetter(1))
++        if seq > newest_seq:
++            if kind == final_kind:
++                return seq
++            newest_seq = seq
++    return None
++
++
++def _causal_scope_seqs(
++    events: Sequence[Event], drawing_id: str, revision: int | None, task_id: str, req_seq: int,
++    observed_at: datetime | None,
++) -> set[int]:
++    ctx = deferred_resume.DrawingContext()
++    regs: dict[tuple[str, int], list[int]] = {}
++    states: dict[str, list[Event]] = {}
++    anchors: dict[str, list[Event]] = {}
++    included_state_counts: dict[str, int] = {}
++    projected_anchor_counts: dict[str, int] = {}
++    acts: dict[str, tuple[int, int | None]] = {}
++    activation_reg_seqs: dict[int, int] = {}
++    visible_regs: set[tuple[str, int]] = set()
++    visible_acts: dict[str, int] = {}
++    preemptors: set[str] = set()
++    causal: set[int] = set()
++    task_history: set[int] = set()
++    task_exclusions: set[int] = set()
++    selection: set[int] = set()
++    selection_exclusions: set[int] = set()
++
++    def visible(row: Event) -> bool:
++        if observed_at is None:
++            return True
++        at = supervisor_judge._parse_iso_aware(row.get("at"))
++        return at is not None and at <= observed_at
++
++    def binding_seqs(row: Event, scope: deferred_resume.TaskRegistration | None, *, bare: bool) -> set[int]:
++        """Capture the facts that let this task event resolve the same way during replay."""
++        binding = {scope.registration_seq} if scope else set()
++        activation_seq = scope.activation_seq if scope else None
++        active = ctx.active_registration()[0] if bare else None
++        if active:
++            # Even an unresolved bare task can depend on which drawing is active.
++            activation_seq = acts[active["id"]][0]
++        if activation_seq is not None:
++            binding.update((activation_seq, activation_reg_seqs[activation_seq]))
++        if bare:
++            # Preserve closed preemptors and the open state of the binding drawing.
++            owners = [d for d, seq in visible_acts.items() if activation_seq is None or seq > activation_seq]
++            if active:
++                owners.append(active["id"])
++            for owner in owners:
++                history = [*anchors.get(owner, ()), *states.get(owner, ())]
++                if history and (anchor_seq := _anchor_seq(history, observed_at)) is not None:
++                    binding.add(anchor_seq)
++        if binding:
++            binding.add(row["seq"])
++        return binding
++
++    def include(d: str, r: int | None = None) -> None:
++        if r is not None:
++            causal.update(regs.get((d, r), ()))
++        elif d in acts:
++            activation_seq, activated_rev = acts[d]
++            causal.add(activation_seq)
++            if activated_rev is not None:
++                causal.update(regs.get((d, activated_rev), ()))
++        if current := states.get(d):
++            causal.update(row["seq"] for row in current[included_state_counts.get(d, 0):])
++            included_state_counts[d] = len(current)
++        elif (history := anchors.get(d)) and len(history) != projected_anchor_counts.get(d):
++            projected_anchor_counts[d] = len(history)
++            if (anchor_seq := _anchor_seq(history, observed_at)) is not None:
++                causal.add(anchor_seq)
++
++    for row in events:
++        kind, body, seq = row.get("type", ""), row.get("payload") or {}, row["seq"]
++        if seq == req_seq:
++            if (active := ctx.active_registration()[0]) and active["id"] != drawing_id:
++                preemptors.add(active["id"])
++            include(drawing_id)
++            causal.update(task_history, task_exclusions, selection, selection_exclusions)
++            target_activation = acts.get(drawing_id, (req_seq, None))[0]
++            for owner in (d for d, (activation_seq, _) in acts.items() if activation_seq > target_activation):
++                include(owner)
++        elif kind == "drawing.validated" and isinstance(d := body.get("drawing_id"), str) and type(r := body.get("revision")) is int:
++            regs.setdefault((d, r), []).append(seq)
++            ctx.record(dict(row))
++            if seq < req_seq and visible(row):
++                visible_regs.add((d, r))
++        elif kind == "drawing.activated" and isinstance(drw := body.get("drawing"), Mapping) and isinstance(d := drw.get("id"), str):
++            r = drw.get("rev")
++            activated = ctx.record(dict(row)) if type(r) is int else None
++            if activated is not None:
++                acts[d] = (seq, r)
++                activation_reg_seqs[seq] = regs[d, r][-1]
++                if (d, r) in visible_regs and visible(row):
++                    visible_acts[d] = seq
++            if activated is not None and (previous := states.pop(d, None)) is not None:
++                anchors.setdefault(d, []).extend(previous)
++                included_state_counts.pop(d, None)
++            if seq > req_seq and (d == drawing_id or activated is not None):
++                if d != drawing_id:
++                    preemptors.add(d)
++                causal.add(seq)
++                include(d, r)
++        elif kind in ("drawing.closed", _DRAWING_REOPENED) and isinstance(d := body.get("drawing_id"), str):
++            before = ctx.active_registration()[0]
++            ctx.record(dict(row))
++            states.setdefault(d, []).append(row)
++            if seq > req_seq and (d == drawing_id or d in preemptors or ctx.active_registration()[0] != before):
++                if d != drawing_id:
++                    preemptors.add(d)
++                include(d)
++        elif kind.startswith("task.") and _authorized(row):
++            owner = deferred_resume.lifecycle_owner(row)
++            if owner not in ("", drawing_id):
++                continue
++            bare = owner == ""
++            # The resident attempt ignores legacy skip and resume events without an owner.
++            if bare and deferred_resume.is_lifecycle(kind, body):
++                continue
++            obj = row["object"]
++            explicit_revision = obj.get("rev", obj.get("revision"))
++            if explicit_revision is not None and explicit_revision != revision:
++                continue
++            is_selection = kind == "task.activated"
++            is_target_task = body["task_id"] == task_id
++            if not (is_selection or is_target_task):
++                continue
++            scope = ctx.task_registration(obj, body)
++            if scope is None and not bare:
++                continue
++            on_target = scope is not None and (scope.registration["drawing_id"], scope.registration["revision"]) == (drawing_id, revision)
++            binding = binding_seqs(row, scope, bare=bare)
++            if seq > req_seq:
++                causal.update(binding)
++            elif on_target:
++                if is_selection:
++                    selection = binding
++                    selection_exclusions.clear()
++                if is_selection and is_target_task:
++                    task_history.clear()
++                    task_exclusions.clear()
++                if is_target_task:
++                    task_history.update(binding)
++            else:
++                # A rebound activation could overwrite the last selection, even for another task.
++                if is_selection and selection:
++                    selection_exclusions.update(binding)
++                if is_target_task:
++                    task_exclusions.update(binding)
++    return causal
++
++
++def terminal_causal_seqs(events: Sequence[Event], target: str, observed_at: datetime | None = None) -> set[int]:
++    """Identify ledger facts that determine a task's terminal ruling."""
++    if observed_at is not None and not _is_aware(observed_at):
++        raise ProjectionError("observed timestamp must include timezone")
++    clean_target = target.strip()
++    drawing_id, sep, task_id = clean_target.partition("/")
++    if not (sep and drawing_id and task_id):
++        return set()
++    # Even a retired or unended request can invalidate a pending ruling.
++    if (att := supervisor_judge.resident_attempts(events)[1].get(clean_target)) is None:
++        return set()
++    req_seq, request = att.request["seq"], att.request["payload"]
++    end_ev = matching_end(events, att.request)
++    end_seq = end_ev["seq"] if end_ev is not None else -1
++    revision = att.pin.revision if att.pin and att.pin.drawing_id == drawing_id else None
++    scope_seqs = _causal_scope_seqs(events, drawing_id, revision, task_id, req_seq, observed_at)
++    proposals = [row for row in events if row["type"] == "proposal.raised" and req_seq < row["seq"] <= end_seq
++                 and _proposal_scope(row, clean_target) is not None]
++    pids = {pid for row in proposals if isinstance(pid := row["payload"].get("proposal_id"), str) and pid}
++    if revision is not None and end_ev is not None:
++        with suppress(ProjectionError):
++            pids.add(terminal_proposal_id(request["dispatch_id"], request["runner"].get("run_id"), end_seq, drawing_id, revision, task_id))
++    return scope_seqs | {row["seq"] for row in proposals} | {
++        row["seq"] for row in events
++        if ((kind := row.get("type", "")).startswith("dispatch.") and row["seq"] >= req_seq and row["payload"].get("dispatch_id") == request["dispatch_id"])
++        or (kind == PROPOSAL_DECIDED and (row.get("payload") or {}).get("proposal_id") in pids)}
++
++
++def _is_aware(at: object) -> bool:
++    return isinstance(at, datetime) and at.tzinfo is not None and at.utcoffset() is not None
++
++
++def _timed_events(events: Sequence[Event]) -> list[tuple[Event, datetime]]:
++    parsed_rows = []
++    for row in events:
++        at = supervisor_judge._parse_iso_aware(row.get("at"))
++        if at is None:
++            raise ProjectionError("ledger event timestamp must include timezone")
++        parsed_rows.append((row, at))
++    return parsed_rows
++
++
++def commit_time(events: Sequence[Event], observed_at: datetime, target: str | None = None) -> datetime:
++    """Require timezone-aware timestamps; bound target commits to the task's terminal causal chain."""
++    if not _is_aware(observed_at):
++        raise ProjectionError("observed timestamp must include timezone")
++    parsed_rows = _timed_events(events)
++    if target is None:
++        return max(observed_at, max((at for _, at in parsed_rows), default=observed_at))
++    cutoff = observed_at
++    while True:
++        causal_seqs = terminal_causal_seqs(events, target, observed_at=cutoff)
++        next_cutoff = max((at for row, at in parsed_rows if row["seq"] in causal_seqs), default=cutoff)
++        if next_cutoff <= cutoff:
++            return cutoff
++        # A later causal fact can expose a historical close. Re-evaluate at the new cutoff.
++        cutoff = next_cutoff
++
++
++def aware_events_up_to(events: Sequence[Event], at: datetime | None) -> list[dict[str, Any]]:
++    """Filter events up to a timezone-aware cutoff, rejecting any event without a timezone."""
++    if at is None:
++        return [dict(ev) for ev in events]
++    if not _is_aware(at):
++        raise ProjectionError("cutoff timestamp must include timezone")
++    return [dict(ev) for ev, parsed in _timed_events(events) if parsed <= at]
++
++
++def _proposal_scope(row: Event, target: str) -> bool | None:
++    """True binds to the target, False is ambiguous, and None belongs elsewhere."""
++    drawing_id, task_id = target.split("/")
++    body = row["payload"]
++    owner, task = body.get("drawing_id"), body.get("task_id")
++    if task == target: return owner in (None, "", drawing_id)
++    return (owner == drawing_id and task == task_id) if owner in (None, "", drawing_id) and task in (None, "", task_id) else None
+
+diff --git a/tests/test_supervisor_recovery_boundaries.py b/tests/test_supervisor_recovery_boundaries.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_supervisor_recovery_boundaries.py
+@@ -0,0 +1,216 @@
++"""Offline regressions for the supervisor's commit and recovery boundaries."""
++
++import io
++import json
++from contextlib import redirect_stderr, redirect_stdout
++from datetime import datetime, timedelta, timezone
++
++from codist import ledger_core, supervisor, supervisor_loop, supervisor_resume, supervisor_wake
++from codist.canonical import sha256_hex
++from tests import test_supervisor_resume
++from tests.test_supervisor_wake import Fixture, TARGET
++
++
++class RecoveryBoundaries(Fixture):
++    def drawing_state(self, activation, kind, drawing_id, stamp):
++        role = "validator" if kind == "drawing.closed" else "supervisor"
++        return activation | {"type": kind, "at": stamp,
++                             "actor": {"role": role, "id": "offline"},
++                             "object": {"kind": "drawing", "id": drawing_id},
++                             "payload": {"drawing_id": drawing_id}}
++
++    def test_closed_fixture_uses_validator_role(self):
++        at = "2026-12-05T12:00:00+00:00"
++        activation = {"type": "drawing.activated", "actor": supervisor_wake.ACTOR}
++        closed = self.drawing_state(activation, "drawing.closed", "DRW-0001", at)
++        reopened = self.drawing_state(activation, "drawing.reopened", "DRW-0001", at)
++        self.assertEqual(ledger_core.allowed_roles(closed["type"]), {"validator"})
++        self.assertIn(closed["actor"]["role"], ledger_core.allowed_roles(closed["type"]))
++        self.assertEqual(reopened["actor"]["role"], "supervisor")
++        self.assertIn(reopened["actor"]["role"], ledger_core.allowed_roles(reopened["type"]))
++
++    def test_future_note_close_does_not_hide_current_risk_during_drift_check(self):
++        wake = self.service()
++        snapshot = self.store.verified_events()
++        at = datetime.fromisoformat(snapshot[-1]["at"]) + timedelta(seconds=1)
++        done_at = at + timedelta(seconds=3)
++        note = {"kind": "note", "id": "commit-risk"}
++        risk = self.store.append(
++            "note.recorded", {"role": "worker", "id": "offline"}, note,
++            {"note_id": note["id"], "kind": "risk", "affects_current": True, "text": "open risk"},
++            at=at.isoformat(),
++        )
++        self.store.append(
++            "note.closed", supervisor_wake.ACTOR, note,
++            {"note_seq": risk["seq"], "disposition": "resolved", "reason": "risk handled"},
++            at=done_at.isoformat(),
++        )
++        for kind in ("task.completed", "task.accepted"):
++            with self.subTest(kind=kind):
++                with self.assertRaisesRegex(supervisor_loop.SupervisorLoopError, "relevant ledger drift.*note.recorded"):
++                    wake._task_event(kind, TARGET, at, snapshot, **({"review_id": "offline"} if kind == "task.accepted" else {}))
++        self.assertFalse(self.events("task.completed", "task.accepted"))
++
++        wake._task_event("task.completed", TARGET, done_at, snapshot)
++        completed, = self.events("task.completed", "task.accepted")
++        self.assertEqual((completed["type"], completed["at"]), ("task.completed", done_at.isoformat()))
++
++    def _start_custom_inbox(self):
++        did, rid = "D-custom-cold", "custom-cold"
++        at = (datetime.now(timezone.utc) - timedelta(seconds=10)).isoformat()
++        obj = {"kind": "dispatch", "id": did}
++        runner = {"channel": "fake", "provider": "fake", "model": "fake", "effort": "low", "run_id": rid}
++        self.store.append(
++            "dispatch.requested", supervisor_wake.ACTOR, obj,
++            {"dispatch_id": did, "kind": "worker", "target": TARGET, "runner": runner, "timeout_s": 60,
++             "worker_type": "code", "artifact_kind": "code", "stage": "build", "fingerprint": "0" * 64,
++             "prompt": {"path": "run/p.txt", "sha256": "0" * 64}},
++            at=at,
++        )
++        self.store.append(
++            "dispatch.started", supervisor_wake.ACTOR, obj,
++            {"dispatch_id": did, "runner": runner, "prompt_sha256": "0" * 64}, at=at,
++        )
++        inbox = f".codist/runs/{rid}/inbox"
++        envelope = {"dispatch_id": did, "run_id": rid, "terminal_state": "propose_pending", "duration_s": 1,
++                    "receipt_path": None, "report_path": None, "suggested_action": "review failed"}
++        custom = self.fixture.put(f"{inbox}/{rid}.done.json", envelope)
++        return did, rid, inbox, custom, envelope
++
++    def _cold_tick(self):
++        with redirect_stdout(out := io.StringIO()), redirect_stderr(err := io.StringIO()):
++            code = supervisor.main(["run", "--root", str(self.root), "--max-ticks", "1", "--json"])
++        return code, json.loads(out.getvalue()) if code == 0 else err.getvalue()
++
++    def test_custom_inbox_cold_start_preserves_persisted_metadata(self):
++        did, rid, inbox, custom, envelope = self._start_custom_inbox()
++        self.fixture.put(f"run/inbox/{rid}.done.json", envelope)
++        self.assertFalse(self.events("dispatch.ended"))
++
++        with self.subTest(metadata="absent"):
++            self._cold_tick()
++            self.assertFalse(self.events("dispatch.ended", "dispatch.reconciled"))
++        for field, value in (("dispatch_id", "D-wrong"), ("run_id", "wrong-run"), ("inbox_dir", "run/../inbox")):
++            with self.subTest(metadata=field):
++                self.fixture.put(f"run/supervisor/inflight/{did}.json",
++                                 {"dispatch_id": did, "run_id": rid, "inbox_dir": inbox} | {field: value})
++                code, failure = self._cold_tick()
++                self.assertEqual(code, 2, failure)
++                self.assertIn(f"/{field}:", failure)
++                self.assertFalse(self.events("dispatch.ended", "dispatch.reconciled"))
++
++        meta = supervisor_loop.write_inflight_meta(self.root, did, inbox_dir=inbox)
++        original = meta.read_bytes()
++        code, paused = self._cold_tick()
++        self.assertEqual((code, paused.get("trigger")), (0, "propose_pending"), paused)
++        ended, = self.events("dispatch.ended")
++        excerpt = ended["payload"]["excerpt"]
++        self.assertEqual(excerpt["envelope_path"], custom.relative_to(self.root).as_posix())
++        self.assertEqual(excerpt["envelope_sha256"], sha256_hex(custom.read_bytes()))
++        self.assertEqual(meta.read_bytes(), original)
++        self.assertEqual(self._cold_tick()[0], 0)
++        self.assertEqual(self.events("dispatch.ended"), [ended])
++        self.assertFalse(self.events("task.completed", "task.accepted"))
++
++    def test_consume_uses_persisted_custom_inbox(self):
++        did, rid, inbox, custom, _ = self._start_custom_inbox()
++        wake = self.service()
++        at = datetime.now(timezone.utc)
++        events = self.store.verified_events()
++        self.assertIsNone(wake._consume(at, events, did, rid))
++        supervisor_loop.write_inflight_meta(self.root, did, run_id=rid, inbox_dir=inbox)
++        ended = wake._consume(at, events, did, rid)
++        self.assertIsNotNone(ended)
++        self.assertEqual(ended["payload"]["excerpt"]["envelope_path"], custom.relative_to(self.root).as_posix())
++        self.assertEqual(self.events("dispatch.ended"), [ended])
++
++    def test_reactivation_keeps_reopen_required_by_terminal_ruling(self):
++        fixture = test_supervisor_resume.Resume()
++        self.addCleanup(fixture.doCleanups)
++        fixture.setUp()
++        fixture.start_paused()
++        base = fixture.store.verified_events()
++        at = max(datetime.fromisoformat(row["at"]) for row in base)
++        close_at, reopen_at = at - timedelta(seconds=1), at + timedelta(seconds=3)
++        pos = next(i for i, row in enumerate(base) if row["type"] == "drawing.activated")
++        drawing = base[pos]["object"]
++        states = [self.drawing_state(base[pos], kind, drawing["id"], stamp.isoformat())
++                  for kind, stamp in (("drawing.closed", close_at), ("drawing.reopened", reopen_at))]
++        history = [row | {"seq": seq} for seq, row in enumerate([*base[:pos], *states, *base[pos:]], 1)]
++        self.assertIsNotNone(supervisor_resume.terminal_attempt(history, TARGET))
++        self.assertIsNone(supervisor_resume.terminal_attempt(supervisor_resume.aware_events_up_to(history, at), TARGET))
++
++        commit_at = supervisor_resume.terminal_commit_time(history, at, TARGET)
++        self.assertEqual(commit_at, reopen_at)
++        self.assertIn(history[pos + 1]["seq"], supervisor_resume.terminal_causal_seqs(history, TARGET, observed_at=at))
++        projected = supervisor_resume.aware_events_up_to(history, commit_at)
++        attempt = supervisor_resume.terminal_attempt(projected, TARGET)
++        self.assertIsNotNone(attempt)
++        ended = supervisor_resume.matching_end(projected, attempt.request)
++        excerpt = ended["payload"]["excerpt"]
++        proposal_id = supervisor_resume.terminal_proposal_id(
++            fixture.dispatch_id, fixture.run_id, ended["seq"], fixture.drawing_id, fixture.pin.revision, fixture.task_id,
++        )
++        payload = supervisor_resume.terminal_decision_payload(
++            projected, requested=attempt.request, ended=ended, pin=attempt.pin, proposal_id=proposal_id,
++            decision="approved", reason="offline ruling", evidence={(excerpt["envelope_path"], excerpt["envelope_sha256"])},
++        )
++        self.assertEqual(payload["decision"], "approved")
++
++    def test_terminal_commit_time_uses_current_activation_lifecycle(self):
++        # Reuse the real paused-attempt fixture. Project additional lifecycle rows into its seq-ordered input.
++        fixture = test_supervisor_resume.Resume()
++        self.addCleanup(fixture.doCleanups)
++        fixture.setUp()
++        fixture.start_paused()
++        base = fixture.store.verified_events()
++        activation = next(row for row in base if row["type"] == "drawing.activated")
++        registration = next(row for row in base if row["type"] == "drawing.validated")
++        at = max(datetime.fromisoformat(row["at"]) for row in base) + timedelta(seconds=1)
++        close_at = at + timedelta(seconds=3)
++        old_future = (at + timedelta(seconds=30)).isoformat()
++        other_id = "DRW-0900"
++
++        def timeline(rows):
++            return [row | {"seq": seq} for seq, row in enumerate(rows, 1)]
++
++        old_states = [self.drawing_state(activation, kind, owner, old_future)
++                      for owner in (other_id, fixture.drawing_id)
++                      for kind in ("drawing.closed", "drawing.reopened")]
++        pos = base.index(activation)
++        others = [
++            registration | {"object": registration["object"] | {"id": other_id},
++                            "payload": registration["payload"] | {"drawing_id": other_id}},
++            activation | {"object": activation["object"] | {"id": other_id},
++                          "payload": {"drawing": {"id": other_id, "rev": registration["payload"]["revision"]}}},
++        ]
++        history = [*base[:pos], *others, activation, *old_states, *base[pos:]]
++        projected = timeline(history)
++        excluded = {row["seq"] for row in projected if row["at"] == old_future}
++        self.assertTrue(excluded.isdisjoint(supervisor_resume.terminal_causal_seqs(projected, TARGET, observed_at=at)))
++        self.assertEqual(supervisor_resume.terminal_commit_time(projected, at, TARGET), at)
++
++        current_close = self.drawing_state(activation, "drawing.closed", fixture.drawing_id, close_at.isoformat())
++        current_reopen = self.drawing_state(activation, "drawing.reopened", fixture.drawing_id, at.isoformat())
++        current_pos = pos + len(others) + len(old_states) + 2
++        current = timeline([*history[:current_pos], current_close, current_reopen, *history[current_pos:]])
++        causal = supervisor_resume.terminal_causal_seqs(current, TARGET, observed_at=at)
++        self.assertIn(current[current_pos]["seq"], causal)
++        self.assertIn(current[current_pos + 1]["seq"], causal)
++        self.assertEqual(supervisor_resume.terminal_commit_time(current, at, TARGET), close_at)
++
++        request_pos = next(i for i, row in enumerate(base) if row["type"] == "dispatch.requested")
++        old_other = [self.drawing_state(activation, kind, other_id, stamp)
++                     for kind, stamp in (("drawing.closed", old_future), ("drawing.reopened", at.isoformat()))]
++        old_pos = pos + len(others)
++        new_pos = request_pos + len(others) + len(old_other) + 1
++        for current_close_at in (at, close_at):
++            with self.subTest(other_current_close=current_close_at):
++                new_close = self.drawing_state(activation, "drawing.closed", other_id, current_close_at.isoformat())
++                reactivated = timeline([*base[:pos], *others, *old_other, *base[pos:request_pos],
++                                        others[1], new_close, *base[request_pos:]])
++                causal = supervisor_resume.terminal_causal_seqs(reactivated, TARGET, observed_at=at)
++                old_seqs = {row["seq"] for row in reactivated[old_pos:old_pos + len(old_other)]}
++                self.assertTrue(old_seqs.isdisjoint(causal), (old_seqs, causal))
++                self.assertIn(reactivated[new_pos]["seq"], causal)
++                self.assertEqual(supervisor_resume.terminal_commit_time(reactivated, at, TARGET), current_close_at)
+
+diff --git a/tests/test_supervisor_recovery_projection.py b/tests/test_supervisor_recovery_projection.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_supervisor_recovery_projection.py
+@@ -0,0 +1,442 @@
++"""Offline tests for the causal time projection and resume compatibility API."""
++
++import unittest
++from datetime import datetime, timedelta, timezone
++
++from codist import supervisor_recovery_projection as projection, supervisor_resume as resume
++from codist.canonical import content_hash
++from codist.supervisor_queue import DrawingPin
++
++
++AT = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
++DRAWING, OTHER, TASK = "DRW-0001", "DRW-0900", "T01"
++TARGET = f"{DRAWING}/{TASK}"
++DISPATCH, RUN = "D-paused", "offline-run"
++
++
++class RecoveryProjection(unittest.TestCase):
++    def setUp(self):
++        self.events = []
++
++    def add(self, kind, payload, *, role="supervisor", at=AT, obj=None):
++        row = {"type": kind, "payload": payload, "actor": {"role": role, "id": "offline"},
++               "object": obj or {}, "seq": len(self.events) + 1, "at": at.isoformat()}
++        self.events.append(row)
++        return row
++
++    def register(self, drawing=DRAWING, *, revision=1, at=AT):
++        return self.add("drawing.validated", {"drawing_id": drawing, "revision": revision, "drawing_hash": "0" * 64},
++                        role="validator", at=at)
++
++    def activate(self, drawing=DRAWING, *, revision=1, at=AT):
++        return self.add("drawing.activated", {"drawing": {"id": drawing, "rev": revision}}, at=at)
++
++    def state(self, kind, at=AT, drawing=DRAWING):
++        role = "validator" if kind == "closed" else "supervisor"
++        return self.add(f"drawing.{kind}", {"drawing_id": drawing}, at=at, role=role)
++
++    def pause(self, *, ended_at=AT):
++        self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TARGET})
++        return self.dispatch(ended_at=ended_at)
++
++    def dispatch(self, *, ended_at=AT):
++        runner = {"run_id": RUN, "channel": "fake"}
++        request = self.add("dispatch.requested", {"dispatch_id": DISPATCH, "kind": "worker", "target": TARGET,
++                                                 "runner": runner})
++        self.add("dispatch.started", {"dispatch_id": DISPATCH, "runner": runner})
++        ended = self.add("dispatch.ended", {"dispatch_id": DISPATCH, "outcome": "returned", "exit_code": 0,
++                                          "excerpt": {"terminal_state": "propose_pending",
++                                                      "envelope_path": f"run/inbox/{RUN}.done.json",
++                                                      "envelope_sha256": "0" * 64}}, at=ended_at)
++        return request, ended
++
++    def causal(self):
++        return projection.terminal_causal_seqs(self.events, TARGET, observed_at=AT)
++
++    def test_bare_task_activation_keeps_original_drawing_activation(self):
++        self.register()
++        first_at = AT + timedelta(seconds=3)
++        first = self.activate(at=first_at)
++        task = self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        latest = self.activate()
++        request, ended = self.dispatch()
++        original = projection.terminal_attempt(self.events, TARGET)
++        self.assertIsNotNone(original)
++        self.assertEqual(original.request, request)
++        self.assertIsNone(projection.terminal_attempt(projection.aware_events_up_to(self.events, AT), TARGET))
++
++        self.assertTrue({first["seq"], task["seq"], latest["seq"]} <= self.causal())
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, first_at)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET), original)
++        self.assertEqual(projection.matching_end(projected, request), ended)
++
++    def test_foreign_bare_task_activation_remains_negative_evidence(self):
++        self.register()
++        foreign_registration = self.register(OTHER)
++        self.activate()
++        binding_at = AT + timedelta(seconds=3)
++        foreign_activation = self.activate(OTHER, at=binding_at)
++        task = self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        self.activate()
++        self.dispatch()
++
++        self.assertIsNone(projection.terminal_attempt(self.events, TARGET))
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertIsNone(projection.terminal_attempt(projected, TARGET))
++        self.assertEqual(commit_at, binding_at)
++        self.assertTrue({foreign_registration["seq"], foreign_activation["seq"], task["seq"]} <= self.causal())
++
++    def test_pre_request_other_task_activation_remains_selection_evidence(self):
++        self.register()
++        self.activate()
++        self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TARGET, "rev": 1})
++        selected_at = AT + timedelta(seconds=3)
++        selection = self.add("task.activated", {"task_id": "T02"},
++                             obj={"kind": "task", "id": f"{DRAWING}/T02", "rev": 1}, at=selected_at)
++        request, ended = self.dispatch()
++        arguments = {"requested": request, "ended": ended, "pin": DrawingPin(DRAWING, 1, "0" * 64)}
++
++        original = resume.fold_terminal_disposition(self.events, **arguments)
++        self.assertIsNone(original.proposal_id)
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(resume.fold_terminal_disposition(projected, **arguments), original)
++        self.assertEqual(commit_at, selected_at)
++        self.assertIn(selection["seq"], self.causal())
++
++    def test_bare_activation_pinned_to_other_revision_does_not_delay_commit(self):
++        for task_id, revision_field in ((TASK, "revision"), ("T02", "rev")):
++            with self.subTest(task_id=task_id):
++                self.events.clear()
++                self.register()
++                self.register(revision=2)
++                self.activate()
++                self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TARGET, "rev": 1})
++                other_revision = self.add("task.activated", {"task_id": task_id}, at=AT + timedelta(seconds=3),
++                                          obj={"kind": "task", "id": task_id, revision_field: 2})
++                request, ended = self.dispatch()
++                arguments = {"requested": request, "ended": ended, "pin": DrawingPin(DRAWING, 1, "0" * 64)}
++
++                original = resume.fold_terminal_disposition(self.events, **arguments)
++                self.assertIsNotNone(original.proposal_id)
++                self.assertEqual(resume.fold_terminal_disposition(projection.aware_events_up_to(self.events, AT),
++                                                                  **arguments), original)
++                self.assertEqual(projection.commit_time(self.events, AT, TARGET), AT)
++                self.assertNotIn(other_revision["seq"], self.causal())
++
++    def test_post_request_legacy_skip_and_resume_without_owner_do_not_delay_commit(self):
++        self.register()
++        self.activate()
++        self.pause()
++        original = projection.terminal_attempt(self.events, TARGET)
++        self.assertIsNotNone(original)
++        authorization = {"task_id": TASK, "reason": "offline", "capability_ref": "offline"}
++        for kind, payload in (("task.skipped", authorization | {"kind": "deferred"}),
++                              ("task.resumed", authorization)):
++            with self.subTest(kind=kind):
++                row = self.add(kind, payload, at=AT + timedelta(seconds=3), obj={"kind": "task", "id": TASK})
++                self.assertEqual(projection.terminal_attempt(self.events, TARGET), original)
++                self.assertEqual(projection.commit_time(self.events, AT, TARGET), AT)
++                self.assertNotIn(row["seq"], self.causal())
++
++    def test_bare_unblocked_keeps_contextual_activation_binding(self):
++        self.register()
++        self.register(OTHER)
++        self.activate()
++        qualified = {"kind": "task", "id": TARGET, "rev": 1}
++        self.add("task.activated", {"task_id": TASK}, obj=qualified)
++        self.add("task.blocked", {"task_id": TASK, "reason": "offline repair"}, obj=qualified)
++        self.activate(OTHER)
++        binding_at = AT + timedelta(seconds=3)
++        activation = self.activate(at=binding_at)
++        unblocked = self.add("task.unblocked", {"task_id": TASK, "to": "current"},
++                             obj={"kind": "task", "id": TASK})
++        self.activate()
++        request, ended = self.dispatch()
++
++        original = projection.terminal_attempt(self.events, TARGET)
++        self.assertIsNotNone(original)
++        self.assertEqual(original.request, request)
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET), original)
++        self.assertEqual(commit_at, binding_at)
++        self.assertTrue({activation["seq"], unblocked["seq"]} <= self.causal())
++        arguments = {"requested": request, "ended": ended, "pin": original.pin}
++        self.assertEqual(resume.fold_terminal_disposition(projected, **arguments),
++                         resume.fold_terminal_disposition(self.events, **arguments))
++
++    def test_fully_qualified_task_activation_ignores_later_drawing_activation(self):
++        self.register()
++        first = self.activate(at=AT + timedelta(seconds=3))
++        task = self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TARGET, "rev": 1})
++        latest = self.activate()
++        request, _ = self.dispatch()
++
++        causal = self.causal()
++        self.assertTrue({task["seq"], latest["seq"]} <= causal)
++        self.assertNotIn(first["seq"], causal)
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, AT)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        attempt = projection.terminal_attempt(projected, TARGET)
++        self.assertIsNotNone(attempt)
++        self.assertEqual(attempt.request, request)
++        self.assertEqual(attempt, projection.terminal_attempt(self.events, TARGET))
++
++    def test_bare_task_binding_retains_close_of_preempting_drawing(self):
++        self.register()
++        self.register(OTHER)
++        self.activate()
++        self.activate(OTHER)
++        close_at = AT + timedelta(seconds=3)
++        close = self.state("closed", close_at, OTHER)
++        self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        self.activate()
++        request, _ = self.dispatch()
++        original = projection.terminal_attempt(self.events, TARGET)
++        self.assertIsNotNone(original)
++        self.assertEqual(original.request, request)
++        self.assertIsNone(projection.terminal_attempt(projection.aware_events_up_to(self.events, AT), TARGET))
++
++        self.assertIn(close["seq"], self.causal())
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, close_at)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET), original)
++
++    def test_bare_task_binding_excludes_close_of_invisible_preemptor(self):
++        self.register()
++        self.register(OTHER)
++        self.activate()
++        self.activate(OTHER, at=AT + timedelta(seconds=2))
++        close = self.state("closed", AT + timedelta(seconds=5), OTHER)
++        self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        self.activate()
++        request, _ = self.dispatch()
++
++        self.assertNotIn(close["seq"], self.causal())
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, AT)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET).request, request)
++
++    def test_bare_task_binding_keeps_registration_of_original_activation_revision(self):
++        original_registration_at = AT + timedelta(seconds=3)
++        original_registration = self.register(at=original_registration_at)
++        requested_registration = self.register(revision=2)
++        original_activation = self.activate()
++        self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK, "rev": 2})
++        requested_activation = self.activate(revision=2)
++        request, _ = self.dispatch()
++        original = projection.terminal_attempt(self.events, TARGET)
++        self.assertIsNotNone(original)
++        self.assertEqual((original.request, original.pin.revision), (request, 2))
++        self.assertIsNone(projection.terminal_attempt(projection.aware_events_up_to(self.events, AT), TARGET))
++
++        self.assertTrue({original_registration["seq"], requested_registration["seq"],
++                         original_activation["seq"], requested_activation["seq"]} <= self.causal())
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, original_registration_at)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET), original)
++
++    def test_bare_task_activation_without_active_drawing_is_not_causal(self):
++        self.register()
++        task = self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        latest = self.activate()
++        self.dispatch()
++
++        causal = self.causal()
++        self.assertNotIn(task["seq"], causal)
++        self.assertIn(latest["seq"], causal)
++        self.assertEqual(projection.commit_time(self.events, AT, TARGET), AT)
++        self.assertIsNone(projection.terminal_attempt(self.events, TARGET))
++
++    def test_second_task_activation_replaces_old_binding(self):
++        self.register()
++        self.register(OTHER)
++        first = self.activate(at=AT + timedelta(seconds=30))
++        old_task = self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        foreign = self.activate(OTHER, at=AT + timedelta(seconds=20))
++        foreign_task = self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        second_at = AT + timedelta(seconds=3)
++        second = self.activate(at=second_at)
++        new_task = self.add("task.activated", {"task_id": TASK}, obj={"kind": "task", "id": TASK})
++        latest = self.activate()
++        request, _ = self.dispatch()
++
++        causal = self.causal()
++        self.assertTrue({first["seq"], old_task["seq"], foreign["seq"], foreign_task["seq"]}.isdisjoint(causal))
++        self.assertTrue({second["seq"], new_task["seq"], latest["seq"]} <= causal)
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, second_at)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        attempt = projection.terminal_attempt(projected, TARGET)
++        self.assertIsNotNone(attempt)
++        self.assertEqual(attempt.request, request)
++
++    def test_older_other_lifecycle_is_excluded(self):
++        self.register(OTHER)
++        self.activate(OTHER)
++        old_close = self.state("closed", AT + timedelta(seconds=30), OTHER)
++        self.register()
++        self.activate()
++        self.pause()
++        self.assertNotIn(old_close["seq"], self.causal())
++        self.assertEqual(projection.commit_time(self.events, AT, TARGET), AT)
++
++    def test_observed_close_preserves_last_reopen_across_activations(self):
++        self.register()
++        self.activate()
++        close = self.state("closed", AT - timedelta(seconds=1))
++        reopen_at = AT + timedelta(seconds=3)
++        reopen = self.state("reopened", reopen_at)
++        self.activate()
++        self.activate()
++        request, _ = self.pause()
++        self.assertIn(reopen["seq"], self.causal())
++        self.assertNotIn(close["seq"], self.causal())
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, reopen_at)
++        attempt = projection.terminal_attempt(projection.aware_events_up_to(self.events, commit_at), TARGET)
++        self.assertIsNotNone(attempt)
++        self.assertEqual(attempt.request, request)
++
++    def test_all_future_old_states_are_excluded_when_observed_at_is_given(self):
++        self.register()
++        self.activate()
++        later = AT + timedelta(seconds=30)
++        close, reopen = self.state("closed", later), self.state("reopened", later)
++        self.activate()
++        self.pause()
++        self.assertTrue({close["seq"], reopen["seq"]}.isdisjoint(self.causal()))
++        self.assertEqual(projection.commit_time(self.events, AT, TARGET), AT)
++        self.assertIn(reopen["seq"], resume.terminal_causal_seqs(self.events, TARGET))
++
++    def test_old_lifecycle_states_do_not_delay_current_commit(self):
++        self.register()
++        self.state("closed", AT - timedelta(seconds=3))
++        visible_reopen = self.state("reopened", AT - timedelta(seconds=2))
++        later_close = self.state("closed", AT + timedelta(seconds=20))
++        later_reopen = self.state("reopened", AT + timedelta(seconds=30))
++        self.activate()
++        request, _ = self.pause()
++        causal = self.causal()
++        self.assertIn(visible_reopen["seq"], causal)
++        self.assertTrue({later_close["seq"], later_reopen["seq"]}.isdisjoint(causal))
++        self.assertEqual(projection.commit_time(self.events, AT, TARGET), AT)
++        projected = projection.aware_events_up_to(self.events, AT)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET).request, request)
++
++    def test_commit_retains_reopen_when_dispatch_end_exposes_old_close(self):
++        self.register()
++        self.state("closed", AT + timedelta(seconds=1))
++        reopen_at = AT + timedelta(seconds=3)
++        self.state("reopened", reopen_at)
++        self.activate()
++        request, _ = self.pause(ended_at=AT + timedelta(seconds=2))
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, reopen_at)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET).request, request)
++
++    def test_all_future_lifecycle_does_not_erase_earlier_reopen_anchor(self):
++        self.register()
++        self.state("closed", AT - timedelta(seconds=1))
++        reopen_at = AT + timedelta(seconds=3)
++        needed_reopen = self.state("reopened", reopen_at)
++        self.activate()
++        later_close = self.state("closed", AT + timedelta(seconds=20))
++        later_reopen = self.state("reopened", AT + timedelta(seconds=30))
++        self.activate()
++        request, _ = self.pause()
++        causal = self.causal()
++        self.assertIn(needed_reopen["seq"], causal)
++        self.assertTrue({later_close["seq"], later_reopen["seq"]}.isdisjoint(causal))
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, reopen_at)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET).request, request)
++
++    def test_later_activation_keeps_future_close_needed_to_bind_target(self):
++        self.register(OTHER)
++        self.activate(OTHER)
++        close_at = AT + timedelta(seconds=3)
++        close = self.state("closed", close_at, OTHER)
++        self.register()
++        self.activate()
++        self.activate(OTHER)
++        request, _ = self.pause()
++        self.assertEqual(projection.terminal_attempt(self.events, TARGET).request, request)
++        self.assertIsNone(projection.terminal_attempt(projection.aware_events_up_to(self.events, AT), TARGET))
++        self.assertIn(close["seq"], self.causal())
++        commit_at = projection.commit_time(self.events, AT, TARGET)
++        self.assertEqual(commit_at, close_at)
++        projected = projection.aware_events_up_to(self.events, commit_at)
++        self.assertEqual(projection.terminal_attempt(projected, TARGET).request, request)
++
++    def test_restoring_anchor_accounts_for_all_states_at_the_same_time(self):
++        self.register()
++        self.state("closed")
++        intermediate_at = AT + timedelta(seconds=1)
++        intermediate_reopen = self.state("reopened", intermediate_at)
++        self.state("closed", intermediate_at)
++        reopen_at = AT + timedelta(seconds=2)
++        reopen = self.state("reopened", reopen_at)
++        self.activate()
++        self.pause()
++        causal = self.causal()
++        self.assertIn(reopen["seq"], causal)
++        self.assertNotIn(intermediate_reopen["seq"], causal)
++        self.assertEqual(projection.commit_time(self.events, AT, TARGET), reopen_at)
++
++    def test_current_close_and_reopen_replace_old_anchor(self):
++        self.register()
++        self.activate()
++        self.state("closed", AT - timedelta(seconds=1))
++        old_reopen = self.state("reopened", AT + timedelta(seconds=30))
++        self.activate()
++        close_at = AT + timedelta(seconds=3)
++        close, reopen = self.state("closed", close_at), self.state("reopened")
++        self.pause()
++        causal = self.causal()
++        self.assertTrue({close["seq"], reopen["seq"]} <= causal)
++        self.assertNotIn(old_reopen["seq"], causal)
++        self.assertEqual(projection.commit_time(self.events, AT, TARGET), close_at)
++
++    def test_resume_exports_projection_with_the_same_results(self):
++        self.register()
++        self.activate()
++        request, ended = self.pause()
++        self.add("dispatch.ended", ended["payload"], role="worker")
++        coordinates = (DISPATCH, RUN, ended["seq"], DRAWING, 1, TASK)
++        self.assertEqual(resume.terminal_proposal_id(*coordinates), "terminal:" + content_hash(list(coordinates)))
++        self.assertEqual(resume.terminal_proposal_id(*coordinates), projection.terminal_proposal_id(*coordinates))
++        self.assertIs(resume.dispatch_event(self.events, "dispatch.ended", DISPATCH), ended)
++        self.assertIs(resume.matching_end(self.events, request), ended)
++        self.assertEqual(resume.terminal_attempt(self.events, TARGET).request, request)
++        self.assertEqual(resume.terminal_causal_seqs(self.events, TARGET, observed_at=AT), self.causal())
++        self.assertEqual(resume.terminal_commit_time(self.events, AT, TARGET), projection.commit_time(self.events, AT, TARGET))
++        self.assertEqual(resume.aware_events_up_to(self.events, AT), self.events)
++
++    def test_resume_preserves_error_type_code_and_message(self):
++        naive = AT.replace(tzinfo=None)
++        invalid_event = {"seq": 1, "at": naive.isoformat()}
++        for operation, args, message in (
++            (resume.terminal_proposal_id, ("../dispatch", RUN, 1, DRAWING, 1, TASK), "invalid dispatch_id"),
++            (resume.terminal_commit_time, ([], naive), "observed timestamp must include timezone"),
++            (resume.terminal_causal_seqs, ([], TARGET, naive), "observed timestamp must include timezone"),
++            (resume.aware_events_up_to, ([], naive), "cutoff timestamp must include timezone"),
++            (resume.terminal_commit_time, ([invalid_event], AT, TARGET), "ledger event timestamp must include timezone"),
++            (resume.aware_events_up_to, ([invalid_event], AT), "ledger event timestamp must include timezone"),
++        ):
++            with self.subTest(operation=operation.__name__, message=message):
++                with self.assertRaises(resume.TerminalDecisionError) as error:
++                    operation(*args)
++                self.assertEqual((error.exception.code, str(error.exception)), ("E_FIELD_OUT_OF_RANGE", message))
++                self.assertIsInstance(error.exception.__cause__, projection.ProjectionError)
++        self.assertEqual(resume.aware_events_up_to([invalid_event], None), [invalid_event])
+

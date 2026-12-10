@@ -1,0 +1,22 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "The zero-change official review dispatch D-1b3ca1cf84ec482ca0d278a30bd10a12 returned propose_pending after completing the 27-path bundle and evidence verification. Its single official HostReview request failed at channel startup: status=failed, report=null, codex gpt-6.2-sol terminal_state_unverifiable/turn/start, and both review channels failed to return structured output. This is a review-channel failure, not a production-code finding or formal review failure. Authorize one bounded zero-change retry on the original agy/gemini-4-neon-xhigh/xhigh worker channel and official review ladder. Reuse the hash-verified evidence from run 545559cbdf3d43468b65e4e19b0f3a86 without repeating static investigation or completed suites; only verify the frozen 27-path inputs and complete one official HostReview while the managed worker stays alive. Do not replay the failed request, fabricate a report, modify source/tests or Git, or start T02. If the same channel failure recurs, stop identical retries and handle the review-entry fault. If a formal report finds new problems, recurrence, or nonconvergence, switch to the operator-authorized codex gpt-6.2-astra read-only investigation."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/545559cbdf3d43468b65e4e19b0f3a86.done.json",
+    "run/workers/545559cbdf3d43468b65e4e19b0f3a86/terminal.json",
+    "run/workers/545559cbdf3d43468b65e4e19b0f3a86/blocked.md",
+    "run/workers/545559cbdf3d43468b65e4e19b0f3a86/02-verification-summary.json",
+    "run/workers/545559cbdf3d43468b65e4e19b0f3a86/gate-results.json",
+    "dispatch/DRW-0064/T01/review-result-1.json",
+    "dispatch/DRW-0064/T01/adjudication-hostreview-bridge-retry.md",
+    "dispatch/DRW-0064/T01/receipt.md"
+  ],
+  "proposal_id": "terminal:39e0afc8a756c5621e3dd4d3a29622443004ee04fd10a0f3c1e61db12ca1092d",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T18:36:40+08:00:t01-second-bounded-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-hostreview-bridge-retry-continue"
+}

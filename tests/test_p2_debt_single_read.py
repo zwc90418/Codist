@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from codist import ledger_close, review, review_debt
+from codist import ledger_close, review, review_checks, review_debt
 from codist.ledger_store import Ledger
 
 
@@ -167,6 +167,30 @@ class SingleRead(unittest.TestCase):
             fresh = review_debt.p2_document(self.root)
         self.assertEqual(fresh_reads, 1)
         self.assertEqual(fresh, doc_v2)
+
+    def test_registration_gate_reads_p2_debt_exactly_once(self) -> None:
+        p2_file = review_debt.p2_path(self.root)
+        _write_p2_file(p2_file, {"schema": review_debt.P2_SCHEMA, "items": []})
+        reads = 0
+        orig_read_text = Path.read_text
+
+        def _count(path_self: Path, *args: object, **kwargs: object) -> str:
+            nonlocal reads
+            if path_self.resolve() == p2_file.resolve():
+                reads += 1
+            return orig_read_text(path_self, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_text", _count):
+            review_checks.gates(self.root, report={}, now="2026-12-10T00:00:00+00:00")
+        self.assertEqual(reads, 1, f"registration gate must share one P2 debt snapshot, got {reads}")
+
+    def test_registration_gate_rejects_non_list_p2_items_without_crashing(self) -> None:
+        p2_file = review_debt.p2_path(self.root)
+        p2_file.parent.mkdir(parents=True, exist_ok=True)
+        p2_file.write_text(json.dumps({"schema": review_debt.P2_SCHEMA, "items": 1}), encoding="utf-8")
+        result = review_checks.gates(self.root, report={}, now="2026-12-10T00:00:00+00:00")
+        self.assertIn("E_REVIEW_DEBT_SHAPE", {item["code"] for item in result["registration"]["findings"]})
+        self.assertIn("E_REVIEW_DEBT_SHAPE", {item["code"] for item in result["closure"]["findings"]})
 
     def test_with_wal_projects_without_mutating_or_exposing_uncommitted(self) -> None:
         """② 存在恢复记录（或读写交错期间出现 WAL）时走 WAL 投影：不暴露未提交 argued、不写盘、不删 WAL。"""

@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-05T14:31:12.834009+00:00",
+  "bound_dispatch_id": "D-f5e38052d2e64737bb51778975a8b8bc",
+  "bound_run_id": "02048677d53842cdb8a3f43b1e674139",
+  "bound_task": "DRW-0062/T01",
+  "code": "E_FIELD_MISSING",
+  "dispatch_id": "D-f5e38052d2e64737bb51778975a8b8bc",
+  "error_kind": "input_error",
+  "exit_code": 2,
+  "ignored_fields": [],
+  "ignored_fields_truncated": false,
+  "message": "通道没提供结构化作答（已尝试 1 路全部失败）：[priority=1 codex/openai/gpt-6.2-astra] verified_output: bytes=6531 答案结构不合格(/findings/line: delta 在未改旧行新增阻塞 finding：F-03) preview='{\"lenses\"",
+  "ok": false,
+  "reason": "input_incomplete",
+  "report": null,
+  "report_sha256": null,
+  "request_sha256": "dd519c352f48f6da3802804756ed4cb608150c01ff94ea7609c2760fd4244d49",
+  "request_sig": [
+    143,
+    1796481072785564400,
+    2347880123774247271,
+    3940649674215802,
+    33206,
+    1
+  ],
+  "round": 3,
+  "run_id": "02048677d53842cdb8a3f43b1e674139",
+  "schema": "codist/review-bridge-result@1",
+  "status": "failed",
+  "task": "DRW-0062/T01",
+  "type": "code"
+}

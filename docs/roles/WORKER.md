@@ -44,7 +44,7 @@
 - P0/P1 清零才可提交，修完复审。轮数达上限（`max_self_review_rounds`，默认 3）仍有 P0/P1：停止再评，封存代码、报告、收据交督导（`max_rounds_reached`）。
 - 不同意某条 finding：`argue`（理由 + 证据引用）；未裁决视为未达成。
 - 讨论阶段与干跑记 `review=not_applicable`。
-- 派工书明确走手工评审时按派工书执行（`scripts/review.py`，`gpt-6.2-astra`，`high`）；codex worker 内起不了嵌套 codex，此时写 `blocked.md` 交督导代起评审。
+- 派工书明确走手工评审时按派工书执行（`scripts/review.py`，`gpt-6.2-sol`，`xhigh`）；codex worker 内起不了嵌套 codex，此时写 `blocked.md` 交督导代起评审。
 
 ## 6. 提交门与回执
 

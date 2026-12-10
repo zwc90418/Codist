@@ -1,0 +1,16 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0059/T02",
+    "reason": "formal @2 pass-with-notes but worker report remained blocked after a host-side read error; continue for one bounded evidence-finalization dispatch to bind the cumulative five-file T02 diff and publish done/ready_to_accept, not acceptance"
+  },
+  "evidence_paths": [
+    "run/inbox/2fc3b6fb57fc434e99b91c06b637d11b.done.json",
+    "reviews/D-349f462a398b4233a251f54da86706c1.json",
+    "dispatch/DRW-0059/T02/report.md",
+    "dispatch/DRW-0059/T02/run/supervisor-final-summary.json"
+  ],
+  "proposal_id": "terminal:c69d0fad0e40d37594dbdf1849fe80fb5151fb53a08f2b2e4714d1e419b0f992",
+  "proposal_decision": "continue",
+  "idempotency_key": "t02-final-evidence-continue"
+}

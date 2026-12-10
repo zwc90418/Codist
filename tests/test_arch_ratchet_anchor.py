@@ -17,6 +17,7 @@ from codist.ledger_store import Ledger
 from tests.design_chain_support import write_impact
 from tests.test_arch_register import SAMPLE, write_arch, write_prd_registry
 from tests.registration_support import fixture_append
+from tests.test_ledger_write_tx import seed_grant_revoked
 
 NOW = datetime.fromisoformat("2026-11-20T12:00:00+08:00")
 EXPIRY = "2026-11-21T00:00:00+08:00"
@@ -198,6 +199,7 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             root = Path(tmp)
             self.prepare(root)
             self.bootstrap(root)
+            (root / "arch/REGISTRY.json").unlink(missing_ok=True)
             orphan = root / "arch/ratchet-baselines/ARCH-0001.rev24.json"
             orphan.write_bytes(b"{}")
             report = arch_register.rebuild_file(root, dry_run=True)
@@ -224,10 +226,10 @@ class ArchRatchetAnchorTest(unittest.TestCase):
                                     expires=NOW.isoformat() if case == "expired" else EXPIRY,
                                     canonical=case != "noncanonical", **overrides.get(case, {}))
                 if case == "revoked":
-                    Ledger(root).append("grant.revoked", {"role": "supervisor", "id": "fixture"},
-                                        {"kind": "arch", "id": "ARCH-0001", "rev": 24},
-                                        {"grant_id": f"grant.recorded#{grant_event['seq']}",
-                                         "reason": "test revocation", "capability_ref": "operator@fixture:revoke"})
+                    seed_grant_revoked(Ledger(root), {"role": "supervisor", "id": "fixture"},
+                                       {"kind": "arch", "id": "ARCH-0001", "rev": 24},
+                                       {"grant_id": f"grant.recorded#{grant_event['seq']}",
+                                        "reason": "test revocation", "capability_ref": "operator@fixture:revoke"})
                 self.assert_refused(root, candidate(root, 24, marker(child)), "E_ARCH_RATCHET_GROWTH")
 
     def test_authorized_growth_stops_at_its_new_ceiling(self) -> None:
@@ -357,9 +359,9 @@ class ArchRatchetAnchorTest(unittest.TestCase):
                                "capability_ref": "operator@fixture:revoke"}
                     if ended_by != "cause_seq":
                         payload[ended_by] = reference
-                    ledger.append("grant.revoked", {"role": "supervisor", "id": "fixture"},
-                                  {"kind": "arch", "id": "ARCH-0001", "rev": 23}, payload,
-                                  cause_seq=sequence if ended_by == "cause_seq" else None)
+                    seed_grant_revoked(ledger, {"role": "supervisor", "id": "fixture"},
+                                       {"kind": "arch", "id": "ARCH-0001", "rev": 23}, payload,
+                                       cause_seq=sequence if ended_by == "cause_seq" else None)
                 instant = datetime.fromisoformat(EXPIRY) if ended_by == "expiry" else NOW
                 with patch.object(arch_ratchet.clock, "utc_now", return_value=instant):
                     for revision, path in ((23, bootstrap_path), (24, reuse_path), (25, followup)):
@@ -384,10 +386,10 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             path = candidate(root, 24, marker(child))
             self.assertEqual(arch_register.check_report(path, root)["findings"], [])
             before = ledger.verified_events()
-            ledger.append("grant.revoked", {"role": "supervisor", "id": "fixture"},
-                          {"kind": "arch", "id": "ARCH-0001", "rev": 24},
-                          {"grant_id": f"grant.recorded#{recorded['seq']}", "reason": "fixture",
-                           "capability_ref": "operator@fixture:revoke"})
+            seed_grant_revoked(ledger, {"role": "supervisor", "id": "fixture"},
+                               {"kind": "arch", "id": "ARCH-0001", "rev": 24},
+                               {"grant_id": f"grant.recorded#{recorded['seq']}", "reason": "fixture",
+                                "capability_ref": "operator@fixture:revoke"})
             result = register(root, path)
             self.assertFalse(result["ok"], result)
             self.assertEqual([item["code"] for item in result["findings"]], ["E_ARCH_RATCHET_GROWTH"])
@@ -498,9 +500,10 @@ class ArchRatchetAnchorTest(unittest.TestCase):
                     resume.set()
                 result = pending.result(timeout=10)
             self.assertFalse(result["ok"], result)
-            self.assertEqual([item["code"] for item in result["findings"]], ["E_ARCH_RATCHET_GROWTH"])
+            self.assertEqual([item["code"] for item in result["findings"]], ["E_HEAD_MISMATCH"])
             self.assertEqual(Ledger(root).verified_events(), events)
-            self.assertFalse((root / arch_snapshot.snapshot_rel("ARCH-0001", 25)).exists())
+            reg_doc = json.loads((root / "arch/REGISTRY.json").read_text(encoding="utf-8"))
+            self.assertFalse(any(a.get("revision") == 25 for a in reg_doc.get("archs", [])))
 
     def test_registered_rev22_reports_unmapped_module_and_import(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -529,13 +532,13 @@ class ArchRatchetAnchorTest(unittest.TestCase):
             paths = [candidate(root, 24, marker(child) + f"\nDraft {index}", name=f"draft-{index}.md")
                      for index in range(2)]
             barrier = Barrier(2)
-            begin = registration_transaction.begin
+            real_write_snap = arch_snapshot.write_snapshot
 
-            def contend_for_lock(*args, **kwargs):
+            def contend_for_snapshot(*args, **kwargs):
                 barrier.wait(timeout=10)
-                return begin(*args, **kwargs)
+                return real_write_snap(*args, **kwargs)
 
-            with patch.object(registration_transaction, "begin", side_effect=contend_for_lock), ThreadPoolExecutor(2) as pool:
+            with patch.object(arch_snapshot, "write_snapshot", side_effect=contend_for_snapshot), ThreadPoolExecutor(2) as pool:
                 results = list(pool.map(lambda path: register(root, path), paths))
             self.assertEqual(sum(result["ok"] for result in results), 1, results)
             events = [event for event in Ledger(root).verified_events()

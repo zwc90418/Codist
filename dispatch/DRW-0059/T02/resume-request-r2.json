@@ -1,0 +1,14 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0059/T02",
+    "reason": "astra r2 FAIL 5 P1; continue for one bounded repair of four code findings under task_guidance-r2, not acceptance"
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0059/T02/astra-r2.md",
+    "run/inbox/bb87fbf925b84cc3b4aae284a876a942.done.json"
+  ],
+  "proposal_id": "terminal:f16e9d7a5ffd1bb434cceda9a0dcd8346b1d7539341ca414d3108bf506e28974",
+  "proposal_decision": "continue",
+  "idempotency_key": "t02-astra-r2-repair-continue"
+}

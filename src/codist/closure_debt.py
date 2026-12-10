@@ -404,8 +404,8 @@ def check(root: Path, milestone: str, today: date, *, check_at: str | None = Non
         if ledger.verify() != len(events): _reject("ledger", "账本校验期间事件数变化，请重试")
         instant = datetime.fromisoformat(check_at) if check_at is not None else None
         if instant is not None and instant.utcoffset() is None: raise ValueError("授权核验时刻必须带时区")
-        events = [event for event in ledger_time_view.visible_prefix(events, instant) if (instant is not None or ledger_time_view.parse_at(event["at"]).astimezone().date() <= today)
-                  and event["actor"]["role"] in ledger_core.allowed_roles(event["type"])]
+        role_ok = lambda event: event["actor"]["role"] in ledger_core.allowed_roles(event["type"])
+        events = ledger_time_view.visible_prefix(events, instant, role_filter=role_ok) if instant is not None else ledger_time_view.visible_prefix_on_local_date(events, today, role_filter=role_ok)
         _reconcile(root, milestone, today, index, events, check_at, original, current, report)
     except DebtError as exc:
         report["findings"].append(exc.issue)

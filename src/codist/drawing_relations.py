@@ -295,7 +295,7 @@ def _check_baseline(block: dict[str, Any], findings: list[dict[str, str]]) -> No
                 ))
 
 
-def _registered(block: dict[str, Any], root: str | Path) -> bool:
+def _registered(block: dict[str, Any], root: str | Path, *, events: list[dict[str, Any]] | None = None) -> bool:
     drawing_id, revision = block.get("drawing_id"), block.get("revision")
     if not is_str(drawing_id) or not isinstance(revision, int):
         return False
@@ -303,14 +303,15 @@ def _registered(block: dict[str, Any], root: str | Path) -> bool:
         digest = drawing_hash(block)
     except (TypeError, ValueError, KeyError):
         return False
-    for entry in load_registry(root):
+    for entry in ([] if events is not None else load_registry(root)):
         if (entry.get("drawing_id") == drawing_id and entry.get("revision") == revision
                 and entry.get("drawing_hash") == digest):
             return True
-    try:
-        events = Ledger(root).verified_events()
-    except (LedgerError, OSError, ValueError, RuntimeError):
-        events = []
+    if events is None:
+        try:
+            events = Ledger(root).verified_events()
+        except (LedgerError, OSError, ValueError, RuntimeError):
+            events = []
     for event in events:
         if not is_dict(event) or event.get("type") != "drawing.validated":
             continue

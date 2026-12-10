@@ -1,0 +1,21 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "The authorized second bounded repair implementation dispatch D-1adfb0d42b1f40dcbc5bb977fa04de77 returned propose_pending after completing F-01 through F-04 and the required matrix, hidden-adjudication, and date-derived AST evidence. Supervisor verification confirmed the exact eight-file implementation write set, all 21 receipt output hashes, and the unchanged prior 24-path cumulative scope. Authorize only a zero-change official HostReview dispatch over the rebuilt and staged 24-path cumulative bundle. The review worker must not modify implementation or Git and must not start T02. Any new problem, recurrence, or nonconvergence stops blind patching and switches read-only investigation to codex gpt-6.2-astra."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/a38f9ee5a163425e9292ae2b4236ac01.done.json",
+    "run/workers/a38f9ee5a163425e9292ae2b4236ac01/terminal.json",
+    "run/workers/a38f9ee5a163425e9292ae2b4236ac01/blocked.md",
+    "run/t01-supervisor-verify-r2-20261209/evidence-verification.json",
+    "dispatch/DRW-0064/T01/adjudication-second-bounded-repair.md",
+    "dispatch/M10/investigation-t01-hostreview-r1.md",
+    "dispatch/DRW-0064/T01/receipt.md"
+  ],
+  "proposal_id": "terminal:7a60fd49f3aa1fb82837dae8c4b1e8931eafba271bf7dcdfc3d82989832d69e2",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T18:36:40+08:00:t01-second-bounded-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-second-bounded-repair-hostreview-continue"
+}

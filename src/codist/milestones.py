@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import arch_impact, arch_snapshot, doc_facts, registration_transaction, review_model, supervisor_queue
+from . import arch_impact, arch_snapshot, doc_facts, drawing_archive, ledger_store, ledger_time_view, plan_inputs, registration_transaction, review_model, supervisor_queue
 from .arch_schema import CONFIRM_BY
 from .canonical import canonical_bytes, content_hash, prd_hash, sha256_hex
 from .ledger_store import Ledger, LedgerBusy, LedgerError
@@ -730,6 +730,150 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _latest_confirmed(events: list[dict[str, Any]]) -> dict[str, Any] | None:
+    latest: dict[str, Any] | None = None
+    best = 0
+    for ev in events:
+        if ev.get("type") != "milestones.confirmed":
+            continue
+        obj = ev.get("object")
+        rev = obj.get("rev") if isinstance(obj, dict) else None
+        if type(rev) is int and rev >= best:
+            best, latest = rev, ev
+    return latest
+
+
+def _print_findings_cli(findings: list[dict[str, str]], as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(findings, ensure_ascii=False, indent=2))
+        return
+    for item in findings:
+        print(f"{item['code']} {item['path']}: {item['message']}")
+        if fix := item.get("fix"):
+            print(f"  fix: {fix}")
+
+
+def _confirm_payload(plan: dict[str, Any], plan_digest: str) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "prd_id": plan["prd"]["id"], "prd_rev": plan["prd"]["rev"],
+        "milestone_count": len(plan["milestones"]), "requirement_count": len(plan["requirement_milestone"]),
+        "plan_digest": plan_digest,
+    }
+    if isinstance(plan.get("arch"), dict):
+        payload["arch"] = plan["arch"]
+    if isinstance(plan.get("scale_hint"), dict):
+        payload["scale_hint"] = {"mode": plan["scale_hint"].get("mode"), "derived_count": plan["scale_hint"].get("derived_count")}
+    return payload
+
+
+def _confirm_plan(
+    root: Path, path: Path, args: argparse.Namespace, delegation: tuple[int, dict] | None
+) -> tuple[int, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+    """Phase A 锁外准备与不可变快照 → Phase B 锁内中央 write_tx → Phase C 锁外发布当前 plan。"""
+    base = root.resolve()
+    ledger = Ledger(base)
+    pref_vis, expected_head, pref_now = registration_transaction.preflight_visible(ledger)
+    prd_block, requirements, prd_findings = _prd_context(base, args.prd)
+    raw = path.read_bytes()
+    block, parse_findings = parse_document(raw.decode("utf-8"))
+    findings = parse_findings or check(block or {}, prd_block, requirements, registering=True) + prd_findings
+    if findings or block is None:
+        _print_findings_cli(findings, args.json)
+        return 2, None, None, None
+    plan = plan_document(block)
+    plan_digest = sha256_hex(canonical_bytes(plan))
+    latest_vis = _latest_confirmed(pref_vis)
+    replay_vis = latest_vis if (latest_vis is not None and (latest_vis.get("payload") or {}).get("plan_digest") == plan_digest) else None
+    revision = replay_vis["object"]["rev"] if replay_vis is not None else ((latest_vis["object"]["rev"] + 1) if latest_vis is not None else 1)
+    gate: dict[str, Any] | None = None
+    with ledger_store.visible_read_scope(base, pref_vis):
+        if delegation is not None:
+            findings = supervisor_queue.plan_confirmation_findings(*delegation, revision, pref_vis, pref_now)
+        if not findings:
+            findings = upstream_pin_findings(block, prd_block, pref_vis)
+        if not findings and block.get("schema") == SCHEMA:
+            gate_now = args.now
+            if gate_now is not None:
+                try:
+                    claimed = arch_impact.clock_arg(gate_now)
+                except ValueError:
+                    pass
+                else:
+                    gate_now = max(claimed, pref_now).isoformat()
+            findings, gate = arch_gate_report(block, base, pref_vis, now=gate_now)
+        prep_receipt: registration_transaction.PreparedReceipt | None = None
+        snap_path: Path | None = None
+        snap_sha: str | None = None
+        if not findings:
+            if replay_vis is not None:
+                doc, err = plan_inputs.verify_plan_snapshot(base, revision, replay_vis["payload"], sha_out=(snap_sha_box := {}))
+                if doc is None or err:
+                    raise LedgerError(err or "里程碑不可变快照校验失败", code="E_HEAD_MISMATCH")
+                snap_path = plan_inputs.plan_snapshot_path(base, revision)
+                snap_sha = snap_sha_box["sha256"]
+            else:
+                prep_receipt = registration_transaction.prepare_receipt(
+                    base, kind="milestones", artifact_id=review_model.MILESTONES_ID, revision=revision, digest=content_hash(plan),
+                    path=path, snapshot=raw, pins=_upstream_pins(block), scope=_review_scope(block),
+                    legacy_fix="补占位 reviews/MILESTONES.rev<n>.placeholder.json 或本版本的评审记录（见 docs/DRAWING-CODES.md §8.19）",
+                    events=pref_vis, at=pref_now.isoformat(),
+                )
+                findings = list(prep_receipt.findings)
+    if findings:
+        _print_findings_cli(findings, args.json)
+        return 2, None, None, None
+    if replay_vis is None:
+        try:
+            snap_path, snap_sha, _ = plan_inputs.write_plan_snapshot(base, revision, plan)
+        except drawing_archive.SnapshotConflictError as exc:
+            _print_findings_cli([_finding(exc.code, "/revision", exc.detail)], args.json)
+            return 2, None, None, None
+    payload = _confirm_payload(plan, plan_digest)
+    actor = {"role": "validator", "id": "codist.milestones"}
+    obj = {"kind": "milestone", "id": "PLAN", "rev": revision}
+    cause_seq = delegation[1]["seq"] if delegation is not None else None
+    with registration_transaction.begin(base, ledger, entrypoint_id="milestones.confirm", expected_head=expected_head) as tx:
+        if tx.cas_conflict is not None:
+            raise LedgerError("注册期间账本链尾已改变", code="E_HEAD_MISMATCH")
+        visible = tx.events
+        latest_lk = _latest_confirmed(visible)
+        replay_lk = latest_lk if (latest_lk is not None and (latest_lk.get("payload") or {}).get("plan_digest") == plan_digest) else None
+        expected_rev = replay_lk["object"]["rev"] if replay_lk is not None else ((latest_lk["object"]["rev"] + 1) if latest_lk is not None else 1)
+        if expected_rev != revision:
+            raise LedgerError("注册期间可见里程碑版本已改变", code="E_HEAD_MISMATCH")
+        if delegation is not None and (d_err := supervisor_queue.plan_confirmation_findings(*delegation, revision, visible, tx.moment)):
+            _print_findings_cli(d_err, args.json)
+            return 2, None, None, None
+        if pin_err := upstream_pin_findings(block, prd_block, visible):
+            _print_findings_cli(pin_err, args.json)
+            return 2, None, None, None
+        if isinstance(gate, dict) and gate.get("kind") == "grant" and not ledger_time_view.is_unexpired(gate.get("expires_at"), at=tx.moment):
+            _print_findings_cli([_finding("E_MS_ARCH_HOLD", "/arch", "影响面授权在锁内提交时刻已到期")], args.json)
+            return 2, None, None, None
+        if replay_lk is not None:
+            if snap_path is None or snap_sha is None:
+                raise LedgerError("注册期间可见状态已改变", code="E_HEAD_MISMATCH")
+            ok_snap, reason = drawing_archive.verify_bounded_sha256(snap_path, snap_sha)
+            if not ok_snap:
+                raise LedgerError(reason, code="E_HEAD_MISMATCH")
+            outcome = tx.replay_visible("milestones.confirmed", actor, obj, payload, cause_seq=cause_seq)
+        else:
+            if prep_receipt is None or snap_path is None or snap_sha is None:
+                raise LedgerError("注册期间可见状态已改变", code="E_HEAD_MISMATCH")
+            if rc_err := tx.approve_prepared_receipt(prep_receipt):
+                _print_findings_cli(rc_err, args.json)
+                return 2, None, None, None
+            ok_snap, reason = drawing_archive.verify_bounded_sha256(snap_path, snap_sha)
+            if not ok_snap:
+                raise LedgerError(reason, code="E_HEAD_MISMATCH")
+            outcome = tx.commit("milestones.confirmed", actor, obj, payload, cause_seq=cause_seq)
+        event, _already = registration_transaction.unwrap_registration_outcome(outcome)
+        assert tx.view is not None
+        visible_after, tx_moment = [ledger_time_view.thaw_value(e) for e in tx.view.visible], tx.moment
+    published = plan_inputs.publish_plan_from_events(base, visible_after, target_rev=revision, min_cutoff=tx_moment, read_clock=ledger._read_clock)
+    return 0, gate, published, event
+
+
 def main(argv: list[str] | None = None, *, delegation: tuple[int, dict] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -771,91 +915,13 @@ def main(argv: list[str] | None = None, *, delegation: tuple[int, dict] | None =
                 print(f"E_INPUT: {exc}", file=sys.stderr)
                 return 3
             findings = upstream_pin_findings(block or {}, prd_block, events)
-        if args.json:
-            print(json.dumps(findings, ensure_ascii=False, indent=2))
-        else:
-            for item in findings:
-                print(f"{item['code']} {item['path']}: {item['message']}")
-                fix = item.get("fix")
-                if fix:
-                    print(f"  fix: {fix}")
+        _print_findings_cli(findings, args.json)
         return 2 if findings else 0
 
-    gate: dict[str, Any] | None = None
     try:
-        ledger = Ledger(root)
-        # 先拿锁再判：锁被占用时退 4（不是先判内容再抢锁），读账本失败退 2。
-        with registration_transaction.begin(root, ledger) as tx:
-            # 影响面门读的是**验证过**的事件（只验 seq 的读取面会让篡改抹掉生效点）。
-            events = tx.events
-            prd_block, requirements, prd_findings = _prd_context(root, args.prd)
-            revision = next_rev(events)
-            raw = path.read_bytes()
-            block, parse_findings = parse_document(raw.decode("utf-8"))
-            # 先过读取面；账本读取与追加的拒绝都必须发生在写产物之前。
-            findings = parse_findings or check(
-                block or {}, prd_block, requirements, registering=True
-            ) + prd_findings
-            if not findings and delegation is not None:
-                findings = supervisor_queue.plan_confirmation_findings(*delegation, revision, events, tx.moment)
-            if not findings:
-                # 上游 pin（REQ-114）：确认从账本读 pin，并与 ARCH 登记、工作稿三方核对。
-                findings = upstream_pin_findings(block or {}, prd_block, events)
-            if not findings and isinstance(block, dict) and block.get("schema") == SCHEMA:
-                # 确认门（REQ-91 / REQ-100）：ARCH 已注册/已签字/hash 最新/无 hold，
-                # 且本次 plan 有占位或评审记录。
-                now_arg = args.now
-                gate_now = now_arg
-                if now_arg is not None:
-                    try:
-                        claimed = arch_impact.clock_arg(now_arg)
-                    except ValueError:
-                        pass  # 影响面门使用原始输入报告时钟错误。
-                    else:
-                        gate_now = max(claimed, tx.moment).isoformat()
-                findings, gate = arch_gate_report(
-                    block, root, events, now=gate_now
-                )
-            if not findings:
-                findings = _review_gate(root, block, revision, path=path, snapshot=raw, tx=tx)
-            if findings:
-                if args.json:
-                    print(json.dumps(findings, ensure_ascii=False, indent=2))
-                else:
-                    for item in findings:
-                        print(f"{item['code']} {item['path']}: {item['message']}")
-                        fix = item.get("fix")
-                        if fix:
-                            print(f"  fix: {fix}")
-                return 2
-            plan = plan_document(block)
-            payload: dict[str, Any] = {
-                "prd_id": plan["prd"]["id"],
-                "prd_rev": plan["prd"]["rev"],
-                "milestone_count": len(plan["milestones"]),
-                "requirement_count": len(plan["requirement_milestone"]),
-                # T12 的 P1 修复（加性、向后兼容）：确认事件带计划正文摘要。
-                # 有摘要时 review_store 按它判计划绑定（同计数改 after/to_state 会
-                # 被判 stale）；历史事件没有这个键，按可见降级处理（P2 债）。
-                "plan_digest": sha256_hex(canonical_bytes(plan)),
-            }
-            if isinstance(plan.get("arch"), dict):
-                payload["arch"] = plan["arch"]
-            if isinstance(plan.get("scale_hint"), dict):
-                payload["scale_hint"] = {
-                    "mode": plan["scale_hint"].get("mode"),
-                    "derived_count": plan["scale_hint"].get("derived_count"),
-                }
-            event = tx.append(
-                "milestones.confirmed",
-                {"role": "validator", "id": "codist.milestones"},
-                {"kind": "milestone", "id": "PLAN", "rev": revision},
-                payload,
-                cause_seq=delegation[1]["seq"] if delegation is not None else None,
-            )
-            target = root / PLAN_PATH
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+        code, gate, plan, event = _confirm_plan(root, path, args, delegation)
+        if code != 0 or plan is None or event is None:
+            return code
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 4
@@ -869,13 +935,9 @@ def main(argv: list[str] | None = None, *, delegation: tuple[int, dict] | None =
         print(f"E_INTERNAL: {exc}", file=sys.stderr)
         return 3
     if args.json:
-        print(json.dumps(
-            {"gate": gate, "plan": plan, "event": event},
-            ensure_ascii=False, indent=2, sort_keys=True,
-        ))
+        print(json.dumps({"gate": gate, "plan": plan, "event": event}, ensure_ascii=False, indent=2, sort_keys=True))
     else:
-        line = gate_line(gate)
-        if line:
+        if line := gate_line(gate):
             print(line)
         print(f"已写 {PLAN_PATH}：{len(plan['milestones'])} 个里程碑，{len(plan['requirement_milestone'])} 条需求")
         print(f"账本事件 {event['type']} seq={event['seq']}")

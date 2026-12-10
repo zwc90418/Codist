@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import re
+import json, re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -207,6 +207,14 @@ def _extract_handover_payload(event: Mapping[str, Any]) -> Mapping[str, Any]:
     return payload
 
 
+def _suffix_conflict(row: Mapping[str, Any], *, warm: bool) -> bool:
+    if not ledger_core.event_role_allowed(row): return False
+    etype, pay = row.get("type"), row.get("payload")
+    if etype == HANDOVER_EVENT: return True
+    return warm and (etype in ("dispatch.started", "proposal.raised", "finding.disputed")
+                     or (etype == "note.recorded" and isinstance(pay, Mapping) and pay.get("kind") == "risk" and pay.get("affects_current") is True))
+
+
 class HandoverPolicy:
     """双模督导会话交接纯域策略：温交接 --check、冷接管 --takeover 授权对账与新旧读取视图兼容。"""
 
@@ -323,6 +331,21 @@ class HandoverPolicy:
         next_epoch, at_iso = current_epoch + 1, moment.isoformat()
         stmt = ReconciliationStatement("takeover", at_iso, src, dst, next_epoch, drw, task, pending, dangling, judgments, _input_hash(dangling, judgments, drw, task, pending))
         return HandoverPlan("takeover", src, dst, next_epoch, why, cap, stmt, _bounded_payload(from_session=src, to_session=dst, epoch=next_epoch, mode="takeover", reason=why, statement=stmt, capability_ref=cap), at_iso)
+
+    @classmethod
+    def check_warm_output(cls, events: Sequence[Mapping[str, Any]], *, as_json: bool = False, **kwargs: Any) -> str:
+        res = cls.check_warm(events, **kwargs)
+        if not res.ok:
+            raise HandoverError(res.code or FIELD_MISSING, "/handover/check", f"warm check refused (missing={len(res.missing)}, dangling={len(res.dangling)})", "business_reject", missing=res.missing, dangling=res.dangling)
+        return json.dumps(res.to_dict(), ensure_ascii=False, sort_keys=True) if as_json else f"ok: handover check passed (epoch={kwargs['current_epoch']})"
+
+    @classmethod
+    def plan_commit(cls, visible: Sequence[Mapping[str, Any]], physical: Sequence[Mapping[str, Any]], *, takeover: bool, capability_ref: str | None = None, **kwargs: Any) -> HandoverPlan:
+        plan = cls.plan_takeover(visible, capability_ref=capability_ref, **kwargs) if takeover else cls.plan_warm(visible, **kwargs)
+        state, hit = ledger_time_view.classify_suffix(physical, list(visible), relevant=lambda row: _suffix_conflict(row, warm=not takeover))
+        if state != "clear":
+            raise HandoverError(SCOPE_DRIFT, "/handover/suffix", f"hidden ledger event seq={hit['seq'] if isinstance(hit, Mapping) else 0} conflicts with handover", "conflict")
+        return plan
 
     @staticmethod
     def build_payload(*, from_session: str, to_session: str, epoch: int, mode: str, reason: str, snapshot: dict[str, Any] | str | None = None, capability_ref: str | None = None) -> dict[str, Any]:

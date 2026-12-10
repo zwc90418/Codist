@@ -1,0 +1,17 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Approve one bounded redispatch under DRW-0064 rev3 to migrate the two superseded time-view assertions as directed by adjudication-r4; preserve all binding, causal, envelope, ruling, CAS and authorization regressions. This is not acceptance."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-r4.md",
+    "dispatch/DRW-0064/T01/blocked.md",
+    "run/workers/0e2d20cd78714c0398b052f5f81c33d9/recovery-contract-conflict.out",
+    "run/inbox/0e2d20cd78714c0398b052f5f81c33d9.done.json"
+  ],
+  "proposal_id": "terminal:d64efe5426caea8b9dafe06ffb267ad53c46c31ec807c3422f1f4622c44b54fb",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-05T11:59-05:00:m10-drw0063-final-p1#M10C-foundation",
+  "idempotency_key": "drw0064-t01-rev3-time-contract-redispatch-continue"
+}

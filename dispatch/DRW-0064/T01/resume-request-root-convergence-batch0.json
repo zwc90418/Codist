@@ -1,0 +1,24 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "The fourth bounded implementation dispatch D-fd3bfe17551b430fbb985c8585584fc9 ended propose_pending after its authorized pre-change probes confirmed additional independent production defects and triggered the old narrow-package stop rule. The operator has now expressly approved the three-party root-convergence plan, the new ledger_write_tx.py module and seven-batch scope, a one-time C-01 operator-waived acceptance exception, isolated B74 differential execution, and high-density supervision. Approve transition from the retired narrow stop to Batch 0 only: optimize the official review prompt in src/codist/review_lenses.py and tests/test_review_lenses.py, verify it, and make one precise local two-file commit. This ruling does not accept T01, close F-01-F-04, waive any P0/P1, update or merge PR #6, or authorize T02."
+  },
+  "evidence_paths": [
+    "run/supervisor/wake_packet.json",
+    "run/inbox/e7d44c2abcd34ce39af1481a090860d5.done.json",
+    "run/workers/e7d44c2abcd34ce39af1481a090860d5/terminal.json",
+    "run/workers/e7d44c2abcd34ce39af1481a090860d5/blocked.md",
+    "run/workers/e7d44c2abcd34ce39af1481a090860d5/r4-readonly-probes.out",
+    "run/workers/e7d44c2abcd34ce39af1481a090860d5/r4-zero-drift-audit.out",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-batch0.md",
+    "dispatch/DRW-0064/T01/adjudication-root-convergence-implementation.md",
+    "dispatch/DRW-0064/T01/task_guidance.md",
+    "dispatch/M10/operator-authorizations.md",
+    "dispatch/M10/root-convergence-final-plan.md"
+  ],
+  "proposal_id": "terminal:745386eba4186ae0aa7fde8b26b726e0c5f2020fdb29ae6a3b611efe1581691c",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-10T02:34:56+08:00:t01-root-convergence-implementation-and-supervision#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-root-convergence-batch0-continue"
+}

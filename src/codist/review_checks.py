@@ -985,18 +985,21 @@ def _report_sha256(report: Any) -> str:
     except (TypeError, ValueError):
         return ""
 
-def document_policy_findings(root, kind, now):
-    if review_inputs.resolve_document_policy(review_model._events(root), {"kind": kind}, now).required:
+def document_policy_findings(root, kind, now, *, events=None):
+    ev = review_model._events(root) if events is None else list(events)
+    if review_inputs.resolve_document_policy(ev, {"kind": kind}, now).required:
         return [_gate_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt", "本次注册须重放文档执行收据")]
     return []
 
-def _check_doc_receipt_gate(root_path: Path, report: Any, artifact: Any, findings: list[dict[str, str]], *, doc_receipt_check: Any = None, file_reader: Any = None, trusted_exec_sha256: str | None = None, author_channel: Any = None, policy: Any = None, now: str | None = None) -> None:
+def _check_doc_receipt_gate(root_path: Path, report: Any, artifact: Any, findings: list[dict[str, str]], *, doc_receipt_check: Any = None, file_reader: Any = None, trusted_exec_sha256: str | None = None, author_channel: Any = None, policy: Any = None, now: str | None = None, events: Any = None, proof_out: dict[str, Any] | None = None) -> None:
     """注册门消费文档收据复核结果：支持显式复核结果、内存读取器或盘上证据包，收据或 exec 不可读一律 fail-closed。"""
     rep_in = report.get("input") if isinstance(report, Mapping) else None
     ref = rep_in.get("doc_receipt") if isinstance(rep_in, Mapping) else None
     claimed_exec = ref.get("exec_sha256") if isinstance(ref, Mapping) else None
-    resolved = review_inputs.resolve_document_policy(review_model._events(root_path), artifact, now,
-                                                     trusted_exec_sha256, author_channel, claimed_exec=claimed_exec, policy=policy)
+    ev = review_model._events(root_path) if events is None else list(events)
+    resolved = review_inputs.resolve_document_policy(ev, artifact, now, trusted_exec_sha256, author_channel, claimed_exec=claimed_exec, policy=policy)
+    if proof_out is not None:
+        proof_out.update({"claimed_exec": claimed_exec, "doc_receipt": {"sha256": ref.get("sha256"), "bytes_len": ref.get("bytes_len"), "exec_sha256": claimed_exec, "exec_bytes_len": ref.get("exec_bytes_len")} if isinstance(ref, Mapping) else None, "policy": {"applies": resolved.applies, "required": resolved.required, "require_native": resolved.require_native, "need_exec": resolved.need_exec, "trusted_exec": resolved.trusted_exec, "author": [resolved.author.get("provider"), resolved.author.get("model")] if isinstance(resolved.author, Mapping) else None}})
     if not isinstance(ref, Mapping):
         if resolved.need_exec or doc_receipt_check is not None or file_reader is not None:
             findings.append(_gate_finding("E_REVIEW_RECORD_STALE", "/input/doc_receipt", "报告缺少合法文档评审执行收据 doc_receipt 绑定"))
@@ -1037,7 +1040,7 @@ def _check_doc_receipt_gate(root_path: Path, report: Any, artifact: Any, finding
             findings.append(_gate_finding("E_REVIEW_RECORD_STALE", rej.path, rej.message))
         _check_derived_receipt(report, rec, artifact, len(cov_items), len(ver_items), len(e_shards) if isinstance(e_shards, list) else -1, sum(1 for it in cov_items if it.get("source") == "inherited"), False, findings)
 
-def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str] | None = None, findings: Any = None, conclusion: str | None = None, artifact: Any = None, required_pins: Any = None, pin_only: bool = False, owner: str = "supervisor", due: str = "", now: str | None = None, doc_receipt_check: Any = None, file_reader: Any = None, trusted_exec_sha256: str | None = None, author_channel: Any = None, policy: Any = None) -> dict[str, Any]:
+def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str] | None = None, findings: Any = None, conclusion: str | None = None, artifact: Any = None, required_pins: Any = None, pin_only: bool = False, owner: str = "supervisor", due: str = "", now: str | None = None, doc_receipt_check: Any = None, file_reader: Any = None, trusted_exec_sha256: str | None = None, author_channel: Any = None, policy: Any = None, events: Any = None, proof_out: dict[str, Any] | None = None) -> dict[str, Any]:
     """唯一门判定：读同一张 P0–P3 表，产出注册 / 派工 / 收口三处结论（纯读）。"""
     root_path = Path(root)
     legacy = isinstance(report, Mapping) and report.get("schema") in review_schema.LEGACY_SCHEMAS
@@ -1045,24 +1048,23 @@ def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str
     if isinstance(report, Mapping) and conclusion is None:
         conclusion = report["conclusion"] if isinstance(report.get("conclusion"), str) else None
     entries.extend(v for item in (findings if isinstance(findings, (list, tuple)) else ()) if (v := _entry_view(item)) is not None)
-    table_entries = [v for row in review_debt.p2_rows(root_path) if (v := _entry_view(row)) is not None]
+    debt_snapshot = review_debt._read_p2_checked(root_path)
+    debt_document, debt_present, debt_problems = debt_snapshot
+    debt_items = debt_document.get("items") if isinstance(debt_document, dict) else None
+    table_entries = [v for row in (debt_items if isinstance(debt_items, list) else ()) if isinstance(row, dict) and (v := _entry_view(row)) is not None]
+    count = sum(isinstance(row, dict) for row in debt_items) if isinstance(debt_items, list) else 0
+    state = "absent" if not debt_present else "malformed" if not isinstance(debt_items, list) else "empty" if count == 0 else "items"
+    table_state = {"state": state, "present": debt_present, "count": count if state in {"empty", "items"} else 0}
+    table_problems = [_gate_finding("E_REVIEW_DEBT_SHAPE", "/items", f"{review_debt.P2_PATH.as_posix()} 存在但形状不成立：读不出来不能当成“没有债务”")] if state == "malformed" else debt_problems if debt_present else []
     combined = entries + table_entries
-    table_state = review_debt.p2_state(root_path)
-    table_problems: list[dict[str, str]] = []
-    if table_state["state"] == "malformed":
-        table_problems.append(_gate_finding("E_REVIEW_DEBT_SHAPE", "/items", f"{review_debt.P2_PATH.as_posix()} 存在但形状不成立：读不出来不能当成“没有债务”"))
-    elif table_state["present"]:
-        table_problems.extend(review_debt.validate_p2(review_debt.p2_document(root_path)))
-
     # ---------------- 注册门 ----------------
     registration = _gate_result("registration")
     registration["findings"].extend(review_rubric.arch_guard_problems(report, None, None, artifact))
     pin_coverage = False
     if isinstance(report, Mapping) and isinstance(artifact, Mapping) and not legacy:
-        if problems := _artifact_mismatch(report, artifact):
-            registration["findings"].extend(problems)
+        registration["findings"].extend(_artifact_mismatch(report, artifact))
         pin_coverage = _check_claimed_binding(root_path, report, artifact, registration["findings"], required_pins=required_pins, pin_only=pin_only)
-        _check_doc_receipt_gate(root_path, report, artifact, registration["findings"], doc_receipt_check=doc_receipt_check, file_reader=file_reader, trusted_exec_sha256=trusted_exec_sha256, author_channel=author_channel, policy=policy, now=now)
+        _check_doc_receipt_gate(root_path, report, artifact, registration["findings"], doc_receipt_check=doc_receipt_check, file_reader=file_reader, trusted_exec_sha256=trusted_exec_sha256, author_channel=author_channel, policy=policy, now=now, events=events, proof_out=proof_out)
     if legacy:
         registration["findings"].append(_gate_finding("E_FIELD_OUT_OF_RANGE", "/schema", f"schema={report.get('schema')} 只读兼容：能读、能查，但不得作为注册依据；放行必须用 {review_schema.SCHEMA}（AC-163/c1）"))
     elif isinstance(report, Mapping) and not isinstance(artifact, Mapping):
@@ -1079,6 +1081,8 @@ def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str
                 continue
             registration["findings"].append(problem)
     blocking = _blocking(combined, "registration", now=now)
+    if proof_out is not None:
+        proof_out["waived_blocking"] = [dict(e) for e in combined if e.get("status") == "waived" and review_debt.gate_effects(str(e["severity"]))["registration"]]
     if blocking:
         registration["blocking"] = blocking
         registration["findings"].append(_gate_finding("E_MILESTONE_NOT_READY", "/findings", "有未清 P0/P1（" + "、".join(str(e.get("id") or e.get("path") or e.get("code") or "?") for e in blocking) + "）：注册门拒绝；P0/P1 未清不得注册，只能登记为债"))
@@ -1089,7 +1093,7 @@ def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str
                 registration["debt"].append(review_debt.debt_row_from_finding(dict(entry), owner=owner, due=due, artifact=debt_art))
             except ValueError:
                 continue
-    binding = binding_report(root_path, artifact, owner=owner, due=due or "2026-12-31")
+    binding = binding_report(root_path, artifact, owner=owner, due=due or "2026-12-31", events=events)
     if isinstance(artifact, Mapping):
         if binding.get("degraded"):
             registration["debt"].extend(dict(row) for row in binding.get("debt") or [] if isinstance(row, Mapping))
@@ -1128,7 +1132,7 @@ def gates(root: str | Path, *, report: Any = None, report_source: tuple[str, str
     # ---------------- 收口门 ----------------
     closure = _gate_result("closure")
     closure["findings"].extend(table_problems)
-    closure["findings"].extend(review_debt.closure_gate(root_path, now=now))
+    closure["findings"].extend(review_debt.closure_gate(root_path, now=now, snapshot=debt_snapshot))
     closure["findings"].extend(review_debt.legacy_debt_problems(root_path))
     closure["findings"].extend(review_store.split_decision_problems(root_path))
     closure["blocking"] = _blocking(table_entries, "closure", now=now)
@@ -1239,18 +1243,18 @@ def _check_claimed_binding(
     _check_coverage(scope_view, _coverage_view(report.get("coverage")), findings)
     return False
 
-def binding_report(root: str | Path, artifact: Any, *, owner: str = "supervisor", due: str = "2026-12-31") -> dict[str, Any]:
+def binding_report(root: str | Path, artifact: Any, *, owner: str = "supervisor", due: str = "2026-12-31", events: Any = None) -> dict[str, Any]:
     """读里程碑制品绑定降级面；尚未确认的前置态跳过，已注册版本原样复核。"""
     if not isinstance(artifact, Mapping): return {"degraded": [], "debt": []}
     if artifact.get("kind") != "milestones": return {"ok": True, "code": "", "message": "", "input": None, "degraded": [], "debt": []}
     if not isinstance(revision := artifact.get("rev"), int): return {"degraded": [], "debt": []}
-    if not _has_plan_confirmation(root, revision): return {"ok": True, "code": "", "message": "", "input": None, "degraded": [], "debt": []}
-    return review_store.binding(root, "milestones", str(artifact.get("id") or "PLAN"), revision, owner=owner, due=due)
-def _has_plan_confirmation(root: str | Path, revision: int) -> bool:
+    if not _has_plan_confirmation(root, revision, events=events): return {"ok": True, "code": "", "message": "", "input": None, "degraded": [], "debt": []}
+    return review_store.binding(root, "milestones", str(artifact.get("id") or "PLAN"), revision, owner=owner, due=due, events=events)
+def _has_plan_confirmation(root: str | Path, revision: int, *, events: Any = None) -> bool:
     """账本里是否已有该 ``rev`` 的 ``milestones.confirmed``；读不了按有处理（fail-closed）。"""
-    try: events = Ledger(Path(root)).verified_events()
+    try: evs = Ledger(Path(root)).verified_events() if events is None else events
     except (OSError, RuntimeError, ValueError, TypeError): return True
-    return any(event.get("type") == "milestones.confirmed" and isinstance(event.get("object"), Mapping) and event["object"].get("rev") == revision for event in events)
+    return any(event.get("type") == "milestones.confirmed" and isinstance(event.get("object"), Mapping) and event["object"].get("rev") == revision for event in evs)
 
 
 def _load_binding(report, reader, host, materials, *, expected_pins=None, expected_materials=None):

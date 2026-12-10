@@ -26,6 +26,7 @@ import importlib
 import io
 import json
 import shutil
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -3841,6 +3842,10 @@ class Teaching(unittest.TestCase):
         fixture = ROOT / "tests" / "fixtures" / "worker" / "teaching"
         shutil.copy2(fixture / "docs" / "WORKER.md", self.root / "docs")
         shutil.copytree(fixture / "dispatch" / "RUN10", self.root / "dispatch" / "RUN10")
+        # HostReview's read-only snapshots make copy2 preserve DOS read-only bits.
+        # These cases mutate the temporary fixture, so restore owner write access.
+        for path in (self.root, *self.root.rglob("*")):
+            path.chmod(path.stat().st_mode | stat.S_IWRITE)
         self.material_path = self.root / "docs" / "teaching" / "M7.json"
         self.materials = json.loads((fixture / "docs/teaching/M7.json").read_text(encoding="utf-8"))
         plan_path = self.root / "docs" / "plan.milestones.json"

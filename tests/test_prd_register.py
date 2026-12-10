@@ -14,6 +14,7 @@ from pathlib import Path
 
 from codist import prd
 from codist.canonical import prd_digest
+from codist.ledger_codes import LedgerError
 from codist.ledger_store import Ledger
 from codist.ledger_core import verify_events
 
@@ -166,6 +167,7 @@ class RegisterTest(unittest.TestCase):
             self.assertEqual(len(Ledger(root).events()), 1)
 
     def test_missing_artifact_is_repaired(self) -> None:
+        """Missing pre-event immutable snapshot fails closed (Batch 2 §2.2: never fabricate from draft)."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
@@ -174,21 +176,64 @@ class RegisterTest(unittest.TestCase):
             (root / result["artifact"]).unlink()
 
             self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root, today=date(2026, 11, 19))))
-            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
-            self.assertTrue((root / result["artifact"]).exists())
-            self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
+            replay = prd.register_file(path, root=root, today=date(2026, 11, 19))
+            self.assertFalse(replay["ok"])
+            self.assertIn("E_REGISTRY_MISMATCH", codes_of(replay["findings"]))
+            self.assertFalse((root / result["artifact"]).exists())
 
     def test_missing_ledger_event_is_rebuilt(self) -> None:
+        """Residual old-chain publication record fails closed, and explicit cleanup allows clean rebuild."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = self._write(root, signed_sample())
-            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
+            first = prd.register_file(path, root=root, today=date(2026, 11, 19))
+            self.assertTrue(first["ok"])
+            chain_a_events = Ledger(root).events()
+            self.assertEqual(len(chain_a_events), 1)
+            chain_a_hash = chain_a_events[0]["hash"]
+            pub_path = root / "prd" / ".registration-publication.json"
+            reg_path = root / "prd" / "REGISTRY.json"
+            self.assertTrue(pub_path.is_file())
+            self.assertTrue(reg_path.is_file())
+            old_pub_bytes = pub_path.read_bytes()
+            old_reg_bytes = reg_path.read_bytes()
             shutil.rmtree(root / "ledger")
 
             self.assertIn("E_REGISTRY_MISMATCH", codes_of(prd.check_file(path, root=root, today=date(2026, 11, 19))))
-            self.assertTrue(prd.register_file(path, root=root, today=date(2026, 11, 19))["ok"])
-            self.assertEqual(len(Ledger(root).events()), 1)
+            with self.assertRaises(LedgerError) as ctx:
+                prd.register_file(path, root=root, today=date(2026, 11, 19))
+            self.assertEqual(ctx.exception.code, "E_HEAD_MISMATCH")
+            self.assertIn("endpoint", ctx.exception.detail)
+            self.assertIn("错链", ctx.exception.detail)
+            self.assertEqual(pub_path.read_bytes(), old_pub_bytes)
+            self.assertEqual(reg_path.read_bytes(), old_reg_bytes)
+            chain_b_events = Ledger(root).events()
+            self.assertEqual(len(chain_b_events), 1)
+            self.assertNotEqual(chain_b_events[0]["hash"], chain_a_hash)
+            old_pub_doc = json.loads(old_pub_bytes.decode("utf-8"))
+            self.assertEqual(old_pub_doc["state"], "committed")
+            self.assertEqual(old_pub_doc["chain"]["genesis_hash"], chain_a_hash)
+            self.assertEqual(old_pub_doc["endpoint"], {"seq": 1, "hash": chain_a_hash})
+            self.assertNotEqual(old_pub_doc["endpoint"]["hash"], chain_b_events[0]["hash"])
+
+            shutil.rmtree(root / "ledger")
+            pub_path.unlink()
+            reg_path.unlink()
+            rebuilt = prd.register_file(path, root=root, today=date(2026, 11, 19))
+            self.assertTrue(rebuilt["ok"])
+            self.assertFalse(rebuilt["already"])
+            rebuilt_events = Ledger(root).events()
+            self.assertEqual(len(rebuilt_events), 1)
+            self.assertNotEqual(rebuilt_events[0]["hash"], chain_a_hash)
+            self.assertNotEqual(rebuilt_events[0]["hash"], chain_b_events[0]["hash"])
             self.assertEqual(prd.check_file(path, root=root, today=date(2026, 11, 19)), [])
+            new_pub_doc = json.loads(pub_path.read_text(encoding="utf-8"))
+            self.assertEqual(new_pub_doc["state"], "committed")
+            self.assertEqual(new_pub_doc["chain"]["genesis_hash"], rebuilt_events[0]["hash"])
+            self.assertEqual(new_pub_doc["endpoint"], {"seq": 1, "hash": rebuilt_events[0]["hash"]})
+            new_reg = json.loads(reg_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(new_reg["entries"]), 1)
+            self.assertEqual(new_reg["entries"][0]["at"], rebuilt_events[0]["at"])
 
     def test_half_ledger_check_is_coded_rejection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -21,7 +21,7 @@
 - [ ] **缩减零写入快照与 Windows file-ID 密封层数**：以生产写集、账本、注册表和官方输出路径为硬边界，避免全仓快照把宿主自身产物、历史缓存 ACL 和临时目录误判为模型写入。
 - [ ] **失败日志改为摘要入库、原件本地可选保留**：CLI 原始日志常含账号邮箱与机器路径；Git 默认只提交脱敏摘要和哈希，完整原件不强制长期入库。
 - [ ] **预算、材料数量、审查协议只保留一个配置源**：图纸、提示词、脚本和报告中的数字由生成器派生，禁止多处手写后互相漂移。
-- [ ] **下一张图更改施工与审查路线（2026-12-07 操作员新优先级）**：worker 第一 agy `gemini-4-neon-high` / high，第二 Codex `gpt-6.2-sol` / high；review 第一 Codex `gpt-6.2-sol` / high，第二 agy `gemini-4-carbon-high` / high。此优先级覆盖此前“不再派 Codex / 审查与干跑只用 Argon”的旧口径；准确 model ID 仍在下一图开工前通过 `agy models` 核对。
+- [x] **施工与审查路线改为 xhigh（2026-12-09 操作员新优先级）**：全部 worker 第一 agy `gemini-4-neon-xhigh` / xhigh，第二 Codex `gpt-6.2-sol` / xhigh；全部 review 第一 Codex `gpt-6.2-sol` / xhigh，第二 agy `gemini-4-neon-xhigh` / xhigh。任意任务两轮不收敛强制派 agy neon xhigh 只读调查；云端审计推送不自动暂停推进。配置与真实探针均已落地。
 
 ### 下一张图优先清理（2026-12-07 新增）
 
@@ -40,6 +40,13 @@
 - [ ] **DRW-0065/T01 正式自审 P2（B65）**：F-32  claims 重检修法须保留原 `--strict/--json`，仅显式 `--project` 才转发目录；F-33 `init --claims` 修法须用 `--claims=<path>` 或等价绑定避免前导 `-` 路径被 argparse 解析；F-34 历史首钉恢复脚本须显式保留零写证据未验证状态。前两项 owner=supervisor，due=下一 claims 修复轮；F-34 owner=supervisor，due=`.tmp` 材料迁移/DRW-0065 关图前。本轮保持三文件冻结，不冒充已修。
 - [ ] **DRW-0065/T01 accepted 报告 P2（B66）**：`D-50d9b5853ede4264bb8c66ea157a0671` 的 F-01 前导 `-` 路径、F-02 strict 复查、F-03 换行污染 stderr 首行、F-04 `E_INPUT` 缺 stderr/fix 已由官方落入 `reviews/P2-DEBT.json`；owner=supervisor，due=2027-01-06。随 accepted PR 提交，不阻塞本地推进，但不宣称已修复。
 - [ ] **关图前评审债务覆盖（B67）**：`review_debt check` 在当前树与 PR #3 远端基线均因 DRW-0056/0058/0059/0060–0065 等缺债务/评审记录失败。owner=supervisor，due=DRW-0065 关图前逐图补审或登记债务；不得批量伪造评审。
+- [ ] **DRW-0064/T01 最终评审止损与方案 B（B71）**：r2 正式报告 `D-923b7e747efe4a8f9fcc3b029af0717d` 的 4 条 P1 均落在已登记矩阵入口与时序上，命中调查 §9.3；操作员曾选方案 B，后经 Carbon 调查于 2026-12-07T23:18-05:00 收窄为只回 DRW-0064 rev3、不继续任务。T01/T02 均未派工、未修复、未验收；24 路径 WIP、C-01–C-08、23×4 矩阵与 fail 报告保留。owner=supervisor，due=操作员重新授权施工时；不得把 fail 报告当放行依据。
+- [ ] **DRW-0064/T01 第四次实施触发硬止损与 C-01 证据处置（B83/B85/B87/B90）**：第三轮官方报告 fail（P0=0/P1=2/P2=3/P3=1）后，操作员授权第四次有界修复。实施 worker 在动代码前报告 F-01–F-04 之外另有 8 处独立生产缺陷，触发既定止损；八路径 SHA-256 复核零漂移。本轮零代码改动、未做提示词链接化、未派本次官方 HostReview，F-01–F-05 均未关闭。C-01 原红证仍缺，证据豁免或验收义务变更仍需操作员单独授权。owner=operator/supervisor，due=操作员重新决定修复范围与 C-01 证据义务前；不得伪造、改名或倒填。
+- [ ] **官方评审提示词链接化未实施（B89/B90）**：操作员授权的链接化方案仍有效，但第四次实施已在修改两个提示词文件前触发硬止损，本轮未落地、未提交、未实测。后续若重新授权，仅大型 baseline 压缩 diff 载荷，完整上下文仍供机器评测，delta、评审标准与报告绑定不变；只允许改 `review_lenses.py` 与既有测试，不得改 `review_channel.py`、`review_report.py` 或配置。owner=supervisor，due=操作员重新授权且实施段通过后、下次官方 HostReview 前。
+- [ ] **DRW-0064/T01 全写入口统一收敛最优方案待签批（B90）**：agy carbon high、督导、codex astra 三方会审已完成，最终方案见 `dispatch/M10/root-convergence-final-plan.md`。推荐新增 `ledger_write_tx.py`、显式入口策略、不可变可见视图、可恢复副作用意图、真实启动门与七批迁移。待操作员签批：实施范围/ARCH 路线、C-01 一次性 `operator-waived` 例外、B74 隔离副本全量差分。签批前不实施、不受理 T01、不更新 PR #6、不启动 T02。
+- [ ] **2machine-transfer 双机交接（2026-12-07）**：只推分支回归 PR，不继续施工。第二机器按 `dispatch/M10/2machine-transfer-handoff.md` 拉取、校验 HEAD/tree、配置 Drive Review 并复述续推规则；未修复 B71、B14/B18/B25/B67 与 doc_review 工具债继续保留。
+- [ ] **全量 unittest 红测（B74）**：`2machine-transfer` 工作区 4689 项实跑为 248 failures / 41 errors / 3 skipped，exit 1；未做 base 全量对照，不能整体归为既有债。owner=supervisor，due=操作员重新授权施工时先对照 base，再按评审/注册/督导链路分批修复；本交接包不修测试。
+- [ ] **DRW-0064/T01 R-33 发布记录完整性（B107）**：Repair 3 包一修正后，督导动态探针确认 ARCH committed 同端点记录在 `input.orphans`、目标哈希与 REGISTRY 字节被一致性篡改时仍被接受并覆盖。根因是 `arch_snapshot.py:329-343` 的 committed 旧端点核验信任记录自带 orphans，未用同一确定性构建器重算。操作员已指令推送当前代码现状到 PR #6 后停止；下一轮必须由操作员决定方案，不得在本班继续修补。owner=operator/supervisor，due=操作员决定下一轮范围前；验收需覆盖记录/投影一致性篡改 fail-closed 且保留可疑字节。
 
 > 历史快照（2026-11-04 第 13 轮后；**当前状态见下方「M3 状态」**）：PRD-0001 **rev17**（`fbf19548…`，90 条需求 / 109 条验收）已注册；M1 收口 seq **148**、M2 收口 seq **149**，两者 `event_digest_matches:true`、`gaps:[]`；账本 **149** 条；9 张图 `audit` 全 0；全量 **1270 tests OK**；`DRW-0005` rev5（`@4`，seq 115/116）是历史 `@4` 图，`DRW-0001` 已到 rev27（`@5`，seq 146/147）。以下旧条目（rev2–rev4 时期）保留原文作为历史。
 
@@ -1197,6 +1204,8 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 
 | 项 | 事实 | 方案与推荐 | owner | due |
 |---|---|---|---|---|
+| `DRW0064-T01-HOSTREVIEW-R1-NEW-P1` | 一轮有界修复后官方报告 `D-f3a7d687…` 新增 P1×2/P2×2；独立调查确认暖交接锁外判门、隐藏 `gate_wrong` 解阻（含 drawing register）、日期前缀/AST 漏检与冷启动补丁顺序均为真缺陷 | **操作员 2026-12-09T18:36:40+08:00 选 A**：第二轮有界修复已放行，seq 2115；若再出新问题或不收敛，改派 codex `gpt-6.2-astra` 只读调查 | supervisor | 第二轮官方 HostReview P0/P1=0 且旧六项不复发前 |
+| `DRW0066-SEQ2079-DOC-REVIEW-EFFECTIVE` | 云端 PR6 报告与督导复核均确认 seq 2079 的 `doc_review_effective@1` 已全局开启 prd/arch/drawing/milestones 评审门禁；base seq≤2065 四类均 false、当前均 true。既有“seq 2078–2100 全部不得消费”的交接表述不准确 | A：保留已生效政策，先修 doc_review 工具债再继续文档注册；B：按合法架构流程评估政策回退，严禁手改/截断账本。当前不阻断 T01 代码修复，但阻断后续文档注册与 PR #6 合并 | operator / supervisor | 下一文档注册或 PR #6 合并前 |
 | `T06-FINAL-P1-LIFECYCLE-REOPEN` | T06 正式累计 @2 `D-2d993c9ea9d44cdabf92e1dd64814261` F-01（P1）：激活时清掉同图重开序号；督导动态复现完整账本活动、裁决投影关闭，合法裁决被拒。DRW-0059 amend 预算已用 3/3，不能 rev5 | **操作员 2026-12-05T07:19-05:00 选 B**：ARCH rev73 新增 planned `supervisor_recovery_projection`，新开 DRW-0061 承接重构；T06 superseded 跳过 | operator / supervisor | ARCH rev73 与 DRW-0061 注册前 |
 | `DRW0061-FINAL-P1-TASK-ACTIVATION-BINDING` | DRW-0061 累计 baseline @2 `D-57a18ec4615c4bdc94e4748421290ce6` F-01（P1）：裸 `T01` 激活后同图再激活，最近激活覆盖任务成立绑定；督导动态复现完整 attempt 存在、投影 attempt=None。F-02（P2）：关闭夹具 actor 错为 supervisor。真实账本裸任务激活 0 条 | **操作员 2026-12-05T09:02-05:00 选 A**：新开 DRW-0062 保存任务成立时的确切 activation 绑定，不缩裸短标识语义；DRW-0061/T01 superseded。详见 `dispatch/DRW-0061/T01/adjudication-final.md` | supervisor | DRW-0062 累计 @2 P0/P1=0 并受理前 |
 | `DRW0062-FINAL-P1-CONTEXT-BINDING` | DRW-0062 正式累计 @2 `D-1dc96450ce0a4d17b756b9ee6b2b0fe3` F-01/F-02/F-03（均 P1）：别图裸任务激活、请求前同图任务切换、裸 unblocked 成立激活未进入因果；督导动态复现三条全成立。seq/at 倒序为真实存量（56/1876 条早于前缀最大时间） | **已由 DRW-0063 承接，待受理**：操作员 2026-12-05T10:09-05:00 选 A；DRW-0062/T01 superseded。详见 `dispatch/DRW-0062/T01/adjudication-final.md` | supervisor | DRW-0063 受理前 |
@@ -1293,3 +1302,14 @@ PRD rev17 / ARCH rev3。新的 `required_pins` 显式入口只服务「本次要
 | `DRW0065-AGY-DRYRUN` | 保留操作员指定的 agy `gemini-4-neon-high` 路由 | 督导在下一次官方干跑前通过 plan 与 terminal sandbox 验证最小实读回执探针，再切换执行器，保留双工作区零写入核对、材料覆盖和候选绑定 |
 
 本次合法化基线向 `main` 创建 GitHub PR 后即停。离线证据见 `dispatch/M10/REMEDIATION-V3/drw0065-dry-run-r10-repair.md`。
+
+### 2026-12-10 三方根治方案签批与高密度监督
+
+- [x] 操作员批准 `dispatch/M10/root-convergence-final-plan.md` 三项：新增 `ledger_write_tx.py` 与七批范围、C-01 一次性 `operator-waived`、B74 隔离副本全量差分。
+- [x] 一次性超级授权仅覆盖不影响实际效果的历史证据/工程严谨性缺口；行为、判据、证据强度、安全、并发、时间、权限与隐藏事实放行不得绕过。
+- [x] Batch 0：仅优化 `review_lenses.py` 与 `tests/test_review_lenses.py` 的大型 baseline diff 链接化；prompt 1,000,989→6,342 字符，18+66 测试与架构/棘轮/规则门通过，完整 context/evaluate/sources/报告绑定不变；精确提交 `5ff0f4dca059f356f676c9c953148b04ad3d0aca`，未 push。owner=supervisor，due=已解除。
+- [x] Batch 1：新建中央写事务模块并迁移 `grant.revoke` 纵向样例；seq 2157/2161 已落精确 ARCH 未映射例外，仅限 `ledger_write_tx.py` 及其未归层导入事实；动码前止损后预期写集扩为 9 路径，补迁 3 处 REQ-210 倒序旧断言与 5 处历史 fixture。attempt 25 独立复核发现 R1 物理隐藏行可变、R2 可见重放掩盖隐藏冲突、R3 显式 at 读全局墙钟，已按补充裁决 2 修复；督导 212 项与注册门全绿、22 份证据哈希匹配、独立复审无 P0/P1/P2。owner=supervisor，due=已解除。
+- [ ] Batch 2：迁移注册公共底座、PRD/ARCH/milestones/drawing 注册与重签、低层授权/收据子门和快照/投影恢复；操作员已批准 `docs/plan.milestones.rev<n>.json` 不可变快照。Repair 2 后仍复现 R-15 未发布后缀泄漏，源码取证确认 R-13/R-16/R-17/R-18/R-20/R-23 另有剩余风险。操作员已选 B（持久化发布记录）；Repair 3 拆为包一发布/恢复协议与包二剩余注册门修复。owner=supervisor，due=两包独立验收前、Batch 3 前。
+- [ ] Batch 3–6：按唯一写事务门禁、显式入口策略、可恢复副作用意图、可见启动门与租约交接继续迁移；每批独立证据与复核。owner=supervisor，due=T01 正式验收前。
+- [ ] 高密度监督：同任务两次修复不收敛或文档注册审查/干跑两次不过，先分类；无关效果缺口显式绕过，否则立即派 agy carbon high 调查；再失败按换通道、架构级双通道或停机等待决策升级。owner=supervisor，due=本班结束前。
+- [ ] C-01 机器 `missing/open` 与操作员 `operator-waived` 并存；原 SHA `af4ed40f8e7000eb6ecfd2cddf5b735b6a50ffcfe875a038089cdb4e91166406`，不得伪造或倒填。owner=supervisor，due=T01 受理前完成精确绑定。

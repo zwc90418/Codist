@@ -19,7 +19,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence, TextIO
 
-from . import clock, closure, drawing_rituals, evidence_waiver, gate_adjudication, grant, ledger_core, ledger_shapes, ledger_store, plan_model, registration_transaction, waiver_receipt_model, ledger_time_view
+from . import clock, closure, drawing_arch_pin, drawing_archive, drawing_rituals, evidence_waiver, gate_adjudication, grant, ledger_core, ledger_shapes, ledger_store, ledger_time_view, plan_model, registration_transaction, review_record_gate, run_debt, waiver_receipt_model
 from .alignment import _subst
 from .arch_impact import clock_arg, now_iso, run_with_reason, verdict_day
 from .canonical import sha256_hex
@@ -57,18 +57,8 @@ from .drawing_readers import (
     read_document as read_document, test_target_resolver as test_target_resolver,
 )
 from .drawing_registry import (
-    REGISTRY_PATH,
-    append_registry,
-    artifact_bytes,
-    byte_drift_finding,
-    load_registry,
-    merged_registry,
-    prior_revision,
-    rebuild_entries,
-    registry_bytes,
-    registry_differences,
-    write_artifact,
-    write_registry,
+    REGISTRY_PATH, append_registry, artifact_bytes, byte_drift_finding, load_registry, merged_registry,
+    prior_revision, rebuild_entries, registry_bytes, registry_differences, write_artifact, write_registry,
 )
 from .drawing_schema import (
     _task_map,
@@ -87,7 +77,7 @@ from .drawing_schema import (
     strings as strings,
 )
 from .ledger_store import Ledger, LedgerBusy, LedgerError, utc_now_ms
-from .ownership import handover_entries, write_owners
+from .ownership import handover_entries, rebuild_owners, write_owners
 from .prd_consistency import unreachable_acs as unreachable_acs
 from .prd_registry import load_registry as load_prd_registry
 
@@ -175,7 +165,7 @@ def validate_machine(
     today: date | None = None,
     require_review_record: bool = False,
     receipt=None,
-    run_debt_day: date | None = None,
+    run_debt_day: date | None = None, run_debt_data: run_debt.RunDebt | None = None,
 ) -> list[dict[str, str]]:
     """校验机器块。
 
@@ -223,7 +213,7 @@ def validate_machine(
         resolve_target=test_target_resolver(root),
         root=root,
         advisories=advisories,
-        now=now, today=today, require_review_record=require_review_record, receipt=receipt, run_debt_day=run_debt_day,
+        now=now, today=today, require_review_record=require_review_record, receipt=receipt, run_debt_day=run_debt_day, run_debt_data=run_debt_data,
     )
     if strict:
         findings.extend(_unreachable_ac_findings(block, prd_block, root))
@@ -354,86 +344,101 @@ def check_file(
             now=now, run_debt_day=today,
         ))
 
-    prd_block, prd_findings = read_prd_block(root, block)
-    ledger = Ledger(root)
-    waiver = _prepare_waiver(root, ledger, block, waiver_seq, source=Path(path)) if register and waiver_seq is not None else None
-    with registration_transaction.begin(root, ledger) if register else nullcontext() as tx:
-        events = tx.events if tx is not None else ledger.verified_events()
-        receipt = None
-        archive_source = source
-        signed_from = None
-        receipt_findings = []
-        if tx is not None:
-            now = tx.moment.isoformat()
-            if sign is not None:
-                block, signed_from = drawing_rituals.verify_signed_source(source, block, tx, events, sign)
-                if signed_from is None:
-                    return drawing_rituals.confirmation_refusal()
-                archive_source = signed_from.archived
-            verify = drawing_rituals.candidate_receipt(root, path, source, events, now, tx=tx)
-
-            def receipt(candidate, legacy_required):
-                receipt_findings.extend(verify(candidate, legacy_required))
-                return [dict(row) for row in receipt_findings]
+    base = Path(root).resolve()
+    prd_block, prd_findings = read_prd_block(base, block)
+    ledger = Ledger(base)
+    if not register:
+        events = ledger.verified_events()
         if _milestone_frozen(block, events):
-            return [drawing_finding(
-                "E_MILESTONE_NOT_READY", "/milestone",
-                f"{block.get('milestone')}：{_FROZEN_MESSAGE}",
-            )]
+            return [drawing_finding("E_MILESTONE_NOT_READY", "/milestone", f"{block.get('milestone')}：{_FROZEN_MESSAGE}")]
         if drawing_closed(block, events):
-            return [drawing_finding("E_SCOPE_FROZEN", "/drawing_id",
-                                    "图已收口；要改先 operator 授权重开（drawing.reopened）")]
-        entries = load_registry(root)
+            return [drawing_finding("E_SCOPE_FROZEN", "/drawing_id", "图已收口；要改先 operator 授权重开（drawing.reopened）")]
+        entries = load_registry(base)
         missing: list[str] = []
-        findings = run_with_reason(None, block, lambda: validate_machine(
-            block,
-            stage="full",
-            prd_block=prd_block,
-            registry_entries=entries,
-            ledger_events=events,
-            artifact_dir=Path(root) / "prd",
-            prd_registry_entries=load_prd_registry(root),
-            referenced_drawings=load_referenced_drawings(block, root, events),
-            registered_entrypoints=load_registered_entrypoints(
-                root, events, exclude_drawing_id=block.get("drawing_id")
-            ),
-            milestone_after=load_milestone_after(root),
-            cross_drawings=load_cross_drawings(root, events),
-            missing_checkers=missing,
-            root=root,
-            strict=strict,
-            advisories=advisories,
-            now=now, run_debt_day=tx.moment.date() if tx is not None else today,
-            require_review_record=require_review_record, receipt=receipt,
+        findings = prd_findings + run_with_reason(None, block, lambda: validate_machine(
+            block, stage="full", prd_block=prd_block, registry_entries=entries, ledger_events=events,
+            artifact_dir=base / "prd", prd_registry_entries=load_prd_registry(base),
+            referenced_drawings=load_referenced_drawings(block, base, events),
+            registered_entrypoints=load_registered_entrypoints(base, events, exclude_drawing_id=block.get("drawing_id")),
+            milestone_after=load_milestone_after(base), cross_drawings=load_cross_drawings(base, events),
+            missing_checkers=missing, root=base, strict=strict, advisories=advisories,
+            now=now, run_debt_day=today, require_review_record=require_review_record,
         ))
-        findings = prd_findings + findings
-        # 差集门只对“新 revision”判：同一 (id, rev, hash) 的重复校验是幂等重放，
-        # 没有上一版可比较；先判差集，再让注册门禁报注册态缺口（两者互不掩盖）。
-        record: dict[str, Any] | None = None
-        if not _registered_here(root, block, events):
-            delta, record = revision_delta(root, block, events)
+        if not _registered_here(base, block, events):
+            delta, _ = revision_delta(base, block, events)
             findings.extend(delta)
-        waive_code = waiver[1]["payload"]["finding_code"] if waiver is not None else None
-        if not register:
-            return findings
-        findings, adj = gate_adjudication.fold_drawing_findings(events, findings, block=block, current_hash=drawing_hash(block), check_at=now)
+        return findings
+
+    pref_vis, expected_head, pref_now = registration_transaction.preflight_visible(ledger)
+    waiver = _prepare_waiver(base, ledger, block, waiver_seq, source=Path(path)) if waiver_seq is not None else None
+    moment_iso = pref_now.isoformat()
+    archive_source, signed_from, receipt_findings, prep_box = source, None, [], []
+    if sign is not None:
+        block, signed_from = drawing_rituals.verify_signed_source(source, block, pref_now, pref_vis, sign)
+        if signed_from is None:
+            return drawing_rituals.confirmation_refusal()
+        archive_source = signed_from.archived
+    if _milestone_frozen(block, pref_vis):
+        return [drawing_finding("E_MILESTONE_NOT_READY", "/milestone", f"{block.get('milestone')}：{_FROZEN_MESSAGE}")]
+    if drawing_closed(block, pref_vis):
+        return [drawing_finding("E_SCOPE_FROZEN", "/drawing_id", "图已收口；要改先 operator 授权重开（drawing.reopened）")]
+    verify = drawing_rituals.candidate_receipt(base, path, source, pref_vis, moment_iso, prepared_out=prep_box)
+    def receipt(candidate, legacy_required):
+        receipt_findings.extend(verify(candidate, legacy_required))
+        return [dict(row) for row in receipt_findings]
+    debt_data = run_debt.load(base)
+    with ledger_store.visible_read_scope(base, pref_vis):
+        entries = load_registry(base)
+        missing = []
+        findings = prd_findings + run_with_reason(None, block, lambda: validate_machine(
+            block, stage="full", prd_block=prd_block, registry_entries=entries, ledger_events=pref_vis,
+            artifact_dir=base / "prd", prd_registry_entries=load_prd_registry(base),
+            referenced_drawings=load_referenced_drawings(block, base, pref_vis),
+            registered_entrypoints=load_registered_entrypoints(base, pref_vis, exclude_drawing_id=block.get("drawing_id")),
+            milestone_after=load_milestone_after(base), cross_drawings=load_cross_drawings(base, pref_vis),
+            missing_checkers=missing, root=base, strict=strict, advisories=advisories,
+            now=moment_iso, run_debt_day=pref_now.date(), run_debt_data=debt_data, require_review_record=require_review_record, receipt=receipt,
+        ))
+        record: dict[str, Any] | None = None
+        if not _registered_here(base, block, pref_vis):
+            delta, record = revision_delta(base, block, pref_vis)
+            findings.extend(delta)
+        elif isinstance(block.get("revision"), int) and block["revision"] >= 2:
+            _, record = revision_delta(base, block, pref_vis)
+        findings, adj = gate_adjudication.fold_drawing_findings(pref_vis, findings, block=block, current_hash=drawing_hash(block), check_at=moment_iso)
         if is_blocking(receipt_findings):
             return findings + adj + [row for row in receipt_findings if row not in findings]
-        if is_blocking(findings) and (waiver is None or any(f.get("severity") == "block" and f.get("code") != waive_code for f in findings)): return findings
-        register_check(block, events=events, entries=entries, missing=missing, require_checks=require_checks, findings=findings)
-        findings, adj2 = gate_adjudication.fold_drawing_findings(events, findings, block=block, current_hash=drawing_hash(block), check_at=now)
-        if any(f.get("severity") == "block" and (waiver is None or f.get("code") != waive_code) for f in findings): return findings
-        if (waiver is not None or adj or adj2) and Path(path).read_bytes() != source: raise LedgerError("注册候选正本已漂移", code="E_HEAD_MISMATCH")
+        w_pay = waiver[1]["payload"] if waiver is not None else None
+        hmap = drawing_rituals.waivable_finding_hashes(base, block, day=pref_now.date(), debt=debt_data) if waiver is not None else {}
+        if waiver is None and is_blocking(findings):
+            return findings
+        if waiver is not None and (not expected_finding_hash or not str(expected_finding_hash).strip()):
+            _verify_drawing_waiver(base, pref_vis, waiver, expected_finding_hash=expected_finding_hash, check_at=moment_iso, require_registered=False)
+        if is_blocking(findings) and any(f.get("severity") == "block" and f.get("code") != (w_pay or {}).get("finding_code") for f in findings):
+            return findings
+        register_check(block, events=pref_vis, entries=entries, missing=missing, require_checks=require_checks, findings=findings)
+        findings, adj2 = gate_adjudication.fold_drawing_findings(pref_vis, findings, block=block, current_hash=drawing_hash(block), check_at=moment_iso)
+        if (waiver is not None or adj or adj2) and Path(path).read_bytes() != source:
+            raise LedgerError("注册候选正本已漂移", code="E_HEAD_MISMATCH")
         if waiver is not None:
-            _verify_drawing_waiver(Path(root).resolve(), events, waiver, expected_finding_hash=expected_finding_hash, check_at=now, require_registered=False)
+            _verify_drawing_waiver(base, pref_vis, waiver, expected_finding_hash=expected_finding_hash, check_at=moment_iso, require_registered=False)
             for f in findings:
-                if f.get("severity") == "block" and f.get("code") == waive_code: f["severity"], f["waived_by_seq"] = "waived", waiver[1]["seq"]
+                if drawing_rituals.finding_matches_waiver(f, w_pay, expected_finding_hash, hmap):
+                    f["severity"], f["waived_by_seq"] = "waived", waiver[1]["seq"]
+        if is_blocking(findings):
+            return findings
         findings.extend([*adj, *adj2])
-        if _commit(root, block, tx=tx, signed_from=signed_from,
-                   reason="scope" if record else None, scope_change=record):
-            archive_snapshot(root, block["drawing_id"], block["revision"], archive_source)
-    # 只有 warning 时仍然注册/落盘，并把 warning 原样交回调用方——不许静默吞掉。
-    return findings
+    payload = _validated_payload(block, sha256_hex(artifact_bytes(block)), reason="scope" if record else None, scope_change=record)
+    already_vis = matching_registration(pref_vis, payload["drawing_id"], payload["revision"], payload["drawing_hash"])
+    prep_rc = None if already_vis is not None else (prep_box[-1] if prep_box else registration_transaction.prepare_receipt(
+        base, kind="drawing", artifact_id=payload["drawing_id"], revision=payload["revision"], digest=payload["drawing_hash"], path=path, snapshot=source,
+        pins=review_record_gate.drawing_review_pins(block), scope=drawing_arch_pin._review_scope(block), legacy_required=False, events=pref_vis, at=moment_iso,
+    ))
+    commit_err = drawing_rituals.commit_drawing_tx(
+        base, ledger, block, payload, archive_source, expected_head=expected_head, prep_receipt=prep_rc, signed_from=signed_from, frozen_fn=_milestone_frozen,
+        closed_fn=drawing_closed, waiver=waiver, expected_finding_hash=expected_finding_hash, run_debt_data=debt_data, rebuild_owners_fn=lambda blocks, r: rebuild_owners(blocks, root=r),
+    )
+    return findings + commit_err
 
 
 def _validated_payload(
@@ -475,34 +480,6 @@ def _registry_entry(block: dict[str, Any], payload: dict[str, Any], at: str) -> 
         "prd_hash": payload["prd"]["hash"],
         "at": at,
     }
-
-
-def _commit(
-    root: str | Path,
-    block: dict[str, Any],
-    *,
-    tx: registration_transaction._Transaction,
-    signed_from: drawing_rituals.SignedSource | None = None,
-    reason: str | None = None,
-    scope_change: dict[str, Any] | None = None,
-) -> bool:
-    """事件 → 产物 → registry；重复校验幂等，不新增事件、不改字节。
-
-    ``milestone`` 随新事件进链（差集门的可信比较面）。**重放不补记**：repeat
-    validation 必须逐字幂等，不许因为旧事件缺字段就往真账本追加；旧 revision 的
-    补记路径是“用普通 check 升一版”（新事件自带 milestone），见 ``amend_delta`` 的
-    fail-closed 提示。
-    """
-    data = artifact_bytes(block)
-    payload = _validated_payload(
-        block, sha256_hex(data), reason=reason, scope_change=scope_change
-    )
-    matching = matching_registration(tx.events, payload["drawing_id"], payload["revision"], payload["drawing_hash"])
-    event = matching or drawing_rituals.append_registration(tx, payload, signed_from=signed_from)
-    write_artifact(root, block)
-    append_registry(root, _registry_entry(block, payload, event["at"]))
-    write_owners(block, root=root)
-    return matching is None
 
 
 # ---------------------------------------------------------------- 差集门与 amend（REQ-34/35/38）
@@ -663,7 +640,7 @@ def _full_findings(
     now: str | None,
     strict: bool = True,
     receipt=None,
-    run_debt_day: date | None = None,
+    run_debt_day: date | None = None, run_debt_data: run_debt.RunDebt | None = None,
 ) -> list[dict[str, str]]:
     """与 ``check_file`` 的 full 分支同一套校验（不含收口/冻结与提交）。"""
     prd_block, prd_findings = read_prd_block(root, block)
@@ -686,7 +663,7 @@ def _full_findings(
         missing_checkers=missing,
         root=root,
         strict=strict,
-        now=now, today=today, receipt=receipt, run_debt_day=run_debt_day,
+        now=now, today=today, receipt=receipt, run_debt_day=run_debt_day, run_debt_data=run_debt_data,
     )
     findings = prd_findings + findings
     register_check(
@@ -735,7 +712,7 @@ def amend_findings(
     ack_drop_accepted: bool = False,
     strict: bool = True,
     receipt=None,
-    run_debt_day: date | None = None,
+    run_debt_day: date | None = None, run_debt_data: run_debt.RunDebt | None = None,
 ) -> tuple[list[dict[str, str]], dict[str, Any] | None, list[str]]:
     """``amend`` 的差集门 + 完整 full 校验；返回 findings、范围记录与丢受理任务号。
 
@@ -798,7 +775,7 @@ def amend_findings(
     if run_debt_day is None:
         today = verdict_day(now, today)
     findings.extend(run_with_reason(reason, block, lambda: _full_findings(
-        block, root, events, strict=strict, now=now, today=today, receipt=receipt, run_debt_day=run_debt_day,
+        block, root, events, strict=strict, now=now, today=today, receipt=receipt, run_debt_day=run_debt_day, run_debt_data=run_debt_data,
     )))
     # repair 只写 reason；范围记录是 scope 变更的审计载体（REQ-35/38）。
     return findings, (record if reason == "scope" or (reason == "align" and (record["added_refs"] or record["removed_refs"])) else None), list(drops)
@@ -825,70 +802,82 @@ def amend_file(
             return amend_findings(block, reason=reason, of=of, root=root, events=events, strict=True,
                                   now=at, run_debt_day=run_debt_day if run_debt_day is not None else today,
                                   ack_drop_accepted=ack_drop_accepted, receipt=receipt)
-        def commit(block, record, tx, source):
-            return _amend_commit(root, block, tx=tx, reason=reason, scope_change=record, apply_source=source)
+        def commit(block, record, tx, source, *, snap_prewritten=True, snap_verified=False):
+            return _amend_commit(root, block, tx=tx, reason=reason, scope_change=record, apply_source=source, snap_prewritten=snap_prewritten, snap_verified=snap_verified)
         return drawing_rituals.amend_apply(path, root=root, request=apply, reason=reason, of=of,
                                           validate=validate, commit=commit, archive=archive_snapshot, dropped=dropped)
+    base = Path(root).resolve()
     source = Path(path).read_bytes()
     block, parse_findings = parse_document_bytes(source)
     if block is None or parse_findings:
         return parse_findings
-    ledger = Ledger(root)
-    with registration_transaction.begin(root, ledger) as tx:
-        moment, events = tx.moment.isoformat(), tx.events
-        receipt = drawing_rituals.candidate_receipt(root, path, source, events, moment, tx=tx)
+    ledger = Ledger(base)
+    pref_vis, expected_head, pref_now = registration_transaction.preflight_visible(ledger)
+    debt_data = run_debt.load(base)
+    moment_iso, prep_box = pref_now.isoformat(), []
+    receipt = drawing_rituals.candidate_receipt(base, path, source, pref_vis, moment_iso, prepared_out=prep_box)
+    with ledger_store.visible_read_scope(base, pref_vis):
         findings, record, drops = amend_findings(
-            block, reason=reason, of=of, root=root, events=events, strict=strict, now=moment,
-            run_debt_day=tx.moment.date(), ack_drop_accepted=ack_drop_accepted, receipt=receipt,
+            block, reason=reason, of=of, root=base, events=pref_vis, strict=strict, now=moment_iso,
+            run_debt_day=pref_now.date(), run_debt_data=debt_data, ack_drop_accepted=ack_drop_accepted, receipt=receipt,
         )
-        if is_blocking(findings):
-            return findings
-        append_reason = ("scope" if record else None) if reason == "align" else reason
-        if _amend_commit(root, block, tx=tx, reason=append_reason, scope_change=record):
-            archive_snapshot(root, block["drawing_id"], block["revision"], source)
+    if is_blocking(findings):
+        return findings
+    append_reason = ("scope" if record else None) if reason == "align" else reason
+    payload = _validated_payload(block, sha256_hex(artifact_bytes(block)), reason=append_reason, scope_change=record)
+    already_vis = matching_registration(pref_vis, payload["drawing_id"], payload["revision"], payload["drawing_hash"])
+    prep_rc = None if already_vis is not None else (prep_box[-1] if prep_box else registration_transaction.prepare_receipt(
+        base, kind="drawing", artifact_id=payload["drawing_id"], revision=payload["revision"], digest=payload["drawing_hash"], path=path, snapshot=source,
+        pins=review_record_gate.drawing_review_pins(block), scope=drawing_arch_pin._review_scope(block), legacy_required=False, events=pref_vis, at=moment_iso,
+    ))
+    commit_err = drawing_rituals.commit_drawing_tx(
+        base, ledger, block, payload, source, expected_head=expected_head, prep_receipt=prep_rc, frozen_fn=_milestone_frozen,
+        closed_fn=drawing_closed, run_debt_data=debt_data, rebuild_owners_fn=lambda blocks, r: rebuild_owners(blocks, root=r),
+    )
+    if commit_err:
+        return findings + commit_err
     if dropped is not None:
         dropped.extend(drops)
     return findings
 
 
 def _amend_commit(
-    root: str | Path,
-    block: dict[str, Any],
-    *,
-    tx: registration_transaction._Transaction,
-    reason: str | None,
-    scope_change: dict[str, Any] | None,
-    apply_source: bytes | None = None,
+    root: str | Path, block: dict[str, Any], *, tx: registration_transaction._Transaction,
+    reason: str | None, scope_change: dict[str, Any] | None, apply_source: bytes | None = None,
+    snap_prewritten: bool = True, snap_verified: bool = False,
 ) -> bool:
-    """先落唯一的注册事件，再替换派生物；重放同一事件可恢复中断。"""
+    """供 amend_apply 复用：锁外已写快照 → 锁内有界核验与中央 write_tx → 锁外 Phase C 投影。"""
+    base = Path(root).resolve()
     data = artifact_bytes(block)
-    payload = _validated_payload(
-        block, sha256_hex(data), reason=reason, scope_change=scope_change
-    )
-    artifact = Path(root) / "drawings" / f"{payload['drawing_id']}.rev{payload['revision']}.json"
-    registry = Path(root) / REGISTRY_PATH
-    artifact_tmp = artifact.with_name(artifact.name + ".tmp")
-    registry_tmp = registry.with_name(registry.name + ".tmp")
-    try:
-        matching = matching_registration(tx.events, payload["drawing_id"], payload["revision"], payload["drawing_hash"])
-        at = matching["at"] if matching else tx.moment.isoformat()
-        entry = _registry_entry(block, payload, at)
-        merged = merged_registry(load_registry(root), entry)
-        artifact.parent.mkdir(parents=True, exist_ok=True)
-        artifact_tmp.write_bytes(data)
-        registry_tmp.write_bytes(registry_bytes(merged))
-        if not matching:
-            drawing_rituals.append_registration(tx, payload, apply_source=apply_source)
-        os.replace(artifact_tmp, artifact)
-        os.replace(registry_tmp, registry)
-        write_owners(block, root=root)
-        return not matching
-    finally:
-        for temporary in (artifact_tmp, registry_tmp):
-            try:
-                temporary.unlink()
-            except OSError:
-                pass
+    payload = _validated_payload(block, sha256_hex(data), reason=reason, scope_change=scope_change)
+    did, rev = payload["drawing_id"], payload["revision"]
+    actor = drawing_rituals.registration_actor(apply_source=apply_source)
+    obj = {"kind": "drawing", "id": did, "rev": rev}
+    snap_json = base / "drawings" / f"{did}.rev{rev}.json"
+    matching = matching_registration(tx.events, did, rev, payload["drawing_hash"])
+    if matching is None:
+        if not snap_prewritten:
+            raise LedgerBusy("待生效文档评审切换点先于当前时钟，拒绝锁内写快照")
+        if not snap_verified:
+            ok_j, msg_j = drawing_archive.verify_bounded_sha256(snap_json, payload["json_hash"])
+            ok_a, msg_a = (drawing_archive.verify_bounded_sha256(base / drawing_archive.ARCHIVE_DIR / f"{did}.rev{rev}.md", sha256_hex(apply_source)) if apply_source is not None else (True, ""))
+            if not ok_j or not ok_a:
+                raise LedgerError(f"E_REGISTRY_MISMATCH: {msg_j or msg_a}", code="E_HEAD_MISMATCH")
+        outcome = tx.commit("drawing.validated", actor, obj, payload)
+    else:
+        if not snap_verified or matching["payload"]["json_hash"] != payload["json_hash"]:
+            ok_j, msg_j = drawing_archive.verify_bounded_sha256(snap_json, matching["payload"]["json_hash"])
+            if not ok_j:
+                raise LedgerError(f"E_REGISTRY_MISMATCH: {msg_j}", code="E_HEAD_MISMATCH")
+        outcome = tx.replay_visible("drawing.validated", actor, obj, payload)
+    _event, already = registration_transaction.unwrap_registration_outcome(outcome)
+    assert tx.view is not None
+    visible_after, tx_moment = [ledger_time_view.thaw_value(e) for e in tx.view.visible], tx.moment
+    tx.add_post_commit(lambda: drawing_archive.publish_drawing_projections(
+        base, visible_after, target_id=did, target_rev=rev, archive_source=apply_source, replayed=already,
+        rebuild_owners_fn=lambda blocks, r: rebuild_owners(blocks, root=r), min_cutoff=tx_moment, read_clock=tx._ledger._read_clock,
+        read_verified_ledger=lambda b: ledger_store._LedgerHead.verified_events(Ledger(b))))
+    return not already
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -1144,12 +1133,16 @@ def record_evidence_waiver(root: str | Path, payload: dict[str, Any], *, actor: 
         return ledger.append(ledger_core.EVIDENCE_WAIVED, dict(actor or {}), {"kind": "drawing"}, payload, at=at)
     if problems := evidence_waiver.payload_violations(payload): raise LedgerError("；".join(problems), code="E_LEDGER_SCHEMA")
     events = ledger.verified_events()
+    if at is None and ledger_time_view.foundation_activated_seq(events) is None and (prev := ledger_time_view.classify_suffix(events, ledger_time_view.visible_prefix(events, clock.utc_now()), relevant=lambda _: False, same_write=lambda e: e.get("type") == ledger_core.EVIDENCE_WAIVED and e.get("actor") == dict(actor) and e.get("payload") == payload)[1]) is not None and (expected_artifact is None or dict(expected_artifact) == payload["artifact"]) and (expected_finding_hash is None or expected_finding_hash == payload.get("finding_hash")): return prev
     cur_art, rev_raw, host, manual = _waiver_run(root_p, payload["artifact"], block, events, payload, source, check_at=_waiver_check_at(events))
     if expected_artifact is not None and dict(expected_artifact) != cur_art: raise LedgerError("豁免绑定的制品哈希或版本已漂移", code="E_LEDGER_SCHEMA")
     obj = evidence_waiver.envelope_for_artifact(cur_art)
     with ledger.locked():
         ledger.check_explicit_at(at)
-        gate_at = ledger_time_view.format_effective_at(ledger.gate_time(clock.utc_now)); at_val = at or gate_at
+        gate_dt = ledger.gate_time(clock.utc_now)
+        gate_at = ledger_time_view.format_effective_at(gate_dt)
+        at_val = at or gate_at
+        if at is None and not ledger.monotonic_writes() and (prev := ledger_time_view.classify_suffix(locked := ledger._write_history(), ledger_time_view.visible_prefix(locked, gate_dt), relevant=lambda _: False, same_write=lambda e: e.get("type") == ledger_core.EVIDENCE_WAIVED and e.get("actor") == dict(actor) and e.get("object") == obj and e.get("payload") == payload)[1]) is not None: return prev
         if ledger.monotonic_writes():
             _verify_waiver_manual(root_p, manual, gate_at)
         if issue := evidence_waiver.decide(events, payload, at=at_val, check_at=gate_at, actor_id=actor.get("id"), envelope_object=obj, expected_artifact=cur_art, expected_finding_hash=expected_finding_hash, review_raw=rev_raw, rerun=json.loads(host.receipt), require_rerun=True, require_registered=False): raise LedgerError(issue[1], code=issue[0])
@@ -1203,8 +1196,8 @@ def close_drawing(
         waiver = _prepare_waiver(root, ledger, block, waiver_seq, check_at=prepare_at) if waiver_seq is not None else None
         with ledger.locked():
             ledger.check_explicit_at(at)
-            gate_at = at or ledger_time_view.format_effective_at(ledger.gate_time(clock.utc_now))
-            events = ledger.verified_events()
+            gate_dt, visible, events = ledger.gate_view((lambda: evidence_waiver._iso_moment(at)) if at is not None else clock.utc_now)
+            gate_at = at or ledger_time_view.format_effective_at(gate_dt)
             if waiver is not None and waiver[4].eval_day and (fm := evidence_waiver._iso_moment(gate_at)) and waiver[4].eval_day != fm.date().isoformat():
                 if _attempt == 0:
                     prepare_at = gate_at
@@ -1213,50 +1206,57 @@ def close_drawing(
             disk_raw = closure.read_repo_file(root_p, f"drawings/{drawing_id}.md")
             disk_block, disk_errs = parse_document_bytes(disk_raw) if disk_raw is not None else (None, [])
             live_hash = "" if (disk_raw is None or disk_block is None or disk_errs or disk_block.get("drawing_id") != drawing_id or disk_block.get("revision") != revision) else drawing_hash(disk_block)
-            if err := gate_adjudication.verify_drawing_close(events, block, current_hash=live_hash, check_at=gate_at, adjudication_seq=adjudication_seq):
+            if err := gate_adjudication.verify_drawing_close(visible, block, current_hash=live_hash, check_at=gate_at, adjudication_seq=adjudication_seq):
                 raise LedgerError(f"{err[0]}: {err[1]}", code="E_LEDGER_SCHEMA" if err[0] == "E_LEDGER_SCHEMA" else "E_HEAD_MISMATCH")
             if (disk_raw is not None or (root_p / "drawings").is_dir()) and live_hash != drawing_hash(block):
                 raise LedgerError("E_FIELD_MISSING: 锁内重读磁盘图纸正本缺失、不可读或与待关图块哈希不一致", code="E_HEAD_MISMATCH")
-            registered = _registered_block(events, block)
+            registered = _registered_block(visible, block)
             if registered is None:
                 raise DrawingStateError("只能收口已注册的图与 revision（当前内容未注册或已被改写）")
-            latest = _latest_validated_revision(events, drawing_id)
+            latest = _latest_validated_revision(visible, drawing_id)
             if latest is not None and revision != latest:
                 raise DrawingStateError(f"只能收口最新已注册的 rev{latest}，不是 rev{revision}")
             if waiver is not None:
                 _verify_drawing_waiver(root_p, events, waiver, expected_finding_hash=expected_finding_hash, check_at=gate_at,
                                        legacy_clock=not ledger.monotonic_writes())
             closing = _closing_task_id(block)
-            accepted = _accepted_task(events, drawing_id, closing) if closing is not None else None
+            accepted = _accepted_task(visible, drawing_id, closing) if closing is not None else None
             if basis == DEFAULT_CLOSE_BASIS and closing is not None and accepted is None:
-                raise DrawingStateError(
-                    f"收口任务 {closing} 尚未受理；先完成并落 task.accepted，"
-                    "再写 drawing.closed 与写权去向"
-                )
-            state = reopen_state(block, events)
+                raise DrawingStateError(f"收口任务 {closing} 尚未受理；先完成并落 task.accepted，再写 drawing.closed 与写权去向")
+            state = reopen_state(block, visible)
             if state.closed and not state.reopened:
                 if state.closed_revision == revision:
-                    existing = _drawing_events(events, "drawing.closed", drawing_id)[-1]
+                    existing = _drawing_events(visible, "drawing.closed", drawing_id)[-1]
                     recorded_basis = existing["payload"].get("basis", {}).get("kind", DEFAULT_CLOSE_BASIS)
-                    if basis == recorded_basis and (basis == DEFAULT_CLOSE_BASIS
-                                                   or existing["payload"]["capability_ref"] == capability_ref.strip()):
+                    if basis == recorded_basis and (basis == DEFAULT_CLOSE_BASIS or existing["payload"]["capability_ref"] == capability_ref.strip()):
                         return existing
                     raise DrawingStateError("图已用不同的依据或授权收口")
-                raise DrawingStateError(
-                    f"图已收口在 rev{state.closed_revision}；要收口 rev{revision} 先重开"
-                )
-            close_at = at
+                raise DrawingStateError(f"图已收口在 rev{state.closed_revision}；要收口 rev{revision} 先重开")
+            sfx, hidden = ledger_time_view.classify_suffix(
+                events, visible,
+                relevant=lambda r: r.get("type") in ("drawing.closed", "drawing.reopened") and (r.get("payload") or {}).get("drawing_id") == drawing_id,
+                same_write=lambda r: (
+                    r.get("type") == "drawing.closed" and (r.get("payload") or {}).get("drawing_id") == drawing_id
+                    and r["payload"].get("revision") == revision
+                    and basis == r["payload"].get("basis", {}).get("kind", DEFAULT_CLOSE_BASIS)
+                    and (basis == DEFAULT_CLOSE_BASIS or r["payload"].get("capability_ref") == capability_ref.strip())
+                ),
+            )
+            if sfx == "defer" and hidden is not None:
+                return hidden
+            if sfx == "conflict":
+                raise DrawingStateError("图在不可见后缀中已有冲突的收口或重开事件")
+            close_at = gate_at
             evidence = None
             handover = _handover_snapshot(block)
             if basis == "historical_pre_ledger":
                 if state.reopened:
                     raise DrawingStateError("重开的图不能按前账本依据关图")
-                close_at = gate_at
-                evidence = _historical_close_basis(Path(root), events, block, registered, capability_ref.strip(), close_at)
+                evidence = _historical_close_basis(Path(root), visible, block, registered, capability_ref.strip(), close_at)
             elif basis == "superseded_chain":
                 if handover:
                     raise DrawingStateError("替代链只销账，不允许绕过收口任务移交写权")
-                evidence = _superseded_close_basis(events, drawing_id, closing)
+                evidence = _superseded_close_basis(visible, drawing_id, closing)
             elif accepted is not None:
                 evidence = {"kind": DEFAULT_CLOSE_BASIS, "task_id": closing, "accepted_seq": accepted["seq"]}
             payload = {
@@ -1347,61 +1347,56 @@ def _registry_rebuild(args: argparse.Namespace) -> int:
     """Rebuild the registry only from ledger events and verified artifact bytes."""
     root = args.root
     ledger = Ledger(root)
-    guard = nullcontext() if args.check else ledger.locked()
     try:
-        with guard:
+        if args.check:
             existing = load_registry(root)
-            events = ledger.verified_events()
+            events = ledger_time_view.visible_prefix(ledger.verified_events(), (ledger._read_clock or clock.utc_now)())
             entries, findings = rebuild_entries(root, events)
-            blocking = list(findings)
-            if args.check:
-                path = Path(root) / REGISTRY_PATH
-                same_bytes = path.is_file() and path.read_bytes() == registry_bytes(entries)
-                report_findings = blocking + registry_differences(existing, entries)
-                if not same_bytes and not any(
-                    item.get("code") == "E_REGISTRY_DRIFT" for item in report_findings
-                ):
-                    report_findings.append(byte_drift_finding())
-                report: dict[str, Any] = {
-                    "command": "rebuild",
-                    "check": True,
-                    "entries": len(entries),
-                    "findings": report_findings,
-                    "changed": False,
-                    "ok": not report_findings and same_bytes,
-                }
-                if args.as_json:
-                    print(json.dumps(report, ensure_ascii=False, indent=2))
-                else:
-                    for item in report_findings:
-                        _print_registry_finding(item)
-                    if report["ok"]:
-                        print(f"drawings/REGISTRY.json 与账本一致：{len(entries)} 条")
-                return 0 if report["ok"] else 3
-
-            report = {
-                "command": "rebuild",
-                "check": False,
-                "entries": len(entries),
-                "findings": blocking,
-                "changed": False,
-                "ok": False,
+            blocking = list(findings) + drawing_archive.archive_binding_findings(events)
+            path = Path(root) / REGISTRY_PATH
+            same_bytes = path.is_file() and path.read_bytes() == registry_bytes(entries)
+            report_findings = blocking + registry_differences(existing, entries)
+            if not same_bytes and not any(item.get("code") == "E_REGISTRY_DRIFT" for item in report_findings):
+                report_findings.append(byte_drift_finding())
+            report: dict[str, Any] = {
+                "command": "rebuild", "check": True, "entries": len(entries),
+                "findings": report_findings, "changed": False, "ok": not report_findings and same_bytes,
             }
-            if blocking:
-                if args.as_json:
-                    print(json.dumps(report, ensure_ascii=False, indent=2))
-                else:
-                    for item in blocking:
-                        _print_registry_finding(item)
-                return 3
-            changed = write_registry(root, entries)
-            report.update(ok=True, changed=changed)
             if args.as_json:
                 print(json.dumps(report, ensure_ascii=False, indent=2))
             else:
-                state = "已重建" if changed else "已一致"
-                print(f"drawings/REGISTRY.json {state}：{len(entries)} 条")
-            return 0
+                for item in report_findings:
+                    _print_registry_finding(item)
+                if report["ok"]:
+                    print(f"drawings/REGISTRY.json 与账本一致：{len(entries)} 条")
+            return 0 if report["ok"] else 3
+
+        with ledger.locked():
+            moment = (ledger._read_clock or clock.utc_now)()
+            events = ledger_time_view.visible_prefix(ledger.verified_events(), moment)
+        entries, blocking, changed = drawing_archive.rebuild_drawing_registry(
+            root, events, min_cutoff=moment, read_clock=ledger._read_clock,
+            recover_owners_fn=lambda blocks, r: rebuild_owners(blocks, root=r),
+            read_verified_ledger=lambda b: ledger_store._LedgerHead.verified_events(Ledger(b)),
+        )
+        report = {
+            "command": "rebuild", "check": False, "entries": len(entries),
+            "findings": blocking, "changed": False, "ok": False,
+        }
+        if blocking:
+            if args.as_json:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                for item in blocking:
+                    _print_registry_finding(item)
+            return 3
+        report.update(ok=True, changed=changed)
+        if args.as_json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            state = "已重建" if changed else "已一致"
+            print(f"drawings/REGISTRY.json {state}：{len(entries)} 条")
+        return 0
     except LedgerBusy as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 4

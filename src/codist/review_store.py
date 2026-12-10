@@ -198,7 +198,7 @@ def _strict_entries(
     return result
 
 
-def _milestone_revisions(root: str | Path) -> list[int]:
+def _milestone_revisions(root: str | Path, *, events: Any = None) -> list[int]:
     """计划没有 ``.rev<n>`` 产物：版本 = ``milestones.confirmed`` 的 ``object.rev``。
 
     与生产者 ``milestones.next_rev`` 同一口径（最大 ``object.rev`` 是已确认版本），
@@ -208,7 +208,7 @@ def _milestone_revisions(root: str | Path) -> list[int]:
     from .ledger_store import Ledger
 
     revisions: set[int] = set()
-    for event in Ledger(root).verified_events():
+    for event in (Ledger(root).verified_events() if events is None else events):
         if event.get("type") != "milestones.confirmed":
             continue
         obj = event.get("object")
@@ -463,7 +463,7 @@ ID_KEY = _ID_KEY
 
 
 def _ledger_registrations(
-    root: str | Path, kind: str, artifact_id: str, revision: int | None = None,
+    root: str | Path, kind: str, artifact_id: str, revision: int | None = None, *, events: Any = None,
 ) -> dict[int, str]:
     """从**已验证账本**取 ``(kind,id)`` 的注册事实：``revision → 内容哈希``。
 
@@ -476,7 +476,7 @@ def _ledger_registrations(
     if event_type is None:
         return {}
     try:
-        events = Ledger(root).verified_events()
+        ev = Ledger(root).verified_events() if events is None else events
     except (OSError, RuntimeError, ValueError, TypeError) as exc:
         raise StoreError(
             "E_FIELD_MISSING",
@@ -484,7 +484,7 @@ def _ledger_registrations(
             path="/registry",
         ) from exc
     facts: dict[int, str] = {}
-    for event in events:
+    for event in ev:
         if event.get("type") != event_type:
             continue
         payload = event.get("payload")
@@ -930,7 +930,7 @@ def latest_revision(root: str | Path, kind: str, artifact_id: str) -> int | None
 
 def plan_binding(
     root: str | Path, revision: int, *,
-    owner: str = "supervisor", due: str = "2026-12-31",
+    owner: str = "supervisor", due: str = "2026-12-31", events: Any = None,
 ) -> dict[str, Any]:
     """里程碑计划的绑定报告（REQ-138 的 P1 修复：``plan_digest`` 有/无两条路径）。
 
@@ -955,7 +955,7 @@ def plan_binding(
         from .canonical import canonical_bytes
         from .ledger_store import Ledger
 
-        events = Ledger(root).verified_events()
+        ev = Ledger(root).verified_events() if events is None else events
     except StoreError as exc:
         result.update(code=exc.code, message=exc.detail)
         return result
@@ -965,7 +965,7 @@ def plan_binding(
         return result
     digest = sha256_hex(canonical_bytes(data))
     payloads = [
-        event["payload"] for event in events
+        event["payload"] for event in ev
         if event.get("type") == "milestones.confirmed"
         and isinstance(event.get("object"), dict)
         and event["object"].get("rev") == revision
@@ -1133,7 +1133,7 @@ def split_decision_problems(root: str | Path) -> list[dict[str, str]]:
 
 def binding(
     root: str | Path, kind: str, artifact_id: str, revision: int, *,
-    owner: str = "supervisor", due: str = "2026-12-31",
+    owner: str = "supervisor", due: str = "2026-12-31", events: Any = None,
 ) -> dict[str, Any]:
     """:func:`read_registered` 的“可断言”包装：失败也返回结构，不抛给 CLI。
 
@@ -1147,7 +1147,7 @@ def binding(
         "degraded": [], "debt": [],
     }
     if kind == "milestones":
-        report = plan_binding(root, revision, owner=owner, due=due)
+        report = plan_binding(root, revision, owner=owner, due=due, events=events)
         result["degraded"] = list(report["degraded"])
         result["debt"] = [dict(item) for item in report["debt"]]
         if not report["ok"]:

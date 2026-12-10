@@ -1,0 +1,20 @@
+{
+  "request": {
+    "action": "terminal_resume",
+    "target": "DRW-0064/T01",
+    "reason": "Authorize one second bounded T01 repair round under the operator's 2026-12-09T18:36:40+08:00 decision. Limit implementation to F-01 through F-04, the handover matrix entries, hidden finding.adjudicated coverage, and date-derived AST coverage confirmed by the independent investigation. The implementation worker must not request HostReview or modify Git; the supervisor will verify and stage the cumulative bundle before a zero-change official HostReview dispatch. If new problems or nonconvergence appear after this round, stop blind patching and switch the read-only investigation to codex gpt-6.2-astra. Do not start T02."
+  },
+  "evidence_paths": [
+    "dispatch/DRW-0064/T01/adjudication-second-bounded-repair.md",
+    "dispatch/DRW-0064/T01/adjudication-post-investigation-r1.md",
+    "dispatch/M10/investigation-t01-hostreview-r1.md",
+    "dispatch/DRW-0064/T01/review-runs/D-f3a7d6876e5244aa81c54a84a98ee303/report.md",
+    "dispatch/DRW-0064/T01/receipt.md",
+    "run/workers/1b791e8e6778477e87200bac347fe9ae/terminal.json",
+    "run/inbox/1b791e8e6778477e87200bac347fe9ae.done.json"
+  ],
+  "proposal_id": "terminal:1fa46b6d6e1d6b3806d59c50ebec4422d0caf0dc39ce0b8d6a7ace1833b0b9da",
+  "proposal_decision": "continue",
+  "capability_ref": "operator@2026-12-09T18:36:40+08:00:t01-second-bounded-repair#DRW-0064/T01",
+  "idempotency_key": "drw0064-t01-second-bounded-repair-implementation-continue"
+}

@@ -106,7 +106,7 @@ def run_checks(
     parent_snapshot: Mapping[str, Any] | None = None,
     require_review_record: bool = False,
     receipt=None,
-    run_debt_day: date | None = None,
+    run_debt_day: date | None = None, run_debt_data: Any = None,
 ) -> None:
     """按“图 → 追溯 → 架构 → 接线 → 步骤”顺序执行全部语义检查。
 
@@ -159,7 +159,7 @@ def run_checks(
         as_if_version=as_if_version,
         root=root,
         advisories=advisories,
-        today=today,
+        today=today, debt=run_debt_data,
     )
     check_arch_pin(
         block, findings, root=root, events=ledger_events, as_if_version=version
