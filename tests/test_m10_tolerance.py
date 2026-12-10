@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import contextmanager, redirect_stderr
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -101,6 +101,20 @@ class Tolerance(unittest.TestCase):
         self.assertEqual(self.store.path.read_bytes(), before_segment)
         self.assertEqual(self.store.head_path.read_bytes(), before_head)
 
+    def test_foundation_active_rejects_explicit_at_before_clock(self) -> None:
+        self._register("DRW-9011", 1)
+        self.store.append("drawing.activated", SUPERVISOR, {"kind": "drawing", "id": "DRW-0064"},
+                          {"drawing": {"id": "DRW-0064", "rev": 1}}, at=self.now.isoformat())
+        reads = []
+        def injected_clock():
+            reads.append(True)
+            return self.now
+        with patch.object(clock, "utc_now", side_effect=AssertionError("unexpected global wall clock")):
+            with self.assertRaises(activation.ActivationError) as caught:
+                activation.activate(self.root, "DRW-9011", 1, actor=SUPERVISOR, at=self.now.isoformat(), ledger=self.store, now=injected_clock)
+        self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
+        self.assertEqual(reads, [])
+
     def test_activate_uses_central_write_tx(self) -> None:
         self._register("DRW-9010", 1)
         with patch.object(self.store, "write_tx", wraps=self.store.write_tx) as spy:
@@ -122,10 +136,17 @@ class Tolerance(unittest.TestCase):
         self.assertEqual(self.store.head_path.read_bytes(), before_head)
         self.assertFalse(activation.is_active(self.root, "DRW-9008", 1))
 
-        # Entry-side guard must reject via injected clock BEFORE acquiring lock or calling append.
+        # The authoritative tolerance guard runs inside the single ledger lock and uses the injected clock once.
+        locked_reads = []
+        real_locked = ledger_store.Ledger.locked
+        @contextmanager
+        def track_lock(inst):
+            with real_locked(inst):
+                locked_reads.append(inst._owns_lock())
+                yield
         with (
-            patch.object(clock, "utc_now", side_effect=AssertionError("unexpected wall clock")),
-            patch.object(ledger_store.Ledger, "locked", side_effect=AssertionError("must reject before lock")),
+            patch.object(clock, "utc_now", side_effect=AssertionError("unexpected global wall clock")),
+            patch.object(ledger_store.Ledger, "locked", track_lock),
             patch.object(ledger_store.Ledger, "append", side_effect=AssertionError("must reject before append")),
             self.assertRaises(activation.ActivationError) as caught,
         ):
@@ -135,6 +156,7 @@ class Tolerance(unittest.TestCase):
             )
         self.assertEqual(caught.exception.code, "E_FIELD_OUT_OF_RANGE")
         self.assertIn("future tolerance", caught.exception.detail)
+        self.assertEqual(locked_reads, [True, True])
         self.assertEqual(self.store.path.read_bytes(), before_segment)
         self.assertEqual(self.store.head_path.read_bytes(), before_head)
 

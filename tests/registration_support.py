@@ -3,9 +3,9 @@
 from contextlib import nullcontext
 from pathlib import Path
 
-from codist import ledger_core
+from codist import ledger_core, ledger_store
 from codist.canonical import canonical_bytes
-from codist.ledger_store import CURRENT_SEGMENT, HEAD_SCHEMA, utc_now_ms, uuid7
+from codist.ledger_store import CURRENT_SEGMENT, HEAD_SCHEMA
 
 
 def fixture_append(ledger, event_type, actor, obj, payload, *, at=None, locked=False, cause_seq=None):
@@ -22,8 +22,8 @@ def fixture_append(ledger, event_type, actor, obj, payload, *, at=None, locked=F
         ledger_core.validate_payload(event_type, payload, for_write=True, object_kind=obj["kind"])
         previous = events[-1] if events else None
         event = {
-            "v": 1, "seq": previous["seq"] + 1 if previous else 1, "event_id": uuid7(),
-            "type": event_type, "at": utc_now_ms() if at is None else at,
+            "v": 1, "seq": previous["seq"] + 1 if previous else 1, "event_id": ledger_store.uuid7(),
+            "type": event_type, "at": ledger_store.utc_now_ms() if at is None else at,
             "actor": {**actor, "registration_fixture": "true"}, "object": obj,
             "cause_seq": cause_seq, "payload": payload,
             "prev_hash": previous["hash"] if previous else ledger_core.ZERO_HASH,

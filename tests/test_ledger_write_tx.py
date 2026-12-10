@@ -365,15 +365,28 @@ class CentralWriteTxTest(unittest.TestCase):
         self.assertIsInstance(ledger_write_tx.ENTRYPOINT_REGISTRY, MappingProxyType)
         self.assertEqual(set(ledger_write_tx.ENTRYPOINT_REGISTRY), {
             "grant.revoke", "prd.register", "prd.resign", "arch.register",
-            "milestones.confirm", "drawing.register", "drawing.activate", "ledger.record_grant", "ledger.record_waiver",
+            "milestones.confirm", "drawing.register", "drawing.activate", "ledger.record_grant",
+            "drawing.record_evidence_waiver", "ledger.record_waiver",
         })
         spec = ledger_write_tx.ENTRYPOINT_REGISTRY["grant.revoke"]
         self.assertEqual(spec.policy, SuffixPolicy.IDEMPOTENT_RETURN)
         self.assertEqual(spec.event_types, frozenset({"grant.revoked"}))
         self.assertEqual(spec.allowed_roles, frozenset({"supervisor"}))
+        self.assertEqual(ledger_write_tx.ENTRYPOINT_REGISTRY["ledger.record_grant"].policy, SuffixPolicy.AUDIT_APPEND_ONLY)
+        waiver_spec = ledger_write_tx.ENTRYPOINT_REGISTRY["drawing.record_evidence_waiver"]
+        self.assertEqual(waiver_spec.policy, SuffixPolicy.IDEMPOTENT_RETURN)
+        self.assertEqual(waiver_spec.event_types, frozenset({"evidence.waived"}))
+        self.assertFalse(waiver_spec.seal_legacy_append); self.assertTrue(waiver_spec.clock_gate)
+        self.assertFalse(ledger_write_tx.ENTRYPOINT_REGISTRY["grant.revoke"].clock_gate)
+        self.assertFalse(ledger_write_tx.ENTRYPOINT_REGISTRY["drawing.activate"].clock_gate)
+        self.assertTrue(ledger_write_tx.ENTRYPOINT_REGISTRY["drawing.activate"].allow_planned_at)
+        self.assertFalse(ledger_write_tx.ENTRYPOINT_REGISTRY["grant.revoke"].allow_planned_at)
 
         with self.assertRaises(CapabilityError):
             with self.ledger.write_tx("unregistered.entry", decide=lambda _: WritePlan.reject("E_X", "x")):
+                pass
+        with self.assertRaises(CapabilityError):
+            with self.ledger.write_tx("grant.revoke", planned_at=at_min(0).isoformat(), decide=lambda _: WritePlan.reject("E_X", "x")):
                 pass
         with self.assertRaises(CapabilityError):
             with self.ledger.write_tx(
@@ -393,6 +406,24 @@ class CentralWriteTxTest(unittest.TestCase):
                 ),
             ):
                 pass
+
+    def test_grant_record_is_audit_append_even_when_hidden(self) -> None:
+        self._seed_note(self.ledger, "grant-future-barrier", at_min(10))
+        payload = {
+            "object": {"kind": "drawing", "id": "DRW-0001", "revision": 1},
+            "authorization": AUTH, "reason": "hidden audit append", "expires_at": at_min(20).isoformat(),
+            "scope": {"kind": "evidence_waiver@1", "stage": "nature_review",
+                      "artifact": "drawing/DRW-0001@1:" + "a" * 64, "finding_hash": "b" * 64},
+        }
+        service = grant.GrantCli(self.root, now=lambda: self.now)
+        request = {"actor": ACTOR, "capability_ref": AUTH, "object_kind": "drawing", "object_id": "DRW-0001", "revision": 1,
+                   "reason": payload["reason"], "expires_at": payload["expires_at"], "scope": payload["scope"]}
+        first = service.record(**request)
+        self.assertEqual(first["type"], "grant.recorded")
+        self.assertNotIn(first["seq"], [ev["seq"] for ev in ledger_time_view.visible_prefix(self.ledger.verified_events(), at_min(0))])
+        self.assertIn(first["seq"], [ev["seq"] for ev in ledger_time_view.visible_prefix(self.ledger.verified_events(), at_min(10))])
+        second = service.record(**request)
+        self.assertEqual(second["seq"], first["seq"] + 1)
 
     def test_central_four_scenarios_plus_double_hidden_and_semantic_mismatch(self) -> None:
         service = grant.GrantCli(self.root, now=lambda: self.now)

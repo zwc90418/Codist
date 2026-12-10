@@ -5074,3 +5074,11 @@ r5 作业 `pwsh-d8c585c049c6489b`。**b9 仍未提交**：P0 未清不动 commit
 - R-33 根因：`src/codist/arch_snapshot.py:329-343` 的 committed 旧端点核验直接注入记录自带 `input.orphans`，未用同一确定性构建器重算，违反 R-28 同端点 fail-closed 要求。详细证据见 `dispatch/DRW-0064/T01/batch2-repair3-package1-repair1-supervisor-findings.md`。
 - 操作员 2026-12-10T16:17:25+08:00 已明确：本次若仍有问题，推送代码现状到 PR 后停止。触发条件已成立；不再派下一轮修复、不启动独立复审、不请求 HostReview、不受理 T01。
 - 当前动作：保存代码、测试、收据与督导证据，精确提交并 push 到 `2machine-transfer`，更新 PR #6 写明 R-33 与停止原因；推送后不合并、不继续 R-26/Batch 3–6/T02，不重启 supervisor。
+
+## 2026-12-11T00:28:56+08:00 Batch 3c 已推送；交接下一任 step-5/xhigh 督导
+
+- PR #6 已合并（merge commit `652c9666`），PR #7/#8 已合并，`origin/main=2e91bc00`。Batch 3c 分支 `batch3-evidence-waiver` 已推送，代码提交=`4af15fa370636ce4f07d8e19111c2598153305ea`；分支另含通道/交接文档提交，HEAD 以 `git rev-parse HEAD` 为准。PR #9 尚未创建，当前无 open PR。
+- Batch 3c 将 evidence waiver 接入中央写事务，修复 Batch 3a/b 暴露的 grant/activation/注册表契约回归；定向 162/162、正式 20 套件 328/328、独立复审 P0/P1/P2=0，架构/规则/账本/diff 门通过。
+- 操作员本轮要求交接并重置通道：worker 第一 Codex `gpt-6.2-sol/xhigh`、第二 agy Neon `xhigh`；review 第一 Codex `gpt-6.2-astra/xhigh`、第二 Codex `gpt-6.2-sol/xhigh`。配置 digest=`a29a7a4a7dbd9cc56e249c732e2d83e79b0a554c6b9ba14f0e15f36cd7b77d32`。
+- 修复 B109：agy Neon xhigh slug 已含 effort，适配器现省略冗余 `--effort`；75 项通道回归与配置内两档 worker、两档 review 真实探针通过。
+- 交接书 `dispatch/M10/HANDOFF-SUPERVISOR-r7.md`。新任 DSH 督导会话 `session-37037605-d0de-4663-ab7c-752631fe9954` 已创建，`step-5/xhigh`，Workspace `9db2834c-84db-43b5-a9a5-4b52b4b3c4cf`；第一班只读复述并等待操作员确认。通道/适配器/交接提交 `093d45bd` 已推送。不派 T02、不受理 T01、不合并 PR、不追加正式收口事件。工作树仅有既有 `run/` 督导运行时改动，未暂存。

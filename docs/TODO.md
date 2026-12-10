@@ -21,7 +21,7 @@
 - [ ] **缩减零写入快照与 Windows file-ID 密封层数**：以生产写集、账本、注册表和官方输出路径为硬边界，避免全仓快照把宿主自身产物、历史缓存 ACL 和临时目录误判为模型写入。
 - [ ] **失败日志改为摘要入库、原件本地可选保留**：CLI 原始日志常含账号邮箱与机器路径；Git 默认只提交脱敏摘要和哈希，完整原件不强制长期入库。
 - [ ] **预算、材料数量、审查协议只保留一个配置源**：图纸、提示词、脚本和报告中的数字由生成器派生，禁止多处手写后互相漂移。
-- [x] **施工与审查路线改为 xhigh（2026-12-09 操作员新优先级）**：全部 worker 第一 agy `gemini-4-neon-xhigh` / xhigh，第二 Codex `gpt-6.2-sol` / xhigh；全部 review 第一 Codex `gpt-6.2-sol` / xhigh，第二 agy `gemini-4-neon-xhigh` / xhigh。任意任务两轮不收敛强制派 agy neon xhigh 只读调查；云端审计推送不自动暂停推进。配置与真实探针均已落地。
+- [x] **施工与审查路线改为 xhigh（2026-12-11 操作员最新优先级，覆盖 12-09）**：全部 worker 第一 Codex `gpt-6.2-sol/xhigh`，第二 agy Neon `xhigh`；全部 review 第一 Codex `gpt-6.2-astra/xhigh`，第二 Codex `gpt-6.2-sol/xhigh`。xhigh/extra high 均指思考强度；agy Neon xhigh 由 `gemini-4-neon-xhigh` slug 承载，适配器已省略冗余 effort 参数。配置、75 项通道回归与两档 worker/两档 review 真实探针均已落地。
 
 ### 下一张图优先清理（2026-12-07 新增）
 

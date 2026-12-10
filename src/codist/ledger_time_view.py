@@ -253,6 +253,7 @@ class WriteView:
     foundation_seq: int | None
     visible_head_seq: int
     visible_head_hash: str | None
+    validation_at: datetime | None = None
 
 
 def freeze_value(value: Any) -> Any:
@@ -332,12 +333,14 @@ class WriteOutcome:
 
 def build_write_view(
     physical: Iterable[Mapping[str, Any]], *, gate_at: datetime, stamp_at: str, foundation_seq: int | None,
+    validation_at: datetime | None = None,
 ) -> WriteView:
     rows = visible_prefix(physical, gate_at)
     return WriteView(
         visible=tuple(freeze_value(row) for row in rows), gate_at=require_at(gate_at), stamp_at=stamp_at,
         monotonic=foundation_seq is not None, foundation_seq=foundation_seq,
         visible_head_seq=rows[-1]["seq"] if rows else 0, visible_head_hash=rows[-1]["hash"] if rows else None,
+        validation_at=validation_at,
     )
 
 
