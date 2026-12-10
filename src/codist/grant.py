@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from . import clock, ledger_shapes, ledger_time_view
-from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerError, allowed_roles, resolve_revocation, revocation_refs
+from .ledger_core import GRANT_RECORDED, PRD_AUTHORIZATION, CapabilityError, LedgerBusy, LedgerError, allowed_roles, resolve_revocation, revocation_refs
 from .ledger_store import Ledger
 
 GRANT_REVOKED = "grant.revoked"
@@ -124,15 +124,15 @@ class GrantCli:
                scope: dict) -> dict:
         authorization = _require_writer(GRANT_RECORDED, actor, capability_ref)
         identity = {"kind": object_kind, "id": object_id, "revision": revision}
-        payload = {"object": identity, "reason": reason, "expires_at": expires_at,
-                   "authorization": authorization, "scope": scope}
-        with self.ledger.locked():
-            stamp = None if self.ledger.monotonic_writes() else self._moment().isoformat()
-            return self.ledger.append(GRANT_RECORDED, actor, _envelope_object(identity), payload, at=stamp, locked=True)
+        payload = {"object": identity, "reason": reason, "expires_at": expires_at, "authorization": authorization, "scope": scope}
+        with self.ledger.write_tx("ledger.record_grant", decide=_grant_record_plan(actor, _envelope_object(identity), payload)) as session:
+            assert session.outcome is not None
+            return _unwrap_grant_record(session.outcome)
 
     def _moment(self) -> datetime:
         # Keep the injected clock read at the location tracked by the ARCH clock gate.
         # The ledger receives this validated callable as its clock source.
+        # Central write transactions consume the same validated clock callable.
         moment = self.now()
         if moment.utcoffset() is None:
             raise GrantError("E_GRANT_TIME", "clock must include a UTC offset")
@@ -315,6 +315,27 @@ def main(argv: list[str] | None = None, *, now: Callable[[], datetime] | None = 
         return 1
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return int(command == "list" and bool(result["conflicts"]))
+
+
+def _unwrap_grant_record(outcome: ledger_time_view.WriteOutcome) -> dict[str, Any]:
+    if outcome.status in (ledger_time_view.WriteStatus.APPENDED_VISIBLE, ledger_time_view.WriteStatus.REPLAYED_VISIBLE) and outcome.event is not None:
+        return ledger_time_view.thaw_value(outcome.event)
+    if outcome.status in (ledger_time_view.WriteStatus.APPENDED_HIDDEN, ledger_time_view.WriteStatus.DEFERRED_HIDDEN):
+        raise LedgerBusy(outcome.error_detail or "grant.recorded hidden by later ledger time")
+    raise LedgerError(outcome.error_detail or "grant record conflict", code=outcome.error_code or "E_HEAD_MISMATCH")
+
+
+def _grant_record_plan(actor: dict[str, str], obj: dict[str, Any], payload: dict[str, Any]) -> Callable[[ledger_time_view.WriteView], ledger_time_view.WritePlan]:
+    frozen_identity = ledger_time_view.freeze_value(payload["object"])
+
+    def decide(_view: ledger_time_view.WriteView) -> ledger_time_view.WritePlan:
+        return ledger_time_view.WritePlan.append(
+            GRANT_RECORDED, actor, obj, payload,
+            key_match=lambda _ev: False, semantic_match=lambda _ev: False,
+            relevant=lambda ev: ev.get("type") == GRANT_RECORDED and (ev.get("payload") or {}).get("object") == frozen_identity,
+        )
+
+    return decide
 
 
 if __name__ == "__main__":

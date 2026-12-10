@@ -1119,6 +1119,7 @@ class CentralWriteTxTest(unittest.TestCase):
             self.assertEqual((ledger_counting.calls, utc_mock.call_count, ms_mock.call_count), (1, 0, 0))
             assert_uuid7_matches(note_default, at_min(7))
 
+            counting.instant = at_min(7)
             g4 = self._record_grant(service, revision=4)
             ledger_counting.instant = at_min(8)
             ledger_counting.calls = 0
